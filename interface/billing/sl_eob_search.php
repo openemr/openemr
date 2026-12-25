@@ -46,6 +46,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Common\Zip\ZipExtractionGuard;
 use OpenEMR\Core\Header;
@@ -68,6 +69,7 @@ if (!AclMain::aclCheckCore('acct', 'eob', '', 'write')) {
 $alertmsg = '';
 /** @var list<array{string, string}> $eraEncounters pid, encounter of each ERA claim */
 $eraEncounters = [];
+$eraPayerIds = [];
 $eraname = '';
 $eracount = 0;
 $g_posting_adj_disable = OEGlobalsBag::getInstance()->getBoolean('posting_adj_disable') ? 'checked' : '';
@@ -292,6 +294,16 @@ if ($searchRequest->getString('form_search') === 'Search') {
                             echo "   <select name='form_payer_id'id='form_payer_id' class='form-control'>\n";
                             echo "    <option value='0'>-- " . xlt('Patient') . " --</option>\n";
                             $selectedPayer = $searchRequest->getString('form_payer_id');
+                            if ($selectedPayer === '' && count($eraPayerIds) === 1) {
+                                $eraPayerId = reset($eraPayerIds);
+                                $matches = QueryUtils::fetchRecords(
+                                    "SELECT `id` FROM `insurance_companies` WHERE `cms_id` = ?",
+                                    [$eraPayerId]
+                                );
+                                if (count($matches) === 1 && isset($matches[0]['id'])) {
+                                    $selectedPayer = (string) $matches[0]['id'];
+                                }
+                            }
                             foreach ($insurancei as $iid => $iname) {
                                 echo "<option value='" . attr((string) $iid) . "'";
                                 if ($selectedPayer !== '' && (string) $iid === $selectedPayer) {
@@ -458,11 +470,15 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                     // The ERA's segments as strings; anything else (unset, an array) reads as empty.
                                     $eraString = static fn(mixed $value): string => is_scalar($value) ? (string) $value : '';
                                     // Called back once per claim: collects the invoices the ERA pays.
-                                    $eraCallback = static function (array &$out) use (&$eracount, &$eraname, &$eraEncounters, $eraString): void {
+                                    $eraCallback = static function (array &$out) use (&$eracount, &$eraname, &$eraEncounters, &$eraPayerIds, $eraString): void {
                                         ++$eracount;
                                         // since it's always sent we use isa_sender_id if payer_id is not provided
+                                        $eraPayerId = $eraString($out['payer_id'] ?? null) ?: $eraString($out['isa_sender_id'] ?? null);
+                                        if ($eraPayerId !== '') {
+                                            $eraPayerIds[$eraPayerId] = $eraPayerId;
+                                        }
                                         $eraname = $eraString($out['gs_date'] ?? null) . '_' . ltrim($eraString($out['isa_control_number'] ?? null), '0') .
-                                            '_' . ltrim($eraString($out['payer_id'] ?? null) ?: $eraString($out['isa_sender_id'] ?? null), '0');
+                                            '_' . ltrim($eraPayerId, '0');
                                         if ($eraString($out['our_claim_id'] ?? null) !== '') {
                                             [$pid, $encounter] = SLEOB::slInvoiceNumber($out);
                                             $pid = $eraString($pid);
