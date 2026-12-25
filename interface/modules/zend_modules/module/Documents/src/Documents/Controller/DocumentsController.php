@@ -20,6 +20,7 @@ use Documents\Model\DocumentsTable;
 use DOMDocument;
 use Laminas\Http\Request;
 use Laminas\Mvc\Controller\AbstractActionController;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
 use OpenEMR\Common\Utils\XmlUtils;
@@ -78,11 +79,15 @@ class DocumentsController extends AbstractActionController
     /**
      * Store the XML files a request uploads.
      *
-     * @return list<int> the ids of the stored documents
+     * A file that a listener sent to remote storage has no local document, so it is in neither list.
+     *
+     * @return array{storedIds: list<int>, failedNames: list<string>} the ids of the stored documents,
+     *     and the names of the files that were not stored
      */
     public function storeUploads(Request $request): array
     {
         $storedIds = [];
+        $failedNames = [];
         if ($request->isPost()) {
             $error = false;
             $files = [];
@@ -102,6 +107,8 @@ class DocumentsController extends AbstractActionController
                 $file["name"] = $file_name;
 
                 if ($file['type'] != 'text/xml' && $file['type'] != 'application/xml') {
+                    ServiceContainer::getLogger()->error('Uploaded document not stored', ['name' => $file_name, 'reason' => 'not an XML file']);
+                    $failedNames[] = $file_name;
                     continue;
                 }
                 $documents[$i] = [
@@ -141,10 +148,14 @@ class DocumentsController extends AbstractActionController
                 $storedId = $ob->get_id();
                 if ($ret === '' && is_numeric($storedId)) {
                     $storedIds[] = (int) $storedId;
+                } elseif ($ret === '' || in_array(OEGlobalsBag::getInstance()->get('documentStoredRemotely'), [null, false, 0, 0.0, '', '0', []], true)) {
+                    // createDocument() also returns a message when a file went to remote storage, which any true-like value marks.
+                    ServiceContainer::getLogger()->error('Uploaded document not stored', ['name' => $file_name, 'reason' => $ret]);
+                    $failedNames[] = $file_name;
                 }
             }
         }
-        return $storedIds;
+        return ['storedIds' => $storedIds, 'failedNames' => $failedNames];
     }
 
     /*

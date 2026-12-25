@@ -27,6 +27,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cda\UnassignedDocumentImport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -457,10 +458,81 @@ final class CcdControllerTest extends TestCase
     {
         // A document the same user stored in the same second must not be taken for the upload.
         $other = $this->storeDocument(self::CCD);
+
+        self::assertSame([200, 1], $this->upload(self::CCD));
+
+        $this->assertUntouched($other, 'Medical Record');
+        $row = $this->documentRow($this->documentIds[1]);
+        self::assertSame($this->categoryId('CCD'), $row['category_id']);
+        self::assertSame(1, $row['imported']);
+        self::assertGreaterThan(0, $row['audit_master_id']);
+    }
+
+    #[Test]
+    public function reportsAnUploadThatIsStoredButNotImported(): void
+    {
+        self::assertSame([500, 1], $this->upload(str_replace('</ClinicalDocument>', '', self::CCD)));
+
+        $this->assertUntouched($this->documentIds[0], 'Medical Record');
+    }
+
+    #[Test]
+    public function reportsAnUploadThatIsNotXml(): void
+    {
+        self::assertSame([500, 0], $this->upload(self::CCD, 'text/plain'));
+    }
+
+    #[Test]
+    public function reportsAnUploadThatCannotBeStored(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        $saved = $globals->get('oer_config');
+        self::assertIsArray($saved);
+        self::assertIsArray($saved['documents']);
+        // Nothing can be created below a path that is not a directory. PHP also warns about that.
+        $globals->set('oer_config', array_replace_recursive($saved, ['documents' => ['repository' => '/dev/null/']]));
+        set_error_handler(static fn(): bool => true, E_WARNING);
+        try {
+            $result = $this->upload(self::CCD);
+        } finally {
+            restore_error_handler();
+            $globals->set('oer_config', $saved);
+        }
+
+        self::assertSame([500, 0], $result);
+    }
+
+    #[Test]
+    public function acceptsAnUploadThatWentToRemoteStorage(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        $had = $globals->has('documentStoredRemotely');
+        $saved = $globals->get('documentStoredRemotely');
+        $globals->set('documentStoredRemotely', 'remote-id');
+        try {
+            $result = $this->upload(self::CCD);
+        } finally {
+            $globals->set('documentStoredRemotely', $saved);
+            if (!$had) {
+                $globals->remove('documentStoredRemotely');
+                unset($GLOBALS['documentStoredRemotely']);
+            }
+        }
+
+        self::assertSame([200, 0], $result);
+    }
+
+    /**
+     * Upload one file to the import page.
+     *
+     * @return array{int, int} the response's HTTP status, and how many documents were stored
+     */
+    private function upload(string $content, string $type = 'text/xml'): array
+    {
         $file = (new Filesystem())->tempnam(sys_get_temp_dir(), 'ccd');
-        (new Filesystem())->dumpFile($file, self::CCD);
+        (new Filesystem())->dumpFile($file, $content);
         $savedFiles = $_FILES;
-        $_FILES = ['file' => ['name' => basename($file) . '.xml', 'type' => 'text/xml', 'tmp_name' => $file, 'size' => strlen(self::CCD), 'error' => 0]];
+        $_FILES = ['file' => ['name' => basename($file) . '.xml', 'type' => $type, 'tmp_name' => $file, 'size' => strlen($content), 'error' => 0]];
         $controller = $this->controller();
         $controller->getRequest()->setMethod('POST');
         $controller->getRequest()->setPost(new Parameters([
@@ -469,25 +541,18 @@ final class CcdControllerTest extends TestCase
             'document_category' => $this->categoryId('Medical Record'),
         ]));
         try {
-            $view = $controller->uploadAction();
+            $controller->uploadAction();
         } finally {
             $_FILES = $savedFiles;
             (new Filesystem())->remove($file);
             // The temporary file's name is unique, so this finds only the upload above.
-            $ids = QueryUtils::fetchTableColumn('SELECT id FROM documents WHERE id > ? AND name LIKE ?', 'id', [$other, '%' . basename($file) . '.xml']);
+            $ids = QueryUtils::fetchTableColumn('SELECT id FROM documents WHERE name LIKE ?', 'id', ['%' . basename($file) . '.xml']);
             foreach ($ids as $id) {
                 self::assertIsNumeric($id);
                 $this->documentIds[] = (int) $id;
             }
         }
-
-        self::assertSame([], $view->getVariable('failedIds'));
-        $this->assertUntouched($other, 'Medical Record');
-        self::assertCount(2, $this->documentIds);
-        $row = $this->documentRow($this->documentIds[1]);
-        self::assertSame($this->categoryId('CCD'), $row['category_id']);
-        self::assertSame(1, $row['imported']);
-        self::assertGreaterThan(0, $row['audit_master_id']);
+        return [$controller->getResponse()->getStatusCode(), count($ids)];
     }
 
     /**

@@ -56,10 +56,15 @@ class CcdController extends AbstractActionController
         $import           = $this->documentImport();
 
         if ($upload == 1) {
-            foreach ($this->documentsController->storeUploads($request) as $uploadedId) {
+            $uploads = $this->documentsController->storeUploads($request);
+            foreach ($uploads['storedIds'] as $uploadedId) {
                 if (!$this->importStored($import, $uploadedId)) {
                     $failedIds[] = $uploadedId;
                 }
+            }
+            if ($uploads['failedNames'] !== [] || $failedIds !== []) {
+                // The page sends each file in the background and sees only the status.
+                $this->getResponse()->setStatusCode(500);
             }
         } else {
             $result = \Documents\Plugin\Documents::fetchXmlDocuments();
