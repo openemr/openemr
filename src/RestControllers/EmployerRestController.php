@@ -20,6 +20,7 @@ use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\Search\DateSearchField;
 use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchModifier;
+use OpenEMR\Services\Search\SearchQueryConfig;
 use OpenEMR\Services\Search\StringSearchField;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
@@ -56,6 +57,8 @@ class EmployerRestController
             new OA\Parameter(name: 'industry', in: 'query', description: 'The ODH industry code.', required: false, schema: new OA\Schema(type: 'string')),
             new OA\Parameter(name: 'start_date', in: 'query', description: 'The employment start date, supports FHIR prefixes e.g. ge2024-01-01.', required: false, schema: new OA\Schema(type: 'string')),
             new OA\Parameter(name: 'end_date', in: 'query', description: 'The employment end date, supports FHIR prefixes e.g. lt2025-01-01.', required: false, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: '_offset', in: 'query', description: 'The number of records to skip.', required: false, schema: new OA\Schema(type: 'integer', minimum: 0)),
+            new OA\Parameter(name: '_limit', in: 'query', description: 'The maximum number of records to return. 0 means unlimited.', required: false, schema: new OA\Schema(type: 'integer', minimum: 0, maximum: 200)),
         ],
         responses: [
             new OA\Response(response: '200', ref: '#/components/responses/standard'),
@@ -69,7 +72,7 @@ class EmployerRestController
         $processingResult = new ProcessingResult();
         try {
             $search = [];
-            foreach ($searchParams as $key => $value) {
+            foreach (RestControllerHelper::getSearchParams($searchParams) as $key => $value) {
                 if (!is_string($value) && !is_array($value)) {
                     throw new SearchFieldException('search', 'unsupported search parameter');
                 }
@@ -83,7 +86,8 @@ class EmployerRestController
                     default => throw new SearchFieldException('search', 'unsupported search parameter'),
                 };
             }
-            $processingResult = $this->employerService->search($search);
+            $config = SearchQueryConfig::createConfigFromQueryParams($searchParams);
+            $processingResult = $this->employerService->search($search, true, $config);
         } catch (SearchFieldException | \InvalidArgumentException) {
             // do not reflect raw parameter names or values back to the caller
             $processingResult->setValidationMessages(['search' => ['invalid or unsupported search parameter']]);

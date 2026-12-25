@@ -489,10 +489,14 @@ class PatientService extends BaseService
             $pagination = new QueryPagination();
         }
 
+        // the links of an empty page need the page size too
+        $emptyResult = new ProcessingResult();
+        $emptyResult->setPagination($pagination);
+
         $sqlUUidsCount = $sqlSelectIdsCount . $sql . $whereUuidClause->getFragment() . " " . $orderBy;
         $uuidCount = QueryUtils::fetchSingleValue($sqlUUidsCount, 'cnt', $whereUuidClause->getBoundValues());
         if (empty($uuidCount) || intval($uuidCount) <= 0) {
-            return new ProcessingResult();
+            return $emptyResult;
         }
         $sqlUuids = $sqlSelectIds . $sql . $whereUuidClause->getFragment() . " " . $orderBy . " " . $offset;
         $uuidResults = QueryUtils::fetchTableColumn($sqlUuids, 'uuid', $whereUuidClause->getBoundValues());
@@ -507,7 +511,7 @@ class PatientService extends BaseService
             return $processingResult;
         }
 
-        return new ProcessingResult();
+        return $emptyResult;
     }
 
     private function hydrateSearchResultsFromQueryResource($queryResource, ?QueryPagination $pagination = null): ProcessingResult

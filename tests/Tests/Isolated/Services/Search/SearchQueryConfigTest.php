@@ -122,6 +122,12 @@ final class SearchQueryConfigTest extends TestCase
         $this->assertSame(100, $config->getPagination()->getLimit());
     }
 
+    public function testCreateConfigFromQueryParamsReadsTheCountOfAPaginationLink(): void
+    {
+        $this->assertSame(5, $this->createConfig(['_count' => '5'])->getPagination()->getLimit());
+        $this->assertSame(25, $this->createConfig(['_limit' => '25', '_count' => '5'])->getPagination()->getLimit());
+    }
+
     public function testCreateConfigFromQueryParamsDefaultsToZeroPagination(): void
     {
         $config = $this->createConfig([]);
@@ -224,5 +230,39 @@ final class SearchQueryConfigTest extends TestCase
         $orders = $this->getTypedOrders($config);
         $this->assertCount(1, $orders);
         $this->assertSame('name', $orders[0]->getField());
+    }
+
+    public function testCreateConfigFromQueryParamsRejectsAPageThatIsNotANumber(): void
+    {
+        foreach (['_maxresults', '_limit', '_count', '_offset'] as $name) {
+            foreach (['abc', '10abc', '1.5', ['1'], (string) PHP_INT_MIN, (string) PHP_INT_MAX] as $value) {
+                try {
+                    SearchQueryConfig::createConfigFromQueryParams([$name => $value]);
+                    $this->fail($name . ' accepted ' . json_encode($value));
+                } catch (\InvalidArgumentException $exception) {
+                    $this->assertStringContainsString($name, $exception->getMessage());
+                }
+            }
+        }
+    }
+
+    public function testCreateConfigFromQueryParamsRejectsAnInvalidPageSizeThatIsNotUsed(): void
+    {
+        foreach ([['_limit' => '1', '_count' => 'abc'], ['_maxresults' => '1', '_limit' => '-1']] as $params) {
+            try {
+                SearchQueryConfig::createConfigFromQueryParams($params);
+                $this->fail('accepted ' . json_encode($params));
+            } catch (\InvalidArgumentException $exception) {
+                $this->assertStringContainsString((string) array_key_last($params), $exception->getMessage());
+            }
+        }
+    }
+
+    public function testCreateConfigFromQueryParamsTreatsAnEmptyPageAsUnset(): void
+    {
+        $pagination = SearchQueryConfig::createConfigFromQueryParams(['_limit' => '', '_offset' => ''])->getPagination();
+
+        $this->assertSame(0, $pagination->getLimit());
+        $this->assertSame(0, $pagination->getCurrentOffsetId());
     }
 }
