@@ -759,39 +759,42 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                 (float) $postedAmount,
                 CheckoutPaymentSplit::copayOwedForVisit($form_pid, $form_encounter) ?? 0.0
             );
-            foreach (
-                [
-                    ['PCP', 'COPAY', $parts['copay']],
-                    ['PP', 'Patient payment', $parts['rest']],
-                ] as [$accountCode, $description, $part]
-            ) {
-                if ($part <= 0) {
-                    continue;
+            // All parts or none: a half-recorded save would be booked again as PP on the next try.
+            QueryUtils::inOuterTransaction(function () use ($session, $recorder, $parts, $form_pid, $form_encounter, $form_source, $dosdate, $paydesc, $Codetype, $Code, $Modifier, $this_bill_date): void {
+                foreach (
+                    [
+                        ['PCP', 'COPAY', $parts['copay']],
+                        ['PP', 'Patient payment', $parts['rest']],
+                    ] as [$accountCode, $description, $part]
+                ) {
+                    if ($part <= 0) {
+                        continue;
+                    }
+                    $amount = sprintf('%01.2f', $part);
+                    $session_id = QueryUtils::sqlInsert(
+                        "INSERT INTO ar_session (payer_id,user_id,reference,check_date,deposit_date,pay_total," .
+                        " global_amount,payment_type,description,patient_id,payment_method,adjustment_code,post_to_date) " .
+                        " VALUES ('0',?,?,now(),?,?,'','patient',?,?,?,'patient_payment',now())",
+                        [$session->get('authUserID'),$form_source,$dosdate,$amount,$description,$form_pid,$paydesc]
+                    );
+
+                    $recorder->recordActivity([
+                        'patientId' => $form_pid,
+                        'encounterId' => $form_encounter,
+                        'codeType' => $Codetype,
+                        'code' => $Code,
+                        'modifier' => $Modifier,
+                        'payerType' => '0',
+                        'postUser' => $session->get('authUserID'),
+                        'sessionId' => $session_id,
+                        'payAmount' => $amount,
+                        'adjustmentAmount' => '0.0',
+                        'accountCode' => $accountCode,
+                    ]);
+
+                    frontPayment($form_pid, $form_encounter, $paydesc, $form_source, $amount, 0, $this_bill_date);
                 }
-                $amount = sprintf('%01.2f', $part);
-                $session_id = sqlInsert(
-                    "INSERT INTO ar_session (payer_id,user_id,reference,check_date,deposit_date,pay_total," .
-                    " global_amount,payment_type,description,patient_id,payment_method,adjustment_code,post_to_date) " .
-                    " VALUES ('0',?,?,now(),?,?,'','patient',?,?,?,'patient_payment',now())",
-                    [$session->get('authUserID'),$form_source,$dosdate,$amount,$description,$form_pid,$paydesc]
-                );
-
-                $recorder->recordActivity([
-                    'patientId' => $form_pid,
-                    'encounterId' => $form_encounter,
-                    'codeType' => $Codetype,
-                    'code' => $Code,
-                    'modifier' => $Modifier,
-                    'payerType' => '0',
-                    'postUser' => $session->get('authUserID'),
-                    'sessionId' => $session_id,
-                    'payAmount' => $amount,
-                    'adjustmentAmount' => '0.0',
-                    'accountCode' => $accountCode,
-                ]);
-
-                frontPayment($form_pid, $form_encounter, $paydesc, $form_source, $amount, 0, $this_bill_date);
-            }
+            });
         }
 
       // If applicable, set the invoice reference number.

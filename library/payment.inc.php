@@ -15,6 +15,7 @@
 
 use OpenEMR\BC\Utilities;
 use OpenEMR\Billing\SLEOB;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\PaymentProcessing\Recorder;
@@ -48,7 +49,7 @@ function frontPayment($patient_id, $encounter, $method, $source, $amount1, $amou
               $amount1 = 0;
         }
     }
-    return sqlInsert("INSERT INTO payments ( " .
+    return QueryUtils::sqlInsert("INSERT INTO payments ( " .
     "pid, encounter, dtime, user, method, source, amount1, amount2 " .
     ") VALUES ( ?, ?, ?, ?, ?, ?, ?, ?)", [$patient_id,$encounter,$timestamp,$auth,$method,$source,$amount1,$amount2]);
 }
