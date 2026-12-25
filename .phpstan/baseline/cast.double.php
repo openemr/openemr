@@ -46,10 +46,5 @@ $ignoreErrors[] = [
     'count' => 1,
     'path' => __DIR__ . '/../../src/Easipro/Easipro.php',
 ];
-$ignoreErrors[] = [
-    'message' => '#^Cannot cast mixed to float\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Services/Cda/CdaTemplateParse.php',
-];
 
 return ['parameters' => ['ignoreErrors' => $ignoreErrors]];
