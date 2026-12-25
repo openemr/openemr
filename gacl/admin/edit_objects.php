@@ -151,8 +151,8 @@ $smarty->assign('return_page', $_SERVER['REQUEST_URI']);
 $smarty->assign('current','edit_'. $object_type .'s');
 $smarty->assign('page_title', 'Edit '. strtoupper($object_type) .' Objects');
 
-$smarty->assign("phpgacl_version", $gacl_api->get_version() );
-$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version() );
+$smarty->assign("phpgacl_version", $gacl_api->get_version());
+$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version());
 
 $smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken(session: $session));
 

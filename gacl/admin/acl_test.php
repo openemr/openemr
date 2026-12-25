@@ -36,8 +36,8 @@ $smarty->assign("return_page", CurrentRequest::get()->server->getString('PHP_SEL
 $smarty->assign('current','acl_test');
 $smarty->assign('page_title', 'ACL Test');
 
-$smarty->assign("phpgacl_version", $gacl_api->get_version() );
-$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version() );
+$smarty->assign("phpgacl_version", $gacl_api->get_version());
+$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version());
 
 $smarty->display('phpgacl/acl_test.tpl');
 ?>
