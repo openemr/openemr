@@ -15,7 +15,8 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 
 /**
- * Save or update procedure order codes with UUID preservation and sequence tracking
+ * Save or update procedure order codes with UUID preservation and sequence tracking,
+ * replacing the order's answers, in one transaction
  *
  * @param int   $formid   The procedure order ID
  * @param array $postData The POST data array
@@ -23,112 +24,120 @@ use OpenEMR\Common\Uuid\UuidRegistry;
  */
 function saveProcedureOrderCodes($formid, $postData): array
 {
-    // Track existing order codes by sequence
-    $existingCodes = [];
-    $existingQuery = sqlStatement(
-        "SELECT procedure_order_seq
-         FROM procedure_order_code
-         WHERE procedure_order_id = ?
-         ORDER BY procedure_order_seq",
-        [$formid]
-    );
+    // The answers are deleted and written again, so the delete and every write
+    // after it commit together: if one fails, or the request ends early, the
+    // order keeps its earlier answers. The transactions saveProcedureAnswers()
+    // opens join this one instead of committing it.
+    return QueryUtils::inOuterTransaction(function () use ($formid, $postData): array {
+        QueryUtils::sqlStatementThrowException("DELETE FROM procedure_answers WHERE procedure_order_id = ?", [$formid]);
 
-    while ($row = sqlFetchArray($existingQuery)) {
-        $existingCodes[] = (int)$row['procedure_order_seq'];
-    }
+        // Track existing order codes by sequence
+        $existingCodes = [];
+        $existingQuery = sqlStatement(
+            "SELECT procedure_order_seq
+             FROM procedure_order_code
+             WHERE procedure_order_id = ?
+             ORDER BY procedure_order_seq",
+            [$formid]
+        );
 
-    // Track which sequences we've processed and map form index to seq
-    $processedSequences = [];
-    $indexToSeqMap = [];
-
-    for ($i = 0; isset($postData['form_proc_type'][$i]); ++$i) {
-        $ptid = (int)$postData['form_proc_type'][$i];
-
-        if ($ptid <= 0 && $ptid !== -2) {
-            continue;
+        while ($row = sqlFetchArray($existingQuery)) {
+            $existingCodes[] = (int)$row['procedure_order_seq'];
         }
 
-        // Handle new code from picker
-        if ($ptid === -2) {
-            $ptid = getOrCreateProcedureType($postData, $i);
-            if (!$ptid) {
+        // Track which sequences we've processed and map form index to seq
+        $processedSequences = [];
+        $indexToSeqMap = [];
+
+        for ($i = 0; isset($postData['form_proc_type'][$i]); ++$i) {
+            $ptid = (int)$postData['form_proc_type'][$i];
+
+            if ($ptid <= 0 && $ptid !== -2) {
                 continue;
             }
+
+            // Handle new code from picker
+            if ($ptid === -2) {
+                $ptid = getOrCreateProcedureType($postData, $i);
+                if (!$ptid) {
+                    continue;
+                }
+            }
+
+            // Check if user provided an existing order_seq (for updates)
+            $existing_seq = !empty($postData['form_proc_order_seq'][$i]) ? (int)$postData['form_proc_order_seq'][$i] : 0;
+
+            // Prepare data for insert/update
+            $reason_code = trim($postData['form_proc_reason_code'][$i] ?? '');
+            $reason_description = trim($postData['form_proc_reason_description'][$i] ?? '');
+            $reason_date_low = trim($postData['form_proc_reason_date_low'][$i] ?? '');
+            $reason_date_high = trim($postData['form_proc_reason_date_high'][$i] ?? '');
+            $reason_status = trim($postData['form_proc_reason_status'][$i] ?? '');
+
+            // Nullify related fields if reason_code is empty
+            if (empty($reason_code)) {
+                $reason_description = null;
+                $reason_date_low = null;
+                $reason_date_high = null;
+                $reason_status = null;
+            }
+
+            // Nullify empty dates
+            if (empty($reason_date_low)) {
+                $reason_date_low = null;
+            }
+            if (empty($reason_date_high)) {
+                $reason_date_high = null;
+            }
+
+            $orderCodeData = [
+                'diagnoses' => trim((string) $postData['form_proc_type_diag'][$i]),
+                'procedure_order_title' => trim((string) $postData['form_proc_order_title'][$i]),
+                'transport' => trim((string) $postData['form_transport'][$i]),
+                'procedure_type' => trim($postData['form_procedure_type'][$i] ?: $postData['procedure_type_names'] ?? ''),
+                'reason_code' => $reason_code,
+                'reason_description' => $reason_description,
+                'reason_date_low' => $reason_date_low,
+                'reason_date_high' => $reason_date_high,
+                'reason_status' => $reason_status
+            ];
+
+            // Determine if UPDATE or INSERT
+            if ($existing_seq > 0 && in_array($existing_seq, $existingCodes)) {
+                // UPDATE existing record
+                updateProcedureOrderCode($formid, $existing_seq, $orderCodeData, $ptid);
+                $processedSequences[] = $existing_seq;
+                $order_seq = $existing_seq;
+            } else {
+                // INSERT new record - get next sequence
+                $order_seq_result = sqlQuery(
+                    "SELECT IFNULL(MAX(procedure_order_seq), 0) + 1 AS seq
+                     FROM procedure_order_code
+                     WHERE procedure_order_id = ?",
+                    [$formid]
+                );
+                $order_seq = (int)$order_seq_result['seq'];
+
+                insertProcedureOrderCode($formid, $order_seq, $orderCodeData, $ptid);
+                $processedSequences[] = $order_seq;
+            }
+
+            // Map form index to database sequence
+            $indexToSeqMap[$i] = $order_seq;
+
+            // Save specimens for this order line
+            saveProcedureSpecimens($formid, $order_seq, $postData, $i);
+
+            // Save QOE answers
+            saveProcedureAnswers($formid, $order_seq, $ptid, $postData, $i);
         }
 
-        // Check if user provided an existing order_seq (for updates)
-        $existing_seq = !empty($postData['form_proc_order_seq'][$i]) ? (int)$postData['form_proc_order_seq'][$i] : 0;
+        // Delete order codes that were not in the POST data (removed by user)
+        // NOTE: This is now redundant if using AJAX deletion, but kept as safety net
+        deleteRemovedOrderCodes($formid, $processedSequences);
 
-        // Prepare data for insert/update
-        $reason_code = trim($postData['form_proc_reason_code'][$i] ?? '');
-        $reason_description = trim($postData['form_proc_reason_description'][$i] ?? '');
-        $reason_date_low = trim($postData['form_proc_reason_date_low'][$i] ?? '');
-        $reason_date_high = trim($postData['form_proc_reason_date_high'][$i] ?? '');
-        $reason_status = trim($postData['form_proc_reason_status'][$i] ?? '');
-
-        // Nullify related fields if reason_code is empty
-        if (empty($reason_code)) {
-            $reason_description = null;
-            $reason_date_low = null;
-            $reason_date_high = null;
-            $reason_status = null;
-        }
-
-        // Nullify empty dates
-        if (empty($reason_date_low)) {
-            $reason_date_low = null;
-        }
-        if (empty($reason_date_high)) {
-            $reason_date_high = null;
-        }
-
-        $orderCodeData = [
-            'diagnoses' => trim((string) $postData['form_proc_type_diag'][$i]),
-            'procedure_order_title' => trim((string) $postData['form_proc_order_title'][$i]),
-            'transport' => trim((string) $postData['form_transport'][$i]),
-            'procedure_type' => trim($postData['form_procedure_type'][$i] ?: $postData['procedure_type_names'] ?? ''),
-            'reason_code' => $reason_code,
-            'reason_description' => $reason_description,
-            'reason_date_low' => $reason_date_low,
-            'reason_date_high' => $reason_date_high,
-            'reason_status' => $reason_status
-        ];
-
-        // Determine if UPDATE or INSERT
-        if ($existing_seq > 0 && in_array($existing_seq, $existingCodes)) {
-            // UPDATE existing record
-            updateProcedureOrderCode($formid, $existing_seq, $orderCodeData, $ptid);
-            $processedSequences[] = $existing_seq;
-            $order_seq = $existing_seq;
-        } else {
-            // INSERT new record - get next sequence
-            $order_seq_result = sqlQuery(
-                "SELECT IFNULL(MAX(procedure_order_seq), 0) + 1 AS seq
-                 FROM procedure_order_code
-                 WHERE procedure_order_id = ?",
-                [$formid]
-            );
-            $order_seq = (int)$order_seq_result['seq'];
-
-            insertProcedureOrderCode($formid, $order_seq, $orderCodeData, $ptid);
-            $processedSequences[] = $order_seq;
-        }
-
-        // Map form index to database sequence
-        $indexToSeqMap[$i] = $order_seq;
-
-        // Save specimens for this order line
-        saveProcedureSpecimens($formid, $order_seq, $postData, $i);
-
-        // Save QOE answers
-        saveProcedureAnswers($formid, $order_seq, $ptid, $postData, $i);
-    }
-
-    // Delete order codes that were not in the POST data (removed by user)
-    // NOTE: This is now redundant if using AJAX deletion, but kept as safety net
-    deleteRemovedOrderCodes($formid, $processedSequences);
-
-    return $indexToSeqMap; // Return mapping for client-side updates
+        return $indexToSeqMap; // Return mapping for client-side updates
+    });
 }
 
 /**

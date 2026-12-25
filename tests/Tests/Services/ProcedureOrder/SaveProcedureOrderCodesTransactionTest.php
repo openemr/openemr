@@ -1,0 +1,132 @@
+<?php
+
+/**
+ * saveProcedureOrderCodes() replaces an order's order-entry answers in one transaction.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Yezheng Li <16505983+yezhengli-Mr9@users.noreply.github.com>
+ * @copyright Copyright (c) 2026 Yezheng Li <16505983+yezhengli-Mr9@users.noreply.github.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Services\ProcedureOrder;
+
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Core\OEGlobalsBag;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The save deletes the order's answers and writes them again. A failure after the delete must leave the earlier
+ * answers in place. The test uses its own lab id, order id and procedure code, and removes every row carrying them.
+ */
+class SaveProcedureOrderCodesTransactionTest extends TestCase
+{
+    /** Marks every row this test writes. */
+    private const string PROCEDURE_CODE = 'TEST-QOE-TXN';
+
+    /** A lab id and order id no real data uses. */
+    private const int LAB_ID = 987654322;
+
+    private const int ORDER_ID = 987654322;
+
+    private int $procedureTypeId = 0;
+
+    public static function setUpBeforeClass(): void
+    {
+        require_once OEGlobalsBag::getInstance()->getProjectDir() . '/interface/forms/procedure_order/procedure_order_save_functions.php';
+    }
+
+    protected function setUp(): void
+    {
+        $this->removeRows();
+        $this->procedureTypeId = (int) QueryUtils::sqlInsert(
+            "INSERT INTO procedure_type SET name = ?, lab_id = ?, procedure_code = ?, procedure_type = 'ord', description = ?",
+            ['Answers transaction', self::LAB_ID, self::PROCEDURE_CODE, self::PROCEDURE_CODE]
+        );
+        // A free-text question, then a gestational age (fldtype G) question saved after it.
+        foreach ([['FAST', 1, 'T'], ['GEST', 2, 'G']] as [$code, $seq, $fldtype]) {
+            QueryUtils::sqlStatementThrowException(
+                "INSERT INTO procedure_questions SET lab_id = ?, procedure_code = ?, question_code = ?, seq = ?, "
+                . "question_text = ?, required = 0, maxsize = 0, fldtype = ?, options = '', tips = '', activity = 1",
+                [self::LAB_ID, self::PROCEDURE_CODE, $code, $seq, $code, $fldtype]
+            );
+        }
+        saveProcedureOrderCodes(self::ORDER_ID, $this->post('12 hours', '20'));
+    }
+
+    protected function tearDown(): void
+    {
+        $this->removeRows();
+    }
+
+    #[Test]
+    public function aSaveReplacesTheAnswers(): void
+    {
+        $this->assertSame(['FAST=12 hours', 'GEST=143'], $this->savedAnswers());
+
+        saveProcedureOrderCodes(self::ORDER_ID, $this->post('8 hours', '21'));
+
+        $this->assertSame(['FAST=8 hours', 'GEST=150'], $this->savedAnswers());
+    }
+
+    #[Test]
+    public function aFailedSaveKeepsTheEarlierAnswers(): void
+    {
+        $this->expectException(\TypeError::class);
+        try {
+            // The first answer is rewritten, then the non-numeric weeks make the gestational age answer throw.
+            saveProcedureOrderCodes(self::ORDER_ID, $this->post('8 hours', 'twenty'));
+        } finally {
+            $this->assertSame(['FAST=12 hours', 'GEST=143'], $this->savedAnswers());
+            $this->assertFalse(QueryUtils::isInTransaction(), 'The failed save must not leave a transaction open');
+        }
+    }
+
+    /**
+     * What the order form posts for one order line with both questions answered.
+     *
+     * @return array<string, mixed>
+     */
+    private function post(string $fasting, string $weeks): array
+    {
+        return [
+            'form_proc_type' => [$this->procedureTypeId],
+            'form_proc_order_seq' => [1],
+            'form_proc_type_diag' => [''],
+            'form_proc_order_title' => ['Answers transaction'],
+            'form_transport' => [''],
+            'form_procedure_type' => ['laboratory_test'],
+            'ans0_FAST' => $fasting,
+            'G1_ans0_GEST' => $weeks,
+            'G2_ans0_GEST' => '3',
+        ];
+    }
+
+    /** @return list<string> */
+    private function savedAnswers(): array
+    {
+        $rows = QueryUtils::fetchRecords(
+            'SELECT question_code, answer FROM procedure_answers WHERE procedure_order_id = ? ORDER BY question_code, answer_seq',
+            [self::ORDER_ID]
+        );
+        $answers = [];
+        foreach ($rows as $row) {
+            $answers[] = (is_string($row['question_code'] ?? null) ? $row['question_code'] : '')
+                . '=' . (is_string($row['answer'] ?? null) ? $row['answer'] : '');
+        }
+        return $answers;
+    }
+
+    private function removeRows(): void
+    {
+        foreach (['procedure_answers', 'procedure_specimen', 'procedure_order_code'] as $table) {
+            QueryUtils::sqlStatementThrowException("DELETE FROM $table WHERE procedure_order_id = ?", [self::ORDER_ID]);
+        }
+        QueryUtils::sqlStatementThrowException('DELETE FROM procedure_questions WHERE procedure_code = ?', [self::PROCEDURE_CODE]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM procedure_type WHERE procedure_code = ?', [self::PROCEDURE_CODE]);
+    }
+}
