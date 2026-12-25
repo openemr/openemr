@@ -27,7 +27,9 @@ enum SecurityHeader: string
     public function defaultValue(): ?string
     {
         return match ($this) {
-            self::ContentSecurityPolicy => "frame-ancestors 'self'",
+            // Browsers ignore X-Frame-Options when a policy has frame-ancestors,
+            // so a default here would loosen a DENY from a page or the server.
+            self::ContentSecurityPolicy => null,
             self::ContentTypeOptions => 'nosniff',
             self::FrameOptions => 'SAMEORIGIN',
             // Camera, microphone and screen capture are left out: naming them

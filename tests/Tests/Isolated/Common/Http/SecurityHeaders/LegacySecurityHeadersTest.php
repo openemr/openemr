@@ -89,9 +89,9 @@ final class LegacySecurityHeadersTest extends TestCase
     public function testReadsHeaderLinesWithoutRegardToCase(): void
     {
         $missing = (new LegacySecurityHeaders(SecurityHeaderPolicy::fromEnvironment(new ParameterBag())))
-            ->missingFrom(["content-security-policy: default-src 'self' https://example.org:8443", 'X-Powered-By: PHP']);
+            ->missingFrom(['referrer-policy: no-referrer', 'X-Powered-By: PHP']);
 
-        self::assertArrayNotHasKey('Content-Security-Policy', $missing);
+        self::assertArrayNotHasKey('Referrer-Policy', $missing);
         self::assertArrayHasKey('X-Frame-Options', $missing);
     }
 }

@@ -27,7 +27,7 @@ final readonly class SecurityHeaderPolicy
     private const OFF = 'off';
 
     /** @param array<string, string> $headers value by header name */
-    private function __construct(private array $headers, private bool $hasDefaultContentSecurityPolicy)
+    private function __construct(private array $headers)
     {
     }
 
@@ -43,36 +43,16 @@ final readonly class SecurityHeaderPolicy
             }
         }
 
-        $configuredPolicy = $environment->getString(SecurityHeader::ContentSecurityPolicy->environmentVariable());
-
-        return new self($headers, trim($configuredPolicy) === '');
+        return new self($headers);
     }
 
     /** @return array<string, string> value by header name */
     public function missingFrom(HeaderBag $headers): array
     {
-        $missing = array_filter(
+        return array_filter(
             $this->headers,
             static fn(string $name): bool => !$headers->has($name),
             ARRAY_FILTER_USE_KEY,
         );
-
-        $policy = SecurityHeader::ContentSecurityPolicy->value;
-        if ($this->hasDefaultContentSecurityPolicy && isset($missing[$policy]) && $this->deniesFraming($headers)) {
-            $missing[$policy] = "frame-ancestors 'none'";
-        }
-
-        return $missing;
-    }
-
-    /**
-     * Browsers ignore X-Frame-Options when frame-ancestors is present, so the
-     * default policy would otherwise loosen a DENY.
-     */
-    private function deniesFraming(HeaderBag $headers): bool
-    {
-        $name = SecurityHeader::FrameOptions->value;
-
-        return strtoupper($headers->get($name) ?? $this->headers[$name] ?? '') === 'DENY';
     }
 }
