@@ -114,8 +114,27 @@ final class TaskManagerTest extends TestCase
     ): TaskSummary {
         $due = $recurrence === null ? null : new \DateTimeImmutable('2026-12-01 23:59:59');
         return new TaskSummary(
-            self::TASK, 'Call the patient', null, $status, TaskPriority::Routine, $due, $patientId, 'Lovelace, Ada', 'T001',
-            $ownerType, $ownerUserId, null, $queue, 'Nursing', null, null, 'Admin', null, null, $version, $recurrence,
+            self::TASK,
+            'Call the patient',
+            null,
+            $status,
+            TaskPriority::Routine,
+            $due,
+            $patientId,
+            'Lovelace, Ada',
+            'T001',
+            $ownerType,
+            $ownerUserId,
+            null,
+            $queue,
+            'Nursing',
+            null,
+            null,
+            'Admin',
+            null,
+            null,
+            $version,
+            $recurrence,
             snoozedUntil: $snoozedUntil,
             requesterUserId: $requesterUserId,
             updatedBy: $updatedBy,
@@ -131,8 +150,26 @@ final class TaskManagerTest extends TestCase
     private function fulfilling(string $focus, bool $isReferral): TaskSummary
     {
         return new TaskSummary(
-            self::TASK, 'Cardiology referral', 'fulfill', TaskStatus::Accepted, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
-            'Practitioner', 1, null, null, null, 'ServiceRequest', $focus, 'Admin', null, null, 3,
+            self::TASK,
+            'Cardiology referral',
+            'fulfill',
+            TaskStatus::Accepted,
+            TaskPriority::Routine,
+            null,
+            7,
+            'Lovelace, Ada',
+            'T001',
+            'Practitioner',
+            1,
+            null,
+            null,
+            null,
+            'ServiceRequest',
+            $focus,
+            'Admin',
+            null,
+            null,
+            3,
             focusIsReferral: $isReferral,
         );
     }
@@ -267,8 +304,27 @@ final class TaskManagerTest extends TestCase
     public function aRepeatingTaskMadePartOfAnotherHasNoNextCopy(): void
     {
         $this->list->method('task')->willReturn(new TaskSummary(
-            self::TASK, 'Fax the records', 'Fax them', TaskStatus::Completed, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
-            'Practitioner', 1, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3, TaskRecurrence::Weekly,
+            self::TASK,
+            'Fax the records',
+            'Fax them',
+            TaskStatus::Completed,
+            TaskPriority::Routine,
+            null,
+            7,
+            'Lovelace, Ada',
+            'T001',
+            'Practitioner',
+            1,
+            null,
+            'nursing',
+            'Nursing',
+            null,
+            null,
+            'Admin',
+            null,
+            null,
+            3,
+            TaskRecurrence::Weekly,
             isSubtask: true,
         ));
         $this->tasks->expects(self::never())->method('insert');
@@ -413,8 +469,26 @@ final class TaskManagerTest extends TestCase
     public function aSubtaskDoesNotRepeat(): void
     {
         $this->list->method('task')->willReturn(new TaskSummary(
-            self::TASK, 'Fax the records', 'Fax them', TaskStatus::Accepted, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
-            'Practitioner', 1, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3,
+            self::TASK,
+            'Fax the records',
+            'Fax them',
+            TaskStatus::Accepted,
+            TaskPriority::Routine,
+            null,
+            7,
+            'Lovelace, Ada',
+            'T001',
+            'Practitioner',
+            1,
+            null,
+            'nursing',
+            'Nursing',
+            null,
+            null,
+            'Admin',
+            null,
+            null,
+            3,
             isSubtask: true,
         ));
         $this->tasks->expects(self::once())->method('update')->willReturn(true);
@@ -542,8 +616,26 @@ final class TaskManagerTest extends TestCase
     public function anUnownedReferralsTaskIsNotTaken(): void
     {
         $task = new TaskSummary(
-            self::TASK, 'Cardiology referral', 'fulfill', TaskStatus::Requested, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
-            null, null, null, 'nursing', 'Nursing', 'ServiceRequest', '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d', 'Admin', null, null, 3,
+            self::TASK,
+            'Cardiology referral',
+            'fulfill',
+            TaskStatus::Requested,
+            TaskPriority::Routine,
+            null,
+            7,
+            'Lovelace, Ada',
+            'T001',
+            null,
+            null,
+            null,
+            'nursing',
+            'Nursing',
+            'ServiceRequest',
+            '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d',
+            'Admin',
+            null,
+            null,
+            3,
             focusIsReferral: true,
         );
         self::assertSame([], array_filter($task->actions(), static fn(TaskAction $action): bool => $action->claims()), 'the list offers no take or start');
@@ -561,8 +653,26 @@ final class TaskManagerTest extends TestCase
     public function anUnownedReferralsTaskOnHoldIsNotResumed(): void
     {
         $task = new TaskSummary(
-            self::TASK, 'Cardiology referral', 'fulfill', TaskStatus::OnHold, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
-            null, null, null, 'nursing', 'Nursing', 'ServiceRequest', '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d', 'Admin', null, null, 3,
+            self::TASK,
+            'Cardiology referral',
+            'fulfill',
+            TaskStatus::OnHold,
+            TaskPriority::Routine,
+            null,
+            7,
+            'Lovelace, Ada',
+            'T001',
+            null,
+            null,
+            null,
+            'nursing',
+            'Nursing',
+            'ServiceRequest',
+            '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d',
+            'Admin',
+            null,
+            null,
+            3,
             focusIsReferral: true,
         );
         self::assertNotContains(TaskAction::Resume, $task->actions(), 'the list offers no resume');
@@ -613,8 +723,26 @@ final class TaskManagerTest extends TestCase
     public function aSubtaskOfAReferralIsWorkedFromTheList(): void
     {
         $task = new TaskSummary(
-            self::TASK, 'Fax the records', 'fulfill', TaskStatus::Accepted, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
-            'Practitioner', 1, null, null, null, 'ServiceRequest', '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d', 'Admin', null, null, 3,
+            self::TASK,
+            'Fax the records',
+            'fulfill',
+            TaskStatus::Accepted,
+            TaskPriority::Routine,
+            null,
+            7,
+            'Lovelace, Ada',
+            'T001',
+            'Practitioner',
+            1,
+            null,
+            null,
+            null,
+            'ServiceRequest',
+            '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d',
+            'Admin',
+            null,
+            null,
+            3,
             focusIsReferral: true,
             isSubtask: true,
         );
@@ -651,8 +779,26 @@ final class TaskManagerTest extends TestCase
     public function reschedulingToTheSameDayKeepsItsTime(): void
     {
         $this->list->method('task')->willReturn(new TaskSummary(
-            self::TASK, 'Call the patient', null, TaskStatus::Requested, TaskPriority::Routine, new \DateTimeImmutable('2026-12-08 09:00:00'), 7, 'Lovelace, Ada', 'T001',
-            null, null, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3,
+            self::TASK,
+            'Call the patient',
+            null,
+            TaskStatus::Requested,
+            TaskPriority::Routine,
+            new \DateTimeImmutable('2026-12-08 09:00:00'),
+            7,
+            'Lovelace, Ada',
+            'T001',
+            null,
+            null,
+            null,
+            'nursing',
+            'Nursing',
+            null,
+            null,
+            'Admin',
+            null,
+            null,
+            3,
         ));
         $written = [];
         $this->tasks->expects(self::exactly(2))->method('update')
@@ -688,8 +834,27 @@ final class TaskManagerTest extends TestCase
     public function aMonthlySeriesGoesBackToItsOwnDay(): void
     {
         $onFebruaryEnd = fn(TaskStatus $status, int $version): TaskSummary => new TaskSummary(
-            self::TASK, 'Call the patient', null, $status, TaskPriority::Routine, new \DateTimeImmutable('2027-02-28 23:59:59'), 7, 'Lovelace, Ada', 'T001',
-            'Practitioner', 2, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, $version, TaskRecurrence::Monthly,
+            self::TASK,
+            'Call the patient',
+            null,
+            $status,
+            TaskPriority::Routine,
+            new \DateTimeImmutable('2027-02-28 23:59:59'),
+            7,
+            'Lovelace, Ada',
+            'T001',
+            'Practitioner',
+            2,
+            null,
+            'nursing',
+            'Nursing',
+            null,
+            null,
+            'Admin',
+            null,
+            null,
+            $version,
+            TaskRecurrence::Monthly,
             recurrenceDay: 30,
         );
         $this->list->method('task')->willReturnOnConsecutiveCalls(
@@ -727,8 +892,27 @@ final class TaskManagerTest extends TestCase
     public function savingAnOlderMonthEndSeriesUnchangedKeepsItOnTheLastDay(): void
     {
         $this->list->method('task')->willReturn(new TaskSummary(
-            self::TASK, 'Call the patient', null, TaskStatus::InProgress, TaskPriority::Routine, new \DateTimeImmutable('2027-02-28 23:59:59'), 7, 'Lovelace, Ada', 'T001',
-            'Practitioner', 2, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3, TaskRecurrence::Monthly,
+            self::TASK,
+            'Call the patient',
+            null,
+            TaskStatus::InProgress,
+            TaskPriority::Routine,
+            new \DateTimeImmutable('2027-02-28 23:59:59'),
+            7,
+            'Lovelace, Ada',
+            'T001',
+            'Practitioner',
+            2,
+            null,
+            'nursing',
+            'Nursing',
+            null,
+            null,
+            'Admin',
+            null,
+            null,
+            3,
+            TaskRecurrence::Monthly,
         ));
         $this->tasks->expects(self::once())->method('update')
             ->with(self::TASK, self::callback(static function (array $fields): bool {
@@ -749,8 +933,27 @@ final class TaskManagerTest extends TestCase
     public function aTaskStartingToRepeatOnAShortMonthsLastDayKeepsThatDay(): void
     {
         $this->list->method('task')->willReturn(new TaskSummary(
-            self::TASK, 'Call the patient', null, TaskStatus::InProgress, TaskPriority::Routine, new \DateTimeImmutable('2027-02-28 23:59:59'), 7, 'Lovelace, Ada', 'T001',
-            'Practitioner', 2, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3, null,
+            self::TASK,
+            'Call the patient',
+            null,
+            TaskStatus::InProgress,
+            TaskPriority::Routine,
+            new \DateTimeImmutable('2027-02-28 23:59:59'),
+            7,
+            'Lovelace, Ada',
+            'T001',
+            'Practitioner',
+            2,
+            null,
+            'nursing',
+            'Nursing',
+            null,
+            null,
+            'Admin',
+            null,
+            null,
+            3,
+            null,
         ));
         $this->tasks->expects(self::once())->method('update')
             ->with(self::TASK, self::callback(static function (array $fields): bool {
@@ -772,8 +975,27 @@ final class TaskManagerTest extends TestCase
     public function aCopyKeepsTheDayItsSeriesIsOn(string $due, ?int $stored, string $copyDue, string $copyDay): void
     {
         $closed = fn(TaskStatus $status, int $version): TaskSummary => new TaskSummary(
-            self::TASK, 'Call the patient', null, $status, TaskPriority::Routine, new \DateTimeImmutable($due . ' 23:59:59'), 7, 'Lovelace, Ada', 'T001',
-            'Practitioner', 2, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, $version, TaskRecurrence::Monthly,
+            self::TASK,
+            'Call the patient',
+            null,
+            $status,
+            TaskPriority::Routine,
+            new \DateTimeImmutable($due . ' 23:59:59'),
+            7,
+            'Lovelace, Ada',
+            'T001',
+            'Practitioner',
+            2,
+            null,
+            'nursing',
+            'Nursing',
+            null,
+            null,
+            'Admin',
+            null,
+            null,
+            $version,
+            TaskRecurrence::Monthly,
             recurrenceDay: $stored,
         );
         $this->list->method('task')->willReturnOnConsecutiveCalls($closed(TaskStatus::InProgress, 3), $closed(TaskStatus::Completed, 4));
@@ -811,8 +1033,27 @@ final class TaskManagerTest extends TestCase
     public function aMonthlyTaskWithNoDueDateKeepsTheDayItWasClosedOn(): void
     {
         $closed = fn(TaskStatus $status, int $version): TaskSummary => new TaskSummary(
-            self::TASK, 'Call the patient', null, $status, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
-            'Practitioner', 2, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, $version, TaskRecurrence::Monthly,
+            self::TASK,
+            'Call the patient',
+            null,
+            $status,
+            TaskPriority::Routine,
+            null,
+            7,
+            'Lovelace, Ada',
+            'T001',
+            'Practitioner',
+            2,
+            null,
+            'nursing',
+            'Nursing',
+            null,
+            null,
+            'Admin',
+            null,
+            null,
+            $version,
+            TaskRecurrence::Monthly,
         );
         $this->list->method('task')->willReturnOnConsecutiveCalls($closed(TaskStatus::InProgress, 3), $closed(TaskStatus::Completed, 4));
         $this->tasks->method('update')->willReturn(true);
@@ -846,8 +1087,28 @@ final class TaskManagerTest extends TestCase
     public function aRepeatTheSweepMakesStartsFromTheClose(): void
     {
         $closed = new TaskSummary(
-            self::TASK, 'Call the patient', null, TaskStatus::Completed, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
-            'Practitioner', 2, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 5, TaskRecurrence::Monthly, updatedBy: 1,
+            self::TASK,
+            'Call the patient',
+            null,
+            TaskStatus::Completed,
+            TaskPriority::Routine,
+            null,
+            7,
+            'Lovelace, Ada',
+            'T001',
+            'Practitioner',
+            2,
+            null,
+            'nursing',
+            'Nursing',
+            null,
+            null,
+            'Admin',
+            null,
+            null,
+            5,
+            TaskRecurrence::Monthly,
+            updatedBy: 1,
         );
         $this->list->method('task')->willReturn($closed);
         $this->list->method('closing')->with(self::TASK)->willReturn(new TaskClosing(new \DateTimeImmutable('2027-01-30 23:59:50'), 2));
@@ -877,8 +1138,27 @@ final class TaskManagerTest extends TestCase
     public function aNoDueSeriesClosedOnAMonthsLastDayKeepsThatDaysNumber(): void
     {
         $closed = new TaskSummary(
-            self::TASK, 'Call the patient', null, TaskStatus::Completed, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
-            'Practitioner', 2, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 5, TaskRecurrence::Monthly,
+            self::TASK,
+            'Call the patient',
+            null,
+            TaskStatus::Completed,
+            TaskPriority::Routine,
+            null,
+            7,
+            'Lovelace, Ada',
+            'T001',
+            'Practitioner',
+            2,
+            null,
+            'nursing',
+            'Nursing',
+            null,
+            null,
+            'Admin',
+            null,
+            null,
+            5,
+            TaskRecurrence::Monthly,
         );
         $this->list->method('task')->willReturn($closed);
         $this->list->method('closing')->willReturn(new TaskClosing(new \DateTimeImmutable('2027-04-30 15:00:00'), 2));
@@ -1085,8 +1365,27 @@ final class TaskManagerTest extends TestCase
     public function theNextCopyLeavesThisOnesEscalationBehind(): void
     {
         $escalated = new TaskSummary(
-            self::TASK, 'Call the patient', null, TaskStatus::Completed, TaskPriority::Stat, new \DateTimeImmutable('2026-12-01 23:59:59'), 7, 'Lovelace, Ada', 'T001',
-            null, null, null, 'front_desk', 'Front Desk', null, null, 'Admin', null, null, 3, TaskRecurrence::Weekly,
+            self::TASK,
+            'Call the patient',
+            null,
+            TaskStatus::Completed,
+            TaskPriority::Stat,
+            new \DateTimeImmutable('2026-12-01 23:59:59'),
+            7,
+            'Lovelace, Ada',
+            'T001',
+            null,
+            null,
+            null,
+            'front_desk',
+            'Front Desk',
+            null,
+            null,
+            'Admin',
+            null,
+            null,
+            3,
+            TaskRecurrence::Weekly,
         );
         $this->list->method('task')->willReturn($escalated);
         $this->list->method('beforeEscalation')->with(self::TASK)->willReturn(['priority' => 'routine', 'queue' => 'Nursing', 'ownerUserId' => 2]);
@@ -1146,8 +1445,27 @@ final class TaskManagerTest extends TestCase
     public function theCopyIsMadeFromTheCommittedTaskOrNotAtAll(): void
     {
         $corrected = new TaskSummary(
-            self::TASK, 'Call the patient about the MRI', null, TaskStatus::Completed, TaskPriority::Routine, new \DateTimeImmutable('2026-12-01 23:59:59'), 7, 'Lovelace, Ada', 'T001',
-            null, null, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 4, TaskRecurrence::Daily,
+            self::TASK,
+            'Call the patient about the MRI',
+            null,
+            TaskStatus::Completed,
+            TaskPriority::Routine,
+            new \DateTimeImmutable('2026-12-01 23:59:59'),
+            7,
+            'Lovelace, Ada',
+            'T001',
+            null,
+            null,
+            null,
+            'nursing',
+            'Nursing',
+            null,
+            null,
+            'Admin',
+            null,
+            null,
+            4,
+            TaskRecurrence::Daily,
         );
         $this->list->method('task')->willReturnOnConsecutiveCalls(
             $this->stored(TaskStatus::InProgress, recurrence: TaskRecurrence::Daily),
@@ -1223,8 +1541,26 @@ final class TaskManagerTest extends TestCase
     public function aTaskWithoutADescriptionCantRepeat(): void
     {
         $this->list->method('task')->willReturn(new TaskSummary(
-            self::TASK, null, null, TaskStatus::Requested, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
-            null, null, null, 'nursing', 'Nursing', null, null, null, null, null, 3,
+            self::TASK,
+            null,
+            null,
+            TaskStatus::Requested,
+            TaskPriority::Routine,
+            null,
+            7,
+            'Lovelace, Ada',
+            'T001',
+            null,
+            null,
+            null,
+            'nursing',
+            'Nursing',
+            null,
+            null,
+            null,
+            null,
+            null,
+            3,
         ));
         $this->tasks->expects(self::once())->method('update')->willReturn(true);
 
@@ -1237,8 +1573,27 @@ final class TaskManagerTest extends TestCase
     public function aRepeatWithNothingToCopyIsTakenOffAndSaysWhy(): void
     {
         $this->list->method('task')->willReturn(new TaskSummary(
-            self::TASK, null, null, TaskStatus::Completed, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
-            null, null, null, 'nursing', 'Nursing', null, null, null, null, null, 3, TaskRecurrence::Weekly,
+            self::TASK,
+            null,
+            null,
+            TaskStatus::Completed,
+            TaskPriority::Routine,
+            null,
+            7,
+            'Lovelace, Ada',
+            'T001',
+            null,
+            null,
+            null,
+            'nursing',
+            'Nursing',
+            null,
+            null,
+            null,
+            null,
+            null,
+            3,
+            TaskRecurrence::Weekly,
         ));
         $this->tasks->expects(self::never())->method('insert');
         $this->tasks->expects(self::once())->method('update')->with(self::TASK, ['recurrence' => null], null, 3)->willReturn(true);
@@ -1367,8 +1722,27 @@ final class TaskManagerTest extends TestCase
     public function aSeriesEndsWhereADatetimeEnds(): void
     {
         $this->list->method('task')->willReturn(new TaskSummary(
-            self::TASK, 'Renew the certificate', null, TaskStatus::Completed, TaskPriority::Routine, new \DateTimeImmutable('9999-12-31 23:59:59'), 7, 'Lovelace, Ada', 'T001',
-            null, null, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3, TaskRecurrence::Daily,
+            self::TASK,
+            'Renew the certificate',
+            null,
+            TaskStatus::Completed,
+            TaskPriority::Routine,
+            new \DateTimeImmutable('9999-12-31 23:59:59'),
+            7,
+            'Lovelace, Ada',
+            'T001',
+            null,
+            null,
+            null,
+            'nursing',
+            'Nursing',
+            null,
+            null,
+            'Admin',
+            null,
+            null,
+            3,
+            TaskRecurrence::Daily,
         ));
         $this->tasks->expects(self::never())->method('insert');
         $this->tasks->expects(self::once())->method('update')->with(self::TASK, ['recurrence' => null], null, 3)->willReturn(true);

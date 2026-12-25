@@ -84,7 +84,8 @@ final readonly class Message
     private function encodeImplicitKey(): string
     {
         // Called only from encode()'s match on $this->format === ImplicitKey.
-        return sprintf('%s%s',
+        return sprintf(
+            '%s%s',
             $this->keyId->id,
             base64_encode($this->ciphertext->value),
         );

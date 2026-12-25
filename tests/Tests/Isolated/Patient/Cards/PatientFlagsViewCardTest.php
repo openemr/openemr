@@ -106,8 +106,19 @@ final class PatientFlagsViewCardTest extends TestCase
         $yes = $base->options[0];
         $retiredYes = new FlagOption($yes->id, $yes->definitionId, $yes->title, $yes->seq, $yes->isDefault, $yes->showsBadge, $yes->badgeStyle, $yes->actionText, $yes->code, false);
         $definition = new FlagDefinition(
-            $base->id, $base->uuid, $base->title, $base->description, $base->abbreviation, $base->codeSystem, $base->code,
-            $base->acoSpec, $base->requiresReason, $base->validForDays, $base->showInHeader, $base->seq, $base->active,
+            $base->id,
+            $base->uuid,
+            $base->title,
+            $base->description,
+            $base->abbreviation,
+            $base->codeSystem,
+            $base->code,
+            $base->acoSpec,
+            $base->requiresReason,
+            $base->validForDays,
+            $base->showInHeader,
+            $base->seq,
+            $base->active,
             [$retiredYes, $base->options[1]],
         );
         $service = new FakePatientFlagService();

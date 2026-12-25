@@ -204,8 +204,10 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
             $searchCategory = TokenSearchField::fromEscapedFHIRString('category', $search['category']);
             if (!$searchCategory->containsSearchToken($category)) {
                 // category does not match so return an empty result set
-                $this->getLogger()->error("Search categories did not not match the mapping, this could be a scope restriction, or a bad query",
-                    ['uuid' => $fhirResourceId, 'mappingCategory' => $query_vars['category'], 'searchCategory' => $search['category']]);
+                $this->getLogger()->error(
+                    "Search categories did not not match the mapping, this could be a scope restriction, or a bad query",
+                    ['uuid' => $fhirResourceId, 'mappingCategory' => $query_vars['category'], 'searchCategory' => $search['category']]
+                );
                 return $processingResult;
             }
         }

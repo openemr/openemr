@@ -67,9 +67,9 @@ class AuthorizationControllerTest extends TestCase
         $kernel->method("getEventDispatcher")->willReturn(new EventDispatcher());
         $kernel->method("getGlobalsBag")->willReturn($globalsBag);
         return new AuthorizationController(
-        session: $session,
-        kernel: $kernel,
-        logger: $this->createMock(LoggerInterface::class)
+            session: $session,
+            kernel: $kernel,
+            logger: $this->createMock(LoggerInterface::class)
         );
     }
     public function testOauthAuthorizationFlowMissingResponseType(): void

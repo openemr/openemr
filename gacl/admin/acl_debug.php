@@ -22,19 +22,22 @@ switch ($getAction) {
     case 'Submit':
         $gacl_api->debug_text('Submit!!');
         //$result = $gacl_api->acl_query('system', 'email_pw', 'users', '1', NULL, NULL, NULL, NULL, TRUE);
-        $result = $gacl_api->acl_query( $_GET['aco_section_value'],
-                                        $_GET['aco_value'],
-                                        $_GET['aro_section_value'],
-                                        $_GET['aro_value'],
-                                        $_GET['axo_section_value'],
-                                        $_GET['axo_value'],
-                                        $_GET['root_aro_group_id'],
-                                        $_GET['root_axo_group_id'],
-                                        TRUE);
+        $result = $gacl_api->acl_query(
+            $_GET['aco_section_value'],
+            $_GET['aco_value'],
+            $_GET['aro_section_value'],
+            $_GET['aro_value'],
+            $_GET['axo_section_value'],
+            $_GET['axo_value'],
+            $_GET['root_aro_group_id'],
+            $_GET['root_axo_group_id'],
+            TRUE
+        );
 
         //Grab all relevant columns
-        $result['query'] = str_replace( 'a.id,a.allow,a.return_value',
-                                        '	a.id,
+        $result['query'] = str_replace(
+            'a.id,a.allow,a.return_value',
+            '	a.id,
 											a.allow,
 											a.return_value,
 											a.note,
@@ -45,7 +48,8 @@ switch ($getAction) {
 											ar.value as aro_value,
 											ax.section_value as axo_section_value,
 											ax.value as axo_value',
-                                            $result['query']);
+            $result['query']
+        );
         $rs = $db->Execute($result['query']);
 
         if (is_object($rs)) {
