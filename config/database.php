@@ -132,7 +132,7 @@ return [
 
         // These are only used in PHP <= 8.3 where native lazy objects aren't
         // supported or enabled.
-        $config->enableNativeLazyObjects(version_compare(PHP_VERSION, '8.4.0', '>='));
+        $config->enableNativeLazyObjects(true);
         $config->setProxyDir(sys_get_temp_dir());
         $config->setProxyNamespace('DoctrineProxies');
         $config->setAutoGenerateProxyClasses($isDevMode);
