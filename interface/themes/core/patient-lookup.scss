@@ -15,7 +15,11 @@
 $patient-lookup-hover: color.mix($primary, $white, 8%);
 $patient-lookup-avatar: color.mix($primary, $white, 14%);
 $patient-lookup-match: color.mix($warning, $white, 35%);
-$patient-lookup-active-match: color.mix($white, $primary, 25%);
+
+// The highlighted row and the matched text in it. Its words are $white, so both backgrounds move
+// from $primary toward $black, which is the light color in the themes that swap the two.
+$patient-lookup-active: color.mix($black, $primary, 15%);
+$patient-lookup-active-match: color.mix($black, $primary, 35%);
 
 // The box's form group holds the list, which drops down over the fields below it.
 #patient_details .form-group {
@@ -132,18 +136,13 @@ $patient-lookup-active-match: color.mix($white, $primary, 25%);
 // The patient Enter or a click would choose.
 .patient-lookup-option.active {
   color: $white;
-  background-color: $primary;
+  background-color: $patient-lookup-active;
 
   .patient-lookup-name,
   .patient-lookup-details,
   .patient-lookup-label,
   .patient-lookup-separator {
     color: inherit;
-  }
-
-  .patient-lookup-label,
-  .patient-lookup-separator {
-    opacity: 0.8;
   }
 
   .patient-lookup-avatar {

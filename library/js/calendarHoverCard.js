@@ -1312,7 +1312,9 @@ function pcSetUpHoverCards(root, config) {
         var value = pcHoverTypedValue(input ? input.value : panel.draft);
         var before = seenLine(field);
         var stored = before.value;
-        if (value === pcHoverTypedValue(pcHoverEditableText(field, stored))) {
+        var unedited = pcHoverEditableText(field, stored);
+        // A follow-up is compared as stored, so taking out only the spaces around it is saved.
+        if (value === (field === 'followup' ? unedited : pcHoverTypedValue(unedited))) {
             closePanel('[data-field="' + field + '"]');
             return;
         }
