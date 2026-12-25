@@ -52,7 +52,6 @@ switch (strtolower(trim((string) $object_type))) {
 $postAction = $_POST['action'] ?? null;
 switch ($postAction) {
     case 'Delete':
-
         if (count($_POST['delete_object']) > 0) {
             foreach ($_POST['delete_object'] as $id) {
                 $gacl_api->del_object($id, $object_type, TRUE);
