@@ -175,7 +175,7 @@ class Gacl {
      * @param int $root_axo_group The group id of the AXO (optional)
      * @return bool true if the check succeeds, false if not.
      */
-    public function acl_check($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value=NULL, $axo_value=NULL, $root_aro_group=NULL, $root_axo_group=NULL) {
+    public function acl_check($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = NULL, $axo_value = NULL, $root_aro_group = NULL, $root_axo_group = NULL) {
         $acl_result = $this->acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value, $axo_value, $root_aro_group, $root_axo_group);
 
         return $acl_result['allow'];
@@ -196,7 +196,7 @@ class Gacl {
      * @param int $root_axo_group The group id of the AXO (optional)
      * @return string The return value of the ACL
      */
-    public function acl_return_value($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value=NULL, $axo_value=NULL, $root_aro_group=NULL, $root_axo_group=NULL) {
+    public function acl_return_value($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = NULL, $axo_value = NULL, $root_aro_group = NULL, $root_axo_group = NULL) {
         $acl_result = $this->acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value, $axo_value, $root_aro_group, $root_axo_group);
 
         return $acl_result['return_value'];
@@ -254,7 +254,7 @@ class Gacl {
      * @param bool $return_all Option to return all applicable ACL's rather than just one. (optional) (Added by OpenEMR)
      * @return array Returns as much information as possible about the ACL so other functions can trim it down and omit unwanted data.
      */
-    public function acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value=NULL, $axo_value=NULL, $root_aro_group=NULL, $root_axo_group=NULL, $debug=NULL, $return_all=FALSE) {
+    public function acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = NULL, $axo_value = NULL, $root_aro_group = NULL, $root_axo_group = NULL, $debug = NULL, $return_all = FALSE) {
 
         $retarr = FALSE;
 
@@ -482,7 +482,7 @@ class Gacl {
      * @param int $root_group The group id of the group to start at (optional)
      * @param string $group_type The type of group, either ARO or AXO (optional)
      */
-    public function acl_get_groups($section_value, $value, $root_group=NULL, $group_type='ARO') {
+    public function acl_get_groups($section_value, $value, $root_group = NULL, $group_type = 'ARO') {
 
         switch (strtolower(is_scalar($group_type) ? (string) $group_type : '')) {
             case 'axo':

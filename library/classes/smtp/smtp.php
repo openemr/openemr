@@ -46,7 +46,7 @@ class smtp_class
 
     /* Private methods - DO NOT CALL */
 
-    public Function Tokenize($string,$separator="")
+    public Function Tokenize($string, $separator = "")
     {
         if (!strcmp((string) $separator,"")) {
             $separator=$string;
@@ -141,7 +141,7 @@ class smtp_class
         return(1);
     }
 
-    public Function VerifyResultLines($code,&$responses): int
+    public Function VerifyResultLines($code, &$responses): int
     {
         $responses=[];
         $this->result_code = null;
@@ -327,7 +327,7 @@ class smtp_class
 
     /* Public methods */
 
-    public Function Connect($domain=""): int
+    public Function Connect($domain = ""): int
     {
         if (strcmp((string) $this->state,"Disconnected")) {
             $this->error="connection is already established";
@@ -661,7 +661,7 @@ class smtp_class
         return(1);
     }
 
-    public Function PrepareData(&$data,&$output,$preg=1)
+    public Function PrepareData(&$data, &$output, $preg = 1)
     {
         if ($preg
         && function_exists("preg_replace")) {
@@ -717,7 +717,7 @@ class smtp_class
         return(1);
     }
 
-    public Function Disconnect($quit=1): int
+    public Function Disconnect($quit = 1): int
     {
         if (!strcmp((string) $this->state,"Disconnected")) {
             $this->error="it was not previously established a SMTP connection";
@@ -744,7 +744,7 @@ class smtp_class
         return(1);
     }
 
-    public Function SendMessage($sender,$recipients,$headers,$body)
+    public Function SendMessage($sender, $recipients, $headers, $body)
     {
         if (($success=$this->Connect())) {
             if (($success=$this->MailFrom($sender))) {
