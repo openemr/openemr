@@ -12,7 +12,6 @@
 #
 # Paths and checksums must match, except:
 #   IMAGE_ONLY     the container's startup scripts, which only the image has
-#   TARBALL_ONLY   the webpack cache the tarball build leaves behind
 #   CONTENT_DIFFS  composer files that differ by design: the image's
 #                  autoloader uses APCu (dump-autoload --apcu), and
 #                  installed.php records the root package's version only
@@ -45,7 +44,6 @@ shopt -s inherit_errexit
 FIRST_VERSION=8.7.0
 WEB_ROOT=/var/www/localhost/htdocs/openemr
 IMAGE_ONLY=(auto_configure.php openemr.sh ssl.sh xdebug.sh)
-TARBALL_ONLY_PREFIXES=(.webpack-cache/)
 CONTENT_DIFFS=(vendor/composer/autoload_real.php vendor/composer/installed.php)
 # A real tree has tens of thousands of files; fewer means a listing failed.
 MIN_FILES=1000
@@ -130,12 +128,7 @@ allowed_image_only=$(printf '%s\n' "${IMAGE_ONLY[@]}")
 LC_ALL=C comm -23 "${work}/image.paths" "${work}/tarball.paths" \
     | { grep -vxF -e "${allowed_image_only}" || true; } > "${work}/image-only"
 
-LC_ALL=C comm -13 "${work}/image.paths" "${work}/tarball.paths" > "${work}/tarball-only.all"
-cp "${work}/tarball-only.all" "${work}/tarball-only"
-for prefix in "${TARBALL_ONLY_PREFIXES[@]}"; do
-    awk -v p="${prefix}" 'substr($0, 1, length(p)) != p' "${work}/tarball-only" > "${work}/tarball-only.next"
-    mv "${work}/tarball-only.next" "${work}/tarball-only"
-done
+LC_ALL=C comm -13 "${work}/image.paths" "${work}/tarball.paths" > "${work}/tarball-only"
 
 allowed_content=$(printf '%s\n' "${CONTENT_DIFFS[@]}")
 awk -F'\t' 'NR == FNR { sum[$1] = $2; next } ($1 in sum) && sum[$1] != $2 { print $1 }' \

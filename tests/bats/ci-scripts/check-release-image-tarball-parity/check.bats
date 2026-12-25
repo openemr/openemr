@@ -31,13 +31,6 @@ teardown() {
     [[ "${output}" == *"1010 entries in the image, 1006 in the tarball"* ]]
 }
 
-@test "the tarball's webpack cache is allowed" {
-    standard_fixture
-    put tarball .webpack-cache/themes-production/0.pack
-    run bash "${CHECK_SCRIPT}"
-    [[ ${status} -eq 0 ]]
-}
-
 @test "the composer files that differ by design are allowed" {
     standard_fixture
     put image vendor/composer/autoload_real.php apcu
@@ -84,12 +77,12 @@ teardown() {
     [[ "${output}" == *"  public/assets/extra.js"* ]]
 }
 
-@test "the webpack-cache allowance covers only that directory" {
+@test "a webpack cache in the tarball fails" {
     standard_fixture
-    put tarball .webpack-cache-old/x
+    put tarball .webpack-cache/themes-production/0.pack
     run bash "${CHECK_SCRIPT}"
     [[ ${status} -eq 1 ]]
-    [[ "${output}" == *"  .webpack-cache-old/x"* ]]
+    [[ "${output}" == *"  .webpack-cache/themes-production/0.pack"* ]]
 }
 
 @test "different contents fail" {
