@@ -16,11 +16,13 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\ProcedureOrder;
 
+use Document;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * Covers what receive_hl7_results() writes to procedure_report and procedure_result.
@@ -39,6 +41,8 @@ final class ReceiveHl7ResultsContentTest extends TestCase
     private const string COLLECTED = '20261201080000';
 
     private const string REPORTED = '20261201110000';
+
+    private const string PDF = '%PDF-1.4 embedded lab report';
 
     private int $labId = 0;
 
@@ -72,6 +76,7 @@ final class ReceiveHl7ResultsContentTest extends TestCase
 
     protected function tearDown(): void
     {
+        $this->removeDocuments();
         $byLastName = [self::LAST_NAME];
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
@@ -337,21 +342,66 @@ final class ReceiveHl7ResultsContentTest extends TestCase
         $this->receiveForOrder($orderId, [
             self::obr($orderId, 'CBC^Complete Blood Count'),
             self::obx('NM', 'WBC^White Blood Cell Count', '7.5'),
-            self::segment('ZPS', [
-                1 => '1',
-                2 => 'LABX001',
-                3 => 'Test Laboratory',
-                4 => '123 Lab St^^Anytown^CA^90210',
-                5 => '555-0100',
-                7 => 'Example^Pat^MD',
-                9 => 'CLIA123',
-            ], 9),
+            self::zps(),
         ]);
 
         $this->assertSame(
             [implode("\n", ['Test Laboratory', '123 Lab St', 'Anytown CA 90210', '555-0100', 'Example Pat, MD'])],
             array_map(trim(...), $this->resultColumn($orderId, 'facility'))
         );
+    }
+
+    #[Test]
+    #[DataProvider('embeddedDocumentProvider')]
+    public function embeddedDocumentIsStoredWithItsResult(string $documentSegment): void
+    {
+        $orderId = $this->insertOrder('CBC');
+
+        // Store the document as a file even on a site set to CouchDB, because tearDown() only removes files.
+        $globals = OEGlobalsBag::getInstance();
+        $storageMethod = $globals->get('document_storage_method');
+        $globals->set('document_storage_method', Document::STORAGE_METHOD_FILESYSTEM);
+        try {
+            $this->receiveForOrder($orderId, [
+                self::obr($orderId, 'CBC^Complete Blood Count'),
+                $documentSegment,
+                self::zps(),
+            ]);
+        } finally {
+            $globals->set('document_storage_method', $storageMethod);
+        }
+
+        $this->assertSame(['E'], $this->resultColumn($orderId, 'result_data_type'));
+        $this->assertSame([''], $this->resultColumn($orderId, 'result'), 'The value is in the document');
+        $this->assertStringStartsWith('Test Laboratory', implode('', $this->resultColumn($orderId, 'facility')));
+        $hashes = QueryUtils::fetchTableColumn(
+            <<<'SQL'
+            SELECT d.hash
+            FROM procedure_result AS res
+            JOIN
+                procedure_report AS rep
+                ON res.procedure_report_id = rep.procedure_report_id
+            JOIN documents AS d ON res.document_id = d.id
+            WHERE rep.procedure_order_id = ? AND d.mimetype = ?
+            SQL,
+            'hash',
+            [$orderId, 'application/pdf']
+        );
+        $this->assertSame([hash('sha3-512', self::PDF)], $hashes, 'The result should link to the PDF that was sent');
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function embeddedDocumentProvider(): array
+    {
+        $encoded = base64_encode(self::PDF);
+        return [
+            'OBX of type ED' => [self::obx('ED', 'PDF^Report', '^^PDF^Base64^' . $encoded)],
+            'ZEF segment' => [self::segment('ZEF', [1 => '1', 2 => $encoded], 2)],
+        ];
     }
 
     #[Test]
@@ -493,6 +543,46 @@ final class ReceiveHl7ResultsContentTest extends TestCase
     private static function obx(string $dataType, string $observation, string $value, array $fields = []): string
     {
         return self::segment('OBX', $fields + [1 => '1', 2 => $dataType, 3 => $observation, 5 => $value, 6 => 'K/uL', 7 => '4.5-11.0', 8 => 'N', 11 => 'F', 14 => self::REPORTED], 25);
+    }
+
+    private static function zps(): string
+    {
+        return self::segment('ZPS', [
+            1 => '1',
+            2 => 'LABX001',
+            3 => 'Test Laboratory',
+            4 => '123 Lab St^^Anytown^CA^90210',
+            5 => '555-0100',
+            7 => 'Example^Pat^MD',
+            9 => 'CLIA123',
+        ], 9);
+    }
+
+    /**
+     * Remove the documents filed for the test patients, with their files and registered UUIDs.
+     */
+    private function removeDocuments(): void
+    {
+        $filesystem = new Filesystem();
+        $documents = QueryUtils::fetchRecords(
+            'SELECT d.id, d.uuid, d.drive_uuid, d.url FROM documents AS d JOIN patient_data AS pd ON d.foreign_id = pd.pid WHERE pd.lname = ?',
+            [self::LAST_NAME]
+        );
+        foreach ($documents as $document) {
+            $this->assertIsString($document['url']);
+            $file = substr($document['url'], strlen('file://'));
+            $filesystem->remove($file);
+            // Storing the document made a directory for the test patient.
+            if (!(new \FilesystemIterator(dirname($file)))->valid()) {
+                $filesystem->remove(dirname($file));
+            }
+            QueryUtils::sqlStatementThrowException(
+                'DELETE FROM uuid_registry WHERE uuid IN (?, ?)',
+                [$document['uuid'], $document['drive_uuid']]
+            );
+            QueryUtils::sqlStatementThrowException('DELETE FROM categories_to_documents WHERE document_id = ?', [$document['id']]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM documents WHERE id = ?', [$document['id']]);
+        }
     }
 
     /**
