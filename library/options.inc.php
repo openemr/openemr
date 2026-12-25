@@ -64,6 +64,7 @@ use OpenEMR\Common\Forms\Types\BillingCodeType;
 use OpenEMR\Common\Forms\Types\LocalProviderListType;
 use OpenEMR\Common\Forms\Types\SmokingStatusType;
 use OpenEMR\Common\Layouts\LayoutsUtils;
+use OpenEMR\Common\Layouts\SignerHead;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -4778,15 +4779,11 @@ function lbf_current_value($frow, $formid, $encounter)
 function signer_head(): string
 {
     $globalsBag = OEGlobalsBag::getInstance();
-    $signDir = attr($globalsBag->getWebRoot()) . '/portal/sign';
-    $assetsDir = attr($globalsBag->getString('assets_static_relative'));
-    $version = attr_url($globalsBag->getString('v_js_includes'));
-
-    return <<<HTML
-    <link href="{$signDir}/css/signer_modal.css?v={$version}" rel="stylesheet"/>
-    <script src="{$assetsDir}/signature_pad/dist/signature_pad.umd.js?v={$version}"></script>
-    <script src="{$signDir}/assets/signer_api.js?v={$version}"></script>
-    HTML;
+    return (new SignerHead(
+        $globalsBag->getWebRoot(),
+        $globalsBag->getString('assets_static_relative'),
+        $globalsBag->getString('v_js_includes'),
+    ))->render();
 }
 
 // This returns stuff that needs to go into the <head> section of a caller using
