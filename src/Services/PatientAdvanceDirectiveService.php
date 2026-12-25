@@ -95,7 +95,6 @@ class PatientAdvanceDirectiveService extends BaseService
 
     public function getAdvancedDirectiveCodes(): array {
         return array_map(static fn($codeMap): string => FhirCodeSystemConstants::LOINC . "|" . $codeMap['code'], self::LOINC_CODES);
-
     }
 
     public function search($openEMRSearchParameters, $isAndCondition = true): ProcessingResult
