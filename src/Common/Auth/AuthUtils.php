@@ -48,6 +48,7 @@ use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthHash;
 use OpenEMR\Common\Auth\Oidc\Identity\ExternalIdentityMapping;
+use OpenEMR\Common\Auth\Oidc\Session\OidcSessionHelper;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -58,9 +59,17 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\UserService;
 use SensitiveParameter;
 use SodiumException;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class AuthUtils
 {
+    /**
+     * Starts the authPass of every OIDC session. Releases that do not check
+     * the session's token compare authPass with the bare password hash, so
+     * they end the session instead of accepting it.
+     */
+    private const OIDC_AUTH_PASS_PREFIX = 'oidc:';
+
     private $loginAuth = false; // standard login authentication
     private $apiAuth = false;   // api login authentication
     private $portalApiAuth = false;   // patient portal api login authentication
@@ -977,7 +986,7 @@ class AuthUtils
             // rollback leaves authPass matching the still-persisted
             // old hash.
             if ($changingOwnPassword) {
-                $session->set('authPass', $newHash);
+                $session->set('authPass', self::expectedAuthPass($session, $newHash));
             }
         }
 
@@ -1038,10 +1047,18 @@ class AuthUtils
                 && is_string($authDB['password']) && $authDB['password'] !== '' && $authDB['password'] !== '0'
                 && is_string($authPass)
                 && $session->get('authUser') === $authDB['username']
-                && hash_equals($authDB['password'], $authPass);
+                && hash_equals(self::expectedAuthPass($session, $authDB['password']), $authPass);
         }
 
         return false;
+    }
+
+    /**
+     * The authPass this session must hold for a user whose stored password hash is $hash.
+     */
+    private static function expectedAuthPass(SessionInterface $session, string $hash): string
+    {
+        return (new OidcSessionHelper($session))->isOidcSession() ? self::OIDC_AUTH_PASS_PREFIX . $hash : $hash;
     }
 
     /**
@@ -2241,7 +2258,7 @@ class AuthUtils
             $this->resetIpLoginFailedCounter($ip['ip']);
         }
         EventAuditLogger::getInstance()->newEvent('login', $status->username, $status->authGroup, 1, 'Auth success via OIDC by ' . $who . ' : ' . $ip['ip_string']);
-        self::setUserSessionVariables($status->username, $status->passwordHash, $user, $status->authGroup);
+        self::setUserSessionVariables($status->username, self::OIDC_AUTH_PASS_PREFIX . $status->passwordHash, $user, $status->authGroup);
         return true;
     }
 

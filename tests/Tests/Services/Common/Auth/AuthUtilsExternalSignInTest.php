@@ -18,14 +18,19 @@ use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\Oidc\Identity\ExternalIdentityMapping;
+use OpenEMR\Common\Auth\Oidc\Identity\NormalizedIdentity;
+use OpenEMR\Common\Auth\Oidc\Session\OidcSessionHelper;
+use OpenEMR\Common\Auth\Oidc\Token\ValidatedToken;
 use OpenEMR\Common\Auth\PendingMfaLogin;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
+use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use ParagonIE\ConstantTime\Base64;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Ramsey\Uuid\Uuid;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
@@ -77,8 +82,56 @@ final class AuthUtilsExternalSignInTest extends TestCase
         self::assertSame('admin', $this->session->get('authUser'));
         self::assertSame($adminId, ValidationUtils::parsePositiveInt($this->session->get('authUserID')));
         self::assertSame('Default', $this->session->get('authProvider'));
+        $this->setTokenMetadata();
         self::assertTrue(AuthUtils::authCheckSession());
         self::assertSame(1, $this->auditRows('Auth success via OIDC by user ID ' . $adminId . ' *'));
+    }
+
+    /**
+     * Earlier releases ignore the token, and compare authPass with the stored
+     * hash itself. That comparison has to fail, so they end the session.
+     */
+    public function testEarlierReleasesDoNotAcceptAnOidcSession(): void
+    {
+        self::assertTrue((new AuthUtils('login'))->startOidcSession(new ExternalIdentityMapping(self::adminId(), self::ISSUER, 'admin-subject')));
+        $this->setTokenMetadata();
+
+        self::assertNotSame(self::storedHash('admin'), $this->session->get('authPass'));
+        self::assertTrue(AuthUtils::authCheckSession());
+    }
+
+    public function testAnOidcSessionThatLosesItsTokenIsRefused(): void
+    {
+        self::assertTrue((new AuthUtils('login'))->startOidcSession(new ExternalIdentityMapping(self::adminId(), self::ISSUER, 'admin-subject')));
+        $this->setTokenMetadata();
+
+        (new OidcSessionHelper($this->session))->clearTokenMetadata();
+
+        self::assertFalse(AuthUtils::authCheckSession());
+    }
+
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function testChangingYourOwnPasswordKeepsTheSession(bool $oidc): void
+    {
+        $userId = self::insertUser(active: true);
+        QueryUtils::sqlStatementThrowException('UPDATE `users` SET `uuid` = ? WHERE `id` = ?', [UuidRegistry::uuidToBytes(Uuid::uuid4()->toString()), $userId], true);
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO `users_secure` (`id`, `username`, `password`) VALUES (?, ?, ?)',
+            [$userId, self::TEST_USERNAME, password_hash('Current-Password-1!', PASSWORD_BCRYPT)],
+            true,
+        );
+        AuthUtils::setUserSessionVariables(self::TEST_USERNAME, 'replaced below', ['id' => $userId, 'authorized' => 0, 'see_auth' => 1], 'Default');
+        if ($oidc) {
+            $this->setTokenMetadata();
+        }
+        $currentPassword = 'Current-Password-1!';
+        $newPassword = 'Changed-Password-2!';
+
+        self::assertTrue((new AuthUtils())->updatePassword($userId, $userId, $currentPassword, $newPassword));
+
+        self::assertTrue(AuthUtils::authCheckSession());
+        self::assertSame(!$oidc, self::storedHash(self::TEST_USERNAME) === $this->session->get('authPass'));
     }
 
     public function testStartOidcSessionRefusesAMissingUser(): void
@@ -205,6 +258,19 @@ final class AuthUtilsExternalSignInTest extends TestCase
         self::assertSame(1, $this->auditRows('failure: ' . self::TEST_IP . '. OIDC token expired'));
     }
 
+    private function setTokenMetadata(): void
+    {
+        $token = new ValidatedToken(new NormalizedIdentity('admin-subject', self::ISSUER), [], new \DateTimeImmutable('@2000'), null, 'key');
+        (new OidcSessionHelper($this->session))->setTokenMetadata($token, 'client');
+    }
+
+    private static function storedHash(string $username): string
+    {
+        $hash = QueryUtils::fetchSingleValue('SELECT `password` FROM `users_secure` WHERE `username` = ?', 'password', [$username]);
+        self::assertIsString($hash);
+        return $hash;
+    }
+
     private function setGlobal(string $key, mixed $value): void
     {
         $globals = OEGlobalsBag::getInstance();
@@ -257,6 +323,7 @@ final class AuthUtilsExternalSignInTest extends TestCase
     private function deleteTestRows(): void
     {
         QueryUtils::sqlStatementThrowException('DELETE FROM `groups` WHERE `user` = ?', [self::TEST_USERNAME]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM `users_secure` WHERE `username` = ?', [self::TEST_USERNAME]);
         QueryUtils::sqlStatementThrowException('DELETE FROM `users` WHERE `username` = ?', [self::TEST_USERNAME]);
         QueryUtils::sqlStatementThrowException('DELETE FROM `ip_tracking` WHERE `ip_string` = ?', [self::TEST_IP]);
         QueryUtils::sqlStatementThrowException('DELETE FROM `log_comment_encrypt` WHERE `log_id` > ?', [$this->lastLogId]);
