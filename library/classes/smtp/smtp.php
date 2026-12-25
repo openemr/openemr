@@ -46,13 +46,13 @@ class smtp_class
 
     /* Private methods - DO NOT CALL */
 
-    public Function Tokenize($string, $separator = "")
+    public function Tokenize($string, $separator = "")
     {
         if (!strcmp((string) $separator, "")) {
             $separator=$string;
             $string=$this->next_token;
         }
-        for ($character=0;$character<strlen((string) $separator);$character++) {
+        for ($character=0; $character<strlen((string) $separator); $character++) {
             if (GetType($position=strpos((string) $string, (string) $separator[$character])) === "integer") {
                 $found=(IsSet($found) ? min($found, $position) : $position);
             }
@@ -66,7 +66,7 @@ class smtp_class
         }
     }
 
-    public Function OutputDebug($message)
+    public function OutputDebug($message)
     {
         $message.="\n";
         if ($this->html_debug) {
@@ -76,7 +76,7 @@ class smtp_class
         flush();
     }
 
-    public Function SetDataAccessError($error)
+    public function SetDataAccessError($error)
     {
         $this->error=$error;
         if (function_exists("socket_get_status")) {
@@ -90,7 +90,7 @@ class smtp_class
         }
     }
 
-    public Function GetLine()
+    public function GetLine()
     {
         for ($line="";;) {
             if (feof($this->connection)) {
@@ -115,7 +115,7 @@ class smtp_class
         }
     }
 
-    public Function PutLine($line): int
+    public function PutLine($line): int
     {
         if ($this->debug) {
             $this->OutputDebug("C $line");
@@ -127,7 +127,7 @@ class smtp_class
         return(1);
     }
 
-    public Function PutData(&$data): int
+    public function PutData(&$data): int
     {
         if (strlen((string) $data)) {
             if ($this->debug) {
@@ -141,7 +141,7 @@ class smtp_class
         return(1);
     }
 
-    public Function VerifyResultLines($code, &$responses): int
+    public function VerifyResultLines($code, &$responses): int
     {
         $responses=[];
         $this->result_code = null;
@@ -154,7 +154,7 @@ class smtp_class
             } else {
                 $this->result_code=$this->Tokenize($line, " -");
                 if (GetType($code) === "array") {
-                    for ($codes=0;$codes<count($code) && strcmp((string) $this->result_code, (string) $code[$codes]);$codes++);
+                    for ($codes=0; $codes<count($code) && strcmp((string) $this->result_code, (string) $code[$codes]); $codes++);
                     if ($codes>=count($code)) {
                         $this->error=$line;
                         return(0);
@@ -174,7 +174,7 @@ class smtp_class
         return(-1);
     }
 
-    public Function FlushRecipients(): int
+    public function FlushRecipients(): int
     {
         if ($this->pending_sender) {
             if ($this->VerifyResultLines("250", $responses)<=0) {
@@ -182,7 +182,7 @@ class smtp_class
             }
             $this->pending_sender=0;
         }
-        for (;$this->pending_recipients;$this->pending_recipients--) {
+        for (; $this->pending_recipients; $this->pending_recipients--) {
             if ($this->VerifyResultLines(["250","251"], $responses)<=0) {
                 return(0);
             }
@@ -190,7 +190,7 @@ class smtp_class
         return(1);
     }
 
-    public Function ConnectToHost($domain, $port, $resolve_message): string
+    public function ConnectToHost($domain, $port, $resolve_message): string
     {
         if ($this->ssl) {
             $version=explode(".", function_exists("phpversion") ? phpversion() : "3.0.7");
@@ -234,7 +234,7 @@ class smtp_class
         };
     }
 
-    public Function SASLAuthenticate($mechanisms, $credentials, &$authenticated, &$mechanism): int
+    public function SASLAuthenticate($mechanisms, $credentials, &$authenticated, &$mechanism): int
     {
         $authenticated=0;
         if (!function_exists("class_exists")
@@ -290,7 +290,7 @@ class smtp_class
                     $this->error="Authentication error: ".$responses[0];
                     return(0);
             }
-            for (;!$authenticated;) {
+            for (; !$authenticated;) {
                 do {
                     $status=$sasl->Step($response, $message, $interactions);
                 } while ($status==SASL_INTERACT);
@@ -327,7 +327,7 @@ class smtp_class
 
     /* Public methods */
 
-    public Function Connect($domain = ""): int
+    public function Connect($domain = ""): int
     {
         if (strcmp((string) $this->state, "Disconnected")) {
             $this->error="connection is already established";
@@ -349,10 +349,10 @@ class smtp_class
             $getmxrr=$this->getmxrr;
             if (function_exists($getmxrr)
             && $getmxrr($domain, $hosts, $weights)) {
-                for ($host=0;$host<count($hosts);$host++)
+                for ($host=0; $host<count($hosts); $host++)
                     $mxhosts[$weights[$host]]=$hosts[$host];
                 KSort($mxhosts);
-                for (Reset($mxhosts),$host=0;$host<count($mxhosts);Next($mxhosts),$host++)
+                for (Reset($mxhosts),$host=0; $host<count($mxhosts); Next($mxhosts),$host++)
                     $hosts[$host]=$mxhosts[Key($mxhosts)];
             } else {
                 if (strcmp(@gethostbyname($domain), (string) $domain)!=0) {
@@ -410,7 +410,7 @@ class smtp_class
             $this->error="could not determine the SMTP to connect";
             return(0);
         }
-        for ($host=0, $error="not connected";strlen($error) && $host<count($hosts);$host++) {
+        for ($host=0, $error="not connected"; strlen($error) && $host<count($hosts); $host++) {
             $domain=$hosts[$host];
             $error=$this->ConnectToHost($domain, $this->host_port, "Resolving SMTP server domain \"$domain\"...");
         }
@@ -439,7 +439,7 @@ class smtp_class
                 if ($this->PutLine("EHLO $localhost")) {
                     if (($success_code=$this->VerifyResultLines("250", $responses))>0) {
                         $this->esmtp_host=$this->Tokenize($responses[0], " ");
-                        for ($response=1;$response<count($responses);$response++) {
+                        for ($response=1; $response<count($responses); $response++) {
                             $extension=strtoupper((string) $this->Tokenize($responses[$response], " "));
                             $this->esmtp_extensions[$extension]=$this->Tokenize("");
                         }
@@ -476,7 +476,7 @@ class smtp_class
                         $mechanisms=[$this->authentication_mechanism];
                     } else {
                         $mechanisms=[];
-                        for ($authentication=$this->Tokenize($this->esmtp_extensions["AUTH"], " ");strlen((string) $authentication);$authentication=$this->Tokenize(" "))
+                        for ($authentication=$this->Tokenize($this->esmtp_extensions["AUTH"], " "); strlen((string) $authentication); $authentication=$this->Tokenize(" "))
                             $mechanisms[]=$authentication;
                     }
                     $credentials=[
@@ -543,7 +543,7 @@ class smtp_class
         return($success);
     }
 
-    public Function MailFrom($sender): int
+    public function MailFrom($sender): int
     {
         if ($this->direct_delivery) {
             switch ($this->state) {
@@ -579,7 +579,7 @@ class smtp_class
         return(1);
     }
 
-    public Function SetRecipient($recipient)
+    public function SetRecipient($recipient)
     {
         if ($this->direct_delivery) {
             if (GetType($at=strrpos((string) $recipient, "@")) !== "integer") {
@@ -639,7 +639,7 @@ class smtp_class
         return(1);
     }
 
-    public Function StartData(): int
+    public function StartData(): int
     {
         if (strcmp((string) $this->state, "RecipientSet")) {
             $this->error="connection is not in the start sending data state";
@@ -661,7 +661,7 @@ class smtp_class
         return(1);
     }
 
-    public Function PrepareData(&$data, &$output, $preg = 1)
+    public function PrepareData(&$data, &$output, $preg = 1)
     {
         if ($preg
         && function_exists("preg_replace")) {
@@ -671,7 +671,7 @@ class smtp_class
         }
     }
 
-    public Function SendData($data): int
+    public function SendData($data): int
     {
         if (strcmp((string) $this->state, "SendingData")) {
             $this->error="connection is not in the sending data state";
@@ -681,7 +681,7 @@ class smtp_class
         return($this->PutData($data));
     }
 
-    public Function EndSendingData(): int
+    public function EndSendingData(): int
     {
         if (strcmp((string) $this->state, "SendingData")) {
             $this->error="connection is not in the sending data state";
@@ -696,7 +696,7 @@ class smtp_class
         return(1);
     }
 
-    public Function ResetConnection(): int
+    public function ResetConnection(): int
     {
         switch ($this->state) {
             case "Connected":
@@ -717,7 +717,7 @@ class smtp_class
         return(1);
     }
 
-    public Function Disconnect($quit = 1): int
+    public function Disconnect($quit = 1): int
     {
         if (!strcmp((string) $this->state, "Disconnected")) {
             $this->error="it was not previously established a SMTP connection";
@@ -744,18 +744,18 @@ class smtp_class
         return(1);
     }
 
-    public Function SendMessage($sender, $recipients, $headers, $body)
+    public function SendMessage($sender, $recipients, $headers, $body)
     {
         if (($success=$this->Connect())) {
             if (($success=$this->MailFrom($sender))) {
-                for ($recipient=0;$recipient<count($recipients);$recipient++) {
+                for ($recipient=0; $recipient<count($recipients); $recipient++) {
                     if (!($success=$this->SetRecipient($recipients[$recipient]))) {
                         break;
                     }
                 }
                 if ($success
                 && ($success=$this->StartData())) {
-                    for ($header_data="",$header=0;$header<count($headers);$header++)
+                    for ($header_data="",$header=0; $header<count($headers); $header++)
                         $header_data.=$headers[$header]."\r\n";
                     if (($success=$this->SendData($header_data."\r\n"))) {
                         $this->PrepareData($body, $body_data);

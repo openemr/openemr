@@ -17,12 +17,12 @@ class login_sasl_client_class
     public $credentials=[];
     public $state=SASL_LOGIN_STATE_START;
 
-    public Function Initialize(&$client): int
+    public function Initialize(&$client): int
     {
         return(1);
     }
 
-    public Function Start(&$client, &$message, &$interactions)
+    public function Start(&$client, &$message, &$interactions)
     {
         if ($this->state!=SASL_LOGIN_STATE_START) {
             $client->error="LOGIN authentication state is not at the start";
@@ -44,7 +44,7 @@ class login_sasl_client_class
         return($status);
     }
 
-    public Function Step(&$client, $response, &$message, &$interactions): int
+    public function Step(&$client, $response, &$message, &$interactions): int
     {
         switch ($this->state) {
             case SASL_LOGIN_STATE_IDENTIFY_USER:
