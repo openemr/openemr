@@ -972,6 +972,11 @@ describe('Editing the follow-up interval in place', () => {
         expect(calls.changes).toEqual([]);
 
         show('4 wks\u00a0');
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes).toEqual([]);
+
+        show('4 wks\u00a0');
         card.querySelector('.pc-hover-inline-input').value = '4 wks';
         button(card, 'inline-save').click();
         await settle();
