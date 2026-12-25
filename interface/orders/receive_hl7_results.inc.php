@@ -741,6 +741,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     // 'fid' - unique lab-provided identifier for this report
     //
     $amain = [];
+    $patient_group_start = 0;
 
     // End-of-line delimiter for text in procedure_result.comments and other multi-line notes.
     $commentdelim = "\n";
@@ -758,7 +759,6 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     $in_orderid = 0;
     $in_procedure_code = '';
     $in_report_status = '';
-    $in_encounter = 0;
     $patient_id = 0; // for results-only patient matching logic
     $porow = false;
     $pcrow = false;
@@ -849,6 +849,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             }
 
             $amain = [];
+            $patient_group_start = 0;
 
             if ('MDM' === $msgtype && !$dryrun) {
                 $rc = rhl7FlushMDM(
@@ -885,6 +886,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $in_message_lab_name = rhl7Text($a[3]);
         } elseif ($a[0] == 'PID') {
             $context = $a[0];
+            $patient_group_start = is_array($amain) ? count($amain) : 0;
 
             if ('MDM' === $msgtype && !$dryrun) {
                 $rc = rhl7FlushMDM(
@@ -1044,37 +1046,45 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             // OBR-2 and OBR-3. The other components name the assigning authority.
             $obrIdentifiers = LabOrderIdentifiers::fromObr($a[2] ?? '', $a[3] ?? '', $d2);
             $patientAccountNumber = $messageIdentifiers->patientAccountNumber();
-            // PV1-19 is per patient group. Read it here so a group that omitted
-            // PV1 cannot validate its order against the previous group's encounter.
-            $in_encounter = $direction !== 'R'
-                ? intval($messageIdentifiers->visitNumber() ?? 0)
-                : 0;
             // Child results will have these pointers to their parent.
             $in_parent_obrkey = '';
             $in_parent_obxkey = '';
             $parent_arep = false; // parent report, if any
             $parent_ares = false; // parent result, if any
-            if (!empty($a[29])) {
+            $hasParentReference = !empty($a[29]);
+            if ($hasParentReference) {
                 // This is a child so there should be a parent.
                 $tmp = explode($d2, $a[29]);
-                $in_parent_obrkey = str_replace($d5, $d2, $tmp[1]);
+                $in_parent_obrkey = str_replace($d5, $d2, $tmp[1] ?? '');
                 $tmp = explode($d2, $a[26]);
-                $in_parent_obxkey = str_replace($d5, $d2, $tmp[0]) . $d1 . $tmp[1];
-                // Look for the parent report.
-                foreach ($amain as $arr) {
-                    if (isset($arr['fid']) && $arr['fid'] == $in_parent_obrkey) {
-                        $parent_arep = $arr['rep'];
-                        // Now look for the parent result within that report.
-                        foreach ($arr['res'] as $tmpres) {
-                            if (isset($tmpres['obxkey']) && $tmpres['obxkey'] == $in_parent_obxkey) {
-                                $parent_ares = $tmpres;
-                                break;
-                            }
+                $in_parent_obxkey = str_replace($d5, $d2, $tmp[0]) . $d1 . ($tmp[1] ?? '');
+                // Look for the parent report in this patient group.
+                if ($in_parent_obrkey !== '') {
+                    $report_index = 0;
+                    foreach ($amain as $arr) {
+                        if ($report_index++ < $patient_group_start) {
+                            continue;
                         }
+                        if (isset($arr['fid']) && $arr['fid'] === $in_parent_obrkey) {
+                            $parent_arep = $arr['rep'];
+                            // Now look for the parent result within that report.
+                            foreach ($arr['res'] as $tmpres) {
+                                if (isset($tmpres['obxkey']) && $tmpres['obxkey'] == $in_parent_obxkey) {
+                                    $parent_ares = $tmpres;
+                                    break;
+                                }
+                            }
 
-                        break;
+                            break;
+                        }
                     }
                 }
+            }
+            if ($hasParentReference && !$parent_arep) {
+                return rhl7LogMsg(
+                    xl('Parent report not found in this patient group') . ": $in_parent_obrkey",
+                    true
+                );
             }
 
             if ($parent_arep) {
@@ -1297,44 +1307,19 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     }
                 } // end no $porow
             } // end results-only
-            if (empty($porow)) {
-                $porow = sqlQuery("SELECT * FROM procedure_order WHERE " .
-                    "procedure_order_id = ?", [$in_orderid]);
-                // The order must already exist. Currently we do not handle electronic
-                // results returned for manual orders.
-                if (empty($porow) && (!$dryrun || $direction != 'R')) {
-                    return rhl7LogMsg(xl('Procedure order not found') . ": $in_orderid", true);
-                }
-
-                if ($in_encounter) {
-                    if ($direction != 'R' && $porow['encounter_id'] != $in_encounter) {
-                        return rhl7LogMsg(xl('Encounter ID') .
-                            " '" . $porow['encounter_id'] . "' " .
-                            xl('for OBR placer order number') .
-                            " '$in_orderid' " .
-                            xl('does not match the PV1 encounter number') .
-                            " '$in_encounter'");
-                    }
-                } else {
-                    // They did not return an encounter number to verify, so more checking
-                    // might be done here to make sure the patient seems to match.
-                }
-
-                // Save the lab's control ID if there is one. Do not backfill
-                // existing rows from a results-only feed: the columns are set
-                // when the order is created, and older rows keep them NULL.
-                $control_id = $obrIdentifiers->fillerOrderNumber ?? '';
-                $existing_control_id = $porow['control_id'] ?? null;
-                if (
-                    $direction == 'R' && $in_orderid && !$dryrun && $control_id !== ''
-                    && ($existing_control_id === null || $existing_control_id === '')
-                ) {
-                    QueryUtils::sqlStatementThrowException(
-                        'UPDATE procedure_order SET control_id = ? WHERE procedure_order_id = ?',
-                        [$control_id, $in_orderid]
-                    );
-                }
-
+            $resolution = $orderIdentifierService->resolveOrderForObr(
+                $in_orderid,
+                $porow,
+                $obrIdentifiers,
+                $direction === 'R',
+                $dryrun,
+                $messageIdentifiers->visitNumber(),
+            );
+            if ($resolution->errorMessage !== null) {
+                return rhl7LogMsg($resolution->errorMessage, true);
+            }
+            $porow = $resolution->orderRow ?? false;
+            if ($resolution->reloaded) {
                 $code_seq_array = [];
             }
 
