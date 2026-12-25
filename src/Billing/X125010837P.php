@@ -127,6 +127,9 @@ class X125010837P
         $claim->patientMiddleName() . ' ' .
         $claim->patientLastName() . ' on ' .
         date('Y-m-d H:i', $today) . ".\n";
+        foreach ($claim->getPlaceOfServiceValidationMessages() as $message) {
+            $log .= $message . "\n";
+        }
 
         $out .= "ISA" .
             "*" . $claim->x12gsisa01() .

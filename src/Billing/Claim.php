@@ -1165,6 +1165,87 @@ class Claim
     }
 
     /**
+     * @return list<string>
+     */
+    public function getPlaceOfServiceValidationMessages(): array
+    {
+        $encounterId = $this->encounter_id;
+        if (!is_int($encounterId) && !is_string($encounterId)) {
+            throw new \UnexpectedValueException('Claim encounter ID must be an integer or string.');
+        }
+
+        return self::buildPlaceOfServiceValidationMessages(
+            is_array($this->encounter) ? ($this->encounter['pos_code'] ?? null) : null,
+            is_array($this->facility) ? ($this->facility['pos_code'] ?? null) : null,
+            $encounterId
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function buildPlaceOfServiceValidationMessages(
+        mixed $encounterPOS,
+        mixed $facilityPOS,
+        int|string $encounterId
+    ): array {
+        $rawEncounterPOS = $encounterPOS;
+        $encounterPOS = self::normalizePlaceOfService($encounterPOS);
+        $facilityPOS = self::normalizePlaceOfService($facilityPOS);
+
+        if ($encounterPOS === null && $facilityPOS === null) {
+            return [
+                "*** Error: Encounter $encounterId POS is not set and service facility POS is not set; "
+                . "set POS on the encounter or for the service facility under Admin > Facilities."
+            ];
+        }
+
+        if (
+            $encounterPOS === null
+            && (is_string($rawEncounterPOS) || is_int($rawEncounterPOS))
+            && (bool) $rawEncounterPOS
+        ) {
+            return [
+                "*** Error: Encounter $encounterId POS is not set; clear its placeholder "
+                . "to use the service facility POS, or set a valid encounter POS."
+            ];
+        }
+
+        $claimPOS = $encounterPOS ?? $facilityPOS;
+        if ($claimPOS === '01' && $facilityPOS !== '01') {
+            return [
+                "*** Warning: Encounter $encounterId uses POS 01 (Pharmacy), but the service facility POS is "
+                . ($facilityPOS ?? 'not set')
+                . "; check the encounter POS or Admin > Facilities."
+            ];
+        }
+
+        if ($encounterPOS !== null && $encounterPOS !== $facilityPOS) {
+            return [
+                "*** Warning: Encounter $encounterId POS $encounterPOS differs from service facility POS "
+                . ($facilityPOS ?? 'not set')
+                . "; check the encounter POS or Admin > Facilities."
+            ];
+        }
+
+        return [];
+    }
+
+    private static function normalizePlaceOfService(mixed $posCode): ?string
+    {
+        if (!is_string($posCode) && !is_int($posCode)) {
+            return null;
+        }
+
+        $posCode = trim((string) $posCode);
+        if ($posCode === '' || (ctype_digit($posCode) && ltrim($posCode, '0') === '')) {
+            return null;
+        }
+
+        return ctype_digit($posCode) ? str_pad($posCode, 2, '0', STR_PAD_LEFT) : $posCode;
+    }
+
+    /**
      * @return string
      */
     public function facilityTaxonomy(): string

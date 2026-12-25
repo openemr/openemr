@@ -270,17 +270,20 @@ function exist_ub04_claim($pid, $encounter, $flag = false)
     return false;
 }
 
-function get_ub04_array($pid, $encounter, &$log = "")
+function get_ub04_array($pid, $encounter, &$log = "", ?bool &$usedSavedClaim = null)
 {
-
     $exist_ub04 = exist_ub04_claim($pid, $encounter);
+    $usedSavedClaim = (bool) $exist_ub04;
     if ($exist_ub04) {
-        $log .= "*** Info: Using saved edited claim.";
+        $log .= "*** Info: Using saved edited claim.\n";
         return json_decode((string) $exist_ub04, true);
     }
-    $log .= "*** Generating UB04 Claim.";
+    $log .= "*** Generating UB04 Claim.\n";
     $today = time();
     $claim = new Claim($pid, $encounter, false);
+    foreach ($claim->getPlaceOfServiceValidationMessages() as $message) {
+        $log .= $message . "\n";
+    }
 
     $ub04id = [];
     $ub04id[0] = [];
