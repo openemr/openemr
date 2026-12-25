@@ -1,9 +1,14 @@
+/**
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 import globals from "globals";
 import jest from "eslint-plugin-jest";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import js from "@eslint/js";
 import { FlatCompat } from "@eslint/eslintrc";
+import noInlineStyle from "./scripts/eslint/no-inline-style.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -54,10 +59,14 @@ export default [{
         sourceType: "module",
     },
 
+    plugins: {
+        openemr: { rules: { "no-inline-style": noInlineStyle } },
+    },
     rules: {
         "no-undef": "warn",
         "no-unused-vars": "warn",
         "no-redeclare": "warn",
+        "openemr/no-inline-style": "error",
     },
 }, ...compat.extends("plugin:jest/recommended").map(config => ({
     ...config,

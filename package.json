@@ -13,7 +13,7 @@
     "dev": "npm run build:webpack:dev && npm run build:sync && npm run watch",
     "watch": "webpack --config webpack.themes.js --mode development --watch",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "lint:js": "eslint '**/*.js' --quiet",
+    "lint:js": "node tests/js/no-inline-style.test.mjs && eslint '**/*.js' --quiet --suppressions-location eslint-suppressions.json",
     "lint:js-fix": "npm run lint:js -- --fix",
     "test:js": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "test:js-coverage": "npm run test:js -- --coverage",

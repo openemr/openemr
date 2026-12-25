@@ -1,0 +1,72 @@
+{
+  "interface/main/tabs/js/tabs_view_model.js": {
+    "openemr/no-inline-style": {
+      "count": 1
+    }
+  },
+  "interface/modules/custom_modules/oe-module-dashboard-context/public/assets/js/dashboard-context-admin.js": {
+    "openemr/no-inline-style": {
+      "count": 1
+    }
+  },
+  "interface/modules/custom_modules/oe-module-dashboard-context/public/assets/js/dashboard-context.js": {
+    "openemr/no-inline-style": {
+      "count": 1
+    }
+  },
+  "interface/modules/custom_modules/oe-module-faxsms/public/js/messageUI.js": {
+    "openemr/no-inline-style": {
+      "count": 1
+    }
+  },
+  "interface/modules/zend_modules/public/js/application/sendTo.js": {
+    "openemr/no-inline-style": {
+      "count": 2
+    }
+  },
+  "interface/modules/zend_modules/public/js/installer/action.js": {
+    "openemr/no-inline-style": {
+      "count": 1
+    }
+  },
+  "interface/modules/zend_modules/public/js/scripts/file_uploader.js": {
+    "openemr/no-inline-style": {
+      "count": 2
+    }
+  },
+  "library/dialog.js": {
+    "openemr/no-inline-style": {
+      "count": 1
+    }
+  },
+  "library/js/calendarDirectSelect.js": {
+    "openemr/no-inline-style": {
+      "count": 1
+    }
+  },
+  "library/js/clickmap.js": {
+    "openemr/no-inline-style": {
+      "count": 1
+    }
+  },
+  "portal/messaging/js/messages.js": {
+    "openemr/no-inline-style": {
+      "count": 6
+    }
+  },
+  "portal/sign/assets/signer_api.js": {
+    "openemr/no-inline-style": {
+      "count": 1
+    }
+  },
+  "tests/js/flow-board.test.js": {
+    "openemr/no-inline-style": {
+      "count": 2
+    }
+  },
+  "tests/js/issue-medication-search.test.js": {
+    "openemr/no-inline-style": {
+      "count": 2
+    }
+  }
+}
