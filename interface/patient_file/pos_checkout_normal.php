@@ -949,7 +949,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                 discount = 0.01 * discount * computeDiscountedTotals(0, false);
                 <?php } ?>
                 var total = computeDiscountedTotals(discount, true);
-                f.form_amount.value = total.toFixed(<?php echo js_escape($currdecimals); ?>);
+                f.form_amount.value = Math.max(0, total).toFixed(<?php echo js_escape($currdecimals); ?>);
                 return true;
             }
 
