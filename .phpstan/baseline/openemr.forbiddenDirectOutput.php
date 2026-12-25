@@ -2368,7 +2368,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^http_response_code\\(\\) sends response headers directly and is forbidden\\. Set the status on a Symfony Response \\(new Response\\(\\$body, \\$status\\) or \\$response\\-\\>setStatusCode\\(\\)\\)\\.$#',
-    'count' => 7,
+    'count' => 6,
     'path' => __DIR__ . '/../../interface/globals.php',
 ];
 $ignoreErrors[] = [

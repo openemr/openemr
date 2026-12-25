@@ -829,14 +829,11 @@ if (!empty($checkModulesTableExists)) {
         // Fill $ct_external_options, deprecated in the same way, only now: the registry keeps the
         // first result, and a module adds its options through ExternalCodesCreatedEvent.
         CodeTypeRegistry::ctExternalOptions();
-    } catch (\OpenEMR\Common\Acl\AccessDeniedException $accessDeniedException) {
-        // this occurs when the current SCRIPT_PATH is to a module that is not currently allowed to be accessed
-        http_response_code(401);
-        $logger->warning($accessDeniedException->getMessage(), ['exception' => $accessDeniedException]);
-        exit(1);
     } catch (\Throwable $ex) {
-        http_response_code(500);
-        $logger->error($ex->getMessage(), ['exception' => $ex]);
+        // Access is denied when the current script belongs to a module that may not be used now.
+        $denied = $ex instanceof \OpenEMR\Common\Acl\AccessDeniedException;
+        http_response_code($denied ? 401 : 500);
+        $logger->log($denied ? 'warning' : 'error', $ex->getMessage(), ['exception' => $ex]);
         if (!$skipsAuth && PreAuthModuleGate::isSignOut($restRequest, $pageHandlesLogin)) {
             require_once("$srcdir/auth.inc.php"); // Close the session anyway. This exits.
         }
