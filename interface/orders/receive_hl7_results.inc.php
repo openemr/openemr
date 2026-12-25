@@ -19,6 +19,7 @@ use League\Flysystem\FilesystemException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Hl7\Hl7Charset;
+use OpenEMR\Common\Hl7\Hl7Escapes;
 use OpenEMR\Common\Hl7\UnsupportedCharsetException;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -180,16 +181,9 @@ function rhl7FlushMDM($patient_id, $mdm_docname, $mdm_datetime, $mdm_text, $mdm_
     return '';
 }
 
-function rhl7Text($s, $allow_newlines = false)
+function rhl7Text($s, $allow_newlines = false): string
 {
-    $s = str_replace('\\S\\', '^', $s);
-    $s = str_replace('\\F\\', '|', $s);
-    $s = str_replace('\\R\\', '~', $s);
-    $s = str_replace('\\T\\', '&', $s);
-    $s = str_replace('\\X0d\\', "\r", $s);
-    $s = str_replace('\\E\\', '\\', $s);
-
-    return $allow_newlines ? str_replace('\\.br\\', "\n", $s) : str_replace('\\.br\\', '~', $s);
+    return is_string($s) ? Hl7Escapes::decode($s, $allow_newlines ? "\n" : '~') : '';
 }
 
 function rhl7DateTime($s): string
@@ -232,7 +226,7 @@ function rhl7Date($s): string
     return substr(rhl7DateTime($s), 0, 10);
 }
 
-function rhl7Abnormal($s)
+function rhl7Abnormal($s): string
 {
     if ($s == '') {
         return 'no';
@@ -265,7 +259,7 @@ function rhl7Abnormal($s)
     return rhl7Text($s);
 }
 
-function rhl7ReportStatus($s)
+function rhl7ReportStatus($s): string
 {
     if ($s == 'F') {
         return 'final';
@@ -813,6 +807,9 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     $segs = explode($d0, $hl7);
     // The mbstring encoding to read the current message in. Batch headers before the first MSH declare none.
     $in_charset = Hl7Charset::forMessage($segs, 0, null);
+    // A message sent as ASCII says nothing about its hex escapes, so choose their encoding with them decoded.
+    $unescaped_segs = array_map(Hl7Escapes::hexToBytes(...), $segs);
+    $escape_charset = Hl7Charset::forMessage($unescaped_segs, 0, null);
 
     foreach ($segs as $segIndex => $seg) {
         if (empty($seg)) {
@@ -835,9 +832,15 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 return $rhl7_return;
             }
             $in_charset = Hl7Charset::forMessage($segs, $segIndex, $declared);
+            $escape_charset = Hl7Charset::forMessage($unescaped_segs, $segIndex, $declared);
         }
         // The database and json_encode() take only UTF-8, so read each field in the message's charset.
         $a = Hl7Charset::fieldsToUtf8($a, $in_charset);
+        // Escaped delimiters stay escaped here, until rhl7Text() decodes them after the fields are split.
+        $a = array_map(
+            static fn(string $field): string => Hl7Escapes::nonAsciiToUtf8($field, $escape_charset),
+            $a,
+        );
 
         if ($a[0] == 'MSH') {
             // A batch can hold several messages and patients. Start each one
@@ -912,12 +915,12 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             // fallback that arrived earlier in the message is kept.
             $messageIdentifiers = $messageIdentifiers->withPid18($a[18] ?? '', $d2);
             $tmp = explode($d2, $a[11]);
-            $in_street = rhl7Text($tmp[0]) ?? '';
+            $in_street = rhl7Text($tmp[0]);
             $in_street1 = rhl7Text($tmp[1] ?? '');
             $in_city = rhl7Text($tmp[2] ?? '');
             $in_state = rhl7Text($tmp[3] ?? '');
             $in_zip = rhl7Text($tmp[4] ?? '');
-            $in_phone = rhl7Text($a[13]) ?? '';
+            $in_phone = rhl7Text($a[13]);
             $in_sex = match (strtoupper($a[8])) {
                 'M' => 'Male',
                 'F' => 'Female',
@@ -1195,7 +1198,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     $datetime_report = rhl7DateTime($a[22]);
                     $encounter_id = 0;
                     $provider_id = 0;
-                    $external_id = rhl7Text($a[3]) ?? null;
+                    $external_id = rhl7Text($a[3]);
                     // Look for the most recent encounter within 30 days of the report date.
                     $encrow = sqlQuery(
                         "SELECT encounter FROM form_encounter WHERE " .
@@ -1550,7 +1553,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 $performingOrganization = $obrPerformingOrganization;
             }
             if (!empty($performingOrganization)) {
-                $ares['facility'] .= $performingOrganization . $commentdelim;
+                $ares['facility'] = $performingOrganization . $commentdelim;
             }
 
             /****
