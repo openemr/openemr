@@ -1,43 +1,109 @@
 <?php
 
-/* Copyright (C) 2005-2007 Rod Roark <rod@sunsetsystems.com>
+/**
+ * Patient finder popup, called when adding/editing a calendar event and from other patient pickers.
+ * It also answers the live patient search (PatientLookupEndpoint) of the popup and the
+ * appointment dialog's Patient box. With Live Patient Search off (gbl_live_patient_search), it
+ * is the Search by form and results table it was before.
  *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- */
-
-/*
- *
- * This popup is called when adding/editing a calendar event
- *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2005-2007 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once('../../globals.php');
-require_once("$srcdir/patient.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Patient\Lookup\PatientLookup;
+use OpenEMR\Patient\Lookup\PatientLookupEndpoint;
+use OpenEMR\Patient\Lookup\PatientLookupRestriction;
+use OpenEMR\Patient\Lookup\PatientLookupTerm;
+use OpenEMR\Services\PatientFinder\PatientFinderQueryBuilder;
+use Symfony\Component\HttpFoundation\Response;
+
+// The search returns patient demographics, so it takes the demographics permission.
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::denyWithTemplate('find_patient_popup.php: patients/demo required', xl('Patient Finder'));
+}
+
+$request = CurrentRequest::get();
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$globals = OEGlobalsBag::getInstance();
+$minLength = PatientLookupTerm::minLength($globals->getInt('gbl_live_patient_search_min_chars', PatientLookupTerm::MIN_LENGTH));
+
+if ($request->request->has(PatientLookupEndpoint::FIELD)) {
+    $authUser = $session->get('authUser');
+    (new PatientLookupEndpoint(
+        new PatientLookup(
+            $globals->getKernel()->getEventDispatcher(),
+            new PatientFinderQueryBuilder(),
+            PatientLookupRestriction::fromSettings(
+                $globals->getString('pt_restrict_field'),
+                $globals->getBoolean('pt_restrict_admin'),
+                $globals->getBoolean('pt_restrict_by_id'),
+                is_string($authUser) ? $authUser : '',
+                static fn(string $field): string => escape_sql_column_name($field, ['patient_data'], false, true),
+            ),
+            QueryUtils::fetchRecords(...),
+        ),
+        static fn(string $token): bool => CsrfUtils::verifyCsrfToken($token, $session),
+        static function (string $date): string {
+            $shown = oeFormatShortDate($date);
+            return is_string($shown) ? $shown : $date;
+        },
+        $minLength,
+    ))->respond($request)->send();
+    exit();
+}
+
+if ($globals->getBoolean('gbl_live_patient_search')) {
+    (new Response(ServiceContainer::getTwig()->render('patient/find_patient_popup.html.twig', [
+        'webroot' => $globals->getWebRoot(),
+        'csrfToken' => CsrfUtils::collectCsrfToken($session),
+        'minLength' => $minLength,
+        'assetVersion' => $globals->getString('v_js_includes'),
+        // ViSolve: the "add a new patient" link asks the opener to add one (res=noresult).
+        'noResult' => $request->query->has('res'),
+        // VicarePlus: pflag hides the link.
+        'canAddPatient' => !$request->query->has('pflag') && AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
+    ])))->send();
+    exit();
+}
+
+// Live Patient Search is off: the Search by form and results table.
+$isSearch = $request->request->has('searchparm');
+$searchby = $request->request->getString('searchby');
+$searchparm = trim($request->request->getString('searchparm'));
+$pflag = $request->query->has('pflag');
 
 $info_msg = "";
 
 // If we are searching, search.
 // first set $result to empty
 $result = "";
-if (!empty($_REQUEST['searchby']) && !empty($_REQUEST['searchparm'])) {
-    $searchby = $_REQUEST['searchby'];
-    $searchparm = trim((string) $_REQUEST['searchparm']);
+if ($searchby !== '' && $searchparm !== '') {
 
-    if ($searchby == "Last") {
+    if ($searchby === "Last") {
         $result = getPatientLnames("$searchparm", "*");
-    } elseif ($searchby == "Phone") {                  //(CHEMED) Search by phone number
+    } elseif ($searchby === "Phone") {                  // (CHEMED) Search by phone number
         $result = getPatientPhone("$searchparm", "*");
-    } elseif ($searchby == "ID") {
+    } elseif ($searchby === "ID") {
         $result = getPatientId("$searchparm", "*");
-    } elseif ($searchby == "DOB") {
+    } elseif ($searchby === "DOB") {
         $result = getPatientDOB(DateToYYYYMMDD($searchparm), "*");
-    } elseif ($searchby == "SSN") {
+    } elseif ($searchby === "SSN") {
         $result = getPatientSSN("$searchparm", "*");
     }
 }
@@ -46,7 +112,7 @@ if (!empty($_REQUEST['searchby']) && !empty($_REQUEST['searchparm'])) {
 <html>
 <head>
     <?php Header::setupHeader(['common', 'datetime-picker', 'opener']); ?>
-    <title><?php echo text(xl('Patient Finder')); ?></title>
+    <title><?php echo xlt('Patient Finder'); ?></title>
 
     <style>
       form {
@@ -109,7 +175,7 @@ if (!empty($_REQUEST['searchby']) && !empty($_REQUEST['searchparm'])) {
     </style>
 
     <!-- ViSolve: Verify the noresult parameter -->
-    <?php if (isset($_GET["res"])) {
+    <?php if ($request->query->has('res')) {
         echo '<script>
     // Pass the variable to parent hidden type and submit
     opener.document.theform.resname.value = "noresult";
@@ -123,57 +189,57 @@ if (!empty($_REQUEST['searchby']) && !empty($_REQUEST['searchparm'])) {
 <body class="body_top">
     <div class="table-responsive-sm">
         <div id="searchCriteria" class="bg-light p-2 pt-3">
-            <form method='post' name='theform' id="theform" action='find_patient_popup.php?<?php if (isset($_GET['pflag'])) {
+            <form method='post' name='theform' id="theform" action='find_patient_popup.php?<?php if ($pflag) {
                 echo "pflag=0";
                                                                                            } ?>'>
                 <div class="form-row">
-                    <label for="searchby" class="col-form-label col-form-label-sm col"><?php echo text(xl('Search by:')); ?></label>
+                    <label for="searchby" class="col-form-label col-form-label-sm col"><?php echo xlt('Search by:'); ?></label>
                     <select name='searchby' id='searchby' class="form-control form-control-sm col">
-                        <option value="Last"><?php echo text(xl('Name')); ?></option>
+                        <option value="Last"><?php echo xlt('Name'); ?></option>
                         <!-- (CHEMED) Search by phone number -->
-                        <option value="Phone"<?php if (!empty($searchby) && ($searchby == 'Phone')) {
+                        <option value="Phone"<?php if (!empty($searchby) && ($searchby === 'Phone')) {
                             echo ' selected';
                                              } ?>><?php echo xlt('Phone'); ?></option>
-                        <option value="ID"<?php if (!empty($searchby) && ($searchby == 'ID')) {
+                        <option value="ID"<?php if (!empty($searchby) && ($searchby === 'ID')) {
                             echo ' selected';
                                           } ?>><?php echo xlt('ID'); ?></option>
-                        <option value="SSN"<?php if (!empty($searchby) && ($searchby == 'SSN')) {
+                        <option value="SSN"<?php if (!empty($searchby) && ($searchby === 'SSN')) {
                             echo ' selected';
                                            } ?>><?php echo xlt('SSN'); ?></option>
-                        <option value="DOB"<?php if (!empty($searchby) && ($searchby == 'DOB')) {
+                        <option value="DOB"<?php if (!empty($searchby) && ($searchby === 'DOB')) {
                             echo ' selected';
                                            } ?>><?php echo xlt('DOB'); ?></option>
                     </select>
-                    <label for="searchparm" class="col-form-label col-form-label-sm col"><?php echo text(xl('for:')); ?></label>
-                    <input type='text' class="form-control form-control-sm col" id='searchparm' name='searchparm' size='12' value='<?php echo attr($_REQUEST['searchparm'] ?? ''); ?>' title='<?php echo xla('If name, any part of lastname or lastname,firstname'); ?>' />
+                    <label for="searchparm" class="col-form-label col-form-label-sm col"><?php echo xlt('for:'); ?></label>
+                    <input type='text' class="form-control form-control-sm col" id='searchparm' name='searchparm' size='12' value='<?php echo attr($searchparm); ?>' title='<?php echo xla('If name, any part of lastname or lastname,firstname'); ?>' />
                     <div class="col">
                         <input class='btn btn-primary btn-sm' type='submit' id="submitbtn" value='<?php echo xla('Search'); ?>' />
-                        <div id="searchspinner"><img src="<?php echo $GLOBALS['webroot'] ?>/interface/pic/ajax-loader.gif" /></div>
+                        <div id="searchspinner"><img src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/interface/pic/ajax-loader.gif" /></div>
                     </div>
                 </div>
             </form>
         </div>
 
-        <?php if (!isset($_REQUEST['searchparm'])) : ?>
-            <div id="searchstatus"><?php echo text(xl('Enter your search criteria above')); ?></div>
+        <?php if (!$isSearch) : ?>
+            <div id="searchstatus"><?php echo xlt('Enter your search criteria above'); ?></div>
         <?php elseif (!is_countable($result)) : ?>
-            <div id="searchstatus" class="alert alert-danger rounded-0"><?php echo text(xl('No records found. Please expand your search criteria.')); ?>
+            <div id="searchstatus" class="alert alert-danger rounded-0"><?php echo xlt('No records found. Please expand your search criteria.'); ?>
                 <br />
                 <!--VicarePlus :: If pflag is set the new patient create link will not be displayed -->
                 <a class="noresult" href='find_patient_popup.php?res=noresult'
                     <?php
-                    if (isset($_GET['pflag']) || (!AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']))) {
+                    if ($pflag || (!AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']))) {
                         ?> style="display: none;"
                         <?php
                     }
                     ?> >
-                    <?php echo text(xl('Click Here to add a new patient.')); ?>
+                    <?php echo xlt('Click Here to add a new patient.'); ?>
                 </a>
             </div>
         <?php elseif (count($result) >= 100) : ?>
-            <div id="searchstatus" class="alert alert-danger rounded-0"><?php echo text(xl('More than 100 records found. Please narrow your search criteria.')); ?></div>
+            <div id="searchstatus" class="alert alert-danger rounded-0"><?php echo xlt('More than 100 records found. Please narrow your search criteria.'); ?></div>
         <?php elseif (count($result) < 100) : ?>
-            <div id="searchstatus" class="alert alert-success rounded-0"><?php echo text(count($result ?? [])) . ' '; ?><?php echo text(xl('records found.')); ?></div>
+            <div id="searchstatus" class="alert alert-success rounded-0"><?php echo text(count(is_array($result) ? $result : [])) . ' '; ?><?php echo xlt('records found.'); ?></div>
         <?php endif; ?>
 
         <?php if (isset($result)) : ?>
@@ -258,7 +324,7 @@ if (!empty($_REQUEST['searchby']) && !empty($_REQUEST['searchparm'])) {
                             <?php $datetimepicker_timepicker = false; ?>
                             <?php $datetimepicker_showseconds = false; ?>
                             <?php $datetimepicker_formatInput = true; ?>
-                            <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                            <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                             <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
                         });
                     } else {

@@ -1,10 +1,16 @@
-// Copyright (C) 2005 Rod Roark <rod@sunsetsystems.com>
-// Copyright (C) 2018-2025 Jerry Padgett <sjpadgett@gmail.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * Modal dialogs: dlgopen(), dlgclose() and their helpers.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2005 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2018-2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 (function (define) {
     define(['jquery'], function ($, root) {
@@ -263,7 +269,7 @@ function dialogID() {
         return Math.floor((1 + Math.random()) * 0x10000).toString(16).substring(1);
     }
 
-    return s4() + s4() + s4() + s4() + s4() + +s4() + s4() + s4();
+    return s4() + s4() + s4() + s4() + s4() + s4() + s4() + s4();
 }
 
 // test for and/or remove dependency.
@@ -539,8 +545,7 @@ function dlgopen(url, winname, width, height, forceNewWindow, title, opts) {
         // use is onClosed: fnName ... args not supported however, onClosed: 'reload' is auto defined and requires no function to be created.
         onClosed: false,
         allowExternal: false, // allow a dialog window to a URL that is external to the current url
-        callBack: false, // use {call: 'functionName, args: args, args} if known or use dlgclose.
-        resolvePromiseOn: '' // this may be useful. values are init, shown, show, confirm, alert and close which coincide with dialog events.
+        callBack: false // use {call: 'functionName, args: args, args} if known or use dlgclose.
     };
 
     if (!opts) {
@@ -548,6 +553,9 @@ function dlgopen(url, winname, width, height, forceNewWindow, title, opts) {
     }
     opts = jQuery.extend({}, opts_defaults, opts);
     opts.type = opts.type ? opts.type.toLowerCase() : '';
+    // this may be useful. values are init, shown, show, confirm, alert and close which coincide with dialog events.
+    // Deliberately not in opts_defaults: jQuery.extend would then always supply a value here,
+    // and ?? only falls back on null/undefined, so the 'init' default would never be applied.
     opts.resolvePromiseOn = opts.resolvePromiseOn ?? 'init';
     var mHeight, mWidth, mSize, msSize, dlgContainer, fullURL, where; // a growing list...
 
@@ -680,7 +688,9 @@ function dlgopen(url, winname, width, height, forceNewWindow, title, opts) {
 
     // We promised
     return new Promise((resolve, reject) => {
-        jQuery(function () {
+        // Wait for the document the dialog lives in. An iframe dialog lives in
+        // top, which is long loaded, so it can open from a page still loading.
+        where.jQuery(function () {
             // DOM Ready. Handle events and cleanup.
             if (opts.type === 'iframe') {
                 var modalwin = where.jQuery('body').find("[name='" + winname + "']");

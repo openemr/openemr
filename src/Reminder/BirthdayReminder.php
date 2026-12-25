@@ -14,6 +14,8 @@
 
 namespace OpenEMR\Reminder;
 
+use OpenEMR\Core\OEGlobalsBag;
+
 class BirthdayReminder
 {
     public function __construct(private $pid, private $user_id)
@@ -28,9 +30,9 @@ class BirthdayReminder
         $res = sqlStatement($sql, [$this->pid, $this->user_id, $date]);
     }
 
-    public function isDisplayBirthdayAlert()
+    public function isDisplayBirthdayAlert(): bool
     {
-        //Collect dob and if deceased for the patient
+        // Collect dob and if deceased for the patient
         $sql = "SELECT `DOB` FROM `patient_data` WHERE `pid` = ?";
         $res = sqlQuery($sql, [$this->pid]);
 
@@ -47,35 +49,32 @@ class BirthdayReminder
         if (
             // on and up to 28 days
             (
-                $GLOBALS['patient_birthday_alert'] == 3 &&
+                OEGlobalsBag::getInstance()->get('patient_birthday_alert') == 3 &&
                 $today >= $dobStr &&
                 $today <= date('m-d', strtotime('+28 days', strtotime((string) $res['DOB'])))
             ) ||
             // on and after
             (
-                $GLOBALS['patient_birthday_alert'] == 2 &&
+                OEGlobalsBag::getInstance()->get('patient_birthday_alert') == 2 &&
                 $today >= $dobStr
             ) ||
             (
-                $GLOBALS['patient_birthday_alert'] == 1 &&
+                OEGlobalsBag::getInstance()->get('patient_birthday_alert') == 1 &&
                 $today == $dobStr
             )
         ) {
-            if ($this->isbirthdayAlertOff()) {
-                return false;
-            }
-            return true;
+            return !$this->isbirthdayAlertOff();
         }
         return false;
     }
 
-    private function isBirthdayAlertOff()
+    private function isBirthdayAlertOff(): bool
     {
         $sql = "SELECT `turned_off_on` FROM `patient_birthday_alert` WHERE pid = ? AND user_id = ?";
         $res = sqlQuery($sql, [$this->pid, $this->user_id]);
-        //if there is result
+        // if there is result
         if (!empty($res['turned_off_on'])) {
-            //if the alert has been turned off this year
+            // if the alert has been turned off this year
             if (date('Y') == date('Y', strtotime((string) $res['turned_off_on']))) {
                 return true;
             }

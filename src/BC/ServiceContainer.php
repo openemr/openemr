@@ -4,7 +4,8 @@
  * @package   openemr
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -12,14 +13,35 @@ declare(strict_types=1);
 
 namespace OpenEMR\BC;
 
+use GuzzleHttp\{
+    Client,
+    ClientInterface as GuzzleClientInterface,
+    RequestOptions,
+};
 use InvalidArgumentException;
-use Psr\Log\LoggerInterface;
+use LogicException;
+use League\Flysystem\Filesystem;
+use League\Flysystem\Local\LocalFilesystemAdapter;
+use Psr\Http\Client\ClientInterface;
+use Psr\Log\{
+    LoggerInterface,
+    NullLogger,
+};
 use OpenEMR\Common\Crypto;
 use OpenEMR\Common\Logging;
+use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Cache\CacheFactory;
+use OpenEMR\Services\Cache\ClaimStoreInterface;
+use OpenEMR\Services\Storage\Location;
+use OpenEMR\Services\Storage\Manager;
+use OpenEMR\Services\Storage\ManagerInterface;
+use Twig\Environment as TwigEnvironment;
 use Lcobucci\Clock\SystemClock;
 use OpenEMR\Common\Http\Psr17Factory;
-use OpenEMR\Core\OEGlobalsBag;
 use Psr\Clock\ClockInterface;
+use Psr\SimpleCache\CacheInterface;
+use OpenEMR\Common\Logging\SystemLogger;
 use Psr\Http\Message\{
     RequestFactoryInterface,
     ResponseFactoryInterface,
@@ -27,6 +49,10 @@ use Psr\Http\Message\{
     StreamFactoryInterface,
     UploadedFileFactoryInterface,
     UriFactoryInterface,
+};
+use Ramsey\Uuid\{
+    UuidFactory,
+    UuidFactoryInterface,
 };
 
 /**
@@ -46,14 +72,18 @@ class ServiceContainer
     /** @var array<class-string, object> */
     private static array $overrides = [];
 
+    /** @var array<class-string, object> */
+    private static array $cache = [];
+
     /**
-     * Reset all registered overrides. For testing only.
+     * Reset all registered overrides and cached instances. For testing only.
      *
      * @internal
      */
     public static function reset(): void
     {
         self::$overrides = [];
+        self::$cache = [];
     }
 
     /**
@@ -77,61 +107,228 @@ class ServiceContainer
             ));
         }
         self::$overrides[$interface] = $instance;
+        unset(self::$cache[$interface]);
     }
 
     /**
+     * Resolve a service from cache, overrides, or create via default factory.
+     *
      * @template T of object
      * @param class-string<T> $interface
-     * @return ?T
+     * @param callable(): T $default
+     * @return T
      */
-    private static function resolve(string $interface): ?object
+    private static function resolveOrCreate(string $interface, callable $default): object
     {
-        /** @var ?T */
-        return self::$overrides[$interface] ?? null;
+        if (array_key_exists($interface, self::$cache)) {
+            /** @var T */
+            return self::$cache[$interface];
+        }
+        /** @var T */
+        $instance = self::$overrides[$interface] ?? $default();
+        self::$cache[$interface] = $instance;
+        return $instance;
+    }
+
+    /**
+     * The application's PSR-16 cache for the current site. See CacheFactory for the backend.
+     */
+    public static function getCache(): CacheInterface
+    {
+        return self::resolveOrCreate(
+            CacheInterface::class,
+            static fn(): CacheInterface => CacheFactory::forSite(
+                OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'),
+            ),
+        );
+    }
+
+    /**
+     * Claims that hold across the workers sharing the site's cache. See CacheFactory for the
+     * backend; a deployment that overrides the cache with a shared one overrides this too.
+     */
+    public static function getClaimStore(): ClaimStoreInterface
+    {
+        return self::resolveOrCreate(
+            ClaimStoreInterface::class,
+            static fn(): ClaimStoreInterface => CacheFactory::claimStoreForSite(
+                OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'),
+                self::getCache(),
+            ),
+        );
     }
 
     public static function getClock(): ClockInterface
     {
-        return self::resolve(ClockInterface::class) ?? SystemClock::fromSystemTimezone();
+        return self::resolveOrCreate(
+            ClockInterface::class,
+            // @phpstan-ignore openemr.deprecatedSqlFunction
+            static fn(): SystemClock => SystemClock::fromSystemTimezone(),
+        );
     }
 
     public static function getCrypto(): Crypto\CryptoInterface
     {
-        return self::resolve(Crypto\CryptoInterface::class) ?? new Crypto\CryptoGen();
+        return self::resolveOrCreate(
+            Crypto\CryptoInterface::class,
+            static fn(): Crypto\CryptoGen => new Crypto\CryptoGen(),
+        );
+    }
+
+    /**
+     * Guzzle Client. This builds on the pure PSR-18 interface by adding:
+     * 1) Async request handling options
+     * 2) Request-specific options (an array keyed by RequestOptions constants)
+     *
+     * While we generally prefer binding to vendor-agnostic interfaces,
+     * pragmatism wins out here - there's often a _lot_ of boilerplate in
+     * constructing all of the PSR messages.
+     */
+    public static function getGuzzle(): GuzzleClientInterface & ClientInterface
+    {
+        $client = self::resolveOrCreate(
+            GuzzleClientInterface::class,
+            static fn(): Client => new Client([
+                // See config/services.php for details
+                RequestOptions::ALLOW_REDIRECTS => true,
+                RequestOptions::CONNECT_TIMEOUT => 5,
+                RequestOptions::HTTP_ERRORS => false,
+                RequestOptions::TIMEOUT => 15,
+            ]),
+        );
+        // This is just to make PHPStan happy, the native return type will
+        // flare up if this were to actually fail.
+        assert($client instanceof ClientInterface);
+        return $client;
+    }
+
+    /**
+     * Pure PSR-18 client; this will return 4xx/5xx for the caller to handle
+     */
+    public static function getHttpClient(): ClientInterface
+    {
+        return self::resolveOrCreate(
+            ClientInterface::class,
+            static fn(): ClientInterface&GuzzleClientInterface => self::getGuzzle(),
+        );
     }
 
     public static function getLogger(): LoggerInterface
     {
-        return self::resolve(LoggerInterface::class) ?? new Logging\SystemLogger();
+        return self::resolveOrCreate(
+            LoggerInterface::class,
+            static function (): NullLogger|SystemLogger {
+                if (defined('PHPUNIT_COMPOSER_INSTALL')) {
+                    return new NullLogger();
+                }
+                return new Logging\SystemLogger();
+            },
+        );
     }
 
     public static function getRequestFactory(): RequestFactoryInterface
     {
-        return self::resolve(RequestFactoryInterface::class) ?? new Psr17Factory();
+        return self::resolveOrCreate(
+            RequestFactoryInterface::class,
+            static fn(): Psr17Factory => new Psr17Factory(),
+        );
     }
 
     public static function getResponseFactory(): ResponseFactoryInterface
     {
-        return self::resolve(ResponseFactoryInterface::class) ?? new Psr17Factory();
+        return self::resolveOrCreate(
+            ResponseFactoryInterface::class,
+            static fn(): Psr17Factory => new Psr17Factory(),
+        );
     }
 
     public static function getServerRequestFactory(): ServerRequestFactoryInterface
     {
-        return self::resolve(ServerRequestFactoryInterface::class) ?? new Psr17Factory();
+        return self::resolveOrCreate(
+            ServerRequestFactoryInterface::class,
+            static fn(): Psr17Factory => new Psr17Factory(),
+        );
+    }
+
+    public static function getSiteInstallState(): SiteInstallState
+    {
+        return self::resolveOrCreate(
+            SiteInstallState::class,
+            static function (): SiteInstallState {
+                $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+                if ($siteDir === '') {
+                    throw new LogicException('OE_SITE_DIR not set');
+                }
+                $sqlconfPath = $siteDir . '/sqlconf.php';
+                if (!file_exists($sqlconfPath)) {
+                    return new SiteInstallState(false);
+                }
+                $config = (static function (string $path): mixed {
+                    require $path;
+                    return $config ?? null;
+                })($sqlconfPath);
+                return new SiteInstallState($config === 1);
+            },
+        );
     }
 
     public static function getStreamFactory(): StreamFactoryInterface
     {
-        return self::resolve(StreamFactoryInterface::class) ?? new Psr17Factory();
+        return self::resolveOrCreate(
+            StreamFactoryInterface::class,
+            static fn(): Psr17Factory => new Psr17Factory(),
+        );
+    }
+
+    public static function getStorageManager(): ManagerInterface
+    {
+        return self::resolveOrCreate(
+            ManagerInterface::class,
+            static function (): Manager {
+                $manager = new Manager();
+                $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+                foreach (Location::cases() as $location) {
+                    $path = $siteDir . '/' . $location->getDefaultPath();
+                    $manager->register(
+                        $location,
+                        new Filesystem(new LocalFilesystemAdapter($path)),
+                    );
+                }
+                return $manager;
+            },
+        );
+    }
+
+    public static function getTwig(): TwigEnvironment
+    {
+        return self::resolveOrCreate(
+            TwigEnvironment::class,
+            static fn(): TwigEnvironment => (new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel()))
+                ->getTwig(),
+        );
     }
 
     public static function getUploadedFileFactory(): UploadedFileFactoryInterface
     {
-        return self::resolve(UploadedFileFactoryInterface::class) ?? new Psr17Factory();
+        return self::resolveOrCreate(
+            UploadedFileFactoryInterface::class,
+            static fn(): Psr17Factory => new Psr17Factory(),
+        );
     }
 
     public static function getUriFactory(): UriFactoryInterface
     {
-        return self::resolve(UriFactoryInterface::class) ?? new Psr17Factory();
+        return self::resolveOrCreate(
+            UriFactoryInterface::class,
+            static fn(): Psr17Factory => new Psr17Factory(),
+        );
+    }
+
+    public static function getUuidFactory(): UuidFactoryInterface
+    {
+        return self::resolveOrCreate(
+            UuidFactoryInterface::class,
+            static fn(): UuidFactory => new UuidFactory(),
+        );
     }
 }

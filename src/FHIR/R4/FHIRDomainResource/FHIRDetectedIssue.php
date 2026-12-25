@@ -80,41 +80,41 @@ class FHIRDetectedIssue extends FHIRDomainResource implements \JsonSerializable
      * Indicates the status of the detected issue.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRObservationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Identifies the general type of issue identified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Indicates the degree of importance associated with the identified issue based on the potential impact on the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDetectedIssueSeverity
      */
-    public $severity = null;
+    public $severity;
 
     /**
      * Indicates the patient whose record the detected issue is associated with.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $identifiedDateTime = null;
+    public $identifiedDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $identifiedPeriod = null;
+    public $identifiedPeriod;
 
     /**
      * Individual or device responsible for the issue being raised.  For example, a decision support application or a pharmacist conducting a medication review.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $author = null;
+    public $author;
 
     /**
      * Indicates the resource representing the current activity or proposed activity that is potentially problematic.
@@ -132,13 +132,13 @@ class FHIRDetectedIssue extends FHIRDomainResource implements \JsonSerializable
      * A textual explanation of the detected issue.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $detail = null;
+    public $detail;
 
     /**
      * The literature, knowledge-base or similar reference that describes the propensity for the detected issue identified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $reference = null;
+    public $reference;
 
     /**
      * Indicates an action that has been taken or is committed to reduce or eliminate the likelihood of the risk identified by the detected issue from manifesting.  Can also reflect an observation of known mitigating factors that may reduce/eliminate the need for any action.
@@ -560,20 +560,16 @@ class FHIRDetectedIssue extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DetectedIssue xmlns="http://hl7.org/fhir"></DetectedIssue>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DetectedIssue xmlns="http://hl7.org/fhir"></DetectedIssue>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -596,15 +592,11 @@ class FHIRDetectedIssue extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->author)) {
             $this->author->xmlSerialize(true, $sxe->addChild('author'));
         }
-        if (0 < count($this->implicated)) {
-            foreach ($this->implicated as $implicated) {
-                $implicated->xmlSerialize(true, $sxe->addChild('implicated'));
-            }
+        foreach ($this->implicated as $implicated) {
+            $implicated->xmlSerialize(true, $sxe->addChild('implicated'));
         }
-        if (0 < count($this->evidence)) {
-            foreach ($this->evidence as $evidence) {
-                $evidence->xmlSerialize(true, $sxe->addChild('evidence'));
-            }
+        foreach ($this->evidence as $evidence) {
+            $evidence->xmlSerialize(true, $sxe->addChild('evidence'));
         }
         if (isset($this->detail)) {
             $this->detail->xmlSerialize(true, $sxe->addChild('detail'));
@@ -612,10 +604,8 @@ class FHIRDetectedIssue extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->reference)) {
             $this->reference->xmlSerialize(true, $sxe->addChild('reference'));
         }
-        if (0 < count($this->mitigation)) {
-            foreach ($this->mitigation as $mitigation) {
-                $mitigation->xmlSerialize(true, $sxe->addChild('mitigation'));
-            }
+        foreach ($this->mitigation as $mitigation) {
+            $mitigation->xmlSerialize(true, $sxe->addChild('mitigation'));
         }
         if ($returnSXE) {
             return $sxe;

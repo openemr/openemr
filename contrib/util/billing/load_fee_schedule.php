@@ -8,7 +8,7 @@
  * @author    stephen waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (c) 2023 stephen waite <stephen.waite@cmsvt.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ */
 
 // Enable this script via environment variable
 if (!getenv('OPENEMR_ENABLE_LOAD_FEE_SCHEDULE')) {
@@ -30,12 +30,13 @@ $ignoreAuth = true;
 require_once __DIR__ . "/../../../interface/globals.php";
 
 use League\Csv\Reader;
+use OpenEMR\Core\OEGlobalsBag;
 
 // setup a csv file with a header consisting of type, code and modifier
 // at the specified location
 $filename = DIRECTORY_SEPARATOR . $argv[2];
-$filepath = $GLOBALS['temporary_files_dir'];
-$reader = Reader::createFromPath($filepath . $filename);
+$filepath = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
+$reader = Reader::from($filepath . $filename);
 $reader->setDelimiter("\t");
 
 $start_record = $argv[3];
@@ -46,7 +47,7 @@ $insurance_company_id = $argv[4];
 $effective_date = $argv[5] ?? '';
 $records = $reader->getRecords($header);
 foreach ($records as $record) {
-    if (trim($record['type'] ?? '') == "VT") {
+    if (trim($record['type'] ?? '') === "VT") {
         $sched_plan = trim($record['plan'] ?? '');
         $sched_code = trim($record['code'] ?? '');
         $sched_mod = trim($record['modifier'] ?? '');

@@ -73,25 +73,25 @@ class FHIRSubstanceSpecificationName extends FHIRBackboneElement implements \Jso
      * The actual name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Name type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The status of the name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $status = null;
+    public $status;
 
     /**
      * If this is the preferred name for this substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $preferred = null;
+    public $preferred;
 
     /**
      * Language of the name.
@@ -527,15 +527,13 @@ class FHIRSubstanceSpecificationName extends FHIRBackboneElement implements \Jso
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceSpecificationName xmlns="http://hl7.org/fhir"></SubstanceSpecificationName>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceSpecificationName xmlns="http://hl7.org/fhir"></SubstanceSpecificationName>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));
@@ -549,40 +547,26 @@ class FHIRSubstanceSpecificationName extends FHIRBackboneElement implements \Jso
         if (isset($this->preferred)) {
             $this->preferred->xmlSerialize(true, $sxe->addChild('preferred'));
         }
-        if (0 < count($this->language)) {
-            foreach ($this->language as $language) {
-                $language->xmlSerialize(true, $sxe->addChild('language'));
-            }
+        foreach ($this->language as $language) {
+            $language->xmlSerialize(true, $sxe->addChild('language'));
         }
-        if (0 < count($this->domain)) {
-            foreach ($this->domain as $domain) {
-                $domain->xmlSerialize(true, $sxe->addChild('domain'));
-            }
+        foreach ($this->domain as $domain) {
+            $domain->xmlSerialize(true, $sxe->addChild('domain'));
         }
-        if (0 < count($this->jurisdiction)) {
-            foreach ($this->jurisdiction as $jurisdiction) {
-                $jurisdiction->xmlSerialize(true, $sxe->addChild('jurisdiction'));
-            }
+        foreach ($this->jurisdiction as $jurisdiction) {
+            $jurisdiction->xmlSerialize(true, $sxe->addChild('jurisdiction'));
         }
-        if (0 < count($this->synonym)) {
-            foreach ($this->synonym as $synonym) {
-                $synonym->xmlSerialize(true, $sxe->addChild('synonym'));
-            }
+        foreach ($this->synonym as $synonym) {
+            $synonym->xmlSerialize(true, $sxe->addChild('synonym'));
         }
-        if (0 < count($this->translation)) {
-            foreach ($this->translation as $translation) {
-                $translation->xmlSerialize(true, $sxe->addChild('translation'));
-            }
+        foreach ($this->translation as $translation) {
+            $translation->xmlSerialize(true, $sxe->addChild('translation'));
         }
-        if (0 < count($this->official)) {
-            foreach ($this->official as $official) {
-                $official->xmlSerialize(true, $sxe->addChild('official'));
-            }
+        foreach ($this->official as $official) {
+            $official->xmlSerialize(true, $sxe->addChild('official'));
         }
-        if (0 < count($this->source)) {
-            foreach ($this->source as $source) {
-                $source->xmlSerialize(true, $sxe->addChild('source'));
-            }
+        foreach ($this->source as $source) {
+            $source->xmlSerialize(true, $sxe->addChild('source'));
         }
         if ($returnSXE) {
             return $sxe;

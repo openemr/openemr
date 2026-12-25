@@ -1,35 +1,34 @@
 <?php
 
-// Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squred.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaBuilder;
-use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaType;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaDatabaseBucket;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaDatabaseCustom;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaLifestyle;
+use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaType;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaDatabaseBuilder
- *
  * @author aron
  */
 class RuleCriteriaDatabaseBuilder extends RuleCriteriaBuilder
 {
-    function __construct()
+    public function __construct()
     {
     }
 
     /**
-     * @return RuleCriteriaType
+     * @return ?RuleCriteriaType
      */
-    function resolveRuleCriteriaType($method, $methodDetail, $value)
+    public function resolveRuleCriteriaType($method, $methodDetail, $value)
     {
         if (strpos((string) $method, "database")) {
             $exploded = explode("::", (string) $value);
@@ -49,9 +48,8 @@ class RuleCriteriaDatabaseBuilder extends RuleCriteriaBuilder
 
     /**
      * @param RuleCriteriaType $ruleCriteriaType
-     * @return RuleCriteria
      */
-    function build($ruleCriteriaType, $value, $methodDetail)
+    public function build($ruleCriteriaType, $value, $methodDetail): ?RuleCriteria
     {
         $exploded = explode("::", (string) $value);
 
@@ -76,20 +74,11 @@ class RuleCriteriaDatabaseBuilder extends RuleCriteriaBuilder
         }
 
         if ($ruleCriteriaType->code == RuleCriteriaType::custom) {
-            $table = $exploded[1];
-            $column = $exploded[2];
-            $valueComparator = $exploded[3];
-            $value = $exploded[4];
-            $frequencyComparator = $exploded[5];
-            $frequency = $exploded[6];
-            return new RuleCriteriaDatabaseCustom(
-                $table,
-                $column,
-                $valueComparator,
-                $value,
-                $frequencyComparator,
-                $frequency
-            );
+            // Pad to exactly 6 segments so a malformed/short stored value
+            // cannot blow up the typed RuleCriteriaDatabaseCustom constructor
+            // with a null TypeError.
+            $segments = array_pad(array_slice($exploded, 1, 6), 6, '');
+            return new RuleCriteriaDatabaseCustom(...$segments);
         }
 
         return null;
@@ -99,7 +88,7 @@ class RuleCriteriaDatabaseBuilder extends RuleCriteriaBuilder
      *
      * @param RuleCriteriaType $ruleCriteriaType
      */
-    function newInstance($ruleCriteriaType)
+    public function newInstance($ruleCriteriaType): ?RuleCriteria
     {
         if ($ruleCriteriaType->code == RuleCriteriaType::lifestyle) {
             return new RuleCriteriaLifestyle(null, null);

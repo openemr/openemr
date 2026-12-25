@@ -7,7 +7,7 @@
  * @subpackage ediHistory
  * @link       https://www.open-emr.org
  * @author     Kevin McCormick
- * @copyright  Copyright (c) 2017 Kevin McCormick
+ * @copyright Copyright (c) 2017 Kevin McCormick
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -17,9 +17,8 @@
  *
  * @param array $_files -- the $_FILES array
  * @param bool $top -- do not change, for internal use in function recursion
- * @return array
  */
-function edih_upload_reindex(array $_files, $top = true)
+function edih_upload_reindex(array $_files, $top = true): array
 {
     // blatantly copied from BigShark666 at gmail dot com 22-Nov-2011 06:51
     // from php documentation for $_FILES predefined variable
@@ -50,10 +49,9 @@ function edih_upload_reindex(array $_files, $top = true)
 /**
  * select error message in case of $_FILES error
  *
- * @param int
- * @return string
+ * @param int $code
  */
-function edih_upload_err_message($code)
+function edih_upload_err_message($code): string
 {
     //
     $message = match ($code) {
@@ -102,11 +100,12 @@ function edih_upload_match_file($param_ar, $fidx)
         return false;
     }
 
-    //csv_check_x12_obj($filepath, $type='') {
+    // csv_check_x12_obj($filepath, $type='') {
     $x12obj = new edih_x12_file($ftmp, false);
     //
     if ($x12obj->edih_hasGS()) {
-        $ftype = csv_file_type($x12obj->edih_type());
+        $x12type = $x12obj->edih_type();
+        $ftype = csv_file_type($x12type);
     } elseif ($x12obj->edih_valid()) {
         if (is_array($param_ar) && count($param_ar)) {
             // csv_parameters("ALL");
@@ -174,7 +173,7 @@ function edih_upload_match_file($param_ar, $fidx)
  * @param string &$html_str -- passed by reference for appending
  * @return array $f_ar -- paths to unpacked files accepted by this function
  */
-function edih_ziptoarray($zipfilename, $param_ar, $single = false)
+function edih_ziptoarray($zipfilename, $param_ar, $single = false): array
 {
     // note that this function moves files and set permissions, so platform issues may occur
     //
@@ -184,14 +183,21 @@ function edih_ziptoarray($zipfilename, $param_ar, $single = false)
     $zip_obj = new ZipArchive();
     // open archive (ZipArchive::CHECKCONS the ZipArchive::CREATE is supposedly necessary for microsoft)
     if ($zip_obj->open($zipfilename, ZipArchive::CHECKCONS) !== true) {
-        //$html_str .= "Error: Could not open archive $zipfilename <br />" . PHP_EOL;
+        // $html_str .= "Error: Could not open archive $zipfilename <br />" . PHP_EOL;
         csv_edihist_log('edih_ziptoarray: Error: Could not open archive ' . $zipfilename);
         $f_zr['reject'][] = ['name' => $zipfilename, 'comment' => 'Error: Could not open archive ' . $zipfilename];
         return $f_zr;
     }
 
     if ($zip_obj->status != 0) {
-        $err .= "Error code: " . text($zip_obj->status) . " " . text($zip_obj->getStatusString()) . "<br />" . PHP_EOL;
+        $err = "Error code: " . text($zip_obj->status) . " " . text($zip_obj->getStatusString()) . "<br />" . PHP_EOL;
+        csv_edihist_log('edih_ziptoarray: ' . $zipfilename . ' ' . $err);
+        $f_zr['reject'][] = ['name' => $zipfilename, 'comment' => $err];
+        return $f_zr;
+    }
+
+    if (!\OpenEMR\Common\Zip\ZipExtractionGuard::isSafe($zip_obj)) {
+        $err = 'Archive exceeds extraction limits';
         csv_edihist_log('edih_ziptoarray: ' . $zipfilename . ' ' . $err);
         $f_zr['reject'][] = ['name' => $zipfilename, 'comment' => $err];
         return $f_zr;
@@ -290,7 +296,7 @@ function edih_upload_files()
     $html_str = '';
     //
     // from php manual ling 03-Nov-2010 08:35
-    if (empty($_FILES) && empty($_POST) && isset($_SERVER['REQUEST_METHOD']) && strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
+    if (empty($_FILES) && empty($_POST) && isset($_SERVER['REQUEST_METHOD']) && strtolower((string) $_SERVER['REQUEST_METHOD']) === 'post') {
         $pmax = ini_get('post_max_size');
         //
         csv_edihist_log('edih_upload_files: Error: upload too large, max size is ' . $pmax);
@@ -313,7 +319,7 @@ function edih_upload_files()
     }
 
     //
-    if ($uplkey != "fileUplMulti") {
+    if ($uplkey !== "fileUplMulti") {
         // Undefined | Multiple Files | $_FILES Corruption Attack
         // If this request falls under any of them, treat it invalid.
         if (!isset($_FILES[$uplkey]['error']) || is_array($_FILES[$uplkey]['error'])) {
@@ -339,7 +345,7 @@ function edih_upload_files()
     // here send the $_FILES array to edih_upload_reindex for "fileUplMulti"
     // instead of $_FILES[$uplkey] ["name"][$i] ["tmp_name"][$i] ["type"][$i] ["error"][$i] ["size"][$i]
     // we will have $files[$uplkey][$i] ["name"]["tmp_name"]["type"]["error"]["size"]
-    if ($uplkey == "fileUplMulti") {
+    if ($uplkey === "fileUplMulti") {
         $files = edih_upload_reindex($_FILES);
     } else {
         $files[$uplkey][] = $_FILES[$uplkey];
@@ -347,11 +353,11 @@ function edih_upload_files()
 
     //
     $f_ct = count($files[$uplkey]);
-    //begin the check and processing loop
+    // begin the check and processing loop
     foreach ($files[$uplkey] as $idx => $fa) {
         // basic php verification checks
         if ($fa['error'] !== UPLOAD_ERR_OK) {
-            //$html_str .= "Error: [{$fa['name']}] " . edih_upload_err_message($fa['error']) . "<br />" . PHP_EOL;
+            // $html_str .= "Error: [{$fa['name']}] " . edih_upload_err_message($fa['error']) . "<br />" . PHP_EOL;
             $err = edih_upload_err_message($fa['error']);
             $f_ar['reject'][] = ['name' => $fa['name'],'comment' => $err];
             csv_edihist_log('edih_upload_files: _FILES error ' . $fa['name'] . ' ' . $err);
@@ -360,7 +366,7 @@ function edih_upload_files()
         }
 
         if (!is_uploaded_file($fa['tmp_name'])) {
-            //$html_str .= "Error: uploaded_file error for {$fa['name']}<br />". PHP_EOL;
+            // $html_str .= "Error: uploaded_file error for {$fa['name']}<br />". PHP_EOL;
             $f_ar['reject'][] = ['name' => $fa['name'],'comment' => 'php uploaded file error'];
             csv_edihist_log('edih_upload_files: _FILES error tmp_name ' . $fa['name']);
             unset($files[$uplkey][$idx]);
@@ -368,7 +374,7 @@ function edih_upload_files()
         }
 
         if (!in_array($fa['type'], $m_types)) {
-            //$html_str .= "Error: mime-type {$fa['type']} not accepted for {$fa['name']} <br />" . PHP_EOL;
+            // $html_str .= "Error: mime-type {$fa['type']} not accepted for {$fa['name']} <br />" . PHP_EOL;
             $f_ar['reject'][] = ['name' => $fa['name'],'comment' => 'mime-type ' . $fa['type']];
             csv_edihist_log('edih_upload_files: _FILES error mime-type ' . $fa['name'] . ' mime-type ' . $fa['type']);
             unset($files[$uplkey][$idx]);
@@ -378,7 +384,7 @@ function edih_upload_files()
         // verify that we have a usable name
         $fext = ( strpos((string) $fa['name'], '.') ) ? pathinfo((string) $fa['name'], PATHINFO_EXTENSION) : '';
         if ($fext && preg_match('/' . $ext_types . '\?/i', $fext)) {
-            //$html_str .= 'Error: uploaded_file error for '.$fa['name'].' extension '.$fext.'<br />'. PHP_EOL;
+            // $html_str .= 'Error: uploaded_file error for '.$fa['name'].' extension '.$fext.'<br />'. PHP_EOL;
             $f_ar['reject'][] = ['name' => $fa['name'],'comment' => 'extension ' . $fext];
             csv_edihist_log('edih_upload_files: _FILES error name ' . $fa['name'] . ' extension ' . $fext);
             unset($files[$uplkey][$idx]);
@@ -388,7 +394,7 @@ function edih_upload_files()
         if (is_string($fa['name'])) {
             // check for null byte in file name, linux hidden file, directory
             if (str_starts_with($fa['name'], '.') || str_contains($fa['name'], "\0") || str_contains($fa['name'], "./")) {
-                //$html_str .= "Error: uploaded_file error for " . $fa['name'] . "<br />". PHP_EOL;
+                // $html_str .= "Error: uploaded_file error for " . $fa['name'] . "<br />". PHP_EOL;
                 $fname = preg_replace("/[^a-zA-Z0-9_.-]/", "_", $fa['name']);
                 $f_ar['reject'][] = ['name' => $fname,'comment' => 'null byte, hidden, invalid'];
                 csv_edihist_log('edih_upload_files: null byte, hidden, invalid ' . $fname);
@@ -401,14 +407,14 @@ function edih_upload_files()
             $fa['name'] = str_replace(' ', '_', $fa['name']);
         } else {
             // name is not a string
-            //$html_str .= "Error: uploaded_file error for " . $fa['tmp_name'] . "<br />". PHP_EOL;
+            // $html_str .= "Error: uploaded_file error for " . $fa['tmp_name'] . "<br />". PHP_EOL;
             $f_ar['reject'][] = ['name' => (string)$fa['name'],'comment' => 'invalid name'];
             unset($files[$uplkey][$idx]);
             continue;
         }
 
         if (!$fa['tmp_name'] || !$fa['size']) {
-            //$html_str .= "Error: file name or size error <br />" . PHP_EOL;
+            // $html_str .= "Error: file name or size error <br />" . PHP_EOL;
             $f_ar['reject'][] = ['name' => $fa['name'],'comment' => 'php file upload error'];
             unset($files[$uplkey][$idx]);
             continue;
@@ -424,11 +430,11 @@ function edih_upload_files()
             // this is a bit involved since we cannot predict how many files will be returned
             // get an array of files from the zip unpack function"fileUplx12"
             //
-            //if ($uplkey != "fileUplmulti") {
-                //$f_upl = edih_ziptoarray($fa['tmp_name'], $param_ar, false);
-            //} else {
-                //$f_upl = edih_ziptoarray($fa['tmp_name'], $param_ar, true);
-            //}
+            // if ($uplkey != "fileUplmulti") {
+                // $f_upl = edih_ziptoarray($fa['tmp_name'], $param_ar, false);
+            // } else {
+                // $f_upl = edih_ziptoarray($fa['tmp_name'], $param_ar, true);
+            // }
             $f_upl = edih_ziptoarray($fa['tmp_name'], $param_ar);
             //
             // put them in the correct type array
@@ -438,7 +444,7 @@ function edih_upload_files()
                 foreach ($f_upl as $tp => $fz) {
                     if ($tp == 'reject') {
                         if (isset($f_ar['reject']) && is_array($fz)) {
-                            array_merge($f_ar['reject'], $fz);
+                            $f_ar['reject'] = array_merge($f_ar['reject'], $fz);
                         } else {
                             $f_ar['reject'] = (is_array($fz)) ? $fz : [];
                         }
@@ -494,11 +500,11 @@ function edih_upload_files()
  * @uses csv_parameters()
  * @see edih_upload_files()
  * @param array $files_array  files array created by edih_upload_files()
- * @param bool       -- whether to return html output
- * @param bool       -- whether to only report errors (ignored)
+ * @param bool $html_out -- whether to return html output
+ * @param bool $err_only -- whether to only report errors (ignored)
  * @return string    html formatted messages
  */
-function edih_sort_upload($files_array, $html_out = true, $err_only = true)
+function edih_sort_upload($files_array, $html_out = true, $err_only = true): string
 {
     //
     $prc_htm = '';

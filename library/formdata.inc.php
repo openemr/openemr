@@ -12,36 +12,20 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Core\OEGlobalsBag;
 
 /**
  * Escape a parameter to prepare for a sql query.
  *
- * @param   string $s  Parameter to be escaped.
+ * @param   $s  Parameter to be escaped.
  * @return  string     Escaped parameter.
  */
-function add_escape_custom($s)
+function add_escape_custom($s): string
 {
-    //prepare for safe mysql insertion
-    $s = mysqli_real_escape_string($GLOBALS['dbh'], ($s ?? ''));
-    return $s;
-}
-
-/**
- * Escape a sql limit variable to prepare for a sql query.
- *
- * This will escape integers within the LIMIT ?, ? part of a sql query.
- * Note that there is a maximum value to these numbers, which is why
- * should only use for the LIMIT ? , ? part of the sql query and why
- * this is centralized to a function (in case need to upgrade this
- * function to support larger numbers in the future).
- *
- * @param   string $s  Limit variable to be escaped.
- * @return  string     Escaped limit variable.
- */
-function escape_limit($s)
-{
-    //prepare for safe mysql insertion
-    $s = (int)$s;
+    // prepare for safe mysql insertion
+    $s = mysqli_real_escape_string(OEGlobalsBag::getInstance()->get('dbh'), ($s ?? ''));
     return $s;
 }
 
@@ -71,7 +55,7 @@ function escape_sort_order($s)
 
 function process_cols_escape($s)
 {
-    //returns an array of columns
+    // returns an array of columns
     $columns = explode(",", $s);
     if (count($columns) > 1) {
         return $columns;
@@ -91,11 +75,11 @@ function process_cols_escape($s)
  *
  * @param   string|array        $s       sql column name(s) variable to be escaped/sanitized.
  * @param   array         $tables  The table(s) that the sql columns is from (in an array).
- * @param   boolean       $long    Use long form (ie. table.colname) vs short form (ie. colname).
- * @param   boolean       $throwException Whether to throw a SQL exception instead of dying
+ * @param bool $long Use long form (ie. table.colname) vs short form (ie. colname).
+ * @param bool $throwException Whether to throw a SQL exception instead of dying
  * @return  string                 Escaped table name variable.
  */
-function escape_sql_column_name($s, $tables, $long = false, $throwException = false)
+function escape_sql_column_name($s, $tables, $long = false, $throwException = false): string
 {
     // If $s is asterisk return asterisk to select all columns
     if ($s === "*") {
@@ -111,34 +95,40 @@ function escape_sql_column_name($s, $tables, $long = false, $throwException = fa
         return implode(", ", $multiple_columns);
     }
 
-    // If the $tables is empty, then process them all
-    if (empty($tables)) {
-        $res = sqlStatementNoLog("SHOW TABLES");
-        $tables = [];
-        while ($row = sqlFetchArray($res)) {
-            $keys_return = array_keys($row);
-            $tables[] = $row[$keys_return[0]];
-        }
+    // Reject column names containing backticks to prevent identifier-context injection
+    if (str_contains($s, '`')) {
+        throw new SqlQueryException("", "ERROR: OpenEMR SQL Escaping ERROR of the following string: " . errorLogEscape($s));
     }
 
-    // First need to escape the $tables
-    $tables_escaped = [];
-    foreach ($tables as $table) {
-        $tables_escaped[] = escape_table_name($table);
+    // If the $tables is empty, then process them all
+    if (empty($tables)) {
+        $tables = QueryUtils::listTables();
     }
 
     // Collect all the possible sql columns from the tables
     $columns_options = [];
-    foreach ($tables_escaped as $table_escaped) {
-        $res = sqlStatementNoLog("SHOW COLUMNS FROM " . $table_escaped);
-        while ($row = sqlFetchArray($res)) {
-            $columns_options[] = $long ? $table_escaped . "." . $row['Field'] : $row['Field'];
+    foreach ($tables as $table) {
+        if (!is_string($table)) {
+            continue;
+        }
+
+        // escapeTableName resolves casing differences, so this is the canonical
+        // name; strip backticks for whitelist comparison as input won't have them
+        $table_for_whitelist = trim(QueryUtils::escapeTableName($table), '`');
+        foreach (QueryUtils::listTableFields($table_for_whitelist) as $field) {
+            $columns_options[] = $long ? $table_for_whitelist . "." . $field : $field;
         }
     }
 
-    // Now can escape(via whitelisting) the sql column name
+    // Whitelist against actual columns, then backtick-quote to keep in identifier context
     $dieIfNoMatch = !$throwException;
-    return escape_identifier($s, $columns_options, $dieIfNoMatch, true, $throwException);
+    $column = escape_identifier($s, $columns_options, $dieIfNoMatch, true, $throwException);
+    // For table.column format, backtick each part separately
+    if ($long && str_contains($column, '.')) {
+        [$table, $col] = explode('.', $column, 2);
+        return sprintf('`%s`.`%s`', $table, $col);
+    }
+    return sprintf('`%s`', $column);
 }
 
 /**
@@ -154,29 +144,15 @@ function escape_sql_column_name($s, $tables, $long = false, $throwException = fa
  * openemr database (should use escape_identifier() function below for that scenario).
  * Another use of this function is to deal with casing issues that arise in tables that
  * contain upper case letter(s) (these tables can be huge issues when transferring databases
- * from Windows to Linux and vice versa); this function can avoid this issues if run the
- * table name through this function (To avoid confusion, there is a wrapper function
- * entitled mitigateSqlTableUpperCase() that is used when just need to mitigate casing
- * for table names that contain any uppercase letters).
- * @param   string $s  sql table name variable to be escaped/sanitized.
- * @return  string     Escaped table name variable.
- */
-function escape_table_name($s)
-{
-    return \OpenEMR\Common\Database\QueryUtils::escapeTableName($s);
-}
-
-/**
- * Process tables that contain any upper case letters; this is simple a wrapper function of
- * escape_table_name() above when using it for the sole purpose of mitigating sql table names
- * that contain upper case letters.
+ * from Windows to Linux and vice versa); this function can avoid these issues if the
+ * table name is run through this function.
  *
  * @param   string $s  sql table name variable to be escaped/sanitized.
  * @return  string     Escaped table name variable.
  */
-function mitigateSqlTableUpperCase($s)
+function escape_table_name($s): string
 {
-    return escape_table_name($s);
+    return QueryUtils::escapeTableName($s);
 }
 
 /**
@@ -199,12 +175,12 @@ function mitigateSqlTableUpperCase($s)
  *  may not always be the case.
  *
  * @param   string       $s                Sql identifier variable to be escaped/sanitized.
- * @param   array/string $whitelist_items  Items used in whitelisting method (See function description for details of whitelisting method).
+ * @param array|string $whitelist_items Items used in whitelisting method (See function description for details of whitelisting method).
  *                                          Standard use is to use a array. If use a string, then should be regex expression of allowed
  *                                          characters (for example 'a-zA-Z0-9_').
- * @param   boolean      $die_if_no_match  If there is no match in the whitelist, then die and echo an error to screen and log.
- * @param   boolean      $case_sens_match  Use case sensitive match (this is default).
- * @param   boolean      $throw_exception_if_no_match If there is no match in the whitelist then throw an exception
+ * @param bool $die_if_no_match If there is no match in the whitelist, then die and echo an error to screen and log.
+ * @param bool $case_sens_match Use case sensitive match (this is default).
+ * @param bool $throw_exception_if_no_match If there is no match in the whitelist then throw an exception
  * @return  string                         Escaped/sanitized sql identifier variable.
  */
 function escape_identifier($s, $whitelist_items, $die_if_no_match = false, $case_sens_match = true, $throw_exception_if_no_match = false)
@@ -228,33 +204,33 @@ function escape_identifier($s, $whitelist_items, $die_if_no_match = false, $case
                     // No match and $die_if_no_match is set, so die() and send error messages to screen and log
                     error_log("ERROR: OpenEMR SQL Escaping ERROR of the following string: " . errorLogEscape($s), 0);
                     die("<br /><span style='color:red;font-weight:bold;'>" . xlt("There was an OpenEMR SQL Escaping ERROR of the following string") . " " . text($s) . "</span><br />");
-                } else if ($throw_exception_if_no_match) {
-                    throw new \OpenEMR\Common\Database\SqlQueryException("", "ERROR: OpenEMR SQL Escaping ERROR of the following string: " . errorLogEscape($s));
-                } else {
-                    // Return first token since no match
-                    $key = 0;
+                } elseif ($throw_exception_if_no_match) {
+                    throw new SqlQueryException("", "ERROR: OpenEMR SQL Escaping ERROR of the following string: " . errorLogEscape($s));
                 }
+
+                // Return first token since no match
+                $key = 0;
             }
         }
 
         return $ok[$key];
-    } else {
-        if ($die_if_no_match) {
-            if (preg_match('/[^' . $whitelist_items . ']/', $s)) {
-                // Contains illegal character and $die_if_no_match is set, so die() and send error messages to screen and log
-                error_log("ERROR: OpenEMR SQL Escaping ERROR of the following string: " . errorLogEscape($s), 0);
-                die("<br /><span style='color:red;font-weight:bold;'>" . xlt("There was an OpenEMR SQL Escaping ERROR of the following string") . " " . text($s) . "</span><br />");
-            } else if ($throw_exception_if_no_match) {
-                throw new \OpenEMR\Common\Database\SqlQueryException("", "ERROR: OpenEMR SQL Escaping ERROR of the following string: " . errorLogEscape($s));
-            } else {
-                // Contains all legal characters, so return the legal string
-                return $s;
-            }
-        } else {
-            // Since not using $die_if_no_match, then will remove the illegal characters and send back a legal string
-            return preg_replace('/[^' . $whitelist_items . ']/', '', $s);
-        }
     }
+
+    if ($die_if_no_match) {
+        if (preg_match('/[^' . $whitelist_items . ']/', $s)) {
+            // Contains illegal character and $die_if_no_match is set, so die() and send error messages to screen and log
+            error_log("ERROR: OpenEMR SQL Escaping ERROR of the following string: " . errorLogEscape($s), 0);
+            die("<br /><span style='color:red;font-weight:bold;'>" . xlt("There was an OpenEMR SQL Escaping ERROR of the following string") . " " . text($s) . "</span><br />");
+        } elseif ($throw_exception_if_no_match) {
+            throw new SqlQueryException("", "ERROR: OpenEMR SQL Escaping ERROR of the following string: " . errorLogEscape($s));
+        }
+
+        // Contains all legal characters, so return the legal string
+        return $s;
+    }
+
+    // Since not using $die_if_no_match, then will remove the illegal characters and send back a legal string
+    return preg_replace('/[^' . $whitelist_items . ']/', '', $s);
 }
 
 /**
@@ -266,7 +242,7 @@ function escape_identifier($s, $whitelist_items, $die_if_no_match = false, $case
  * @param bool $istrim whether to use trim() on the data.
  * @return string variable requested, or empty string
  */
-function formData($name, $type = 'P', $isTrim = false)
+function formData($name, $type = 'P', $isTrim = false): string
 {
     if ($type == 'P') {
         $s = $_POST[$name] ?? '';
@@ -288,16 +264,15 @@ function formData($name, $type = 'P', $isTrim = false)
  *
  * @param string $s
  * @param bool $istrim whether to use trim() on the data.
- * @return string
  */
-function formDataCore($s, $isTrim = false)
+function formDataCore($s, $isTrim = false): string
 {
-    //trim if selected
+    // trim if selected
     if ($isTrim) {
         $s = trim($s);
     }
 
-    //add escapes for safe database insertion
+    // add escapes for safe database insertion
     $s = add_escape_custom($s);
     return $s;
 }

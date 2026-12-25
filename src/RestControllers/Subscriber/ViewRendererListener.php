@@ -1,12 +1,26 @@
 <?php
 
+/**
+ * Renders API controller results as responses
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
 namespace OpenEMR\RestControllers\Subscriber;
 
+use Nyholm\Psr7\Response as Psr7Response;
 use Symfony\Bridge\PsrHttpMessage\Factory\HttpFoundationFactory;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Nyholm\Psr7\Response as Psr7Response;
 use Symfony\Component\HttpKernel\Event\ViewEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
@@ -37,13 +51,24 @@ class ViewRendererListener implements EventSubscriberInterface
             return;
         }
 
+        // Preserve the status previously selected by http_response_code().
+        // Controllers that return an array set it that way (e.g. 400 for
+        // validation errors), but the JsonResponse / Response constructors
+        // default to 200 and would silently drop it.
+        //
+        // http_response_code() returns int when a code has been set and
+        // `false` (NOT bool `true` — but PHPStan models it as int|true
+        // through its stubs) when called outside an HTTP context. Guard
+        // with an is_int narrow + fall back to 200 for any non-int.
+        $capturedCode = http_response_code();
+        $statusCode = is_int($capturedCode) ? $capturedCode : Response::HTTP_OK;
         // TODO: @adunsulag we could add in logic for things like ndjson, xml, etc here.
         match ($event->getRequest()->getContentTypeFormat()) {
-            'text' => $event->setResponse(new Response((string)$result, 200, [
+            'text' => $event->setResponse(new Response((string)$result, $statusCode, [
                 'Content-Type' => 'text/plain; charset=UTF-8'
             ])),
             // Handle JSON response
-            default => $event->setResponse(new JsonResponse($result)),
+            default => $event->setResponse(new JsonResponse($result, $statusCode)),
         };
     }
 }

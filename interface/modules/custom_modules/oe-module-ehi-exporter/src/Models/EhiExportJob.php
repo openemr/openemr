@@ -13,15 +13,15 @@
 
 namespace OpenEMR\Modules\EhiExporter\Models;
 
-use OpenEMR\Services\Utils\DateFormatterUtils;
-use Ramsey\Uuid\Rfc4122\UuidV4;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
 class EhiExportJob
 {
     public function __construct()
     {
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $this->ehi_export_job_id = null;
-        $this->user_id = $_SESSION['authUserID'];
+        $this->user_id = $session->get('authUserID');
         $this->status = "processing";
         $this->creation_date = date("Y-m-d H:i:s");
         $this->completion_date = date("Y-m-d H:i:s");
@@ -62,7 +62,7 @@ class EhiExportJob
      */
     private int $document_limit_size;
 
-    public function getDocumentLimitSize()
+    public function getDocumentLimitSize(): int
     {
         return $this->document_limit_size;
     }
@@ -77,14 +77,14 @@ class EhiExportJob
         $this->ehi_export_job_id = $id;
     }
 
-    public function getId()
+    public function getId(): ?int
     {
         return $this->ehi_export_job_id;
     }
 
-    public function isCompleted()
+    public function isCompleted(): bool
     {
-        return $this->status == 'completed';
+        return $this->status === 'completed';
     }
 
     public function setStatus(string $status)
@@ -100,9 +100,6 @@ class EhiExportJob
         return $this->status;
     }
 
-    /**
-     * @return array
-     */
     public function getJobTasks(): array
     {
         return $this->jobTasks;
@@ -126,7 +123,7 @@ class EhiExportJob
         return $this->pids;
     }
 
-    public function hasPatientIds()
+    public function hasPatientIds(): bool
     {
         return !empty($this->pids);
     }

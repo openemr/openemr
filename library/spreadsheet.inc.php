@@ -12,11 +12,12 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(__DIR__ . '/api.inc.php');
-require_once(__DIR__ . '/forms.inc.php');
 require_once(__DIR__ . '/../interface/forms/fee_sheet/codes.php');
 
+use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 $celltypes = [
  '0' => 'Unused',
@@ -28,21 +29,19 @@ $celltypes = [
 ];
 
 // encode a string from a form field for database writing.
-function form2db($fldval)
+function form2db($fldval): string
 {
-    $fldval = trim((string) $fldval);
-    return $fldval;
+    return trim((string) $fldval);
 }
 
 // Get the actual string from a form field.
-function form2real($fldval)
+function form2real($fldval): string
 {
-    $fldval = trim((string) $fldval);
-    return $fldval;
+    return trim((string) $fldval);
 }
 
 // encode a plain string for html display.
-function real2form($fldval)
+function real2form($fldval): string
 {
     return attr($fldval);
 }
@@ -161,7 +160,7 @@ if ($_POST['bn_save_form'] || $_POST['bn_save_template']) {
                 ]
             );
             sqlStatement("UNLOCK TABLES");
-            addForm(
+            (new FormService())->addForm(
                 $thisenc,
                 $spreadsheet_title,
                 $formid,
@@ -183,8 +182,8 @@ if ($_POST['bn_save_form'] || $_POST['bn_save_template']) {
                 [$new_template_name]
             );
             if ($trow['id']) {
-                  $alertmsg = "Template \"" . real2form($new_template_name) .
-                    "\" already exists!";
+                  $alertmsg = 'Template "' . real2form($new_template_name) .
+                    '" already exists!';
             } else {
                   $tempid = 0; // to force insert of new template
                   $template_name = $new_template_name;
@@ -388,7 +387,7 @@ $num_virtual_cols = $num_used_cols ? $num_used_cols + 5 : 10;
    window.close();
 <?php } else { ?>
    top.restoreSession();
-   location='<?php echo $GLOBALS['form_exit_url'] ?>';
+   location='<?php echo FormActionBarSettings::EXIT_URL ?>';
 <?php } ?>
   }
  }
@@ -593,7 +592,7 @@ foreach ($bcodes['Phys']['Physiotherapy Procedures'] as $key => $value) {
             <?php $datetimepicker_timepicker = false; ?>
             <?php $datetimepicker_showseconds = false; ?>
             <?php $datetimepicker_formatInput = false; ?>
-            <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+            <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
             <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
         });
     });

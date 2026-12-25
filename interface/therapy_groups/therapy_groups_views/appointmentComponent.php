@@ -17,6 +17,10 @@
  */
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Core\OEGlobalsBag;
+
+/** @var array<string,mixed> $groupData */
+/** @var int|string $groupId */
 
 ?>
 
@@ -27,8 +31,8 @@ use OpenEMR\Common\Acl\AclMain;
 
 <?php if ($view || $edit) {?>
     <?php
-//If coming from participants controller groupId contains the id.
-//If from group controller it's contained in groupData array.
+// If coming from participants controller groupId contains the id.
+// If from group controller it's contained in groupData array.
     if ($groupData['group_id']) {
         $groupId = $groupData['group_id'];
     }
@@ -48,7 +52,7 @@ use OpenEMR\Common\Acl\AclMain;
         <div class="col-md-12">
             <?php foreach ($events as $event) { ?>
                 <?php
-                //Taken from appointments.inc.php - gets proper date details
+                // Taken from appointments.inc.php - gets proper date details
                 $dayname = date("l", strtotime((string) $event['pc_eventDate']));
                 $dispampm = "am";
                 $disphour = substr((string) $event['pc_startTime'], 0, 2) + 0;
@@ -60,19 +64,19 @@ use OpenEMR\Common\Acl\AclMain;
                     }
                 }
 
-                //Taken from demographics.php - prepares date for add_edit_event url
+                // Taken from demographics.php - prepares date for add_edit_event url
                 $date_for_url = preg_replace("/-/", "", (string) $event['pc_eventDate']);
                 ?>
                 <div class="event_details">
                         <?php if ($edit) { ?>
-                            <a onclick="goToEvent(<?php echo attr_js("{$GLOBALS['rootdir']}/main/calendar/add_edit_event.php?group=true&groupid=" . urlencode((string) $groupId) . "&date=" . urlencode((string) $date_for_url) . "&eid=" . urlencode((string) $event['pc_eid'])); ?>)">
+                            <a onclick="goToEvent(<?php echo attr_js(OEGlobalsBag::getInstance()->getKernel()->getRootDir() . "/main/calendar/add_edit_event.php?group=true&groupid=" . urlencode((string) $groupId) . "&date=" . urlencode((string) $date_for_url) . "&eid=" . urlencode((string) $event['pc_eid'])); ?>)">
                         <?php } ?>
                         <span class="font-weight-bold"><?php echo text($event['pc_eventDate']) . " (" . xlt($dayname) . ")" ;?></span>
                         <br />
                         <span>
                             <?php echo text($disphour) . ":" . text($dispmin) . " " . text($dispampm);
                             if ($event['pc_recurrtype'] > 0) {
-                                echo "<img src='" . $GLOBALS['webroot'] . "/interface/main/calendar/modules/PostCalendar/pntemplates/default/images/repeating8.png' border='0' style='margin:0px 2px 0px 2px;' title='" . xla("Repeating event") . "' alt='" . xla("Repeating event") . "'>";
+                                echo "<img src='" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/main/calendar/modules/PostCalendar/pntemplates/default/images/repeating8.png' border='0' style='margin:0px 2px 0px 2px;' title='" . xla("Repeating event") . "' alt='" . xla("Repeating event") . "'>";
                             }
 
                             echo " (  " . text($event['pc_apptstatus']) . "  )" ;?></span>
@@ -91,7 +95,7 @@ use OpenEMR\Common\Acl\AclMain;
 
     $('#addEvent').on('click', function(){
         top.restoreSession();
-        var url = <?php echo js_escape($GLOBALS['rootdir']); ?> + '/main/calendar/add_edit_event.php?group=true&groupid=' + <?php echo js_url($groupId); ?>;
+        var url = <?php echo js_escape(OEGlobalsBag::getInstance()->getKernel()->getRootDir()); ?> + '/main/calendar/add_edit_event.php?group=true&groupid=' + <?php echo js_url($groupId); ?>;
         dlgopen(url, '_blank', 775, 500);
     });
 

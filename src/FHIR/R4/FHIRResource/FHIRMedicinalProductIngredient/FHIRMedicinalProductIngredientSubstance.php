@@ -73,7 +73,7 @@ class FHIRMedicinalProductIngredientSubstance extends FHIRBackboneElement implem
      * The ingredient substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Quantity of the substance or specified substance present in the manufactured item or pharmaceutical product.
@@ -185,23 +185,19 @@ class FHIRMedicinalProductIngredientSubstance extends FHIRBackboneElement implem
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductIngredientSubstance xmlns="http://hl7.org/fhir"></MedicinalProductIngredientSubstance>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductIngredientSubstance xmlns="http://hl7.org/fhir"></MedicinalProductIngredientSubstance>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));
         }
-        if (0 < count($this->strength)) {
-            foreach ($this->strength as $strength) {
-                $strength->xmlSerialize(true, $sxe->addChild('strength'));
-            }
+        foreach ($this->strength as $strength) {
+            $strength->xmlSerialize(true, $sxe->addChild('strength'));
         }
         if ($returnSXE) {
             return $sxe;

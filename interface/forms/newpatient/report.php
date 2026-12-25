@@ -16,24 +16,28 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Services\AppointmentService;
-use OpenEMR\Services\UserService;
 use OpenEMR\Common\Twig\TwigContainer;
-use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\Globals\GlobalFeaturesEnum;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\NewPatient\VisitSummary;
+use OpenEMR\Services\AppointmentService;
 use OpenEMR\Services\FHIR\MedicationDispense\FhirMedicationDispenseLocalDispensaryService;
+use OpenEMR\Services\Globals\GlobalFeaturesEnum;
 use OpenEMR\Services\PatientService;
+use OpenEMR\Services\UserService;
+use OpenEMR\Services\UserTaxonomyService;
 
 function newpatient_report($pid, $encounter, $cols, $id): void
 {
-    $res = sqlStatement("select e.*, f.name as facility_name from form_encounter as e join facility as f on f.id = e.facility_id where e.pid=? and e.id=?", [$pid,$id]);
+    $rows = (is_numeric($pid) && is_numeric($id)) ? VisitSummary::rows((int) $pid, (int) $id) : [];
     $twig = new TwigContainer(__DIR__, OEGlobalsBag::getInstance()->getKernel());
     $t = $twig->getTwig();
     $encounters = [];
     $userService = new UserService();
-    while ($result = sqlFetchArray($res)) {
+    $taxonomyNames = (new UserTaxonomyService())->getNames();
+    foreach ($rows as $result) {
         $hasAccess = (empty($result['sensitivity']) || AclMain::aclCheckCore('sensitivities', $result['sensitivity']));
+        $facilityNames = VisitSummary::facilityNames($result, $hasAccess);
         $calendar_category = (new AppointmentService())->getOneCalendarCategory($result['pc_catid']);
 
         if ($hasAccess) {
@@ -52,13 +56,15 @@ function newpatient_report($pid, $encounter, $cols, $id): void
                 : false;
             $posCode = sprintf('%02d', trim($result['pos_code'] ?? ''));
             $posCode = ($posCode !== '00') ? $posCode : false;
-            $facility_name = $result['facility_name'];
+            $taxonomy = is_string($result['provider_taxonomy'] ?? null) && $result['provider_taxonomy'] !== ''
+                ? $result['provider_taxonomy'] . (isset($taxonomyNames[$result['provider_taxonomy']]) ? ' (' . $taxonomyNames[$result['provider_taxonomy']] . ')' : '')
+                : false;
         } else {
             $reason = false;
             $provider = false;
             $referringProvider = false;
             $posCode = false;
-            $facility_name = false;
+            $taxonomy = false;
         }
 
         $encounterRecord = [
@@ -66,15 +72,15 @@ function newpatient_report($pid, $encounter, $cols, $id): void
             'reason' => $reason,
             'provider' => $provider,
             'referringProvider' => $referringProvider,
+            'taxonomy' => $taxonomy,
             'posCode' => $posCode,
-            'facility' => $facility_name,
-            'dispensedMedications' => []
+            'facility' => $facilityNames['facility'],
+            'billingFacility' => $facilityNames['billingFacility'],
         ];
-        /**
-         * @var \OpenEMR\Core\OEGlobalsBag $globalsBag
-         */
-        $globalsBag = $GLOBALS['globalsBag'];
-        if ($globalsBag->getInt(GlobalFeaturesEnum::INHOUSE_PHARMACY->value, 0) === 1) {
+        // interface/globals.php stores inhouse_pharmacy as a boolean (true for db
+        // values 1/2/3, false for 0/unset), so getInt() throws on the boolean.
+        $inhousePharmacy = OEGlobalsBag::getInstance()->getBoolean(GlobalFeaturesEnum::INHOUSE_PHARMACY->value);
+        if (VisitSummary::showsDispensedMedications($hasAccess, $inhousePharmacy)) {
             $encounterUuid = UuidRegistry::uuidToString($result['uuid']);
             $patientService = new PatientService();
             $patientUuid = UuidRegistry::uuidToString($patientService->getUuid($pid));

@@ -22,7 +22,7 @@
  * Do not declare a namespace in class extending this abstract class.
  * If you want Laminas manager to set namespace, set it in getModuleNamespace
  * otherwise use below at top of class to register namespace.
- * $classLoader = new \OpenEMR\Core\ModulesClassLoader($GLOBALS['fileroot']);
+ * $classLoader = new \OpenEMR\Core\ModulesClassLoader(OEGlobalsBag::getInstance()->getProjectDir());
  * $classLoader->registerNamespaceIfNotExists("OpenEMR\\Modules\\PortalPlugins\\", __DIR__ . DIRECTORY_SEPARATOR . 'src');
  * */
 
@@ -39,8 +39,6 @@ abstract class AbstractModuleActionListener
     private $_query;
     private $_post;
     private $_server;
-    private $_cookies;
-    private $_session;
 
     public function __construct()
     {
@@ -48,13 +46,11 @@ abstract class AbstractModuleActionListener
         $this->_query = &$_GET;
         $this->_post = &$_POST;
         $this->_server = &$_SERVER;
-        $this->_cookies = &$_COOKIE;
-        $this->_session = &$_SESSION;
     }
 
     /**
      * @param string $methodName          Action name e.g. enable, disable etc..
-     * @param string $modId               Module id
+     * @param int|string $modId          Module id
      * @param string $currentActionStatus Current action status from Laminas event.
      * @return string On method success a $currentAction status should be returned or error string.
      */
@@ -64,74 +60,42 @@ abstract class AbstractModuleActionListener
      * Required method to return namespace
      * If namespace isn't provided return an empty
      * and register namespace using example at top of this script.
-     *
-     * @return string
      */
-    abstract protected static function getModuleNamespace(): string;
+    abstract public static function getModuleNamespace(): string;
 
     /**
      * Required method to return this class object,
      * so it is instantiated in Laminas Manager.
      *
-     * @return
-     */
-    abstract protected static function initListenerSelf();
-
-    /**
-     * @param $modId
-     * @param $currentActionStatus
      * @return mixed
      */
+    abstract public static function initListenerSelf();
+
     private function install($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function enable($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function disable($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function unregister($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function install_sql($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function upgrade_sql($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
@@ -140,11 +104,9 @@ abstract class AbstractModuleActionListener
     /**
      * Grab all Module setup or columns values.
      *
-     * @param        $modId
      * @param string $col
-     * @return array
      */
-    function getModuleRegistry($modId, $col = '*'): array
+    public function getModuleRegistry($modId, $col = '*'): array
     {
         $registry = [];
         $sql = "SELECT $col FROM modules WHERE mod_id = ?";
@@ -166,7 +128,6 @@ abstract class AbstractModuleActionListener
      * @param $modId   string|int module id or directory name
      * @param $flag    string|int 1 or 0 to activate or deactivate module.
      * @param $flag_ui string|int custom flag to activate or deactivate Manager UI button states.
-     * @return array|bool|null
      */
     public static function setModuleActiveState($modId, $flag, $flag_ui): array|bool|null
     {

@@ -13,14 +13,15 @@
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/reminders.php");
-require_once("$srcdir/clinical_rules.php");
-require_once "$srcdir/report_database.inc.php";
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+require_once($srcdir . "/options.inc.php");
+require_once($srcdir . "/reminders.php");
+require_once($srcdir . "/clinical_rules.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\OeUI\OemrUI;
 
@@ -35,6 +36,7 @@ if (!$thisauth) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super or patients/reminder: Patient Reminders", xl("Patient Reminders"));
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 
 <html>
@@ -59,10 +61,11 @@ $sortorder = $_GET['sortorder'] ?? null;
 $begin = $_GET['begin'] ?? null;
 
 if (!empty($patient_id)) {
-    //Only update one patient
+    // Only update one patient
     $update_rem_log = update_reminders('', $patient_id);
 }
 
+$rules_default = [];
 if ($mode == "simple") {
     // Collect the rules for the per patient rules selection tab
     $rules_default = resolve_rules_sql('', '0', true);
@@ -84,18 +87,18 @@ if ($mode == "simple") {
     }
 </script>
 <?php
-$oemr_ui = new OemrUI(); //to display heading with selected icons and help modal if needed
+$oemr_ui = new OemrUI(); // to display heading with selected icons and help modal if needed
 
-//begin - edit as needed
+// begin - edit as needed
 if ($mode == "simple") {
         $arrOeUiSettings = [
             'heading_title' => xl('Patient Reminders'),
             'include_patient_name' => true,
             'expandable' => true,
-            'expandable_files' => ['patient_reminders_patient_xpd'],//all file names need suffix _xpd
-            'action' => "back",//conceal, reveal, search, reset, link or back
+            'expandable_files' => ['patient_reminders_patient_xpd'],// all file names need suffix _xpd
+            'action' => "back",// conceal, reveal, search, reset, link or back
             'action_title' => "",
-            'action_href' => "../summary/demographics.php",//only for actions - reset, link or back
+            'action_href' => "../summary/demographics.php",// only for actions - reset, link or back
             'show_help_icon' => false,
             'help_file_name' => ""
         ];
@@ -104,10 +107,10 @@ if ($mode == "simple") {
             'heading_title' => xl('Patient Reminders'),
             'include_patient_name' => false,
             'expandable' => true,
-            'expandable_files' => ['patient_reminders_xpd'],//all file names need suffix _xpd
-            'action' => "conceal",//conceal, reveal, search, reset, link or back
+            'expandable_files' => ['patient_reminders_xpd'],// all file names need suffix _xpd
+            'action' => "conceal",// conceal, reveal, search, reset, link or back
             'action_title' => "",
-            'action_href' => "",//only for actions - reset, link or back
+            'action_href' => "",// only for actions - reset, link or back
             'show_help_icon' => false,
             'help_file_name' => ""
         ];
@@ -134,6 +137,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 if ($sortorder == "") {
                     $sortorder = "asc";
                 }
+                $sortlink = [];
                 for ($i = 0; $i < count($sort); $i++) {
                     $sortlink[$i] = "<a class='arrowhead' href=\"patient_reminders.php?patient_id=" . attr_url($patient_id) . "&mode=" . attr_url($mode) . "&sortby=" . attr_url($sort[$i]) . "&sortorder=asc\" onclick=\"top.restoreSession()\" title ='" . xla('Sort Up') . "'>" .
                     "<i class='fa fa-sort-desc fa-lg'></i></a>";
@@ -158,7 +162,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 $sqlBindArray = [];
                 if (!empty($patient_id)) {
                     $add_sql = "AND a.pid=? ";
-                    array_push($sqlBindArray, $patient_id);
+                    $sqlBindArray[] = $patient_id;
                 }
 
                 $sql = "SELECT a.id, a.due_status, a.category, a.item, a.date_created, a.date_sent, b.fname, b.lname " .
@@ -184,13 +188,13 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 }
 
                 if ($prev >= 0) {
-                    $prevlink = "<a href=\"patient_reminders.php?patient_id=" . attr_url($patient_id) . "&mode=" . attr_url($mode) . "&sortby=" . attr_url($sortby) . "&sortorder=" . attr_url($sortorder) . "&begin=" . attr_url($prev) . "\" onclick=\"top.restoreSession()\"><<</a>";
+                    $prevlink = '<a href="patient_reminders.php?patient_id=' . attr_url($patient_id) . "&mode=" . attr_url($mode) . "&sortby=" . attr_url($sortby) . "&sortorder=" . attr_url($sortorder) . "&begin=" . attr_url($prev) . '" onclick="top.restoreSession()"><<</a>';
                 } else {
                     $prevlink = "<<";
                 }
 
                 if ($next < $total) {
-                    $nextlink = "<a href=\"patient_reminders.php?patient_id=" . attr_url($patient_id) . "&mode=" . attr_url($mode) . "&sortby=" . attr_url($sortby) . "&sortorder=" . attr_url($sortorder) . "&begin=" . attr_url($next) . "\" onclick=\"top.restoreSession()\">>></a>";
+                    $nextlink = '<a href="patient_reminders.php?patient_id=' . attr_url($patient_id) . "&mode=" . attr_url($mode) . "&sortby=" . attr_url($sortby) . "&sortorder=" . attr_url($sortorder) . "&begin=" . attr_url($next) . '" onclick="top.restoreSession()">>></a>';
                 } else {
                     $nextlink = ">>";
                 }
@@ -262,7 +266,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                       <tbody>
                 <?php
 
-                    //Escape sort by parameter
+                    // Escape sort by parameter
                     $escapedsortby = explode(',', (string) $sortby);
                 foreach ($escapedsortby as $key => $columnName) {
                     $escapedsortby[$key] = escape_sql_column_name(trim($columnName), ['patient_reminders','patient_data']);
@@ -275,8 +279,9 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     "WHERE a.active='1' AND a.pid=b.pid " . ($add_sql ?? '') .
                     "ORDER BY " . $escapedsortby . " " .
                       escape_sort_order($sortorder) . " " .
-                    "LIMIT " . escape_limit($begin) . ", " .
-                      escape_limit($listnumber);
+                    "LIMIT ? OFFSET ?";
+                    $sqlBindArray[] = $listnumber;
+                    $sqlBindArray[] = (is_numeric($begin) ? (int) $begin : 0);
                     $result = sqlStatement($sql, $sqlBindArray);
                 while ($myrow = sqlFetchArray($result)) { ?>
                         <tr>
@@ -330,9 +335,9 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     }
                                 } ?>
                               <select class="patient_reminder form-control" name="<?php echo attr($rule['id']); ?>">
-                                <option value="default" <?php echo ($select == "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
-                                <option value="on" <?php echo ($select == "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
-                                <option value="off" <?php echo ($select == "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
+                                <option value="default" <?php echo ($select === "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
+                                <option value="on" <?php echo ($select === "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
+                                <option value="off" <?php echo ($select === "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
                               </select>
                             </td>
                             <td class="text-center">
@@ -370,7 +375,7 @@ $(function () {
       type: 'patient_reminder',
       setting: this.value,
       patient_id: <?php echo js_escape($patient_id); ?>,
-      csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+      csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
     });
   });
 
@@ -385,7 +390,7 @@ $(function () {
 
    top.restoreSession();
    $.get("../../../library/ajax/collect_new_report_id.php",
-     { csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?> },
+     { csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?> },
      function(data){
        // Set the report id in page form
        $("#form_new_report_id").attr("value",data);
@@ -398,7 +403,7 @@ $(function () {
        $.post("../../../library/ajax/execute_pat_reminder.php",
          {process_type: processType,
           execute_report_id: $("#form_new_report_id").val(),
-          csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+          csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
          });
    });
 
@@ -412,7 +417,7 @@ $(function () {
    $.post("../../../library/ajax/status_report.php",
      {
        status_report_id: report_id,
-       csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+       csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
      },
      function(data){
        if (data == "PENDING") {

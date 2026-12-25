@@ -18,25 +18,17 @@
  *   'date_report_complete'       - Set to date of the report completion (date and time)
  * </pre>
  *
- * Copyright (C) 2012 Brady Miller <brady.g.miller@gmail.com>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
  * @package OpenEMR
  * @author  Brady Miller <brady.g.miller@gmail.com>
+ * @author  Michael A. Smith <michael@opencoreemr.com>
  * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2012 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
 /**
  * Return listing of report results.
@@ -90,7 +82,7 @@ function listingReportDatabase($start_date = '', $end_date = '')
 /**
  * Simply reserves a report id for use in the report results tracking/storing/viewing item in database..
  *
- * @return  integer           Report id that was assigned in database
+ * @return int Report id that was assigned in database
  */
 function bookmarkReportDatabase()
 {
@@ -110,8 +102,8 @@ function bookmarkReportDatabase()
  *
  * @param   string   $type       Report type identifier
  * @param   array    $fields     Array containing pertinent report details (Do NOT use 'bookmark', 'progress','type','progress_patients', 'data', 'date_report' or 'no_json_support' as keys in array; they will be ignored)
- * @param   integer  $report_id  Report id (if have already bookmarked a report id)
- * @return  integer              Report id that is assigned to the report
+ * @param int $report_id Report id (if have already bookmarked a report id)
+ * @return int Report id that is assigned to the report
  */
 function beginReportDatabase($type, $fields, $report_id = null)
 {
@@ -154,8 +146,8 @@ function beginReportDatabase($type, $fields, $report_id = null)
  * Insert total items to process in database.
  * For performance reasons, it is assumed that the total_items does not already exists in current database entry.
  *
- * @param   integer  $report_id    Report id
- * @param   integer  $total_items  Total number of items that will be processed
+ * @param int $report_id Report id
+ * @param int $total_items Total number of items that will be processed
  */
 function setTotalItemsReportDatabase($report_id, $total_items): void
 {
@@ -167,8 +159,8 @@ function setTotalItemsReportDatabase($report_id, $total_items): void
  * Update report results in database(basically update number of items (patients) that has been processed in pending reports).
  * For performance reasons, it is assumed that the progress_items token already exists in current database entry.
  *
- * @param   integer  $report_id           Report id
- * @param   integer  $items_processed  Number of items that have been processed
+ * @param int $report_id Report id
+ * @param int $items_processed Number of items that have been processed
  */
 function updateReportDatabase($report_id, $items_processed): void
 {
@@ -181,7 +173,7 @@ function updateReportDatabase($report_id, $items_processed): void
  * For performance reasons, it is assumed that the data and progress tokens already exists in current database entry.
  * For performance reasons, it is assumed that the date_report_complete does not already exists in current database entry.
  *
- * @param   integer  $report_id  Report id
+ * @param int $report_id Report id
  * @param   string   $data       Report results/data
  */
 function finishReportDatabase($report_id, $data): void
@@ -200,10 +192,10 @@ function finishReportDatabase($report_id, $data): void
 /**
  * Collect report results from database.
  *
- * @param   integer  $report_id  Report id
+ * @param int $report_id Report id
  * @return  array                Array of id/values for a report
  */
-function collectReportDatabase($report_id)
+function collectReportDatabase($report_id): array
 {
 
   // Collect the rows of data
@@ -221,10 +213,10 @@ function collectReportDatabase($report_id)
 /**
  * Get status of report from database.
  *
- * @param   integer  $report_id  Report id
+ * @param int $report_id Report id
  * @return  string               Status report (PENDING, COMPLETE, or return a string with progress)
  */
-function getStatusReportDatabase($report_id)
+function getStatusReportDatabase($report_id): string
 {
 
   // Collect the pertinent rows of data
@@ -253,10 +245,10 @@ function getStatusReportDatabase($report_id)
 /**
  * Insert itemization item into database.
  *
- * @param   integer  $report_id         Report id
- * @param   integer  $itemized_test_id  Itemized test id
- * @param   integer  $pass              0 is fail, 1 is pass, 2 is exclude
- * @param   integer  $patient_id        Patient pid
+ * @param int $report_id Report id
+ * @param int $itemized_test_id Itemized test id
+ * @param int $pass 0 is fail, 1 is pass, 2 is exclude
+ * @param int $patient_id Patient pid
  * @param   string   $numerator_label  Numerator label (if applicable)
  * @param   string   $rule_id  The name of the rule that was used to generate this item
  * @param   string   $itemized_details  JSON of itemized details about this rule (if applicable)
@@ -270,10 +262,10 @@ function insertItemReportTracker($report_id, $itemized_test_id, $pass, $patient_
 /**
  * Collect a rules display title for itemized report.
  *
- * @param   integer  $report_id         Report id
- * @param   integer  $itemized_test_id  Itemized test id
- * @param   integer  $numerator_label   Numerator label (if applicable)
- * @return  string/boolean              Rule title for itemization display (false if nothing found)
+ * @param int $report_id Report id
+ * @param int $itemized_test_id Itemized test id
+ * @param string $numerator_label Numerator label (if applicable)
+ * @return string|bool Rule title for itemization display (false if nothing found)
  */
 function collectItemizedRuleDisplayTitle($report_id, $itemized_test_id, $numerator_label = '')
 {
@@ -295,7 +287,7 @@ function collectItemizedRuleDisplayTitle($report_id, $itemized_test_id, $numerat
                 $group_label = xlt('Group') . ': ' . text($row['name']) . ' ( ' . xlt('TIN') . ' '
                     . text($row['federaltaxid']) . ' )';
                 $group_provider_label = $group_label;
-            } else if (isset($row['is_provider'])) {
+            } elseif (isset($row['is_provider'])) {
                 $provider_label = ' ' . xlt('Provider') . ': ' . text($row['prov_fname']) . ',' . text($row['prov_lname'])
                     . ' ( ' . xlt('NPI') . ' ' . text($row['npi']) . ' ) ';
                 $group_provider_label = isset($row['is_provider_in_group']) ? $group_label . ' ' . $provider_label : $provider_label;
@@ -373,13 +365,13 @@ function collectItemizedRuleDisplayTitle($report_id, $itemized_test_id, $numerat
 /**
  * Collect patient listing from CDR reports itemization.
  *
- * @param   integer  $report_id         Report id
- * @param   integer  $itemized_test_id  Itemized test id
+ * @param int $report_id Report id
+ * @param int $itemized_test_id Itemized test id
  * @param   string   $pass              options are 'fail', 'pass', 'exclude', 'init_patients', 'exception' and 'all'
- * @param   integer  $numerator_label   Numerator label (if applicable)
- * @param   integer  $sqllimit          Sql query pagination info
- * @param   integer  $fstart            Sql query pagination info
- * @return  array/integer               Array list or a count
+ * @param string $numerator_label Numerator label (if applicable)
+ * @param int $sqllimit Sql query pagination info
+ * @param int $fstart Sql query pagination info
+ * @return array|int Array list or a count
  */
 function collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass = 'all', $numerator_label = '', $count = false, $sqllimit = 'all', $fstart = 0)
 {
@@ -438,7 +430,8 @@ function collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass =
     $sql_query = "SELECT " . $given . " FROM `patient_data` JOIN `report_itemized` ON `patient_data`.`pid` = `report_itemized`.`pid` " . $sql_where . " ORDER BY " . $orderby;
 
     if ($sqllimit != "all") {
-        $sql_query .= " limit " . escape_limit($fstart) . ", " . escape_limit($sqllimit);
+        $sql_query .= " LIMIT ? OFFSET ?";
+        array_push($sqlParameters, max(0, (int) $sqllimit), max(0, (int) $fstart));
     }
 
     if ($count) {
@@ -458,6 +451,7 @@ function collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass =
 
 /**
  * Formats the report data into a format that can be consumed by the twig rendering output.
+ *
  * @param $report_id The report that we are formatting
  * @param $data string json encoded report data retrieved from the database
  * @param $is_amc boolean True if this is an AMC report
@@ -466,11 +460,12 @@ function collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass =
  * @param $amc_report_types If an AMC report, the specific AMC report type
  * @return array A formatted array of record rows to be used for displaying a CQM/AMC/Standard report.
  */
-function formatReportData($report_id, &$data, $is_amc, $is_cqm, $type_report, $amc_report_types = [])
+function formatReportData($report_id, &$data, $is_amc, $is_cqm, $type_report, $amc_report_types = []): array
 {
     $dataSheet = (json_decode((string) $data, true)) ?? [];
     $formatted = [];
     $main_pass_filter = 0;
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
     foreach ($dataSheet as $row) {
         $row['type'] = $type_report;
         $row['total_patients'] ??= 0;
@@ -486,7 +481,7 @@ function formatReportData($report_id, &$data, $is_amc, $is_cqm, $type_report, $a
             if (isset($row['cqm_nqf_code'])) {
                 $displayFieldSubHeader .= " " . xl('NQF') . ":" . $row['cqm_nqf_code'] . " ";
             }
-        } else if ($is_amc) {
+        } elseif ($is_amc) {
             $row['type'] = 'amc';
             if (!empty($amc_report_types[$type_report]['code_col'])) {
                 $code_col = $amc_report_types[$type_report]['code_col'];
@@ -506,17 +501,17 @@ function formatReportData($report_id, &$data, $is_amc, $is_cqm, $type_report, $a
                 $failed_items = $row['pass_filter'] - $row['pass_target'] - $row['excluded'];
             }
             $row['display_field_sub'] = ($displayFieldSubHeader != "") ? "($displayFieldSubHeader)" : null;
-        } else if (isset($row['is_sub'])) {
+        } elseif (isset($row['is_sub'])) {
             $row['display_field'] = generate_display_field(['data_type' => '1','list_id' => 'rule_action_category'], $row['action_category'])
                 . ': ' . generate_display_field(['data_type' => '1','list_id' => 'rule_action'], $row['action_item']);
             // Excluded is not part of denominator in standard rules so do not use in calculation
             $failed_items = $main_pass_filter - $row['pass_target'];
-        } else if (isset($row['is_plan'])) {
+        } elseif (isset($row['is_plan'])) {
             $row['display_field'] = generate_display_field(['data_type' => '1','list_id' => 'clinical_plans'], $row['id']);
         }
 
         if (isset($row['itemized_test_id'])) {
-            $csrf_token = CsrfUtils::collectCsrfToken();
+            $csrf_token = CsrfUtils::collectCsrfToken(session: $session);
 
             $base_link = sprintf(
                 "../main/finder/patient_select.php?from_page=cdr_report&report_id=%d"
@@ -524,7 +519,7 @@ function formatReportData($report_id, &$data, $is_amc, $is_cqm, $type_report, $a
                 urlencode((string) $report_id),
                 urlencode((string) $row['itemized_test_id']),
                 urlencode($row['numerator_label'] ?? ''),
-                urlencode((string) $csrf_token)
+                urlencode($csrf_token)
             );
 
             // we need the provider & group id here...

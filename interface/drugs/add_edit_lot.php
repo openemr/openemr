@@ -22,7 +22,9 @@ require_once("$srcdir/options.inc.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
 // Check authorizations.
 $auth_admin = AclMain::aclCheckCore('admin', 'drugs');
@@ -36,6 +38,8 @@ $auth_lots = $auth_admin ||
 if (!$auth_lots) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for inventory: Edit/Add Lot", xl("Edit/Add Lot"));
 }
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 function checkWarehouseUsed($warehouse_id)
 {
@@ -62,7 +66,7 @@ function areVendorsUsed()
 // Returns the number of warehouses allowed.
 // For these purposes the "unassigned" option is considered a warehouse.
 //
-function genWarehouseList($tag_name, $currvalue, $title, $class = '')
+function genWarehouseList($tag_name, $currvalue, $title, $class = ''): int
 {
     global $drug_id, $is_user_restricted;
 
@@ -103,7 +107,7 @@ function genWarehouseList($tag_name, $currvalue, $title, $class = '')
 
         if (
             (strlen((string)$currvalue) == 0 && $lrow['is_default']) ||
-            (strlen((string)$currvalue) > 0 && $whid == $currvalue)
+            ((string)$currvalue !== '' && $whid == $currvalue)
         ) {
             echo " selected";
             $got_selected = true;
@@ -114,7 +118,7 @@ function genWarehouseList($tag_name, $currvalue, $title, $class = '')
         ++$count;
     }
 
-    if (!$got_selected && strlen((string)$currvalue) > 0) {
+    if (!$got_selected && (string)$currvalue !== '') {
         echo "<option value='" . attr($currvalue) . "' selected>* " . text($currvalue) . " *</option>";
         echo "</select>";
         echo " <span class='text-danger' title='" .
@@ -323,7 +327,7 @@ if (!$drug_id) {
                     <?php $datetimepicker_timepicker = false; ?>
                     <?php $datetimepicker_showseconds = false; ?>
                     <?php $datetimepicker_formatInput = false; ?>
-                    <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                    <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                     <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
                 });
             });
@@ -341,9 +345,7 @@ if (!$drug_id) {
     // If we are saving, then save and close the window.
     //
     if (!empty($_POST['form_save'])) {
-        if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-            CsrfUtils::csrfNotVerified();
-        }
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
         $form_quantity = is_numeric($_POST['form_quantity']) ? intval($_POST['form_quantity']) : 0;
         $form_cost = sprintf('%0.2f', $_POST['form_cost']);
@@ -365,30 +367,30 @@ if (!$drug_id) {
 
         if (
             !$auth_admin && (
-                $form_trans_type == 2 && !AclMain::aclCheckCore('inventory', 'purchases') ||
-                $form_trans_type == 3 && !AclMain::aclCheckCore('inventory', 'purchases') ||
-                $form_trans_type == 4 && !AclMain::aclCheckCore('inventory', 'transfers') ||
-                $form_trans_type == 5 && !AclMain::aclCheckCore('inventory', 'adjustments') ||
-                $form_trans_type == 7 && !AclMain::aclCheckCore('inventory', 'consumption')
+                $form_trans_type === 2 && !AclMain::aclCheckCore('inventory', 'purchases') ||
+                $form_trans_type === 3 && !AclMain::aclCheckCore('inventory', 'purchases') ||
+                $form_trans_type === 4 && !AclMain::aclCheckCore('inventory', 'transfers') ||
+                $form_trans_type === 5 && !AclMain::aclCheckCore('inventory', 'adjustments') ||
+                $form_trans_type === 7 && !AclMain::aclCheckCore('inventory', 'consumption')
             )
         ) {
             AccessDeniedHelper::deny('Unauthorized inventory transaction');
         }
 
         // Some fixups depending on transaction type.
-        if ($form_trans_type == 3) { // return
-            $form_quantity = 0 - $form_quantity;
+        if ($form_trans_type === 3) { // return
+            $form_quantity = -$form_quantity;
             $form_cost = 0 - $form_cost;
-        } elseif ($form_trans_type == 5) { // adjustment
+        } elseif ($form_trans_type === 5) { // adjustment
             $form_cost = 0;
-        } elseif ($form_trans_type == 7) { // consumption
-            $form_quantity = 0 - $form_quantity;
+        } elseif ($form_trans_type === 7) { // consumption
+            $form_quantity = -$form_quantity;
             $form_cost = 0;
         } elseif ($form_trans_type == 0) { // no transaction
             $form_quantity = 0;
             $form_cost = 0;
         }
-        if ($form_trans_type != 4) { // not transfer
+        if ($form_trans_type !== 4) { // not transfer
             $form_source_lot = 0;
         }
 
@@ -419,7 +421,7 @@ if (!$drug_id) {
 
         if (!$info_msg) {
             // If purchase or transfer with no destination lot specified, see if one already exists.
-            if (!$lot_id && $form_lot_number && ($form_trans_type == 2 || $form_trans_type == 4)) {
+            if (!$lot_id && $form_lot_number && ($form_trans_type === 2 || $form_trans_type === 4)) {
                 $erow = sqlQuery(
                     "SELECT * FROM drug_inventory WHERE " .
                     "drug_id = ? AND warehouse_id = ? AND lot_number = ? AND destroy_date IS NULL AND on_hand != 0 " .
@@ -545,9 +547,9 @@ if (!$drug_id) {
                     [
                         $drug_id,
                         $lot_id,
-                        $_SESSION['authUser'],
+                        $session->get('authUser'),
                         $form_sale_date,
-                        (0 - $form_quantity),
+                        (-$form_quantity),
                         (0 - $form_cost),
                         $form_source_lot,
                         0,
@@ -584,7 +586,7 @@ if (!$drug_id) {
     ?>
     <h3 class="ml-1"><?php echo text($title); ?></h3>
     <form method='post' name='theform' action='add_edit_lot.php?drug=<?php echo attr_url($drug_id); ?>&lot=<?php echo attr_url($lot_id); ?>' onsubmit='return validate()'>
-        <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+        <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
         <table class="table table-borderless w-100">
 
@@ -615,11 +617,11 @@ if (!$drug_id) {
                             echo "<option value='" . attr($key) . "'";
                             if (
                                 !$auth_admin && (
-                                    $key == 2 && !AclMain::aclCheckCore('inventory', 'purchases') ||
-                                    $key == 3 && !AclMain::aclCheckCore('inventory', 'purchases') ||
-                                    $key == 4 && !AclMain::aclCheckCore('inventory', 'transfers') ||
-                                    $key == 5 && !AclMain::aclCheckCore('inventory', 'adjustments') ||
-                                    $key == 7 && !AclMain::aclCheckCore('inventory', 'consumption')
+                                    $key === 2 && !AclMain::aclCheckCore('inventory', 'purchases') ||
+                                    $key === 3 && !AclMain::aclCheckCore('inventory', 'purchases') ||
+                                    $key === 4 && !AclMain::aclCheckCore('inventory', 'transfers') ||
+                                    $key === 5 && !AclMain::aclCheckCore('inventory', 'adjustments') ||
+                                    $key === 7 && !AclMain::aclCheckCore('inventory', 'consumption')
                                 )
                             ) {
                                 echo " disabled";
@@ -781,7 +783,7 @@ if (!$drug_id) {
     <script>
         <?php
         if ($info_msg) {
-            echo " alert('" . addslashes($info_msg) . "');\n";
+            echo " alert(" . js_escape($info_msg) . ");\n";
             echo " window.close();\n";
         }
         ?>

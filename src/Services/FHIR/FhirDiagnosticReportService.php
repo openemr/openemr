@@ -2,6 +2,7 @@
 
 /**
  * FhirDiagnosticReportService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -11,7 +12,7 @@
 
 namespace OpenEMR\Services\FHIR;
 
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Services\FHIR\DiagnosticReport\FhirDiagnosticReportClinicalNotesService;
 use OpenEMR\Services\FHIR\DiagnosticReport\FhirDiagnosticReportLaboratoryService;
 use OpenEMR\Services\FHIR\Traits\BulkExportSupportAllOperationsTrait;
@@ -21,7 +22,6 @@ use OpenEMR\Services\FHIR\Traits\MappedServiceCodeTrait;
 use OpenEMR\Services\FHIR\Traits\PatientSearchTrait;
 use OpenEMR\Services\FHIR\Traits\VersionedProfileTrait;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
-use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldType;
 use OpenEMR\Services\Search\ServiceField;
@@ -56,7 +56,7 @@ class FhirDiagnosticReportService extends FhirServiceBase implements IPatientCom
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             'patient' => $this->getPatientContextSearchField(),
@@ -92,7 +92,7 @@ class FhirDiagnosticReportService extends FhirServiceBase implements IPatientCom
                  * @var TokenSearchField
                  */
                 $category = $fhirSearchParameters['category'];
-                $categorySearchField = new TokenSearchField('category', explode(",",$category));
+                $categorySearchField = TokenSearchField::fromEscapedFHIRString('category', $category);
                 $service = $this->getServiceForCategory(
                     $categorySearchField,
                     'LAB'
@@ -113,7 +113,7 @@ class FhirDiagnosticReportService extends FhirServiceBase implements IPatientCom
                 $fhirSearchResult = $this->searchAllServices($fhirSearchParameters, $puuidBind);
             }
         } catch (SearchFieldException $exception) {
-            (new SystemLogger())->error("FhirServiceBase->getAll() exception thrown", ['message' => $exception->getMessage(),
+            ServiceContainer::getLogger()->error("FhirServiceBase->getAll() exception thrown", ['message' => $exception->getMessage(),
                 'field' => $exception->getField()]);
             // put our exception information here
             $fhirSearchResult->setValidationMessages([$exception->getField() => $exception->getMessage()]);
@@ -129,7 +129,6 @@ class FhirDiagnosticReportService extends FhirServiceBase implements IPatientCom
                 $profileSets[] = $service->getProfileURIs();
             }
         }
-        $profiles = array_merge(...$profileSets);
-        return $profiles;
+        return array_merge(...$profileSets);
     }
 }

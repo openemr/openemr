@@ -1,13 +1,14 @@
 <?php
 
-// Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 require_once("ReportTypes.php");
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\BC\ServiceContainer;
 
 class ReportManager
 {
@@ -42,11 +43,7 @@ class ReportManager
         } else {
             throw new Exception("Unknown rule: " . $ruleId);
         }
-
-        $report = null;
-        if ($reportFactory instanceof  RsReportFactoryAbstract) {
-            $report = $reportFactory->createReport(ReportTypes::getClassName($ruleId), $rowRule, $patientData, $dateTarget, $options);
-        }
+        $report = $reportFactory->createReport(ReportTypes::getClassName($ruleId), $rowRule, $patientData, $dateTarget, $options);
 
         $results = [];
         if (
@@ -56,7 +53,7 @@ class ReportManager
             $report->execute();
             $results = $report->getResults();
         } else {
-            (new SystemLogger())->errorLogCaller("Rule class does not implement valid interfaces", ['ruleId' => $ruleId, 'class' => ReportTypes::getClassName($ruleId)]);
+            ServiceContainer::getLogger()->error("Rule {ruleId} class {class} does not implement valid interfaces", ['ruleId' => $ruleId, 'class' => ReportTypes::getClassName($ruleId)]);
         }
 
         return RsHelper::formatClinicalRules($results);

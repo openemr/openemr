@@ -80,65 +80,65 @@ class FHIRClinicalImpression extends FHIRDomainResource implements \JsonSerializ
      * Identifies the workflow status of the assessment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRClinicalImpressionStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Captures the reason for the current state of the ClinicalImpression.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $statusReason = null;
+    public $statusReason;
 
     /**
      * Categorizes the type of clinical assessment performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * A summary of the context and/or cause of the assessment - why / where it was performed, and what patient events/status prompted it.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The patient or group of individuals assessed as part of this record.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The Encounter during which this ClinicalImpression was created or to which the creation of this record is tightly associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $effectiveDateTime = null;
+    public $effectiveDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $effectivePeriod = null;
+    public $effectivePeriod;
 
     /**
      * Indicates when the documentation of the assessment was complete.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * The clinician performing the assessment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $assessor = null;
+    public $assessor;
 
     /**
      * A reference to the last assessment that was conducted on this patient. Assessments are often/usually ongoing in nature; a care provider (practitioner or team) will make new assessments on an ongoing basis as new data arises or the patient's conditions changes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $previous = null;
+    public $previous;
 
     /**
      * A list of the relevant problems/conditions for a patient.
@@ -162,7 +162,7 @@ class FHIRClinicalImpression extends FHIRDomainResource implements \JsonSerializ
      * A text summary of the investigations and the diagnosis.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $summary = null;
+    public $summary;
 
     /**
      * Specific findings or diagnoses that were considered likely or relevant to ongoing treatment.
@@ -861,20 +861,16 @@ class FHIRClinicalImpression extends FHIRDomainResource implements \JsonSerializ
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ClinicalImpression xmlns="http://hl7.org/fhir"></ClinicalImpression>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ClinicalImpression xmlns="http://hl7.org/fhir"></ClinicalImpression>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -909,48 +905,32 @@ class FHIRClinicalImpression extends FHIRDomainResource implements \JsonSerializ
         if (isset($this->previous)) {
             $this->previous->xmlSerialize(true, $sxe->addChild('previous'));
         }
-        if (0 < count($this->problem)) {
-            foreach ($this->problem as $problem) {
-                $problem->xmlSerialize(true, $sxe->addChild('problem'));
-            }
+        foreach ($this->problem as $problem) {
+            $problem->xmlSerialize(true, $sxe->addChild('problem'));
         }
-        if (0 < count($this->investigation)) {
-            foreach ($this->investigation as $investigation) {
-                $investigation->xmlSerialize(true, $sxe->addChild('investigation'));
-            }
+        foreach ($this->investigation as $investigation) {
+            $investigation->xmlSerialize(true, $sxe->addChild('investigation'));
         }
-        if (0 < count($this->protocol)) {
-            foreach ($this->protocol as $protocol) {
-                $protocol->xmlSerialize(true, $sxe->addChild('protocol'));
-            }
+        foreach ($this->protocol as $protocol) {
+            $protocol->xmlSerialize(true, $sxe->addChild('protocol'));
         }
         if (isset($this->summary)) {
             $this->summary->xmlSerialize(true, $sxe->addChild('summary'));
         }
-        if (0 < count($this->finding)) {
-            foreach ($this->finding as $finding) {
-                $finding->xmlSerialize(true, $sxe->addChild('finding'));
-            }
+        foreach ($this->finding as $finding) {
+            $finding->xmlSerialize(true, $sxe->addChild('finding'));
         }
-        if (0 < count($this->prognosisCodeableConcept)) {
-            foreach ($this->prognosisCodeableConcept as $prognosisCodeableConcept) {
-                $prognosisCodeableConcept->xmlSerialize(true, $sxe->addChild('prognosisCodeableConcept'));
-            }
+        foreach ($this->prognosisCodeableConcept as $prognosisCodeableConcept) {
+            $prognosisCodeableConcept->xmlSerialize(true, $sxe->addChild('prognosisCodeableConcept'));
         }
-        if (0 < count($this->prognosisReference)) {
-            foreach ($this->prognosisReference as $prognosisReference) {
-                $prognosisReference->xmlSerialize(true, $sxe->addChild('prognosisReference'));
-            }
+        foreach ($this->prognosisReference as $prognosisReference) {
+            $prognosisReference->xmlSerialize(true, $sxe->addChild('prognosisReference'));
         }
-        if (0 < count($this->supportingInfo)) {
-            foreach ($this->supportingInfo as $supportingInfo) {
-                $supportingInfo->xmlSerialize(true, $sxe->addChild('supportingInfo'));
-            }
+        foreach ($this->supportingInfo as $supportingInfo) {
+            $supportingInfo->xmlSerialize(true, $sxe->addChild('supportingInfo'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
         if ($returnSXE) {
             return $sxe;

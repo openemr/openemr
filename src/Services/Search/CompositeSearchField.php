@@ -29,7 +29,7 @@ class CompositeSearchField implements ISearchField, \Stringable
     private $children;
 
     /**
-     * @var boolean Whether the composite fields should be treated as a logical AND (intersection)
+     * @var bool Whether the composite fields should be treated as a logical AND (intersection)
      * or a logical OR (UNION)
      */
     private $isAnd;
@@ -49,9 +49,6 @@ class CompositeSearchField implements ISearchField, \Stringable
         $this->isAnd = $isAnd === true;
     }
 
-    /**
-     * @param string $name
-     */
     public function setName(string $name): void
     {
         $this->name = $name;
@@ -80,7 +77,7 @@ class CompositeSearchField implements ISearchField, \Stringable
         $this->values[] = $value;
     }
 
-    public function getType()
+    public function getType(): string
     {
         return SearchFieldType::COMPOSITE;
     }
@@ -118,7 +115,6 @@ class CompositeSearchField implements ISearchField, \Stringable
 
     /**
      * Useful for debugging, you can echo the object to see its values.
-     * @return string
      */
     public function __toString(): string
     {

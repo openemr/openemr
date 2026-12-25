@@ -10,7 +10,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(__DIR__ . '/../../../library/api.inc.php');
+use OpenEMR\BC\Utilities;
 
 function sdoh_report($pid, $encounter, $cols, $id): void
 {
@@ -21,7 +21,7 @@ function sdoh_report($pid, $encounter, $cols, $id): void
 
         $sdohData = [];
         foreach ($data as $key => $value) {
-            if (in_array($key, ["id", "pid", "user", "groupname", "authorized", "activity", "date"]) || $value == "" || $value == "0000-00-00 00:00:00") {
+            if (in_array($key, ["id", "pid", "user", "groupname", "authorized", "activity", "date"]) || Utilities::isDateEmpty($value)) {
                 continue;
             }
             $sdohData[$key] = $value;

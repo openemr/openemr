@@ -12,22 +12,39 @@
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) Z&H Consultancy Services Private Limited <sam@zhservices.com>
- * @copyright Copyright (C) 2018 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2018 Stephen Waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/payment.inc.php");
-
-use OpenEMR\Billing\ParseERA;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputFloat;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+
+require_once("../globals.php");
+
+$srcDir = OEGlobalsBag::getInstance()->getSrcDir();
+require_once($srcDir . '/options.inc.php');
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// payment_master.inc.php (loaded later via require_once) reassigns these.
+// Initialize from request input so PHPStan sees them as `string` / `int` rather
+// than narrowing to literal '' / 0, which would mark downstream comparisons as
+// dead code.
+$PaymentType = InputString::of(CurrentRequest::get()->request, 'type_name') ?: InputString::of(CurrentRequest::get()->query, 'type_name') ?: '';
+$TypeCode = InputString::of(CurrentRequest::get()->request, 'hidden_type_code') ?: InputString::of(CurrentRequest::get()->query, 'hidden_type_code') ?: '';
+$CountIndexBelow = InputInt::of(CurrentRequest::get()->request, '_init_count_index_below') ?? 0;
+$CountIndex = 0; // charge-row counter; payment_pat_sel.inc.php continues from the caller's value
 
 if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCore('acct', 'eob', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/bill or acct/eob: New Payment", xl("New Payment"));
@@ -36,57 +53,85 @@ if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCor
 //===============================================================================
     $screen = 'new_payment';
 //===============================================================================
+
 // Initialisations
-$mode                    = $_POST['mode'] ?? '';
-$payment_id              = isset($_REQUEST['payment_id'])          ? $_REQUEST['payment_id'] + 0      : 0;
+$mode = InputString::of(CurrentRequest::get()->request, 'mode') ?: '';
+$payment_id = InputInt::of(CurrentRequest::get()->query, 'payment_id')
+    ?: InputInt::of(CurrentRequest::get()->request, 'payment_id')
+    ?: 0;
+
+// Verify CSRF token for all POST actions
+if ($mode !== '') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+}
 $request_payment_id      = $payment_id ;
 $hidden_patient_code     = $_REQUEST['hidden_patient_code'] ?? '';
 $default_search_patient  = $_POST['default_search_patient'] ?? '';
 $hidden_type_code        = $_REQUEST['hidden_type_code'] ?? '';
 //===============================================================================
-//ar_session addition code
+// ar_session addition code
 //===============================================================================
 
-if ($mode == "new_payment" || $mode == "distribute") {
-    if (trim((string) $_POST['type_name']) == 'insurance') {
-        $QueryPart = "payer_id = '" . add_escape_custom($hidden_type_code) . "', patient_id = '0" ;
-    } elseif (trim((string) $_POST['type_name']) == 'patient') {
-        $QueryPart = "payer_id = '0', patient_id = '" . add_escape_custom($hidden_type_code);
+if ($mode === "new_payment" || $mode === "distribute") {
+    // Validate and extract POST inputs at the source
+    $type_name = trim(InputString::of(CurrentRequest::get()->request, 'type_name') ?: '');
+    $hidden_type_code_int = InputInt::of(CurrentRequest::get()->request, 'hidden_type_code') ?? 0;
+    $check_number = trim(InputString::of(CurrentRequest::get()->request, 'check_number') ?: '');
+    $payment_amount = InputFloat::of(CurrentRequest::get()->request, 'payment_amount') ?? 0.0;
+    $description = trim(InputString::of(CurrentRequest::get()->request, 'description') ?: '');
+    $adjustment_code = trim(InputString::of(CurrentRequest::get()->request, 'adjustment_code') ?: '');
+    $payment_method = trim(InputString::of(CurrentRequest::get()->request, 'payment_method') ?: '');
+
+    if ($type_name === 'insurance') {
+        $payer_id = $hidden_type_code_int;
+        $patient_id = 0;
+    } else {
+        $payer_id = 0;
+        $patient_id = $hidden_type_code_int;
     }
-      $user_id = $_SESSION['authUserID'];
-      $closed = 0;
-      $modified_time = date('Y-m-d H:i:s');
-      $check_date = DateToYYYYMMDD(formData('check_date'));
-      $deposit_date = DateToYYYYMMDD(formData('deposit_date'));
-      $post_to_date = DateToYYYYMMDD(formData('post_to_date'));
-    if ($post_to_date == '') {
+
+    $user_id = $session->get('authUserID');
+    $modified_time = date('Y-m-d H:i:s');
+    $check_date = DateToYYYYMMDD(trim(InputString::of(CurrentRequest::get()->request, 'check_date') ?: ''));
+    $deposit_date = DateToYYYYMMDD(trim(InputString::of(CurrentRequest::get()->request, 'deposit_date') ?: ''));
+    $post_to_date = DateToYYYYMMDD(trim(InputString::of(CurrentRequest::get()->request, 'post_to_date') ?: ''));
+    if ($post_to_date === '') {
         $post_to_date = date('Y-m-d');
     }
-    if ($_POST['deposit_date'] == '') {
+    if ((InputString::of(CurrentRequest::get()->request, 'deposit_date') ?: '') === '') {
         $deposit_date = $post_to_date;
     }
-      $payment_id = sqlInsert("insert into ar_session set "    .
-        $QueryPart .
-        "', user_id = '"     . trim(add_escape_custom($user_id))  .
-        "', closed = '"      . trim(add_escape_custom($closed))  .
-        "', reference = '"   . trim(formData('check_number')) .
-        "', check_date = '"  . trim(add_escape_custom($check_date)) .
-        "', deposit_date = '" . trim(add_escape_custom($deposit_date))  .
-        "', pay_total = '"    . trim(formData('payment_amount')) .
-        "', modified_time = '" . trim(add_escape_custom($modified_time))  .
-        "', payment_type = '"   . trim(formData('type_name')) .
-        "', description = '"   . trim(formData('description')) .
-        "', adjustment_code = '"   . trim(formData('adjustment_code')) .
-        "', post_to_date = '" . trim(add_escape_custom($post_to_date))  .
-        "', payment_method = '"   . trim(formData('payment_method')) .
-        "'");
+
+    $payment_id = QueryUtils::sqlInsert(
+        "INSERT INTO ar_session SET
+            payer_id = ?, patient_id = ?, user_id = ?, closed = 0,
+            reference = ?, check_date = ?, deposit_date = ?,
+            pay_total = ?, modified_time = ?, payment_type = ?,
+            description = ?, adjustment_code = ?, post_to_date = ?,
+            payment_method = ?",
+        [
+            $payer_id,
+            $patient_id,
+            $user_id,
+            $check_number,
+            $check_date,
+            $deposit_date,
+            $payment_amount,
+            $modified_time,
+            $type_name,
+            $description,
+            $adjustment_code,
+            $post_to_date,
+            $payment_method,
+        ]
+    );
 }
 
 //===============================================================================
-//ar_activity addition code
+// ar_activity addition code
 //===============================================================================
-if ($mode == "PostPayments" || $mode == "FinishPayments") {
-    $user_id = $_SESSION['authUserID'];
+if ($mode === "PostPayments" || $mode === "FinishPayments") {
+    $user_id = $session->get('authUserID');
     $created_time = date('Y-m-d H:i:s');
     for ($CountRow = 1;; $CountRow++) {
         if (isset($_POST["HiddenEncounter$CountRow"])) {
@@ -98,9 +143,9 @@ if ($mode == "PostPayments" || $mode == "FinishPayments") {
     if ($_REQUEST['global_amount'] == 'yes') {
         sqlStatement("update ar_session set global_amount=? where session_id =?", [(isset($_POST["HidUnappliedAmount"]) ? trim((string) $_POST["HidUnappliedAmount"]) : ''), $payment_id]);
     }
-    if ($mode == "FinishPayments") {
+    if ($mode === "FinishPayments") {
         // @todo This is not useful. Gonna let fall through to form init.
-        header("Location: edit_payment.php?payment_id=" . urlencode($payment_id) . "&ParentPage=new_payment");
+        header("Location: edit_payment.php?payment_id=" . $payment_id . "&ParentPage=new_payment");
         die();
     }
     $mode = "search";
@@ -109,7 +154,7 @@ if ($mode == "PostPayments" || $mode == "FinishPayments") {
 
 //==============================================================================
 //===============================================================================
-$payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
+$payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id;
 //===============================================================================
 
 //==============================================================================
@@ -124,8 +169,8 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
     <script>
         var mypcc = '1';
     </script>
-    <?php include_once("{$GLOBALS['srcdir']}/payment_jav.inc.php"); ?>
-    <?php include_once("{$GLOBALS['srcdir']}/ajax/payment_ajax_jav.inc.php"); ?>
+    <?php include_once(OEGlobalsBag::getInstance()->getSrcDir() . "/payment_jav.inc.php"); ?>
+    <?php include_once(OEGlobalsBag::getInstance()->getSrcDir() . "/ajax/payment_ajax_jav.inc.php"); ?>
     <script>
         function CancelDistribute() {
             // Used in the cancel button.Helpful while cancelling the distribution.
@@ -270,7 +315,7 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
                     <?php $datetimepicker_timepicker = false; ?>
                     <?php $datetimepicker_showseconds = false; ?>
                     <?php $datetimepicker_formatInput = true; ?>
-                    <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                    <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                     <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
 
@@ -295,10 +340,10 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
         'heading_title' => xl('Payments'),
         'include_patient_name' => false,// use only in appropriate pages
         'expandable' => true,
-        'expandable_files' => ["new_payment_xpd", "search_payments_xpd", "era_payments_xpd"],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => ["new_payment_xpd", "search_payments_xpd", "era_payments_xpd"],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
@@ -336,11 +381,12 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
                 } else {
                     echo 'return false;';
                 }?>" style="display:inline">
+                    <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
                     <fieldset>
                         <div class="jumbotron py-4">
                         <?php
-                            require_once("payment_master.inc.php"); //Check/cash details are entered here.
+                            require_once("payment_master.inc.php"); // Check/cash details are entered here.
                         ?>
                         </div>
                         <br />
@@ -348,19 +394,19 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
                         if ($payment_id * 1 > 0) {
                             ?>
                             <?php
-                            if ($PaymentType == 'patient' && $default_search_patient != "default_search_patient") {
+                            if ($PaymentType === 'patient' && $default_search_patient != "default_search_patient") {
                                 $default_search_patient = "default_search_patient";
                                 $_POST['default_search_patient'] = $default_search_patient;
                                 $hidden_patient_code = $TypeCode;
                                 $_REQUEST['hidden_patient_code'] = $hidden_patient_code;
                                 $_REQUEST['RadioPaid'] = 'Show_Paid';
                             }
-                                require_once("payment_pat_sel.inc.php"); //Patient ajax section and listing of charges.
+                                require_once("payment_pat_sel.inc.php"); // Patient ajax section and listing of charges.
                             ?>
                             <?php
                             if ($CountIndexBelow > 0) {
                                 ?>
-                                <?php //can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
+                                <?php // can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
                             <br />
                             <div class="form-group clearfix">
                                 <div class="col-sm-12 text-left position-override">
@@ -373,7 +419,7 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
                                 </div>
                             </div>
                                 <?php
-                            }//if($CountIndexBelow>0)
+                            }// if($CountIndexBelow>0)
                             ?>
                             <?php
                         }
@@ -384,7 +430,7 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
                     <input id='default_search_patient' name='default_search_patient' type='hidden' value='<?php echo attr($default_search_patient); ?>' />
                     <input id='ajax_mode' name='ajax_mode' type='hidden' value='' />
                     <input id="after_value" name="after_value" type="hidden" value="<?php echo attr($mode);?>" />
-                    <input id="payment_id" name="payment_id" type="hidden" value="<?php echo attr($payment_id);?>" />
+                    <input id="payment_id" name="payment_id" type="hidden" value="<?php echo $payment_id;?>" />
                     <input id="hidden_type_code" name="hidden_type_code" type="hidden" value="<?php echo attr($hidden_type_code);?>" />
                     <input id='global_amount' name='global_amount' type='hidden' value='' />
                 </form>
@@ -393,7 +439,7 @@ $payment_id = $payment_id * 1 > 0 ? $payment_id + 0 : $request_payment_id + 0;
         <div class="clearfix">.</div>
     </div><!-- end of container div -->
     <?php $oemr_ui->oeBelowContainerDiv();?>
-<script src = '<?php echo $webroot;?>/library/js/oeUI/oeFileUploads.js'></script>
+<script src = '<?php echo OEGlobalsBag::getInstance()->getString('webroot');?>/library/js/oeUI/oeFileUploads.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>'></script>
 <script>
 $(function () {
     $('select').removeClass('class1 text');

@@ -80,13 +80,13 @@ class FHIRCondition extends FHIRDomainResource implements \JsonSerializable
      * The clinical status of the condition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $clinicalStatus = null;
+    public $clinicalStatus;
 
     /**
      * The verification status to support the clinical status of the condition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $verificationStatus = null;
+    public $verificationStatus;
 
     /**
      * A category assigned to the condition.
@@ -98,13 +98,13 @@ class FHIRCondition extends FHIRDomainResource implements \JsonSerializable
      * A subjective assessment of the severity of the condition as evaluated by the clinician.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $severity = null;
+    public $severity;
 
     /**
      * Identification of the condition, problem or diagnosis.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The anatomical location where this condition manifests itself.
@@ -116,81 +116,81 @@ class FHIRCondition extends FHIRDomainResource implements \JsonSerializable
      * Indicates the patient or group who the condition record is associated with.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The Encounter during which this Condition was created or to which the creation of this record is tightly associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $onsetDateTime = null;
+    public $onsetDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge
      */
-    public $onsetAge = null;
+    public $onsetAge;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $onsetPeriod = null;
+    public $onsetPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $onsetRange = null;
+    public $onsetRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $onsetString = null;
+    public $onsetString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $abatementDateTime = null;
+    public $abatementDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge
      */
-    public $abatementAge = null;
+    public $abatementAge;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $abatementPeriod = null;
+    public $abatementPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $abatementRange = null;
+    public $abatementRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $abatementString = null;
+    public $abatementString;
 
     /**
      * The recordedDate represents when this particular Condition record was created in the system, which is often a system-generated date.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $recordedDate = null;
+    public $recordedDate;
 
     /**
      * Individual who recorded the record and takes responsibility for its content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $recorder = null;
+    public $recorder;
 
     /**
      * Individual who is making the condition statement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $asserter = null;
+    public $asserter;
 
     /**
      * Clinical stage or grade of a condition. May include formal severity assessments.
@@ -938,20 +938,16 @@ class FHIRCondition extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Condition xmlns="http://hl7.org/fhir"></Condition>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Condition xmlns="http://hl7.org/fhir"></Condition>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->clinicalStatus)) {
             $this->clinicalStatus->xmlSerialize(true, $sxe->addChild('clinicalStatus'));
@@ -959,10 +955,8 @@ class FHIRCondition extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->verificationStatus)) {
             $this->verificationStatus->xmlSerialize(true, $sxe->addChild('verificationStatus'));
         }
-        if (0 < count($this->category)) {
-            foreach ($this->category as $category) {
-                $category->xmlSerialize(true, $sxe->addChild('category'));
-            }
+        foreach ($this->category as $category) {
+            $category->xmlSerialize(true, $sxe->addChild('category'));
         }
         if (isset($this->severity)) {
             $this->severity->xmlSerialize(true, $sxe->addChild('severity'));
@@ -970,10 +964,8 @@ class FHIRCondition extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));
         }
-        if (0 < count($this->bodySite)) {
-            foreach ($this->bodySite as $bodySite) {
-                $bodySite->xmlSerialize(true, $sxe->addChild('bodySite'));
-            }
+        foreach ($this->bodySite as $bodySite) {
+            $bodySite->xmlSerialize(true, $sxe->addChild('bodySite'));
         }
         if (isset($this->subject)) {
             $this->subject->xmlSerialize(true, $sxe->addChild('subject'));
@@ -1020,20 +1012,14 @@ class FHIRCondition extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->asserter)) {
             $this->asserter->xmlSerialize(true, $sxe->addChild('asserter'));
         }
-        if (0 < count($this->stage)) {
-            foreach ($this->stage as $stage) {
-                $stage->xmlSerialize(true, $sxe->addChild('stage'));
-            }
+        foreach ($this->stage as $stage) {
+            $stage->xmlSerialize(true, $sxe->addChild('stage'));
         }
-        if (0 < count($this->evidence)) {
-            foreach ($this->evidence as $evidence) {
-                $evidence->xmlSerialize(true, $sxe->addChild('evidence'));
-            }
+        foreach ($this->evidence as $evidence) {
+            $evidence->xmlSerialize(true, $sxe->addChild('evidence'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
         if ($returnSXE) {
             return $sxe;

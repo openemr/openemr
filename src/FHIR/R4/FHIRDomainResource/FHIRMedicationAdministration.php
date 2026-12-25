@@ -92,7 +92,7 @@ class FHIRMedicationAdministration extends FHIRDomainResource implements \JsonSe
      * Will generally be set to show that the administration has been completed.  For some long running administrations such as infusions, it is possible for an administration to be started but not completed or it may be paused while some other process is under way.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $status = null;
+    public $status;
 
     /**
      * A code indicating why the administration was not performed.
@@ -104,29 +104,29 @@ class FHIRMedicationAdministration extends FHIRDomainResource implements \JsonSe
      * Indicates where the medication is expected to be consumed or administered.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $medicationCodeableConcept = null;
+    public $medicationCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $medicationReference = null;
+    public $medicationReference;
 
     /**
      * The person or animal or group receiving the medication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The visit, admission, or other contact between patient and health care provider during which the medication administration was performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $context = null;
+    public $context;
 
     /**
      * Additional information (for example, patient height and weight) that supports the administration of the medication.
@@ -137,12 +137,12 @@ class FHIRMedicationAdministration extends FHIRDomainResource implements \JsonSe
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $effectiveDateTime = null;
+    public $effectiveDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $effectivePeriod = null;
+    public $effectivePeriod;
 
     /**
      * Indicates who or what performed the medication administration and how they were involved.
@@ -166,7 +166,7 @@ class FHIRMedicationAdministration extends FHIRDomainResource implements \JsonSe
      * The original request, instruction or authority to perform the administration.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $request = null;
+    public $request;
 
     /**
      * The device used in administering the medication to the patient.  For example, a particular infusion pump.
@@ -184,7 +184,7 @@ class FHIRMedicationAdministration extends FHIRDomainResource implements \JsonSe
      * Describes the medication dosage information details e.g. dose, rate, site, route, etc.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationAdministration\FHIRMedicationAdministrationDosage
      */
-    public $dosage = null;
+    public $dosage;
 
     /**
      * A summary of the events of interest that have occurred, such as when the administration was verified.
@@ -873,38 +873,28 @@ class FHIRMedicationAdministration extends FHIRDomainResource implements \JsonSe
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationAdministration xmlns="http://hl7.org/fhir"></MedicationAdministration>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationAdministration xmlns="http://hl7.org/fhir"></MedicationAdministration>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
-        if (0 < count($this->instantiates)) {
-            foreach ($this->instantiates as $instantiates) {
-                $instantiates->xmlSerialize(true, $sxe->addChild('instantiates'));
-            }
+        foreach ($this->instantiates as $instantiates) {
+            $instantiates->xmlSerialize(true, $sxe->addChild('instantiates'));
         }
-        if (0 < count($this->partOf)) {
-            foreach ($this->partOf as $partOf) {
-                $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
-            }
+        foreach ($this->partOf as $partOf) {
+            $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
         }
-        if (0 < count($this->statusReason)) {
-            foreach ($this->statusReason as $statusReason) {
-                $statusReason->xmlSerialize(true, $sxe->addChild('statusReason'));
-            }
+        foreach ($this->statusReason as $statusReason) {
+            $statusReason->xmlSerialize(true, $sxe->addChild('statusReason'));
         }
         if (isset($this->category)) {
             $this->category->xmlSerialize(true, $sxe->addChild('category'));
@@ -921,10 +911,8 @@ class FHIRMedicationAdministration extends FHIRDomainResource implements \JsonSe
         if (isset($this->context)) {
             $this->context->xmlSerialize(true, $sxe->addChild('context'));
         }
-        if (0 < count($this->supportingInformation)) {
-            foreach ($this->supportingInformation as $supportingInformation) {
-                $supportingInformation->xmlSerialize(true, $sxe->addChild('supportingInformation'));
-            }
+        foreach ($this->supportingInformation as $supportingInformation) {
+            $supportingInformation->xmlSerialize(true, $sxe->addChild('supportingInformation'));
         }
         if (isset($this->effectiveDateTime)) {
             $this->effectiveDateTime->xmlSerialize(true, $sxe->addChild('effectiveDateTime'));
@@ -932,41 +920,29 @@ class FHIRMedicationAdministration extends FHIRDomainResource implements \JsonSe
         if (isset($this->effectivePeriod)) {
             $this->effectivePeriod->xmlSerialize(true, $sxe->addChild('effectivePeriod'));
         }
-        if (0 < count($this->performer)) {
-            foreach ($this->performer as $performer) {
-                $performer->xmlSerialize(true, $sxe->addChild('performer'));
-            }
+        foreach ($this->performer as $performer) {
+            $performer->xmlSerialize(true, $sxe->addChild('performer'));
         }
-        if (0 < count($this->reasonCode)) {
-            foreach ($this->reasonCode as $reasonCode) {
-                $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
-            }
+        foreach ($this->reasonCode as $reasonCode) {
+            $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
         }
-        if (0 < count($this->reasonReference)) {
-            foreach ($this->reasonReference as $reasonReference) {
-                $reasonReference->xmlSerialize(true, $sxe->addChild('reasonReference'));
-            }
+        foreach ($this->reasonReference as $reasonReference) {
+            $reasonReference->xmlSerialize(true, $sxe->addChild('reasonReference'));
         }
         if (isset($this->request)) {
             $this->request->xmlSerialize(true, $sxe->addChild('request'));
         }
-        if (0 < count($this->device)) {
-            foreach ($this->device as $device) {
-                $device->xmlSerialize(true, $sxe->addChild('device'));
-            }
+        foreach ($this->device as $device) {
+            $device->xmlSerialize(true, $sxe->addChild('device'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
         if (isset($this->dosage)) {
             $this->dosage->xmlSerialize(true, $sxe->addChild('dosage'));
         }
-        if (0 < count($this->eventHistory)) {
-            foreach ($this->eventHistory as $eventHistory) {
-                $eventHistory->xmlSerialize(true, $sxe->addChild('eventHistory'));
-            }
+        foreach ($this->eventHistory as $eventHistory) {
+            $eventHistory->xmlSerialize(true, $sxe->addChild('eventHistory'));
         }
         if ($returnSXE) {
             return $sxe;

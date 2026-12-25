@@ -16,15 +16,11 @@
 
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\PatientMenuEvent;
-use Symfony\Contracts\EventDispatcher\Event;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
- * @param PatientMenuEvent $menuEvent
- *
  * Load our custom patient menu JSON
  */
-function oe_module_custom_patient_menu(PatientMenuEvent $menuEvent)
+function oe_module_custom_patient_menu(PatientMenuEvent $menuEvent): PatientMenuEvent
 {
     $menu = file_get_contents(__DIR__ . '/custom_patient_menu.json');
     $menu_parsed = json_decode($menu);

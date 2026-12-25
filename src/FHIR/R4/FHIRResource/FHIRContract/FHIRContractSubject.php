@@ -79,7 +79,7 @@ class FHIRContractSubject extends FHIRBackboneElement implements \JsonSerializab
      * Role type of agent assigned roles in this Contract.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $role = null;
+    public $role;
 
     /**
      * @var string
@@ -185,20 +185,16 @@ class FHIRContractSubject extends FHIRBackboneElement implements \JsonSerializab
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ContractSubject xmlns="http://hl7.org/fhir"></ContractSubject>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ContractSubject xmlns="http://hl7.org/fhir"></ContractSubject>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->reference)) {
-            foreach ($this->reference as $reference) {
-                $reference->xmlSerialize(true, $sxe->addChild('reference'));
-            }
+        foreach ($this->reference as $reference) {
+            $reference->xmlSerialize(true, $sxe->addChild('reference'));
         }
         if (isset($this->role)) {
             $this->role->xmlSerialize(true, $sxe->addChild('role'));

@@ -40,17 +40,11 @@ class ProcessingResult
         $this->pagination = new QueryPagination();
     }
 
-    /**
-     * @param QueryPagination $pagination
-     */
     public function setPagination(QueryPagination $pagination): void
     {
         $this->pagination = $pagination;
     }
 
-    /**
-     * @return QueryPagination
-     */
     public function getPagination(): QueryPagination
     {
         return $this->pagination;
@@ -86,14 +80,35 @@ class ProcessingResult
 
     /**
      * Appends an internal  error to the current instance.
+     *
      * @param $internalError - The internal error to append.
      */
     public function addInternalError($internalError)
     {
-        array_push($this->internalErrors, $internalError);
+        $this->internalErrors[] = $internalError;
     }
 
-    public function hasData()
+    /**
+     * Records one validation message against a field, keeping any already
+     * recorded for it. setValidationMessages() replaces the whole set, so it
+     * cannot be used to add a single message without knowing the others.
+     *
+     * Messages are stored as [field => [message, ...]], which keeps the
+     * [field => [key => message]] shape the validators produce.
+     */
+    public function addValidationError(string $field, string $message): void
+    {
+        // The property is untyped and setValidationMessages() accepts anything,
+        // so narrow to an array rather than assume one.
+        $messages = is_array($this->validationMessages) ? $this->validationMessages : [];
+        if (!isset($messages[$field]) || !is_array($messages[$field])) {
+            $messages[$field] = [];
+        }
+        $messages[$field][] = $message;
+        $this->validationMessages = $messages;
+    }
+
+    public function hasData(): bool
     {
         return !empty($this->data);
     }
@@ -131,6 +146,7 @@ class ProcessingResult
 
     /**
      * Appends a new data item to the current instance.
+     *
      * @param mixed $newData The new data item.
      */
     public function addData(mixed $newData)
@@ -138,7 +154,7 @@ class ProcessingResult
         $count = count($this->data);
         $limit = max(0, $this->getPagination()->getLimit());
         if ($limit === 0 || $count < $this->getPagination()->getLimit()) {
-            array_push($this->data, $newData);
+            $this->data[] = $newData;
         } else {
             // we exceeded our limit so we are going to just say we have more data and skip the element
             // any time a query actually runs we always grab the limit + 1 data element so we can determine if we have more data
@@ -157,6 +173,7 @@ class ProcessingResult
 
     /**
      * Given another processing result, combine all of its properties into this processing result
+     *
      * @param ProcessingResult $other  The result to combine into the current object.
      */
     public function addProcessingResult(ProcessingResult $other)
@@ -179,9 +196,9 @@ class ProcessingResult
     }
 
     /**
-     * @return true if the instance contains either validation or internal errors.
+     * @return bool True if the instance contains either validation or internal errors.
      */
-    public function hasErrors()
+    public function hasErrors(): bool
     {
         return !$this->isValid() || $this->hasInternalErrors();
     }

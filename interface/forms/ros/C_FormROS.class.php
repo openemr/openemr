@@ -15,60 +15,74 @@ if (!defined('OPENEMR_GLOBALS_LOADED')) {
     exit();
 }
 
-require_once($GLOBALS['fileroot'] . "/library/forms.inc.php");
 require_once("FormROS.class.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 class C_FormROS extends Controller
 {
-    public $template_dir;
-
-    function __construct($template_mod = "general")
+    public function __construct()
     {
         parent::__construct();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $returnurl = 'encounter_top.php';
-        $this->template_mod = $template_mod;
         $this->template_dir = __DIR__ . "/templates/ros/";
-        $this->assign("FORM_ACTION", $GLOBALS['web_root']);
-        $this->assign("DONT_SAVE_LINK", $GLOBALS['form_exit_url']);
-        $this->assign("STYLE", $GLOBALS['style']);
-        $this->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken());
+        $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->getWebRoot());
+        $this->assign("DONT_SAVE_LINK", FormActionBarSettings::EXIT_URL);
+        $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
+        $this->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken(session: $session));
     }
 
-    function default_action()
+    public function default_action(): string
     {
         $ros = new FormROS();
         $this->assign("form", $ros);
         return $this->fetch($this->template_dir . $this->template_mod . "_new.html");
     }
 
-    function view_action($form_id)
+    public function view_action(int|false|null $form_id): string
     {
+        $formId = is_int($form_id) && $form_id >= 0 ? $form_id : 0;
+        EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'ros');
 
-        $ros = is_numeric($form_id) ? new FormROS($form_id) : new FormROS();
+        $ros = $formId > 0 ? new FormROS($formId) : new FormROS();
 
         $this->assign("form", $ros);
         return $this->fetch($this->template_dir . $this->template_mod . "_new.html");
     }
 
-    function default_action_process()
+    public function default_action_process()
     {
         if ($_POST['process'] != "true") {
             return;
         }
 
-        $this->form = new FormROS($_POST['id']);
+        // Empty-string POST id is the new-form case; missing/invalid → 0.
+        // Read the ambient request: populate_object() copies $_POST, id included, onto the form.
+        $postId = InputInt::of(CurrentRequest::get()->request, 'id');
+        $formId = $postId !== null && $postId >= 0 ? $postId : 0;
+        EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'ros');
+
+        $this->form = $formId > 0 ? new FormROS($formId) : new FormROS();
 
         parent::populate_object($this->form);
+        EncounterFormAccess::applySessionPidToForm($this->form);
         $this->form->persist();
 
-        if ($GLOBALS['encounter'] == "") {
-            $GLOBALS['encounter'] = date("Ymd");
+        if (OEGlobalsBag::getInstance()->get('encounter') == "") {
+            OEGlobalsBag::getInstance()->set('encounter', date("Ymd"));
         }
 
-        if (empty($_POST['id'])) {
-            addForm($GLOBALS['encounter'], "Review Of Systems", $this->form->id, "ros", $GLOBALS['pid'], $_SESSION['userauthorized']);
+        if ($formId === 0) {
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            (new FormService())->addForm(OEGlobalsBag::getInstance()->get('encounter'), "Review Of Systems", $this->form->id, "ros", OEGlobalsBag::getInstance()->get('pid'), $session->get('userauthorized'));
             $_POST['process'] = "";
         }
 

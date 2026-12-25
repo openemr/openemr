@@ -17,13 +17,20 @@
  */
 
 require_once(__DIR__ . "/../../globals.php");
-require_once("$srcdir/api.inc.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+
+// Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
+$srcdir = OEGlobalsBag::getInstance()->getSrcDir();
+$rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 
 formHeader("Form: bronchitis");
 $returnurl = 'encounter_top.php';
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <html><head>
 <script>
@@ -58,7 +65,7 @@ $returnurl = 'encounter_top.php';
 <body class="body_top">
 
 <form method=post action="<?php echo $rootdir;?>/forms/bronchitis/save.php?mode=new" name="my_form">
-<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <br /><br />
 <span class="title" ><?php echo xlt('Bronchitis Form'); ?></span>
@@ -66,8 +73,8 @@ $returnurl = 'encounter_top.php';
 
 <a href="javascript:top.restoreSession();document.my_form.submit();" class="link_submit">[<?php echo xlt('Save'); ?>]</a>
 <br />
-<a href="<?php echo $GLOBALS['form_exit_url']; ?>" class="link" style="color: #483D8B"
- onclick="top.restoreSession()">[<?php echo xlt('Don\'t Save'); ?>]</a>
+<a href="<?php echo FormActionBarSettings::EXIT_URL; ?>" class="link" style="color: #483D8B"
+ onclick="top.restoreSession()">[<?php echo xlt("Don't Save"); ?>]</a>
 <br /><br />
 <span class="text" ><?php echo xlt('Onset of Illness:'); ?> </span><input type="text" name="bronchitis_date_of_illness" value=""></input>
 <br /><br />
@@ -135,7 +142,7 @@ $returnurl = 'encounter_top.php';
 
 <table>
 <tr>
-<td width="60"><?php echo xlt('TM\'S:'); ?></td>
+<td width="60"><?php echo xlt("TM'S:"); ?></td>
 <td align="right"><?php echo xlt('Normal Right:'); ?></td>
 <td><input type="checkbox" name="bronchitis_tms_normal_right"></input></td>
 <td align="right"><?php echo xlt('Left:'); ?></td>
@@ -444,8 +451,8 @@ $returnurl = 'encounter_top.php';
 <br />
 <a href="javascript:top.restoreSession();document.my_form.submit();" class="link_submit">[<?php echo xlt('Save'); ?>]</a>
 <br />
-<a href="<?php echo $GLOBALS['form_exit_url']; ?>" class="link" style="color: #483D8B"
- onclick="top.restoreSession()">[<?php echo xlt('Don\'t Save'); ?>]</a>
+<a href="<?php echo FormActionBarSettings::EXIT_URL; ?>" class="link" style="color: #483D8B"
+ onclick="top.restoreSession()">[<?php echo xlt("Don't Save"); ?>]</a>
 </form>
 
 <?php

@@ -14,8 +14,6 @@
 
 namespace OpenEMR\Modules\WenoModule\Services;
 
-use Exception;
-
 class PharmacyService
 {
     public function __construct()
@@ -24,6 +22,9 @@ class PharmacyService
 
     public function createWenoPharmaciesForPatient($pid, $data)
     {
+        if (empty($data['primary_pharmacy'])) {
+            return;
+        }
         $sql = "INSERT INTO weno_assigned_pharmacy SET ";
         $sql .= "pid = ?,";
         $sql .= "primary_ncpdp = ?,";
@@ -78,9 +79,8 @@ class PharmacyService
         $sql .= "wp.city, wp.address_line_1, wp.ncpdp_safe, wp.state FROM weno_assigned_pharmacy wap ";
         $sql .= "INNER JOIN weno_pharmacy wp ON wap.primary_ncpdp = wp.ncpdp_safe ";
         $sql .= "WHERE wap.pid = ?";
-        $result = sqlQuery($sql, [$pid]);
 
-        return $result;
+        return sqlQuery($sql, [$pid]);
     }
 
     public function getWenoAlternatePharm($pid): false|array|null
@@ -90,9 +90,7 @@ class PharmacyService
         $sql .= "INNER JOIN weno_pharmacy wp ON wap.alternate_ncpdp = wp.ncpdp_safe ";
         $sql .= "WHERE wap.pid = ?";
 
-        $result = sqlQuery($sql, [$pid]);
-
-        return $result;
+        return sqlQuery($sql, [$pid]);
     }
 
     public function removeWenoPharmacies(): void
@@ -104,11 +102,8 @@ class PharmacyService
     public function checkWenoDb(): bool
     {
         $has_data = sqlQuery("SELECT 1 FROM weno_pharmacy LIMIT 1");
-        if (!empty($has_data)) {
-            return true;
-        } else {
-            return false;
-        }
+
+        return is_array($has_data) && $has_data !== [];
     }
 
     public function getWenoPharmacy($pid)
@@ -119,8 +114,8 @@ class PharmacyService
 
         if (sqlNumRows($result) <= 0) {
             return false;
-        } else {
-            return $result;
         }
+
+        return $result;
     }
 }

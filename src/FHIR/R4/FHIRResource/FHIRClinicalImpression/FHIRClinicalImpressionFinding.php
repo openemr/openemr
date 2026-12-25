@@ -73,19 +73,19 @@ class FHIRClinicalImpressionFinding extends FHIRBackboneElement implements \Json
      * Specific text or code for finding or diagnosis, which may include ruled-out or resolved conditions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $itemCodeableConcept = null;
+    public $itemCodeableConcept;
 
     /**
      * Specific reference for finding or diagnosis, which may include ruled-out or resolved conditions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $itemReference = null;
+    public $itemReference;
 
     /**
      * Which investigations support finding or diagnosis.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $basis = null;
+    public $basis;
 
     /**
      * @var string
@@ -208,15 +208,13 @@ class FHIRClinicalImpressionFinding extends FHIRBackboneElement implements \Json
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ClinicalImpressionFinding xmlns="http://hl7.org/fhir"></ClinicalImpressionFinding>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ClinicalImpressionFinding xmlns="http://hl7.org/fhir"></ClinicalImpressionFinding>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->itemCodeableConcept)) {
             $this->itemCodeableConcept->xmlSerialize(true, $sxe->addChild('itemCodeableConcept'));

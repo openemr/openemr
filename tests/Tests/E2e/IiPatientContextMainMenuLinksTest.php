@@ -8,7 +8,7 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2024 Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc. <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,8 +19,8 @@ namespace OpenEMR\Tests\E2e;
 use OpenEMR\Tests\E2e\Base\BaseTrait;
 use OpenEMR\Tests\E2e\Login\LoginTestData;
 use OpenEMR\Tests\E2e\Login\LoginTrait;
-use OpenEMR\Tests\E2e\Patient\PatientTestData;
 use OpenEMR\Tests\E2e\Patient\PatientOpenTrait;
+use OpenEMR\Tests\E2e\Patient\PatientTestData;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Test;
@@ -32,15 +32,13 @@ class IiPatientContextMainMenuLinksTest extends PantherTestCase
     use LoginTrait;
     use PatientOpenTrait;
 
-    private $crawler;
-
     #[DataProvider('menuLinkProvider')]
     #[Depends('testLoginAuthorized')]
     #[Depends('testPatientOpen')]
     #[Test]
     public function testPatientContextMainMenuLink(string $menuLink, string $expectedTabPopupTitle, bool $popup, ?string $loading = '', ?bool $clearAlert = false): void
     {
-        if ($expectedTabPopupTitle == "Care Coordination" && !empty(getenv('UNABLE_SUPPORT_OPENEMR_NODEJS', true) ?? '')) {
+        if ($expectedTabPopupTitle === "Care Coordination" && !empty(getenv('UNABLE_SUPPORT_OPENEMR_NODEJS', true) ?? '')) {
             // Care Coordination page check will be skipped since this flag is set (which means the environment does not have
             //  a high enough version of nodejs)
             $this->markTestSkipped('Test skipped because this environment does not support high enough nodejs version.');
@@ -50,9 +48,7 @@ class IiPatientContextMainMenuLinksTest extends PantherTestCase
             $loading = "Loading";
         }
 
-        if (is_null($clearAlert)) {
-            $clearAlert = false;
-        }
+        $clearAlert ??= false;
 
         $this->base();
         try {
@@ -74,8 +70,12 @@ class IiPatientContextMainMenuLinksTest extends PantherTestCase
         $this->client->quit();
     }
 
-    /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function menuLinkProvider()
+    /**
+     * @return array<string, array{0: string, 1: string, 2: bool, 3?: string, 4?: bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function menuLinkProvider(): array
     {
         return [
             'Patient -> Dashboard menu link' => ['Patient||Dashboard', 'Dashboard', false],

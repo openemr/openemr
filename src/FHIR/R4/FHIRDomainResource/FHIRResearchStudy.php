@@ -80,7 +80,7 @@ class FHIRResearchStudy extends FHIRDomainResource implements \JsonSerializable
      * A short, descriptive user-friendly label for the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * The set of steps expected to be performed as part of the execution of the study.
@@ -98,19 +98,19 @@ class FHIRResearchStudy extends FHIRDomainResource implements \JsonSerializable
      * The current state of the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRResearchStudyStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The type of study based upon the intent of the study's activities. A classification of the intent of the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $primaryPurposeType = null;
+    public $primaryPurposeType;
 
     /**
      * The stage in the progression of a therapy from initial experimental use in humans in clinical trials to post-market evaluation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $phase = null;
+    public $phase;
 
     /**
      * Codes categorizing the type of study such as investigational vs. observational, type of blinding, type of randomization, safety vs. efficacy, etc.
@@ -158,7 +158,7 @@ class FHIRResearchStudy extends FHIRDomainResource implements \JsonSerializable
      * A full description of how the study is being conducted.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * Reference to a Group that defines the criteria for and quantity of subjects participating in the study.  E.g. " 200 female Europeans between the ages of 20 and 45 with early onset diabetes".
@@ -170,19 +170,19 @@ class FHIRResearchStudy extends FHIRDomainResource implements \JsonSerializable
      * Identifies the start date and the expected (or actual, depending on status) end date for the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * An organization that initiates the investigation and is legally responsible for the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $sponsor = null;
+    public $sponsor;
 
     /**
      * A researcher in a study who oversees multiple aspects of the study, such as concept development, protocol writing, protocol submission for IRB approval, participant recruitment, informed consent, data collection, analysis, interpretation and presentation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $principalInvestigator = null;
+    public $principalInvestigator;
 
     /**
      * A facility in which study activities are conducted.
@@ -194,7 +194,7 @@ class FHIRResearchStudy extends FHIRDomainResource implements \JsonSerializable
      * A description and/or code explaining the premature termination of the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $reasonStopped = null;
+    public $reasonStopped;
 
     /**
      * Comments made about the study by the performer, subject or other participants.
@@ -1017,33 +1017,25 @@ class FHIRResearchStudy extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ResearchStudy xmlns="http://hl7.org/fhir"></ResearchStudy>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ResearchStudy xmlns="http://hl7.org/fhir"></ResearchStudy>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->title)) {
             $this->title->xmlSerialize(true, $sxe->addChild('title'));
         }
-        if (0 < count($this->protocol)) {
-            foreach ($this->protocol as $protocol) {
-                $protocol->xmlSerialize(true, $sxe->addChild('protocol'));
-            }
+        foreach ($this->protocol as $protocol) {
+            $protocol->xmlSerialize(true, $sxe->addChild('protocol'));
         }
-        if (0 < count($this->partOf)) {
-            foreach ($this->partOf as $partOf) {
-                $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
-            }
+        foreach ($this->partOf as $partOf) {
+            $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -1054,48 +1046,32 @@ class FHIRResearchStudy extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->phase)) {
             $this->phase->xmlSerialize(true, $sxe->addChild('phase'));
         }
-        if (0 < count($this->category)) {
-            foreach ($this->category as $category) {
-                $category->xmlSerialize(true, $sxe->addChild('category'));
-            }
+        foreach ($this->category as $category) {
+            $category->xmlSerialize(true, $sxe->addChild('category'));
         }
-        if (0 < count($this->focus)) {
-            foreach ($this->focus as $focus) {
-                $focus->xmlSerialize(true, $sxe->addChild('focus'));
-            }
+        foreach ($this->focus as $focus) {
+            $focus->xmlSerialize(true, $sxe->addChild('focus'));
         }
-        if (0 < count($this->condition)) {
-            foreach ($this->condition as $condition) {
-                $condition->xmlSerialize(true, $sxe->addChild('condition'));
-            }
+        foreach ($this->condition as $condition) {
+            $condition->xmlSerialize(true, $sxe->addChild('condition'));
         }
-        if (0 < count($this->contact)) {
-            foreach ($this->contact as $contact) {
-                $contact->xmlSerialize(true, $sxe->addChild('contact'));
-            }
+        foreach ($this->contact as $contact) {
+            $contact->xmlSerialize(true, $sxe->addChild('contact'));
         }
-        if (0 < count($this->relatedArtifact)) {
-            foreach ($this->relatedArtifact as $relatedArtifact) {
-                $relatedArtifact->xmlSerialize(true, $sxe->addChild('relatedArtifact'));
-            }
+        foreach ($this->relatedArtifact as $relatedArtifact) {
+            $relatedArtifact->xmlSerialize(true, $sxe->addChild('relatedArtifact'));
         }
-        if (0 < count($this->keyword)) {
-            foreach ($this->keyword as $keyword) {
-                $keyword->xmlSerialize(true, $sxe->addChild('keyword'));
-            }
+        foreach ($this->keyword as $keyword) {
+            $keyword->xmlSerialize(true, $sxe->addChild('keyword'));
         }
-        if (0 < count($this->location)) {
-            foreach ($this->location as $location) {
-                $location->xmlSerialize(true, $sxe->addChild('location'));
-            }
+        foreach ($this->location as $location) {
+            $location->xmlSerialize(true, $sxe->addChild('location'));
         }
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));
         }
-        if (0 < count($this->enrollment)) {
-            foreach ($this->enrollment as $enrollment) {
-                $enrollment->xmlSerialize(true, $sxe->addChild('enrollment'));
-            }
+        foreach ($this->enrollment as $enrollment) {
+            $enrollment->xmlSerialize(true, $sxe->addChild('enrollment'));
         }
         if (isset($this->period)) {
             $this->period->xmlSerialize(true, $sxe->addChild('period'));
@@ -1106,28 +1082,20 @@ class FHIRResearchStudy extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->principalInvestigator)) {
             $this->principalInvestigator->xmlSerialize(true, $sxe->addChild('principalInvestigator'));
         }
-        if (0 < count($this->site)) {
-            foreach ($this->site as $site) {
-                $site->xmlSerialize(true, $sxe->addChild('site'));
-            }
+        foreach ($this->site as $site) {
+            $site->xmlSerialize(true, $sxe->addChild('site'));
         }
         if (isset($this->reasonStopped)) {
             $this->reasonStopped->xmlSerialize(true, $sxe->addChild('reasonStopped'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
-        if (0 < count($this->arm)) {
-            foreach ($this->arm as $arm) {
-                $arm->xmlSerialize(true, $sxe->addChild('arm'));
-            }
+        foreach ($this->arm as $arm) {
+            $arm->xmlSerialize(true, $sxe->addChild('arm'));
         }
-        if (0 < count($this->objective)) {
-            foreach ($this->objective as $objective) {
-                $objective->xmlSerialize(true, $sxe->addChild('objective'));
-            }
+        foreach ($this->objective as $objective) {
+            $objective->xmlSerialize(true, $sxe->addChild('objective'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -102,7 +102,7 @@ trait PatientView
         }
     }
 
-    public function familyName(Mustache_Context $context)
+    public function familyName(Mustache_Context $context): string
     {
         $family = $context->find('patientName');
         if (is_object($family)) {
@@ -119,11 +119,11 @@ trait PatientView
         );
         if (empty($gender_elements)) {
             return false;
-        } else if (empty($gender_elements[0]->dataElementCodes)) {
+        } elseif (empty($gender_elements[0]->dataElementCodes)) {
             return false;
-        } else {
-            return $gender_elements[0]->dataElementCodes[0]['code'];
         }
+
+        return $gender_elements[0]->dataElementCodes[0]['code'];
     }
 
     public function birthdate()
@@ -134,9 +134,9 @@ trait PatientView
         );
         if (empty($birthdate_elements)) {
             return "None";
-        } else {
-            return $birthdate_elements[0]['expiredDateTime'];
         }
+
+        return $birthdate_elements[0]['expiredDateTime'];
     }
 
     public function expiration()
@@ -147,9 +147,9 @@ trait PatientView
         );
         if (empty($elements)) {
             return "None";
-        } else {
-            return $elements[0]['expiredDatetime'];
         }
+
+        return $elements[0]['expiredDatetime'];
     }
 
     public function race()
@@ -160,11 +160,11 @@ trait PatientView
         );
         if (empty($elements)) {
             return false;
-        } else if (empty($elements[0]->dataElementCodes)) {
+        } elseif (empty($elements[0]->dataElementCodes)) {
             return false;
-        } else {
-            return $elements[0]->dataElementCodes[0]['code'];
         }
+
+        return $elements[0]->dataElementCodes[0]['code'];
     }
 
     public function ethnic_group()
@@ -175,11 +175,11 @@ trait PatientView
         );
         if (empty($elements)) {
             return false;
-        } else if (empty($elements[0]->dataElementCodes)) {
+        } elseif (empty($elements[0]->dataElementCodes)) {
             return false;
-        } else {
-            return $elements[0]->dataElementCodes[0]['code'];
         }
+
+        return $elements[0]->dataElementCodes[0]['code'];
     }
 
     public function payer()
@@ -190,21 +190,19 @@ trait PatientView
         );
         if (empty($elements)) {
             return false;
-        } else if (empty($elements[0]->dataElementCodes)) {
+        } elseif (empty($elements[0]->dataElementCodes)) {
             return false;
-        } else {
-            return $elements[0]->dataElementCodes[0]['code'];
         }
+
+        return $elements[0]->dataElementCodes[0]['code'];
     }
 
     /**
      * Given a list of ids and an oid to filter on, return all of the ids that match this filter
      *
-     * @param  $ids
-     * @param  $oid
      * @return array|null
      */
-    private function get_ids_for_oids($ids, $oid)
+    private function get_ids_for_oids($ids, $oid): ?array
     {
         if (!empty($ids)) {
             $mappedIds = [];

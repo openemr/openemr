@@ -49,29 +49,44 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once("../../custom/code_types.inc.php");
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$encounter = $session->get('encounter', 0);
+$pid = $session->get('pid', 0);
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\CheckoutDiscountReason;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\Services\FacilityService;
 
-$session = SessionWrapperFactory::getInstance()->getWrapper();
 
 if (!AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/bill: Patient Checkout", xl("Patient Checkout"));
 }
 
+$code_types = CodeTypeRegistry::codeTypes();
+
 $facilityService = new FacilityService();
 $recorder = new Recorder();
 
-$currdecimals = $GLOBALS['currency_decimals'];
+$currdecimals = OEGlobalsBag::getInstance()->get('currency_decimals');
+
+// Adjustment reasons a checkout discount can be recorded under, as on
+// Fees > Posting Payments. Nothing chosen keeps the memo "Discount".
+$discountReasons = CheckoutDiscountReason::choices(QueryUtils::fetchRecords(
+    "SELECT option_id, title FROM list_options WHERE list_id = 'adjreason' AND " .
+    "option_value = ? AND activity = 1 ORDER BY seq, title",
+    [CheckoutDiscountReason::CHARGE_ADJUSTMENT]
+));
 
 $details = empty($_GET['details']) ? 0 : 1;
 
@@ -86,12 +101,6 @@ $patdata = getPatientData($patient_id, 'fname,mname,lname,pubpid,street,city,sta
 $prevsvcdate = '';
 /**
  * Output HTML for an invoice line item.
- *
- * @param string $svcdate
- * @param string $description
- * @param float $amount
- * @param int $quantity
- * @return void
  */
 function receiptDetailLine(string $svcdate, string $description, float $amount, int $quantity): void
 {
@@ -140,10 +149,10 @@ function receiptPaymentLine($paydate, $amount, $description = ''): void
  */
 function normal_generate_receipt($patient_id, $encounter = 0): void
 {
- //REMEMBER the entire receipt is generated here, have to echo DOC type etc and closing tags to create a valid webpsge
+ // REMEMBER the entire receipt is generated here, have to echo DOC type etc and closing tags to create a valid webpsge
     global $sl_err, $sl_cash_acc, $details, $facilityService;
 
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
     // Get details for what we guess is the primary facility.
     $frow = $facilityService->getPrimaryBusinessEntity(["useLegacyImplementation" => true]);
@@ -168,7 +177,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
     $encounter = $ferow['encounter'];
     $svcdate = substr((string) $ferow['date'], 0, 10);
 
-    if ($GLOBALS['receipts_by_provider']) {
+    if (OEGlobalsBag::getInstance()->getBoolean('receipts_by_provider')) {
         if (isset($ferow['provider_id'])) {
             $encprovider = $ferow['provider_id'];
         } elseif (isset($patdata['providerID'])) {
@@ -197,7 +206,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         <title><?php echo xlt('Receipt for Payment'); ?></title>
         <script>
 
-        <?php require($GLOBALS['srcdir'] . "/restoreSession.php"); ?>
+        <?php require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php"); ?>
 
         $(function () {
             var win = top.printLogSetup ? top : opener.top;
@@ -215,7 +224,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         function deleteme() {
             const params = new URLSearchParams({
                 billing: <?php echo js_escape($patient_id . "." . $encounter); ?>,
-                csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>
+                csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
             });
             dlgopen('deleter.php?' + params.toString(), '_blank', 500, 450);
             return false;
@@ -251,6 +260,15 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         padding-left: 20px;
         }
 
+        /* The receipt's shaded cells keep the theme's text color, so the shade is
+           a light tint that reads on any theme's background (the Bootstrap
+           table-active tint). The theme's secondary color, used before, is
+           nearly black in Light and Solar, which made Total Charges and Balance
+           Due unreadable. */
+        :root {
+            --checkout-shade: rgba(0, 0, 0, 0.075);
+        }
+
         .mini_table {
             margin-top: 15px;
             width: 95%;
@@ -258,7 +276,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         }
 
         table.mini_table>tbody>tr>th {
-            background-color: var(--secondary);
+            background-color: var(--checkout-shade);
             text-align: center;
         }
 
@@ -293,11 +311,11 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         }
 
         body > div:nth-child(2) > div:nth-child(3) > div > table > thead > tr {
-            background-color: var(--secondary);
+            background-color: var(--checkout-shade);
         }
 
         body > div:nth-child(3) > div:nth-child(3) > div > table > thead {
-            background-color: var(--secondary);
+            background-color: var(--checkout-shade);
         }
 
         body > div:nth-child(3) > div:nth-child(3) > div > table:nth-child(1) > tbody > tr:nth-child(3) {
@@ -305,15 +323,15 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         }
 
         .bg-blue {
-            background-color:var(--secondary);
+            background-color: var(--checkout-shade);
         }
 
         .fac-name {
-            background-color:var(--secondary);
+            background-color: var(--checkout-shade);
             width: 99px;
         }
         .bg-color {
-            background-color: var(--secondary);
+            background-color: var(--checkout-shade);
             padding: 2px; font-weight: 600;
             -webkit-print-color-adjust: exact;
         }
@@ -580,9 +598,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
     // If the Save button was clicked...
     //
     if (!empty($_POST['form_save'])) {
-        if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'default', $session->getSymfonySession())) {
-            CsrfUtils::csrfNotVerified();
-        }
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
       // On a save, do the following:
       // Flag drug_sales and billing items as billed.
@@ -672,7 +688,8 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
 
       // Post discount.
         if ($_POST['form_discount']) {
-            if ($GLOBALS['discount_by_money']) {
+            $amount = '0.00';
+            if (OEGlobalsBag::getInstance()->getBoolean('discount_by_money')) {
                 $amount  = sprintf('%01.2f', trim((string) $_POST['form_discount']));
             } else {
                 $form_discount = trim((string) $_POST['form_discount']) ?? 0;
@@ -681,7 +698,12 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                     $amount = sprintf('%01.2f', $total_discount);
                 }
             }
-            $memo = xl('Discount');
+            $memo = CheckoutDiscountReason::memo(
+                // all(), not get(): get() throws on an array value, and memo() handles any value.
+                CurrentRequest::get()->request->all()['form_discount_reason'] ?? null,
+                $discountReasons,
+                xl('Discount')
+            );
             $recorder->recordActivity([
                 'patientId' => $form_pid,
                 'encounterId' => $form_encounter,
@@ -702,7 +724,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
             $amount  = sprintf('%01.2f', trim((string) $_POST['form_amount']));
             $form_source = trim((string) $_POST['form_source']);
             $paydesc = trim((string) $_POST['form_method']);
-            //Fetching the existing code and modifier
+            // Fetching the existing code and modifier
                 $ResultSearchNew = sqlStatement(
                     "SELECT * FROM billing LEFT JOIN code_types ON billing.code_type=code_types.ct_key " .
                     "WHERE code_types.ct_fee=1 AND billing.activity!=0 AND billing.pid =? AND encounter=? ORDER BY billing.code,billing.modifier",
@@ -740,9 +762,8 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         }
 
       // If applicable, set the invoice reference number.
-        $invoice_refno = '';
         if (isset($_POST['form_irnumber'])) {
-            $invoice_refno = trim($_POST['form_irnumber']);
+            $invoice_refno = trim((string) $_POST['form_irnumber']);
         } else {
             $invoice_refno = BillingUtilities::updateInvoiceRefNumber();
         }
@@ -809,9 +830,9 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         <?php Header::setupHeader(['datetime-picker']);?>
 
         <script>
-            var mypcc = <?php echo js_escape($GLOBALS['phone_country_code']); ?>;
+            var mypcc = <?php echo OEGlobalsBag::getInstance()->getInt('phone_country_code'); ?>;
 
-            <?php require($GLOBALS['srcdir'] . "/restoreSession.php"); ?>
+            <?php require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php"); ?>
 
             // This clears the tax line items in preparation for recomputing taxes.
             function clearTax(visible) {
@@ -906,7 +927,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                 if (isNaN(discount)) {
                     discount = 0;
                 }
-                <?php if (!$GLOBALS['discount_by_money']) { ?>
+                <?php if (!OEGlobalsBag::getInstance()->getBoolean('discount_by_money')) { ?>
                 // This site discounts by percentage, so convert it to a money amount.
                 if (discount > 100) {
                     discount = 100;
@@ -926,7 +947,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                    <?php $datetimepicker_timepicker = false; ?>
                    <?php $datetimepicker_showseconds = false; ?>
                    <?php $datetimepicker_formatInput = false; ?>
-                   <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                   <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                    <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
                 });
             });
@@ -944,10 +965,10 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         'heading_title' => xl('Patient Checkout'),
         'include_patient_name' => true,// use only in appropriate pages
         'expandable' => false,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
@@ -964,7 +985,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
             <div class="row">
                 <div class="col-sm-12">
                     <form action='pos_checkout.php' method='post'>
-                        <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>" />
+                        <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                         <input name='form_pid' type='hidden' value='<?php echo attr($patient_id) ?>' />
                         <fieldset>
                             <legend><?php echo xlt('Item Details'); ?></legend>
@@ -1007,7 +1028,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                             array_push($sqlBindArray, $code_types[$code_type]['id'], $brow['code']);
                                             if ($brow['modifier']) {
                                                 $query .= "modifier = ?";
-                                                array_push($sqlBindArray, $brow['modifier']);
+                                                $sqlBindArray[] = $brow['modifier'];
                                             } else {
                                                 $query .= "(modifier IS NULL OR modifier = '')";
                                             }
@@ -1037,7 +1058,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                         }
 
                                         // Custom logic for IPPF to determine if a GCAC issue applies.
-                                        if ($GLOBALS['ippf_specific'] && $related_code) {
+                                        if (OEGlobalsBag::getInstance()->get('ippf_specific') && $related_code) {
                                             $relcodes = explode(';', (string) $related_code);
                                             foreach ($relcodes as $codestring) {
                                                 if ($codestring === '') {
@@ -1047,7 +1068,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                                 if ($codetype !== 'IPPF') {
                                                     continue;
                                                 }
-                                                if (preg_match('/^25222/', $code)) {
+                                                if (str_starts_with($code, '25222')) {
                                                     $gcac_related_visit = true;
                                                     if (preg_match('/^25222[34]/', $code)) {
                                                         $gcac_service_provided = true;
@@ -1127,12 +1148,27 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                             <legend><?php echo xlt('Collect Payment'); ?></legend>
                             <div class="row oe-custom-line">
                                 <div class="col-3 offset-lg-3">
-                                    <label class="control-label" for="form_discount"><?php echo $GLOBALS['discount_by_money'] ? xlt('Discount Amount') : xlt('Discount Percentage'); ?>:</label>
+                                    <label class="control-label" for="form_discount"><?php echo OEGlobalsBag::getInstance()->getBoolean('discount_by_money') ? xlt('Discount Amount') : xlt('Discount Percentage'); ?>:</label>
                                 </div>
                                 <div class="col-3">
                                     <input maxlength='8' name='form_discount' id='form_discount' onkeyup='computeTotals()' class= 'form-control' type='text' value='' />
                                 </div>
                             </div>
+                            <?php if ($discountReasons !== []) { ?>
+                            <div class="row oe-custom-line">
+                                <div class="col-3 offset-lg-3">
+                                    <label class="control-label" for="form_discount_reason"><?php echo xlt('Discount Reason'); ?>:</label>
+                                </div>
+                                <div class="col-3">
+                                    <select name='form_discount_reason' id='form_discount_reason' class='form-control'>
+                                        <option value=''><?php echo xlt('Discount'); ?></option>
+                                        <?php foreach ($discountReasons as $discountReason) { ?>
+                                        <option value='<?php echo attr($discountReason['id']); ?>'><?php echo text(xl_list_label($discountReason['title'])); ?></option>
+                                        <?php } ?>
+                                    </select>
+                                </div>
+                            </div>
+                            <?php } ?>
                             <div class="row oe-custom-line">
                                 <div class="col-3 offset-lg-3">
                                     <label class="control-label" for="form_method"><?php echo xlt('Payment Method'); ?>:</label>
@@ -1192,7 +1228,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                 </div>
                             </div>
                                 <?php
-                            } elseif (!empty($GLOBALS['gbl_mask_invoice_number'])) { // Otherwise if there is an invoice
+                            } elseif (!empty(OEGlobalsBag::getInstance()->getString('gbl_mask_invoice_number'))) { // Otherwise if there is an invoice
                                 // reference number mask, ask for the refno.
                                 ?>
                             <div class="row oe-custom-line">
@@ -1200,7 +1236,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                     <label class="control-label" for="form_irnumber"><?php echo xlt('Invoice Reference Number'); ?>:</label>
                                 </div>
                                 <div class="col-3">
-                                    <input type='text' name='form_irnumber' id='form_irnumber' class='form-control' value='' onkeyup='maskkeyup(this,<?php echo attr_js($GLOBALS['gbl_mask_invoice_number']); ?>)' onblur='maskblur(this,<?php echo attr_js($GLOBALS['gbl_mask_invoice_number']); ?>)' />
+                                    <input type='text' name='form_irnumber' id='form_irnumber' class='form-control' value='' onkeyup='maskkeyup(this,<?php echo attr_js(OEGlobalsBag::getInstance()->getString('gbl_mask_invoice_number')); ?>)' onblur='maskblur(this,<?php echo attr_js(OEGlobalsBag::getInstance()->getString('gbl_mask_invoice_number')); ?>)' />
                                 </div>
                             </div>
                                 <?php

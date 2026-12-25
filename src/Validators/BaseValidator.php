@@ -10,6 +10,7 @@ use Ramsey\Uuid\Exception\InvalidUuidStringException;
 /**
  * Base class for OpenEMR object validation.
  * Validation processes are implemented using Particle (https://github.com/particle-php/Validator)
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Dixon Whitmire <dixonwh@gmail.com>
@@ -25,16 +26,17 @@ abstract class BaseValidator
     public const DATABASE_INSERT_CONTEXT = "db-insert";
     public const DATABASE_UPDATE_CONTEXT = "db-update";
 
-    protected $validator;
+    protected Validator $validator;
 
-    protected $supportedContexts;
+    /** @var list<string> */
+    protected array $supportedContexts;
 
     /**
      * Configures the validator instance with validation requirements and rules.
      * This default implementation sets the validator's supported context to include
      * database inserts and updates.
      */
-    protected function configureValidator()
+    protected function configureValidator(): void
     {
         array_push($this->supportedContexts, self::DATABASE_INSERT_CONTEXT, self::DATABASE_UPDATE_CONTEXT);
     }
@@ -48,16 +50,13 @@ abstract class BaseValidator
 
     protected function getInnerValidator(): Validator
     {
-        if (empty($this->validator)) {
-            $this->validator = new Validator();
-        }
-        return $this->validator;
+        return new Validator();
     }
 
     /**
      * @return true if the requested context is supported by the validator instance.
      */
-    private function isValidContext($context)
+    private function isValidContext($context): bool
     {
         return in_array($context, $this->supportedContexts);
     }
@@ -65,13 +64,9 @@ abstract class BaseValidator
     /**
      * Performs a data validation using the configured rules and requirements.
      *
-     * Validation results are conveyed by an array with the following keys:
-     * - isValid => true|false
-     * - messages => array(validationMessage, validationMessage, etc)
-     *
      * @param $dataFields -  The fields to validate.
      * @param $context - The validation context to utilize. This is simply a "handle" for the rules.
-     * @return $validationResult array
+     * @return ProcessingResult containing any validation messages from the configured rules.
      */
     public function validate($dataFields, $context)
     {
@@ -94,7 +89,7 @@ abstract class BaseValidator
      * @param $table The table in database
      * @param $lookupId The identifier to validateId
      * @param $isUuid true if the lookupId is UUID, otherwise false
-     * @return true if the lookupId is a valid existing id, otherwise Validation Message
+     * @return ProcessingResult|true True if valid, ProcessingResult with validation messages otherwise.
      */
     public static function validateId($field, $table, $lookupId, $isUuid = false)
     {
@@ -123,9 +118,9 @@ abstract class BaseValidator
         );
         if (!empty($result[$field])) {
             return true;
-        } else {
-            return $validationResult;
         }
+
+        return $validationResult;
     }
 
     /**
@@ -134,7 +129,7 @@ abstract class BaseValidator
      * @param $code The code which needs to be verified
      * @param $table The table in database
      * @param $valueset Name of the particular Valueset
-     * @return boolean
+     * @return bool
      */
     public function validateCode($code, $table, $valueset)
     {
@@ -143,6 +138,6 @@ abstract class BaseValidator
             $sql,
             [$valueset, $code]
         );
-        return $result['option_id'] ? true : false;
+        return (bool) $result['option_id'];
     }
 }

@@ -15,14 +15,15 @@
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/clinical_rules.php");
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
+require_once($srcdir . "/options.inc.php");
+require_once($srcdir . "/clinical_rules.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
-$session = SessionWrapperFactory::getInstance()->getWrapper();
 
 ?>
 
@@ -92,7 +93,7 @@ $patient_id = $_GET['patient_id'] ?: "";
         </tr>
         <?php foreach ($plans_default as $plan) { ?>
             <?php
-          //only show the plan if there are any rules in it that the user has access to
+          // only show the plan if there are any rules in it that the user has access to
             $plan_check = resolve_rules_sql('', '0', true, $plan['id'], $session->get('authUser'));
             if (empty($plan_check)) {
                 continue;
@@ -119,9 +120,9 @@ $patient_id = $_GET['patient_id'] ?: "";
                 } ?>
             <div class="form-group">
               <select class="plan_show form-control col-4" name="<?php echo attr($plan['id']); ?>">
-                <option value="default" <?php echo ($select == "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
-                <option value="on" <?php echo ($select == "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
-                <option value="off" <?php echo ($select == "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
+                <option value="default" <?php echo ($select === "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
+                <option value="on" <?php echo ($select === "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
+                <option value="off" <?php echo ($select === "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
               </select>
             </div>
             </td>
@@ -173,9 +174,9 @@ $patient_id = $_GET['patient_id'] ?: "";
                 } ?>
                 <div class="form-group">
               <select class="passive_alert form-control" name="<?php echo attr($rule['id']); ?>">
-                <option value="default" <?php echo ($select == "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
-                <option value="on" <?php echo ($select == "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
-                <option value="off" <?php echo ($select == "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
+                <option value="default" <?php echo ($select === "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
+                <option value="on" <?php echo ($select === "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
+                <option value="off" <?php echo ($select === "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
               </select>
                 </div>
             </td>
@@ -204,9 +205,9 @@ $patient_id = $_GET['patient_id'] ?: "";
                 } ?>
                  <div class="form-group">
               <select class="active_alert form-control" name="<?php echo attr($rule['id']); ?>">
-                <option value="default" <?php echo ($select == "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
-                <option value="on" <?php echo ($select == "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
-                <option value="off" <?php echo ($select == "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
+                <option value="default" <?php echo ($select === "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
+                <option value="on" <?php echo ($select === "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
+                <option value="off" <?php echo ($select === "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
               </select>
               </div>
             </td>
@@ -239,7 +240,7 @@ $patient_id = $_GET['patient_id'] ?: "";
         type: 'passive_alert',
         setting: this.value,
         patient_id: <?php echo js_escape($patient_id); ?>,
-        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>
+        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
       });
     });
 
@@ -250,7 +251,7 @@ $patient_id = $_GET['patient_id'] ?: "";
         type: 'active_alert',
         setting: this.value,
         patient_id: <?php echo js_escape($patient_id); ?>,
-        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>
+        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
       });
     });
 
@@ -261,7 +262,7 @@ $patient_id = $_GET['patient_id'] ?: "";
         type: 'normal',
         setting: this.value,
         patient_id: <?php echo js_escape($patient_id); ?>,
-        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>
+        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
       });
     });
 

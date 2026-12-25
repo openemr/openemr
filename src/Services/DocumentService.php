@@ -1,8 +1,6 @@
 <?php
 
 /**
- * DocumentService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -16,9 +14,9 @@ namespace OpenEMR\Services;
 
 require_once(__DIR__ . "/../../controllers/C_Document.class.php");
 
-use Document;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Services\Search\SearchFieldException;
@@ -37,16 +35,17 @@ class DocumentService extends BaseService
     /**
      * Retrieves a browser download link to retrieve a document given a document id.  The link assumes a valid
      * OpenEMR session
+     *
      * @return string The absolute path download link to retrieve a document
      */
-    public function getDownloadLink($documentId, $pid = null)
+    public function getDownloadLink($documentId, $pid = null): string
     {
         $queryParams = ['document' => '', 'retrieve' => '','patient_id' => '', 'document_id' => $documentId];
         if (isset($pid)) {
             $queryParams['patient_id'] = $pid;
         }
         $query = http_build_query($queryParams);
-        return $GLOBALS['web_root'] . '/controller.php?' . $query;
+        return OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/controller.php?' . $query;
     }
 
     public function isValidPath($path)
@@ -54,6 +53,9 @@ class DocumentService extends BaseService
         $docPathParts = explode("/", (string) $path);
 
         unset($docPathParts[0]);
+        if ($docPathParts === []) {
+            return false;
+        }
 
         $categoriesSql  = "  SELECT parent, id";
         $categoriesSql .= "    FROM categories";
@@ -62,7 +64,15 @@ class DocumentService extends BaseService
         $lastParent = null;
         $isValidPath = true;
         foreach ($docPathParts as $index => $part) {
-            $categoryResults = sqlQuery($categoriesSql, [str_replace("_", "", $part)]);
+            $categoryName = str_replace('_', '', $part);
+            // Reject an empty segment ("/", "a//b", a trailing slash) before it can match a nameless category.
+            if (str_replace(' ', '', $categoryName) === '') {
+                return false;
+            }
+            $categoryResults = sqlQuery($categoriesSql, [$categoryName]);
+            if (!is_array($categoryResults)) {
+                return false;
+            }
 
             if ($index === 1) {
                 $lastParent = $categoryResults["id"];
@@ -110,21 +120,24 @@ class DocumentService extends BaseService
 
         $fileResults = [];
         while ($row = sqlFetchArray($documentResults)) {
-            array_push($fileResults, [
+            $fileResults[] = [
                 "filename" => $row["name"],
                 "hash" => $row["hash"],
                 "id" =>  $row["id"],
                 "mimetype" =>  $row["mimetype"],
                 "docdate" =>  $row["docdate"]
-            ]);
+            ];
         }
         return $fileResults;
     }
 
-    public function insertAtPath($pid, $path, $fileData, $eid)
+    /**
+     * @param array{tmp_name: string, name: string} $fileData
+     */
+    public function insertAtPath($pid, $path, $fileData, $eid): bool
     {
         // Ensure filetype is allowed
-        if ($GLOBALS['secure_upload'] && !isWhiteFile($fileData["tmp_name"])) {
+        if (OEGlobalsBag::getInstance()->getBoolean('secure_upload') && !isWhiteFile($fileData["tmp_name"])) {
             error_log("OpenEMR API Error: Attempt to upload insecure patient document was declined");
             return false;
         }
@@ -162,7 +175,7 @@ class DocumentService extends BaseService
 
         $filename = empty($filenameSql['name']) ? "unknownName" : $filenameSql['name'];
 
-        $obj = new \C_Document();
+        $obj = new \C_Document(withCsrfToken: false);
         $obj->onReturnRetrieveKey();
         $document = $obj->retrieve_action($pid, $did, true, true, true);
         if (empty($document)) {
@@ -181,10 +194,8 @@ class DocumentService extends BaseService
      * @param ISearchField[] $search  $search         search array parameters
      * @param bool   $isAndCondition specifies if AND condition is used for multiple criteria. Defaults to true.
      * @param array  $options        - Optional array of sql clauses like LIMIT, ORDER, etc
-     * @return bool|ProcessingResult|true|null ProcessingResult which contains validation messages, internal error messages, and the data
-     *                               payload.
      */
-    public function search($search, $isAndCondition = true, $options = [])
+    public function search($search, $isAndCondition = true, $options = []): ProcessingResult
     {
         $processingResult = new ProcessingResult();
 

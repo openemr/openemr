@@ -1,36 +1,21 @@
 <?php
 
-// +-----------------------------------------------------------------------------+
-// Copyright (C) 2011 Z&H Consultancy Services Private Limited <sam@zhservices.com>
-//
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-//
-// A copy of the GNU General Public License is included along with this program:
-// openemr/interface/login/GnuGPL.html
-// For more information write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-//
-// Author:   Eldho Chacko <eldho@zhservices.com>
-//           Jacob T Paul <jacob@zhservices.com>
-//
-// +------------------------------------------------------------------------------+
-
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Eldho Chacko <eldho@zhservices.com>
+ * @author    Jacob T Paul <jacob@zhservices.com>
+ * @copyright Copyright (c) 2011 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once("../../interface/globals.php");
 
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$authUserID = $session->get('authUserID');
 if ((isset($_POST['form_save']) && $_POST['form_save'] == 'Save') || (isset($_POST['form_delete']) && $_POST['form_delete'] == 'Delete')) {
     $count = $_POST['count'];
     $k = 1;
@@ -40,7 +25,7 @@ if ((isset($_POST['form_save']) && $_POST['form_save'] == 'Save') || (isset($_PO
         if ($_POST['hidid' . $cnt]) {
             if (trimPost('inshort' . $cnt) == '' && trimPost('designation' . $cnt) == '') {
                 sqlStatement("UPDATE customlists SET cl_deleted=1 WHERE cl_list_slno=?", [$_POST['hidid' . $cnt]]);
-                sqlStatement("DELETE FROM template_users WHERE tu_template_id=? AND tu_user_id=?", [$_POST['hidid' . $cnt], $_SESSION['authUserID']]);
+                sqlStatement("DELETE FROM template_users WHERE tu_template_id=? AND tu_user_id=?", [$_POST['hidid' . $cnt], $authUserID]);
             } else {
                 $sql = "UPDATE customlists SET cl_list_item_short=?,cl_list_item_long=?,cl_order=? WHERE cl_list_slno=?";
                 sqlStatement($sql, [$_POST['inshort' . $cnt], $_POST['designation' . $cnt], $_POST['level' . $cnt], $_POST['hidid' . $cnt]]);
@@ -51,13 +36,13 @@ if ((isset($_POST['form_save']) && $_POST['form_save'] == 'Save') || (isset($_PO
                 $itemID = $rowID['maxID'] ?: 1;
                 $sql = "INSERT INTO customlists (cl_list_item_id,cl_list_type,cl_list_item_short,cl_list_item_long,cl_order) VALUES(?,?,?,?,?)";
                 $newid = sqlInsert($sql, [$itemID, 6, $_POST['inshort' . $cnt], $_POST['designation' . $cnt], $_POST['level' . $cnt]]);
-                sqlStatement("INSERT INTO template_users (tu_user_id,tu_template_id) VALUES (?,?)", [$_SESSION['authUserID'], $newid]);
+                sqlStatement("INSERT INTO template_users (tu_user_id,tu_template_id) VALUES (?,?)", [$authUserID, $newid]);
             }
         }
         if ($_POST['form_delete'] == 'Delete') {
             if ($_POST['chk' . $cnt]) {
                 sqlStatement("UPDATE customlists SET cl_deleted=1 WHERE cl_list_slno=?", [$_POST['chk' . $cnt]]);
-                sqlStatement("DELETE FROM template_users WHERE tu_template_id=? AND tu_user_id=?", [$_POST['chk' . $cnt], $_SESSION['authUserID']]);
+                sqlStatement("DELETE FROM template_users WHERE tu_template_id=? AND tu_user_id=?", [$_POST['chk' . $cnt], $authUserID]);
             }
         }
     }
@@ -109,11 +94,11 @@ if ((isset($_POST['form_save']) && $_POST['form_save'] == 'Save') || (isset($_PO
         <?php
         $i = 1;
         $res = sqlStatement("SELECT * FROM template_users AS tu LEFT OUTER JOIN customlists AS cl ON cl.cl_list_slno=tu.tu_template_id
-                           WHERE tu.tu_user_id = ? AND cl.cl_list_type = 6 AND cl.cl_deleted = 0 ORDER BY cl.cl_order", [$_SESSION['authUserID']]);
+                           WHERE tu.tu_user_id = ? AND cl.cl_list_type = 6 AND cl.cl_deleted = 0 ORDER BY cl.cl_order", [$authUserID]);
         $sl = 1;
         $start = 1;
         while ($row = sqlFetchArray($res)) {
-            if ($sl == 1) {
+            if ($sl === 1) {
                 $start = $row['cl_list_slno'];
             }
             $i = $row['cl_list_slno'];

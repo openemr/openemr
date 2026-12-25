@@ -20,14 +20,16 @@
 
 namespace OpenEMR\Billing\BillingProcessor;
 
+use OpenEMR\Core\OEGlobalsBag;
+
 class BillingClaimBatch
 {
     protected $bat_type = ''; // will be edi or hcfa
     protected $bat_sendid = '';
     protected $bat_recvid = '';
     protected $bat_content = '';
-    protected $bat_gscount = 0;
-    protected $bat_stcount = 0;
+    protected int $bat_gscount = 0;
+    protected int $bat_stcount = 0;
     protected $bat_time;
     protected $bat_hhmm;
     protected $bat_yymmdd;
@@ -46,7 +48,7 @@ class BillingClaimBatch
 
     public function __construct(
         protected string $ext = '.txt',
-        private array $context = []
+        private readonly array $context = []
     ) {
         $this->bat_type = ''; // will be edi or hcfa
         $this->bat_sendid = '';
@@ -60,21 +62,15 @@ class BillingClaimBatch
         $this->bat_yyyymmdd = date('Ymd', $this->bat_time);
         $this->bat_icn = (str_contains($this->context['claims'][0]->action ?? '', 'validate')) ? '000000001' : BillingClaimBatchControlNumber::getIsa13();
         $this->bat_filename = date("Y-m-d-His", $this->bat_time) . "-batch" . $this->ext;
-        $this->bat_filedir = $GLOBALS['OE_SITE_DIR'] . DIRECTORY_SEPARATOR . "documents" . DIRECTORY_SEPARATOR . "edi";
+        $this->bat_filedir = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . DIRECTORY_SEPARATOR . "documents" . DIRECTORY_SEPARATOR . "edi";
         $this->bat_gs06 = (str_contains($this->context['claims'][0]->action ?? '', 'validate')) ? '2' : BillingClaimBatchControlNumber::getGs06();
     }
 
-    /**
-     * @return array
-     */
     public function getClaims(): array
     {
         return $this->claims;
     }
 
-    /**
-     * @param array $claims
-     */
     public function setClaims(array $claims): void
     {
         $this->claims = $claims;
@@ -88,49 +84,31 @@ class BillingClaimBatch
         $this->claims[] = $claim;
     }
 
-    /**
-     * @return string
-     */
     public function getBatContent(): string
     {
         return $this->bat_content;
     }
 
-    /**
-     * @return string
-     */
     public function getBatFiledir(): string
     {
         return $this->bat_filedir;
     }
 
-    /**
-     * @param string $bat_filedir
-     */
     public function setBatFiledir(string $bat_filedir): void
     {
         $this->bat_filedir = $bat_filedir;
     }
 
-    /**
-     * @return string
-     */
     public function getBatIcn(): string
     {
         return $this->bat_icn;
     }
 
-    /**
-     * @return string
-     */
     public function getBatFilename(): string
     {
         return $this->bat_filename;
     }
 
-    /**
-     * @param string $bat_filename
-     */
     public function setBatFilename(string $bat_filename): void
     {
         $this->bat_filename = $bat_filename;
@@ -146,7 +124,6 @@ class BillingClaimBatch
      * This will usually only ever have one element, but just in case
      * There are more than one x-12 partner configured and input through
      * billing manager, we handle the array case.
-     *
      */
     public function write_batch_file()
     {
@@ -166,27 +143,25 @@ class BillingClaimBatch
         // If we are automatically uploading claims to X12 partners, do that here right after we
         // write the 'official' batch file
         if (
-            true === $success &&
-            $GLOBALS['auto_sftp_claims_to_x12_partner']
+            $success &&
+            OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')
         ) {
             $unique_x12_partners = $this->extractUniqueX12PartnersFromClaims($this->claims);
-            if (is_array($unique_x12_partners)) {
-                // If this is an array, queue the batchfile to send to all x-12 partners
-                foreach ($unique_x12_partners as $x12_partner_id) {
-                    X12RemoteTracker::create([
-                        'x12_partner_id' => $x12_partner_id,
-                        'x12_filename' => $this->bat_filename,
-                        'status' => X12RemoteTracker::STATUS_WAITING,
-                        'claims' => json_encode($this->claims)
-                    ]);
-                }
+            // Queue the batchfile to send to all x-12 partners
+            foreach ($unique_x12_partners as $x12_partner_id) {
+                X12RemoteTracker::create([
+                    'x12_partner_id' => $x12_partner_id,
+                    'x12_filename' => $this->bat_filename,
+                    'status' => X12RemoteTracker::STATUS_WAITING,
+                    'claims' => json_encode($this->claims)
+                ]);
             }
         }
 
         return $success;
     }
 
-    protected function extractUniqueX12PartnersFromClaims($claims)
+    protected function extractUniqueX12PartnersFromClaims($claims): array
     {
         $unique_x12_partners = [];
         foreach ($claims as $claim) {
@@ -215,7 +190,7 @@ class BillingClaimBatch
                         "*" . $elems[12] . "*" . $this->bat_icn . "*" . $elems[14] . "*" . $elems[15] . "*:~";
                     // remove the tilde from the isa count check
                     $isa_length = strlen($this->bat_content) - 1;
-                    if ($isa_length != 105) {
+                    if ($isa_length !== 105) {
                         die("Error:<br />\n ISA must be 105 characters in length; " . "found $isa_length instead");
                     }
                 }

@@ -13,16 +13,17 @@
  */
 
 require_once(__DIR__ . "/../globals.php");
-require_once("$srcdir/patient.inc.php");
 require_once("$srcdir/options.inc.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Easipro\Easipro;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <!DOCTYPE html>
 <html>
@@ -54,7 +55,7 @@ use OpenEMR\Services\Utils\DateFormatterUtils;
                 url: "../../library/ajax/easipro_util.php",
                 type: "POST",
                 data: {
-                    'csrf_token_form': <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>,
+                    'csrf_token_form': <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>,
                     'function': 'list_forms'
                 },
                 dataType: "json",
@@ -207,7 +208,7 @@ use OpenEMR\Services\Utils\DateFormatterUtils;
                             url: "../../library/ajax/easipro_util.php",
                             type: "POST",
                             data: {
-                                'csrf_token_form': <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>,
+                                'csrf_token_form': <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>,
                                 'function': 'order_form',
                                 'formOID': formOID
                             },
@@ -238,7 +239,7 @@ use OpenEMR\Services\Utils\DateFormatterUtils;
                 url: "../../library/ajax/easipro_util.php",
                 type: 'POST',
                 data: {
-                    'csrf_token_form': <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>,
+                    'csrf_token_form': <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>,
                     'function': 'request_assessment',
                     'formOID': formOID,
                     'formName': formName,
@@ -260,10 +261,10 @@ use OpenEMR\Services\Utils\DateFormatterUtils;
         'heading_title' => xl('Patient Reported Outcomes'),
         'include_patient_name' => true,
         'expandable' => false,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];

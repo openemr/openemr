@@ -16,15 +16,13 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(__DIR__ . "/patient.inc.php");
-require_once(__DIR__ . "/forms.inc.php");
 require_once(__DIR__ . "/options.inc.php");
-require_once(__DIR__ . "/report_database.inc.php");
 
-use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\ClinicalDecisionRules\AMC\CertificationReportTypes;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
 
 /**
@@ -57,7 +55,7 @@ function listingCDRReminderLog($begin_date = '', $end_date = '')
 /**
  * Display the clinical summary widget.
  *
- * @param  integer  $patient_id     pid of selected patient
+ * @param int $patient_id pid of selected patient
  * @param  string   $mode           choose either 'reminders-all' or 'reminders-due' (required)
  * @param  string   $dateTarget     target date (format Y-m-d H:i:s). If blank then will test with current date as target.
  * @param  string   $organize_mode  Way to organize the results (default or plans)
@@ -65,7 +63,7 @@ function listingCDRReminderLog($begin_date = '', $end_date = '')
  */
 function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize_mode = 'default', $user = ''): void
 {
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
   // Set date to current if not set
     $dateTarget = $dateTarget ?: date('Y-m-d H:i:s');
 
@@ -74,7 +72,7 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
 
   // Display the actions
     $current_targets = [];
-    echo "<div class=\"list-group list-group-flush\">";
+    echo '<div class="list-group list-group-flush">';
     foreach ($actions as $action) {
         // Deal with plan names first
         if (isset($action['is_plan']) && $action['is_plan']) {
@@ -85,7 +83,7 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
             continue;
         }
 
-        echo "<div class=\"list-group-item p-1 d-flex w-100 justify-content-between\">";
+        echo '<div class="list-group-item p-1 d-flex w-100 justify-content-between">';
 
         // Collect the Rule Title, Bibliographical citation, Rule Developer, Rule Funding Source, and Rule Release and show it when hover over the item.
         //  Show the link for Linked referential CDS (this is set via codetype:code)
@@ -123,13 +121,14 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
             echo "<a href='" . $url . "' class='medium_modal' onclick='return top.restoreSession()'>";
         } elseif ($action['clin_rem_link']) {
             // Start link for reminders that use the custom rules input screen
-            $pieces_url = parse_url((string) $action['clin_rem_link']);
+            $remLink = is_string($action['clin_rem_link']) ? $action['clin_rem_link'] : '';
+            $pieces_url = parse_url($remLink);
             $url_prefix = $pieces_url['scheme'] ?? '';
             if ($url_prefix == 'https' || $url_prefix == 'http') {
-                echo "<a href='" . $action['clin_rem_link'] .
+                echo "<a href='" . attr($remLink) .
                 "' class='medium_modal' onclick='return top.restoreSession()'>";
             } else {
-                echo "<a href='../../../" . $action['clin_rem_link'] .
+                echo "<a href='../../../" . attr($remLink) .
                 "' class='medium_modal' onclick='return top.restoreSession()'>";
             }
         } else {
@@ -175,7 +174,7 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
 
         // Add the target(and rule id and room for future elements as needed) to the $current_targets array.
         // Only when $mode is reminders-due
-        if ($mode == "reminders-due" && $GLOBALS['enable_alert_log']) {
+        if ($mode == "reminders-due" && OEGlobalsBag::getInstance()->getBoolean('enable_alert_log')) {
             $target_temp = $action['category'] . ":" . $action['item'];
             $current_targets[$target_temp] =  ['rule_id' => $action['rule_id'],'due_status' => $action['due_status']];
         }
@@ -185,9 +184,9 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
 
   // Compare the current with most recent action log (this function will also log the current actions)
   // Only when $mode is reminders-due
-    if ($mode == "reminders-due" && $GLOBALS['enable_alert_log']) {
+    if ($mode == "reminders-due" && OEGlobalsBag::getInstance()->getBoolean('enable_alert_log')) {
         $new_targets = compare_log_alerts($patient_id, $current_targets, 'clinical_reminder_widget', $session->get('authUserID'));
-        if (!empty($new_targets) && $GLOBALS['enable_cdr_new_crp']) {
+        if (!empty($new_targets) && OEGlobalsBag::getInstance()->getBoolean('enable_cdr_new_crp')) {
             $message = xl('New Due Clinical Reminders') . "\n\n";
 
             // coached claude sonnet 4.5 to rework
@@ -212,7 +211,7 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
 /**
  * Display the active screen reminder.
  *
- * @param  integer  $patient_id     pid of selected patient
+ * @param int $patient_id pid of selected patient
  * @param  string   $mode           choose either 'reminders-all' or 'reminders-due' (required)
  * @param  string   $dateTarget     target date (format Y-m-d H:i:s). If blank then will test with current date as target.
  * @param  string   $organize_mode  Way to organize the results (default or plans)
@@ -222,7 +221,7 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
  */
 function active_alert_summary($patient_id, $mode, $dateTarget = '', $organize_mode = 'default', $user = '', $test = false)
 {
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
   // Set date to current if not set
     $dateTarget = $dateTarget ?: date('Y-m-d H:i:s');
 
@@ -271,7 +270,7 @@ function active_alert_summary($patient_id, $mode, $dateTarget = '', $organize_mo
 
         // Add the target(and rule id and room for future elements as needed) to the $current_targets array.
         // Only when $mode is reminders-due and $test is FALSE
-        if (($mode == "reminders-due") && ($test === false) && ($GLOBALS['enable_alert_log'])) {
+        if (($mode == "reminders-due") && ($test === false) && (OEGlobalsBag::getInstance()->getBoolean('enable_alert_log'))) {
             $target_temp = $action['category'] . ":" . $action['item'];
             $current_targets[$target_temp] =  ['rule_id' => $action['rule_id'],'due_status' => $action['due_status']];
         }
@@ -279,7 +278,7 @@ function active_alert_summary($patient_id, $mode, $dateTarget = '', $organize_mo
 
   // Compare the current with most recent action log (this function will also log the current actions)
   // Only when $mode is reminders-due and $test is FALSE
-    if (($mode == "reminders-due") && ($test === false) && ($GLOBALS['enable_alert_log'])) {
+    if (($mode == "reminders-due") && ($test === false) && (OEGlobalsBag::getInstance()->getBoolean('enable_alert_log'))) {
         $new_targets = compare_log_alerts($patient_id, $current_targets, 'active_reminder_popup', $session->get('authUserID'));
         if (!empty($new_targets)) {
             $returnOutput .= "<br />" . xlt('New Items (see above for details)') . ":<br />";
@@ -299,15 +298,15 @@ function active_alert_summary($patient_id, $mode, $dateTarget = '', $organize_mo
 /**
  * Process and return allergy conflicts (when a active medication or presciption is on allergy list).
  *
- * @param  integer  $patient_id     pid of selected patient
+ * @param int $patient_id pid of selected patient
  * @param  string   $mode           either 'all' or 'new' (required)
  * @param  string   $user           If a user is set, then will only show rules that user has permission to see
  * @param  string   $test           Set to true when only checking if there are alerts (skips the logging then)
- * @return  array/boolean           Array of allergy alerts or FALSE is empty.
+ * @return array|bool Array of allergy alerts or FALSE is empty.
  */
 function allergy_conflict($patient_id, $mode, $user, $test = false)
 {
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
   // Collect allergies
     $sqlParam = [];
     $sqlParam[] = $patient_id;
@@ -364,33 +363,34 @@ function allergy_conflict($patient_id, $mode, $user, $test = false)
 
   // If there are conflicts, $test is FALSE, and alert logging is on, then run through compare_log_alerts
     $new_conflicts = [];
-    if ((!empty($conflicts_unique)) && $GLOBALS['enable_alert_log'] && ($test === false)) {
+    if ((!empty($conflicts_unique)) && OEGlobalsBag::getInstance()->getBoolean('enable_alert_log') && ($test === false)) {
         $new_conflicts = compare_log_alerts($patient_id, $conflicts_unique, 'allergy_alert', $session->get('authUserID'), $mode);
     }
 
     if ($mode == 'all') {
         if (!empty($conflicts_unique)) {
             return $conflicts_unique;
-        } else {
-            return false;
         }
-    } else { // $mode = 'new'
-        if (!empty($new_conflicts)) {
-            return $new_conflicts;
-        } else {
-            return false;
-        }
+
+        return false;
     }
+
+    // $mode = 'new'
+    if (!empty($new_conflicts)) {
+        return $new_conflicts;
+    }
+
+    return false;
 }
 
 /**
  * Compare current alerts with prior (in order to find new actions)
  * Also functions to log the actions.
  *
- * @param  integer  $patient_id      pid of selected patient
+ * @param int $patient_id pid of selected patient
  * @param  array    $current_targets array of targets
  * @param  string   $category        clinical_reminder_widget, active_reminder_popup, or allergy_alert
- * @param  integer  $userid          user id of user.
+ * @param int $userid user id of user.
  * @param  string   $log_trigger     if 'all', then always log. If 'new', then only trigger log when a new item noted.
  * @return array                     array with targets with associated rule.
  */
@@ -398,7 +398,8 @@ function compare_log_alerts($patient_id, $current_targets, $category = 'clinical
 {
 
     if (empty($userid)) {
-        $userid = $_SESSION['authUserID'];
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $userid = $session->get('authUserID');
     }
 
     if (empty($current_targets)) {
@@ -416,10 +417,10 @@ function compare_log_alerts($patient_id, $current_targets, $category = 'clinical
 
   // Compare the current with most recent log
     if (($category == 'clinical_reminder_widget') || ($category == 'active_reminder_popup')) {
-        //using fancy structure to store multiple elements
+        // using fancy structure to store multiple elements
         $new_targets = array_diff_key($current_targets, $prior_targets);
     } else { // $category == 'allergy_alert'
-        //using simple array
+        // using simple array
         $new_targets = array_diff($current_targets, $prior_targets);
     }
 
@@ -492,19 +493,19 @@ LIMIT 1)";
  *     Returns similar to default, but organizes by the active plans
  * </pre>
  *
- * @param  integer      $provider      id of a selected provider. If blank, then will test entire clinic. If 'collate_outer' or 'collate_inner', then will test each provider in entire clinic; outer will nest plans  inside collated providers, while inner will nest the providers inside the plans (note inner and outer are only different if organize_mode is set to plans).
+ * @param int $provider id of a selected provider. If blank, then will test entire clinic. If 'collate_outer' or 'collate_inner', then will test each provider in entire clinic; outer will nest plans inside collated providers, while inner will nest the providers inside the plans (note inner and outer are only different if organize_mode is set to plans).
  * @param  string       $type          rule filter (active_alert,passive_alert,cqm,cqm_2011,cqm_2014,amc,amc_2011,amc_2014,patient_reminder). If blank then will test all rules.
- * @param  string/array $dateTarget    target date (format Y-m-d H:i:s). If blank then will test with current date as target. If an array, then is holding two dates ('dateBegin' and 'dateTarget').
+ * @param string|array $dateTarget target date (format Y-m-d H:i:s). If blank then will test with current date as target. If an array, then is holding two dates ('dateBegin' and 'dateTarget').
  * @param  string       $mode          choose either 'report' or 'reminders-all' or 'reminders-due' (required)
  * @param  string       $plan          test for specific plan only
  * @param  string       $organize_mode Way to organize the results (default, plans). See above for organization structure of the results.
  * @param  array        $options       can hold various option (for now, used to hold the manual number of labs for the AMC report)
  * @param  string       $pat_prov_rel  How to choose patients that are related to a chosen provider. 'primary' selects patients that the provider is set as primary provider. 'encounter' selects patients that the provider has seen. This parameter is only applicable if the $provider parameter is set to a provider or collation setting.
- * @param  integer      $batchSize     number of patients to batch (default is 100; plan to optimize this default setting in the future)
- * @param  integer      $report_id     id of report in database (if already bookmarked)
+ * @param int $batchSize number of patients to batch (default is 100; plan to optimize this default setting in the future)
+ * @param int $report_id id of report in database (if already bookmarked)
  * @return array                       See above for organization structure of the results.
  */
-function test_rules_clinic_batch_method($provider = '', $type = '', $dateTarget = '', $mode = '', $plan = '', $organize_mode = 'default', $options = [], $pat_prov_rel = 'primary', $batchSize = '', $report_id = null)
+function test_rules_clinic_batch_method($provider = '', $type = '', $dateTarget = '', $mode = '', $plan = '', $organize_mode = 'default', $options = [], $pat_prov_rel = 'primary', $batchSize = '', $report_id = null): array
 {
 
   // Default to a batchsize, if empty
@@ -525,7 +526,7 @@ function test_rules_clinic_batch_method($provider = '', $type = '', $dateTarget 
         $totalNumberBatches = floor($totalNumPatients / $batchSize);
     }
 
-    (new SystemLogger())->debug(
+    ServiceContainer::getLogger()->debug(
         "test_rules_clinic_batch_method()",
         ['totalNumPatients' => $totalNumPatients, 'totalNumberBatches' => $totalNumberBatches]
     );
@@ -563,19 +564,19 @@ function test_rules_clinic_batch_method($provider = '', $type = '', $dateTarget 
 
   // Set ability to itemize report if this feature is turned on
     if (
-        ( ($type == "active_alert" || $type == "passive_alert")          && ($GLOBALS['report_itemizing_standard']) ) ||
-        ( (in_array($type, ["cqm", "cqm_2011", "cqm_2014"])) && ($GLOBALS['report_itemizing_cqm'])      ) ||
-        ( (CertificationReportTypes::isAMCReportType($type)) && ($GLOBALS['report_itemizing_amc'])      )
+        ( ($type == "active_alert" || $type == "passive_alert")          && (OEGlobalsBag::getInstance()->getBoolean('report_itemizing_standard')) ) ||
+        ( (in_array($type, ["cqm", "cqm_2011", "cqm_2014"])) && (OEGlobalsBag::getInstance()->getBoolean('report_itemizing_cqm'))      ) ||
+        ( (CertificationReportTypes::isAMCReportType($type)) && (OEGlobalsBag::getInstance()->getBoolean('report_itemizing_amc'))      )
     ) {
-        $GLOBALS['report_itemizing_temp_flag_and_id'] = $report_id;
+        OEGlobalsBag::getInstance()->set('report_itemizing_temp_flag_and_id', $report_id);
     } else {
-        $GLOBALS['report_itemizing_temp_flag_and_id'] = 0;
+        OEGlobalsBag::getInstance()->set('report_itemizing_temp_flag_and_id', 0);
     }
 
     for ($i = 0; $i < $totalNumberBatches; $i++) {
         // If itemization is turned on, then reset the rule id iterator
-        if ($GLOBALS['report_itemizing_temp_flag_and_id']) {
-            $GLOBALS['report_itemized_test_id_iterator'] = 1;
+        if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
+            OEGlobalsBag::getInstance()->set('report_itemized_test_id_iterator', 1);
         }
 
         $dataSheet_batch = test_rules_clinic($provider, $type, $dateTarget, $mode, '', $plan, $organize_mode, $options_modified, $pat_prov_rel, (($batchSize * $i) + 1), $batchSize);
@@ -584,14 +585,14 @@ function test_rules_clinic_batch_method($provider = '', $type = '', $dateTarget 
             // For first cycle, simply copy it to dataSheet
             $dataSheet = $dataSheet_batch;
         } else {
-            //debug
-            //error_log("CDR: ".print_r($dataSheet,TRUE),0);
-            //error_log("CDR: ".($batchSize*$i)." records",0);
+            // debug
+            // error_log("CDR: ".print_r($dataSheet,TRUE),0);
+            // error_log("CDR: ".($batchSize*$i)." records",0);
 
             // Integrate batch results into main dataSheet
             foreach ($dataSheet_batch as $key => $row) {
                 if (!$row['is_sub']) {
-                    //skip this stuff for the sub entries (and use previous main entry in percentage calculation)
+                    // skip this stuff for the sub entries (and use previous main entry in percentage calculation)
                     $total_patients = $dataSheet[$key]['total_patients'] + $row['total_patients'];
                     $dataSheet[$key]['total_patients'] = $total_patients;
                     $excluded = $dataSheet[$key]['excluded'] + $row['excluded'];
@@ -606,7 +607,7 @@ function test_rules_clinic_batch_method($provider = '', $type = '', $dateTarget 
             }
         }
 
-        //Update database to track results
+        // Update database to track results
         updateReportDatabase($report_id, ($total_patients ?? null));
     }
 
@@ -614,14 +615,14 @@ function test_rules_clinic_batch_method($provider = '', $type = '', $dateTarget 
     if (!empty($dataSheet)) {
         finishReportDatabase($report_id, json_encode($dataSheet));
         return $dataSheet;
-    } else {
-        // make sure the report at least completes even if we have nothing here.
-        finishReportDatabase($report_id, json_encode([]));
-        return [];
     }
+
+    // make sure the report at least completes even if we have nothing here.
+    finishReportDatabase($report_id, json_encode([]));
+    return [];
 }
 
-function rules_clinic_get_providers($billing_facility, $pat_prov_rel)
+function rules_clinic_get_providers($billing_facility, $pat_prov_rel): array
 {
     $results = [];
     if ($pat_prov_rel == "encounter") {
@@ -664,21 +665,21 @@ function rules_clinic_get_providers($billing_facility, $pat_prov_rel)
  * need to report on calculations at both the group and provider group level.
  *
  * @param  string       $type          rule filter (active_alert,passive_alert,cqm,cqm_2011,cqm_2104,amc,amc_2011,amc_2014,patient_reminder). If blank then will test all rules.
- * @param  string/array $dateArray     Date filter to run the calculation on.  Should have two keys ('dateBegin' and 'dateTarget').
+ * @param string|array $dateArray Date filter to run the calculation on. Should have two keys ('dateBegin' and 'dateTarget').
  * @param  string       $mode          choose either 'report' or 'reminders-all' or 'reminders-due' (required)
- * @param  integer      $patient_id    pid of patient. If blank then will check all patients.
+ * @param int $patient_id pid of patient. If blank then will check all patients.
  * @param  string       $plan          test for specific plan only
  * @param  string       $organize_mode Way to organize the results (default, plans). See above for organization structure of the results.
  * @param  array        $options       can hold various option (for now, used to hold the manual number of labs for the AMC report)
  * @param  string       $pat_prov_rel  How to choose patients that are related to a chosen provider. 'primary' selects patients that the provider is set as primary provider. 'encounter' selects patients that the provider has seen.
- * @param  integer      $start         applicable patient to start at (when batching process)
- * @param  integer      $batchSize     number of patients to batch (when batching process)
+ * @param int $start applicable patient to start at (when batching process)
+ * @param int $batchSize number of patients to batch (when batching process)
  * @param  string       $user          If a user is set, then will only show rules that user has permission to see(only applicable for per patient and not when do reports).
  * @return array                       See above for organization structure of the results.
  */
-function test_rules_clinic_group_calculation($type = '', array $dateArray = [], $mode = '', $patient_id = '', $plan = '', $organize_mode = 'default', $options = [], $pat_prov_rel = 'primary', $start = null, $batchSize = null, $user = '')
+function test_rules_clinic_group_calculation($type = '', array $dateArray = [], $mode = '', $patient_id = '', $plan = '', $organize_mode = 'default', $options = [], $pat_prov_rel = 'primary', $start = null, $batchSize = null, $user = ''): array
 {
-    (new SystemLogger())->debug(
+    ServiceContainer::getLogger()->debug(
         "test_rules_clinic_group_calculation()",
         array_combine(
             ['type', 'dateArray', 'mode', 'patient_id', 'plan', 'organize_mode'
@@ -696,7 +697,7 @@ function test_rules_clinic_group_calculation($type = '', array $dateArray = [], 
     $facilityService = new FacilityService();
     $billingLocations = $facilityService->getAllBillingLocations();
     if (!empty($billingLocations)) {
-        //Collect applicable rules
+        // Collect applicable rules
         // Note that due to a limitation in the this function, the patient_id is explicitly
         //  for grouping items when not being done in real-time or for official reporting.
         //  So for cases such as patient reminders on a clinic scale, the calling function
@@ -716,7 +717,7 @@ function test_rules_clinic_group_calculation($type = '', array $dateArray = [], 
             $options['billing_facility_id'] = $frow['id'];
             $patientData = buildPatientArray($patient_id, 'group_calculation', $pat_prov_rel, $start, $batchSize, false, $frow['id']);
 
-            (new SystemLogger())->debug(
+            ServiceContainer::getLogger()->debug(
                 "test_rules_clinic_group_calculation() patientIds retrieved for facility",
                 ['facilityId' => $frow['id'], 'patientData' => $patientData]
             );
@@ -734,7 +735,7 @@ function test_rules_clinic_group_calculation($type = '', array $dateArray = [], 
                     if (!empty($tempResults)) {
                         $results = array_merge($results, $tempResults);
                     }
-                    (new SystemLogger())->debug(
+                    ServiceContainer::getLogger()->debug(
                         "test_rules_clinic_group_calculation() results returned for facility",
                         ['facilityId' => $frow['id'], 'results' => $tempResults]
                     );
@@ -785,21 +786,21 @@ function test_rules_clinic_group_calculation($type = '', array $dateArray = [], 
  *     Returns similar to default, but organizes by the active plans
  * </pre>
  *
- * @param  integer      $provider      id of a selected provider. If blank, then will test entire clinic. If 'collate_outer' or 'collate_inner', then will test each provider in entire clinic; outer will nest plans  inside collated providers, while inner will nest the providers inside the plans (note inner and outer are only different if organize_mode is set to plans).
+ * @param int $provider id of a selected provider. If blank, then will test entire clinic. If 'collate_outer' or 'collate_inner', then will test each provider in entire clinic; outer will nest plans inside collated providers, while inner will nest the providers inside the plans (note inner and outer are only different if organize_mode is set to plans).
  * @param  string       $type          rule filter (active_alert,passive_alert,cqm,cqm_2011,cqm_2104,amc,amc_2011,amc_2014,patient_reminder). If blank then will test all rules.
- * @param  string/array $dateTarget    target date (format Y-m-d H:i:s). If blank then will test with current date as target. If an array, then is holding two dates ('dateBegin' and 'dateTarget').
+ * @param string|array $dateTarget target date (format Y-m-d H:i:s). If blank then will test with current date as target. If an array, then is holding two dates ('dateBegin' and 'dateTarget').
  * @param  string       $mode          choose either 'report' or 'reminders-all' or 'reminders-due' (required)
- * @param  integer      $patient_id    pid of patient. If blank then will check all patients.
+ * @param int $patient_id pid of patient. If blank then will check all patients.
  * @param  string       $plan          test for specific plan only
  * @param  string       $organize_mode Way to organize the results (default, plans). See above for organization structure of the results.
  * @param  array        $options       can hold various option (for now, used to hold the manual number of labs for the AMC report)
  * @param  string       $pat_prov_rel  How to choose patients that are related to a chosen provider. 'primary' selects patients that the provider is set as primary provider. 'encounter' selects patients that the provider has seen. This parameter is only applicable if the $provider parameter is set to a provider or collation setting.
- * @param  integer      $start         applicable patient to start at (when batching process)
- * @param  integer      $batchSize     number of patients to batch (when batching process)
+ * @param int $start applicable patient to start at (when batching process)
+ * @param int $batchSize number of patients to batch (when batching process)
  * @param  string       $user          If a user is set, then will only show rules that user has permission to see(only applicable for per patient and not when do reports).
  * @return array                       See above for organization structure of the results.
  */
-function test_rules_clinic_collate($provider = '', $type = '', $dateTarget = '', $mode = '', $patient_id = '', $plan = '', $organize_mode = 'default', $options = [], $pat_prov_rel = 'primary', $start = null, $batchSize = null, $user = '')
+function test_rules_clinic_collate($provider = '', $type = '', $dateTarget = '', $mode = '', $patient_id = '', $plan = '', $organize_mode = 'default', $options = [], $pat_prov_rel = 'primary', $start = null, $batchSize = null, $user = ''): array
 {
     $results = [];
     // If set the $provider to collate_outer (or collate_inner without plans organize mode),
@@ -879,6 +880,7 @@ function test_rules_clinic_collate($provider = '', $type = '', $dateTarget = '',
 
 /**
  * Runs the AMC or CQM calculations for a given rule.
+ *
  * @param $rowRule The rule we are going to run calculations against
  * @param $patientData The list of patient pids we are going to calculate our rules on
  * @param $dateArray The start and end date of the rule for AMC calculation purposes
@@ -923,21 +925,21 @@ function test_rules_clinic_cqm_amc_rule($rowRule, $patientData, $dateArray, $dat
  *     Returns similar to default, but organizes by the active plans
  * </pre>
  *
- * @param  integer      $provider      id of a selected provider. If blank, then will test entire clinic. If 'collate_outer' or 'collate_inner', then will test each provider in entire clinic; outer will nest plans  inside collated providers, while inner will nest the providers inside the plans (note inner and outer are only different if organize_mode is set to plans).
+ * @param int $provider id of a selected provider. If blank, then will test entire clinic. If 'collate_outer' or 'collate_inner', then will test each provider in entire clinic; outer will nest plans inside collated providers, while inner will nest the providers inside the plans (note inner and outer are only different if organize_mode is set to plans).
  * @param  string       $type          rule filter (active_alert,passive_alert,cqm,cqm_2011,cqm_2104,amc,amc_2011,amc_2014,patient_reminder). If blank then will test all rules.
- * @param  string/array $dateTarget    target date (format Y-m-d H:i:s). If blank then will test with current date as target. If an array, then is holding two dates ('dateBegin' and 'dateTarget').
+ * @param string|array $dateTarget target date (format Y-m-d H:i:s). If blank then will test with current date as target. If an array, then is holding two dates ('dateBegin' and 'dateTarget').
  * @param  string       $mode          choose either 'report' or 'reminders-all' or 'reminders-due' (required)
- * @param  integer      $patient_id    pid of patient. If blank then will check all patients.
+ * @param int $patient_id pid of patient. If blank then will check all patients.
  * @param  string       $plan          test for specific plan only
  * @param  string       $organize_mode Way to organize the results (default, plans). See above for organization structure of the results.
  * @param  array        $options       can hold various option (for now, used to hold the manual number of labs for the AMC report)
  * @param  string       $pat_prov_rel  How to choose patients that are related to a chosen provider. 'primary' selects patients that the provider is set as primary provider. 'encounter' selects patients that the provider has seen. This parameter is only applicable if the $provider parameter is set to a provider or collation setting.
- * @param  integer      $start         applicable patient to start at (when batching process)
- * @param  integer      $batchSize     number of patients to batch (when batching process)
+ * @param int $start applicable patient to start at (when batching process)
+ * @param int $batchSize number of patients to batch (when batching process)
  * @param  string       $user          If a user is set, then will only show rules that user has permission to see(only applicable for per patient and not when do reports).
  * @return array                       See above for organization structure of the results.
  */
-function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode = '', $patient_id = '', $plan = '', $organize_mode = 'default', $options = [], $pat_prov_rel = 'primary', $start = null, $batchSize = null, $user = '')
+function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode = '', $patient_id = '', $plan = '', $organize_mode = 'default', $options = [], $pat_prov_rel = 'primary', $start = null, $batchSize = null, $user = ''): array
 {
 
   // If dateTarget is an array, then organize them.
@@ -977,7 +979,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
   //    Reminder that action is due
   //    Reminder that action is post-due
 
-  //Collect applicable rules
+  // Collect applicable rules
   // Note that due to a limitation in the this function, the patient_id is explicitly
   //  for grouping items when not being done in real-time or for official reporting.
   //  So for cases such as patient reminders on a clinic scale, the calling function
@@ -1013,7 +1015,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
             $target_dates[0] = $dateTarget;
         }
 
-        //Reset the counters
+        // Reset the counters
         $total_patients = 0;
         $pass_filter = 0;
         $exclude_filter = 0;
@@ -1022,13 +1024,13 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
         // Find the number of target groups
         $targetGroups = returnTargetGroups($rowRule['id']);
 
-        if ((count($targetGroups) == 1) || ($mode == "report")) {
+        if ((count($targetGroups) === 1) || ($mode == "report")) {
             // If report itemization is turned on, then iterate the rule id iterator
-            if (!empty($GLOBALS['report_itemizing_temp_flag_and_id'])) {
-                $GLOBALS['report_itemized_test_id_iterator']++;
+            if (!empty(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'))) {
+                OEGlobalsBag::getInstance()->set('report_itemized_test_id_iterator', OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator') + 1);
             }
 
-            //skip this section if not report and more than one target group
+            // skip this section if not report and more than one target group
             foreach ($patientData as $rowPatient) {
                 // First, deal with deceased patients
                 //  (for now will simply skip the patient)
@@ -1044,7 +1046,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
 
                 $dateCounter = 1; // for reminder mode to keep track of which date checking
                 // If report itemization is turned on, reset flag.
-                if (!empty($GLOBALS['report_itemizing_temp_flag_and_id'])) {
+                if (!empty(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'))) {
                     $temp_track_pass = 1;
                 }
 
@@ -1094,23 +1096,23 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                     // increment pass filter counter
                     $pass_filter++;
                     // If report itemization is turned on, trigger flag.
-                    if (!empty($GLOBALS['report_itemizing_temp_flag_and_id'])) {
+                    if (!empty(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'))) {
                         $temp_track_pass = 0;
                     }
 
                     foreach ($target_dates as $dateFocus) {
-                        //Skip if date is set to SKIP
+                        // Skip if date is set to SKIP
                         if ($dateFocus == "SKIP") {
                             $dateCounter++;
                             continue;
                         }
 
-                        //Set date counter and reminder token (applicable for reminders only)
+                        // Set date counter and reminder token (applicable for reminders only)
                         // HR: $reminder_due is the status the reminder will have if the current value of $dateFocus passes the target
                         // If target does not pass on last (3rd) pass, the status of 'past_due' will be used
-                        if ($dateCounter == 1) {
+                        if ($dateCounter === 1) {
                             $reminder_due = "not_due";
-                        } elseif ($dateCounter == 2) {
+                        } elseif ($dateCounter === 2) {
                             $reminder_due = "soon_due";
                         } else { // $dateCounter == 3
                             $reminder_due = "due";
@@ -1134,14 +1136,14 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                             // increment pass target counter (used for reporting)
                             $pass_target++;
                             // If report itemization is turned on, then record the "passed" item and set the flag
-                            if (!empty($GLOBALS['report_itemizing_temp_flag_and_id'])) {
-                                insertItemReportTracker($GLOBALS['report_itemizing_temp_flag_and_id'], $GLOBALS['report_itemized_test_id_iterator'], 1, $rowPatient['pid']);
+                            if (!empty(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'))) {
+                                insertItemReportTracker(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'), OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator'), 1, $rowPatient['pid']);
                                 $temp_track_pass = 1;
                             }
 
                             if (
                                 ($mode != "report") &&
-                                (($mode == "reminders-all") || (($mode != "reminders-all") && ($reminder_due != "not_due")))
+                                (($mode == "reminders-all") || (($mode != "reminders-all") && ($reminder_due !== "not_due")))
                             ) {
                                 // Place the actions into the reminder return array.
                                 // There are 2 reminder modes, reminders-due and reminders-all. The not_due reminders are not
@@ -1158,19 +1160,19 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                             }
 
                             break;
-                        } else {
-                            if (($mode != "report") && ($dateCounter == 3)) {
-                                // Did not pass any of the target dates, so place the past_due actions into the reminder
-                                //  return array when running in one of the reminders mode (either reminders-due mode
-                                //  or reminders-all mode).
-                                $actionArray = resolve_action_sql($rowRule['id'], '1');
-                                foreach ($actionArray as $action) {
-                                    $action_plus = $action;
-                                    $action_plus['due_status'] = 'past_due';
-                                    $action_plus['pid'] = $rowPatient['pid'];
-                                    $action_plus['rule_id'] = $rowRule['id'];
-                                    $results = reminder_results_integrate($results, $action_plus, $mode);
-                                }
+                        }
+
+                        if (($mode != "report") && ($dateCounter === 3)) {
+                            // Did not pass any of the target dates, so place the past_due actions into the reminder
+                            //  return array when running in one of the reminders mode (either reminders-due mode
+                            //  or reminders-all mode).
+                            $actionArray = resolve_action_sql($rowRule['id'], '1');
+                            foreach ($actionArray as $action) {
+                                $action_plus = $action;
+                                $action_plus['due_status'] = 'past_due';
+                                $action_plus['pid'] = $rowPatient['pid'];
+                                $action_plus['rule_id'] = $rowRule['id'];
+                                $results = reminder_results_integrate($results, $action_plus, $mode);
                             }
                         }
 
@@ -1179,8 +1181,8 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                 }
 
                 // If report itemization is turned on, then record the "failed" item if it did not pass
-                if (!empty($GLOBALS['report_itemizing_temp_flag_and_id']) && !($temp_track_pass)) {
-                    insertItemReportTracker($GLOBALS['report_itemizing_temp_flag_and_id'], $GLOBALS['report_itemized_test_id_iterator'], 0, $rowPatient['pid']);
+                if (!empty(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) && !($temp_track_pass)) {
+                    insertItemReportTracker(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'), OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator'), 0, $rowPatient['pid']);
                 }
             }
         }
@@ -1192,8 +1194,8 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
             $newRow = array_merge($newRow, $rowRule);
 
             // If itemization is turned on, then record the itemized_test_id
-            if ($GLOBALS['report_itemizing_temp_flag_and_id']) {
-                $newRow = array_merge($newRow, ['itemized_test_id' => $GLOBALS['report_itemized_test_id_iterator']]);
+            if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
+                $newRow = array_merge($newRow, ['itemized_test_id' => OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator')]);
             }
 
             $results[] = $newRow;
@@ -1203,11 +1205,11 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
         if (count($targetGroups) > 1) {
             foreach ($targetGroups as $i) {
                 // If report itemization is turned on, then iterate the rule id iterator
-                if (!empty($GLOBALS['report_itemizing_temp_flag_and_id'])) {
-                    $GLOBALS['report_itemized_test_id_iterator']++;
+                if (!empty(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'))) {
+                    OEGlobalsBag::getInstance()->set('report_itemized_test_id_iterator', OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator') + 1);
                 }
 
-                //Reset the target counter
+                // Reset the target counter
                 $pass_target = 0;
 
                 foreach ($patientData as $rowPatient) {
@@ -1222,7 +1224,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
 
                     $dateCounter = 1; // for reminder mode to keep track of which date checking
                     // If report itemization is turned on, reset flag.
-                    if (!empty($GLOBALS['report_itemizing_temp_flag_and_id'])) {
+                    if (!empty(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'))) {
                         $temp_track_pass = 1;
                     }
 
@@ -1240,41 +1242,41 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
 
                     if ($passFilter) {
                         // If report itemization is turned on, trigger flag.
-                        if (!empty($GLOBALS['report_itemizing_temp_flag_and_id'])) {
+                        if (!empty(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'))) {
                             $temp_track_pass = 0;
                         }
 
                         foreach ($target_dates as $dateFocus) {
-                            //Skip if date is set to SKIP
+                            // Skip if date is set to SKIP
                             if ($dateFocus == "SKIP") {
                                 $dateCounter++;
                                 continue;
                             }
 
-                            //Set date counter and reminder token (applicable for reminders only)
-                            if ($dateCounter == 1) {
+                            // Set date counter and reminder token (applicable for reminders only)
+                            if ($dateCounter === 1) {
                                 $reminder_due = "not_due";
-                            } elseif ($dateCounter == 2) {
+                            } elseif ($dateCounter === 2) {
                                 $reminder_due = "soon_due";
                             } else { // $dateCounter == 3
                                 $reminder_due = "due";
                             }
 
-                            //Check if pass target
+                            // Check if pass target
                             // HR: I added $dateTarget param to test_targets to allow right boundary to be $dateTarget regardless of $dateFocus value
                             $passTarget = test_targets($rowPatient['pid'], $rowRule['id'], $i, $dateFocus, $dateTarget);
                             if ($passTarget) {
                                 // increment pass target counter (used for reporting)
                                 $pass_target++;
                                 // If report itemization is turned on, then record the "passed" item and set the flag
-                                if ($GLOBALS['report_itemizing_temp_flag_and_id'] ?? null) {
-                                    insertItemReportTracker($GLOBALS['report_itemizing_temp_flag_and_id'], $GLOBALS['report_itemized_test_id_iterator'], 1, $rowPatient['pid']);
+                                if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id') ?? null) {
+                                    insertItemReportTracker(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'), OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator'), 1, $rowPatient['pid']);
                                     $temp_track_pass = 1;
                                 }
 
                                 if (
                                     ($mode != "report") &&
-                                    (($mode == "reminders-all") || (($mode != "reminders-all") && ($reminder_due != "not_due")))
+                                    (($mode == "reminders-all") || (($mode != "reminders-all") && ($reminder_due !== "not_due")))
                                 ) {
                                     // Place the actions into the reminder return array.
                                     // There are 2 reminder modes, reminders-due and reminders-all. The not_due reminders are not
@@ -1291,19 +1293,19 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                                 }
 
                                 break;
-                            } else {
-                                if (($mode != "report") && ($dateCounter == 3)) {
-                                    // Did not pass any of the target dates, so place the past_due actions into the reminder
-                                    //  return array when running in one of the reminders mode (either reminders-due mode
-                                    //  or reminders-all mode).
-                                    $actionArray = resolve_action_sql($rowRule['id'], $i);
-                                    foreach ($actionArray as $action) {
-                                        $action_plus = $action;
-                                        $action_plus['due_status'] = 'past_due';
-                                        $action_plus['pid'] = $rowPatient['pid'];
-                                        $action_plus['rule_id'] = $rowRule['id'];
-                                        $results = reminder_results_integrate($results, $action_plus, $mode);
-                                    }
+                            }
+
+                            if (($mode != "report") && ($dateCounter === 3)) {
+                                // Did not pass any of the target dates, so place the past_due actions into the reminder
+                                //  return array when running in one of the reminders mode (either reminders-due mode
+                                //  or reminders-all mode).
+                                $actionArray = resolve_action_sql($rowRule['id'], $i);
+                                foreach ($actionArray as $action) {
+                                    $action_plus = $action;
+                                    $action_plus['due_status'] = 'past_due';
+                                    $action_plus['pid'] = $rowPatient['pid'];
+                                    $action_plus['rule_id'] = $rowRule['id'];
+                                    $results = reminder_results_integrate($results, $action_plus, $mode);
                                 }
                             }
 
@@ -1312,8 +1314,8 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                     }
 
                     // If report itemization is turned on, then record the "failed" item if it did not pass
-                    if (!empty($GLOBALS['report_itemizing_temp_flag_and_id']) && !($temp_track_pass)) {
-                        insertItemReportTracker($GLOBALS['report_itemizing_temp_flag_and_id'], $GLOBALS['report_itemized_test_id_iterator'], 0, $rowPatient['pid']);
+                    if (!empty(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) && !($temp_track_pass)) {
+                        insertItemReportTracker(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'), OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator'), 0, $rowPatient['pid']);
                     }
                 }
 
@@ -1325,14 +1327,14 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                 // Collect action for title (just use the first one, if more than one)
                 $actionArray = resolve_action_sql($rowRule['id'], $i);
                 // HR: Need to ensure $actionArray is valued before trying to use $actionArray[0]
-                if ($actionArray) {
+                if ($actionArray !== []) {
                     $action = $actionArray[0];
                     if ($mode == "report") {
                         $newRow = ['is_sub' => true, 'action_category' => $action['category'], 'action_item' => $action['item'], 'total_patients' => '', 'excluded' => '', 'pass_filter' => '', 'pass_target' => $pass_target, 'percentage' => $percentage];
 
                         // If itemization is turned on, then record the itemized_test_id
-                        if ($GLOBALS['report_itemizing_temp_flag_and_id']) {
-                            $newRow = array_merge($newRow, ['itemized_test_id' => $GLOBALS['report_itemized_test_id_iterator']]);
+                        if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
+                            $newRow = array_merge($newRow, ['itemized_test_id' => OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator')]);
                         }
 
                         $results[] = $newRow;
@@ -1349,18 +1351,18 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
 /**
  * Process patient array that is to be tested.
  *
- * @param  integer       $provider      id of a selected provider. If blank, then will test entire clinic.
- * @param  integer       $patient_id    pid of patient. If blank then will check all patients.
+ * @param int $provider id of a selected provider. If blank, then will test entire clinic.
+ * @param int $patient_id pid of patient. If blank then will check all patients.
  * @param  string        $pat_prov_rel  How to choose patients that are related to a chosen provider. 'primary' selects patients that the provider is set as primary provider. 'encounter' selects patients that the provider has seen. This parameter is only applicable if the $provider parameter is set to a provider or collation setting.
- * @param  integer       $start         applicable patient to start at (when batching process)
- * @param  integer       $batchSize     number of patients to batch (when batching process)
- * @param  boolean       $onlyCount     If true, then will just return the total number of applicable records (ignores batching parameters)
- * @param  integer       $billing_facility id of the billing facility to constrain patient relationships to
- * @return array/integer                Array of patient pid values or number total pertinent patients (if $onlyCount is TRUE)
+ * @param int $start applicable patient to start at (when batching process)
+ * @param int $batchSize number of patients to batch (when batching process)
+ * @param bool $onlyCount If true, then will just return the total number of applicable records (ignores batching parameters)
+ * @param int $billing_facility id of the billing facility to constrain patient relationships to
+ * @return array|int Array of patient pid values or number total pertinent patients (if $onlyCount is TRUE)
  */
 function buildPatientArray($patient_id = '', $provider = '', $pat_prov_rel = 'primary', $start = null, $batchSize = null, $onlyCount = false, $billing_facility = null)
 {
-    (new SystemLogger())->debug(
+    ServiceContainer::getLogger()->debug(
         "buildPatientArray()",
         ['patient_id' => $patient_id, 'provider' => $provider, 'pat_prov_rel' => $pat_prov_rel, 'start' => $start
         ,
@@ -1387,7 +1389,7 @@ function buildPatientArray($patient_id = '', $provider = '', $pat_prov_rel = 'pr
                 }
             } else {
                 // batching
-                $rez = sqlStatementCdrEngine("SELECT `pid` FROM `patient_data` ORDER BY `pid` LIMIT ?,?", [($start - 1),$batchSize]);
+                $rez = sqlStatementCdrEngine("SELECT `pid` FROM `patient_data` ORDER BY `pid` LIMIT ? OFFSET ?", [$batchSize, ($start - 1)]);
             }
         } else {
             // Look at an individual physician
@@ -1413,11 +1415,11 @@ function buildPatientArray($patient_id = '', $provider = '', $pat_prov_rel = 'pr
                         $patientNumber = sqlNumRows($rez);
                     }
                 } else {
-                    //batching
-                    $sql .= " LIMIT " . intval($start) - 1 . "," . intval($batchSize);
+                    // batching
+                    $sql .= " LIMIT " . intval($batchSize) . " OFFSET " . (intval($start) - 1);
                     $rez = sqlStatementCdrEngine($sql, [$provider, $provider, $provider]);
                 }
-            } else {  //$pat_prov_rel == 'primary'
+            } else {  // $pat_prov_rel == 'primary'
                 // Choose patients that are assigned to the specific physician (primary physician in patient demographics)
                 if ($start == null || $batchSize == null || $onlyCount) {
                     $rez = sqlStatementCdrEngine("SELECT `pid` FROM `patient_data` " .
@@ -1427,7 +1429,7 @@ function buildPatientArray($patient_id = '', $provider = '', $pat_prov_rel = 'pr
                     }
                 } else {
                     $rez = sqlStatementCdrEngine("SELECT `pid` FROM `patient_data` " .
-                              "WHERE `providerID`=? ORDER BY `pid` LIMIT ?,?", [$provider,($start - 1),$batchSize]);
+                              "WHERE `providerID`=? ORDER BY `pid` LIMIT ? OFFSET ?", [$provider, $batchSize, ($start - 1)]);
                 }
             }
         }
@@ -1443,21 +1445,21 @@ function buildPatientArray($patient_id = '', $provider = '', $pat_prov_rel = 'pr
     if ($onlyCount) {
         // return the number of applicable patients
         return $patientNumber;
-    } else {
-        // return array of patient pids
-        return $patientData;
     }
+
+    // return array of patient pids
+    return $patientData;
 }
 
 /**
  * Process patient array that is to be tested. This uses the patient relationship context of encounters linked to billing facilities
  *
- * @param  integer       $start         applicable patient to start at (when batching process)
- * @param  integer       $batchSize     number of patients to batch (when batching process)
- * @param  boolean       $onlyCount     If true, then will just return the total number of applicable records (ignores batching parameters)
- * @param  integer       $billing_facility id of the billing facility to constrain patient relationships to, if NULL it uses ALL billing facilities
+ * @param int $start applicable patient to start at (when batching process)
+ * @param int $batchSize number of patients to batch (when batching process)
+ * @param bool $onlyCount If true, then will just return the total number of applicable records (ignores batching parameters)
+ * @param int $billing_facility id of the billing facility to constrain patient relationships to, if NULL it uses ALL billing facilities
  * @param  integer|null  $provider_id   The id of a provider to restrict patient data to if we have one
- * @return array/integer                Array of patient pid values or number total pertinent patients (if $onlyCount is TRUE)
+ * @return array|int Array of patient pid values or number total pertinent patients (if $onlyCount is TRUE)
  */
 function buildPatientArrayEncounterBillingFacility($start, $batchSize, $onlyCount, $billing_facility, $provider_id = null)
 {
@@ -1497,8 +1499,7 @@ function buildPatientArrayEncounterBillingFacility($start, $batchSize, $onlyCoun
     $rez = sqlStatementCdrEngine($sql, $binds);
 
     if ($onlyCount) {
-        $patientNumber = sqlNumRows($rez);
-        return $patientNumber;
+        return sqlNumRows($rez);
     }
 
     $patientData = [];
@@ -1512,12 +1513,12 @@ function buildPatientArrayEncounterBillingFacility($start, $batchSize, $onlyCoun
  * Process patient array that is to be tested. This uses the patient relationship context of the primary provider who is
  * linked to a billing facility
  *
- * @param  integer       $start         applicable patient to start at (when batching process)
- * @param  integer       $batchSize     number of patients to batch (when batching process)
- * @param  boolean       $onlyCount     If true, then will just return the total number of applicable records (ignores batching parameters)
- * @param  integer       $billing_facility id of the billing facility to constrain patient relationships to, if NULL it uses ALL billing facilities
+ * @param int $start applicable patient to start at (when batching process)
+ * @param int $batchSize number of patients to batch (when batching process)
+ * @param bool $onlyCount If true, then will just return the total number of applicable records (ignores batching parameters)
+ * @param int $billing_facility id of the billing facility to constrain patient relationships to, if NULL it uses ALL billing facilities
  * @param  integer|null  $provider_id   The id of a provider to restrict patient data to if we have one
- * @return array/integer                Array of patient pid values or number total pertinent patients (if $onlyCount is TRUE)
+ * @return array|int Array of patient pid values or number total pertinent patients (if $onlyCount is TRUE)
  */
 function buildPatientArrayPrimaryProviderBillingFacility($start, $batchSize, $onlyCount, $billing_facility, $provider_id = null)
 {
@@ -1557,8 +1558,7 @@ function buildPatientArrayPrimaryProviderBillingFacility($start, $batchSize, $on
     $rez = sqlStatementCdrEngine($sql, $binds);
 
     if ($onlyCount) {
-        $patientNumber = sqlNumRows($rez);
-        return $patientNumber;
+        return sqlNumRows($rez);
     }
 
     $patientData = [];
@@ -1571,10 +1571,10 @@ function buildPatientArrayPrimaryProviderBillingFacility($start, $batchSize, $on
 /**
  * Test filter of a selected rule on a selected patient
  *
- * @param  integer        $patient_id  pid of selected patient.
+ * @param int $patient_id pid of selected patient.
  * @param  string         $rule        id(string) of selected rule
  * @param  string         $dateTarget  target date (format Y-m-d H:i:s). If blank then will test with current date as target.
- * @return boolean/string              if pass filter then TRUE; if excluded then 'EXCLUDED'; if not pass filter then FALSE
+ * @return bool|string if pass filter then TRUE; if excluded then 'EXCLUDED'; if not pass filter then FALSE
  */
 function test_filter($patient_id, $rule, $dateTarget)
 {
@@ -1638,9 +1638,7 @@ function test_filter($patient_id, $rule, $dateTarget)
     // Min age (year) Filter (assume that there in not more than one of each)
     $filter = resolve_filter_sql($rule, 'filt_age_min');
     if (!empty($filter)) {
-        if ($anySuccess === '') {
-            $anySuccess = false; // change from empty string to false to indicate that at least one inclusion filter has been found
-        }
+        $anySuccess = false; // change from empty string to false to indicate that at least one inclusion filter has been found
         $row = $filter[0];
         if ($row ['method_detail'] == "year") {
             if ($row['value']) {
@@ -1774,7 +1772,7 @@ function test_filter($patient_id, $rule, $dateTarget)
         // find procedure items that were entered prior to $dateTarget timepoint
         // procedure_check() is called for both filters and targets. 3rd and 4th params are interval and $dateFocus
         $pc = procedure_check($patient_id, $filter, '', '', $dateTarget);
-        if (!$pc === false) {
+        if ($pc) {
             return false;
         } elseif ($pc === 'continue') {
             ;
@@ -1786,10 +1784,10 @@ function test_filter($patient_id, $rule, $dateTarget)
     if ($anySuccess === false) {
         // inclusion filters were found. All were optional and none succeeded. Return false
         return false;
-    } else {
-        // $anySuccess is empty string (no inclusions found) or true (inclusions found and succeeded)
-        ;
     }
+
+    // $anySuccess is empty string (no inclusions found) or true (inclusions found and succeeded)
+    ;
 
     //
     // ----------------- EXCLUSIONS -----------------
@@ -1828,9 +1826,7 @@ function test_filter($patient_id, $rule, $dateTarget)
 
     // HR: split out conditions to facilitate logging
     if ((!empty($filter))) {
-        if ($anyExcludesFound === '') {
-            $anyExcludesFound = false; // change from empty string to false to indicate that at least one exclusion filter has been found
-        }
+        $anyExcludesFound = false; // change from empty string to false to indicate that at least one exclusion filter has been found
         // look for lists data entered prior to $dateTarget timepoint
         $lc = lists_check($patient_id, $filter, $dateTarget);
         if ($lc === false) {
@@ -1875,7 +1871,7 @@ function test_filter($patient_id, $rule, $dateTarget)
  * @param  string  $rule  id(string) of rule
  * @return array          listing of group ids
  */
-function returnTargetGroups($rule)
+function returnTargetGroups($rule): array
 {
 
     $sql = sqlStatementCdrEngine("SELECT DISTINCT `group_id` FROM `rule_target` " .
@@ -1892,21 +1888,21 @@ function returnTargetGroups($rule)
 /**
  * Test targets of a selected rule on a selected patient
  *
- * @param  integer  $patient_id  pid of selected patient.
+ * @param int $patient_id pid of selected patient.
  * @param  string   $rule        id(string) of selected rule (if blank, then will ignore grouping)
  * @param  ?string  $group_id    group id of target group
  * @param  string   $dateFocus   date used for determining left boundary of intervals (format Y-m-d H:i:s).
  * @param  string   $dateTarget  date used for determining right boundary of intervals (format Y-m-d H:i:s).
- * @return boolean               if target passes then true, otherwise false
-
-This can be called even if no targets defined for a rule
-
-HR: note: currently, this logic ignores inclusion/exclusion flag. Treats all as inclusion
-
-test_targets() was previously called only with a single date param, which was $dateFocus in calling function.
-I changed this to pass both $dateFocus and $dateTarget so left and right interval boundaries could be determined separately
+ * @return bool if target passes then true, otherwise false
+ *
+ * This can be called even if no targets defined for a rule
+ *
+ * HR: note: currently, this logic ignores inclusion/exclusion flag. Treats all as inclusion
+ *
+ * test_targets() was previously called only with a single date param, which was $dateFocus in calling function.
+ * I changed this to pass both $dateFocus and $dateTarget so left and right interval boundaries could be determined separately
  */
-function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus = null, $dateTarget = null)
+function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus = null, $dateTarget = null): bool
 {
 
     // -------- Interval Target ----
@@ -1932,9 +1928,7 @@ function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus =
     $target = resolve_target_sql($rule, $group_id, 'target_database');
     // HR: split out logic to facilitate logging
     if ((!empty($target))) {
-        if ($anySuccess === '') {
-            $anySuccess = false; // change from empty string to false to indicate that at least one target has been found
-        }
+        $anySuccess = false; // change from empty string to false to indicate that at least one target has been found
         // HR: for targets, database_check is passed the target interval. Modified to look for patient data valid
         // between $dateFocus - interval -> $dateTarget
         // Was previously looking for patient data valid between $dateTarget - interval and $dateTarget
@@ -1984,24 +1978,18 @@ function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus =
         }
     }
 
-    if ($anySuccess === '') {
-        return false;
-    } elseif ($anySuccess === true) {
-        return true;
-    } else {
-        return false;
-    }
+    return $anySuccess === true;
 }
 
 /**
  * Function to return active plans
  *
  * @param  string   $type             plan type filter (normal or cqm or blank)
- * @param  integer  $patient_id       pid of selected patient. (if custom plan does not exist then will use the default plan)
- * @param  boolean  $configurableOnly true if only want the configurable (per patient) plans (ie. ignore cqm plans)
+ * @param int $patient_id pid of selected patient. (if custom plan does not exist then will use the default plan)
+ * @param bool $configurableOnly true if only want the configurable (per patient) plans (ie. ignore cqm plans)
  * @return array                      active plans
  */
-function resolve_plans_sql($type = '', $patient_id = '0', $configurableOnly = false)
+function resolve_plans_sql($type = '', $patient_id = '0', $configurableOnly = false): array
 {
 
     if ($configurableOnly) {
@@ -2034,7 +2022,7 @@ function resolve_plans_sql($type = '', $patient_id = '0', $configurableOnly = fa
                 // merge the custom plan with the default plan
                 $mergedPlan = [];
                 foreach ($customPlan as $key => $value) {
-                    if ($value == null && preg_match("/_flag$/", (string) $key)) {
+                    if ($value == null && str_ends_with((string) $key, '_flag')) {
                         // use default setting
                         $mergedPlan[$key] = $plan[$key];
                     } else {
@@ -2066,9 +2054,7 @@ function resolve_plans_sql($type = '', $patient_id = '0', $configurableOnly = fa
         }
     }
 
-    $returnArray = $newReturnArray;
-
-    return $returnArray;
+    return $newReturnArray;
 }
 
 
@@ -2076,7 +2062,7 @@ function resolve_plans_sql($type = '', $patient_id = '0', $configurableOnly = fa
  * Function to return a specific plan
  *
  * @param  string   $plan        id(string) of plan
- * @param  integer  $patient_id  pid of selected patient. (if set to 0, then will return the default rule).
+ * @param int $patient_id pid of selected patient. (if set to 0, then will return the default rule).
  * @return array                 a plan
  */
 function collect_plan($plan, $patient_id = '0')
@@ -2091,7 +2077,7 @@ function collect_plan($plan, $patient_id = '0')
  * @param  string   $plan        id(string) of plan
  * @param  string   $type        plan filter (normal,cqm)
  * @param  string   $setting     activity of plan (yes,no,default)
- * @param  integer  $patient_id  pid of selected patient.
+ * @param int $patient_id pid of selected patient.
  */
 function set_plan_activity_patient($plan, $type, $setting, $patient_id): void
 {
@@ -2121,7 +2107,7 @@ function set_plan_activity_patient($plan, $type, $setting, $patient_id): void
     }
 
   // Update patient specific row
-    $query = "UPDATE `clinical_plans` SET `" . escape_sql_column_name($type . "_flag", ["clinical_plans"]) . "`= ? WHERE id = ? AND pid = ?";
+    $query = "UPDATE `clinical_plans` SET " . escape_sql_column_name($type . "_flag", ["clinical_plans"]) . "= ? WHERE id = ? AND pid = ?";
     sqlStatementCdrEngine($query, [$setting,$plan,$patient_id]);
 }
 
@@ -2129,13 +2115,13 @@ function set_plan_activity_patient($plan, $type, $setting, $patient_id): void
  * Function to return active rules
  *
  * @param  string   $type             rule filter (active_alert,passive_alert,cqm,cqm_2011,cqm_2014,amc_2011,amc_2014,patient_reminder)
- * @param  integer  $patient_id       pid of selected patient. (if custom rule does not exist then will use the default rule)
- * @param  boolean  $configurableOnly true if only want the configurable (per patient) rules (ie. ignore cqm and amc rules)
+ * @param int $patient_id pid of selected patient. (if custom rule does not exist then will use the default rule)
+ * @param bool $configurableOnly true if only want the configurable (per patient) rules (ie. ignore cqm and amc rules)
  * @param  string   $plan             collect rules for specific plan
  * @param  string   $user             If a user is set, then will only show rules that user has permission to see
  * @return array                      rules
  */
-function resolve_rules_sql($type = '', $patient_id = '0', $configurableOnly = false, $plan = '', $user = '')
+function resolve_rules_sql($type = '', $patient_id = '0', $configurableOnly = false, $plan = '', $user = ''): array
 {
 
     if ($configurableOnly) {
@@ -2203,7 +2189,7 @@ function resolve_rules_sql($type = '', $patient_id = '0', $configurableOnly = fa
                     // note this explicitly relies on type conversion, null, "", 0 becoming equal to null...
                     // if anything changes in language spec this might break.
                     // TODO: consider using strict comparison
-                    if ($value == null && preg_match("/_flag$/", (string) $key)) {
+                    if ($value == null && str_ends_with((string) $key, '_flag')) {
                         // use default setting
                         $mergedRule[$key] = $rule[$key];
                     } else {
@@ -2230,16 +2216,14 @@ function resolve_rules_sql($type = '', $patient_id = '0', $configurableOnly = fa
         }
     }
 
-    $returnArray = $newReturnArray;
-
-    return $returnArray;
+    return $newReturnArray;
 }
 
 /**
  * Function to return a specific rule
  *
  * @param  string   $rule        id(string) of rule
- * @param  integer  $patient_id  pid of selected patient. (if set to 0, then will return the default rule).
+ * @param int $patient_id pid of selected patient. (if set to 0, then will return the default rule).
  * @return array                 rule
  */
 function collect_rule($rule, $patient_id = '0')
@@ -2254,7 +2238,7 @@ function collect_rule($rule, $patient_id = '0')
  * @param  string   $rule        id(string) of rule
  * @param  string   $type        rule filter (active_alert,passive_alert,cqm,amc,patient_reminder)
  * @param  string   $setting     activity of rule (yes,no,default)
- * @param  integer  $patient_id  pid of selected patient.
+ * @param int $patient_id pid of selected patient.
  */
 function set_rule_activity_patient($rule, $type, $setting, $patient_id): void
 {
@@ -2273,7 +2257,7 @@ function set_rule_activity_patient($rule, $type, $setting, $patient_id): void
         $setting = null;
     }
 
-  //Collect main rule to allow setting of the access_control
+  // Collect main rule to allow setting of the access_control
     $original_query = "SELECT * FROM `clinical_rules` WHERE `id` = ? AND `pid` = 0";
     $patient_rule_original = sqlQueryCdrEngine($original_query, [$rule]);
 
@@ -2288,7 +2272,7 @@ function set_rule_activity_patient($rule, $type, $setting, $patient_id): void
     }
 
   // Update patient specific row
-    $query = "UPDATE `clinical_rules` SET `" . escape_sql_column_name($type . "_flag", ["clinical_rules"]) . "`= ?, `access_control` = ? WHERE id = ? AND pid = ?";
+    $query = "UPDATE `clinical_rules` SET " . escape_sql_column_name($type . "_flag", ["clinical_rules"]) . "= ?, `access_control` = ? WHERE id = ? AND pid = ?";
     sqlStatementCdrEngine($query, [$setting,$patient_rule_original['access_control'],$rule,$patient_id]);
 }
 
@@ -2299,7 +2283,7 @@ function set_rule_activity_patient($rule, $type, $setting, $patient_id): void
  * @param  string  $reminder_method  string label of filter type
  * @return array                      reminder features
  */
-function resolve_reminder_sql($rule, $reminder_method)
+function resolve_reminder_sql($rule, $reminder_method): array
 {
     $sql = sqlStatementCdrEngine("SELECT `method_detail`, `value` FROM `rule_reminder` " .
     "WHERE `id`=? AND `method`=?", [$rule, $reminder_method]);
@@ -2320,7 +2304,7 @@ function resolve_reminder_sql($rule, $reminder_method)
  * @param  string  $include_flag   to allow selection for included or excluded filters
  * @return array                    filters
  */
-function resolve_filter_sql($rule, $filter_method, $include_flag = 1)
+function resolve_filter_sql($rule, $filter_method, $include_flag = 1): array
 {
     $sql = sqlStatementCdrEngine("SELECT `method_detail`, `value`, `required_flag` FROM `rule_filter` " .
     "WHERE `id`=? AND `method`=? AND `include_flag`=?", [$rule, $filter_method, $include_flag]);
@@ -2342,7 +2326,7 @@ function resolve_filter_sql($rule, $filter_method, $include_flag = 1)
  * @param  string   $include_flag   to allow selection for included or excluded targets
  * @return array                    targets
  */
-function resolve_target_sql($rule, ?string $group_id = null, $target_method = '', $include_flag = 1)
+function resolve_target_sql($rule, ?string $group_id = null, $target_method = '', $include_flag = 1): array
 {
 
     if ($group_id) {
@@ -2365,10 +2349,10 @@ function resolve_target_sql($rule, ?string $group_id = null, $target_method = ''
  * Function to return applicable actions
  *
  * @param  string   $rule      id(string) of selected rule
- * @param  integer  $group_id  group id of target group (if blank, then will ignore grouping)
+ * @param int $group_id group id of target group (if blank, then will ignore grouping)
  * @return array               actions
  */
-function resolve_action_sql($rule, $group_id = '')
+function resolve_action_sql($rule, $group_id = ''): array
 {
 
     if ($group_id) {
@@ -2393,16 +2377,6 @@ function resolve_action_sql($rule, $group_id = '')
     return $returnArray;
 }
 
-/**
- * Function to check database filters and targets
- *
- * @param  string  $patient_id  pid of selected patient.
- * @param  array   $filter      array containing filter/target elements
- * @param  array   $interval    array containing interval elements
- * @param  string  $dateFocus   date for determining left boundary of interval (format Y-m-d H:i:s)
- * @param  string  $dateTarget  date for determining right boundary of interval (format Y-m-d H:i:s). blank is current date.
- * @return boolean              true if check passed, otherwise false
- */
 /*
   HR: is called for processing both filters and targets
   When called for filters, $interval and $dateFocus are empty strings, and database_check() will look for data with start date prior to $dateTarget
@@ -2426,6 +2400,16 @@ function resolve_action_sql($rule, $group_id = '')
   (where $dateFocus and $dateTarget passed to sql_interval_string() are the same as $dateFocus and $dateTarget in test_rules_clinic() )
   See comments in sql_interval_string() for reasons for this change
 */
+/**
+ * Function to check database filters and targets
+ *
+ * @param  string  $patient_id  pid of selected patient.
+ * @param  array   $filter      array containing filter/target elements
+ * @param  array   $interval    array containing interval elements
+ * @param  string  $dateFocus   date for determining left boundary of interval (format Y-m-d H:i:s)
+ * @param  string  $dateTarget  date for determining right boundary of interval (format Y-m-d H:i:s). blank is current date.
+ * @return bool true if check passed, otherwise false
+ */
 function database_check($patient_id, $filter, $interval = '', $dateFocus = '', $dateTarget = '')
 {
     // HR: add 'continue' return value option
@@ -2444,7 +2428,7 @@ function database_check($patient_id, $filter, $interval = '', $dateFocus = '', $
     }
 
     // HR: removing $cond_loop from this logic. Doesn't seem to be adding anything. See discussion below
-    //$cond_loop = 0;
+    // $cond_loop = 0;
     foreach ($filter as $row) {
         // Row description
         //   [0]=>special modes
@@ -2482,11 +2466,11 @@ function database_check($patient_id, $filter, $interval = '', $dateFocus = '', $
                 // Record the match
                 // HR: I don't see what $cond_loop is adding here. $isMatch will be either 'continue' or true. If was either 'continue' or true, and this target succeeded
                 // (regardless of whether required or optional), set $isMatch to true. if required target fails, database_check() returns false immediately
-                ///if ($cond_loop > 0) { // For multiple condition check
+                // /if ($cond_loop > 0) { // For multiple condition check
                 //     $isMatch = $isMatch && 1;
-                //} else {
+                // } else {
                 $isMatch = true;
-                //}
+                // }
             } else {
                 // If this is a required entry then return false
                 if ($row['required_flag']) {
@@ -2497,7 +2481,7 @@ function database_check($patient_id, $filter, $interval = '', $dateFocus = '', $
             }
         }
 
-        //$cond_loop++;
+        // $cond_loop++;
     }
 
     // return results of check
@@ -2512,7 +2496,7 @@ function database_check($patient_id, $filter, $interval = '', $dateFocus = '', $
  * @param  array   $interval    array containing interval elements
  * @param  string  $dateFocus   date for determining left boundary of interval (format Y-m-d H:i:s)
  * @param  string  $dateTarget  date for determining right boundary of interval (format Y-m-d H:i:s). blank is current date.
- * @return boolean              true if check passed, otherwise false
+ * @return bool true if check passed, otherwise false
  */
 function procedure_check($patient_id, $filter, $interval = '', $dateFocus = '', $dateTarget = '')
 {
@@ -2553,12 +2537,10 @@ function procedure_check($patient_id, $filter, $interval = '', $dateFocus = '', 
 }
 
 /**
- * Function to check for appointment
- *
  * @todo Complete this to allow appointment reminders.
  * @param  string  $patient_id  pid of selected patient.
  * @param  string  $dateTarget  target date(format Y-m-d H:i:s). blank is current date.
- * @return boolean              true if appt exist, otherwise false
+ * @return bool true if appt exist, otherwise false
  */
 function appointment_check($patient_id, $dateFocus = '', $dateTarget = '')
 {
@@ -2582,7 +2564,7 @@ function appointment_check($patient_id, $dateFocus = '', $dateTarget = '')
         "FROM openemr_postcalendar_events " .
         "WHERE openemr_postcalendar_events.pc_eventDate > ? " .
         "AND openemr_postcalendar_events.pc_eventDate <= ? " .
-        "AND openemr_postcalendar_events.pc_pid = ?", [$currentDate,$dateTarget,$patient_id]);
+        "AND openemr_postcalendar_events.pc_pid = ?", [$currentDate, $dateTarget, \OpenEMR\Services\AppointmentService::calendarPid($patient_id)]);
 
     // return results of check
     //
@@ -2592,29 +2574,29 @@ function appointment_check($patient_id, $dateFocus = '', $dateTarget = '')
     if (sqlNumRows($sql) > 0) {
         $isMatch = true;
     } else {
-        //if ($row['required_flag']) {
+        // if ($row['required_flag']) {
         // appointment_check is not called with a $filter param, so no $row['required_flag'] to check. Assume this check is required, so return false on failure
         return false;
-        //}
+        // }
     }
 
     return $isMatch;
 }
 
-/**
- * Function to check lists filters and targets. Customizable and currently includes diagnoses, medications, allergies and surgeries.
- *
- * @param  string  $patient_id  pid of selected patient.
- * @param  array   $filter      array containing lists filter/target elements
- * @param  string  $dateTarget  target date(format Y-m-d H:i:s). blank is current date.
- * @return boolean              true if check passed, otherwise false
- */
 /*
     HR: this function is called only for evaluating filters. Not targets
     Function returns true if criteria met, "continue" if criteria found and none passed but all were optional, otherwise false
 
     lists_check is called only if $filter has some items to check
 */
+/**
+ * Function to check lists filters and targets. Customizable and currently includes diagnoses, medications, allergies and surgeries.
+ *
+ * @param  string  $patient_id  pid of selected patient.
+ * @param  array   $filter      array containing lists filter/target elements
+ * @param  string  $dateTarget  target date(format Y-m-d H:i:s). blank is current date.
+ * @return bool true if check passed, otherwise false
+ */
 function lists_check($patient_id, $filter, $dateTarget)
 {
     // HR: add 'continue' return value option
@@ -2661,16 +2643,15 @@ function lists_check($patient_id, $filter, $dateTarget)
  * @param  string   $data_comp        data comparison (eq,ne,gt,ge,lt,le)
  * @param  ?string   $data             selected data in the mysql database (1)(2)
  * @param  string   $num_items_comp   number items comparison (eq,ne,gt,ge,lt,le)
- * @param  integer  $num_items_thres  number of items threshold
+ * @param int $num_items_thres number of items threshold
  * @param  string   $intervalType     type of interval (ie. year)
- * @param  integer  $intervalValue    searched for within this many times of the interval type
+ * @param int $intervalValue searched for within this many times of the interval type
  * @param  string   $dateFocus        used for determining left boundary of interval
  * @param  string   $dateTarget       used for determining right boundary of interval (format Y-m-d H:i:s).
- * @return boolean                    true if check passed, otherwise false
+ * @return bool true if check passed, otherwise false
  *
  * (1) If data ends with **, operators ne/eq are replaced by (NOT)LIKE operators
  * (2) If $data contains '#CURDATE#', then it will be converted to the current date.
- *
  */
 function exist_database_item($patient_id, $table, ?string $column = null, $data_comp = '', ?string $data = null, $num_items_comp = null, $num_items_thres = null, $intervalType = '', $intervalValue = '', $dateFocus = '', $dateTarget = '')
 {
@@ -2701,7 +2682,7 @@ function exist_database_item($patient_id, $table, ?string $column = null, $data_
         $customSQL = " AND `added_erroneously` = '0' ";
     }
 
-    //adding table list for where condition
+    // adding table list for where condition
     $whereTables = '';
     if ($table == 'procedure_result') {
         $whereTables = ", procedure_order_code, " .
@@ -2717,28 +2698,28 @@ function exist_database_item($patient_id, $table, ?string $column = null, $data_
     if (empty($column)) {
         // simple search for any table entries
         $sql = sqlStatementCdrEngine("SELECT * " .
-            "FROM `" . escape_table_name($table)  . "` " .
+            "FROM " . escape_table_name($table)  . " " .
             " " . $whereTables . " " .
             "WHERE " . add_escape_custom($patient_id_label) . "=? " . $customSQL, [$patient_id]);
     } else {
         // mdsupport : Allow trailing '**' in the strings to perform LIKE searches
-        if ((str_ends_with((string) $data, '**')) && (($compSql == "=") || ($compSql == "!="))) {
-            $compSql = ($compSql == "!=" ? " NOT" : "") . " LIKE CONCAT('%',?,'%') ";
+        if ((str_ends_with((string) $data, '**')) && (($compSql === "=") || ($compSql === "!="))) {
+            $compSql = ($compSql === "!=" ? " NOT" : "") . " LIKE CONCAT('%',?,'%') ";
             $data = substr_replace($data, '', -2);
         } else {
             $compSql .= "? ";
         }
 
         if ($whereTables == "" && str_contains($table, 'form_')) {
-            //To handle standard forms starting with form_
-            //In this case, we are assuming the date field is "date"
+            // To handle standard forms starting with form_
+            // In this case, we are assuming the date field is "date"
             $sql = sqlStatementCdrEngine(
-                "SELECT b.`" . escape_sql_column_name($column, [$table]) . "` " .
+                "SELECT b." . escape_sql_column_name($column, [$table]) . " " .
                 "FROM forms a " .
-                "LEFT JOIN `" . escape_table_name($table) . "` " . " b " .
+                "LEFT JOIN " . escape_table_name($table) . " " . " b " .
                 "ON (a.form_id=b.id AND a.formdir LIKE '" . add_escape_custom(substr($table, 5)) . "') " .
                 "WHERE a.deleted != '1' " .
-                "AND b.`" . escape_sql_column_name($column, [$table]) . "`" . $compSql .
+                "AND b." . escape_sql_column_name($column, [$table]) . "" . $compSql .
                 "AND b." . add_escape_custom($patient_id_label) . "=? " . $customSQL
                 . str_replace("`date`", "b.`date`", $dateSql),
                 [$data, $patient_id]
@@ -2751,10 +2732,10 @@ function exist_database_item($patient_id, $table, ?string $column = null, $data_
             }
 
             // search for number of specific items
-            $sql = sqlStatementCdrEngine("SELECT `" . escape_sql_column_name($column, [$table]) . "` " .
-                "FROM `" . escape_table_name($table) . "` " .
+            $sql = sqlStatementCdrEngine("SELECT " . escape_sql_column_name($column, [$table]) . " " .
+                "FROM " . escape_table_name($table) . " " .
                 " " . $whereTables . " " .
-                "WHERE `" . escape_sql_column_name($column, [$table]) . "`" . $compSql .
+                "WHERE " . escape_sql_column_name($column, [$table]) . "" . $compSql .
                 "AND " . add_escape_custom($patient_id_label) . "=? " . $customSQL .
                 $dateSql, [$data, $patient_id]);
         }
@@ -2773,15 +2754,14 @@ function exist_database_item($patient_id, $table, ?string $column = null, $data_
  * @param  string   $results_comp     results comparison (eq,ne,gt,ge,lt,le)
  * @param  ?string   $result_data      results data (1)
  * @param  string   $num_items_comp   number items comparison (eq,ne,gt,ge,lt,le)
- * @param  integer  $num_items_thres  number of items threshold
+ * @param int $num_items_thres number of items threshold
  * @param  string   $intervalType     type of interval (ie. year)
- * @param  integer  $intervalValue    searched for within this many times of the interval type
+ * @param int $intervalValue searched for within this many times of the interval type
  * @param  string   $dateFocus        used for determining left boundary of interval
  * @param  string   $dateTarget       used for determining right boundary of interval (format Y-m-d H:i:s).
- * @return boolean                    true if check passed, otherwise false
+ * @return bool true if check passed, otherwise false
  *
  * (1) If result_data ends with **, operators ne/eq are replaced by (NOT)LIKE operators
- *
  */
 function exist_procedure_item($patient_id, $proc_title, $proc_code, $result_comp, ?string $result_data = null, $num_items_comp = null, $num_items_thres = null, $intervalType = '', $intervalValue = '', $dateFocus = '', $dateTarget = '')
 {
@@ -2844,8 +2824,8 @@ function exist_procedure_item($patient_id, $proc_title, $proc_code, $result_comp
     }
 
     // mdsupport : Allow trailing '**' in the strings to perform LIKE searches
-    if ((str_ends_with((string) $result_data, '**')) && (($compSql == "=") || ($compSql == "!="))) {
-        $compSql = ($compSql == "!=" ? " NOT" : "") . " LIKE CONCAT('%',?,'%') ";
+    if ((str_ends_with((string) $result_data, '**')) && (($compSql === "=") || ($compSql === "!="))) {
+        $compSql = ($compSql === "!=" ? " NOT" : "") . " LIKE CONCAT('%',?,'%') ";
         $result_data = substr_replace($result_data, '', -2);
     } else {
         $compSql .= "? ";
@@ -2870,12 +2850,12 @@ function exist_procedure_item($patient_id, $proc_title, $proc_code, $result_comp
  * @param  string   $item             label in item column
  * @param  string   $complete         label in complete column (YES,NO, or blank)
  * @param  string   $num_items_comp   number items comparison (eq,ne,gt,ge,lt,le)
- * @param  integer  $num_items_thres  number of items threshold
+ * @param int $num_items_thres number of items threshold
  * @param  ?string   $intervalType     type of interval (ie. year)
  * @param  ?string  $intervalValue    searched for within this many times of the interval type
  * @param  string   $dateFocus        used for left boundary of interval
  * @param  string   $dateTarget       used for right boundary of interval (format Y-m-d H:i:s).
- * @return boolean                    true if check passed, otherwise false
+ * @return bool true if check passed, otherwise false
  */
 function exist_custom_item($patient_id, $category, $item, $complete, $num_items_comp, $num_items_thres, ?string $intervalType = null, ?string $intervalValue = null, $dateFocus = null, $dateTarget = null)
 {
@@ -2899,7 +2879,7 @@ function exist_custom_item($patient_id, $category, $item, $complete, $num_items_
 
     // search for number of specific items
     $sql = sqlStatementCdrEngine("SELECT `result` " .
-        "FROM `" . escape_table_name($table)  . "` " .
+        "FROM " . escape_table_name($table)  . " " .
         "WHERE `category`=? " .
         "AND `item`=? " .
         "AND `complete`=? " .
@@ -2917,9 +2897,9 @@ function exist_custom_item($patient_id, $category, $item, $complete, $num_items_
  * @param  string  $lifestyle   selected label of mysql column of patient history
  * @param  string  $status      specific status of selected lifestyle element
  * @param  string  $dateTarget  target date(format Y-m-d H:i:s). blank is current date.
- * @return boolean              true if check passed, otherwise false
+ * @return bool true if check passed, otherwise false
  */
-function exist_lifestyle_item($patient_id, $lifestyle, $status, $dateTarget)
+function exist_lifestyle_item($patient_id, $lifestyle, $status, $dateTarget): bool
 {
 
     // Set date to current if not set
@@ -2950,12 +2930,11 @@ function exist_lifestyle_item($patient_id, $lifestyle, $status, $dateTarget)
  * @param  string  $type        type (medical_problem, allergy, medication, etc)
  * @param  string  $value       value searching for (1)
  * @param  string  $dateTarget  target date(format Y-m-d H:i:s).
- * @return boolean              true if check passed, otherwise false
+ * @return bool true if check passed, otherwise false
  *
  * (1) If value ends with **, operators ne/eq are replaced by (NOT)LIKE operators
- *
  */
-function exist_lists_item($patient_id, $type, $value, $dateTarget)
+function exist_lists_item($patient_id, $type, $value, $dateTarget): bool
 {
     // HR: used only for filters, not targets
 
@@ -2964,7 +2943,7 @@ function exist_lists_item($patient_id, $type, $value, $dateTarget)
 
     // Attempt to explode the value into a code type and code (if applicable)
     $value_array = explode("::", $value);
-    if (count($value_array) == 2) {
+    if (count($value_array) === 2) {
         // Collect the code type and code
         $code_type = $value_array[0];
         $code = $value_array[1];
@@ -2978,7 +2957,7 @@ function exist_lists_item($patient_id, $type, $value, $dateTarget)
             $sqloper = "=?";
         }
 
-        if ($code_type == 'CUSTOM') {
+        if ($code_type === 'CUSTOM') {
             // Deal with custom code type first (title column in lists table)
             $response = sqlQueryCdrEngine("SELECT * FROM `lists` " .
                 "WHERE `type`=? " .
@@ -3034,16 +3013,6 @@ function exist_lists_item($patient_id, $type, $value, $dateTarget)
     return false;
 }
 
-/**
- * Function to return part of sql query to deal with interval
- *
- * @param  string  $table          selected mysql table (or EXCEPTION(s))
- * @param  string  $intervalType   type of interval (ie. year)
- * @param  string  $intervalValue  searched for within this many times of the interval type
- * @param  string  $dateFocus      used for determinig left boundary of interval
- * @param  string  $dateTarget     used for determinig right boundary of interval (format Y-m-d H:i:s).
- * @return string                  contains pertinent date interval filter for mysql query
- */
 /*
    HR: is called for building sql used in processing both filters and targets.
    When called for filters, $dateFocus, $intervalType and $intervalValue are empty strings
@@ -3089,7 +3058,17 @@ function exist_lists_item($patient_id, $type, $value, $dateTarget)
    The new interval logic allows both targets to be valid during interval (3),
    generating the proper rule status
 */
-function sql_interval_string($table, $intervalType, $intervalValue, $dateFocus, $dateTarget)
+/**
+ * Function to return part of sql query to deal with interval
+ *
+ * @param  string  $table          selected mysql table (or EXCEPTION(s))
+ * @param  string  $intervalType   type of interval (ie. year)
+ * @param  string  $intervalValue  searched for within this many times of the interval type
+ * @param  string  $dateFocus      used for determinig left boundary of interval
+ * @param  string  $dateTarget     used for determinig right boundary of interval (format Y-m-d H:i:s).
+ * @return string                  contains pertinent date interval filter for mysql query
+ */
+function sql_interval_string($table, $intervalType, $intervalValue, $dateFocus, $dateTarget): string
 {
 
     $dateSql = "";
@@ -3097,49 +3076,52 @@ function sql_interval_string($table, $intervalType, $intervalValue, $dateFocus, 
     // Collect the correct column label for date in the table
     $date_label = collect_database_label('date', $table);
 
-    // Deal with interval
+    // Deal with interval. MySQL requires a literal after INTERVAL, so this is
+    // narrowed to an int once here rather than bound as a query parameter.
+    $intervalInt = is_numeric($intervalValue) ? (int) $intervalValue : 0;
+
     if (!empty($intervalType)) {
         switch ($intervalType) {
             case "year":
                 $dateSql = "AND (" . add_escape_custom($date_label) .
                     " BETWEEN DATE_SUB('" . add_escape_custom($dateFocus) .
-                    "', INTERVAL " . escape_limit($intervalValue) .
+                    "', INTERVAL " . $intervalInt .
                     " YEAR) AND '" . add_escape_custom($dateTarget) . "') ";
                 break;
             case "month":
                 $dateSql = "AND (" . add_escape_custom($date_label) .
                     " BETWEEN DATE_SUB('" . add_escape_custom($dateFocus) .
-                    "', INTERVAL " . escape_limit($intervalValue) .
+                    "', INTERVAL " . $intervalInt .
                     " MONTH) AND '" . add_escape_custom($dateTarget) . "') ";
                 break;
             case "week":
                 $dateSql = "AND (" . add_escape_custom($date_label) .
                     " BETWEEN DATE_SUB('" . add_escape_custom($dateFocus) .
-                    "', INTERVAL " . escape_limit($intervalValue) .
+                    "', INTERVAL " . $intervalInt .
                     " WEEK) AND '" . add_escape_custom($dateTarget) . "') ";
                 break;
             case "day":
                 $dateSql = "AND (" . add_escape_custom($date_label) .
                     " BETWEEN DATE_SUB('" . add_escape_custom($dateFocus) .
-                    "', INTERVAL " . escape_limit($intervalValue) .
+                    "', INTERVAL " . $intervalInt .
                     " DAY) AND '" . add_escape_custom($dateTarget) . "') ";
                 break;
             case "hour":
                 $dateSql = "AND (" . add_escape_custom($date_label) .
                     " BETWEEN DATE_SUB('" . add_escape_custom($dateFocus) .
-                    "', INTERVAL " . escape_limit($intervalValue) .
+                    "', INTERVAL " . $intervalInt .
                     " HOUR) AND '" . add_escape_custom($dateTarget) . "') ";
                 break;
             case "minute":
                 $dateSql = "AND (" . add_escape_custom($date_label) .
                     " BETWEEN DATE_SUB('" . add_escape_custom($dateFocus) .
-                    "', INTERVAL " . escape_limit($intervalValue) .
+                    "', INTERVAL " . $intervalInt .
                     " MINUTE) AND '" . add_escape_custom($dateTarget) . "') ";
                 break;
             case "second":
                 $dateSql = "AND (" . add_escape_custom($date_label) .
                     " BETWEEN DATE_SUB('" . add_escape_custom($dateFocus) .
-                    "', INTERVAL " . escape_limit($intervalValue) .
+                    "', INTERVAL " . $intervalInt .
                     " SECOND) AND '" . add_escape_custom($dateTarget) . "') ";
                 break;
             case "flu_season":
@@ -3248,8 +3230,6 @@ function collect_database_label($label, $table)
 }
 
 /**
- * Calculate the reminder dates.
- *
  * This function returns an array that contains three elements (each element is a date).
  * <pre>The three dates are:
  *   first date is before the target date (past_due) (default of 1 month)
@@ -3262,7 +3242,7 @@ function collect_database_label($label, $table)
  * @param  string  $type        either 'patient_reminder' or 'clinical_reminder'
  * @return array                see above for description of returned array
  */
-function calculate_reminder_dates($rule, ?string $dateTarget = null, $type = null)
+function calculate_reminder_dates($rule, ?string $dateTarget = null, $type = null): array
 {
 
     // Set date to current if not set
@@ -3339,7 +3319,7 @@ function calculate_reminder_dates($rule, ?string $dateTarget = null, $type = nul
  * @param  string $mode              Options are 'reminders-due' or 'reminders-all'
  * @return  array                     Reminders
  */
-function reminder_results_integrate($reminderOldArray, $reminderNew, $mode)
+function reminder_results_integrate($reminderOldArray, $reminderNew, $mode): array
 {
     $results = [];
 
@@ -3400,7 +3380,6 @@ function reminder_results_integrate($reminderOldArray, $reminderNew, $mode)
  *
  * @param  string $old (options are past_due, due, soon_due, not_due)
  * @param  string $new (options are past_due, due, soon_due, not_due)
- * @return boolean
  */
 function dueStatusCompare(string $old, string $new): bool
 {
@@ -3410,13 +3389,8 @@ function dueStatusCompare(string $old, string $new): bool
     if (!array_key_exists($old, $comparisonArray) || !array_key_exists($new, $comparisonArray)) {
         return false;
     }
-
     // return true if $new is higher priority or same priority as $old
-    if ($comparisonArray[$new] >= $comparisonArray[$old]) {
-        return true;
-    } else {
-        return false;
-    }
+    return $comparisonArray[$new] >= $comparisonArray[$old];
 }
 
 /**
@@ -3424,10 +3398,10 @@ function dueStatusCompare(string $old, string $new): bool
  *
  * @param  string   $comp       Comparison operator(eq,ne,gt,ge,lt,le)
  * @param  string   $thres      Threshold used in comparison
- * @param  integer  $num_items  Number of items
- * @return boolean              Comparison results
+ * @param int $num_items Number of items
+ * @return bool Comparison results
  */
-function itemsNumberCompare($comp, $thres, $num_items)
+function itemsNumberCompare($comp, $thres, $num_items): bool
 {
 
     if (($comp == "eq") && ($num_items == $thres)) {
@@ -3442,9 +3416,9 @@ function itemsNumberCompare($comp, $thres, $num_items)
         return true;
     } elseif (($comp == "le") && ($num_items <= $thres) && ($num_items > 0)) {
         return true;
-    } else {
-        return false;
     }
+
+    return false;
 }
 
 /**
@@ -3453,7 +3427,7 @@ function itemsNumberCompare($comp, $thres, $num_items)
  * @param  string  $comp  Comparison operator(eq,ne,gt,ge,lt,le)
  * @return string         contains sql compatible comparison operator
  */
-function convertCompSql($comp)
+function convertCompSql($comp): string
 {
 
     if ($comp == "eq") {
@@ -3466,9 +3440,10 @@ function convertCompSql($comp)
         return ">=";
     } elseif ($comp == "lt") {
         return "<";
-    } else { // ($comp == "le")
-        return "<=";
     }
+
+    // ($comp == "le")
+    return "<=";
 }
 
 
@@ -3498,14 +3473,6 @@ function convertDobtoAgeMonthDecimal($dob, $target)
     return $ageInfo['age_in_months'];
 }
 
-/**
- * Function to calculate the percentage for reports.
- *
- * @param  integer  $pass_filter     number of patients that pass filter
- * @param  integer  $exclude_filter  number of patients that are excluded
- * @param  integer  $pass_target     number of patients that pass target
- * @return string                    Number formatted into a percentage
- */
 /*
    HR: not sure what this function is trying to calculate
    The description suggests it is used for evaluations across patients.
@@ -3514,7 +3481,15 @@ function convertDobtoAgeMonthDecimal($dob, $target)
    evaluated to true. $exclude_filter is the # of exclusion filters that evaluated
    to true. $pass_targ is # of targets that evalued to true
 */
-function calculate_percentage($pass_filt, $exclude_filt, $pass_targ)
+/**
+ * Function to calculate the percentage for reports.
+ *
+ * @param int $pass_filter number of patients that pass filter
+ * @param int $exclude_filter number of patients that are excluded
+ * @param int $pass_target number of patients that pass target
+ * @return string                    Number formatted into a percentage
+ */
+function calculate_percentage($pass_filt, $exclude_filt, $pass_targ): string
 {
     if ($pass_filt > 0) {
         if ($pass_filt == $exclude_filt) { // HR: don't want to divide by zero

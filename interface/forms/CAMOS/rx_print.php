@@ -14,11 +14,24 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+
 require_once('../../globals.php');
 
-use OpenEMR\Common\Csrf\CsrfUtils;
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-//practice data
+if (!AclMain::aclCheckCore('patients', 'rx')) {
+    AccessDeniedHelper::deny('CAMOS prescription print: patients/rx required');
+}
+
+// practice data
 $physician_name = '';
 $practice_fname = '';
 $practice_lname = '';
@@ -31,7 +44,7 @@ $practice_phone = '';
 $practice_fax = '';
 $practice_license = '';
 $practice_dea = '';
-//patient data
+// patient data
 $patient_name = '';
 $patient_address = '';
 $patient_city = '';
@@ -54,120 +67,140 @@ $sigline['signed'] =
     "<div class='sig'>"
   . "<img src='./sig.jpg'>"
   . "</div>\n";
-$siglineValue = match ($_GET['sigline'] ?? 'plain') {
+$siglineValue = match (InputString::of(CurrentRequest::get()->query, 'sigline') ?? 'plain') {
     'embossed' => $sigline['embossed'],
     'signed' => $sigline['signed'],
     default => $sigline['plain'],
 };
-$query = sqlStatement("select fname,lname,street,city,state,postal_code,phone_home,DATE_FORMAT(DOB,'%m/%d/%y') as DOB from patient_data where pid =?", [$_SESSION['pid']]);
-if ($result = sqlFetchArray($query)) {
-    $patient_name = $result['fname'] . ' ' . $result['lname'];
-    $patient_address = $result['street'];
-    $patient_city = $result['city'];
-    $patient_state = $result['state'];
-    $patient_zip = $result['postal_code'];
-    $patient_phone = $result['phone_home'];
-    $patient_dob = $result['DOB'];
+$query = QueryUtils::sqlStatementThrowException("SELECT fname, lname, street, city, state, postal_code, phone_home, DATE_FORMAT(DOB, '%m/%d/%y') AS DOB FROM patient_data WHERE pid = ?", [$session->get('pid')]);
+/** @var array{fname: ?string, lname: ?string, street: ?string, city: ?string, state: ?string, postal_code: ?string, phone_home: ?string, DOB: ?string} $result */
+if ($result = QueryUtils::fetchArrayFromResultSet($query)) {
+    $patient_name = ($result['fname'] ?? '') . ' ' . ($result['lname'] ?? '');
+    $patient_address = $result['street'] ?? '';
+    $patient_city = $result['city'] ?? '';
+    $patient_state = $result['state'] ?? '';
+    $patient_zip = $result['postal_code'] ?? '';
+    $patient_phone = $result['phone_home'] ?? '';
+    $patient_dob = $result['DOB'] ?? '';
 }
 
-//update user information if selected from form
-if ($_POST['update']) { // OPTION update practice inf
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
+// update user information if selected from form
+if (InputString::of(CurrentRequest::get()->request, 'update')) { // OPTION update practice inf
+    if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, 'csrf_token_form') ?? '', session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
 
-    $query = "update users set " .
-    "fname = '" . add_escape_custom($_POST['practice_fname']) . "', " .
-    "lname = '" . add_escape_custom($_POST['practice_lname']) . "', " .
-    "title = '" . add_escape_custom($_POST['practice_title']) . "', " .
-    "street = '" . add_escape_custom($_POST['practice_address']) . "', " .
-    "city = '" . add_escape_custom($_POST['practice_city']) . "', " .
-    "state = '" . add_escape_custom($_POST['practice_state']) . "', " .
-    "zip = '" . add_escape_custom($_POST['practice_zip']) . "', " .
-    "phone = '" . add_escape_custom($_POST['practice_phone']) . "', " .
-    "fax = '" . add_escape_custom($_POST['practice_fax']) . "', " .
-    "federaldrugid = '" . add_escape_custom($_POST['practice_dea']) . "' " .
-    "where id ='" . add_escape_custom($_SESSION['authUserID']) . "'";
-    sqlStatement($query);
+    QueryUtils::sqlStatementThrowException(
+        "UPDATE users SET fname = ?, lname = ?, title = ?, street = ?, city = ?, state = ?, zip = ?, phone = ?, fax = ?, federaldrugid = ? WHERE id = ?",
+        [
+            InputString::of(CurrentRequest::get()->request, 'practice_fname') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_lname') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_title') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_address') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_city') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_state') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_zip') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_phone') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_fax') ?? '',
+            InputString::of(CurrentRequest::get()->request, 'practice_dea') ?? '',
+            $session->get('authUserID'),
+        ]
+    );
 }
 
-//get user information
-$query = sqlStatement("select * from users where id =?", [$_SESSION['authUserID']]);
-if ($result = sqlFetchArray($query)) {
-    $physician_name = $result['fname'] . ' ' . $result['lname'] . ', ' . $result['title'];
-    $practice_fname = $result['fname'];
-    $practice_lname = $result['lname'];
-    $practice_title = $result['title'];
-    $practice_address = $result['street'];
-    $practice_city = $result['city'];
-    $practice_state = $result['state'];
-    $practice_zip  = $result['zip'];
-    $practice_phone = $result['phone'];
-    $practice_fax = $result['fax'];
-    $practice_dea = $result['federaldrugid'];
+// get user information
+$query = QueryUtils::sqlStatementThrowException("SELECT * FROM users WHERE id = ?", [$session->get('authUserID')]);
+/** @var array{fname: ?string, lname: ?string, title: ?string, street: ?string, city: ?string, state: ?string, zip: ?string, phone: ?string, fax: ?string, federaldrugid: ?string} $userRow */
+if ($userRow = QueryUtils::fetchArrayFromResultSet($query)) {
+    $physician_name = ($userRow['fname'] ?? '') . ' ' . ($userRow['lname'] ?? '') . ', ' . ($userRow['title'] ?? '');
+    $practice_fname = $userRow['fname'] ?? '';
+    $practice_lname = $userRow['lname'] ?? '';
+    $practice_title = $userRow['title'] ?? '';
+    $practice_address = $userRow['street'] ?? '';
+    $practice_city = $userRow['city'] ?? '';
+    $practice_state = $userRow['state'] ?? '';
+    $practice_zip  = $userRow['zip'] ?? '';
+    $practice_phone = $userRow['phone'] ?? '';
+    $practice_fax = $userRow['fax'] ?? '';
+    $practice_dea = $userRow['federaldrugid'] ?? '';
 }
 
-if ($_POST['print_pdf'] || $_POST['print_html']) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
+// Cache escaped table name to avoid repeated SHOW TABLES lookups.
+// escape_table_name() on a literal handles case-insensitive matching
+// on MySQL installs where the actual table case differs from the code.
+$tbl_camos = escape_table_name("form_CAMOS");
+
+if (InputString::of(CurrentRequest::get()->request, 'print_pdf') || InputString::of(CurrentRequest::get()->request, 'print_html')) {
+    if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, 'csrf_token_form') ?? '', session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
-
+    // Allowlist of prescription IDs that belong to the current patient.
+    $allowedRxIds = [];
+    foreach (Prescription::prescriptions_factory($session->get('pid')) as $allowedRx) {
+        $allowedRxIds[(string) $allowedRx->id] = true;
+    }
     $camos_content = [];
-    foreach ($_POST as $key => $val) {
+    $postData = CurrentRequest::get()->request->all();
+    foreach ($postData as $key => $val) {
         if (str_starts_with((string) $key, 'ch_')) {
-            $query = sqlStatement("select content from " . mitigateSqlTableUpperCase("form_CAMOS") . " where id =?", [substr((string) $key, 3)]);
-            if ($result = sqlFetchArray($query)) {
-                if ($_POST['print_html']) { //do this change to formatting only for html output
-                            $content = preg_replace('|\n|', '<br/>', text($result['content']));
-                            $content = preg_replace('|<br/><br/>|', '<br/>', (string) $content);
-                } else {
-                        $content = $result['content'];
-                }
+            $chId = filter_var(substr((string) $key, 3), FILTER_VALIDATE_INT);
+            if ($chId === false) {
+                continue;
+            }
+            $query = QueryUtils::sqlStatementThrowException("SELECT content FROM $tbl_camos WHERE id = ? AND pid = ?", [$chId, $session->get('pid')]);
+            /** @var array{content: ?string} $result */
+            if ($result = QueryUtils::fetchArrayFromResultSet($query)) {
+                $raw_content = $result['content'] ?? '';
+                $content = preg_replace('|\n|', '<br/>', text($raw_content)) ?? '';
+                $content = preg_replace('|<br/><br/>|', '<br/>', $content) ?? '';
 
-                  array_push($camos_content, $content);
+                $camos_content[] = $content;
             }
         }
 
         if (str_starts_with((string) $key, 'chrx_')) {
-            $rx = new Prescription(substr((string) $key, 5));
-            //$content = $rx->drug.' '.$rx->form.' '.$rx->dosage;
+            $rxId = substr((string) $key, 5);
+            if (!isset($allowedRxIds[$rxId])) {
+                continue;
+            }
+            $rx = new Prescription($rxId);
+            // $content = $rx->drug.' '.$rx->form.' '.$rx->dosage;
             $content = ''
             . text($rx->drug) . ' '
-            . text($rx->size) . ''
-            . text($rx->unit_array[$rx->unit]) . '<br/>'
+            . text($rx->size)
+            . text($rx->unit_array[$rx->unit] ?? '') . '<br/>'
             . text($rx->quantity) . ' '
-            . text($rx->form_array[$rx->form]) . '<br/>'
+            . text($rx->form_array[$rx->form] ?? '') . '<br/>'
             . text($rx->dosage) . ' '
-            . text($rx->form_array[$rx->form]) . ' '
-            . text($rx->route_array[$rx->route]) . ' '
-            . text($rx->interval_array[$rx->interval]) . '<br/>'
+            . text($rx->form_array[$rx->form] ?? '') . ' '
+            . text($rx->route_array[$rx->route] ?? '') . ' '
+            . text($rx->interval_array[$rx->interval] ?? '') . '<br/>'
             . text($rx->note) . '<br/>'
-            . 'refills:' . text($rx->refills) . '';
+            . 'refills:' . text((string) $rx->refills);
       //      . $rx->substitute_array[$rx->substitute]. ''
       //      . $rx->per_refill . '';
-            array_push($camos_content, $content);
+            $camos_content[] = $content;
         }
     }
 
-    if (!$_GET['letterhead']) { //OPTION print a prescription with css formatting
+    if (!InputString::of(CurrentRequest::get()->query, 'letterhead')) { // OPTION print a prescription with css formatting
         ?>
   <html>
   <head>
 <title>
         <?php echo xlt('CAMOS'); ?>
 </title>
-<link rel="stylesheet" href="./rx.css" />
+<link rel="stylesheet" href="./rx.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>" />
 </head>
 <body onload='init()'>
 <img src='./hline.jpg' id='hline'>
 <img src='./vline.jpg' id='vline'>
         <?php
-        if ($camos_content[0]) { //decide if we are printing this rx
+        if ($camos_content[0]) { // decide if we are printing this rx
             ?>
             <?php
-            function topHeaderRx(): void
+            function topHeaderRx(string $physician_name, string $practice_address, string $practice_city, string $practice_state, string $practice_zip, string $practice_phone, string $practice_fax, string $practice_dea): void
             {
-                global $physician_name,$practice_address,$practice_city,$practice_state,$practice_zip,$practice_phone,$practice_fax,$practice_dea;
                 print text($physician_name) . "<br/>\n";
                 print text($practice_address) . "<br/>\n";
                 print text($practice_city) . ", ";
@@ -176,9 +209,8 @@ if ($_POST['print_pdf'] || $_POST['print_html']) {
                 print xlt('Voice') . ': ' . text($practice_phone) . ' / ' . xlt('Fax') . ': ' . text($practice_fax) . "<br/>\n";
                 print xlt('DEA') . ': ' . text($practice_dea);
             }
-            function bottomHeaderRx(): void
+            function bottomHeaderRx(string $patient_name, string $patient_address, string $patient_city, string $patient_state, string $patient_zip, string $patient_phone, string $patient_dob): void
             {
-                global $patient_name,$patient_address,$patient_city,$patient_state,$patient_zip,$patient_phone,$patient_dob;
                 print "<span class='mytagname'> " . xlt('Name') . ":</span>\n";
                 print "<span class='mydata'> " . text($patient_name) . " </span>\n";
                 print "<span class='mytagname'> " . xlt('Address') . ": </span>\n";
@@ -196,13 +228,13 @@ if ($_POST['print_pdf'] || $_POST['print_html']) {
 <div id='rx1'  class='rx' >
 <div class='topheader'>
             <?php
-            topHeaderRx();
+            topHeaderRx($physician_name, $practice_address, $practice_city, $practice_state, $practice_zip, $practice_phone, $practice_fax, $practice_dea);
             ?>
     </div>
     <hr/>
   <div class='bottomheader'>
             <?php
-            bottomHeaderRx();
+            bottomHeaderRx($patient_name, $patient_address, $patient_city, $patient_state, $patient_zip, $patient_phone, $patient_dob);
             ?>
   </div>
   <div class='content'>
@@ -219,20 +251,20 @@ if ($_POST['print_pdf'] || $_POST['print_html']) {
         ?>
         <?php
 
-        if ($camos_content[1]) { //decide if we are printing this rx
+        if ($camos_content[1]) { // decide if we are printing this rx
             ?>
 <div id='rx2'  class='rx' >
 <div class='topheader'>
             <?php
 
-            topHeaderRx();
+            topHeaderRx($physician_name, $practice_address, $practice_city, $practice_state, $practice_zip, $practice_phone, $practice_fax, $practice_dea);
             ?>
   </div>
     <hr/>
   <div class='bottomheader'>
             <?php
 
-            bottomHeaderRx();
+            bottomHeaderRx($patient_name, $patient_address, $patient_city, $patient_state, $patient_zip, $patient_phone, $patient_dob);
             ?>
   </div>
   <div class='content'>
@@ -250,20 +282,20 @@ if ($_POST['print_pdf'] || $_POST['print_html']) {
         ?>
         <?php
 
-        if ($camos_content[2]) { //decide if we are printing this rx
+        if ($camos_content[2]) { // decide if we are printing this rx
             ?>
 <div id='rx3'  class='rx' >
 <div class='topheader'>
             <?php
 
-            topHeaderRx();
+            topHeaderRx($physician_name, $practice_address, $practice_city, $practice_state, $practice_zip, $practice_phone, $practice_fax, $practice_dea);
             ?>
   </div>
     <hr/>
   <div class='bottomheader'>
             <?php
 
-            bottomHeaderRx();
+            bottomHeaderRx($patient_name, $patient_address, $patient_city, $patient_state, $patient_zip, $patient_phone, $patient_dob);
             ?>
   </div>
   <div class='content'>
@@ -281,20 +313,20 @@ if ($_POST['print_pdf'] || $_POST['print_html']) {
         ?>
         <?php
 
-        if ($camos_content[3]) { //decide if we are printing this rx
+        if ($camos_content[3]) { // decide if we are printing this rx
             ?>
 <div id='rx4'  class='rx' >
 <div class='topheader'>
             <?php
 
-            topHeaderRx();
+            topHeaderRx($physician_name, $practice_address, $practice_city, $practice_state, $practice_zip, $practice_phone, $practice_fax, $practice_dea);
             ?>
   </div>
     <hr/>
   <div class='bottomheader'>
             <?php
 
-            bottomHeaderRx();
+            bottomHeaderRx($patient_name, $patient_address, $patient_city, $patient_state, $patient_zip, $patient_phone, $patient_dob);
             ?>
   </div>
   <div class='content'>
@@ -313,9 +345,10 @@ if ($_POST['print_pdf'] || $_POST['print_html']) {
 </body>
 </html>
         <?php
-    } elseif ($_GET['letterhead']) { // end of printing to rx not letterhead. OPTION print to letterhead
-        $content = preg_replace('/PATIENTNAME/i', $patient_name, (string) $camos_content[0]);
-        if ($_POST['print_html']) { // print letterhead to html
+    } elseif (InputString::of(CurrentRequest::get()->query, 'letterhead')) { // end of printing to rx not letterhead. OPTION print to letterhead
+        $firstContent = $camos_content[0] ?? '';
+        $content = preg_replace('/PATIENTNAME/i', $patient_name, $firstContent) ?? $firstContent;
+        if (InputString::of(CurrentRequest::get()->request, 'print_html')) { // print letterhead to html
             ?>
         <html>
         <head>
@@ -346,7 +379,7 @@ if ($_POST['print_pdf'] || $_POST['print_html']) {
         <body>
     <div class='paddingdiv'>
             <?php
-    //bold
+    // bold
             print "<div style='font-weight:bold;'>";
             print text($physician_name) . "<br/>\n";
             print text($practice_address) . "<br/>\n";
@@ -357,18 +390,18 @@ if ($_POST['print_pdf'] || $_POST['print_html']) {
             print date("l, F jS, Y") . "<br/>\n";
             print "<br/>\n";
             print "</div>";
-        //not bold
+        // not bold
             print "<div style='font-size:90%;'>";
             print $content;
             print "</div>";
-        //bold
+        // bold
             print "<div style='font-weight:bold;'>";
             print "<br/>\n";
             print "<br/>\n";
-            if ($_GET['signer'] == 'patient') {
+            if (InputString::of(CurrentRequest::get()->query, 'signer') === 'patient') {
                 print "__________________________________________________________________________________" . "<br/>\n";
                 print xlt("Print name, sign and date.") . "<br/>\n";
-            } elseif ($_GET['signer'] == 'doctor') {
+            } elseif (InputString::of(CurrentRequest::get()->query, 'signer') === 'doctor') {
                 print xlt('Sincerely,') . "<br/>\n";
                 print "<br/>\n";
                 print "<br/>\n";
@@ -386,35 +419,37 @@ if ($_POST['print_pdf'] || $_POST['print_html']) {
         </html>
             <?php
             exit;
-        } else { //print letterhead to pdf
-            $pdf = new Cezpdf();
-            $pdf->selectFont('Times-Bold');
-            $pdf->ezSetCmMargins(3, 1, 1, 1);
-            $pdf->ezText($physician_name, 12);
-            $pdf->ezText($practice_address, 12);
-            $pdf->ezText($practice_city . ', ' . $practice_state . ' ' . $practice_zip, 12);
-            $pdf->ezText($practice_phone . ' (' . xl('Voice') . ')', 12);
-            $pdf->ezText($practice_phone . ' (' . xl('Fax') . ')', 12);
-            $pdf->ezText('', 12);
-            $pdf->ezText(date("l, F jS, Y"), 12);
-            $pdf->ezText('', 12);
-            $pdf->selectFont('Helvetica');
-            $pdf->ezText($content, 10);
-            $pdf->selectFont('Times-Bold');
-            $pdf->ezText('', 12);
-            $pdf->ezText('', 12);
-            if ($_GET['signer'] == 'patient') {
-                $pdf->ezText("__________________________________________________________________________________", 12);
-                $pdf->ezText(xl("Print name, sign and date."), 12);
-            } elseif ($_GET['signer'] == 'doctor') {
-                $pdf->ezText(xl('Sincerely,'), 12);
-                $pdf->ezText('', 12);
-                $pdf->ezText('', 12);
-                $pdf->ezText($physician_name, 12);
-            }
+        }
 
-            $pdf->ezStream();
-        } // end of html vs pdf print
+        // print letterhead to pdf
+        $pdf = new Cezpdf();
+        $pdf->selectFont('Times-Bold');
+        $pdf->ezSetCmMargins(3, 1, 1, 1);
+        $pdf->ezText($physician_name, 12);
+        $pdf->ezText($practice_address, 12);
+        $pdf->ezText($practice_city . ', ' . $practice_state . ' ' . $practice_zip, 12);
+        $pdf->ezText($practice_phone . ' (' . xl('Voice') . ')', 12);
+        $pdf->ezText($practice_phone . ' (' . xl('Fax') . ')', 12);
+        $pdf->ezText('', 12);
+        $pdf->ezText(date("l, F jS, Y"), 12);
+        $pdf->ezText('', 12);
+        $pdf->selectFont('Helvetica');
+        $pdf->ezText($content, 10);
+        $pdf->selectFont('Times-Bold');
+        $pdf->ezText('', 12);
+        $pdf->ezText('', 12);
+        if (InputString::of(CurrentRequest::get()->query, 'signer') === 'patient') {
+            $pdf->ezText("__________________________________________________________________________________", 12);
+            $pdf->ezText(xl("Print name, sign and date."), 12);
+        } elseif (InputString::of(CurrentRequest::get()->query, 'signer') === 'doctor') {
+            $pdf->ezText(xl('Sincerely,'), 12);
+            $pdf->ezText('', 12);
+            $pdf->ezText('', 12);
+            $pdf->ezText($physician_name, 12);
+        }
+
+        $pdf->ezStream();
+        // end of html vs pdf print
     }
 } else { // end of if print. OPTION selection of what to print
     ?>
@@ -477,68 +512,61 @@ return count_turnoff;
 }
 
 </script>
-<link rel="stylesheet" href="./rx.css" />
+<link rel="stylesheet" href="./rx.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>" />
 </head>
 <h1><?php echo xlt('Select CAMOS Entries for Printing'); ?></h1>
 <form method=POST name='pick_items' target=_new>
-<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 <input type=button name=cyclerx value='<?php echo xla('Cycle'); ?>' onClick='cycle()'><br/>
 <input type='button' value='<?php echo xla('Select All'); ?>' onClick='checkall()'>
 <input type='button' value='<?php echo xla('Unselect All'); ?>' onClick='uncheckall()'>
 
-    <?php if ($_GET['letterhead']) { ?>
+    <?php if (InputString::of(CurrentRequest::get()->query, 'letterhead')) { ?>
 <input type=submit name='print_pdf' value='<?php echo xla('Print (PDF)'); ?>'>
 <?php } ?>
 
 <input type=submit name='print_html' value='<?php echo xla('Print (HTML)'); ?>'>
     <?php
 
-//check if an encounter is set
-    if ($_SESSION['encounter'] == null) {
-        $query = sqlStatement("select x.id as id, x.category, x.subcategory, x.item from " .
-        mitigateSqlTableUpperCase("form_CAMOS") . " as x join forms as y on (x.id = y.form_id) " .
-        "where y.pid = ?" .
-        " and y.form_name like 'CAMOS%'" .
-        " and x.activity = 1", [$_SESSION['pid']]);
+// check if an encounter is set
+    if ($session->get('encounter') == null) {
+        $query = QueryUtils::sqlStatementThrowException("SELECT x.id AS id, x.category, x.subcategory, x.item FROM $tbl_camos AS x JOIN forms AS y ON (x.id = y.form_id) WHERE y.pid = ? AND y.form_name LIKE 'CAMOS%' AND x.activity = 1", [$session->get('pid')]);
     } else {
-        $query = sqlStatement("select x.id as id, x.category, x.subcategory, x.item from " .
-        mitigateSqlTableUpperCase("form_CAMOS") . "  as x join forms as y on (x.id = y.form_id) " .
-        "where y.encounter = ?" .
-        " and y.pid = ?" .
-        " and y.form_name like 'CAMOS%'" .
-        " and x.activity = 1", [$_SESSION['encounter'], $_SESSION['pid']]);
+        $query = QueryUtils::sqlStatementThrowException("SELECT x.id AS id, x.category, x.subcategory, x.item FROM $tbl_camos AS x JOIN forms AS y ON (x.id = y.form_id) WHERE y.encounter = ? AND y.pid = ? AND y.form_name LIKE 'CAMOS%' AND x.activity = 1", [$session->get('encounter'), $session->get('pid')]);
     }
 
     $results = [];
     echo "<div id='checkboxes'>\n";
     $count = 0;
-    while ($result = sqlFetchArray($query)) {
+    /** @var array{id: int, category: ?string, subcategory: ?string, item: ?string} $camosRow */
+    while ($camosRow = QueryUtils::fetchArrayFromResultSet($query)) {
         $checked = '';
-        if ($result['category'] == 'prescriptions' && $count < 4) {
+        $category = $camosRow['category'] ?? '';
+        if ($category === 'prescriptions' && $count < 4) {
             $count++;
             $checked = 'checked';
         }
 
         echo "<div>\n";
-        echo "<input type=checkbox name='ch_" . attr($result['id']) . "' $checked><span>" .
-        text($result['category']) . '</span>:' . text($result['subcategory']) . ':' . text($result['item']) . "<br/>\n";
+        echo "<input type=checkbox name='ch_" . attr("{$camosRow['id']}") . "' $checked><span>" .
+        text($category) . '</span>:' . text($camosRow['subcategory'] ?? '') . ':' . text($camosRow['item'] ?? '') . "<br/>\n";
         echo "</div>\n";
     }
 
     echo "</div>\n";
-    echo "<div id='log'>\n";//temp for debugging
+    echo "<div id='log'>\n";// temp for debugging
     echo "</div>\n";
-//create Prescription object for the purpose of drawing data from the Prescription
-//table for those who wish to do so
-    $rxarray = Prescription::prescriptions_factory($_SESSION['pid']);
-//now give a choice of drugs from the Prescription table
+// create Prescription object for the purpose of drawing data from the Prescription
+// table for those who wish to do so
+    $rxarray = Prescription::prescriptions_factory($session->get('pid'));
+// now give a choice of drugs from the Prescription table
     foreach ($rxarray as $val) {
-        echo "<input type=checkbox name='chrx_" . attr($val->id) . "'>" .
+        echo "<input type=checkbox name='chrx_" . attr((string) $val->id) . "'>" .
         text($val->drug) . ':' . text($val->start_date) . "<br/>\n";
     }
     ?>
 
-    <?php if ($_GET['letterhead']) { ?>
+    <?php if (InputString::of(CurrentRequest::get()->query, 'letterhead')) { ?>
 <input type=submit name='print_pdf' value='<?php echo xla('Print (PDF)'); ?>'>
 <?php } ?>
 
@@ -546,7 +574,7 @@ return count_turnoff;
 </form>
 <h1><?php echo xlt('Update User Information'); ?></h1>
 <form method=POST name='pick_items'>
-<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 <table>
 <tr>
 <td> <?php echo xlt('First Name'); ?>: </td>
@@ -592,7 +620,7 @@ return count_turnoff;
 <input type=submit name=update value='<?php echo xla('Update'); ?>'>
 </form>
     <?php
-} //end of else statement
+} // end of else statement
 ?>
 </body>
 </html>

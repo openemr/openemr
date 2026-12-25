@@ -14,23 +14,23 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/options.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 require_once("../drugs/drugs.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
 if (!AclMain::aclCheckCore('patients', 'rx')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/rx: Prescriptions and Dispensations", xl("Prescriptions and Dispensations"));
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 $form_from_date  = (!empty($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-01-01');
@@ -58,7 +58,7 @@ $form_facility   = $_POST['form_facility'] ?? '';
             <?php $datetimepicker_timepicker = false; ?>
             <?php $datetimepicker_showseconds = false; ?>
             <?php $datetimepicker_formatInput = true; ?>
-            <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+            <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
             <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
         });
     });
@@ -111,7 +111,7 @@ $form_facility   = $_POST['form_facility'] ?? '';
 </div>
 
 <form name='theform' id='theform' method='post' action='prescriptions_report.php' onsubmit='return top.restoreSession()'>
-<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <div id="report_parameters">
 
@@ -224,7 +224,7 @@ if (!empty($_POST['form_refresh'])) {
 
         if ($form_patient_id) {
             $where .= " AND p.pubpid = ?";
-            array_push($sqlBindArray, $form_patient_id);
+            $sqlBindArray[] = $form_patient_id;
         }
 
         if ($form_drug_name) {
@@ -234,7 +234,7 @@ if (!empty($_POST['form_refresh'])) {
 
         if ($form_lot_number) {
             $where .= " AND i.lot_number LIKE ?";
-            array_push($sqlBindArray, $form_lot_number);
+            $sqlBindArray[] = $form_lot_number;
         }
 
         $query = "SELECT r.id, r.patient_id, " .
@@ -284,11 +284,18 @@ if (!empty($_POST['form_refresh'])) {
                    generate_display_field(['data_type' => '1','list_id' => 'drug_form'], $row['form']) .
                    ' ' .
                        generate_display_field(['data_type' => '1','list_id' => 'drug_interval'], $row['interval']);
-            //if ($row['patient_id'] == $last_patient_id) {
+            // if ($row['patient_id'] == $last_patient_id) {
             if (strcmp((string) $row['pubpid'], (string) $last_patient_id) == 0) {
-                $patient_name = $patient_id  = '';
+                $patient_name = '';
+                $patient_id = '';
                 if ($row['id'] == $last_prescription_id) {
-                    $prescription_id = $drug_name = $ndc_number = $drug_units = $refills = $reactions = $instructed = '';
+                    $prescription_id = '';
+                    $drug_name = '';
+                    $ndc_number = '';
+                    $drug_units = '';
+                    $refills = '';
+                    $reactions = '';
+                    $instructed = '';
                 }
             }
             ?>
@@ -338,7 +345,7 @@ if (!empty($_POST['form_refresh'])) {
  </tr>
             <?php
             $last_prescription_id = $row['id'];
-         //$last_patient_id = $row['patient_id'];
+         // $last_patient_id = $row['patient_id'];
             $last_patient_id = $row['pubpid'];
         } // end while
     } // end if

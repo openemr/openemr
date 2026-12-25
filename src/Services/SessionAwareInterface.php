@@ -9,6 +9,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services;
 
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -17,7 +19,6 @@ interface SessionAwareInterface
 {
     /**
      * @param SessionInterface $session The session that will be used in the object
-     * @return void
      */
     public function setSession(SessionInterface $session): void;
 

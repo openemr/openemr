@@ -17,21 +17,19 @@
 // AI-generated content begins
 namespace OpenEMR\Tests\Services\FHIR;
 
+use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationDispense;
 use OpenEMR\Services\FHIR\FhirMedicationDispenseService;
 use OpenEMR\Services\FHIR\MedicationDispense\FhirMedicationDispenseLocalDispensaryService;
-use OpenEMR\Services\FHIR\MedicationDispense\FhirMedicationDispenseImmunizationService;
-use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationDispense;
-use OpenEMR\Services\FHIR\UtilsService;
 use OpenEMR\Services\Search\SearchFieldType;
 use OpenEMR\Tests\Fixtures\MedicationDispenseFixtureManager;
 use PHPUnit\Framework\TestCase;
 
-class FhirMedicationDispenseUSCore8ComplianceTest extends TestCase
+final class FhirMedicationDispenseUSCore8ComplianceTest extends TestCase
 {
     private $medicationDispenseService;
     private $localDispensaryService;
 //    private $immunizationService;
-    private $fixtureManager;
+    private MedicationDispenseFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {
@@ -132,9 +130,6 @@ class FhirMedicationDispenseUSCore8ComplianceTest extends TestCase
         }
     }
 
-    /**
-     * Test medication coding system compliance
-     */
     public function testMedicationCodingSystemCompliance(): void
     {
         // Test RxNorm coding

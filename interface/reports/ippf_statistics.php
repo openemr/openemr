@@ -14,24 +14,23 @@
  */
 
 require_once("../globals.php");
-require_once("../../library/patient.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-// Might want something different here.
-//
-if (!AclMain::aclCheckCore('acct', 'rep')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep: Report", xl("Report"));
+// Every provider's data is shown, so require what the menu entry does: acct/rep_a.
+if (!AclMain::aclCheckCore('acct', 'rep_a')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep_a: Report", xl("Report"));
 }
 
 $facilityService = new FacilityService();
@@ -145,7 +144,7 @@ $arr_titles = []; // will contain column headers
 $lres = sqlStatement("SELECT field_id, title, data_type, list_id, description " .
   "FROM layout_options WHERE " .
   "form_id = 'DEM' AND uor > 0 AND field_id NOT LIKE 'em%' " .
-  "ORDER BY group_name, seq, title");
+  "ORDER BY group_id, seq, title");
 while ($lrow = sqlFetchArray($lres)) {
     $fid = $lrow['field_id'];
     if (in_array($fid, ['fname', 'mname', 'lname'])) {
@@ -225,36 +224,36 @@ function ippf_stats_genNumCell($num, $cnum): void
 // Translate an IPPF code to the corresponding descriptive name of its
 // contraceptive method, or to an empty string if none applies.
 //
-function getContraceptiveMethod($code)
+function getContraceptiveMethod(string $code): string
 {
     $key = '';
-    if (preg_match('/^111101/', (string) $code)) {
+    if (str_starts_with($code, '111101')) {
         $key = xl('Pills');
-    } elseif (preg_match('/^11111[1-9]/', (string) $code)) {
+    } elseif (preg_match('/^11111[1-9]/', $code)) {
         $key = xl('Injectables');
-    } elseif (preg_match('/^11112[1-9]/', (string) $code)) {
+    } elseif (preg_match('/^11112[1-9]/', $code)) {
         $key = xl('Implants');
-    } elseif (preg_match('/^111132/', (string) $code)) {
+    } elseif (str_starts_with($code, '111132')) {
         $key = xl('Patch');
-    } elseif (preg_match('/^111133/', (string) $code)) {
+    } elseif (str_starts_with($code, '111133')) {
         $key = xl('Vaginal Ring');
-    } elseif (preg_match('/^112141/', (string) $code)) {
+    } elseif (str_starts_with($code, '112141')) {
         $key = xl('Male Condoms');
-    } elseif (preg_match('/^112142/', (string) $code)) {
+    } elseif (str_starts_with($code, '112142')) {
         $key = xl('Female Condoms');
-    } elseif (preg_match('/^11215[1-9]/', (string) $code)) {
+    } elseif (preg_match('/^11215[1-9]/', $code)) {
         $key = xl('Diaphragms/Caps');
-    } elseif (preg_match('/^11216[1-9]/', (string) $code)) {
+    } elseif (preg_match('/^11216[1-9]/', $code)) {
         $key = xl('Spermicides');
-    } elseif (preg_match('/^11317[1-9]/', (string) $code)) {
+    } elseif (preg_match('/^11317[1-9]/', $code)) {
         $key = xl('IUD');
-    } elseif (preg_match('/^145212/', (string) $code)) {
+    } elseif (str_starts_with($code, '145212')) {
         $key = xl('Emergency Contraception');
-    } elseif (preg_match('/^121181.13/', (string) $code)) {
+    } elseif (preg_match('/^121181.13/', $code)) {
         $key = xl('Female VSC');
-    } elseif (preg_match('/^122182.13/', (string) $code)) {
+    } elseif (preg_match('/^122182.13/', $code)) {
         $key = xl('Male VSC');
-    } elseif (preg_match('/^131191.10/', (string) $code)) {
+    } elseif (preg_match('/^131191.10/', $code)) {
         $key = xl('Awareness-Based');
     }
 
@@ -264,7 +263,7 @@ function getContraceptiveMethod($code)
 // Helper function to find a contraception-related IPPF code from
 // the related_code element of the given array.
 //
-function getRelatedContraceptiveCode($row)
+function getRelatedContraceptiveCode($row): string
 {
     if (!empty($row['related_code'])) {
         $relcodes = explode(';', (string) $row['related_code']);
@@ -292,7 +291,7 @@ function getRelatedContraceptiveCode($row)
 // Helper function to find an abortion-method IPPF code from
 // the related_code element of the given array.
 //
-function getRelatedAbortionMethod($row)
+function getRelatedAbortionMethod($row): string
 {
     if (!empty($row['related_code'])) {
         $relcodes = explode(';', (string) $row['related_code']);
@@ -320,17 +319,17 @@ function getRelatedAbortionMethod($row)
 // Translate an IPPF code to the corresponding descriptive name of its
 // abortion method, or to an empty string if none applies.
 //
-function getAbortionMethod($code)
+function getAbortionMethod(string $code): string
 {
     $key = '';
-    if (preg_match('/^25222[34]/', (string) $code)) {
-        if (preg_match('/^2522231/', (string) $code)) {
+    if (preg_match('/^25222[34]/', $code)) {
+        if (str_starts_with($code, '2522231')) {
             $key = xl('D&C');
-        } elseif (preg_match('/^2522232/', (string) $code)) {
+        } elseif (str_starts_with($code, '2522232')) {
             $key = xl('D&E');
-        } elseif (preg_match('/^2522233/', (string) $code)) {
+        } elseif (str_starts_with($code, '2522233')) {
             $key = xl('MVA');
-        } elseif (preg_match('/^252224/', (string) $code)) {
+        } elseif (str_starts_with($code, '252224')) {
             $key = xl('Medical');
         } else {
             $key = xl('Other Surgical');
@@ -380,11 +379,11 @@ function getGcacClientStatus($row) {
   }
   return $key;
 }
-*********************************************************************/
+ *********************************************************************/
 
 // Determine if a recent gcac service was performed.
 //
-function hadRecentAbService($pid, $encdate)
+function hadRecentAbService($pid, $encdate): bool
 {
     $query = "SELECT COUNT(*) AS count " .
     "FROM form_encounter AS fe, billing AS b, codes AS c WHERE " .
@@ -478,7 +477,6 @@ function getGcacClientStatus($row)
  * @param string $key The reporting key for this row.
  * @param array $row The data for this row.
  * @param int $quantity The quantity for this row.
- * @return void
  */
 function ippfLoadColumnData(string $key, array $row, int $quantity = 1): void
 {
@@ -575,7 +573,7 @@ function ippfLoadColumnData(string $key, array $row, int $quantity = 1): void
 
 // This is called for each IPPF service code that is selected.
 //
-function process_ippf_code($row, $code, $quantity = 1): void
+function process_ippf_code($row, string $code, $quantity = 1): void
 {
     global $areport, $arr_titles, $form_by, $form_content;
 
@@ -584,9 +582,9 @@ function process_ippf_code($row, $code, $quantity = 1): void
   // SRH including Family Planning
   //
     if ($form_by === '1') {
-        if (preg_match('/^1/', (string) $code)) {
+        if (str_starts_with($code, '1')) {
             $key = xl('SRH - Family Planning');
-        } elseif (preg_match('/^2/', (string) $code)) {
+        } elseif (str_starts_with($code, '2')) {
             $key = xl('SRH Non Family Planning');
         } else {
             if ($form_content != 5) {
@@ -594,33 +592,33 @@ function process_ippf_code($row, $code, $quantity = 1): void
             }
         }
     } elseif ($form_by === '3') { // General Service Category
-        if (preg_match('/^1/', (string) $code)) {
+        if (str_starts_with($code, '1')) {
             $key = xl('SRH - Family Planning');
-        } elseif (preg_match('/^2/', (string) $code)) {
+        } elseif (str_starts_with($code, '2')) {
             $key = xl('SRH Non Family Planning');
-        } elseif (preg_match('/^3/', (string) $code)) {
+        } elseif (str_starts_with($code, '3')) {
             $key = xl('Non-SRH Medical');
-        } elseif (preg_match('/^4/', (string) $code)) {
+        } elseif (str_starts_with($code, '4')) {
             $key = xl('Non-SRH Non-Medical');
         } else {
             $key = xl('Invalid Service Codes');
         }
     } elseif ($form_by === '13') { // Abortion-Related Category
-        if (preg_match('/^252221/', (string) $code)) {
+        if (str_starts_with($code, '252221')) {
             $key = xl('Pre-Abortion Counseling');
-        } elseif (preg_match('/^252222/', (string) $code)) {
+        } elseif (str_starts_with($code, '252222')) {
             $key = xl('Pre-Abortion Consultation');
-        } elseif (preg_match('/^252223/', (string) $code)) {
+        } elseif (str_starts_with($code, '252223')) {
             $key = xl('Induced Abortion');
-        } elseif (preg_match('/^252224/', (string) $code)) {
+        } elseif (str_starts_with($code, '252224')) {
             $key = xl('Medical Abortion');
-        } elseif (preg_match('/^252225/', (string) $code)) {
+        } elseif (str_starts_with($code, '252225')) {
             $key = xl('Incomplete Abortion Treatment');
-        } elseif (preg_match('/^252226/', (string) $code)) {
+        } elseif (str_starts_with($code, '252226')) {
             $key = xl('Post-Abortion Care');
-        } elseif (preg_match('/^252227/', (string) $code)) {
+        } elseif (str_starts_with($code, '252227')) {
             $key = xl('Post-Abortion Counseling');
-        } elseif (preg_match('/^25222/', (string) $code)) {
+        } elseif (str_starts_with($code, '25222')) {
             $key = xl('Other/Generic Abortion-Related');
         } else {
             if ($form_content != 5) {
@@ -713,7 +711,7 @@ function process_ippf_code($row, $code, $quantity = 1): void
     } elseif ($form_by === '8') { // Post-Abortion Care and Followup by Source.
         // Requirements just call for counting sessions, but this way the columns
         // can be anything - age category, religion, whatever.
-        if (preg_match('/^25222[567]/', (string) $code)) { // care, followup and incomplete abortion treatment
+        if (preg_match('/^25222[567]/', $code)) { // care, followup and incomplete abortion treatment
             $key = getGcacClientStatus($row);
         } else {
             return;
@@ -760,7 +758,7 @@ function process_ippf_code($row, $code, $quantity = 1): void
         //   Decided not to have the abortion
         //
     } elseif ($form_by === '12') {
-        if (preg_match('/^252221/', (string) $code)) { // all pre-abortion counseling
+        if (str_starts_with($code, '252221')) { // all pre-abortion counseling
             $key = getGcacClientStatus($row);
         } else {
             return;
@@ -786,7 +784,8 @@ function process_ma_code($row): void
   // One row for each service category.
   //
     if ($form_by === '101') {
-        if (!empty($row['lo_title'])) {
+        if (is_string($row['lo_title'] ?? null) && $row['lo_title'] !== '') {
+            // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
             $key = xl($row['lo_title']);
         }
     } elseif ($form_by === '102') { // Specific Services. One row for each MA code.
@@ -913,7 +912,7 @@ function process_issue($row) {
   // TBD: Load column data from the issue.
   // ippfLoadColumnData($key, $row);
 }
-*********************************************************************/
+ *********************************************************************/
 
 // This is called for each selected referral.
 // Row keys are the first specified MA code, if any.
@@ -937,7 +936,7 @@ function process_referral($row): void
 
             [$codetype, $code] = explode(':', $codestring);
 
-            if ($codetype == 'REF') {
+            if ($codetype === 'REF') {
                 // This is the expected case; a direct IPPF code is obsolete.
                 $rrow = sqlQuery("SELECT related_code FROM codes WHERE " .
                 "code_type = '16' AND code = ? AND active = 1 " .
@@ -969,7 +968,7 @@ function process_referral($row): void
     }
 }
 
-function uses_description($form_by)
+function uses_description($form_by): bool
 {
     return (in_array($form_by, ['4', '102', '9', '10', '20', '104'], true));
 }
@@ -1037,7 +1036,7 @@ $(function () {
         <?php $datetimepicker_timepicker = false; ?>
         <?php $datetimepicker_showseconds = false; ?>
         <?php $datetimepicker_formatInput = true; ?>
-        <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+        <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
         <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
     });
 });
@@ -1052,7 +1051,7 @@ $(function () {
 <h2><?php echo $report_title; ?></h2>
 
 <form name='theform' method='post' action='ippf_statistics.php?t=<?php echo attr_url($report_type); ?>' onsubmit='return top.restoreSession()'>
-<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <table border='0' cellspacing='5' cellpadding='1'>
 
@@ -1064,6 +1063,7 @@ $(function () {
 <td valign='top' class='detail' colspan='3'>
  <select name='form_report' title='Predefined reports' onchange='selreport()'>
     <?php
+    $form_report = $_POST['form_report'] ?? '';
     echo "    <option value=''>" . xlt('Custom') . "</option>\n";
     foreach ($arr_report as $key => $value) {
         echo "    <option value='" . attr($key) . "'";
@@ -1284,7 +1284,7 @@ if ($_POST['form_submit']) {
 
         if ($form_facility) {
             $query .= " AND fe.facility_id = ?";
-            array_push($sqlBindArray, $form_facility);
+            $sqlBindArray[] = $form_facility;
         }
 
         $query .= " ORDER BY ds.pid, ds.encounter, ds.drug_id";
@@ -1450,8 +1450,8 @@ if ($_POST['form_submit']) {
         array_push($sqlBindArray, $from_date . ' 00:00:00', $to_date . ' 23:59:59');
 
         if ($form_facility) {
-            $query .= "AND fe.facility_id = '$form_facility' ";
-            array_push($sqlBindArray, $form_facility);
+            $query .= "AND fe.facility_id = ? ";
+            $sqlBindArray[] = $form_facility;
         }
 
         $query .= "ORDER BY fe.pid, fe.encounter, b.code";

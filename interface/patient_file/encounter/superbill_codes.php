@@ -11,16 +11,34 @@
  */
 
 require_once("../../globals.php");
-require_once("../../../custom/code_types.inc.php");
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$encounter = $session->get('encounter', 0);
+$pid = $session->get('pid', 0);
+$userauthorized = $session->get('userauthorized', 0);
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\Header;
 
-$session = SessionWrapperFactory::getInstance()->getWrapper();
+// Coding for any encounter, or for the user's own encounter with the narrower permission (as in diagnosis.php)
+if (!AclMain::aclCheckCore('encounters', 'coding_a')) {
+    $encounterOwner = QueryUtils::querySingleRow("SELECT user FROM forms WHERE encounter = ? AND formdir = 'newpatient' LIMIT 1", [$encounter]);
+    $ownEncounter = is_array($encounterOwner) && ($encounterOwner['user'] ?? null) === $session->get('authUser');
+    if (!$ownEncounter || !AclMain::aclCheckCore('encounters', 'coding')) {
+        AccessDeniedHelper::deny('Coding not authorized');
+    }
+}
 
-//the number of rows to display before resetting and starting a new column:
+$code_types = CodeTypeRegistry::codeTypes();
+$tback = '';
+$tmore = '';
+
+
+// the number of rows to display before resetting and starting a new column:
 $N = 10;
 
 $mode     = $_GET['mode'];
@@ -32,14 +50,12 @@ $code     = $_GET['code'];
 $text     = $_GET['text'];
 
 if (isset($mode)) {
-    if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"], 'default', $session->getSymfonySession())) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
     if ($mode == "add") {
-        if (strtolower((string) $type) == "copay") {
+        if (strtolower((string) $type) === "copay") {
             BillingUtilities::addBilling($encounter, $type, sprintf("%01.2f", $code), $text, $pid, $userauthorized, $session->get('authUserID'), $modifier, $units, sprintf("%01.2f", 0 - $code));
-        } elseif (strtolower((string) $type) == "other") {
+        } elseif (strtolower((string) $type) === "other") {
             BillingUtilities::addBilling($encounter, $type, $code, $text, $pid, $userauthorized, $session->get('authUserID'), $modifier, $units, sprintf("%01.2f", $fee));
         } else {
             BillingUtilities::addBilling($encounter, $type, $code, $text, $pid, $userauthorized, $session->get('authUserID'), $modifier, $units, $fee);
@@ -114,7 +130,7 @@ while ($index < $numlines) {
                 "&fee="      . attr_url($code["fee"]) .
                 "&code="     . attr_url($code["code"]) .
                 "&text="     . attr_url($code["code_text"]) .
-                "&csrf_token_form=" . attr_url(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())) .
+                "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) .
             "' onclick='top.restoreSession()'>";
             echo "<b>" . text($code['code']) . "</b>" . "&nbsp;" . text($code['modifier']) . "&nbsp;" . text($code['code_text']);
             echo "</a></dd>\n";

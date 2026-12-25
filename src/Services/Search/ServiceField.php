@@ -2,6 +2,7 @@
 
 /**
  * ServiceField.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -9,9 +10,9 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-namespace OpenEMR\Services\Search;
+declare(strict_types=1);
 
-use OpenEMR\Common\Uuid\UuidRegistry;
+namespace OpenEMR\Services\Search;
 
 class ServiceField
 {
@@ -19,22 +20,16 @@ class ServiceField
     const TYPE_NUMBER = "number";
     const TYPE_UUID = "uuid";
 
-    public function __construct(private $field, private $type = self::TYPE_STRING)
+    public function __construct(private readonly string $field, private readonly string $type = self::TYPE_STRING)
     {
     }
 
-    /**
-     * @return string
-     */
     public function getType(): string
     {
         return $this->type;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getField()
+    public function getField(): string
     {
         return $this->field;
     }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -17,37 +19,37 @@ class ProcedureOrder extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\Code $reason
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * @property BaseTypes\Code $anatomicalLocationSite
      */
-    public $anatomicalLocationSite = null;
+    public $anatomicalLocationSite;
 
     /**
      * @property BaseTypes\Integer $rank
      */
-    public $rank = null;
+    public $rank;
 
     /**
      * @property BaseTypes\Code $priority
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * @property BaseTypes\Code $negationRationale
      */
-    public $negationRationale = null;
+    public $negationRationale;
 
     /**
      * @property BaseTypes\Any $requester
      */
-    public $requester = null;
+    public $requester;
 
     /**
      * @property string $qdmTitle

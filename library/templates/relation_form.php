@@ -8,24 +8,25 @@
  * @link      https://www.open-emr.org
  *
  * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  *
  * Portions of this code were developed with assistance from Claude (Anthropic)
- *
  */
 
-use OpenEMR\Services\ContactService;
-use OpenEMR\Services\ContactRelationService;
-use OpenEMR\Services\PersonService;
-use OpenEMR\Services\ContactAddressService;
-use OpenEMR\Services\ContactTelecomService;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\Services\ContactAddressService;
+use OpenEMR\Services\ContactRelationService;
+use OpenEMR\Services\ContactService;
+use OpenEMR\Services\ContactTelecomService;
+use OpenEMR\Services\PersonService;
 
-$logger = new SystemLogger();
+$logger = ServiceContainer::getLogger();
 
 // Initialize services
 $contactService = new ContactService();
@@ -64,7 +65,7 @@ try {
             $targetContact = $contactService->getOrCreateForEntity('person', $targetId);
             $targetContactId = $targetContact->get_id();
             if (empty($targetContactId)) {
-                $logger->errorLogCaller("No contact found for related person", [
+                $logger->error("No contact found for related person {person_id}", [
                     'person_id' => $targetId,
                     'owner_contact_relation_id' => $record['owner_contact_relation_id']
                 ]);
@@ -178,6 +179,7 @@ $widgetConstants = [
     'textbox' => 2
 ];
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 // Prepare template variables
 $templateVars = [
     'table_id' => $table_id,
@@ -199,26 +201,11 @@ $templateVars = [
     'owner_id' => $foreign_id,
     'owner_contact_id' => $ownerContactId,
     'target_contact_id' => $targetContactId,
-    'webroot' => $GLOBALS['webroot'],
-    'srcdir' => $GLOBALS['srcdir'],
-    'csrfToken' => CsrfUtils::collectCsrfToken()
+    'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
+    'srcdir' => OEGlobalsBag::getInstance()->getSrcDir(),
+    'csrfToken' => CsrfUtils::collectCsrfToken(session: $session)
 ];
 
-// TODO: @adunsulag - Remove debug log after testing
-$logger->debug("Sending to TWIG", [
-                    'relatedPersons' => $relatedPersons,
-                    'name_field_id' => $name_field_id,
-                    'field_id_esc' => $field_id_esc,
-                    'smallform' => $smallform,
-                    'widget_constants' => $widgetConstants,
-                    'edit_options' => $edit_options ?? null,
-                    'owner_table' => $foreign_table,
-                    'owner_id' => $foreign_id,
-                    'owner_contact_id' => $ownerContactId,
-                    'csrfToken' => CsrfUtils::collectCsrfToken()
-                ]);
-
 // Render Twig template
-$twigContainer = new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel());
-$twig = $twigContainer->getTwig();
+$twig = ServiceContainer::getTwig();
 echo $twig->render('patient/demographics/relation_form.html.twig', $templateVars);

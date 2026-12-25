@@ -1,12 +1,14 @@
 <?php
 
-// Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+use OpenEMR\Core\OEGlobalsBag;
+
 class AmcResult implements RsResultIF
 {
     public $itemized_test_id;
@@ -22,12 +24,12 @@ class AmcResult implements RsResultIF
     public function __construct(public $rule, public $totalPatients, public $patientsInPopulation, public $patientsExcluded, public $patientsIncluded, public $percentage)
     {
         // If itemization is turned on, then record the itemized_test_id
-        if ($GLOBALS['report_itemizing_temp_flag_and_id']) {
-            $this->itemized_test_id = ['itemized_test_id' => $GLOBALS['report_itemized_test_id_iterator']];
+        if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
+            $this->itemized_test_id = ['itemized_test_id' => OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator')];
         }
     }
 
-    public function format()
+    public function format(): array
     {
         $rowFormat = [
             'is_main' => true, // TO DO: figure out way to do this when multiple groups.
@@ -41,7 +43,7 @@ class AmcResult implements RsResultIF
             $rowFormat = array_merge($rowFormat, $this->rule);
 
         // If itemization is turned on, then record the itemized_test_id
-        if ($GLOBALS['report_itemizing_temp_flag_and_id']) {
+        if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
             $rowFormat = array_merge($rowFormat, $this->itemized_test_id);
         }
 

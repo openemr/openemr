@@ -73,32 +73,32 @@ class FHIRExplanationOfBenefitFinancial extends FHIRBackboneElement implements \
      * Classification of benefit being provided.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $allowedUnsignedInt = null;
+    public $allowedUnsignedInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $allowedString = null;
+    public $allowedString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $allowedMoney = null;
+    public $allowedMoney;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $usedUnsignedInt = null;
+    public $usedUnsignedInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $usedMoney = null;
+    public $usedMoney;
 
     /**
      * @var string
@@ -289,15 +289,13 @@ class FHIRExplanationOfBenefitFinancial extends FHIRBackboneElement implements \
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ExplanationOfBenefitFinancial xmlns="http://hl7.org/fhir"></ExplanationOfBenefitFinancial>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ExplanationOfBenefitFinancial xmlns="http://hl7.org/fhir"></ExplanationOfBenefitFinancial>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

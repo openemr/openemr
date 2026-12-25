@@ -3,23 +3,14 @@
 /**
  * Functions for CCR.
  *
- * Copyright (C) 2010 Garden State Health Systems <http://www.gshsys.com/>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author  Garden State Health Systems <http://www.gshsys.com/>
- * @link    https://www.open-emr.org
+ * @package   OpenEMR
+ * @author    Garden State Health Systems <http://www.gshsys.com/>
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010 Garden State Health Systems <http://www.gshsys.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
 if ($_POST['ccrAction'] == 'generate') {
     if (isset($_POST['show_date'])) {
@@ -492,7 +483,8 @@ function getActorData()
     $sql2 = "
 	SELECT * FROM users AS u LEFT JOIN facility AS f ON u.facility_id = f.id WHERE u.id=?";
 
-    $result[1] = sqlStatement($sql2, [$_SESSION['authUserID']]);
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $result[1] = sqlStatement($sql2, [$session->get('authUserID')]);
 
     $sql3 = "
   SELECT
@@ -517,7 +509,7 @@ function getActorData()
 }
 
 
-function getReportFilename()
+function getReportFilename(): string
 {
     global $pid;
 
@@ -527,7 +519,6 @@ function getReportFilename()
     where pid=?";
 
     $result = sqlQuery($sql, [$pid]);
-    $result_filename = $result['lname'] . "-" . $result['fname'] . "-" . $result['pid'] . "-" . date("mdY", time());
 
-    return $result_filename;
+    return $result['lname'] . "-" . $result['fname'] . "-" . $result['pid'] . "-" . date("mdY", time());
 }

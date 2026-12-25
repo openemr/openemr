@@ -12,9 +12,9 @@
 
 namespace OpenEMR\Services\FHIR\Document;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Http\StatusCode;
-use OpenEMR\Common\Logging\SystemLogger;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 
@@ -25,19 +25,18 @@ class BaseDocumentDownloader implements IDocumentDownloader
      */
     const EXPIRES_HEADER_DATE_TIME_FORMAT = 'D, d M Y H:i:s \G\M\T';
 
-    /**
-     * BaseDocumentDownloader constructor.
-     * @param LoggerInterface|null $logger
-     */
-    public function __construct(private readonly ?LoggerInterface $logger = new SystemLogger())
+    private readonly LoggerInterface $logger;
+
+    public function __construct(?LoggerInterface $logger = null)
     {
+        $this->logger = $logger ?? ServiceContainer::getLogger();
     }
 
     /**
      * Given a Document object it will return an HTTP response that either includes the entire document or has opened
      * a stream to the document to be sent back to the HTTP requesting agent.
+     *
      * @param \Document $document The document object that is to be downloaded.
-     * @return ResponseInterface
      */
     public function downloadDocument(\Document $document): ResponseInterface
     {

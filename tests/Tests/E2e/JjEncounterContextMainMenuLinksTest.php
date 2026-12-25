@@ -8,7 +8,7 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2024 Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc. <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -32,8 +32,6 @@ class JjEncounterContextMainMenuLinksTest extends PantherTestCase
     use LoginTrait;
     use EncounterOpenTrait;
 
-    private $crawler;
-
     #[DataProvider('menuLinkProvider')]
     #[Depends('testEncounterOpen')]
     #[Depends('testLoginAuthorized')]
@@ -41,19 +39,15 @@ class JjEncounterContextMainMenuLinksTest extends PantherTestCase
     #[Test]
     public function testEncounterContextMainMenuLink(string $menuLink, string $expectedTabPopupTitle, bool $popup, ?bool $looseTabTitle = false, ?string $loading = 'Loading'): void
     {
-        if ($expectedTabPopupTitle == "Care Coordination" && !empty(getenv('UNABLE_SUPPORT_OPENEMR_NODEJS', true) ?? '')) {
+        if ($expectedTabPopupTitle === "Care Coordination" && !empty(getenv('UNABLE_SUPPORT_OPENEMR_NODEJS', true) ?? '')) {
             // Care Coordination page check will be skipped since this flag is set (which means the environment does not have
             //  a high enough version of nodejs)
             $this->markTestSkipped('Test skipped because this environment does not support high enough nodejs version.');
         }
 
-        if (is_null($loading)) {
-            $loading = 'Loading';
-        }
+        $loading ??= 'Loading';
 
-        if (is_null($looseTabTitle)) {
-            $looseTabTitle = false;
-        }
+        $looseTabTitle ??= false;
 
         $this->base();
         try {
@@ -76,8 +70,12 @@ class JjEncounterContextMainMenuLinksTest extends PantherTestCase
         $this->client->quit();
     }
 
-    /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function menuLinkProvider()
+    /**
+     * @return array<string, array{0: string, 1: string, 2: bool, 3?: bool, 4?: string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function menuLinkProvider(): array
     {
         return [
             'Patient -> Visits -> Current menu link' => ['Patient||Visits||Current', 'Encounter', false, true],

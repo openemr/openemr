@@ -13,20 +13,29 @@
 // TODO: Code cleanup
 
 require_once("../../globals.php");
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
-$session = SessionWrapperFactory::getInstance()->getWrapper();
+// The copay list is part of the coding screens (coding.php)
+if (!AclMain::aclCheckCore('encounters', 'coding_a') && !AclMain::aclCheckCore('encounters', 'coding')) {
+    AccessDeniedHelper::deny('Coding not authorized');
+}
+
 
 // This may be more appropriate to move to the library
 // later
-function getInsuranceCompanies($pid)
+function getInsuranceCompanies($pid): array
 {
     $res = sqlStatement("SELECT * FROM insurance_data WHERE pid = ? " .
     "ORDER BY type ASC, date DESC", [$pid]);
     $prevtype = '';
+    $all = [];
     for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
         if (strcmp((string) $row['type'], (string) $prevtype) == 0) {
             continue;
@@ -39,7 +48,7 @@ function getInsuranceCompanies($pid)
     return $all;
 }
 
-//the number of rows to display before resetting and starting a new column:
+// the number of rows to display before resetting and starting a new column:
 $N = 10
 ?>
 <html>
@@ -64,7 +73,7 @@ document.copay_form.codeH.value="";
 
 <dl>
 
-<form method='post' name='copay_form' action="diagnosis.php?mode=add&type=COPAY&text=copay&csrf_token_form=<?php echo attr_url(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>"
+<form method='post' name='copay_form' action="diagnosis.php?mode=add&type=COPAY&text=copay&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"
  target='Diagnosis' onsubmit='return top.restoreSession()'>
 
 <dt><span class='title'><?php echo xlt('Copay'); ?></span></dt>
@@ -76,7 +85,7 @@ document.copay_form.codeH.value="";
 <input type="SUBMIT" value="<?php echo xla('Save');?>" onclick="cleartext('clear')"><br /><br />
 
 
-<div<?php if ($GLOBALS['simplified_copay']) {
+<div<?php if (OEGlobalsBag::getInstance()->getBoolean('simplified_copay')) {
     echo " class='d-none'";
     } ?>>
 <input type="radio" name="payment_method" value="cash" checked><?php echo xlt('cash'); ?>
@@ -86,19 +95,17 @@ document.copay_form.codeH.value="";
 <input type="radio" name="payment_method" value="insurance"><?php echo xlt('insurance'); ?>
 <?php
 if ($ret = getInsuranceCompanies($pid)) {
-    if (count($ret) > 0) {
-        echo "<select name='insurance_company'>\n";
-        foreach ($ret as $iter) {
-            $plan_name = trim((string) $iter['plan_name']);
-            if ($plan_name != '') {
-                echo "<option value='"
-                . attr($plan_name)
-                . "'>" . text($plan_name) . "\n";
-            }
+    echo "<select name='insurance_company'>\n";
+    foreach ($ret as $iter) {
+        $plan_name = trim((string) $iter['plan_name']);
+        if ($plan_name != '') {
+            echo "<option value='"
+            . attr($plan_name)
+            . "'>" . text($plan_name) . "\n";
         }
-
-        echo "</select>\n";
     }
+
+    echo "</select>\n";
 }
 ?>
 <br /><br />

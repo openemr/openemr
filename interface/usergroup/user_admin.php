@@ -9,33 +9,40 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Daniel Pflieger <daniel@mi-squared.com> <daniel@growlingflea.com>
  * @author    Ken Chapple <ken@mi-squared.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2021 Daniel Pflieger <daniel@mi-squared.com> <daniel@growlingflea.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../globals.php");
-require_once("$srcdir/calendar.inc.php");
-require_once("$srcdir/options.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Auth\SignedInUser;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\User\UserEditRenderEvent;
 use OpenEMR\Menu\MainMenuRole;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\User\EditUserAccountFlags;
 use OpenEMR\Services\UserService;
+use OpenEMR\Services\UserTaxonomyService;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_GET)) {
-    if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 }
 
 $facilityService = new FacilityService();
@@ -49,6 +56,7 @@ if (!$_GET["id"]) {
 }
 
 $res = sqlStatement("select * from users where id=?", [$_GET["id"]]);
+$result = [];
 for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
                 $result[$iter] = $row;
 }
@@ -61,15 +69,15 @@ $iter = $result[0];
 
 <?php Header::setupHeader(['common','opener', 'erx']); ?>
 
-<script src="checkpwd_validation.js"></script>
+<script src="checkpwd_validation.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
 
 <!-- validation library -->
 <!--//Not lbf forms use the new validation, please make sure you have the corresponding values in the list Page validation-->
 <?php    $use_validate_js = 1;?>
-<?php  require_once($GLOBALS['srcdir'] . "/validation/validation_script.js.php"); ?>
+<?php  require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/validation_script.js.php"); ?>
 <?php
-//Gets validation rules from Page Validation list.
-//Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
+// Gets validation rules from Page Validation list.
+// Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
 $collectthis = collectValidationPageRules("/interface/usergroup/user_admin.php");
 $collectthis = empty($collectthis) ? "undefined" : json_sanitize($collectthis["user_form"]["rules"]);
 ?>
@@ -93,7 +101,7 @@ function submitform() {
 
     top.restoreSession();
     var flag=0;
-<?php if (empty($GLOBALS['gbl_ldap_enabled']) || empty($GLOBALS['gbl_ldap_exclusions'])) { ?>
+<?php if (!OEGlobalsBag::getInstance()->getBoolean('gbl_ldap_enabled') || empty(OEGlobalsBag::getInstance()->getString('gbl_ldap_exclusions'))) { ?>
     if(document.forms[0].clearPass.value!="")
     {
         //Checking for the strong password if the 'secure password' feature is enabled
@@ -133,6 +141,13 @@ function submitform() {
         return false;
     }
 
+    // Validate email address (if provided)
+    if(document.forms[0].email.value != "" && !isValidEmail(document.forms[0].email.value)) {
+        flag=1;
+        alert(<?php echo xlj('Email provided is invalid/not properly formatted (e.g. name@example.com)') ?>);
+        return false;
+    }
+
 <?php } ?>
   if (document.forms[0].access_group_id) {
     var sel = getSelected(document.forms[0].access_group_id.options);
@@ -143,7 +158,7 @@ function submitform() {
     }
   }
 
-        <?php if ($GLOBALS['erx_enable']) { ?>
+        <?php if (OEGlobalsBag::getInstance()->getBoolean('erx_enable')) { ?>
     alertMsg='';
     f=document.forms[0];
     for(i=0;i<f.length;i++){
@@ -198,6 +213,12 @@ function submitform() {
             } else {
                 dlgclose('reload', false);
             }
+        }).fail(function (jqXHR) {
+            if (jqXHR && jqXHR.status === 403) {
+                alert(<?php echo xlj('Access denied'); ?>);
+            } else {
+                alert(<?php echo xlj('Save failed'); ?>);
+            }
         });
         return false;
     }
@@ -250,14 +271,14 @@ function toggle_password() {
     $is_super_user = AclMain::aclCheckCore('admin', 'super');
     $acl_name = AclExtended::aclGetGroupTitles($iter["username"]);
     $bg_name = '';
+    $selected_user_is_superuser = false;
     if (is_countable($acl_name)) {
         $bg_count = count($acl_name);
-        $selected_user_is_superuser = false;
         for ($i = 0; $i < $bg_count; $i++) {
             if ($acl_name[$i] == "Emergency Login") {
                 $bg_name = $acl_name[$i];
             }
-            //check if user member on group with superuser rule
+            // check if user member on group with superuser rule
             if (AclExtended::isGroupIncludeSuperuser($acl_name[$i])) {
                 $selected_user_is_superuser = true;
             }
@@ -274,11 +295,11 @@ function toggle_password() {
 </table>
 <br />
 <FORM NAME="user_form" id="user_form" METHOD="POST" ACTION="usergroup_admin.php">
-<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <input type=hidden name="pre_active" value="<?php echo attr($iter["active"]); ?>" >
-<input type=hidden name="get_admin_id" value="<?php echo attr($GLOBALS['Emergency_Login_email']); ?>" >
-<input type=hidden name="admin_id" value="<?php echo attr($GLOBALS['Emergency_Login_email_id']); ?>" >
+<input type=hidden name="get_admin_id" value="<?php echo attr(OEGlobalsBag::getInstance()->get('Emergency_Login_email')); ?>" >
+<input type=hidden name="admin_id" value="<?php echo attr(OEGlobalsBag::getInstance()->getString('Emergency_Login_email_id')); ?>" >
 <input type=hidden name="check_acl" value="">
 <input type=hidden name="user_type" value="<?php echo attr($bg_name); ?>" >
 
@@ -297,16 +318,16 @@ function toggle_password() {
 <TR>
     <TD style="width:180px;"><span class=text><?php echo xlt('Username'); ?>: </span></TD>
     <TD style="width:270px;"><input type="text" name=username style="width:150px;" class="form-control" value="<?php echo attr($iter["username"]); ?>" disabled></td>
-<?php if (empty($GLOBALS['gbl_ldap_enabled']) || empty($GLOBALS['gbl_ldap_exclusions'])) { ?>
+<?php if (!OEGlobalsBag::getInstance()->getBoolean('gbl_ldap_enabled') || empty(OEGlobalsBag::getInstance()->getString('gbl_ldap_exclusions'))) { ?>
         <TD style="width:200px;"><span class=text>*<?php echo xlt('Your Password'); ?>*: </span></TD>
         <TD class='text' style="width:280px;"><input type='password' name=adminPass style="width:150px;"  class="form-control" value="" autocomplete='off'><font class="mandatory"></font></TD>
 <?php } ?>
 </TR>
-<?php if (empty($GLOBALS['gbl_ldap_enabled']) || empty($GLOBALS['gbl_ldap_exclusions'])) { ?>
+<?php if (!OEGlobalsBag::getInstance()->getBoolean('gbl_ldap_enabled') || empty(OEGlobalsBag::getInstance()->getString('gbl_ldap_exclusions'))) { ?>
 <TR>
     <TD style="width:180px;"><span class=text></span></TD>
     <TD style="width:270px;"></td>
-    <TD style="width:200px;"><span class=text><?php echo xlt('User\'s New Password'); ?>: </span></TD>
+    <TD style="width:200px;"><span class=text><?php echo xlt("User's New Password"); ?>: </span></TD>
     <TD class='text' style="width:280px;">
         <input type='password' id=clearPass name=clearPass style="width:150px;"  class="form-control" value="">
         <input type="checkbox" id="togglePass" name="togglePass" onclick="toggle_password()" style="margin: .5rem 0 1rem;">
@@ -336,13 +357,10 @@ if ($iter["calendar"]) {
 if (!$iter["authorized"]) {
     echo " disabled";
 } ?> /></span>
-<span class=text><?php echo xlt('Portal'); ?>:
-<input type="checkbox" name="portal_user" <?php
-if ($iter["portal_user"]) {
-    echo " checked";
-} ?> /></span>
-<span class='text'><?php echo xlt('Active'); ?>:
-    <input type="checkbox" name="active"<?php echo ($iter["active"]) ? " checked" : ""; ?>/></span>
+<?php
+$accountFlags = EditUserAccountFlags::forUser(CurrentRequest::get()->query->getInt('id'), SignedInUser::id($session));
+echo ServiceContainer::getTwig()->render('super/user/account_flags.html.twig', $accountFlags);
+?>
 </TD>
 </TR>
 
@@ -362,6 +380,7 @@ if ($iter["portal_user"]) {
 <?php
 $fres = $facilityService->getAllServiceLocations();
 if ($fres) {
+    $result = [];
     for ($iter2 = 0; $iter2 < count($fres); $iter2++) {
                 $result[$iter2] = $fres[$iter2];
     }
@@ -379,7 +398,7 @@ if ($fres) {
 
 </tr>
 
-<?php if ($GLOBALS['restrict_user_facility']) { ?>
+<?php if (OEGlobalsBag::getInstance()->getBoolean('restrict_user_facility')) { ?>
 <tr>
  <td colspan=2>&nbsp;</td>
  <td><span class=text><?php echo xlt('Schedule Facilities:');?></td>
@@ -461,6 +480,33 @@ foreach ([1 => xl('None{{Authorization}}'), 2 => xl('Only Mine'), 3 => xl('All')
 </td>
 </tr>
 
+<?php
+$taxonomyService = new UserTaxonomyService();
+$taxonomyNames = $taxonomyService->getNames();
+$taxonomyUserId = filter_var($iter['id'] ?? null, FILTER_VALIDATE_INT);
+$extraTaxonomies = $taxonomyUserId === false ? [] : $taxonomyService->getExtras($taxonomyUserId);
+?>
+<tr>
+<td><span class="text"><?php echo xlt('Additional Taxonomies'); ?>: </span></td>
+<td colspan="3">
+    <div id="extra_taxonomies">
+        <?php foreach ($extraTaxonomies as $extraTaxonomy) { ?>
+        <div class="input-group mb-1 extra-taxonomy">
+            <input type="text" name="taxonomy_extra[]" style="max-width:150px;" class="form-control" list="taxonomy_codes" maxlength="10" pattern="[0-9]{3}[A-Za-z0-9]{6}[Xx]" title="<?php echo xla('A taxonomy code is 10 characters, for example 207R00000X'); ?>" value="<?php echo attr($extraTaxonomy); ?>">
+            <span class="input-group-text"><?php echo text($taxonomyNames[$extraTaxonomy] ?? ''); ?></span>
+        </div>
+        <?php } ?>
+    </div>
+    <button type="button" class="btn btn-sm btn-secondary" id="add_taxonomy"><?php echo xlt('Add another taxonomy'); ?></button>
+    <span class="text"><?php echo xlt('Clear a code to remove it. The Taxonomy above stays the primary one.'); ?></span>
+    <datalist id="taxonomy_codes">
+        <?php foreach ($taxonomyNames as $taxonomyCode => $taxonomyTitle) { ?>
+        <option value="<?php echo attr($taxonomyCode); ?>" label="<?php echo attr($taxonomyTitle); ?>"></option>
+        <?php } ?>
+    </datalist>
+</td>
+</tr>
+
 <tr>
 <td><span class="text"><?php echo xlt('State License Number'); ?>: </span></td>
 <td><input type="text" name="state_license_number" style="width:150px;" class="form-control" value="<?php echo attr($iter["state_license_number"]); ?>"></td>
@@ -472,6 +518,9 @@ foreach ([1 => xl('None{{Authorization}}'), 2 => xl('Only Mine'), 3 => xl('All')
 <tr>
 <td><span class="text"><?php echo xlt('Weno User ID'); ?>: </span></td><td><input type="text" name="erxprid" style="width:150px;" class="form-control" value="<?php echo attr($iter["weno_prov_id"]); ?>"></td>
 <td><span class="text"><?php echo xlt('Google Email for Login'); ?>: </span></td><td><input type="text" name="google_signin_email" style="width:150px;" class="form-control" value="<?php echo attr($iter["google_signin_email"]); ?>"></td>
+</tr>
+<tr>
+<td><span class="text"><?php echo xlt('Email'); ?>: </span></td><td><input type="email" name="email" style="width:150px;" class="form-control" value="<?php echo attr($iter["email"] ?? ''); ?>"></td>
 </tr>
 
 <tr>
@@ -499,7 +548,7 @@ foreach ([1 => xl('None{{Authorization}}'), 2 => xl('Only Mine'), 3 => xl('All')
   </td>
 
 </tr>
-<?php if (!empty($GLOBALS['inhouse_pharmacy'])) { ?>
+<?php if (!empty(OEGlobalsBag::getInstance()->get('inhouse_pharmacy'))) { ?>
 <tr>
  <td class="text"><?php echo xlt('Default Warehouse'); ?>: </td>
  <td class='text'>
@@ -513,7 +562,7 @@ foreach ([1 => xl('None{{Authorization}}'), 2 => xl('Only Mine'), 3 => xl('All')
     ?>
  </td>
 
-    <?php if (!empty($GLOBALS['inhouse_pharmacy'])) { ?>
+    <?php if (!empty(OEGlobalsBag::getInstance()->get('inhouse_pharmacy'))) { ?>
  <td class="text"><?php echo xlt('Invoice Refno Pool'); ?>: </td>
  <td class='text'>
         <?php
@@ -533,23 +582,58 @@ foreach ([1 => xl('None{{Authorization}}'), 2 => xl('Only Mine'), 3 => xl('All')
 <?php } ?>
 
 <!-- facility and warehouse restrictions, optional -->
-<?php if (!empty($GLOBALS['gbl_fac_warehouse_restrictions']) || !empty($GLOBALS['restrict_user_facility'])) { ?>
+<?php if (OEGlobalsBag::getInstance()->getBoolean('gbl_fac_warehouse_restrictions') || OEGlobalsBag::getInstance()->getBoolean('restrict_user_facility')) { ?>
  <tr title="<?php echo xla('If nothing is selected here then all are permitted.'); ?>">
-  <td class="text"><?php echo !empty($GLOBALS['gbl_fac_warehouse_restrictions']) ?
+  <td class="text"><?php echo OEGlobalsBag::getInstance()->getBoolean('gbl_fac_warehouse_restrictions') ?
     xlt('Facility and warehouse permissions') : xlt('Facility permissions'); ?>:</td>
   <td colspan="3">
    <select name="schedule_facility[]" multiple style="width:490px;">
     <?php
-    $userFacilities = getUserFacilities($_GET['id'], 'id', $GLOBALS['gbl_fac_warehouse_restrictions']);
+    $userFacilities = getUserFacilities($_GET['id'], 'id', OEGlobalsBag::getInstance()->getBoolean('gbl_fac_warehouse_restrictions'));
     $ufid = [];
     foreach ($userFacilities as $uf) {
         $ufid[] = $uf['id'];
     }
+    // Preload the user's warehouse assignments, keyed by facility ID, so the
+    // per-facility loop below stays in PHP instead of firing a query per row.
+    $whMap = [];
+    $whRows = QueryUtils::fetchRecords(
+        "SELECT facility_id, warehouse_id FROM users_facility WHERE tablename = 'users' AND table_id = ?",
+        [$_GET['id']]
+    );
+    foreach ($whRows as $whRow) {
+        if ($whRow['warehouse_id'] === '') {
+            continue;
+        }
+        $facilityId = $whRow['facility_id'];
+        if (!is_scalar($facilityId)) {
+            continue;
+        }
+        $whMap[(int) $facilityId][] = $whRow['warehouse_id'];
+    }
+    // Preload all warehouse list_options once, grouped by their option_value
+    // (which points at facility ID as a numeric value), so we can look up
+    // per-facility warehouses without a query per row of the outer loop.
+    $whOptionsByFacility = [];
+    if (OEGlobalsBag::getInstance()->getBoolean('gbl_fac_warehouse_restrictions')) {
+        $whOptionRows = QueryUtils::fetchRecords(
+            "SELECT option_id, title, option_value FROM list_options WHERE list_id = ? ORDER BY seq, title",
+            ['warehouse']
+        );
+        foreach ($whOptionRows as $lrow) {
+            $optionValue = $lrow['option_value'];
+            if (!is_scalar($optionValue)) {
+                continue;
+            }
+            $whOptionsByFacility[(int) $optionValue][] = $lrow;
+        }
+    }
     $fres = sqlStatement("select * from facility order by name");
     if ($fres) {
         while ($frow = sqlFetchArray($fres)) {
-            // Get the warehouses that are linked to this user and facility.
-            $whids = getUserFacWH($_GET['id'], $frow['id']); // from calendar.inc.php
+            $facilityIdRaw = $frow['id'];
+            $facilityKey = is_scalar($facilityIdRaw) ? (int) $facilityIdRaw : 0;
+            $whids = $whMap[$facilityKey] ?? [];
             // Generate an option for just the facility with no warehouse restriction.
             echo "    <option";
             if (empty($whids) && in_array($frow['id'], $ufid)) {
@@ -558,13 +642,8 @@ foreach ([1 => xl('None{{Authorization}}'), 2 => xl('Only Mine'), 3 => xl('All')
             echo " value='" . attr($frow['id']) . "'>" . text($frow['name']) . "</option>\n";
             // Then generate an option for each of the facility's warehouses.
             // Does not apply if the site does not use warehouse restrictions.
-            if (!empty($GLOBALS['gbl_fac_warehouse_restrictions'])) {
-                $lres = sqlStatement(
-                    "SELECT option_id, title FROM list_options WHERE " .
-                    "list_id = ? AND option_value = ? ORDER BY seq, title",
-                    ['warehouse', $frow['id']]
-                );
-                while ($lrow = sqlFetchArray($lres)) {
+            if (OEGlobalsBag::getInstance()->getBoolean('gbl_fac_warehouse_restrictions')) {
+                foreach (($whOptionsByFacility[$facilityKey] ?? []) as $lrow) {
                     echo "    <option";
                     if (in_array($lrow['option_id'], $whids)) {
                         echo ' selected';
@@ -659,13 +738,20 @@ Display red alert if entered password matched one of last three passwords/Displa
 <INPUT TYPE="HIDDEN" NAME="mode" VALUE="update">
 <INPUT TYPE="HIDDEN" NAME="privatemode" VALUE="user_admin">
 
-<INPUT TYPE="HIDDEN" NAME="secure_pwd" VALUE="<?php echo attr($GLOBALS['secure_password']); ?>">
+<INPUT TYPE="HIDDEN" NAME="secure_pwd" VALUE="<?php echo attr((int) OEGlobalsBag::getInstance()->getBoolean('secure_password')); ?>">
 </FORM>
 <script>
 $(function () {
     $("#cancel").click(function() {
           dlgclose();
      });
+    $("#add_taxonomy").click(function () {
+        $("#extra_taxonomies").append(
+            $('<div class="input-group mb-1 extra-taxonomy"></div>').append(
+                $('<input type="text" name="taxonomy_extra[]" style="max-width:150px;" class="form-control" list="taxonomy_codes" maxlength="10" pattern="[0-9]{3}[A-Za-z0-9]{6}[Xx]" title="<?php echo xla('A taxonomy code is 10 characters, for example 207R00000X'); ?>">')
+            )
+        ).find("input:last").trigger("focus");
+    });
 
 });
 </script>

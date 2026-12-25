@@ -26,16 +26,13 @@ use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 use OpenEMR\Services\FHIR\Observation\FhirObservationAdvanceDirectiveService;
 use OpenEMR\Services\FHIR\UtilsService;
 use OpenEMR\Services\ListService;
-use OpenEMR\Services\PatientAdvanceDirectiveService;
-use OpenEMR\Tests\Fixtures\FixtureManager;
-use PHPUnit\Framework\TestCase;
-use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
 
-class FhirObservationAdvanceDirectiveServiceUSCore8Test extends TestCase
+final class FhirObservationAdvanceDirectiveServiceUSCore8Test extends TestCase
 {
 //     AI GENERATED CODE - Start
-    private FixtureManager $fixtureManager;
     private FhirObservationAdvanceDirectiveService $fhirAdiService;
     private array $compliantLivingWillData;
     private array $compliantPowerOfAttorneyData;
@@ -45,7 +42,6 @@ class FhirObservationAdvanceDirectiveServiceUSCore8Test extends TestCase
 
     protected function setUp(): void
     {
-        $this->fixtureManager = new FixtureManager();
         $this->fhirAdiService = new FhirObservationAdvanceDirectiveService();
         $this->testPatientUuid = 'test-patient-uuid-12345';
 
@@ -448,7 +444,7 @@ class FhirObservationAdvanceDirectiveServiceUSCore8Test extends TestCase
             $codeTypeService = new CodeTypesService();
             $options = $listOptionService->getOptionsByListName('yes_no_unknown');
             $codes = array_column($options, 'codes');
-            $parsedCodes = array_reduce($codes, function(array $parsedCodes, string $code) use ($codeTypeService) {
+            $parsedCodes = array_reduce($codes, function (array $parsedCodes, string $code) use ($codeTypeService): array {
                 $parsedCode = $codeTypeService->parseCode($code);
                 $parsedCodes[$parsedCode['code']] = $parsedCode;
                 return $parsedCodes;

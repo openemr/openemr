@@ -16,17 +16,15 @@
 
 
 require_once("../globals.php");
-require_once("../../library/patient.inc.php");
-require_once "$srcdir/options.inc.php";
-require_once "$srcdir/clinical_rules.php";
-require_once "$srcdir/report_database.inc.php";
+require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
+require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/clinical_rules.php";
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\ClinicalDecisionRules\AMC\CertificationReportTypes;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\ClinicalDecisionRules\AMC\CertificationReportTypes;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Twig\TwigContainer;
-use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\PractitionerService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
@@ -34,10 +32,9 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Report", xl("Report"));
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 $amc_report_types = CertificationReportTypes::getReportTypeRecords();
@@ -84,19 +81,19 @@ if (!empty($report_id)) {
     $is_amc_report = CertificationReportTypes::isAMCReportType($type_report);
     $is_cqm_report = in_array($type_report, ["cqm", "cqm_2011", "cqm_2014"]);
 
-    if (($type_report == "cqm_2011") || ($type_report == "cqm_2014")) {
+    if (($type_report === "cqm_2011") || ($type_report === "cqm_2014")) {
         $type_report = "cqm";
     }
 
   // Collect form parameters (set defaults if empty)
     if ($is_amc_report) {
         $begin_date = (isset($_POST['form_begin_date'])) ? DateTimeToYYYYMMDDHHMMSS(trim((string) $_POST['form_begin_date'])) : "";
-        $labs_manual = (isset($_POST['labs_manual_entry'])) ? trim($_POST['labs_manual_entry']) : "0";
+        $labs_manual = (isset($_POST['labs_manual_entry'])) ? trim((string) $_POST['labs_manual_entry']) : "0";
     }
 
     $target_date = (isset($_POST['form_target_date'])) ? DateTimeToYYYYMMDDHHMMSS(trim((string) $_POST['form_target_date'])) : date('Y-m-d H:i:s');
-    $rule_filter = (isset($_POST['form_rule_filter'])) ? trim($_POST['form_rule_filter']) : CertificationReportTypes::DEFAULT;
-    $plan_filter = (isset($_POST['form_plan_filter'])) ? trim($_POST['form_plan_filter']) : "";
+    $rule_filter = (isset($_POST['form_rule_filter'])) ? trim((string) $_POST['form_rule_filter']) : CertificationReportTypes::DEFAULT;
+    $plan_filter = (isset($_POST['form_plan_filter'])) ? trim((string) $_POST['form_plan_filter']) : "";
     $organize_method = (empty($plan_filter)) ? "default" : "plans";
     $provider  = trim($_POST['form_provider'] ?? '');
     $pat_prov_rel = (empty($_POST['form_pat_prov_rel'])) ? "primary" : trim((string) $_POST['form_pat_prov_rel']);
@@ -118,8 +115,7 @@ if ($type_report == "standard") {
     $help_file_name = "cqm_amc_help.php";
 }
 
-$twigContainer = new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel());
-$twig = $twigContainer->getTwig();
+$twig = ServiceContainer::getTwig();
 
 $formData = [
     'type_report' => $type_report
@@ -131,14 +127,14 @@ $formData = [
         'heading_title' => xl('Add/Edit Patient Transaction'),
         'include_patient_name' => false,
         'expandable' => false,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "conceal",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "conceal",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "cqm.php",//only for actions - reset, link and back
+        'action_href' => "cqm.php",// only for actions - reset, link and back
         'show_help_icon' => $show_help,
         'help_file_name' => $help_file_name
     ]
-    ,'csrf_token' => CsrfUtils::collectCsrfToken()
+    ,'csrf_token' => CsrfUtils::collectCsrfToken(session: $session)
     ,'widthDyn' => '610px'
     ,'is_amc_report' => $is_amc_report
     ,'dis_text' => (!empty($report_id) ? "disabled='disabled'" : "")
@@ -162,9 +158,9 @@ $formData = [
     ,'display_submit' => empty($report_id)
     ,'display_pqri_btns' => $type_report == 'cqm' && !empty($report_id)
     ,'display_amc_details' => !empty($report_id) && $is_amc_report
-    ,'display_back_link' => $back_link == 'list'
+    ,'display_back_link' => $back_link === 'list'
     ,'display_qrda_btns' => !empty($report_id) && $type_report == 'cqm_2014'
-    ,'display_new_report_btn' => !empty($report_id) && $back_link != 'list'
+    ,'display_new_report_btn' => !empty($report_id) && $back_link !== 'list'
     , 'collate_outer' => $provider == 'collate_outer'
     , 'datasheet' => $dataSheet
 ];

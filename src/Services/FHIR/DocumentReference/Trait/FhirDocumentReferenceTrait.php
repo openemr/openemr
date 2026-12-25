@@ -1,4 +1,5 @@
 <?php
+
 /*
  * FhirDocumentReferenceTrait.php
  * @package openemr
@@ -10,12 +11,15 @@
 
 namespace OpenEMR\Services\FHIR\DocumentReference\Trait;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDocumentReference;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
@@ -51,9 +55,9 @@ trait FhirDocumentReferenceTrait {
         $fhirMeta = new FHIRMeta();
         $fhirMeta->setVersionId('1');
         if (!empty($dataRecord['date'])) {
-            $fhirMeta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['date']));
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['date'])));
         } else {
-            $fhirMeta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         $this->populateProfile($fhirMeta, $dataRecord);
         $docReference->setMeta($fhirMeta);
@@ -80,7 +84,7 @@ trait FhirDocumentReferenceTrait {
     public function populateDate(FHIRDocumentReference $docReference, array $dataRecord)
     {
         if (!empty($dataRecord['date'])) {
-            $docReference->setDate(UtilsService::getLocalDateAsUTC($dataRecord['date']));
+            $docReference->setDate(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['date'])));
         } else {
             $docReference->setDate(UtilsService::createDataMissingExtension());
         }
@@ -94,7 +98,7 @@ trait FhirDocumentReferenceTrait {
             // we currently don't track anything dealing with start and end date for the context
             if (!empty($dataRecord['encounter_date'])) {
                 $period = new FHIRPeriod();
-                $period->setStart(UtilsService::getLocalDateAsUTC($dataRecord['encounter_date']));
+                $period->setStart(new FHIRDateTime(UtilsService::getLocalDateAsUTC($dataRecord['encounter_date'])));
                 $context->setPeriod($period);
             }
             $context->addEncounter(UtilsService::createRelativeReference('Encounter', $dataRecord['euuid']));
@@ -177,7 +181,9 @@ trait FhirDocumentReferenceTrait {
     {
         $fhirOrganizationService = new FhirOrganizationService();
         $orgReference = $fhirOrganizationService->getPrimaryBusinessEntityReference();
-        $docReference->setCustodian($orgReference);
+        if ($orgReference !== null) {
+            $docReference->setCustodian($orgReference);
+        }
 
         // if we don't have a practitioner reference then it is the business owner that will be the author on
         // the clinical notes
@@ -193,7 +199,7 @@ trait FhirDocumentReferenceTrait {
         }
     }
 
-    public function populateStatus(FhirDocumentReference $docReference, array $dataRecord): void
+    public function populateStatus(FHIRDocumentReference $docReference, array $dataRecord): void
     {
         if (!empty($dataRecord['deleted'])) {
             if ($dataRecord['deleted'] != 1) {
@@ -235,8 +241,6 @@ trait FhirDocumentReferenceTrait {
     }
 
     /**
-     * @param $dataRecord
-     * @param $encode
      * @return FHIRDocumentReference|string
      * @throws \JsonException
      */
@@ -245,19 +249,17 @@ trait FhirDocumentReferenceTrait {
         $resource = $this->parseOpenEMRRecordIntoFHIRDocumentReference($dataRecord);
         if ($encode) {
             return $this->encodeResource($resource);
-        } else {
-            return $resource;
         }
+
+        return $resource;
     }
 
     /**
-     * @param FHIRDocumentReference $resource
-     * @return string
      * @throws \JsonException
      */
     protected function encodeResource(FHIRDocumentReference $resource): string
     {
-        return json_encode($resource, JSON_THROW_ON_ERROR);
+        return Json::encode($resource);
     }
 
     public function createProvenanceResource($dataRecord, $encode = false)
@@ -275,8 +277,8 @@ trait FhirDocumentReferenceTrait {
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $author);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 }

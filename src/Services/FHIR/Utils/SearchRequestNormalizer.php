@@ -1,18 +1,25 @@
 <?php
 
+/**
+ * Normalizes FHIR search requests so a POST to _search matches the equivalent GET.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Services\FHIR\Utils;
 
 use OpenEMR\Common\Http\HttpRestRequest;
-use OpenEMR\Common\Logging\SystemLogger;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 
 class SearchRequestNormalizer
 {
-    use SystemLoggerAwareTrait;
-
-    public function __construct(SystemLogger $logger)
-    {
-        $this->setSystemLogger($logger);
+    public function __construct(
+        private readonly LoggerInterface $logger,
+    ) {
     }
 
     public function normalizeSearchRequest(HttpRestRequest $dispatchRestRequest): HttpRestRequest
@@ -32,17 +39,16 @@ class SearchRequestNormalizer
 
         // grab any post vars and stuff them into our query vars
         // @see https://www.hl7.org/fhir/http.html#search
+        /** @var array<string, mixed> $queryVars */
         $queryVars = $dispatchRestRequest->getQueryParams();
         $postParams = $dispatchRestRequest->getMethod() !== 'GET' ? $dispatchRestRequest->request->all() : [];
 
-        if (!empty($postParams)) {
-            foreach ($postParams as $key => $value) {
-                if (isset($queryVars[$key])) {
-                    $queryVars[$key] = is_array($queryVars[$key]) ? $queryVars[$key] : [$queryVars[$key]];
-                    $queryVars[$key][] = $value;
-                } else {
-                    $queryVars[$key] = $value;
-                }
+        foreach ($postParams as $key => $value) {
+            if (isset($queryVars[$key])) {
+                $queryVars[$key] = is_array($queryVars[$key]) ? $queryVars[$key] : [$queryVars[$key]];
+                $queryVars[$key][] = $value;
+            } else {
+                $queryVars[$key] = $value;
             }
         }
 
@@ -53,7 +59,7 @@ class SearchRequestNormalizer
         $normalizedRequest->server->set('QUERY_STRING', http_build_query($queryVars));
         $normalizedRequest->server->set('REQUEST_METHOD', 'GET');
         $normalizedRequest->server->set('PATH_INFO', $requestPath);
-        $this->getSystemLogger()->debug(
+        $this->logger->debug(
             "SearchRequestNormalizer::normalizeSearchRequest() normalized request",
             ['resource' => $normalizedRequest->getResource(), 'method' => $normalizedRequest->getMethod()
                 , 'user' => $normalizedRequest->getRequestUserUUID(), 'role' => $normalizedRequest->getRequestUserRole()

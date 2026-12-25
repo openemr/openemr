@@ -7,19 +7,26 @@
  * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2010 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 require_once("../globals.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/lab.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\PatientService;
 use OpenEMR\Services\PhoneNumberService;
 
 // Indicates if we are entering in batch mode.
@@ -41,15 +48,19 @@ if ($form_review and !$reviewauth and !$thisauth) {
 }
 
 // Set pid for pending review.
-if (!empty($_GET['set_pid']) && $form_review) {
-    require_once("$srcdir/pid.inc.php");
-    require_once("$srcdir/patient.inc.php");
-    setpid($_GET['set_pid']);
+// Switching to another patient needs a CSRF token in the link.
+$pid = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession()->get('pid');
+$request = CurrentRequest::get();
+$setPid = $request->query->getInt('set_pid');
+if ($setPid > 0 && $form_review) {
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $setPid);
+    setpid($setPid);
+    $pid = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession()->get('pid');
 
     $result = getPatientData($pid, "*, DATE_FORMAT(DOB,'%Y-%m-%d') as DOB_YMD");
     ?>
     <script>
-        parent.left_nav.setPatient(<?php echo js_escape($result['fname'] . " " . $result['lname']) . "," . js_escape($pid) . "," . js_escape($result['pubpid']) . ",''," . js_escape(" " . xl('DOB') . ": " . oeFormatShortDate($result['DOB_YMD']) . " " . xl('Age') . ": " . getPatientAge($result['DOB_YMD'])); ?>);
+        parent.left_nav.setPatient(<?php echo js_escape($result['fname'] . " " . $result['lname']) . "," . js_escape($pid) . "," . js_escape($result['pubpid']) . ",''," . js_escape(" " . xl('DOB') . ": " . oeFormatShortDate($result['DOB_YMD']) . " " . xl('Age') . ": " . getPatientAge($result['DOB_YMD'])) . "," . ((new PatientService())->hasPictureForPid($pid) ? 'true' : 'false'); ?>);
     </script>
     <?php
 }
@@ -58,7 +69,7 @@ if (!$form_batch && !$pid && !$form_review) {
     die(xlt('There is no current patient'));
 }
 
-function oresRawData($name, $index)
+function oresRawData($name, $index): string
 {
     $s = $_POST[$name][$index] ?? '';
     return trim((string) $s);
@@ -96,7 +107,8 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
                     QueryUtils::sqlStatementThrowException(
                         <<<'SQL'
                         UPDATE `procedure_report`
-                        SET `procedure_order_id` = ?,
+                        SET
+                            `procedure_order_id` = ?,
                             `procedure_order_seq` = ?,
                             `date_report` = ?,
                             `date_collected` = ?,
@@ -111,7 +123,8 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
                     QueryUtils::sqlStatementThrowException(
                         <<<'SQL'
                         UPDATE `procedure_report`
-                        SET `procedure_order_id` = ?,
+                        SET
+                            `procedure_order_id` = ?,
                             `procedure_order_seq` = ?,
                             `date_report` = ?,
                             `date_collected` = ?,
@@ -188,7 +201,8 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
                 QueryUtils::sqlStatementThrowException(
                     <<<'SQL'
                     UPDATE `procedure_result`
-                    SET `procedure_report_id` = ?,
+                    SET
+                        `procedure_report_id` = ?,
                         `result_code` = ?,
                         `result_text` = ?,
                         `date` = ?,
@@ -353,14 +367,14 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
                 <?php $datetimepicker_timepicker = false; ?>
                 <?php $datetimepicker_showseconds = false; ?>
                 <?php $datetimepicker_formatInput = false; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
             $('.datetimepicker').datetimepicker({
                 <?php $datetimepicker_timepicker = true; ?>
                 <?php $datetimepicker_showseconds = false; ?>
                 <?php $datetimepicker_formatInput = false; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
         });
@@ -477,7 +491,7 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
                     "pc.procedure_order_seq, pr.procedure_report_id";
 
                 // removed by jcw -- check/submit sequence too tedious.  This is a quick fix
-                //$where = empty($_POST['form_all']) ?
+                // $where = empty($_POST['form_all']) ?
                 //  "( pr.report_status IS NULL OR pr.report_status = '' OR pr.report_status = 'prelim' )" :
                 //  "1 = 1";
 
@@ -499,7 +513,7 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
                         "$joins " .
                         "WHERE po.patient_id = ? AND $where " .
                         "ORDER BY $orderby";
-                    array_push($sqlBindArray, $pid);
+                    $sqlBindArray[] = $pid;
                 }
 
                 $res = sqlStatement($query, $sqlBindArray);

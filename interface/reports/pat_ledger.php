@@ -17,31 +17,35 @@
  */
 
 require_once('../globals.php');
-require_once($GLOBALS['srcdir'] . '/patient.inc.php');
-require_once($GLOBALS['srcdir'] . '/options.inc.php');
-require_once($GLOBALS['srcdir'] . '/appointments.inc.php');
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php');
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/appointments.inc.php');
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\FacilityService;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 $facilityService = new FacilityService();
-
-$enc_units = $total_units = 0;
-$enc_chg = $total_chg = 0;
-$enc_pmt = $total_pmt = 0;
-$enc_adj = $total_adj = 0;
-$enc_bal = $total_bal = 0;
+$enc_units = 0;
+$total_units = 0;
+$enc_chg = 0;
+$total_chg = 0;
+$enc_pmt = 0;
+$total_pmt = 0;
+$enc_adj = 0;
+$total_adj = 0;
+$enc_bal = 0;
+$total_bal = 0;
 $bgcolor = "#FFFFDD";
 $orow = 0;
 
@@ -52,7 +56,7 @@ if (! AclMain::aclCheckCore('acct', 'rep')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep: Patient Ledger by Date", xl("Patient Ledger by Date"));
 }
 
-function GetAllUnapplied($pat = '', $from_dt = '', $to_dt = '')
+function GetAllUnapplied($pat = '', $from_dt = '', $to_dt = ''): array
 {
     $all = [];
     if (!$pat) {
@@ -109,7 +113,7 @@ function List_Look($thisData, $thisList)
     return $dispValue;
 }
 
-function GetAllCredits($enc = '', $pat = '')
+function GetAllCredits($enc = '', $pat = ''): array
 {
     $all = [];
     if (!$enc || !$pat) {
@@ -152,7 +156,7 @@ function PrintCreditDetail($detail, $pat, $unassigned = false, $effectiveInsuran
         $uap_flag = false;
         if ($unassigned) {
             if (($pmt['pay_total'] - $pmt['applied']) == 0) {
-                if (!$GLOBALS['show_payment_history']) {
+                if (!OEGlobalsBag::getInstance()->getBoolean('show_payment_history')) {
                     continue;
                 }
                 $uap_flag = true;
@@ -191,7 +195,7 @@ function PrintCreditDetail($detail, $pat, $unassigned = false, $effectiveInsuran
 
             $description .= '[' . $memo . ']';
         }
-        if ($uap_flag === true) {
+        if ($uap_flag) {
             if ($description) {
                 $description .= ' ';
             }
@@ -250,7 +254,7 @@ function PrintCreditDetail($detail, $pat, $unassigned = false, $effectiveInsuran
         $print .= "</tr>\n";
         echo $print;
         if (!empty($pmt['follow_up_note'])) {
-            $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+            $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
             $print = "<tr style='background-color:" . attr($bgcolor) . ";'>";
             $print .= "<td class='detail' colspan='2'>&nbsp;</td>";
             $print .= "<td colspan='7'>" . xlt('Follow Up Note') . ": ";
@@ -272,52 +276,35 @@ function PrintCreditDetail($detail, $pat, $unassigned = false, $effectiveInsuran
     $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
 }
 
-if (!isset($_REQUEST['form_facility'])) {
-    $_REQUEST['form_facility'] = '';
-}
+$_REQUEST['form_facility'] ??= '';
 
-if (!isset($_REQUEST['form_provider'])) {
-    $_REQUEST['form_provider'] = '';
-}
+$_REQUEST['form_provider'] ??= '';
 
 if ($type_form == '0') {
-    if (!isset($_REQUEST['form_patient'])) {
-        $_REQUEST['form_patient'] = '';
-    }
+    $_REQUEST['form_patient'] ??= '';
 
-    if (!isset($_REQUEST['form_pid'])) {
-        $_REQUEST['form_pid'] = '';
-    }
+    $_REQUEST['form_pid'] ??= '';
 } else {
-    if (!isset($_REQUEST['form_patient'])) {
-        $_REQUEST['form_patient'] = $pat_pid;
-    }
+    $_REQUEST['form_patient'] ??= $pat_pid;
 
-    if (!isset($_REQUEST['form_pid'])) {
-        $_REQUEST['form_pid'] = $pat_pid;
-    }
+    $_REQUEST['form_pid'] ??= $pat_pid;
 }
 
-if (!isset($_REQUEST['form_csvexport'])) {
-    $_REQUEST['form_csvexport'] = '';
-}
+$_REQUEST['form_csvexport'] ??= '';
 
-if (!isset($_REQUEST['form_refresh'])) {
-    $_REQUEST['form_refresh'] = '';
-}
+$_REQUEST['form_refresh'] ??= '';
 
-if (!isset($_REQUEST['$form_dob'])) {
-    $_REQUEST['$form_dob'] = '';
-}
+$_REQUEST['$form_dob'] ??= '';
 
-if (str_starts_with((string) $GLOBALS['ledger_begin_date'], 'Y')) {
-    $ledger_time = substr((string) $GLOBALS['ledger_begin_date'], 1, 1);
+$last_year = mktime(0, 0, 0, date('m'), date('d'), date('Y') - 1);
+if (str_starts_with((string) OEGlobalsBag::getInstance()->get('ledger_begin_date'), 'Y')) {
+    $ledger_time = substr((string) OEGlobalsBag::getInstance()->get('ledger_begin_date'), 1, 1);
     $last_year = mktime(0, 0, 0, date('m'), date('d'), date('Y') - $ledger_time);
-} elseif (str_starts_with((string) $GLOBALS['ledger_begin_date'], 'M')) {
-    $ledger_time = substr((string) $GLOBALS['ledger_begin_date'], 1, 1);
+} elseif (str_starts_with((string) OEGlobalsBag::getInstance()->get('ledger_begin_date'), 'M')) {
+    $ledger_time = substr((string) OEGlobalsBag::getInstance()->get('ledger_begin_date'), 1, 1);
     $last_year = mktime(0, 0, 0, date('m') - $ledger_time, date('d'), date('Y'));
-} elseif (str_starts_with((string) $GLOBALS['ledger_begin_date'], 'D')) {
-    $ledger_time = substr((string) $GLOBALS['ledger_begin_date'], 1, 1);
+} elseif (str_starts_with((string) OEGlobalsBag::getInstance()->get('ledger_begin_date'), 'D')) {
+    $ledger_time = substr((string) OEGlobalsBag::getInstance()->get('ledger_begin_date'), 1, 1);
     $last_year = mktime(0, 0, 0, date('m'), date('d') - $ledger_time, date('Y'));
 }
 
@@ -420,13 +407,13 @@ if ($_REQUEST['form_csvexport']) {
                 <?php $datetimepicker_timepicker = false; ?>
                 <?php $datetimepicker_showseconds = false; ?>
                 <?php $datetimepicker_formatInput = true; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
         });
     </script>
     <script>
-    <?php require_once("$include_root/patient_file/erx_patient_portal_js.php"); // jQuery for popups for eRx and patient portal?>
+    <?php require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getIncludeRoot() . "/patient_file/erx_patient_portal_js.php"); // jQuery for popups for eRx and patient portal?>
     </script>
     <?php
     if ($type_form == '0') {
@@ -434,10 +421,10 @@ if ($_REQUEST['form_csvexport']) {
         'heading_title' => xl('Report') . " - " . xl('Patient Ledger by Date'),
         'include_patient_name' => false,
         'expandable' => false,
-        'expandable_files' => ["patient_ledger_report_xpd"],//all file names need suffix _xpd
-        'action' => "conceal",//conceal, reveal, search, reset, link or back
+        'expandable_files' => ["patient_ledger_report_xpd"],// all file names need suffix _xpd
+        'action' => "conceal",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link and back
+        'action_href' => "",// only for actions - reset, link and back
         'show_help_icon' => false,
         'help_file_name' => ""
         ];
@@ -446,10 +433,10 @@ if ($_REQUEST['form_csvexport']) {
         'heading_title' => xl('Patient Ledger'),
         'include_patient_name' => true,
         'expandable' => true,
-        'expandable_files' => ["patient_ledger_patient_xpd", "stats_full_patient_xpd", "external_data_patient_xpd"],//all file names need suffix _xpd
-        'action' => "conceal",//conceal, reveal, search, reset, link or back
+        'expandable_files' => ["patient_ledger_patient_xpd", "stats_full_patient_xpd", "external_data_patient_xpd"],// all file names need suffix _xpd
+        'action' => "conceal",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link and back
+        'action_href' => "",// only for actions - reset, link and back
         'show_help_icon' => true,
         'help_file_name' => "ledger_dashboard_help.php"
         ];
@@ -463,30 +450,20 @@ if ($_REQUEST['form_csvexport']) {
             <div class="col-sm-12">
                 <?php
                 if ($type_form != '0') {
-                    require_once("$include_root/patient_file/summary/dashboard_header.php");
+                    // The patient tab row names the section, so the page title is left out.
+                    // Collect the patient menu then build it
+                    $menuPatient = new PatientMenuRole();
+                    $menuPatient->displayHorizNavBarMenu($oemr_ui->tabRowControls(), 'ledger', $oemr_ui->screenReaderHeading());
                 } else {
                     echo  $oemr_ui->pageHeading() . "\r\n";
                 } ?>
             </div>
         </div>
-        <?php if ($type_form != '0') { ?>
-        <div class="row">
-            <div class="col-sm-12">
-                <?php
-                $list_id = "ledger"; // to indicate nav item is active, count and give correct id
-                // Collect the patient menu then build it
-                $menuPatient = new PatientMenuRole();
-                $menuPatient->displayHorizNavBarMenu();
-                ?>
-            </div>
-        </div>
-
-        <?php } ?>
 
         <div class="row hideaway" >
             <div class="col-sm-12">
                 <form method='post' action='pat_ledger.php?form=<?php echo attr_url($type_form); ?>&patient_id=<?php echo attr_url($form_pid); ?>' id='theform' onsubmit='return top.restoreSession()'>
-                    <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+                    <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <div id="report_parameters">
                         <input type='hidden' name='form_refresh' id='form_refresh' value=''/>
                         <input type='hidden' name='form_csvexport' id='form_csvexport' value=''/>
@@ -617,12 +594,12 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
     array_push($sqlBindArray, $from_date, $to_date, $form_pid);
     if ($form_facility) {
         $query .= "AND fe.facility_id = ? ";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     if ($form_provider) {
         $query .= "AND b.provider_id = ? ";
-        array_push($sqlBindArray, $form_provider);
+        $sqlBindArray[] = $form_provider;
     }
 
     $query .= "AND c.ct_proc = '1' ";
@@ -631,13 +608,11 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
 
     if ($_REQUEST['form_csvexport']) {
       // CSV headers:
-        if (true) {
-            echo csvEscape("Code/Enc Dt") . ',';
-            echo csvEscape("Description") . ',';
-            echo csvEscape("Billed/Who") . ',';
-            echo csvEscape("Type/Units") . ',';
-            echo csvEscape("Chg/Pmt Amount") . "\n";
-        }
+        echo csvEscape("Code/Enc Dt") . ',';
+        echo csvEscape("Description") . ',';
+        echo csvEscape("Billed/Who") . ',';
+        echo csvEscape("Type/Units") . ',';
+        echo csvEscape("Chg/Pmt Amount") . "\n";
     } else {
         $facility = !$form_facility ? $facilityService->getPrimaryBusinessEntity() : $facilityService->getById($form_facility);
 
@@ -745,8 +720,9 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
     $prev_encounter_id = -1;
     $hdr_printed = false;
     $prev_row = [];
+    $effectiveInsurances = [];
     while ($erow = sqlFetchArray($res)) {
-        $effectiveInsurances = getEffectiveInsurances($pid, $erow['date']);
+        $effectiveInsurances = getEffectiveInsurances(\OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession()->get('pid'), $erow['date']);
         $print = '';
         $csv = '';
         if ($erow['encounter'] != $prev_encounter_id) {
@@ -770,8 +746,11 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
 
                 $hdr_printed = false;
             }
-
-            $enc_units = $enc_chg = $enc_pmt = $enc_adj = $enc_bal = 0;
+            $enc_units = 0;
+            $enc_chg = 0;
+            $enc_pmt = 0;
+            $enc_adj = 0;
+            $enc_bal = 0;
         }
 
         if ($erow['id']) {
@@ -790,7 +769,7 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
                 $code_desc = substr((string) $code_desc, 0, 50) . '...';
             }
 
-            $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+            $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
             $print = "<tr style='background-color:" . attr($bgcolor) . ";'>";
             $print .= "<td class='detail'>" . text($erow['code']);
             if ($erow['modifier']) {
@@ -852,7 +831,7 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
     $uac = GetAllUnapplied($form_pid, $from_date, $to_date);
     if (count($uac) > 0) {
         if ($orow) {
-            $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+            $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
             echo "<tr style='background-color: var(--white);'><td colspan='9'>&nbsp;</td></tr>\n";
         }
 
@@ -873,7 +852,7 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
     </table>
     <tr><td>&nbsp;</td></tr><br /><br />
         <?php
-        if ($GLOBALS['print_next_appointment_on_ledger'] == 1) {
+        if (OEGlobalsBag::getInstance()->getBoolean('print_next_appointment_on_ledger')) {
             $next_day = mktime(0, 0, 0, date('m'), date('d') + 1, date('Y'));
         # add one day to date so it will not get todays appointment
             $current_date2 = date('Y-m-d', $next_day);
@@ -914,13 +893,7 @@ if (! $_REQUEST['form_csvexport']) {
             </div>
         </div>
     </div><!--end of container div-->
-    <?php $oemr_ui->oeBelowContainerDiv();?>
-    <script>
-        var listId = '#' + <?php echo js_escape($list_id ?? null); ?>;
-        $(function () {
-            $(listId).addClass("active");
-        });
-    </script>
+    <?php assert(isset($oemr_ui)); $oemr_ui->oeBelowContainerDiv();?>
 </body>
 
 </html>

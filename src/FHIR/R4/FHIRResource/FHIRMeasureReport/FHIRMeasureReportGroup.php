@@ -73,7 +73,7 @@ class FHIRMeasureReportGroup extends FHIRBackboneElement implements \JsonSeriali
      * The meaning of the population group as defined in the measure definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The populations that make up the population group, one for each type of population appropriate for the measure.
@@ -85,7 +85,7 @@ class FHIRMeasureReportGroup extends FHIRBackboneElement implements \JsonSeriali
      * The measure score for this population group, calculated as appropriate for the measure type and scoring method, and based on the contents of the populations defined in the group.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $measureScore = null;
+    public $measureScore;
 
     /**
      * When a measure includes multiple stratifiers, there will be a stratifier group for each stratifier defined by the measure.
@@ -258,31 +258,25 @@ class FHIRMeasureReportGroup extends FHIRBackboneElement implements \JsonSeriali
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MeasureReportGroup xmlns="http://hl7.org/fhir"></MeasureReportGroup>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MeasureReportGroup xmlns="http://hl7.org/fhir"></MeasureReportGroup>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));
         }
-        if (0 < count($this->population)) {
-            foreach ($this->population as $population) {
-                $population->xmlSerialize(true, $sxe->addChild('population'));
-            }
+        foreach ($this->population as $population) {
+            $population->xmlSerialize(true, $sxe->addChild('population'));
         }
         if (isset($this->measureScore)) {
             $this->measureScore->xmlSerialize(true, $sxe->addChild('measureScore'));
         }
-        if (0 < count($this->stratifier)) {
-            foreach ($this->stratifier as $stratifier) {
-                $stratifier->xmlSerialize(true, $sxe->addChild('stratifier'));
-            }
+        foreach ($this->stratifier as $stratifier) {
+            $stratifier->xmlSerialize(true, $sxe->addChild('stratifier'));
         }
         if ($returnSXE) {
             return $sxe;

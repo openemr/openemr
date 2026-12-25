@@ -9,47 +9,71 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2015-2017 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2017-2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Core\OEGlobalsBag;
+
 require_once("../../globals.php");
-require_once("$srcdir/options.inc.php");
-require_once($GLOBALS['fileroot'] . '/custom/code_types.inc.php');
+require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
+
+$code_types = CodeTypeRegistry::codeTypes();
+$code_external_tables = CodeTypeRegistry::codeExternalTables();
+
+$codetype = '';
+$sellist = '';
+$source = '';
+$where1 = '';
+$from = '';
+$include_inactive = false;
+$fe_array = [];
 
 // Paging parameters.  -1 means not applicable.
 //
-$iDisplayStart  = isset($_GET['iDisplayStart' ]) ? 0 + $_GET['iDisplayStart' ] : -1;
-$iDisplayLength = isset($_GET['iDisplayLength']) ? 0 + $_GET['iDisplayLength'] : -1;
+$iDisplayStart  = InputInt::of(CurrentRequest::get()->query, 'iDisplayStart') ?? -1;
+$iDisplayLength = InputInt::of(CurrentRequest::get()->query, 'iDisplayLength') ?? -1;
 $limit = '';
+$limitBinds = [];
 if ($iDisplayStart >= 0 && $iDisplayLength >= 0) {
-    $limit = "LIMIT " . escape_limit($iDisplayStart) . ", " . escape_limit($iDisplayLength);
+    $limit = "LIMIT ? OFFSET ?";
+    $limitBinds = [$iDisplayLength, $iDisplayStart];
 }
-$searchTerm = $_GET['sSearch'] ?? '';
+$searchTerm = InputString::of(CurrentRequest::get()->query, 'sSearch') ?? '';
 
 // What we are picking from: codes, fields, lists or groups
-$what = $_GET['what'];
+$what = InputString::of(CurrentRequest::get()->query, 'what') ?? '';
+$codetype = InputString::of(CurrentRequest::get()->query, 'codetype') ?? '';
+$inactive = InputString::of(CurrentRequest::get()->query, 'inactive') ?? '';
+$source = InputString::of(CurrentRequest::get()->query, 'source') ?? '';
+$layoutIdIn = InputString::of(CurrentRequest::get()->query, 'layout_id') ?? '';
 $layout_id = '';
 
-if ($what == 'codes') {
-    $codetype = $_GET['codetype'];
-    $prod = $codetype == 'PROD';
+if ($what === 'codes') {
+    $prod = $codetype === 'PROD';
     $ncodetype = $code_types[$codetype]['id'];
-    $include_inactive = !empty($_GET['inactive']);
-} elseif ($what == 'fields') {
-    $source = empty($_GET['source']) ? 'D' : $_GET['source'];
-    if ($source == 'D') {
+    $include_inactive = $inactive !== '';
+} elseif ($what === 'fields') {
+    $source = $source !== '' ? $source : 'D';
+    if ($source === 'D') {
         $layout_id = 'DEM';
-    } elseif ($source == 'H') {
+    } elseif ($source === 'H') {
         $layout_id = 'HIS';
-    } elseif ($source == 'E') {
+    } elseif ($source === 'E') {
         $layout_id = 'LBF%';
     }
-} elseif ($what == 'groups') {
-    if (!empty($_GET['layout_id'])) {
-        $layout_id = $_GET['layout_id'];
+} elseif ($what === 'groups') {
+    if ($layoutIdIn !== '') {
+        $layout_id = $layoutIdIn;
     }
 }
 
@@ -119,7 +143,7 @@ $form_encounter_layout = [
     ],
 ];
 
-function feSearchSort($search = '', $column = 0, $reverse = false)
+function feSearchSort($search = '', $column = 0, $reverse = false): array
 {
     global $form_encounter_layout;
     $arr = [];
@@ -146,7 +170,7 @@ function feSearchSort($search = '', $column = 0, $reverse = false)
     return $arr;
 }
 
-function genFieldIdString($row)
+function genFieldIdString($row): string
 {
     return 'CID|' . json_encode($row);
 }
@@ -171,7 +195,7 @@ if (isset($_GET['iSortCol_0'])) {
                 $fe_reverse = $sSortDir == 'DESC';
             }
 
-            if ($what == 'codes') {
+            if ($what === 'codes') {
                 if ($iSortCol == 0) {
                     // $orderby .= $prod ? "d.drug_id $sSortDir, t.selector $sSortDir" : "c.code $sSortDir";
                     $ordermode = ['code', 'description'];
@@ -179,8 +203,8 @@ if (isset($_GET['iSortCol_0'])) {
                     // $orderby .= $prod ? "d.name $sSortDir" : "c.code_text $sSortDir";
                     $ordermode = ['description', 'code'];
                 }
-            } elseif ($what == 'fields') {
-                if ($source == 'V') {
+            } elseif ($what === 'fields') {
+                if ($source === 'V') {
                     // No action needed here.
                 } else {
                     // Remaining sources (D, H, E) come from a layout.
@@ -190,13 +214,13 @@ if (isset($_GET['iSortCol_0'])) {
                         $orderby .= "lo.title $sSortDir";
                     }
                 }
-            } elseif ($what == 'lists') {
+            } elseif ($what === 'lists') {
                 if ($iSortCol == 0) {
                     $orderby .= "li.list_id $sSortDir";
                 } else {
                     $orderby .= "li.option_id $sSortDir";
                 }
-            } elseif ($what == 'groups') {
+            } elseif ($what === 'groups') {
                 if ($iSortCol == 0) {
                     $orderby .= "code $sSortDir";
                 } else {
@@ -207,12 +231,12 @@ if (isset($_GET['iSortCol_0'])) {
     }
 }
 
-if ($what == 'codes') {
+if ($what === 'codes') {
     // Nothing to do here.
-} elseif ($what == 'fields') {
-    if ($source == 'V') {
+} elseif ($what === 'fields') {
+    if ($source === 'V') {
         // No setup needed.
-    } elseif ($source == 'E') {
+    } elseif ($source === 'E') {
         $sellist = "lo.field_id, " .
             "MIN(lo.group_id    ) AS group_id, "     .
             "MIN(lo.title       ) AS title, "        .
@@ -233,7 +257,7 @@ if ($what == 'codes') {
             $sSearch = add_escape_custom($searchTerm);
             $where2 = "AND (lo.field_id LIKE '%$sSearch%' OR lo.title LIKE '%$sSearch%')";
         }
-    } elseif ($source == 'D' || $source == 'H') {
+    } elseif ($source === 'D' || $source === 'H') {
         $sellist = "lo.*";
         $from = "layout_options AS lo";
         $where1 = "WHERE lo.form_id LIKE '" . add_escape_custom($layout_id) . "' AND lo.uor > 0";
@@ -242,7 +266,7 @@ if ($what == 'codes') {
             $where2 = "AND (lo.field_id LIKE '%$sSearch%' OR lo.title LIKE '%$sSearch%')";
         }
     }
-} elseif ($what == 'lists') {
+} elseif ($what === 'lists') {
     $sellist = "li.option_id AS code, li.title AS description";
     $from = "list_options AS li";
     $where1 = "WHERE li.list_id LIKE 'lists' AND li.activity = 1";
@@ -250,7 +274,7 @@ if ($what == 'codes') {
         $sSearch = add_escape_custom($searchTerm);
         $where2 = "AND (li.list_id LIKE '%$sSearch%' OR li.title LIKE '%$sSearch%')";
     }
-} elseif ($what == 'groups') {
+} elseif ($what === 'groups') {
     $sellist .= "DISTINCT lp.grp_group_id AS code, lp.grp_title AS description";
     $from = "layout_group_properties AS lp";
     $where1 = "WHERE lp.grp_form_id LIKE '" . add_escape_custom($layout_id) . "' AND lp.grp_group_id != ''";
@@ -268,11 +292,11 @@ $iTotal = 0;
 $iFilteredTotal = 0;
 
 $skipTableCount = false;
-if ($what == 'fields' && $source == 'V') {
+if ($what === 'fields' && $source === 'V') {
     $fe_array = feSearchSort($searchTerm, $fe_column, $fe_reverse);
     $iTotal = count($form_encounter_layout);
     $iFilteredTotal = count($fe_array);
-} elseif ($what != 'codes') {
+} elseif ($what !== 'codes') {
     // we don't want to do counts for codes type anymore
 
     // Get total number of rows with no filtering.
@@ -292,21 +316,22 @@ $out = [
     "aaData"               => []
 ];
 
-if ($what == 'fields' && $source == 'V') {
+if ($what === 'fields' && $source === 'V') {
     foreach ($fe_array as $feitem) {
         $arow = ['DT_RowId' => genFieldIdString($feitem)];
         $arow[] = $feitem['field_id'];
-        $arow[] = $feitem['title'];
+        // Escape title to prevent XSS - DataTables renders cells via innerHTML
+        $arow[] = attr((string) $feitem['title']);
         $out['aaData'][] = $arow;
     }
-} elseif ($what == 'codes') {
+} elseif ($what === 'codes') {
     // for an external table with tons of codes for performance reasons we need to force them to search for something
     $externalTableId = $code_types[$codetype]['external'] ?? 0;
     /**
      * @global $code_external_tables
      */
     $stopEmptySearch = $externalTableId && $code_external_tables[$externalTableId][SKIP_TOTAL_TABLE_COUNT] ?? false;
-    if (empty(trim((string) $searchTerm)) && $stopEmptySearch) {
+    if (trim($searchTerm) === '' && $stopEmptySearch) {
         $out['iSearchEmptyError'] = xl('Search term is required for this code type.');
         echo json_encode($out);
         exit;
@@ -316,8 +341,8 @@ if ($what == 'fields' && $source == 'V') {
     // only go out to 500 records for performance reasons, we'll display a message if there are more
     $maxCount = 500;
     if ($iDisplayStart >= 0 && $iDisplayLength >= 0) {
-        $start  = (int) $iDisplayStart;
-        $number = (int) $iDisplayLength;
+        $start  = $iDisplayStart;
+        $number = $iDisplayLength;
     }
     $res = main_code_set_search(
         $codetype,
@@ -337,7 +362,7 @@ if ($what == 'fields' && $source == 'V') {
     if (!empty($res)) {
         while ($count < $number && $row = sqlFetchArray($res)) {// && $iFilteredTotal < $maxCount) {
             $dynCodeType = $codetype;
-            if (stripos((string) $codetype, 'VALUESET') !== false) {
+            if (stripos($codetype, 'VALUESET') !== false) {
                 $dynCodeType = $row['valueset_code_type'] ?? 'VALUESET';
             }
             $arow = ['DT_RowId' => genFieldIdString([
@@ -347,7 +372,8 @@ if ($what == 'fields' && $source == 'V') {
                 'modifier' => $row['modifier'],
             ])];
             $arow[] = str_replace('|', ':', rtrim((string) $row['code'], '|'));
-            $arow[] = $row['code_text'];
+            // Escape code_text to prevent XSS - DataTables renders cells via innerHTML
+            $arow[] = attr((string) $row['code_text']);
             $arow[] = $row['modifier'];
             $out['aaData'][] = $arow;
             $count += 1;
@@ -355,21 +381,23 @@ if ($what == 'fields' && $source == 'V') {
         while ($count < $maxCount && $row = sqlFetchArray($res)) {
             $count += 1;
         }
-        $out['iTotalHasMoreRecords'] = sqlFetchArray($res) ? true : false;
+        $out['iTotalHasMoreRecords'] = (bool) sqlFetchArray($res);
     }
     $out['iTotalDisplayRecords'] = min($maxCount, $start + $count);
     $out['iTotalRecords'] = min($maxCount, $start + $count);
 } else {
     $query = "SELECT $sellist FROM $from $where1 " . ($where2 ?? '') . " $orderby $limit";
-    $res = sqlStatement($query);
-    while ($row = sqlFetchArray($res)) {
+    $res = QueryUtils::fetchRecords($query, $limitBinds);
+    foreach ($res as $row) {
         $arow = ['DT_RowId' => genFieldIdString($row)];
-        if ($what == 'fields') {
+        if ($what === 'fields') {
             $arow[] = $row['field_id'];
-            $arow[] = $row['title'];
+            // Escape title to prevent XSS - DataTables renders cells via innerHTML
+            $arow[] = attr((string) $row['title']);
         } else {
             $arow[] = str_replace('|', ':', rtrim((string) $row['code'], '|'));
-            $arow[] = $row['description'] ?? "";
+            // Escape description to prevent XSS - DataTables renders cells via innerHTML
+            $arow[] = attr((string) ($row['description'] ?? ''));
             $arow[] = $row['modifier'] ?? "";
         }
         $out['aaData'][] = $arow;

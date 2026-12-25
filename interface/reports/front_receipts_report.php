@@ -13,23 +13,24 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once "$srcdir/options.inc.php";
+require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
 if (!AclMain::aclCheckCore('acct', 'rep_a')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep_a: Front Office Receipts", xl("Front Office Receipts"));
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 $from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-d');
@@ -44,7 +45,7 @@ $to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_da
     <?php Header::setupHeader('datetime-picker'); ?>
 
     <script>
-        <?php require($GLOBALS['srcdir'] . "/restoreSession.php"); ?>
+        <?php require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php"); ?>
 
         $(function () {
             var win = top.printLogSetup ? top : opener.top;
@@ -54,7 +55,7 @@ $to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_da
                 <?php $datetimepicker_timepicker = false; ?>
                 <?php $datetimepicker_showseconds = false; ?>
                 <?php $datetimepicker_formatInput = true; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
         });
@@ -67,9 +68,20 @@ $to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_da
                 time: timestamp
             });
             dlgopen('../patient_file/front_payment.php?' + params, '_blank', 850, 550, '', '', {
-                onClosed: 'reload'
+                onClosed: 'refreshReport'
             });
          }
+
+        // Runs when the receipt closes, so a deleted receipt leaves the list.
+        // The report is the result of a POST, so reloading the page would make
+        // the browser ask whether to send the form again; submit it instead.
+        // Reset first, so the criteria sent are those of the report on screen,
+        // not edits the user has not submitted yet.
+        function refreshReport() {
+            document.getElementById('theform').reset();
+            $("#form_refresh").attr("value", "true");
+            $("#theform").submit();
+        }
     </script>
 
     <style>
@@ -110,7 +122,7 @@ $to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_da
 </div>
 
 <form name='theform' method='post' action='front_receipts_report.php' id='theform' onsubmit='return top.restoreSession()'>
-<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <div id="report_parameters">
 
@@ -139,10 +151,13 @@ $to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_da
             <?php  # Build a drop-down list of providers.
                     # Added (TLH)
 
+                    # The posted provider stays in the list even if no longer authorized,
+                    # so the selection and the report's filter agree.
+                    $posted_provider = CurrentRequest::get()->request->getString('form_provider');
                     $query = "SELECT id, lname, fname FROM users WHERE " .
-                    "authorized = 1  ORDER BY lname, fname"; #(CHEMED) facility filter
+                    "(authorized = 1 OR id = ?) ORDER BY lname, fname"; # (CHEMED) facility filter
 
-                    $ures = sqlStatement($query);
+                    $ures = sqlStatement($query, [$posted_provider]);
 
                     echo "   <select name='form_provider' class='form-control'>\n";
                     echo "    <option value=''>-- " . xlt('All') . " --\n";
@@ -227,6 +242,8 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
     if (true || $_POST['form_refresh']) {
         $total1 = 0.00;
         $total2 = 0.00;
+        $total1_by_method = [];
+        $total2_by_method = [];
 
         $inputArray = [$from_date . ' 00:00:00', $to_date . ' 23:59:59'];
         $query = "SELECT r.pid, r.dtime, " .
@@ -292,6 +309,9 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
             $total1 += $row['amount1'];
             $total2 += $row['amount2'];
             $method = $row['method'];
+            if (!is_string($method)) {
+                continue;
+            }
             if (empty($total1_by_method[$method])) {
                 $total1_by_method[$method] = 0;
             }

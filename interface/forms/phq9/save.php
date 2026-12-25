@@ -12,23 +12,41 @@
  */
 
 require_once(__DIR__ . "/../../globals.php");
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/forms.inc.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Session\EncounterSessionUtil;
+use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
-if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
-}
+// Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
+$srcdir = OEGlobalsBag::getInstance()->getSrcDir();
+$pid = PatientSessionUtil::getPid();
+$encounter = EncounterSessionUtil::getEncounter();
+$userauthorized = PatientSessionUtil::getUserAuthorized();
 
-if ($encounter == "") {
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
+$formIdInput = InputInt::of(CurrentRequest::get()->query, 'id');
+$formId = is_int($formIdInput) && $formIdInput >= 0 ? $formIdInput : 0;
+
+EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'phq9');
+
+if (!$encounter) {
     $encounter = date("Ymd");
 }
 
 if ($_GET["mode"] == "new") {
-    $newid = formSubmit("form_phq9", $_POST, $_GET["id"], $userauthorized);
-    addForm($encounter, "PHQ-9 Form", $newid, "phq9", $pid, $userauthorized);
+    $newid = formSubmit("form_phq9", $_POST, $formId, $userauthorized);
+    (new FormService())->addForm($encounter, "PHQ-9 Form", $newid, "phq9", $pid, $userauthorized);
 } elseif ($_GET["mode"] == "update") {
+    EncounterFormAccess::requirePositiveFormId($formId, 'phq9');
     sqlStatement(
         "update form_phq9 set pid = ?,
             groupname = ?,
@@ -47,9 +65,9 @@ if ($_GET["mode"] == "new") {
             difficulty=?
             where id=? ",
         [
-            $_SESSION["pid"],
-            $_SESSION["authProvider"],
-            $_SESSION["authUser"],
+            $session->get('pid'),
+            $session->get('authProvider'),
+            $session->get('authUser'),
             $userauthorized,
             $_POST["interest_score"],
             $_POST["hopeless_score"],
@@ -58,10 +76,10 @@ if ($_GET["mode"] == "new") {
             $_POST["appetite_score"],
             $_POST["failure_score"],
             $_POST["focus_score"],
-        $_POST["psychomotor_score"],
-        $_POST["suicide_score"],
+            $_POST["psychomotor_score"],
+            $_POST["suicide_score"],
             $_POST["difficulty"],
-            $_GET["id"]
+            $formId
         ]
     );
 }

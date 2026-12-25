@@ -11,6 +11,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Validators;
 
 use OpenEMR\Validators\Rules\ListOptionRule;
@@ -21,7 +23,7 @@ class OpenEMRChain extends Chain
     /**
      * @return $this
      */
-    public function listOption($listId)
+    public function listOption(string $listId)
     {
         return $this->addRule(new ListOptionRule($listId));
     }

@@ -3,10 +3,11 @@
 namespace OpenEMR\Tests\RestControllers;
 
 use OpenEMR\Common\Http\HttpRestRequest;
-use PHPUnit\Framework\TestCase;
 use OpenEMR\RestControllers\PractitionerRestController;
 use OpenEMR\Tests\Fixtures\PractitionerFixtureManager;
+use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\ParameterBag;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ServerBag;
 
@@ -17,7 +18,7 @@ use Symfony\Component\HttpFoundation\ServerBag;
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class PractitionerRestControllerTest extends TestCase
+final class PractitionerRestControllerTest extends TestCase
 {
     const PRACTITIONER_API_URL = "/apis/api/practitioner";
 
@@ -25,8 +26,8 @@ class PractitionerRestControllerTest extends TestCase
     /**
      * @var PractitionerRestController
      */
-    private $practitionerController;
-    private $fixtureManager;
+    private PractitionerRestController $practitionerController;
+    private PractitionerFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {
@@ -173,6 +174,7 @@ class PractitionerRestControllerTest extends TestCase
         $restRequest->server = $this->createMock(ServerBag::class);
         $restRequest->server->method('get')->with('REDIRECT_URL')->willReturn('http://localhost/');
         $restRequest->query = new InputBag();
+        $restRequest->attributes = new ParameterBag();
         $response = $this->practitionerController->getAll($restRequest, ["npi" => "0123456789"]);
 
         $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());

@@ -13,11 +13,9 @@
  */
 
 require_once(__DIR__ . '/../../globals.php');
-require_once($GLOBALS["srcdir"] . "/api.inc.php");
-
 function track_anything_report($pid, $encounter, $cols, $id): void
 {
-    #$patient_report_flag = 'no';
+    # $patient_report_flag = 'no';
     echo "<div id='track_anything'>";
     global $web_root;
     $ofc_name = [];
@@ -59,7 +57,7 @@ function track_anything_report($pid, $encounter, $cols, $id): void
         $query2  = sqlStatement($spell, [$formid, $thistime]);
 
         // is this the <tbale>-head?
-        if ($shownameflag == 1) {
+        if ($shownameflag === 1) {
             echo "<tr><th class='time'>" . xlt('Time') . "</th>";
             while ($myrow2 = sqlFetchArray($query2)) {
                 echo "<th class='item'>&nbsp;" . text($myrow2['the_name']) . "&nbsp;</th>";
@@ -96,8 +94,9 @@ function track_anything_report($pid, $encounter, $cols, $id): void
     //--------------------------------------------------------------
     // Graph-Button row
     //-------------------------------
-        echo "<tr>";
-        echo "<td class='check'><div class='navigateLink'>" . xlt('Check items to graph') . "</div></td>";
+    $showbutton = 0;
+    echo "<tr>";
+    echo "<td class='check'><div class='navigateLink'>" . xlt('Check items to graph') . "</div></td>";
     for ($col_i = 0; $col_i < $col; $col_i++) {
         echo "<td class='check'><div class='navigateLink'>";
         for ($row_b = 0; $row_b < $row; $row_b++) {
@@ -129,7 +128,7 @@ function track_anything_report($pid, $encounter, $cols, $id): void
         echo "</div></td></tr>";
     }
 
-    //---/end graph button------------------
+    // ---/end graph button------------------
         echo "</table>";
         echo "<br />";
     echo "<div class='navigateLink'>"; // see custom_report.php

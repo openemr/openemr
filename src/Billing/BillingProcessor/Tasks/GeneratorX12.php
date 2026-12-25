@@ -22,14 +22,15 @@
 
 namespace OpenEMR\Billing\BillingProcessor\Tasks;
 
+use OpenEMR\Billing\BillingProcessor\BillingClaim;
+use OpenEMR\Billing\BillingProcessor\BillingClaimBatch;
 use OpenEMR\Billing\BillingProcessor\GeneratorCanValidateInterface;
 use OpenEMR\Billing\BillingProcessor\GeneratorInterface;
 use OpenEMR\Billing\BillingProcessor\LoggerInterface;
-use OpenEMR\Billing\BillingProcessor\BillingClaim;
-use OpenEMR\Billing\BillingProcessor\BillingClaimBatch;
 use OpenEMR\Billing\BillingProcessor\Traits\WritesToBillingLog;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\X125010837P;
+use OpenEMR\Core\OEGlobalsBag;
 
 class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, GeneratorCanValidateInterface, LoggerInterface
 {
@@ -56,8 +57,6 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
      *
      * It calls the x-12 formatting function to format the individual claim
      * and appends the claim to the batch file.
-     *
-     * @param BillingClaim $claim
      */
     protected function updateBatchFile(BillingClaim $claim)
     {
@@ -73,7 +72,8 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
                 $log,
                 $this->encounter_claim,
                 false,
-                $hlCount
+                $hlCount,
+                payerId: $claim->getSelectedPayerId()
             )
         );
         $this->appendToLog($log);
@@ -87,8 +87,6 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
     /**
      * This function is called before main claim loop to set up this
      * generator object.
-     *
-     * @param array $context
      */
     public function setup(array $context)
     {
@@ -98,8 +96,6 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
     /**
      * In running the validate-only action, this method is called
      * by AbstractGenerator's execute() method.
-     *
-     * @param BillingClaim $claim
      */
     public function validateOnly(BillingClaim $claim)
     {
@@ -113,8 +109,6 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
      *
      * It marks the claim as billed, but doesn't write the final
      * batch claim file to the edi directory.
-     *
-     * @param BillingClaim $claim
      */
     public function validateAndClear(BillingClaim $claim)
     {
@@ -142,8 +136,6 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
      *
      * It marks the claim as billed and writes batch filename to
      * the billing table.
-     *
-     * @param BillingClaim $claim
      */
     public function generate(BillingClaim $claim)
     {
@@ -174,8 +166,6 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
      *
      * In running the validate-only, or validate-and-clear action, this method is called
      * by AbstractGenerator's complete() method.
-     *
-     * @param array $context
      */
     public function completeToScreen(array $context)
     {
@@ -192,8 +182,6 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
      *
      * When running 'normal' action, this method is called
      * by AbstractGenerator's complete() method.
-     *
-     * @param array $context
      */
     public function completeToFile(array $context)
     {
@@ -207,7 +195,7 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
 
         // Tell the billing_process.php script to initiate a download of this file
         // that's in the edi directory unless it's going to be sent via sftp
-        if (!$GLOBALS['auto_sftp_claims_to_x12_partner']) {
+        if (!OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')) {
             $this->logger->setLogCompleteCallback(function (): void {
                 // This uses our parent's method to print the JS that automatically initiates
                 // the download of this file, after the screen bill_log messages have printed

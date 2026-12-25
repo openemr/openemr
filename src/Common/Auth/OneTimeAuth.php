@@ -15,26 +15,36 @@ namespace OpenEMR\Common\Auth;
 
 use DateInterval;
 use DateTime;
-use MyMailer;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\Exception\OneTimeAuthException;
 use OpenEMR\Common\Auth\Exception\OneTimeAuthExpiredException;
-use OpenEMR\Common\Crypto\CryptoGen;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Session\SessionWrapperInterface;
 use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PatientPortalService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\UserService;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class OneTimeAuth
 {
-    private readonly CryptoGen $cryptoGen;
-    private readonly SystemLogger $systemLogger;
-    private readonly SessionWrapperInterface $session;
+    /**
+     * Built-in fallback cap on the number of consumption attempts allowed for a
+     * token that requires a PIN, regardless of the other policy flags. Because a
+     * token's access_count is incremented on every POST consumption attempt
+     * (including a wrong PIN), this bounds PIN guessing even when a caller does
+     * not also set enforce_onetime_use. Administrators can override the effective
+     * cap with the 'portal_onetime_max_pin_attempts' global; this constant is used
+     * when that setting is unset or non-positive so the throttle can never be
+     * disabled outright.
+     */
+    public const MAX_PIN_ATTEMPTS = 5;
+
+    private readonly LoggerInterface $systemLogger;
+    private readonly SessionInterface $session;
     private readonly OEGlobalsBag $globalsBag;
 
     /**
@@ -42,18 +52,19 @@ class OneTimeAuth
      * @param string $scope   scope = portal/service tasks (reset, register).
      * @param string $profile
      */
-    public function __construct(private $context = 'portal', private $scope = 'redirect', private $profile = 'default')
+    public function __construct(
+        private $context = 'portal',
+        private $scope = 'redirect',
+        private $profile = 'default',
+        ?LoggerInterface $logger = null,
+    )
     {
-        $this->cryptoGen = new CryptoGen();
-        $this->systemLogger = new SystemLogger();
-        $this->session = SessionWrapperFactory::getInstance()->getWrapper();
+        $this->systemLogger = $logger ?? ServiceContainer::getLogger();
+        $this->session = SessionWrapperFactory::getInstance()->getActiveSession();
         $this->globalsBag = OEGlobalsBag::getInstance();
     }
 
     /**
-     * @param array $p
-     * @param bool  $encrypt_redirect
-     * @return array|bool
      * @throws \Exception
      *
      *   $p[
@@ -71,9 +82,8 @@ class OneTimeAuth
      *        'max_access_count' => 0, // 0 = unlimited.
      *     ]
      */
-    public function createPortalOneTime(array $p, bool $encrypt_redirect = false): array|bool
+    public function createPortalOneTime(array $p): array|bool
     {
-        $redirect_token = null;
         $passed_in_pid = $p['pid'] ?? 0;
         $valid = PatientPortalService::isValidPortalPatient($passed_in_pid);
         if (empty($valid['valid'] ?? null) || empty($passed_in_pid)) {
@@ -83,28 +93,19 @@ class OneTimeAuth
         $date_base = ($p['enabled_datetime'] ?? null) ?: 'NOW';
         $expiry = new DateTime($date_base);
         $expiry->add(new DateInterval($p['expiry_interval'] ?? 'PT15M'));
-        $token_raw = RandomGenUtils::createUniqueToken(16);
-        $token_encrypt = $this->cryptoGen->encryptStandard($token_raw);
+        $token = RandomGenUtils::createUniqueToken(RandomGenUtils::DEFAULT_TOKEN_LENGTH);
         $pin = substr(str_shuffle(str_shuffle("0123456789")), 0, 6);
-        if (empty($p['pid']) || empty($token_raw)) {
+        if (empty($p['pid']) || empty($token)) {
             $err = xlt("Onetime failed with missing PID or the token creation failed");
             $this->systemLogger->error($err);
             throw new RuntimeException($err);
         }
 
         $redirect_raw = trim((string)($p['redirect_link'] ?? null));
-        if (!empty($redirect_raw) && $encrypt_redirect) {
-            $redirect_plus = js_escape(['pid' => $passed_in_pid, 'to' => $redirect_raw]);
-            $redirect_token = $this->cryptoGen->encryptStandard($redirect_plus);
-            if (empty($redirect_token)) {
-                // since redirect should be in database we can continue.
-                $this->systemLogger->error(xlt("Onetime redirect failed encryption."));
-            }
-        }
         if (!empty($p['target_link'] ?? null)) {
             $site_addr = trim($p['target_link']);
         } elseif ($this->context == 'portal') {
-            $site_addr = trim((string)$this->globalsBag->get('portal_onsite_two_address', ''));
+            $site_addr = trim($this->globalsBag->getString('portal_onsite_two_address'));
         } else {
             $err = xlt("Onetime creation failed. Missing site address!");
             $this->systemLogger->error($err);
@@ -121,14 +122,13 @@ class OneTimeAuth
         $actions = array_merge($actionDefaults, $p['actions'] ?? []); // from event data.
 
         // Create the encoded link and return the onetime token data set
-        $rtn['encoded_link'] = $this->encodeLink($site_addr, $token_encrypt, $redirect_token);
-        $rtn['onetime_token'] = $token_encrypt;
-        $rtn['redirect_token'] = $redirect_token;
+        $rtn['encoded_link'] = $this->encodeLink($site_addr, $token);
+        $rtn['onetime_token'] = $token;
         $rtn['pin'] = $pin;
         $rtn['email'] = $email;
 
         // Save the onetime token to the database
-        $save = $this->insertOnetime($passed_in_pid, $pin, $token_raw, $redirect_raw, $expiry->format('U'), $this->scope, $this->profile, $actions);
+        $save = $this->insertOnetime($passed_in_pid, $pin, $token, $redirect_raw, $expiry->format('U'), $this->scope, $this->profile, $actions);
         if (empty($save)) {
             $err = xlt("Onetime save failed!");
             $this->systemLogger->error($err);
@@ -141,12 +141,10 @@ class OneTimeAuth
     }
 
     /**
-     * @param $onetime_token
-     * @param $redirect_token
-     * @return array
      * @throws OneTimeAuthExpiredException
+     * @throws OneTimeAuthException
      */
-    public function decodePortalOneTime($onetime_token, $redirect_token = null, $logUpdate = true): array
+    public function decodePortalOneTime($onetime_token, $logUpdate = true): array
     {
         $auth = false;
         $rtn = [];
@@ -157,25 +155,19 @@ class OneTimeAuth
         $one_time = '';
         $t_info = [];
 
-        if (strlen((string)$onetime_token) >= 64) {
-            if ($this->cryptoGen->cryptCheckStandard($onetime_token)) {
-                $one_time = $this->cryptoGen->decryptStandard($onetime_token, null, 'drive', 6);
-                if (!empty($one_time)) {
-                    $t_info = $this->getOnetime($one_time);
-                    if (!empty($t_info['pid'] ?? 0)) {
-                        $auth = sqlQueryNoLog("Select * From patient_access_onsite Where `pid` = ?", [$t_info['pid']]);
-                    }
-                } else {
-                    $this->systemLogger->error("Onetime decrypt token failed. Empty!");
-                }
+        $one_time = is_string($onetime_token) ? $onetime_token : '';
+        $tokenFingerprint = $one_time !== '' ? substr($one_time, 0, 6) . '...' : '<empty>';
+        if (strlen($one_time) === RandomGenUtils::DEFAULT_TOKEN_LENGTH && ctype_alnum($one_time)) {
+            $t_info = $this->getOnetime($one_time);
+            if (!empty($t_info['pid'] ?? 0)) {
+                $auth = sqlQueryNoLog("Select * From patient_access_onsite Where `pid` = ?", [$t_info['pid']]);
             }
         } else {
-            $this->systemLogger->error("Onetime token invalid length.");
+            $this->systemLogger->error("Onetime token invalid format", ['token' => $tokenFingerprint]);
         }
         if (!$auth) {
-            $rtn['error'] = "Onetime decode failed Onetime auth: " . $onetime_token;
-            $this->systemLogger->error($rtn['error']);
-            throw new OneTimeAuthException($rtn['error']);
+            $this->systemLogger->error("Onetime decode failed", ['token' => $tokenFingerprint]);
+            throw new OneTimeAuthException("Onetime decode failed");
         }
 
         $validate = $t_info['expires'];
@@ -184,19 +176,19 @@ class OneTimeAuth
             $this->systemLogger->error($rtn['error']);
             throw new OneTimeAuthExpiredException($rtn['error'], $auth['pid']);
         }
-        // We'll rely on the stored redirect address as default.
-        // However, leave the option of using embedded encrypted redirect.
         $redirect = $t_info['redirect_url'] ?? null;
-        if (!empty($redirect_token)) {
-            if ($this->cryptoGen->cryptCheckStandard($redirect_token)) {
-                $redirect_decrypted = $this->cryptoGen->decryptStandard($redirect_token, null, 'drive', 6);
-                $redirect_array = json_decode($redirect_decrypted, true);
-                $redirect = $redirect_array['to'];
-                if (($redirect_array['pid'] != $auth['pid'] && !empty($redirect_array['pid']))) {
-                    throw new OneTimeAuthException(xlt("Error! credentials pid to and from don't match!"), $auth['pid']);
-                }
-                $this->systemLogger->debug("Redirect token decrypted: pid = " . $redirect_array['pid'] . " redirect = " . $redirect);
-            }
+
+        // Enforce the per-token consumption policy carried in onetime_actions.
+        // This runs before the access_count increment below and for both the GET
+        // (form render, logUpdate=false) and POST (processOnetime, logUpdate=true)
+        // paths, so a token that has already reached its configured limit is
+        // rejected rather than replayed or brute-forced.
+        $actions = is_array($t_info['onetime_actions'] ?? null) ? $t_info['onetime_actions'] : [];
+        $accessCountRaw = $t_info['access_count'] ?? 0;
+        $accessCount = is_numeric($accessCountRaw) ? (int) $accessCountRaw : 0;
+        if (self::usageLimitReached($actions, $accessCount, $this->pinAttemptLimit())) {
+            $this->systemLogger->error("Onetime token refused: usage limit reached", ['token' => $tokenFingerprint]);
+            throw new OneTimeAuthException("Onetime token usage limit reached");
         }
 
         $rtn['pid'] = $auth['pid'];
@@ -210,22 +202,16 @@ class OneTimeAuth
 
         if ($logUpdate) {
             $this->updateOnetime($auth['pid'], $one_time);
-            $this->systemLogger->debug("Onetime successfully decoded. $one_time");
+            $this->systemLogger->debug("Onetime successfully decoded", ['token' => $tokenFingerprint]);
         }
 
         return $rtn;
     }
 
-    /**
-     * @param $site_addr
-     * @param $token_encrypt
-     * @param $encrypted_redirect
-     * @return string
-     */
-    private function encodeLink($site_addr, $token_encrypt, $encrypted_redirect = null): string
+    private function encodeLink(string $site_addr, string $token_encrypt): string
     {
         $site_id = $this->session->get('site_id', 'default');
-        if (stripos((string)$site_addr, "portal") !== false) {
+        if (stripos($site_addr, "portal") !== false) {
             $site_addr = strtok($site_addr, '?');
             if (stripos($site_addr, "index.php") !== false) {
                 $site_addr = dirname($site_addr);
@@ -252,32 +238,16 @@ class OneTimeAuth
                 'site' => $site_id
             ], '', '&', $enc_type));
         } else {
-            if (!empty($encrypted_redirect)) {
-                $encoded_link = sprintf($format, attr($site_addr), http_build_query([
-                    'service_auth' => $token_encrypt,
-                    'target' => $encrypted_redirect,
-                    'site' => $site_id
-                ], '', '&', $enc_type));
-            } else {
-                $encoded_link = sprintf($format, attr($site_addr), http_build_query([
-                    'service_auth' => $token_encrypt,
-                    'site' => $site_id
-                ], '', '&', $enc_type));
-            }
+            $encoded_link = sprintf($format, attr($site_addr), http_build_query([
+                'service_auth' => $token_encrypt,
+                'site' => $site_id
+            ], '', '&', $enc_type));
         }
         $this->systemLogger->debug("Onetime link " . text($encoded_link) . " encoded");
 
         return $encoded_link;
     }
 
-    /**
-     * @param $pid
-     * @param $onetime_pin
-     * @param $onetime_token
-     * @param $redirect_url
-     * @param $expires
-     * @return int
-     */
     public function insertOnetime($pid, $onetime_pin, $onetime_token, $redirect_url, $expires, $scope = '', $profile = '', $actions = []): int
     {
         $actions = json_encode($actions);
@@ -287,13 +257,7 @@ class OneTimeAuth
         return sqlInsert($sql, $bind);
     }
 
-    /**
-     * @param $pid
-     * @param $token
-     * @param $ip
-     * @return bool|array|null
-     */
-    public function updateOnetime($pid, $token, $ip = null): bool|array|null
+    public function updateOnetime($pid, #[\SensitiveParameter] $token, $ip = null): bool|array|null
     {
         $access_ip = $ip ?: $_SERVER['REMOTE_ADDR'] ?? null;
         $sql = "UPDATE `onetime_auth` SET `remote_ip` = ?, `last_accessed` = current_timestamp(), `access_count` = `access_count`+1 WHERE `pid` = ? AND `onetime_token` = ?";
@@ -301,12 +265,7 @@ class OneTimeAuth
         return sqlQuery($sql, [$access_ip, $pid, $token]);
     }
 
-    /**
-     * @param $token
-     * @param $pid
-     * @return bool|array|null
-     */
-    public function getOnetime($token, $pid = null): bool|array|null
+    public function getOnetime(#[\SensitiveParameter] $token, $pid = null): bool|array|null
     {
         $sql = "SELECT * FROM `onetime_auth` WHERE `onetime_token` Like BINARY ? LIMIT 1";
         $bind = [$token];
@@ -320,17 +279,76 @@ class OneTimeAuth
     }
 
     /**
-     * @param $token
-     * @param $redirect_token
-     * @return array
+     * Decide whether a token has already reached its configured consumption
+     * policy and must be refused. The token's access_count is incremented on
+     * every POST consumption attempt (including a failed PIN), so enforcing these
+     * flags against it throttles both token replay and PIN brute force without
+     * any schema change.
+     *
+     * @param array<array-key, mixed> $actions Decoded onetime_actions for the token.
+     * @param int   $accessCount     Current onetime_auth.access_count for the token.
+     * @param int   $maxPinAttempts  Effective cap for PIN-protected tokens (see
+     *                               MAX_PIN_ATTEMPTS / the portal_onetime_max_pin_attempts global).
+     * @return bool True when the token must be rejected.
      */
-    public function processOnetime($token, $redirect_token): array
+    public static function usageLimitReached(array $actions, int $accessCount, int $maxPinAttempts = self::MAX_PIN_ATTEMPTS): bool
+    {
+        // One-time tokens are spent by the first consumption attempt.
+        if (!empty($actions['enforce_onetime_use']) && $accessCount > 0) {
+            return true;
+        }
+
+        // Explicit cap set by the caller (0 = unlimited).
+        $maxAccessRaw = $actions['max_access_count'] ?? 0;
+        $maxAccess = is_numeric($maxAccessRaw) ? (int) $maxAccessRaw : 0;
+        if ($maxAccess > 0 && $accessCount >= $maxAccess) {
+            return true;
+        }
+        // Hard safety cap on PIN-protected tokens, independent of the flags above,
+        // so PIN guessing is always bounded.
+        return !empty($actions['enforce_auth_pin']) && $accessCount >= $maxPinAttempts;
+    }
+
+    /**
+     * Effective per-token PIN-attempt cap: the 'portal_onetime_max_pin_attempts'
+     * global when configured to a positive value, otherwise the built-in
+     * MAX_PIN_ATTEMPTS default. The throttle cannot be disabled with 0/blank.
+     */
+    private function pinAttemptLimit(): int
+    {
+        $configured = $this->globalsBag->getInt('portal_onetime_max_pin_attempts');
+
+        return $configured > 0 ? $configured : self::MAX_PIN_ATTEMPTS;
+    }
+
+    /**
+     * Strict, constant-time PIN comparison. Rejects non-string input and any
+     * numeric-equivalent form of the expected PIN (leading-zero, scientific
+     * notation, decimal, zero-padded), which a loose (!=) compare would accept.
+     *
+     * @param mixed $expected  The stored PIN.
+     * @param mixed $submitted The client-supplied value.
+     */
+    public static function pinMatches(mixed $expected, mixed $submitted): bool
+    {
+        if (!is_string($submitted) || !is_scalar($expected)) {
+            return false;
+        }
+
+        return hash_equals((string)$expected, $submitted);
+    }
+
+    public function processOnetime(#[\SensitiveParameter] $token): array
     {
         try {
-            $auth = $this->decodePortalOneTime($token, $redirect_token);
+            $auth = $this->decodePortalOneTime($token);
             if ($auth["actions"]["enforce_auth_pin"]) {
                 $this->systemLogger->debug("Pin auth required");
-                if ($auth['pin'] != $_POST['login_pin'] ?? null) {
+                // Strict, constant-time comparison. A loose (!=) compare treats two
+                // numeric strings as numbers, so "012345" would match "12345",
+                // "12345e0", "12345.0" etc.; hash_equals plus the is_string guard in
+                // pinMatches() blocks those type-juggling equivalents.
+                if (!self::pinMatches($auth['pin'], $_POST['login_pin'] ?? null)) {
                     $this->systemLogger->error("Failed Pin auth");
                     throw new OneTimeAuthException(xlt("Pin Authentication Failed! Contact administrator."));
                 }
@@ -378,7 +396,7 @@ class OneTimeAuth
         $extend = ($auth['actions']['extend_portal_visit'] ?? 1) ? 1 : 0;
         $this->session->set('portal_visit_extended', $extend);
 
-        CsrfUtils::setupCsrfKey();
+        CsrfUtils::setupCsrfKey($this->session);
         header('Location: ' . $auth['redirect']);
 
         // allows logging and any other processing to be handled on the return

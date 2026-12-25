@@ -15,18 +15,21 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Twig\TwigContainer;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Messaging\FaxAttachmentViewEvent;
 use OpenEMR\Services\Cda\CdaValidateDocumentObject;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
-// TODO: This is parameter validation, not authorization - see issue #10686
+// This file is a sub-template included by messages.php. $noteid is a required
+// parameter from the parent context. Return silently if it is missing — this
+// is a missing-parameter guard, not an authorisation failure, so showing the
+// unauthorized template would be misleading.
 if (empty($noteid)) {
-    $twig = new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel());
-    echo $twig->render('core/unauthorized.html.twig', ['pageTitle' => xl("Linked Documents")]);
-    exit;
+    return;
 }
 
 // Get the related document IDs if any.
@@ -41,11 +44,12 @@ $enc_list = [];
 if (!empty($prow)) {
     $results = QueryUtils::fetchRecords("SELECT fe.encounter,fe.date,openemr_postcalendar_categories.pc_catname FROM form_encounter AS fe " .
         " LEFT JOIN openemr_postcalendar_categories ON fe.pc_catid=openemr_postcalendar_categories.pc_catid  WHERE fe.pid = ? ORDER BY fe.date DESC", [$prow['pid']]);
-    foreach ($enc_list as $row) {
+    foreach ($results as $row) {
+        $ymd = DateFormatterUtils::dbDateToYmd($row['date']);
         $enc_list[] = [
             'encounter' => $row['encounter'],
             'pc_catname' => xl_appt_category($row['pc_catname']),
-            'date' => oeFormatShortDate(date("Y-m-d", strtotime($row['date'])))
+            'date' => $ymd !== null ? oeFormatShortDate($ymd) : '',
         ];
     }
 }
@@ -55,6 +59,10 @@ if (!empty($prow)) {
 $records = [];
 $prow ??= null;
 $cdaDocumentValidator = new CdaValidateDocumentObject();
+// A fax module supplies the fax viewer; without one, fax attachments show as plain titles.
+$faxAttachmentView = new FaxAttachmentViewEvent();
+OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($faxAttachmentView, FaxAttachmentViewEvent::EVENT_NAME);
+$faxViewerUrl = $faxAttachmentView->getViewerUrl();
 foreach ($tmp as $record) {
     if ($record['type1'] == 1) {
         $d = new Document($record['id1']);
@@ -86,7 +94,11 @@ foreach ($tmp as $record) {
             'isCda' => false,
             'hasPatient' => false,
             'requiresValidation' => false,
-            'serviceDocType' => $record['type1']
+            'serviceDocType' => 9,
+            'faxViewerRequest' => $faxViewerUrl === null ? null : [
+                'url' => $faxViewerUrl,
+                'fields' => [...$faxAttachmentView->getViewerFields(), 'docid' => $record['id1']],
+            ],
         ];
         if (!empty($prow)) {
             $docInformation['hasPatient'] = true;
@@ -104,12 +116,12 @@ try {
     <div class="row mt-2 mb-2 messages-document-row <?php echo $record['requiresValidation'] ? "messages-document-validate" : ""; ?>" data-doc="<?php echo attr($record['documentId']); ?>">
     <div class="col-12">
     <span class='font-weight-bold'><?php echo xlt('Linked document'); ?>:</span>
-        <?php if ($record['serviceDocType'] == 9) { ?>
-        <a class='messages-document-link'
-            href='javascript:void(0);' onClick='viewFaxAttachment(event, <?php echo attr_js($record['documentId']); ?>);'>
-            <?php echo text($record['title']); ?>
-        </a>
-        <?php } else {
+        <?php if ($record['serviceDocType'] === 9) {
+            echo ServiceContainer::getTwig()->render(
+                'interface/main/messages/fax_attachment_link.html.twig',
+                ['title' => $record['title'], 'viewerRequest' => $record['faxViewerRequest']]
+            );
+        } else {
             if (!$record['hasPatient']) { ?>
         <a class='messages-document-link<?php echo $record['requiresValidation'] ? " d-none" : ""; ?>'
            href='javascript:void(0);' onClick='previewDocument(<?php echo attr_js($record['documentId']); ?>);'>
@@ -156,14 +168,16 @@ try {
     <?php }
 } catch (\Throwable $exception) {
     // if twig throws any exceptions we want to log it.
-    (new SystemLogger())->errorLogCaller($exception->getMessage(), ['trace' => $exception->getTraceAsString()]);
+    ServiceContainer::getLogger()->error($exception->getMessage(), ['exception' => $exception]);
 }
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 
 <script>
     function previewCCDADocument(event, documentId) {
         event.preventDefault();
-        let url = "<?php echo $GLOBALS['webroot']; ?>" + "/interface/modules/zend_modules/public/encountermanager/previewDocument?docId=" + documentId;
+        let url = "<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>" + "/interface/modules/zend_modules/public/encountermanager/previewDocument?docId=" + documentId;
         try {
             window.open(url);
         }
@@ -183,7 +197,7 @@ try {
 
             // now we need to make an ajax async request to the server with the document id
             let docId = validateRecord.dataset['doc'];
-            let url = "<?php echo $GLOBALS['webroot'] . "/library/ajax/messages/validate_messages_document_ajax.php?csrf=\" + " . js_url(CsrfUtils::collectCsrfToken()); ?>
+            let url = "<?php echo OEGlobalsBag::getInstance()->getWebRoot() . '/library/ajax/messages/validate_messages_document_ajax.php?csrf=" + ' . js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>
 
             window.fetch(url + "&doc=" + encodeURIComponent(docId) )
                 .then(function(result) {
@@ -236,24 +250,22 @@ try {
         EncounterIdArray = [];
         Count = 0;
         <?php
-        if (!empty($enc_list)) {
-            foreach ($row as $enc_list) {
-                ?>
+        foreach ($enc_list as $row) {
+            ?>
         EncounterIdArray[Count] = '<?php echo attr($row['encounter']); ?>';
         EncounterDateArray[Count] = '<?php echo attr($row['date']); ?>';
         CalendarCategoryArray[Count] = '<?php echo attr($row['pc_catname']); ?>';
         Count++;
-                <?php
-            }
+            <?php
         }
         ?>
         top.restoreSession();
         $.ajax({
             type: 'get',
-            url: '<?php echo $GLOBALS['webroot'] . "/library/ajax/set_pt.php";?>',
+            url: '<?php echo OEGlobalsBag::getInstance()->getWebRoot() . "/library/ajax/set_pt.php";?>',
             data: {
                 set_pid: pid,
-                csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+                csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
             },
             async: false
         });

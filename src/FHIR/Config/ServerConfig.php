@@ -13,8 +13,8 @@
 
 namespace OpenEMR\FHIR\Config;
 
-use http\Exception\RuntimeException;
-use OpenEMR\Common\Auth\OAuth2KeyConfig;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 
 class ServerConfig
 {
@@ -37,16 +37,17 @@ class ServerConfig
 
     public function __construct()
     {
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         // we may let these be injected at another point in time but for now we set this up as globals
-        $this->siteId = $_SESSION['site_id'] ?? '';
-        $this->oauthAddress = $GLOBALS['site_addr_oath'] ?? $_SERVER['HTTP_HOST'];
-        $this->webServerRoot = $GLOBALS['fileroot'] ?? '';
-        $this->webRoot = $GLOBALS['web_root'] ?? '';
+        $this->siteId = $session->get('site_id') ?? '';
+        $globalsBag = OEGlobalsBag::getInstance();
+        $this->oauthAddress = $globalsBag->get('site_addr_oath') ?? $_SERVER['HTTP_HOST'];
+        $this->webServerRoot = $globalsBag->getProjectDir();
+        $this->webRoot = $globalsBag->getWebRoot();
     }
 
     /**
      * Returns the URL for the server's fhir endpoint.  This is often used for the audience or issuer URL as well.
-     * @return string
      */
     public function getFhirUrl(): string
     {
@@ -73,81 +74,54 @@ class ServerConfig
         return $this->oauthAddress . $this->webRoot . "/FHIR_README.md#3rd-party-smart-apps";
     }
 
-    /**
-     * @return string
-     */
     public function getSiteId(): string
     {
         return $this->siteId;
     }
 
-    /**
-     * @param string $siteId
-     * @return ServerConfig
-     */
     public function setSiteId(string $siteId): ServerConfig
     {
         $this->siteId = $siteId;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getOauthAddress(): string
     {
         return $this->oauthAddress;
     }
 
-    /**
-     * @param string $oauthAddress
-     * @return ServerConfig
-     */
     public function setOauthAddress(string $oauthAddress): ServerConfig
     {
         $this->oauthAddress = $oauthAddress;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getWebRoot(): string
     {
         return $this->webRoot;
     }
 
-    /**
-     * @param string $webRoot
-     * @return ServerConfig
-     */
     public function setWebRoot(string $webRoot): ServerConfig
     {
         $this->webRoot = $webRoot;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getWebServerRoot(): string
     {
         return $this->webServerRoot;
     }
 
-    /**
-     * @param string $webServerRoot
-     */
     public function setWebServerRoot(string $webServerRoot): void
     {
         $this->webServerRoot = $webServerRoot;
     }
 
-    public function getPublicRestKey()
+    public function getPublicRestKey(): string
     {
         // TODO: @adunsulag we have redundancy here in OAuth2KeyConfig and ServerConfig.  We should probably merge these.
         $site = $this->getSiteId() ?? "default";
-        $webServerRoot = $this->getWebServerRoot() ?? $GLOBALS['fileroot'] ?? "";
+        $webServerRoot = $this->getWebServerRoot() ?? OEGlobalsBag::getInstance()->getProjectDir();
         // if we can't get the web server root then we can't get the public key
         if (empty($webServerRoot)) {
             throw new \RuntimeException("Unable to determine web server root");
@@ -160,10 +134,12 @@ class ServerConfig
         return $this->getOauthAuthorizationUrl() . "/jwk";
     }
 
+    /** @return non-empty-string */
     public function getOauthAuthorizationUrl(): string
     {
         return $this->oauthAddress . $this->webRoot . "/oauth2/" . $this->getSiteId();
     }
+    /** @return non-empty-string */
     public function getTokenUrl(): string
     {
         return $this->getOauthAuthorizationUrl() . "/token";
@@ -182,8 +158,8 @@ class ServerConfig
         return $this->getOauthAuthorizationUrl() . "/introspect";
     }
 
-    public function areSystemScopesEnabled()
+    public function areSystemScopesEnabled(): bool
     {
-        return $GLOBALS['rest_system_scopes_api'] === '1';
+        return OEGlobalsBag::getInstance()->get('rest_system_scopes_api') === '1';
     }
 }

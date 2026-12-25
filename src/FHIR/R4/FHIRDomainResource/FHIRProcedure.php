@@ -104,74 +104,74 @@ class FHIRProcedure extends FHIRDomainResource implements \JsonSerializable
      * A code specifying the state of the procedure. Generally, this will be the in-progress or completed state.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIREventStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Captures the reason for the current state of the procedure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $statusReason = null;
+    public $statusReason;
 
     /**
      * A code that classifies the procedure for searching, sorting and display purposes (e.g. "Surgical Procedure").
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * The specific procedure that is performed. Use text if the exact nature of the procedure cannot be coded (e.g. "Laparoscopic Appendectomy").
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The person, animal or group on which the procedure was performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The Encounter during which this Procedure was created or performed or to which the creation of this record is tightly associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $performedDateTime = null;
+    public $performedDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $performedPeriod = null;
+    public $performedPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $performedString = null;
+    public $performedString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge
      */
-    public $performedAge = null;
+    public $performedAge;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $performedRange = null;
+    public $performedRange;
 
     /**
      * Individual who recorded the record and takes responsibility for its content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $recorder = null;
+    public $recorder;
 
     /**
      * Individual who is making the procedure statement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $asserter = null;
+    public $asserter;
 
     /**
      * Limited to "real" people rather than equipment.
@@ -183,7 +183,7 @@ class FHIRProcedure extends FHIRDomainResource implements \JsonSerializable
      * The location where the procedure actually happened.  E.g. a newborn at home, a tracheostomy at a restaurant.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $location = null;
+    public $location;
 
     /**
      * The coded reason why the procedure was performed. This may be a coded entity of some type, or may simply be present as text.
@@ -207,7 +207,7 @@ class FHIRProcedure extends FHIRDomainResource implements \JsonSerializable
      * The outcome of the procedure - did it resolve the reasons for the procedure being performed?
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $outcome = null;
+    public $outcome;
 
     /**
      * This could be a histology result, pathology report, surgical report, etc.
@@ -1276,40 +1276,28 @@ class FHIRProcedure extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Procedure xmlns="http://hl7.org/fhir"></Procedure>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Procedure xmlns="http://hl7.org/fhir"></Procedure>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
-        if (0 < count($this->instantiatesCanonical)) {
-            foreach ($this->instantiatesCanonical as $instantiatesCanonical) {
-                $instantiatesCanonical->xmlSerialize(true, $sxe->addChild('instantiatesCanonical'));
-            }
+        foreach ($this->instantiatesCanonical as $instantiatesCanonical) {
+            $instantiatesCanonical->xmlSerialize(true, $sxe->addChild('instantiatesCanonical'));
         }
-        if (0 < count($this->instantiatesUri)) {
-            foreach ($this->instantiatesUri as $instantiatesUri) {
-                $instantiatesUri->xmlSerialize(true, $sxe->addChild('instantiatesUri'));
-            }
+        foreach ($this->instantiatesUri as $instantiatesUri) {
+            $instantiatesUri->xmlSerialize(true, $sxe->addChild('instantiatesUri'));
         }
-        if (0 < count($this->basedOn)) {
-            foreach ($this->basedOn as $basedOn) {
-                $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
-            }
+        foreach ($this->basedOn as $basedOn) {
+            $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
         }
-        if (0 < count($this->partOf)) {
-            foreach ($this->partOf as $partOf) {
-                $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
-            }
+        foreach ($this->partOf as $partOf) {
+            $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -1350,71 +1338,47 @@ class FHIRProcedure extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->asserter)) {
             $this->asserter->xmlSerialize(true, $sxe->addChild('asserter'));
         }
-        if (0 < count($this->performer)) {
-            foreach ($this->performer as $performer) {
-                $performer->xmlSerialize(true, $sxe->addChild('performer'));
-            }
+        foreach ($this->performer as $performer) {
+            $performer->xmlSerialize(true, $sxe->addChild('performer'));
         }
         if (isset($this->location)) {
             $this->location->xmlSerialize(true, $sxe->addChild('location'));
         }
-        if (0 < count($this->reasonCode)) {
-            foreach ($this->reasonCode as $reasonCode) {
-                $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
-            }
+        foreach ($this->reasonCode as $reasonCode) {
+            $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
         }
-        if (0 < count($this->reasonReference)) {
-            foreach ($this->reasonReference as $reasonReference) {
-                $reasonReference->xmlSerialize(true, $sxe->addChild('reasonReference'));
-            }
+        foreach ($this->reasonReference as $reasonReference) {
+            $reasonReference->xmlSerialize(true, $sxe->addChild('reasonReference'));
         }
-        if (0 < count($this->bodySite)) {
-            foreach ($this->bodySite as $bodySite) {
-                $bodySite->xmlSerialize(true, $sxe->addChild('bodySite'));
-            }
+        foreach ($this->bodySite as $bodySite) {
+            $bodySite->xmlSerialize(true, $sxe->addChild('bodySite'));
         }
         if (isset($this->outcome)) {
             $this->outcome->xmlSerialize(true, $sxe->addChild('outcome'));
         }
-        if (0 < count($this->report)) {
-            foreach ($this->report as $report) {
-                $report->xmlSerialize(true, $sxe->addChild('report'));
-            }
+        foreach ($this->report as $report) {
+            $report->xmlSerialize(true, $sxe->addChild('report'));
         }
-        if (0 < count($this->complication)) {
-            foreach ($this->complication as $complication) {
-                $complication->xmlSerialize(true, $sxe->addChild('complication'));
-            }
+        foreach ($this->complication as $complication) {
+            $complication->xmlSerialize(true, $sxe->addChild('complication'));
         }
-        if (0 < count($this->complicationDetail)) {
-            foreach ($this->complicationDetail as $complicationDetail) {
-                $complicationDetail->xmlSerialize(true, $sxe->addChild('complicationDetail'));
-            }
+        foreach ($this->complicationDetail as $complicationDetail) {
+            $complicationDetail->xmlSerialize(true, $sxe->addChild('complicationDetail'));
         }
-        if (0 < count($this->followUp)) {
-            foreach ($this->followUp as $followUp) {
-                $followUp->xmlSerialize(true, $sxe->addChild('followUp'));
-            }
+        foreach ($this->followUp as $followUp) {
+            $followUp->xmlSerialize(true, $sxe->addChild('followUp'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
-        if (0 < count($this->focalDevice)) {
-            foreach ($this->focalDevice as $focalDevice) {
-                $focalDevice->xmlSerialize(true, $sxe->addChild('focalDevice'));
-            }
+        foreach ($this->focalDevice as $focalDevice) {
+            $focalDevice->xmlSerialize(true, $sxe->addChild('focalDevice'));
         }
-        if (0 < count($this->usedReference)) {
-            foreach ($this->usedReference as $usedReference) {
-                $usedReference->xmlSerialize(true, $sxe->addChild('usedReference'));
-            }
+        foreach ($this->usedReference as $usedReference) {
+            $usedReference->xmlSerialize(true, $sxe->addChild('usedReference'));
         }
-        if (0 < count($this->usedCode)) {
-            foreach ($this->usedCode as $usedCode) {
-                $usedCode->xmlSerialize(true, $sxe->addChild('usedCode'));
-            }
+        foreach ($this->usedCode as $usedCode) {
+            $usedCode->xmlSerialize(true, $sxe->addChild('usedCode'));
         }
         if ($returnSXE) {
             return $sxe;

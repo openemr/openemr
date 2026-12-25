@@ -3,26 +3,16 @@
 /**
  * Functions for documents.
  *
- * Copyright (C) 2013 Brady Miller <brady.g.miller@gmail.com>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author  Brady Miller <brady.g.miller@gmail.com>
- * @link    https://www.open-emr.org
+ * @package   OpenEMR
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2013 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once($GLOBALS['fileroot'] . "/controllers/C_Document.class.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/controllers/C_Document.class.php");
 use OpenEMR\Common\Session\SessionWrapperFactory;
+
 /**
  * Function to add a document via the C_Document class.
  *
@@ -36,8 +26,8 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
  * @param int     $category_id                    Document category id
  * @param string  $higher_level_path              Can set a higher level path here (and then place the path depth in $path_depth)
  * @param int     $path_depth                     Path depth when using the $higher_level_path feature
- * @param boolean $skip_acl_check                 This needs to be set to true for when uploading via services that piggyback on any user (ie. the background services) or uses cron/cli
- * @return array/boolean                          Array(doc_id,url) of the file as stored in documents table, false = failure
+ * @param bool $skip_acl_check This needs to be set to true for when uploading via services that piggyback on any user (ie. the background services) or uses cron/cli
+ * @return array|bool Array(doc_id,url) of the file as stored in documents table, false = failure
  */
 function addNewDocument(
     $name,
@@ -54,7 +44,7 @@ function addNewDocument(
 ) {
 
     if (empty($owner)) {
-        $session = SessionWrapperFactory::getInstance()->getWrapper();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $owner = $session->get('authUserID');
     }
 
@@ -96,7 +86,7 @@ function addNewDocument(
  * Function to return the category id of a category title.
  *
  * @param string $category_title category title
- * @return int/boolean              category id (returns false if the category title does not exist)
+ * @return int|bool category id (returns false if the category title does not exist)
  */
 function document_category_to_id($category_title)
 {

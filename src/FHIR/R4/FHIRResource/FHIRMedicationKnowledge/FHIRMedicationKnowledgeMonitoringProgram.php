@@ -73,13 +73,13 @@ class FHIRMedicationKnowledgeMonitoringProgram extends FHIRBackboneElement imple
      * Type of program under which the medication is monitored.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Name of the reviewing program.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * @var string
@@ -176,15 +176,13 @@ class FHIRMedicationKnowledgeMonitoringProgram extends FHIRBackboneElement imple
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationKnowledgeMonitoringProgram xmlns="http://hl7.org/fhir"></MedicationKnowledgeMonitoringProgram>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationKnowledgeMonitoringProgram xmlns="http://hl7.org/fhir"></MedicationKnowledgeMonitoringProgram>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

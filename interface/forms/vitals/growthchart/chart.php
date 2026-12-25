@@ -39,21 +39,36 @@
  */
 
 require_once("../../../../interface/globals.php");
-require_once($GLOBALS['fileroot'] . "/library/patient.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\VitalsService;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
-if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Growth Chart", xl("Growth Chart"));
 }
 
-$chartpath = $GLOBALS['fileroot'] . "/interface/forms/vitals/growthchart/";
-$name = "";
-$pid = $_GET['pid'];
+// Deep-linked chart page: bootstrap session pid from the request the first
+// time this window is opened, then read pid from the session for every query.
+$requestPid = CurrentRequest::get()->query->getInt('pid');
+$sessionPid = PatientSessionUtil::getPid();
+if ($requestPid > 0 && $sessionPid <= 0) {
+    setpid($requestPid);
+}
+$pid = PatientSessionUtil::getPid();
 
-if ($pid == "") {
+$chartpath = OEGlobalsBag::getInstance()->getProjectDir() . "/interface/forms/vitals/growthchart/";
+$name = "";
+
+if ($pid <= 0) {
     // no pid? no graph for you.
     echo "<p>" . xlt('Missing PID.') . ' ' .  xlt('Please close this window.') . "</p>";
     exit;
@@ -61,15 +76,13 @@ if ($pid == "") {
 
 $vitalsService = new VitalsService();
 
-$isMetric = ((($GLOBALS['units_of_measurement'] == 2) || ($GLOBALS['units_of_measurement'] == 4)) ? true : false);
+$isMetric = ((OEGlobalsBag::getInstance()->get('units_of_measurement') == 2) || (OEGlobalsBag::getInstance()->get('units_of_measurement') == 4));
 
-$patient_data = "";
-if (isset($pid) && is_numeric($pid)) {
-    $patient_data = getPatientData($pid, "fname, lname, sex, DATE_FORMAT(DOB,'%Y%m%d') as DOB");
-    $nowAge = getPatientAge($patient_data['DOB']);
-    $dob = $patient_data['DOB'];
-    $name = $patient_data['fname'] . " " . $patient_data['lname'];
-}
+$patient_data = getPatientData($pid, "fname, lname, sex, DATE_FORMAT(DOB,'%Y%m%d') as DOB");
+$nowAge = getPatientAge($patient_data['DOB']);
+$dob = $patient_data['DOB'];
+$name = $patient_data['fname'] . " " . $patient_data['lname'];
+$sex = strtolower((string) $patient_data['sex']);
 
 // The first data point in the DATA set is significant. It tells the date
 // of the currently viewed vitals by the user. We will use this
@@ -98,12 +111,12 @@ if (isset($_GET['chart_type'])) {
     $charttype = $_GET['chart_type'];
 }
 
-//sort the datapoints
+// sort the datapoints
 rsort($datapoints);
 
 
 // convert to applicable weight units from Config Locale
-function unitsWt($wt)
+function unitsWt($wt): string
 {
     global $isMetric;
     return $isMetric
@@ -112,7 +125,7 @@ function unitsWt($wt)
 }
 
 // convert to applicable length units from Config Locale
-function unitsDist($dist)
+function unitsDist($dist): string
 {
     global $isMetric;
     return $isMetric
@@ -121,12 +134,12 @@ function unitsDist($dist)
 }
 
 // convert vitals service data to US values for graphing
-function convertHeightToUs($height)
+function convertHeightToUs($height): float
 {
     return $height * 0.393701;
 }
 
-function convertWeightToUs($weight)
+function convertWeightToUs($weight): float
 {
     return $weight * 2.20462262185;
 }
@@ -144,33 +157,73 @@ $ageOffset = 0;
 $heightOffset = 0;
 $weightOffset = 0;
 
+// CDC chart plot offsets (set per chart type below; PHPStan cannot prove
+// the chart-type branch matches between setup and the foreach plotters).
+$HToffset = 0;
+$WToffset = 0;
+$datatable_hc_offset = 0;
+$datatable_bmi_offset = 0;
+$datatable2_hc_offset = 0;
+$datatable2_bmi_offset = 0;
+
+// CDC chart plot origins and per-unit scales (birth-to-24mo branch only).
+$HC_dot_x = 0;
+$HC_dot_y = 0;
+$HC_delta_x = 0.0;
+$HC_delta_y = 0.0;
+$HT_x = 0;
+$HT_delta_x = 0.0;
+$WT_y = 0;
+$WT_delta_y = 0.0;
+
+// CDC chart plot origins and per-unit scales (2-to-20yr branch only).
+$bmi_dot_x = 0;
+$bmi_dot_y = 0;
+$bmi_delta_x = 0.0;
+$bmi_delta_y = 0.0;
+
+// Per-data-point measurement intermediates (assigned via extract() inside
+// the foreach plot loops from getPatientAgeYMD()).
+$age = 0;
+$age_in_months = 0;
+$ageinYMD = '';
+$bmi = 0.0;
+
+// Background image filenames (set per sex inside each chart-type branch).
+// If $sex is neither male nor female these stay empty and the explicit
+// guard below the chart-type branch exits cleanly instead of fatalling at
+// imagecreatefrompng().
+$chart = '';
+$chartCss1 = '';
+$chartCss2 = '';
+
 if ($charttype == 'birth') {
     // Use birth to 24 months chart
 
-    $dot_x = 190;         //months starts here (pixel)
-    $delta_x = 26.13;     //pixels per month  - length
-    $dot_y1 = 768;        //height starts here - at 15 inches
-    $delta_y1 = 24.92;    //pixels per inch  - height
-    $dot_y2 = 1170;       //weight starts here - at 3 lbs
-    $delta_y2 = 22.16;    //pixels per pound - weight
+    $dot_x = 190;         // months starts here (pixel)
+    $delta_x = 26.13;     // pixels per month  - length
+    $dot_y1 = 768;        // height starts here - at 15 inches
+    $delta_y1 = 24.92;    // pixels per inch  - height
+    $dot_y2 = 1170;       // weight starts here - at 3 lbs
+    $delta_y2 = 22.16;    // pixels per pound - weight
 
-    $HC_dot_x = 1180;     //months starts here for Head circumference chart
-    $HC_delta_x = 26.04;  //pixels per month for Head circumference chart
-    $HC_dot_y =  764;     //Head circumference starts here - at 11 inches
-    $HC_delta_y = 60.00;  //calculated pixels per inch for head circumference
+    $HC_dot_x = 1180;     // months starts here for Head circumference chart
+    $HC_delta_x = 26.04;  // pixels per month for Head circumference chart
+    $HC_dot_y =  764;     // Head circumference starts here - at 11 inches
+    $HC_delta_y = 60.00;  // calculated pixels per inch for head circumference
 
-    $WT_y = 1127; //start here to draw wt and height graph at bottom of Head circumference chart
+    $WT_y = 1127; // start here to draw wt and height graph at bottom of Head circumference chart
     $WT_delta_y = 12.96;
-    $HT_x = 1187; //start here to draw wt and height graph at bottom of Head circumference chart
+    $HT_x = 1187; // start here to draw wt and height graph at bottom of Head circumference chart
     $HT_delta_x = 24.32;
 
-    if (preg_match('/^male/i', (string) $patient_data['sex'])) {
+    if (str_starts_with($sex, 'male')) {
         $chart = "birth-24mos_boys_HC.png";
 
         // added by BM for CSS html output
         $chartCss1 = "birth-24mos_boys_HC-1.png";
         $chartCss2 = "birth-24mos_boys_HC-2.png";
-    } elseif (preg_match('/^female/i', (string) $patient_data['sex'])) {
+    } elseif (str_starts_with($sex, 'female')) {
         $chart = "birth-24mos_girls_HC.png";
 
         // added by BM for CSS html output
@@ -181,7 +234,7 @@ if ($charttype == 'birth') {
     $ageOffset = 0;
     $heightOffset = 15; // Subtract 15 because the graph starts at 15 inches
     $weightOffset = 3;  // graph starts at 3 lbs
-    $WToffset = 0; //for wt and ht table at bottom half of HC graph
+    $WToffset = 0; // for wt and ht table at bottom half of HC graph
     $HToffset = 18; // starting inch for wt and ht table at bottom half of HC graph
 
     // pixel positions and offsets for data table
@@ -208,7 +261,7 @@ if ($charttype == 'birth') {
     $delta_x = 35.17;
     $dot_y1 = 945;
     $delta_y1 = 16.74;
-    $dot_y2 = 1176; //at 14 lbs,  1157 at 20 lbs
+    $dot_y2 = 1176; // at 14 lbs,  1157 at 20 lbs
     $delta_y2 = 3.01;
 
     $bmi_dot_x = 1135;
@@ -216,13 +269,13 @@ if ($charttype == 'birth') {
     $bmi_dot_y = 1130;
     $bmi_delta_y = 37.15;
 
-    if (preg_match('/^male/i', (string) $patient_data['sex'])) {
+    if (str_starts_with($sex, 'male')) {
         $chart = "2-20yo_boys_BMI.png";
 
         // added by BM for CSS html output
         $chartCss1 = "2-20yo_boys_BMI-1.png";
         $chartCss2 = "2-20yo_boys_BMI-2.png";
-    } elseif (preg_match('/^female/i', (string) $patient_data['sex'])) {
+    } elseif (str_starts_with($sex, 'female')) {
         $chart = "2-20yo_girls_BMI.png";
 
         // added by BM for CSS html output
@@ -257,6 +310,13 @@ if ($charttype == 'birth') {
     exit;
 }
 
+if ($chart === '') {
+    // Sex was missing or not male/female; bail with a readable message
+    // instead of fatalling at imagecreatefrompng() below.
+    echo "<p>" . xlt('Patient sex must be set to male or female to render a growth chart.') . "</p>";
+    exit;
+}
+
 /******************************/
 // Section for the CSS HTML table
 //  this will bypass gd and pdf requirements
@@ -273,8 +333,8 @@ function cssHeader(): void
     ?>
     <html>
     <head>
-    <link rel="stylesheet" title="page1" href="page1.css">
-    <link rel="stylesheet" title="page2" href="page2.css">
+    <link rel="stylesheet" title="page1" href="page1.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
+    <link rel="stylesheet" title="page2" href="page2.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
     <style>
         html {
             padding: 0;
@@ -382,48 +442,48 @@ function cssPage($image1, $image2): void
 // Convert a point from above settings for gd into a
 // a format (pt) to use for css html document
 //  return - Array(Xcoord,Ycoord,page)
-function convertpoint($coord)
+function convertpoint($coord): array
 {
     global $cssWidth, $cssHeight;
 
-    //manual offsets to help line up output
+    // manual offsets to help line up output
     $Xoffset = -3;
     $Yoffset = -2;
 
-    //collect coordinates from input array
+    // collect coordinates from input array
     $Xcoord = $coord[0];
     $Ycoord = $coord[1];
 
-    //adjust with offsets
+    // adjust with offsets
     $Xcoord += $Xoffset;
     $Ycoord += $Yoffset;
 
 
     if ($Xcoord > 1000) {
-        //on second page so subtract 1000 from x
+        // on second page so subtract 1000 from x
         $Xcoord -= 1000;
         $page = "page2";
     } else {
         $page = "page1";
     }
 
-    //calculate conversion to pt (decrease number of decimals)
+    // calculate conversion to pt (decrease number of decimals)
     $Xcoord = ($cssWidth * $Xcoord) / 1000;
     $Xcoord = number_format($Xcoord, 1, '.', '');
     $Ycoord = ($cssHeight * $Ycoord) / 1294;
     $Ycoord = number_format($Ycoord, 1, '.', '');
 
-    //return point
+    // return point
     return([$Xcoord,$Ycoord,$page]);
 }
 
 
 if (($_GET['html'] ?? null) == 1) {
-    //build the html css page if selected
+    // build the html css page if selected
     cssHeader();
     cssPage($chartCss1, $chartCss2);
 
-    //output name
+    // output name
     $point = convertpoint([$name_x, $name_y]);
     echo("<div id='" . attr($point[2]) . "' class='name' style='position: absolute; top: " . attr($point[1]) . "pt; left: " . attr($point[0]) . "pt;'>" . text($name)  . "</div>\n");
     $point = convertpoint([$name_x1,$name_y1]);
@@ -509,7 +569,7 @@ if (($_GET['html'] ?? null) == 1) {
 
             $datestr = substr($date, 0, 4) . "/" . substr($date, 4, 2) . "/" . substr($date, 6, 2);
 
-            //birth to 24 mos chart has 8 rows to fill.
+            // birth to 24 mos chart has 8 rows to fill.
             if ($count < 8 && $charttype == "birth") {
                 $point = convertpoint([$datatable_x,$datatable_y]);
                 echo("<div id='" . attr($point[2]) . "' class='label_custom' style='position: absolute; top: " . attr($point[1]) . "pt; left: " . attr($point[0]) . "pt;'>" . text($datestr) . "</div>\n");
@@ -579,8 +639,8 @@ if (($_GET['html'] ?? null) == 1) {
 
 // create the graph
 $im     = imagecreatefrompng($chartpath . $chart);
-$color1 = imagecolorallocate($im, 0, 0, 255); //blue - color scheme imagecolorallocate($im, Red, Green, Blue)
-$color  = imagecolorallocate($im, 255, 51, 51); //red
+$color1 = imagecolorallocate($im, 0, 0, 255); // blue - color scheme imagecolorallocate($im, Red, Green, Blue)
+$color  = imagecolorallocate($im, 255, 51, 51); // red
 
 // draw the patient's name
 imagestring($im, 12, $name_x, $name_y, $name, $color);
@@ -639,12 +699,12 @@ foreach ($datapoints as $data) {
         // Draw Weight bullseye
         $y2 = $dot_y2 - $delta_y2 * ($weight - $weightOffset);
         imageellipse($im, (int) $x, (int) $y2, 12, 12, $color); // outer ring
-        imagefilledellipse($im, (int) $x, (int) $y2, 5, 5, $color); //center dot
+        imagefilledellipse($im, (int) $x, (int) $y2, 5, 5, $color); // center dot
 
         if ($charttype == "birth") {
             // Draw Head circumference
             $HC_x = $HC_dot_x + $HC_delta_x * $age;
-            $HC_y = $HC_dot_y - $HC_delta_y * (((int) $head_circ ?? null) - 11);
+            $HC_y = $HC_dot_y - $HC_delta_y * ((is_scalar($head_circ) ? (int) $head_circ : 0) - 11);
             imagefilledellipse($im, (int) $HC_x, (int) $HC_y, 10, 10, $color1);
             // Draw Wt and Ht graph at the bottom half
             $WT = $WT_y - $WT_delta_y * ($weight - $WToffset);
@@ -662,22 +722,22 @@ foreach ($datapoints as $data) {
 
         $datestr = substr($date, 0, 4) . "/" . substr($date, 4, 2) . "/" . substr($date, 6, 2);
 
-        //birth to 24 mos chart has 8 rows to fill.
+        // birth to 24 mos chart has 8 rows to fill.
         if ($count < 8 && $charttype == "birth") {
             imagestring($im, 2, $datatable_x, $datatable_y, $datestr, $color);
-            imagestring($im, 2, ($datatable_x + $datatable_age_offset), $datatable_y, (string) $ageinYMD, $color);
-            imagestring($im, 2, ($datatable_x + $datatable_weight_offset), $datatable_y, (string) unitsWt($weight), $color);
-            imagestring($im, 2, ($datatable_x + $datatable_height_offset), $datatable_y, (string) unitsDist($height), $color);
-            imagestring($im, 2, ($datatable_x + $datatable_hc_offset), $datatable_y, (string) unitsDist($head_circ), $color);
+            imagestring($im, 2, ($datatable_x + $datatable_age_offset), $datatable_y, $ageinYMD, $color);
+            imagestring($im, 2, ($datatable_x + $datatable_weight_offset), $datatable_y, unitsWt($weight), $color);
+            imagestring($im, 2, ($datatable_x + $datatable_height_offset), $datatable_y, unitsDist($height), $color);
+            imagestring($im, 2, ($datatable_x + $datatable_hc_offset), $datatable_y, unitsDist($head_circ), $color);
             $datatable_y += $datatable_y_increment; // increment the datatable "row pointer"
         }
 
         // 2 to 20 year-old chart has 7 rows to fill.
         if ($count < 7  && $charttype == "2-20") {
             imagestring($im, 2, $datatable_x, $datatable_y, $datestr, $color);
-            imagestring($im, 2, ($datatable_x + $datatable_age_offset), $datatable_y, (string) $ageinYMD, $color);
-            imagestring($im, 2, ($datatable_x + $datatable_weight_offset), $datatable_y, (string) unitsWt($weight), $color);
-            imagestring($im, 2, ($datatable_x + $datatable_height_offset), $datatable_y, (string) unitsDist($height), $color);
+            imagestring($im, 2, ($datatable_x + $datatable_age_offset), $datatable_y, $ageinYMD, $color);
+            imagestring($im, 2, ($datatable_x + $datatable_weight_offset), $datatable_y, unitsWt($weight), $color);
+            imagestring($im, 2, ($datatable_x + $datatable_height_offset), $datatable_y, unitsDist($height), $color);
             imagestring($im, 2, ($datatable_x + $datatable_bmi_offset), $datatable_y, substr((string) $bmi, 0, 5), $color);
             $datatable_y += $datatable_y_increment; // increment the datatable "row pointer"
         }
@@ -685,19 +745,19 @@ foreach ($datapoints as $data) {
         // Head Circumference chart has 5 rows to fill in
         if ($count < 5 && $charttype == "birth") {
             imagestring($im, 2, $datatable2_x, $datatable2_y, $datestr, $color);
-            imagestring($im, 2, ($datatable2_x + $datatable2_age_offset), $datatable2_y, (string) $ageinYMD, $color);
-            imagestring($im, 2, ($datatable2_x + $datatable2_weight_offset), $datatable2_y, (string) unitsWt($weight), $color);
-            imagestring($im, 2, ($datatable2_x + $datatable2_height_offset), $datatable2_y, (string) unitsDist($height), $color);
-            imagestring($im, 2, ($datatable2_x + $datatable2_hc_offset), $datatable2_y, (string) unitsDist($head_circ), $color);
+            imagestring($im, 2, ($datatable2_x + $datatable2_age_offset), $datatable2_y, $ageinYMD, $color);
+            imagestring($im, 2, ($datatable2_x + $datatable2_weight_offset), $datatable2_y, unitsWt($weight), $color);
+            imagestring($im, 2, ($datatable2_x + $datatable2_height_offset), $datatable2_y, unitsDist($height), $color);
+            imagestring($im, 2, ($datatable2_x + $datatable2_hc_offset), $datatable2_y, unitsDist($head_circ), $color);
             $datatable2_y += $datatable2_y_increment; // increment the datatable2 "row pointer"
         }
 
         // BMI chart has 14 rows to fill in.
         if ($count < 14 && $charttype == "2-20") {
             imagestring($im, 2, $datatable2_x, $datatable2_y, $datestr, $color);
-            imagestring($im, 2, ($datatable2_x + $datatable2_age_offset), $datatable2_y, (string) $ageinYMD, $color);
-            imagestring($im, 2, ($datatable2_x + $datatable2_weight_offset), $datatable2_y, (string) unitsWt($weight), $color);
-            imagestring($im, 2, ($datatable2_x + $datatable2_height_offset), $datatable2_y, (string) unitsDist($height), $color);
+            imagestring($im, 2, ($datatable2_x + $datatable2_age_offset), $datatable2_y, $ageinYMD, $color);
+            imagestring($im, 2, ($datatable2_x + $datatable2_weight_offset), $datatable2_y, unitsWt($weight), $color);
+            imagestring($im, 2, ($datatable2_x + $datatable2_height_offset), $datatable2_y, unitsDist($height), $color);
             imagestring($im, 2, ($datatable2_x + $datatable2_bmi_offset), $datatable2_y, substr((string) $bmi, 0, 5), $color);
             $datatable2_y += $datatable2_y_increment; // increment the datatable2 "row pointer"
         }

@@ -74,7 +74,7 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * A single identifier that uniquely identifies this manifest. Principally used to refer to the manifest in non-FHIR contexts.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $masterIdentifier = null;
+    public $masterIdentifier;
 
     /**
      * Other identifiers associated with the document manifest, including version independent  identifiers.
@@ -86,25 +86,25 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * The status of this document manifest.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDocumentReferenceStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The code specifying the type of clinical activity that resulted in placing the associated content into the DocumentManifest.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Who or what the set of documents is about. The documents can be about a person, (patient or healthcare practitioner), a device (i.e. machine) or even a group of subjects (such as a document about a herd of farm animals, or a set of patients that share a common exposure). If the documents cross more than one subject, then more than one subject is allowed here (unusual use case).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * When the document manifest was created for submission to the server (not necessarily the same thing as the actual resource last modified time, since it may be modified, replicated, etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $created = null;
+    public $created;
 
     /**
      * Identifies who is the author of the manifest. Manifest author is not necessarily the author of the references included.
@@ -122,13 +122,13 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * Identifies the source system, application, or software that produced the document manifest.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $source = null;
+    public $source;
 
     /**
      * Human-readable description of the source document. This is sometimes known as the "title".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The list of Resources that consist of the parts of this manifest.
@@ -543,23 +543,19 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DocumentManifest xmlns="http://hl7.org/fhir"></DocumentManifest>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DocumentManifest xmlns="http://hl7.org/fhir"></DocumentManifest>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->masterIdentifier)) {
             $this->masterIdentifier->xmlSerialize(true, $sxe->addChild('masterIdentifier'));
         }
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -573,15 +569,11 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
         if (isset($this->created)) {
             $this->created->xmlSerialize(true, $sxe->addChild('created'));
         }
-        if (0 < count($this->author)) {
-            foreach ($this->author as $author) {
-                $author->xmlSerialize(true, $sxe->addChild('author'));
-            }
+        foreach ($this->author as $author) {
+            $author->xmlSerialize(true, $sxe->addChild('author'));
         }
-        if (0 < count($this->recipient)) {
-            foreach ($this->recipient as $recipient) {
-                $recipient->xmlSerialize(true, $sxe->addChild('recipient'));
-            }
+        foreach ($this->recipient as $recipient) {
+            $recipient->xmlSerialize(true, $sxe->addChild('recipient'));
         }
         if (isset($this->source)) {
             $this->source->xmlSerialize(true, $sxe->addChild('source'));
@@ -589,15 +581,11 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));
         }
-        if (0 < count($this->content)) {
-            foreach ($this->content as $content) {
-                $content->xmlSerialize(true, $sxe->addChild('content'));
-            }
+        foreach ($this->content as $content) {
+            $content->xmlSerialize(true, $sxe->addChild('content'));
         }
-        if (0 < count($this->related)) {
-            foreach ($this->related as $related) {
-                $related->xmlSerialize(true, $sxe->addChild('related'));
-            }
+        foreach ($this->related as $related) {
+            $related->xmlSerialize(true, $sxe->addChild('related'));
         }
         if ($returnSXE) {
             return $sxe;

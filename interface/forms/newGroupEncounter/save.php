@@ -19,23 +19,29 @@
  */
 
 require_once(__DIR__ . "/../../globals.php");
-require_once("$srcdir/forms.inc.php");
-require_once("$srcdir/encounter.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\FormService;
 
-if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
-}
+// Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
+$srcdir = OEGlobalsBag::getInstance()->getSrcDir();
+$userauthorized = PatientSessionUtil::getUserAuthorized();
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 $facilityService = new FacilityService();
 
-$group_id = $_SESSION['therapy_group'];
-$provider_id = $userauthorized ? $_SESSION['authUserID'] : 0;
+$group_id = $session->get('therapy_group');
+$provider_id = $userauthorized ? $session->get('authUserID') : 0;
 
 $date             = (isset($_POST['form_date']))            ? DateToYYYYMMDD($_POST['form_date']) : '';
 $onset_date       = (isset($_POST['form_onset_date']))      ? DateToYYYYMMDD($_POST['form_onset_date']) : '';
@@ -54,9 +60,9 @@ $facilityresult = $facilityService->getById($facility_id);
 $facility = $facilityresult['name'];
 
 if ($mode == 'new') {
-    $provider_id = $userauthorized ? $_SESSION['authUserID'] : 0;
+    $provider_id = $userauthorized ? $session->get('authUserID') : 0;
     $encounter = QueryUtils::generateId();
-    addForm(
+    (new FormService())->addForm(
         $encounter,
         "New Therapy Group Encounter",
         sqlInsert(
@@ -145,12 +151,15 @@ if ($mode == 'new') {
     die("Unknown mode '" . text($mode) . "'");
 }
 
-$normalurl = "patient_file/encounter/encounter_top.php?set_encounter=" . urlencode((string) $encounter);
+$normalurl = 'patient_file/encounter/encounter_top.php?' . http_build_query([
+    'set_encounter' => $encounter,
+    'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
+]);
 
 $nexturl = $normalurl;
 
 // todo - check else solution
-//setencounter($encounter);
+// setencounter($encounter);
 
 /*// Update the list of issues associated with this encounter.
 sqlStatement("DELETE FROM issue_encounter WHERE " .

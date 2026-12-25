@@ -12,11 +12,10 @@
 
 namespace Documents;
 
-use Laminas\Mvc\ModuleRouteListener;
-use Laminas\Mvc\MvcEvent;
 use Laminas\ModuleManager\Feature\AutoloaderProviderInterface;
 use Laminas\ModuleManager\ModuleManager;
-use Documents\Model\DocumentsTable;
+use Laminas\Mvc\ModuleRouteListener;
+use Laminas\Mvc\MvcEvent;
 
 class Module implements AutoloaderProviderInterface
 {
@@ -49,7 +48,7 @@ class Module implements AutoloaderProviderInterface
         return include __DIR__ . '/config/module.config.php';
     }
 
-    public function getAutoloaderConfig()
+    public function getAutoloaderConfig(): array
     {
         return [
         \Laminas\Loader\StandardAutoloader::class => [

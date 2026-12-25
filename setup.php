@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Installation script.
  *
  *   To make this script a bit more simpler to figure out, here is a listing of the "state"(s)
@@ -59,9 +58,10 @@ $allow_cloning_setup = false;
 // Include standard libraries/classes
 require_once __DIR__ . "/vendor/autoload.php";
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\Common\Session\SessionUtil;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\RandomGenUtils;
 
 if (!$allow_cloning_setup && !empty($_REQUEST['clone_database'])) {
@@ -70,14 +70,14 @@ if (!$allow_cloning_setup && !empty($_REQUEST['clone_database'])) {
     die("To turn on support for cloning setup, need to edit this script and change \$allow_cloning_setup to true. After you are done setting up the cloning, ensure you change \$allow_cloning_setup back to false or remove this script altogether");
 }
 
-function recursive_writable_directory_test($dir)
+function recursive_writable_directory_test($dir): int
 {
     // first, collect the directory and subdirectories
     $ri = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir));
-    $dirNames = array();
+    $dirNames = [];
     foreach ($ri as $file) {
         if ($file->isDir()) {
-            if (!preg_match("/\.\.$/", $file->getPathname())) {
+            if (!preg_match("/\.\.$/", (string) $file->getPathname())) {
                 $dirName = realpath($file->getPathname());
                 if (!in_array($dirName, $dirNames)) {
                     $dirNames[] = $dirName;
@@ -87,7 +87,7 @@ function recursive_writable_directory_test($dir)
     }
 
     // second, flag the directories that are not writable
-    $resultsNegative = array();
+    $resultsNegative = [];
     foreach ($dirNames as $value) {
         if (!is_writable($value)) {
             $resultsNegative[] = $value;
@@ -98,9 +98,9 @@ function recursive_writable_directory_test($dir)
     if (!empty($resultsNegative)) {
         echo "<p>";
         $mainDirTest = "";
-        $outputs = array();
+        $outputs = [];
         foreach ($resultsNegative as $failedDir) {
-            if (basename($failedDir) ==  basename($dir)) {
+            if (basename($failedDir) ==  basename((string) $dir)) {
                 // need to reorder output so the main directory is at the top of the list
                 $mainDirTest = "<span class='text-danger'>UNABLE</span> to open directory '" . text(realpath($failedDir)) . "' for writing by web server.<br />\r\n";
             } else {
@@ -116,14 +116,14 @@ function recursive_writable_directory_test($dir)
         }
         echo "(configure directory permissions; see below for further instructions)</p>\r\n";
         return 1;
-    } else {
-        echo "<code class='ml-5'>" . text(realpath($dir)) . "</code> directory and its subdirectories are <span class='text-success font-weight-bold'>ready</span>.<br /><br />\r\n";
-        return 0;
     }
+
+    echo "<code class='ml-5'>" . text(realpath($dir)) . "</code> directory and its subdirectories are <span class='text-success font-weight-bold'>ready</span>.<br /><br />\r\n";
+    return 0;
 }
 
-$state = isset($_POST["state"]) ? ($_POST["state"]) : '';
-$installer = new Installer($_REQUEST, new SystemLogger());
+$state = $_POST["state"] ?? '';
+$installer = new Installer($_REQUEST, ServiceContainer::getLogger());
 // Make this true for IPPF.
 $ippf_specific = false;
 
@@ -233,7 +233,7 @@ SITEID;
 // Support "?site=siteid" in the URL, otherwise assume "default".
 $site_id = 'default';
 if (!empty($_REQUEST['site'])) {
-    $site_id = trim($_REQUEST['site']);
+    $site_id = trim((string) $_REQUEST['site']);
 }
 
 // Die if site ID is empty or has invalid characters.
@@ -244,7 +244,7 @@ if (empty($site_id) || preg_match('/[^A-Za-z0-9\\-.]/', $site_id)) {
 }
 
 // If multisite is turned off, then only allow default for site.
-if (!$allow_multisite_setup && $site_id != 'default') {
+if (!$allow_multisite_setup && $site_id !== 'default') {
     SessionUtil::setupScriptSessionStart();
     SessionUtil::setupScriptSessionCookieDestroy();
     die("To turn on support for multisite setup, need to edit this script and change \$allow_multisite_setup to true. After you are done setting up the cloning, ensure you change \$allow_multisite_setup back to false or remove this script altogether");
@@ -257,18 +257,17 @@ global $OE_SITE_DIR; // The Installer sets this
 
 $docsDirectory = "$OE_SITE_DIR/documents";
 
-//These are files and dir checked before install for
+// These are files and dir checked before install for
 // correct permissions.
 if (is_dir($OE_SITE_DIR)) {
-    $writableFileList = array($installer->conffile);
-    $writableDirList = array($docsDirectory);
+    $writableFileList = [$installer->conffile];
+    $writableDirList = [$docsDirectory];
 } else {
-    $writableFileList = array();
-    $writableDirList = array($OE_SITES_BASE);
+    $writableFileList = [];
+    $writableDirList = [$OE_SITES_BASE];
 }
 
 // Include the sqlconf file if it exists yet.
-$config = 0;
 if (file_exists($installer->conffile)) {
     require_once($installer->conffile);
 } elseif ($state > 3) {
@@ -278,9 +277,8 @@ if (file_exists($installer->conffile)) {
     die("Internal error, site directory is missing.");
 }
 
-// Should never have $config set when state less than 4
-//  (this means already installed)
-if (!empty($config) && (($state ?? 0) < 4)) {
+// Should never be installed when state less than 4
+if (ServiceContainer::getSiteInstallState()->isInstalled && (($state ?? 0) < 4)) {
     SessionUtil::setupScriptSessionStart();
     SessionUtil::setupScriptSessionCookieDestroy();
     error_log("OpenEMR has already been installed. If you wish to force re-installation, then edit " . errorLogEscape($installer->conffile) . " (change the 'config' variable to 0), and re-run the setup.php script.");
@@ -294,7 +292,7 @@ if (!empty($config) && (($state ?? 0) < 4)) {
 //   - only the next state csrf is handed out in the form
 if (empty($state)) {
     // ensure not already installed
-    if (!empty($config)) {
+    if (ServiceContainer::getSiteInstallState()->isInstalled) {
         SessionUtil::setupScriptSessionStart();
         SessionUtil::setupScriptSessionCookieDestroy();
         error_log("OpenEMR has already been installed. If you wish to force re-installation, then edit " . errorLogEscape($installer->conffile) . " (change the 'config' variable to 0), and re-run the setup.php script.");
@@ -302,16 +300,18 @@ if (empty($state)) {
     }
     // set up new blank session and csrf mechanism
     SessionUtil::setupScriptSessionStart();
-    session_regenerate_id(true);
-    $_SESSION = [];
-    CsrfUtils::setupCsrfKey();
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $session->migrate(true);
+    $session->clear();
+    CsrfUtils::setupCsrfKey($session);
 } else {
     // start up session and check csrf
     SessionUtil::setupScriptSessionStart();
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $state = (int)$state;
     $verifyCsrf = false;
     if (($state > 0) && ($state < 8)) {
-        $verifyCsrf = CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], "state" . $state);
+        $verifyCsrf = CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], $session, "state" . $state);
     } else {
         SessionUtil::setupScriptSessionCookieDestroy();
         die("Not authorized (invalid state)");
@@ -322,7 +322,7 @@ if (empty($state)) {
     }
 
     // ensure correct state is going (ie. do not allow users to muck around with this)
-    if ($_SESSION['bootstrapStateInSetup'] != $state) {
+    if ($session->get('bootstrapStateInSetup') != $state) {
         SessionUtil::setupScriptSessionCookieDestroy();
         die("Not authorized (incorrect state)");
     }
@@ -342,7 +342,7 @@ if (empty($state)) {
     }
 
     // state 7 is last state so might as well kill the session now to ensure no funny business
-    if ($state == 7) {
+    if ($state === 7) {
         SessionUtil::setupScriptSessionCookieDestroy();
     }
 }
@@ -465,7 +465,7 @@ function cloneClicked() {
             $ok = "<span class='text-success font-weight-bold'>OK</span>";
             $note = "<span class='text-primary font-weight-bold'>NOTE</span>";
 
-            if (strtolower(ini_get('register_globals')) != 'off' && (bool) ini_get('register_globals')) {
+            if (strtolower(ini_get('register_globals')) !== 'off' && (bool) ini_get('register_globals')) {
                 echo "$caution: It appears that you have register_globals enabled in your php.ini\n" .
                 "configuration file.  This causes unacceptable security risks.  You must\n" .
                 "turn it off before continuing with installation.\n";
@@ -554,14 +554,14 @@ ENDDIV;
 
             <?php
 
-            $inst = isset($_POST["inst"]) ? ($_POST["inst"]) : '';
+            $inst = $_POST["inst"] ?? '';
 
             switch ($state) {
                 case 1:
-                    $_SESSION['bootstrapStateInSetup'] = 2;
+                    $session->set('bootstrapStateInSetup', 2);
                     $state_esc = text($state);
                     $site_id_esc = attr($site_id);
-                    $csrf_id_esc = attr(CsrfUtils::collectCsrfToken('state2'));
+                    $csrf_id = CsrfUtils::collectCsrfToken($session, 'state2');
                     $step1 = <<<STP1
                     <h3 class="mb-3 border-bottom">Step $state_esc - Select Database Setup</h3>
                     <div class="jumbotron p-5">
@@ -572,7 +572,7 @@ ENDDIV;
                         <form method='post'>
                             <input name='state' type='hidden' value='2' />
                             <input name='site' type='hidden' value='$site_id_esc' />
-                            <input name='csrf_token_form' type='hidden' value='$csrf_id_esc' />
+                            <input name='csrf_token_form' type='hidden' value='$csrf_id' />
                             <div class="form-check">
                                 <input checked class='form-check-input' id='inst1' name='inst' type='radio' value='1' />
                                 <label class="form-check-label" for="inst1">
@@ -601,11 +601,11 @@ STP1;
                     break;
 
                 case 2:
-                    $_SESSION['bootstrapStateInSetup'] = 3;
+                    $session->set('bootstrapStateInSetup', 3);
                     $state_esc = text($state);
                     $site_id_esc = attr($site_id);
                     $inst_esc = attr($inst);
-                    $csrf_id_esc = attr(CsrfUtils::collectCsrfToken('state3'));
+                    $csrf_id = CsrfUtils::collectCsrfToken($session, 'state3');
                     $step2top = <<<STP2TOP
                     <h3 class="mb-3 border-bottom">Step $state_esc - Database and OpenEMR Initial User Setup Details</h3>
                     <div class="jumbotron p-5">
@@ -617,7 +617,7 @@ STP1;
                             <input name='state' type='hidden' value='3' />
                             <input name='site' type='hidden' value='$site_id_esc' />
                             <input name='inst' type='hidden' value='$inst_esc' />
-                            <input name='csrf_token_form' type='hidden' value='$csrf_id_esc' />
+                            <input name='csrf_token_form' type='hidden' value='$csrf_id' />
 STP2TOP;
                     echo $step2top . "\r\n";
 
@@ -864,13 +864,13 @@ STP2TBLTOP2;
                         die("Cannot read directory '" . text($OE_SITES_BASE) . "'.");
                     }
 
-                    $siteslist = array();
+                    $siteslist = [];
                     while (false !== ($sfname = readdir($dh))) {
-                        if (substr($sfname, 0, 1) == '.') {
+                        if (str_starts_with($sfname, '.')) {
                             continue;
                         }
 
-                        if ($sfname == 'CVS') {
+                        if ($sfname === 'CVS') {
                             continue;
                         }
 
@@ -908,7 +908,7 @@ SOURCESITETOP;
                                             echo $source_site_top . "\r\n";
                         foreach ($siteslist as $sfname) {
                             echo "<option value='" . attr($sfname) . "'";
-                            if ($sfname == 'default') {
+                            if ($sfname === 'default') {
                                 echo " selected";
                             }
 
@@ -951,7 +951,7 @@ SOURCESITEBOT;
                     // App Based TOTP secret
                     // Shared key (per rfc6238 and rfc4226) should be 20 bytes (160 bits) and encoded in base32, which should
                     //   be 32 characters in base32
-                    // Would be nice to use the OpenEMR\Common\Utils\RandomGenUtils\produceRandomBytes() function and then encode to base32,
+                    // Would be nice to use random_bytes() and then encode to base32,
                     //   but does not appear to be a standard way to encode binary to base32 in php.
                     $randomsecret = RandomGenUtils::produceRandomString(32, "234567ABCDEFGHIJKLMNOPQRSTUVWXYZ");
                     if (empty($randomsecret) || empty($randomusernamepre) || empty($randomusernamepost)) {
@@ -1173,15 +1173,20 @@ STP2TBLBOT;
                         $error_step2_message .=  "$error - Please pick a proper 'Initial User Last Name'.<br />\n";
                     }
 
+                    if (! $installer->validate_site_source()) {
+                        $pass_step2_validation = false;
+                        $error_step2_message .= "$error - " . text($installer->error_message) . "<br />\n";
+                    }
+
                     if (!$pass_step2_validation) {
-                        $_SESSION['bootstrapStateInSetup'] = 2;
+                        $session->set('bootstrapStateInSetup', 2);
                         echo $error_step2_message . '<br />';
                         echo "
                         <form method='post' id='validate-error'>
                             <input name='state' type='hidden' value='2' />
                             <input name='site' type='hidden' value='" . attr($site_id) . "' />
                             <input name='inst' type='hidden' value='" . attr($inst) . "' />
-                            <input name='csrf_token_form' type='hidden' value='" . attr(CsrfUtils::collectCsrfToken('state2')) . "' />
+                            <input name='csrf_token_form' type='hidden' value='" . CsrfUtils::collectCsrfToken($session, 'state2') . "' />
                             <button type='submit' class='btn btn-primary'><i class='fas fa-chevron-left'></i> " . text("Back") . "</button>
                         </form>";
                         break;
@@ -1195,7 +1200,7 @@ STP2TBLBOT;
                         echo "Connecting to MySQL Server...\n";
                         flush();
                         if (! $installer->root_database_connection()) {
-                            $_SESSION['bootstrapStateInSetup'] = 2;
+                            $session->set('bootstrapStateInSetup', 2);
                             echo "$error.  Check your login credentials.\n";
                             echo text($installer->error_message);
                             echo "<br /><br />";
@@ -1204,14 +1209,14 @@ STP2TBLBOT;
                                 <input name='state' type='hidden' value='2' />
                                 <input name='site' type='hidden' value='" . attr($site_id) . "' />
                                 <input name='inst' type='hidden' value='" . attr($inst) . "' />
-                                <input name='csrf_token_form' type='hidden' value='" . attr(CsrfUtils::collectCsrfToken('state2')) . "' />
+                                <input name='csrf_token_form' type='hidden' value='" . CsrfUtils::collectCsrfToken($session, 'state2') . "' />
                                 <button type='submit' class='btn btn-primary'><i class='fas fa-chevron-left'></i> " . text("Back") . "</button>
                             </form>";
                             break;
-                        } else {
-                            echo "$ok.<br />\n";
-                            flush();
                         }
+
+                        echo "$ok.<br />\n";
+                        flush();
                     }
 
                     // Only pertinent if cloning another installation database
@@ -1221,10 +1226,10 @@ STP2TBLBOT;
                         if (! $installer->create_dumpfiles()) {
                             echo text($installer->error_message);
                             break;
-                        } else {
-                            echo "$ok.<br />\n";
-                            flush();
                         }
+
+                        echo "$ok.<br />\n";
+                        flush();
                     }
 
                     // Only pertinent if mirroring another installation directory
@@ -1233,10 +1238,10 @@ STP2TBLBOT;
                         if (! $installer->create_site_directory()) {
                             echo text($installer->error_message);
                             break;
-                        } else {
-                            echo "$ok.<br />";
-                            flush();
                         }
+
+                        echo "$ok.<br />";
+                        flush();
                     }
 
                     // Skip below if database shell has already been created.
@@ -1247,10 +1252,10 @@ STP2TBLBOT;
                             echo "$error.  Check your login credentials.\n";
                             echo text($installer->error_message);
                             break;
-                        } else {
-                            echo "$ok.<br />\n";
-                            flush();
                         }
+
+                        echo "$ok.<br />\n";
+                        flush();
 
                         echo "Creating user with permissions for database...\n";
                         flush();
@@ -1259,16 +1264,16 @@ STP2TBLBOT;
                             echo "$error when creating specified user.\n";
                             echo text($installer->error_message);
                             break;
-                        } else {
-                            $user_mysql_error = false;
                         }
+
+                        $user_mysql_error = false;
                         if (! $installer->grant_privileges()) {
                             echo "$error when granting privileges to the specified user.\n";
                             echo text($installer->error_message);
                             break;
-                        } else {
-                            $user_mysql_error = false;
                         }
+
+                        $user_mysql_error = false;
                         if (!$user_mysql_error) {
                             echo "$ok.<br />\n";
                             flush();
@@ -1286,21 +1291,22 @@ STP2TBLBOT;
                         echo text($installer->error_message);
                         echo "<br />You will need to remove the database, correct the problem, and then restart the setup.php script.<br /><br />";
                         break;
-                    } else {
-                        echo "$ok.<br />\n";
-                        flush();
                     }
+
+                    echo "$ok.<br />\n";
+                    flush();
 
                     // Load the database files
                     $dump_results = $installer->load_dumpfiles();
                     if (! $dump_results) {
                         echo "$error.\n";
-                        echo text($installer->error_message);
+                        $errorMsg = $installer->error_message;
+                        echo text($errorMsg);
                         break;
-                    } else {
-                        echo $dump_results;
-                        flush();
                     }
+
+                    echo $dump_results;
+                    flush();
 
                     echo "Writing SQL configuration...\n";
                     flush();
@@ -1308,10 +1314,10 @@ STP2TBLBOT;
                         echo "$error.\n";
                         echo text($installer->error_message);
                         break;
-                    } else {
-                        echo "$ok.<br />\n";
-                        flush();
                     }
+
+                    echo "$ok.<br />\n";
+                    flush();
 
                     // Only pertinent if not cloning another installation database
                     if (empty($installer->clone_database)) {
@@ -1322,10 +1328,10 @@ STP2TBLBOT;
                             echo text($installer->error_message);
                             ;
                             break;
-                        } else {
-                            echo "$ok<br />\n";
-                            flush();
                         }
+
+                        echo "$ok<br />\n";
+                        flush();
 
                         echo "Writing global configuration defaults...\n";
                         flush();
@@ -1334,10 +1340,10 @@ STP2TBLBOT;
                             echo text($installer->error_message);
                             ;
                             break;
-                        } else {
-                            echo "$ok<br />\n";
-                            flush();
                         }
+
+                        echo "$ok<br />\n";
+                        flush();
 
                         echo "Setting up Access Controls...\n";
                         require("$OE_SITE_DIR/sqlconf.php");
@@ -1345,10 +1351,10 @@ STP2TBLBOT;
                             echo "$error -.\n";
                             echo text($installer->error_message);
                             break;
-                        } else {
-                            echo "$ok<br />\n";
-                            flush();
                         }
+
+                        echo "$ok<br />\n";
+                        flush();
 
 
                         echo "Adding Initial User...\n";
@@ -1431,10 +1437,10 @@ TOTP;
                         $next_state = 4;
                     }
 
-                    $_SESSION['bootstrapStateInSetup'] = $next_state;
+                    $session->set('bootstrapStateInSetup', $next_state);
                     echo "<form method='post'>
                           <input name='state' type='hidden' value='" . attr($next_state) . "' />
-                          <input name='csrf_token_form' type='hidden' value='" . attr(CsrfUtils::collectCsrfToken('state' . $next_state)) . "' />
+                          <input name='csrf_token_form' type='hidden' value='" . CsrfUtils::collectCsrfToken($session, 'state' . $next_state) . "' />
                           <input name='site' type='hidden' value='" . attr($site_id) . "' />
                           <input name='iuser' type='hidden' value='" . attr($installer->iuser) . "' />
                           <input name='iuserpass' type='hidden' value='" . attr($installer->iuserpass) . "' />
@@ -1467,7 +1473,7 @@ FRMBOT;
                     break;
 
                 case 4:
-                    $_SESSION['bootstrapStateInSetup'] = 5;
+                    $session->set('bootstrapStateInSetup', 5);
                     $state_esc = text($state);
                     $step4_top = <<<STP4TOP
                     <h3 class="mb-3 border-bottom">Step $state_esc - Configure PHP</h3>
@@ -1593,7 +1599,7 @@ STP4TOP;
                     <br />
                     <form method='post'>
                         <input type='hidden' name='state' value='5' />
-                        <input name='csrf_token_form' type='hidden' value='" . attr(CsrfUtils::collectCsrfToken('state5')) . "' />
+                        <input name='csrf_token_form' type='hidden' value='" . CsrfUtils::collectCsrfToken($session, 'state5') . "' />
                         <input type='hidden' name='site' value='" . attr($site_id) . "' />
                         <input type='hidden' name='iuser' value='" . attr($installer->iuser) . "' />
                         <input type='hidden' name='iuserpass' value='" . attr($installer->iuserpass) . "' />
@@ -1615,7 +1621,7 @@ STP4TOP;
                     break;
 
                 case 5:
-                    $_SESSION['bootstrapStateInSetup'] = 6;
+                    $session->set('bootstrapStateInSetup', 6);
                     $isFpm = in_array(PHP_SAPI, ['fpm-fcgi', 'cgi-fcgi'], true);
                     $isCliServer = PHP_SAPI === 'cli-server';
                     $defaultWs = $isFpm ? 'fpm' : ($isCliServer ? 'cli' : 'apache');
@@ -1652,6 +1658,9 @@ STP4TOP;
                         &nbsp;&nbsp;&lt;/Directory&gt;</code><br />
                         &nbsp;&nbsp;<code>&lt;Directory \"" . $docsDirectoryGlob . "\"&gt;<br />
                         &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Require all denied<br />
+                        &nbsp;&nbsp;&lt;/Directory&gt;</code><br />
+                        &nbsp;&nbsp;<code>&lt;Directory \"" . $openemrDirectory . "/bin\"&gt;<br />
+                        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Require all denied<br />
                         &nbsp;&nbsp;&lt;/Directory&gt;</code><br /><br />
                         <p>If you are having difficulty finding your apache configuration file, then refer to the <a href='Documentation/INSTALL' rel='noopener' target='_blank'><u>'INSTALL'</u></a> manual for suggestions.</p>
                     </div>";
@@ -1659,9 +1668,12 @@ STP4TOP;
                     echo "
                     <div id='instructions_fpm'" . ($defaultWs === 'fpm' ? '' : " style='display:none'") . ">
                         <h5>1. Deny access to sensitive directories</h5>
-                        <p>The <code>\"" . $docsDirectoryGlob . "\"</code> directory contains patient information. Block all direct web access to it:</p>
+                        <p>The <code>\"" . $docsDirectoryGlob . "\"</code> directory contains patient information and the <code>bin/</code> directory contains CLI tools. Block all direct web access to them:</p>
                         <pre><code>"
                             . text("location ~* ^/sites/*/documents {") . "\n"
+                            . text("    deny all;") . "\n"
+                            . text("}") . "\n\n"
+                            . text("location ^~ /bin/ {") . "\n"
                             . text("    deny all;") . "\n"
                             . text("}")
                         . "</code></pre>
@@ -1709,7 +1721,7 @@ STP4TOP;
                     <br />
                     <form method='post'>
                         <input type='hidden' name='state' value='6' />
-                        <input name='csrf_token_form' type='hidden' value='" . attr(CsrfUtils::collectCsrfToken('state6')) . "' />
+                        <input name='csrf_token_form' type='hidden' value='" . CsrfUtils::collectCsrfToken($session, 'state6') . "' />
                         <input type='hidden' name='site' value='" . attr($site_id) . "' />
                         <input type='hidden' name='iuser' value='" . attr($installer->iuser) . "' />
                         <input type='hidden' name='iuserpass' value='" . attr($installer->iuserpass) . "' />
@@ -1731,7 +1743,7 @@ STP4TOP;
                     break;
 
                 case 6:
-                    $_SESSION['bootstrapStateInSetup'] = 7;
+                    $session->set('bootstrapStateInSetup', 7);
                     echo "<h3 class='mb-3 border-bottom'>Step " . text($state) . " - Select a Theme</h3>";
                     echo "<div class='jumbotron p-5'>";
                     echo "<p>Select a theme for OpenEMR...</p>\n";
@@ -1741,7 +1753,7 @@ STP4TOP;
                     <div class='col-12'>
                         <form method='post'>
                             <input type='hidden' name='state' value='7' />
-                            <input name='csrf_token_form' type='hidden' value='" . attr(CsrfUtils::collectCsrfToken('state7')) . "' />
+                            <input name='csrf_token_form' type='hidden' value='" . CsrfUtils::collectCsrfToken($session, 'state7') . "' />
                             <input type='hidden' name='site' value='" . attr($site_id) . "' />
                             <input type='hidden' name='iuser' value='" . attr($installer->iuser) . "' />
                             <input type='hidden' name='iuserpass' value='" . attr($installer->iuserpass) . "' />
@@ -1850,10 +1862,10 @@ CHKDIR;
                             break;
                         }
 
-                        //RP_CHECK_LOGIC
-                        $_SESSION['bootstrapStateInSetup'] = 1;
+                        // RP_CHECK_LOGIC
+                        $session->set('bootstrapStateInSetup', 1);
                         $site_id_esc = attr($site_id);
-                        $csrf_id_esc = attr(CsrfUtils::collectCsrfToken('state1'));
+                        $csrf_id = CsrfUtils::collectCsrfToken($session, 'state1');
                         $form = <<<FRM
                                     <p>All required files and directories have been verified.</p>
                                     <p class='mark'>Click <span class="font-weight-bold">Proceed to Step 1</span> to continue with a new installation.</p>
@@ -1862,7 +1874,7 @@ CHKDIR;
                                     <form method='post'>
                                         <input name='state' type='hidden' value='1' />
                                         <input name='site' type='hidden' value='$site_id_esc' />
-                                        <input name='csrf_token_form' type='hidden' value='$csrf_id_esc' />
+                                        <input name='csrf_token_form' type='hidden' value='$csrf_id' />
                                         <div class="form-group">
                                             <div class="col">
                                                 <button type='submit' class='btn btn-primary' value='Continue'>
@@ -1874,9 +1886,9 @@ CHKDIR;
 FRM;
                         echo $form . "\r\n";
                     } else {
-                        $_SESSION['bootstrapStateInSetup'] = 1;
+                        $session->set('bootstrapStateInSetup', 1);
                         $site_id_esc = attr($site_id);
-                        $csrf_id_esc = attr(CsrfUtils::collectCsrfToken('state1'));
+                        $csrf_id = CsrfUtils::collectCsrfToken($session, 'state1');
                         $form = <<<FRM
                                     <br />
                                     <p class='p-1 bg-warning'>$caution: Permissions checking has been disabled. All required files and directories have NOT been verified, please manually verify sites/$site_id_esc .</p>
@@ -1886,7 +1898,7 @@ FRM;
                                     <form method='post'>
                                         <input name='state' type='hidden' value='1'>
                                         <input name='site' type='hidden' value='$site_id_esc'>
-                                        <input name='csrf_token_form' type='hidden' value='$csrf_id_esc' />
+                                        <input name='csrf_token_form' type='hidden' value='$csrf_id' />
                                         <button type='submit' value='Continue'><b>Proceed to Step 1</b></button>
                                     </form>
 FRM;

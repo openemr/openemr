@@ -73,13 +73,13 @@ class FHIRInsurancePlanBenefit extends FHIRBackboneElement implements \JsonSeria
      * Type of benefit (primary care; speciality care; inpatient; outpatient).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The referral requirements to have access/coverage for this benefit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $requirement = null;
+    public $requirement;
 
     /**
      * The specific limits on the benefit.
@@ -217,15 +217,13 @@ class FHIRInsurancePlanBenefit extends FHIRBackboneElement implements \JsonSeria
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<InsurancePlanBenefit xmlns="http://hl7.org/fhir"></InsurancePlanBenefit>');
-        }
+        $sxe ??= new \SimpleXMLElement('<InsurancePlanBenefit xmlns="http://hl7.org/fhir"></InsurancePlanBenefit>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
@@ -233,10 +231,8 @@ class FHIRInsurancePlanBenefit extends FHIRBackboneElement implements \JsonSeria
         if (isset($this->requirement)) {
             $this->requirement->xmlSerialize(true, $sxe->addChild('requirement'));
         }
-        if (0 < count($this->limit)) {
-            foreach ($this->limit as $limit) {
-                $limit->xmlSerialize(true, $sxe->addChild('limit'));
-            }
+        foreach ($this->limit as $limit) {
+            $limit->xmlSerialize(true, $sxe->addChild('limit'));
         }
         if ($returnSXE) {
             return $sxe;

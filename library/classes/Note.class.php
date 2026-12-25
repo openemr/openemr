@@ -1,13 +1,18 @@
 <?php
 
 /**
- * class Note
- * This class offers functionality to store sequential comments/notes about an external object or anything with a unique id.
- * It is not intended that once a note is save it can be edited or changed.
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\ORDataObject\ORDataObject;
 
+/**
+ * class Note
+ * This class offers functionality to store sequential comments/notes about an external object or anything with a unique id.
+ * It is not intended that once a note is save it can be edited or changed.
+ */
 class Note extends ORDataObject
 {
     /*
@@ -20,7 +25,7 @@ class Note extends ORDataObject
     *   Narrative comments about whatever object is represented by the foreign id this note is associated with
     *   @var string upto 255 character string
     */
-    public $note;
+    public string $note = "";
 
     /*
     *   Foreign key identifier of who initially persisted the note,
@@ -43,9 +48,10 @@ class Note extends ORDataObject
 
     /**
      * Constructor sets all Note attributes to their default value
+     *
      * @param int $id optional existing id of a specific note, if omitted a "blank" note is created
      */
-    function __construct(public $id = "")
+    public function __construct(public $id = "")
     {
         //call the parent constructor so we have a _db to work with
         parent::__construct();
@@ -62,9 +68,11 @@ class Note extends ORDataObject
     /**
      * Convenience function to get an array of many document objects
      * For really large numbers of documents there is a way more efficient way to do this by overwriting the populate method
-     * @param int $foreign_id optional id use to limit array on to a specific relation, otherwise every document object is returned
+     *
+     * @param int|string $foreign_id optional id use to limit array on to a specific relation, otherwise every document object is returned
+     * @return array<int, Note>
      */
-    public static function notes_factory($foreign_id = "")
+    public static function notes_factory(int|string $foreign_id = ""): array
     {
         $notes = [];
 
@@ -103,7 +111,7 @@ class Note extends ORDataObject
     /**
      * Convenience function to generate string debug data about the object
      */
-    function toString($html = false)
+    public function toString($html = false): string
     {
         $string = "\n"
         . "ID: " . $this->id . "\n"
@@ -116,53 +124,54 @@ class Note extends ORDataObject
     }
 
     /**#@+
-    *   Getter/Setter methods used by reflection to affect object in persist/poulate operations
-    *   @param mixed new value for given attribute
-    */
-    function set_id($id)
+     *   Getter/Setter methods used by reflection to affect object in persist/poulate operations
+     *
+     * @param mixed new value for given attribute
+     */
+    public function set_id($id)
     {
         $this->id = $id;
     }
-    function get_id()
+    public function get_id()
     {
         return $this->id;
     }
-    function set_foreign_id($fid)
+    public function set_foreign_id($fid)
     {
         $this->foreign_id = $fid;
     }
-    function get_foreign_id()
+    public function get_foreign_id()
     {
         return $this->foreign_id;
     }
-    function set_note($note)
+    public function set_note(string $note): void
     {
         $this->note = $note;
     }
-    function get_note()
+    public function get_note(): string
     {
         return $this->note;
     }
-    function set_date($date)
+    public function set_date($date)
     {
         $this->date = $date;
     }
-    function get_date()
+    public function get_date()
     {
         return $this->date;
     }
-    function set_owner($owner)
+    public function set_owner($owner)
     {
         $this->owner = $owner;
     }
-    function get_owner()
+    public function get_owner()
     {
         return $this->owner;
     }
     /*
     *   No getter for revision because it is updated automatically by the DB.
     */
-    function set_revision($revision)
+    public function set_revision($revision)
     {
         $this->revision = $revision;
     }
@@ -175,12 +184,12 @@ class Note extends ORDataObject
     *   @param int $fid foreign id that should be used so that this note can be related (joined) on it later
     */
 
-    function persist($fid = "")
+    public function persist($fid = ""): mixed
     {
         if (!empty($fid)) {
             $this->foreign_id = $fid;
         }
 
-        parent::persist();
+        return parent::persist();
     }
 } // end of Note

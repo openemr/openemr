@@ -2,8 +2,8 @@
 
 namespace OpenEMR\Tests\Api;
 
-use PHPUnit\Framework\TestCase;
 use OpenEMR\Tests\Api\ApiTestClient;
+use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -15,12 +15,9 @@ use Symfony\Component\HttpFoundation\Response;
  * @copyright Copyright (c) 2018-2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class IntrospectionTest extends TestCase
+final class IntrospectionTest extends TestCase
 {
-    /**
-     * @var ApiTestClient
-     */
-    private $client;
+    private ApiTestClient $client;
 
     protected function setUp(): void
     {
@@ -34,9 +31,9 @@ class IntrospectionTest extends TestCase
         $this->client->cleanupClient();
     }
 
-    private function setUpClient($type): void
+    private function setUpClient(string $type): void
     {
-        if ($type == 'private') {
+        if ($type === 'private') {
             // set up private client
             $actualValue = $this->client->setAuthToken(ApiTestClient::OPENEMR_AUTH_ENDPOINT);
         } else {
@@ -46,15 +43,15 @@ class IntrospectionTest extends TestCase
         $this->assertEquals(200, $actualValue->getStatusCode(), "Client authorization returned the wrong status code");
         $this->assertGreaterThan(10, strlen((string) $this->client->getIdToken()), "ID token was not sent via client authorization");
         $this->assertGreaterThan(10, strlen((string) $this->client->getAccessToken()), "Access token was not sent via client authorization");
-        if ($type == 'private') {
+        if ($type === 'private') {
             $this->assertGreaterThan(10, strlen((string) $this->client->getRefreshToken()), "Refresh token was not sent via client authorization for private client");
         }
-        $actualHeaders = $this->client->getConfig("headers");
+        $actualHeaders = $this->client->getHeaders();
         $this->assertArrayHasKey("Authorization", $actualHeaders);
         $authHeaderValue = substr((string) $actualHeaders["Authorization"], 7);
         $this->assertGreaterThan(10, strlen($authHeaderValue));
         $this->client->removeAuthToken();
-        $actualHeaders = $this->client->getConfig("headers");
+        $actualHeaders = $this->client->getHeaders();
         $this->assertArrayNotHasKey("Authorization", $actualHeaders);
         $this->client->setHeaders(
             [
@@ -64,7 +61,7 @@ class IntrospectionTest extends TestCase
         );
         // ensure client_id and client_secret are set
         $this->assertGreaterThan(10, strlen((string) $this->client->getClientId()));
-        if ($type == 'private') {
+        if ($type === 'private') {
             $this->assertGreaterThan(10, strlen((string) $this->client->getClientSecret()));
         }
     }

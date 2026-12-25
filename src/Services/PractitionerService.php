@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PractitionerService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -13,7 +11,7 @@
 
 namespace OpenEMR\Services;
 
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\Search\CompositeSearchField;
 use OpenEMR\Services\Search\ISearchField;
@@ -28,14 +26,8 @@ use OpenEMR\Validators\ProcessingResult;
 class PractitionerService extends BaseService
 {
     private const PRACTITIONER_TABLE = "users";
-    /**
-     * @var PractitionerValidator
-     */
-    private $practitionerValidator;
+    private readonly PractitionerValidator $practitionerValidator;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct('users');
@@ -71,13 +63,13 @@ class PractitionerService extends BaseService
         return ['uuid'];
     }
 
-    public function isValidPractitionerUuid($uuid)
+    public function isValidPractitionerUuid($uuid): bool
     {
         $result = $this->getOne($uuid);
         return !empty($result->getData());
     }
 
-    public function search($search, $isAndCondition = true)
+    public function search(array $search, $isAndCondition = true): ProcessingResult
     {
         // we only retrieve from our database when our practitioners are not null
         if (!empty($search['npi'])) {
@@ -128,12 +120,12 @@ class PractitionerService extends BaseService
      *
      * If no search criteria is provided, all records are returned.
      *
-     * @param  $search search array parameters
+     * @param array<string, ISearchField|string> $search search array parameters
      * @param  $isAndCondition specifies if AND condition is used for multiple criteria. Defaults to true.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.
      */
-    public function getAll($search = [], $isAndCondition = true)
+    public function getAll(array $search = [], $isAndCondition = true)
     {
         if (!empty($search)) {
             $fields = $this->getFields();
@@ -158,6 +150,7 @@ class PractitionerService extends BaseService
 
     /**
      * Returns a single practitioner record by id.
+     *
      * @param $uuid - The practitioner uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.
@@ -183,7 +176,7 @@ class PractitionerService extends BaseService
         if (count($data) > 1) {
             // we will log this error and return just the single value
             $results->setData([$data[0]]);
-            (new SystemLogger())->error("PractionerService->getOne() Duplicate records found for uuid", ['uuid' => $uuid]);
+            ServiceContainer::getLogger()->error("PractionerService->getOne() Duplicate records found for uuid", ['uuid' => $uuid]);
         }
         return $results;
     }
@@ -263,12 +256,12 @@ class PractitionerService extends BaseService
 
 
         $uuidBinary = UuidRegistry::uuidToBytes($uuid);
-        array_push($query['bind'], $uuidBinary);
+        $query['bind'][] = $uuidBinary;
 
         $sqlResult = sqlStatement($sql, $query['bind']);
 
         if (!$sqlResult) {
-            $processingResult->addErrorMessage("error processing SQL Update");
+            $processingResult->addInternalError("error processing SQL Update");
         } else {
             $processingResult = $this->getOne($uuid);
         }

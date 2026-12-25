@@ -20,12 +20,16 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Tabs\PatientNameDisplay;
+
 ?>
 <?php
 
-$search_any_type = $GLOBALS['search_any_patient'];
+$search_any_type = OEGlobalsBag::getInstance()->get('search_any_patient');
 
-//Modes for search box :comprehensive, dual, fixed and the default is none
+// Modes for search box :comprehensive, dual, fixed and the default is none
 switch ($search_any_type) {
     case 'dual':
         $any_search_class = "any-search-legacy";
@@ -45,140 +49,41 @@ switch ($search_any_type) {
 }
 
 ?>
+<script>
+    var patient_picture_default_url = <?php echo json_encode(OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . '/patient-picture-default.png'); ?>;
+</script>
 <script type="text/html" id="patient-data-template">
-    <div class="d-lg-inline-flex w-100">
-        <div class="flex-fill">
+    <div class="d-lg-inline-flex w-100 patient-bar">
+        <div class="patient-bar-name-col">
             <div class="float-left mx-2">
                 <!-- ko if: patient -->
                 <div data-bind="with: patient" class="patientPicture">
                     <img data-bind="attr: {src: patient_picture}"
                         class="img-thumbnail"
-                        width="75"
-                        height="75"
-                        onError="this.src = '<?php echo $GLOBALS['images_static_relative']; ?>/patient-picture-default.png'" />
+                        width="55"
+                        height="55"
+                        onError="this.src = '<?php echo OEGlobalsBag::getInstance()->getKernel()->getImagesRelative(); ?>/patient-picture-default.png'" />
                 </div>
                 <!-- /ko -->
             </div>
             <div class="form-group">
                 <!-- ko if: patient -->
-                <?php
-                $classes = "";
-                $closeAnchorClasses = '';
-                switch ($GLOBALS['patient_name_display']) :
-                    case 'btn':
-                        $classes = "btn btn-sm btn-secondary";
-                        $wrapperElement = 'div';
-                        $wrapperElementClass = 'btn-group btn-group-sm mb-2';
-                        $closeElement = '';
-                        $closeElementClass = '';
-                        $closeIconClass = 'text-muted';
-                        $pubpidElement = 'span';
-                        break;
-                    case 'text-large':
-                        $closeAnchorClasses = 'text-muted';
-                        $wrapperElement = 'h3';
-                        $wrapperElementClass = 'd-inline';
-                        $closeElement = 'small';
-                        $closeElementClass = '';
-                        $closeIconClass = 'text-muted fa-xs';
-                        $pubpidElement = 'small';
-                        break;
-                    default:
-                        $closeAnchorClasses = 'text-muted';
-                        $wrapperElement = 'div';
-                        $wrapperElementClass = 'd-inline';
-                        $pubpidElement = 'span';
-                        $closeElement = 'span';
-                        $closeElementClass = '';
-                        $closeIconClass = 'text-muted';
-                        break;
-                endswitch;
-                echo "<$wrapperElement class=\"$wrapperElementClass\">";
-                ?>
-                    <a class="ptName <?php echo $classes ?? ''; ?> " data-bind="click:refreshPatient,with: patient" href="#" title="<?php echo xla("To Dashboard") ?>">
-                        <span data-bind="text: pname()"></span>
-                        <<?php echo $pubpidElement;?> class="text-muted">(<span data-bind="text: pubpid"></span>)</<?php echo $pubpidElement;?>>
-                    </a>
-                    <?php echo ($closeElement !== '') ? "<$closeElement class=\"$closeElementClass\">" : ''; ?>
-                    <a href="#" class="pt-1<?php echo (($classes ?? '') !== "") ? " " . $classes : "";?> <?php echo ($closeAnchorClasses !== "") ? " " . $closeAnchorClasses : ""; ?>" data-bind="click:clearPatient" title="<?php echo xla("Close Patient Chart") ?>">
-                        <i class="fa fa-times<?php echo ($closeIconClass !== "") ? " " . $closeIconClass : ""; ?>"></i>
-                    </a>
-                    <?php echo ($closeElement !== '') ? "</$closeElement>" : ''; ?>
-                <?php echo "</$wrapperElement>"; ?>
+                <?php echo ServiceContainer::getTwig()->render('interface/main/tabs/patient_name.html.twig', [
+                    'display' => PatientNameDisplay::fromSetting(OEGlobalsBag::getInstance()->getString('patient_name_display')),
+                    'openNewWindow' => OEGlobalsBag::getInstance()->getBoolean('gbl_pt_open_new_window'),
+                ]); ?>
 
-                <div class="mt-2">
-                    <span data-bind="text:patient().str_dob()"></span>
-                </div>
+                <div class="patient-bar-info" data-bind="foreach: patient().infoParts()"><span data-bind="text: $data"></span></div>
                 <!-- /ko -->
             </div>
         </div>
 
-        <div class="flex-fill ml-2">
-            <!-- ko if: patient -->
-            <!-- ko with: patient -->
-            <div class="btn-group btn-group-sm">
-                <a class="btn btn-sm btn-secondary" data-bind="click: clickEncounterList" href="#"
-                    title="<?php echo xla("Visit History"); ?>">
-                    <i class="fas fa-history"></i>
-                </a>
-                <div class="btn-group dropdown">
-                <button class="btn btn-secondary btn-sm dropdown-toggle"
-                    type="button" id="pastEncounters"
-                    data-toggle="dropdown"
-                    aria-haspopup="true"
-                    aria-expanded="true">
-                    <?php echo xlt("Select Encounter"); ?>&nbsp;
-                    (<span data-bind="text:encounterArray().length"></span>)<span class="caret"></span></button>
-                <ul class="dropdown-menu" aria-labelledby="pastEncounters">
-                    <!-- ko foreach:encounterArray -->
-                    <li class="d-inline-flex">
-                        <a class="dropdown-item" href="#" data-bind="click:chooseEncounterEvent">
-                            <span data-bind="text:date"></span>
-                            <span data-bind="text:category"></span>
-                        </a>
-                        <a href="#" class="dropdown-item" data-bind="click:reviewEncounterEvent">
-                            <i class="fa fa-rotate-left"></i>&nbsp;<?php echo xlt("Review"); ?>
-                        </a>
-                    </li>
-                    <!-- /ko -->
-                </ul>
-            </div>
-                <a class="btn btn-sm btn-secondary" data-bind="click: clickNewEncounter" href="#"
-                    title="<?php echo xla("New Encounter"); ?>">
-                    <i class="fa fa-plus"></i>
-                </a>
-            </div>
-
-            <!-- ko if: encounterArray().length > 0 -->
-            <div class="patientCurrentEncounter mt-2 d-block">
-                    <span><?php echo xlt("Open Encounter"); ?>:</span>
-                    <!-- ko if:selectedEncounter() -->
-                    <a data-bind="click: refreshEncounter" href="#">
-                        <span data-bind="text:selectedEncounter().date()"></span>
-                        (<span data-bind="text:selectedEncounter().id()"></span>)
-                    </a>
-                    <!-- /ko -->
-                    <!-- ko if:!selectedEncounter() -->
-                    <?php echo xlt("None{{Encounter}}") ?>
-                    <!-- /ko -->
-                </div>
-
-            <!-- /ko --><!-- encounter -->
-            <!-- /ko --><!-- with patient -->
-            <!-- /ko --><!-- patient -->
-        </div>
+        <?php echo ServiceContainer::getTwig()->render('interface/main/tabs/patient_bar_encounters_flags.html.twig'); ?>
 
         <div class="flex-column mx-2">
             <!-- ko if: user -->
             <!-- ko with: user -->
-            <!-- ko if:messages() -->
-            <span class="mr-auto">
-                <a class="btn btn-secondary btn-sm" href="#" data-bind="click: viewMessages"
-                    title="<?php echo xla("View Messages"); ?>">
-                    <i class="fa fa-envelope"></i>&nbsp;<span class="badge badge-primary" style="display:inline" data-bind="text: messages()"></span>
-                </a>
-            </span>
-            <!-- /ko --><!-- messages -->
+            <?php echo ServiceContainer::getTwig()->render('interface/main/tabs/user_work_buttons.html.twig'); ?>
             <!-- ko if: portal() -->
             <nav class="btn-group dropdown mr-auto">
                 <button class="btn btn-secondary btn-sm dropdown-toggle"
@@ -225,14 +130,14 @@ switch ($search_any_type) {
                     <span class="caret"></span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-right" aria-labelledby="servicesMsgAlerts">
-                    <li>
+                    <li data-bind="visible: faxInboxUrl !== ''">
                         <a class="dropdown-item" href="#" data-bind="click: viewFaxCount">
                             <i class="fa fa-solid fa-fax"></i>&nbsp;<?php echo xlt("Pending Faxes"); ?>&nbsp;
                             <span class="badge badge-success" style="display:inline" data-bind="text: faxAlerts()"></span>
                         </a>
                     </li>
-                    <li class="dropdown-divider"></li>
-                    <li>
+                    <li class="dropdown-divider" data-bind="visible: faxInboxUrl !== '' && smsInboxUrl !== ''"></li>
+                    <li data-bind="visible: smsInboxUrl !== ''">
                         <a class="dropdown-item" href="#" data-bind="click: viewSmsCount">
                             <i class="fa fa-sms"></i>&nbsp;<?php echo xlt("Pending SMS"); ?>&nbsp;
                             <span class="badge badge-success" style="display:inline" data-bind="text: smsAlerts()"></span>

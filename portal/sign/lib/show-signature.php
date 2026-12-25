@@ -12,7 +12,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//Need to unwrap data to ensure user/patient is authorized
+// Need to unwrap data to ensure user/patient is authorized
 $data = (array)(json_decode(file_get_contents("php://input"), true, 512, JSON_THROW_ON_ERROR));
 $req_pid = $data['pid'];
 $user = $data['user'];
@@ -21,7 +21,7 @@ $isPortal = $data['is_portal'];
 $signer = '';
 $ignoreAuth = false;
 
-use OpenEMR\Common\Session\SessionUtil;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 // this script is used by both the patient portal and main openemr; below does authorization.
@@ -29,29 +29,33 @@ if ($isPortal) {
     // Will start the (patient) portal OpenEMR session/cookie.
     // Need access to classes, so run autoloader now instead of in globals.php.
     require_once(__DIR__ . "/../../../vendor/autoload.php");
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+    $session = SessionWrapperFactory::getInstance()->getPortalSession();
 
-    if ($session->isSymfonySession() && $session->has('pid') && $session->has('patient_portal_onsite_two')) {
+    if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
         // authorized by patient portal
         $req_pid = $session->get('pid');
         $ignoreAuth_onsite_portal = true;
+
+        // Portal users can only sign for themselves - override any user value from POST
+        // This must match save-signature.php which also sets $user = $req_pid
+        $user = $req_pid;
     } else {
-        SessionUtil::portalSessionCookieDestroy();
-        echo js_escape("error");
+        SessionWrapperFactory::getInstance()->destroyPortalSession();
+        echo '"error"';
         exit();
     }
 }
 require_once("../../../interface/globals.php");
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-if (!$isPortal) {
-    $userManipulatedFlag = false;
-    if ($user != $_SESSION['authUserID']) {
-        $userManipulatedFlag = true;
+if ($isPortal) {
+    // Portal users can only view patient signatures, not admin signatures
+    if ($type === 'admin-signature') {
+        AccessDeniedHelper::deny('Portal user attempted to view admin signature');
     }
-
-    if ($userManipulatedFlag) {
-        echo js_escape("error");
-        exit();
+} else {
+    if ($user != $session->get('authUserID')) {
+        AccessDeniedHelper::deny('User ID mismatch in show-signature');
     }
 }
 
@@ -64,12 +68,12 @@ if ($isAdmin) {
     $req_pid = 0;
 }
 if ($type === 'witness-signature') {
-    echo(js_escape('Witness Signature'));
+    echo '"Witness Signature"';
     exit();
 }
 if ($req_pid === 0 || empty($user)) {
     if (!$isAdmin) {
-        echo(js_escape('error not an admin'));
+        echo '"error not an admin"';
         exit();
     }
 }
@@ -84,7 +88,7 @@ if (($data['mode'] ?? null) === 'fetch_info') {
 
     $signer = $isAdmin ? $user_result['userName'] : $pt_result['ptName'];
     if (!$signer) {
-        echo js_escape("error");
+        echo '"error"';
         exit();
     }
 }
@@ -109,7 +113,7 @@ if (($row['status'] ?? null) == 'filed') {
         exit();
     }
     echo js_escape($row['sig_image']);
-} elseif (($row['status'] ?? null) == 'waiting' || $status == 'waiting') {
+} elseif (($row['status'] ?? null) == 'waiting' || $status === 'waiting') {
     $info_query['message'] = 'waiting';
     echo js_escape($info_query);
 }

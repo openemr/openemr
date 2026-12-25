@@ -13,22 +13,27 @@
  */
 
 require_once(__DIR__ . "/../../globals.php");
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/forms.inc.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\EncounterSessionUtil;
+use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
-if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
-}
+// Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
+$srcdir = OEGlobalsBag::getInstance()->getSrcDir();
+$pid = PatientSessionUtil::getPid();
+$encounter = EncounterSessionUtil::getEncounter();
+$userauthorized = PatientSessionUtil::getUserAuthorized();
 
-if ($encounter == "") {
-    $encounter = date("Ymd");
-}
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 if ($_GET["mode"] == "new") {
     $newid = formSubmit("form_bronchitis", $_POST, $_GET["id"], $userauthorized);
-    addForm($encounter, "Bronchitis Form", $newid, "bronchitis", $pid, $userauthorized);
+    (new FormService())->addForm($encounter, "Bronchitis Form", $newid, "bronchitis", $pid, $userauthorized);
 } elseif ($_GET["mode"] == "update") {
     sqlStatement(
         "update form_bronchitis set pid = ?,
@@ -120,9 +125,9 @@ if ($_GET["mode"] == "new") {
             bronchitis_additional_diagnosis=?,
             bronchitis_treatment=? where id=?",
         [
-            $_SESSION["pid"],
-            $_SESSION["authProvider"],
-            $_SESSION["authUser"],
+            $session->get('pid'),
+            $session->get('authProvider'),
+            $session->get('authUser'),
             $userauthorized,
             $_POST["bronchitis_date_of_illness"],
             $_POST["bronchitis_hpi"],

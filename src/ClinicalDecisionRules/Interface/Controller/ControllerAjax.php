@@ -6,29 +6,19 @@
  * Functions to allow safe database modifications
  * during changes to rules-plan mapping in Admin UI.
  *
- * Copyright (C) 2014 Jan Jajalla <Jajalla23@gmail.com>
- * Copyright (C) 2014 Roberto Vasquez <robertogagliotta@gmail.com>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author  Jan Jajalla <jajalla23@gmail.com>
- * @author  Roberto Vasquez <roberto.gagliotta@gmail.com>
- * @link    https://www.open-emr.org
+ * @package   OpenEMR
+ * @author    Jan Jajalla <jajalla23@gmail.com>
+ * @author    Roberto Vasquez <roberto.gagliotta@gmail.com>
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2014 Jan Jajalla <Jajalla23@gmail.com>
+ * @copyright Copyright (c) 2014 Roberto Vasquez <robertogagliotta@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\ClinicalDecisionRules\Interface\Controller;
 
 use OpenEMR\ClinicalDecisionRules\Interface\BaseController;
+use OpenEMR\ClinicalDecisionRules\Interface\Common;
 use OpenEMR\ClinicalDecisionRules\Interface\RulesPlanMappingEventHandlers;
 
 class ControllerAjax extends BaseController
@@ -41,7 +31,7 @@ class ControllerAjax extends BaseController
 
     public function _action_getRulesOfPlan()
     {
-        $rules = RulesPlanMappingEventHandlers::getRulesInPlan($_GET["plan_id"]);
+        $rules = RulesPlanMappingEventHandlers::getRulesInPlan(Common::get('plan_id'));
         $rules_list = [];
 
         foreach ($rules as $key => $value) {
@@ -54,7 +44,7 @@ class ControllerAjax extends BaseController
 
     public function _action_getRulesNotInPlan()
     {
-        $rules = RulesPlanMappingEventHandlers::getRulesNotInPlan($_GET["plan_id"]);
+        $rules = RulesPlanMappingEventHandlers::getRulesNotInPlan(Common::get('plan_id'));
         $rules_list = [];
 
         foreach ($rules as $key => $value) {
@@ -67,7 +57,8 @@ class ControllerAjax extends BaseController
 
     public function _action_getRulesInAndNotInPlan()
     {
-        $rules = RulesPlanMappingEventHandlers::getRulesInPlan($_GET["plan_id"]);
+        $plan_id = Common::get('plan_id');
+        $rules = RulesPlanMappingEventHandlers::getRulesInPlan($plan_id);
         $rules_list = [];
 
         foreach ($rules as $key => $value) {
@@ -75,7 +66,7 @@ class ControllerAjax extends BaseController
             array_push($rules_list, $rule_info);
         }
 
-        $rules = RulesPlanMappingEventHandlers::getRulesNotInPlan($_GET["plan_id"]);
+        $rules = RulesPlanMappingEventHandlers::getRulesNotInPlan($plan_id);
         foreach ($rules as $key => $value) {
             $rule_info = ['rule_id' => $key, 'rule_title' => $value, 'selected' => 'false'];
             array_push($rules_list, $rule_info);
@@ -123,7 +114,7 @@ class ControllerAjax extends BaseController
 
     public function _action_deletePlan()
     {
-        $plan_id = $_GET["plan_id"];
+        $plan_id = Common::get('plan_id');
         RulesPlanMappingEventHandlers::deletePlan($plan_id);
     }
 
@@ -146,7 +137,7 @@ class ControllerAjax extends BaseController
 
     public function _action_getPlanStatus()
     {
-        $plan_id = $_GET["plan_id"];
+        $plan_id = Common::get('plan_id');
         $isPlanActive = RulesPlanMappingEventHandlers::isPlanActive($plan_id);
         $isPlanActive = ($isPlanActive) ? 1 : 0;
 

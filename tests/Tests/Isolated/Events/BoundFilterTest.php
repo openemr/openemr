@@ -8,7 +8,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,7 +19,7 @@ namespace OpenEMR\Tests\Isolated\Events;
 use OpenEMR\Events\BoundFilter;
 use PHPUnit\Framework\TestCase;
 
-class BoundFilterTest extends TestCase
+final class BoundFilterTest extends TestCase
 {
     public function testDefaultFilterClauseIsOne(): void
     {

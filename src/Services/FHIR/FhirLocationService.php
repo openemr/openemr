@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirLocationService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -12,19 +10,21 @@
 
 namespace OpenEMR\Services\FHIR;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\Common\Enum\PlaceOfServiceEnum;
 use OpenEMR\FHIR\Export\ExportCannotEncodeException;
 use OpenEMR\FHIR\Export\ExportException;
 use OpenEMR\FHIR\Export\ExportJob;
 use OpenEMR\FHIR\Export\ExportStreamWriter;
 use OpenEMR\FHIR\Export\ExportWillShutdownException;
-use OpenEMR\Common\Enum\PlaceOfServiceEnum;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRLocation;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\Services\FHIR\Traits\BulkExportSupportAllOperationsTrait;
 use OpenEMR\Services\FHIR\Traits\FhirBulkExportDomainResourceTrait;
@@ -40,7 +40,7 @@ use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Validators\ProcessingResult;
 
-class FhirLocationService extends FhirServiceBase implements IFhirExportableResourceService, IResourceUSCIGProfileService
+class FhirLocationService extends FhirServiceBase implements IFhirExportableResourceService, IResourceUSCIGProfileService, INonPatientCompartmentResourceService
 {
     use FhirServiceBaseEmptyTrait;
     use BulkExportSupportAllOperationsTrait;
@@ -60,11 +60,10 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
     private FhirOrganizationService $fhirOrganizationService;
     /**
      * The patient uuid bound in the current request
+     *
      * @var string
      */
     private $patientUuid;
-
-    private FhirOrganizationService $organizationService;
 
     public function __construct()
     {
@@ -83,25 +82,21 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
     }
 
     public function getOrganizationService(): FhirOrganizationService {
-        if (!isset($this->fhirOrganizationService)) {
-            $this->fhirOrganizationService = new FhirOrganizationService();
-        }
+        $this->fhirOrganizationService ??= new FhirOrganizationService();
         return $this->fhirOrganizationService;
     }
 
-    /**
-     * @param FhirOrganizationService $organizationService
-     */
     public function setOrganizationService(FhirOrganizationService $organizationService): void
     {
-        $this->organizationService = $organizationService;
+        $this->fhirOrganizationService = $organizationService;
     }
 
     /**
      * Returns an array mapping FHIR Location Resource search parameters to OpenEMR Location search parameters
+     *
      * @return array The search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             '_id' => new FhirSearchParameterDefinition('uuid', SearchFieldType::TOKEN, [new ServiceField('uuid', ServiceField::TYPE_UUID)]),
@@ -143,7 +138,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
      * Parses an OpenEMR location record, returning the equivalent FHIR Location Resource
      *
      * @param array $dataRecord The source OpenEMR data record
-     * @param boolean $encode Indicates if the returned resource is encoded into a string. Defaults to false.
+     * @param bool $encode Indicates if the returned resource is encoded into a string. Defaults to false.
      * @return FHIRLocation
      */
     public function parseOpenEMRRecord($dataRecord = [], $encode = false)
@@ -153,9 +148,9 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         $meta = new FHIRMeta();
         $meta->setVersionId('1');
         if (!empty($dataRecord['last_updated'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['last_updated']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['last_updated'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         $locationResource->setMeta($meta);
 
@@ -169,11 +164,13 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         $locationResource->setStatus("active");
 
         if (!empty($dataRecord['name'])) {
-            $name = $dataRecord['name'];
+            $name = is_string($dataRecord['name']) ? $dataRecord['name'] : '';
             if ($dataRecord['type'] != 'facility') {
-                $name = xlt($name);
+                // LocationService hard-codes patient/user `name` to the literal
+                // "Home Address" — translate the known literal directly.
+                $name = xl('Home Address');
             }
-            $locationResource->setName($name);
+            $locationResource->setName(new FHIRString($name));
         } else {
             $locationResource->setName(UtilsService::createDataMissingExtension());
         }
@@ -212,9 +209,9 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
 
         if ($encode) {
             return json_encode($locationResource);
-        } else {
-            return $locationResource;
         }
+
+        return $locationResource;
     }
 
     public function getOne($fhirResourceId, $puuidBind = null): ProcessingResult
@@ -242,9 +239,9 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
      * $lastResourceIdExported is provided, The service executes the same data collection query it used previously and
      * startes processing at the resource that is immediately after (ordered by date) the resource that matches the id of
      * $lastResourceIdExported.  This allows processing of the service to be resumed or paused.
+     *
      * @param ExportStreamWriter $writer Object that writes out to a stream any object that extend the FhirResource object
      * @param ExportJob $job The export job we are processing the request for.  Holds all of the context information needed for the export service.
-     * @return void
      * @throws ExportWillShutdownException  Thrown if the export is about to be shutdown and all processing must be halted.
      * @throws ExportException  If there is an error in processing the export
      * @throws ExportCannotEncodeException Thrown if the resource cannot be properly converted into the right format (ie JSON).
@@ -261,7 +258,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
                 // empty files with no data?
                 return; // nothing to export here as we have no patients
             }
-            (new SystemLogger())->debug(
+            ServiceContainer::getLogger()->debug(
                 "FhirLocationService->export() filtering by patient uuids",
                 ['export-type' => 'group', 'patients' => $patientUuids, 'resource-class' => static::class]
             );
@@ -290,16 +287,15 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         if ($fhirSearchField === 'patient-facility-type' && $searchValue instanceof ISearchField) {
             // we handle this one specially as it is a composite field that needs to be built based on context
             return $searchValue;
-        } else {
-            return parent::createSearchParameterForField($fhirSearchField, $searchValue);
         }
+
+        return parent::createSearchParameterForField($fhirSearchField, $searchValue);
     }
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -320,7 +316,6 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
 
     /**
      * @param string[] $patientUuids
-     * @return ISearchField
      */
     private function getPatientContextSearchFieldForPatientUuids(array $patientUuids, ?ISearchField $uuidSearch = null): ISearchField
     {
@@ -352,31 +347,32 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         return $patientFacilityType;
     }
 
-    private function hasAccessToUserLocationData()
+    private function hasAccessToUserLocationData(): bool
     {
-        return AclMain::aclCheckCore('admin', 'users', $this->getSession()->get("authUser")) !== false;
+        return AclMain::aclCheckCore('admin', 'users', $this->getSession()->get("authUser"));
     }
 
-    private function shouldIncludeContactInformationForLocationType($type, $recordUuid)
+    private function shouldIncludeContactInformationForLocationType($type, $recordUuid): bool
     {
         $isPatientBoundUuid = !empty($this->patientUuid) && $this->patientUuid == $recordUuid;
         // if its not a patient requesting their own record location information we need to check permissions on this.
         if ($type == 'patient' && !$isPatientBoundUuid) {
             // only those with access to a patient's demographic information can get their data
-            return AclMain::aclCheckCore("patients", "demo",$this->getSession()->get("authUser")) !== false;
-        } else if ($type == 'user') {
+            return AclMain::aclCheckCore("patients", "demo",$this->getSession()->get("authUser"));
+        } elseif ($type == 'user') {
             // only those with access to the user information can get address information about a user.
             return $this->hasAccessToUserLocationData();
-        } else {
-            // facilities we just let all contact information be displayed for the location.
-            return true;
         }
+
+        // facilities we just let all contact information be displayed for the location.
+        return true;
     }
 
     /**
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
@@ -407,7 +403,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         };
     }
 
-    private function populateServiceRoleType(FHIRLocation $locationResource, array $dataRecord)
+    private function populateServiceRoleType(FHIRLocation $locationResource, array $dataRecord): void
     {
         if (!empty($dataRecord['location_role_type'])) {
             // ensure two digit format as the codeset has some leading zeros but in the database its stored as a tinyint

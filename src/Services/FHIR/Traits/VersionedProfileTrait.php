@@ -14,7 +14,6 @@ namespace OpenEMR\Services\FHIR\Traits;
 use InvalidArgumentException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
-use OpenEMR\Services\FHIR\FhirPatientService;
 use OpenEMR\Services\Globals\GlobalConnectorsEnum;
 
 trait VersionedProfileTrait
@@ -35,6 +34,7 @@ trait VersionedProfileTrait
      * if the highest compatible version is not set, assume the latest version, currently 8.0.0 as of 2025-10
      * Individual FHIR resource services may override this method to define their own supported versions in case of breaking changes
      * most resources support all versions and will use the default implementation
+     *
      * @return array<int, string> List of supported US Core profile versions
      */
     public function getSupportedVersions(): array
@@ -82,7 +82,7 @@ trait VersionedProfileTrait
         if (in_array($version, self::PROFILE_VERSIONS_ALL)) {
             $this->highestUSCoreProfileVersion = $version;
         } else {
-            $this->getSystemLogger()->errorLogCaller("Attempt to set unsupported US Core profile version", ['version' => $version]);
+            $this->getLogger()->error("Attempt to set unsupported US Core profile version {version}", ['version' => $version]);
             throw new InvalidArgumentException("Unsupported US Core profile version " . $version);
         }
     }

@@ -2,11 +2,12 @@
 
 namespace OpenEMR\Services\FHIR;
 
-use OpenEMR\Common\Logging\SystemLogger;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganization;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitioner;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRCode;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
+use OpenEMR\Services\FHIR\Organization\FhirOrganizationAddressBookService;
 use OpenEMR\Services\FHIR\Organization\FhirOrganizationFacilityService;
 use OpenEMR\Services\FHIR\Organization\FhirOrganizationInsuranceService;
 use OpenEMR\Services\FHIR\Organization\FhirOrganizationProcedureProviderService;
@@ -14,22 +15,21 @@ use OpenEMR\Services\FHIR\Traits\BulkExportSupportAllOperationsTrait;
 use OpenEMR\Services\FHIR\Traits\FhirBulkExportDomainResourceTrait;
 use OpenEMR\Services\FHIR\Traits\MappedServiceTrait;
 use OpenEMR\Services\FHIR\Traits\VersionedProfileTrait;
-use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
 use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldType;
 use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Organization Service
- *
  * @package            OpenEMR
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786@gmail.com>
  * @author             Stephen Nielson <stephen@nielson.org>
- * @copyright          Copyright (c) 2020 Yash Bothra <yashrajbothra786@gmail.com>
- * @copyright          Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786@gmail.com>
+ * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license            https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 class FhirOrganizationService implements IResourceSearchableService, IResourceReadableService, IResourceUpdateableService, IResourceCreatableService, IFhirExportableResourceService, IResourceUSCIGProfileService
@@ -37,7 +37,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
     use BulkExportSupportAllOperationsTrait;
     use FhirBulkExportDomainResourceTrait;
     use MappedServiceTrait;
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
     use VersionedProfileTrait;
 
     const ORGANIZATION_TYPE_INSURANCE = "Ins";
@@ -45,15 +45,9 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
     const ORGANIZATION_TYPE_PROVIDER = "Prov";
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-organization';
 
-    /**
-     * @var FhirOrganizationFacilityService
-     */
-    private $facilityService;
+    private FhirOrganizationFacilityService $facilityService;
 
-    /**
-     * @var FhirOrganizationInsuranceService
-     */
-    private $insuranceService;
+    private FhirOrganizationInsuranceService $insuranceService;
 
     public function __construct()
     {
@@ -65,17 +59,19 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
         // TODO: ask @brady.miller if we need x12 clearinghouses here for our organization list... eventually yes, but for ONC?
         // TODO: @adunsulag look at adding Pharmacies on here as well... @see C_Pharmacy class
         $this->addMappedService(new FhirOrganizationProcedureProviderService());
+        // External organizations from the address book, such as a referral's recipient (#14710).
+        $this->addMappedService(new FhirOrganizationAddressBookService());
     }
 
-    public function setSystemLogger(SystemLogger $systemLogger): void
+    public function setLogger(LoggerInterface $logger): void
     {
         $mappedServices = $this->getMappedServices();
         foreach ($mappedServices as $service) {
             if ($service instanceof FhirServiceBase) {
-                $service->setSystemLogger($systemLogger);
+                $service->setLogger($logger);
             }
         }
-        $this->systemLogger = $systemLogger;
+        $this->logger = $logger;
     }
 
     /**
@@ -83,7 +79,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
      *
      * @return array The search parameters
      */
-    public function getSearchParams()
+    public function getSearchParams(): array
     {
         return  [
             '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, [new ServiceField('uuid', ServiceField::TYPE_UUID)]),
@@ -115,7 +111,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
         try {
             $fhirSearchResult = $this->searchAllServicesWithSupportedFields($fhirSearchParameters, $puuidBind);
         } catch (SearchFieldException $exception) {
-            $this->getSystemLogger()->error("FhirServiceBase->getAll() exception thrown", ['message' => $exception->getMessage(),
+            $this->getLogger()->error("FhirServiceBase->getAll() exception thrown", ['message' => $exception->getMessage(),
                 'field' => $exception->getField()]);
             // put our exception information here
             $fhirSearchResult->setValidationMessages([$exception->getField() => $exception->getMessage()]);
@@ -136,7 +132,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
             //  so will support both the array and the object
             if (is_array($type)) {
                 foreach ($type['coding'] as $coding) {
-                    if ($coding['code'] == self::ORGANIZATION_TYPE_INSURANCE) {
+                    if (self::isInsurerType($coding['code'] ?? null)) {
                         // insert into the insurance
                         return $this->insuranceService->insert($fhirResource);
                     }
@@ -144,7 +140,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
             } else {
                 $codings = $type->getCoding() ?? [];
                 foreach ($codings as $coding) {
-                    if ($coding->getCode() == self::ORGANIZATION_TYPE_INSURANCE) {
+                    if (self::isInsurerType($coding->getCode())) {
                         // insert into the insurance
                         return $this->insuranceService->insert($fhirResource);
                     }
@@ -156,9 +152,20 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
     }
 
     /**
+     * Whether an organization type code is the insurer's. HL7's code, and the one an insurer
+     * reads back with, is 'ins'; 'Ins' is accepted as before.
+     */
+    private static function isInsurerType(mixed $code): bool
+    {
+        if ($code instanceof FHIRCode) {
+            $code = $code->getValue();
+        }
+        return is_string($code) && strcasecmp($code, self::ORGANIZATION_TYPE_INSURANCE) === 0;
+    }
+
+    /**
      * @param $fhirResourceId string
      * @param $fhirResource FHIROrganization
-     * @return ProcessingResult
      */
     public function update($fhirResourceId, $fhirResource): ProcessingResult
     {
@@ -172,41 +179,42 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
                 return $service->update($fhirResourceId, $fhirResource);
             }
         } catch (SearchFieldException $exception) {
-            $this->getSystemLogger()->error($exception->getMessage(), ['fhirResourceId' => $fhirResourceId, 'trace' => $exception->getTraceAsString()]);
+            $this->getLogger()->error($exception->getMessage(), ['fhirResourceId' => $fhirResourceId, 'trace' => $exception->getTraceAsString()]);
         }
         $processingResult = new ProcessingResult();
         $processingResult->setValidationMessages(['_id' => 'Invalid fhir resource id']);
         return $processingResult;
     }
 
-    public function getPrimaryBusinessEntityReference()
+    public function getPrimaryBusinessEntityReference(): ?\OpenEMR\FHIR\R4\FHIRElement\FHIRReference
     {
-        $ref = $this->facilityService->getPrimaryBusinessEntityReference();
-        return $ref;
+        return $this->facilityService->getPrimaryBusinessEntityReference();
     }
 
     /**
      * Returns the organization that we can find connected to the user.
+     *
      * @param FHIRReference $user Practitioner that we want to return the corresponding organization
      * @return FHIRReference|null
      */
-    public function getOrganizationReferenceFromUserReference(FHIRReference $user)
+    public function getOrganizationReferenceFromUserReference(FHIRReference $user): ?\OpenEMR\FHIR\R4\FHIRElement\FHIRReference
     {
         $referenceUuid = UtilsService::getUuidFromReference($user);
         if ($user->getType() == (new FHIRPractitioner())->get_fhirElementName()) {
             return $this->facilityService->getOrganizationReferenceForUser($referenceUuid);
-        } else {
-            // TODO: if we need to support person, patient, or another mapping put that here
-            return null;
         }
+
+        // TODO: if we need to support person, patient, or another mapping put that here
+        return null;
     }
 
     /**
      * Given the uuid of a user assigned to an organization, return a FHIR Reference to the organization record.
+     *
      * @param $userUuid The unique user id of the user we are retrieving the reference for.
      * @return FHIRReference|null The reference to the organization the user belongs to
      */
-    public function getOrganizationReferenceForUser($userUuid)
+    public function getOrganizationReferenceForUser($userUuid): ?\OpenEMR\FHIR\R4\FHIRElement\FHIRReference
     {
         return $this->facilityService->getOrganizationReferenceForUser($userUuid);
     }
@@ -215,11 +223,17 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
     public function getProfileURIs(): array
     {
         return $this->getProfileForVersions(self::USCGI_PROFILE_URI, $this->getSupportedVersions());
+    }
+
+    private function getLogger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

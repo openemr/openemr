@@ -15,11 +15,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Validators;
 
-use OpenEMR\Validators\PractitionerValidator;
 use OpenEMR\Validators\BaseValidator;
+use OpenEMR\Validators\PractitionerValidator;
 use PHPUnit\Framework\TestCase;
 
-class PractitionerValidatorTest extends TestCase
+final class PractitionerValidatorTest extends TestCase
 {
     private PractitionerValidatorStub $validator;
 
@@ -277,7 +277,7 @@ class PractitionerValidatorStub extends PractitionerValidator
     /**
      * Override validateId to avoid database calls
      */
-    public static function validateId($field, $table, $lookupId, $isUuid = false)
+    public static function validateId($field, $table, $lookupId, $isUuid = false): bool
     {
         // For testing purposes, assume all IDs are valid
         return true;

@@ -8,20 +8,23 @@
  *
  * @author    Stephen Nielson <stephen@nielson.org>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2019 Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2024 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Core;
 
-use Exception;
-use OpenEMR\Common\Acl\AccessDeniedException;
-use OpenEMR\Events\Core\ModuleLoadEvents;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Laminas\Mvc\Application;
 use Laminas\Mvc\Service\ServiceManagerConfig;
 use Laminas\ServiceManager\ServiceManager;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedException;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Core\ModuleLoadEvents;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class ModulesApplication
 {
@@ -32,9 +35,15 @@ class ModulesApplication
      * The application reference pointer for the zend mvc modules application
      *
      * @var Application
-     *
      */
     private $application;
+
+    /**
+     * application.config.php as loaded, for the zend_modules Symfony seam.
+     *
+     * @var array<array-key, mixed>
+     */
+    private readonly array $applicationConfig;
 
     const CUSTOM_MODULE_BOOSTRAP_NAME = 'openemr.bootstrap.php';
 
@@ -44,6 +53,10 @@ class ModulesApplication
         $zendConfigurationPath = $webRootPath . '/' . $modulePath . $zendModulePath;
         $customModulePath = $webRootPath . '/' . $modulePath . "custom_modules" . '/';
         $configuration = require $zendConfigurationPath . '/' . 'config/application.config.php';
+        if (!is_array($configuration)) {
+            throw new \UnexpectedValueException('zend_modules application.config.php did not return an array');
+        }
+        $this->applicationConfig = $configuration;
 
         // Prepare the service manager
         // We customize this and skip using the static Laminas\Mvc\Application::init in order to inject the
@@ -62,9 +75,15 @@ class ModulesApplication
         // Prepare list of listeners to bootstrap
         $listenersFromAppConfig = $configuration['listeners'] ?? [];
         $config = $serviceManager->get('config');
-        $listenersFromConfigService = $config['listeners'] ?? [];
+        $listenersFromConfigService = is_array($config) ? $config['listeners'] ?? [] : [];
 
-        $listeners = array_unique(array_merge($listenersFromConfigService, $listenersFromAppConfig));
+        $listeners = array_values(array_unique(array_filter(
+            array_merge(
+                is_array($listenersFromConfigService) ? $listenersFromConfigService : [],
+                is_array($listenersFromAppConfig) ? $listenersFromAppConfig : [],
+            ),
+            is_string(...),
+        )));
 
         $this->application = $serviceManager->get('Application')->bootstrap($listeners);
 
@@ -116,7 +135,7 @@ class ModulesApplication
      * @param string $zendConfigurationPath
      * @return string[]
      */
-    public static function oemr_zend_load_modules_from_db($webRootPath, $zendConfigurationPath)
+    public static function oemr_zend_load_modules_from_db($webRootPath, $zendConfigurationPath): array
     {
         $zendConfigurationPathCheck = $zendConfigurationPath . DIRECTORY_SEPARATOR . "module";
         self::checkModuleScriptPathForEnabledModule(self::MODULE_TYPE_LAMINAS, $webRootPath, $zendConfigurationPathCheck);
@@ -176,16 +195,24 @@ class ModulesApplication
         return false;
     }
 
+    /**
+     * @param array<string, mixed> $module
+     */
     private function loadCustomModule(
         ModulesClassLoader $classLoader,
-        $module,
+        array $module,
         EventDispatcherInterface $eventDispatcher,
     ): void {
+        $bootstrapDir = $module['path'];
+        if (!is_string($bootstrapDir)) {
+            ServiceContainer::getLogger()->error('Custom module has no bootstrap path');
+            return;
+        }
         try {
             // the only thing in scope here is $module and $eventDispatcher which is ok for our bootstrap piece.
             // do we really want to just include a file??  Should we go all zend and actually force a class instantiation
             // here and then inject the EventDispatcher or even possibly the Symfony Kernel here?
-            include $module['path'] . '/' . attr(self::CUSTOM_MODULE_BOOSTRAP_NAME);
+            include $bootstrapDir . '/' . attr(self::CUSTOM_MODULE_BOOSTRAP_NAME);
         } catch (\Throwable $exception) {
             error_log(errorLogEscape($exception->getMessage()));
         }
@@ -202,21 +229,33 @@ class ModulesApplication
     }
 
     /**
+     * @return array<array-key, mixed>
+     */
+    public function getApplicationConfig(): array
+    {
+        return $this->applicationConfig;
+    }
+
+    /**
+     * @return string|false The resolved module root path, or false if it cannot be resolved
+     */
+    private static function getModuleRootRealpath(): string|false
+    {
+        // realpath() normalizes directory separators, so forward slashes are platform-agnostic.
+        return realpath(OEGlobalsBag::getInstance()->getProjectDir() . '/interface/modules');
+    }
+
+    /**
      * Checks to make sure the file originates in a module directory and is safe to include.
      *
      * @param string $file
-     * @return bool
      */
-    public static function isSafeModuleFileForInclude($file)
+    public static function isSafeModuleFileForInclude($file): bool
     {
         $realpath = realpath($file);
-        $moduleRootLocation = realpath($GLOBALS['fileroot'] . DIRECTORY_SEPARATOR . 'interface' . DIRECTORY_SEPARATOR . 'modules' . DIRECTORY_SEPARATOR);
-
+        $moduleRootLocation = self::getModuleRootRealpath();
         // make sure we haven't left our root path ie interface folder
-        if (str_starts_with($realpath, $moduleRootLocation) && file_exists($realpath) && str_contains($realpath, ".php")) {
-            return true;
-        }
-        return false;
+        return str_starts_with($realpath, $moduleRootLocation) && file_exists($realpath) && str_contains($realpath, ".php");
     }
 
     /**
@@ -226,25 +265,49 @@ class ModulesApplication
      * of the array list
      *
      * @param $files The list of files to safely filter
-     * @return array
      */
     public static function filterSafeLocalModuleFiles(array $files): array
     {
-        if (is_array($files) && !empty($files)) {
+        if (!empty($files)) {
             // for safety we only allow the scripts to be from the local filesystem for now
-            $filteredFiles = array_filter(array_map(function ($scriptSrc) {
+            $globalsBag = OEGlobalsBag::getInstance();
+            $projectDir = $globalsBag->getProjectDir();
+            $webRoot = $globalsBag->getWebRoot();
+            $moduleRootLocation = self::getModuleRootRealpath();
+            // realpath() of the modules directory can fail (missing tree, permissions);
+            // without a module root, nothing can be on the safelist.
+            if ($moduleRootLocation === false) {
+                return [];
+            }
+            $filteredFiles = array_filter(array_map(function ($scriptSrc) use ($projectDir, $webRoot, $moduleRootLocation): ?string {
+                // Callers can pass arbitrary array elements; parse_url would raise TypeError
+                // on a non-string. Fail closed before touching anything else.
+                if (!is_string($scriptSrc)) {
+                    return null;
+                }
                 // scripts that have any kind of parameters in them such as a cache buster mess up finding the real path
                 // we need to strip that out and then check against the real path
                 $scriptSrcPath = parse_url($scriptSrc, PHP_URL_PATH);
+                // parse_url returns null/false for malformed inputs (e.g. an absolute URL
+                // with no path); fail closed for those too.
+                if (!is_string($scriptSrcPath) || $scriptSrcPath === '') {
+                    return null;
+                }
                 // need to remove the web root as that is included in the $scriptSrc and also in the fileroot
-                $pos = stripos($scriptSrcPath, (string) $GLOBALS['web_root']);
+                $pos = stripos($scriptSrcPath, $webRoot);
                 if ($pos !== false) {
-                    $scriptSrcPathWithoutWebroot = substr_replace($scriptSrcPath, '', $pos, strlen((string) $GLOBALS['web_root']));
+                    $scriptSrcPathWithoutWebroot = substr_replace($scriptSrcPath, '', $pos, strlen($webRoot));
                 } else {
                     $scriptSrcPathWithoutWebroot = $scriptSrcPath;
                 }
-                $realPath = realpath($GLOBALS['fileroot'] . $scriptSrcPathWithoutWebroot);
-                $moduleRootLocation = realpath($GLOBALS['fileroot'] . DIRECTORY_SEPARATOR . 'interface' . DIRECTORY_SEPARATOR . 'modules' . DIRECTORY_SEPARATOR);
+                $realPath = realpath($projectDir . $scriptSrcPathWithoutWebroot);
+
+                // realpath returns false for non-existent paths (e.g. an attacker-controlled
+                // redirect like /etc/passwd that doesn't resolve under the modules tree);
+                // bail before str_starts_with raises TypeError on the false argument.
+                if ($realPath === false) {
+                    return null;
+                }
 
                 // make sure we haven't left our root path ie interface folder
                 if (str_starts_with($realPath, $moduleRootLocation) && file_exists($realPath)) {

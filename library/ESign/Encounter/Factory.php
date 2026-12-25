@@ -15,11 +15,13 @@
 
 namespace ESign;
 
-require_once $GLOBALS['srcdir'] . '/ESign/FactoryIF.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Encounter/Configuration.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Encounter/Signable.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Encounter/Button.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Encounter/Log.php';
+use OpenEMR\Core\OEGlobalsBag;
+
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/FactoryIF.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Encounter/Configuration.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Encounter/Signable.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Encounter/Button.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Encounter/Log.php';
 
 class Encounter_Factory implements FactoryIF
 {
@@ -27,22 +29,22 @@ class Encounter_Factory implements FactoryIF
     {
     }
 
-    public function createConfiguration()
+    public function createConfiguration(): ConfigurationIF
     {
         return new Encounter_Configuration();
     }
 
-    public function createSignable()
+    public function createSignable(): SignableIF
     {
         return new Encounter_Signable($this->_encounterId);
     }
 
-    public function createButton()
+    public function createButton(): ButtonIF
     {
         return new Encounter_Button($this->_encounterId);
     }
 
-    public function createLog()
+    public function createLog(): LogIF
     {
         return new Encounter_Log($this->_encounterId);
     }

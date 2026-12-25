@@ -19,7 +19,7 @@ use OpenEMR\Validators\BaseValidator;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
-class BaseValidatorTest extends TestCase
+final class BaseValidatorTest extends TestCase
 {
     private BaseValidatorTestStub $validator;
 
@@ -196,7 +196,7 @@ class BaseValidatorTestStub extends BaseValidator
         return $this->validator;
     }
 
-    protected function configureValidator()
+    protected function configureValidator(): void
     {
         parent::configureValidator();
 
@@ -260,41 +260,38 @@ class BaseValidatorTestStub extends BaseValidator
                 return $validationResult;
             }
             return true;
-        } else {
-            // Check if it's a valid integer
-            if (!is_numeric($lookupId) || intval($lookupId) != $lookupId) {
-                $validationResult = new ProcessingResult();
-                $validationMessages = [
-                    $field => ["invalid or nonexisting value" => "value " . $lookupId],
-                ];
-                $validationResult->setValidationMessages($validationMessages);
-                return $validationResult;
-            }
-
-            // Simulate database lookup - return true for ID 123, false for others
-            if (intval($lookupId) === 123) {
-                return true;
-            } else {
-                $validationResult = new ProcessingResult();
-                $validationMessages = [
-                    $field => ["invalid or nonexisting value" => "value " . $lookupId],
-                ];
-                $validationResult->setValidationMessages($validationMessages);
-                return $validationResult;
-            }
         }
+
+        // Check if it's a valid integer
+        if (!is_numeric($lookupId) || intval($lookupId) != $lookupId) {
+            $validationResult = new ProcessingResult();
+            $validationMessages = [
+                $field => ["invalid or nonexisting value" => "value " . $lookupId],
+            ];
+            $validationResult->setValidationMessages($validationMessages);
+            return $validationResult;
+        }
+
+        // Simulate database lookup - return true for ID 123, false for others
+        if (intval($lookupId) === 123) {
+            return true;
+        }
+
+        $validationResult = new ProcessingResult();
+        $validationMessages = [
+            $field => ["invalid or nonexisting value" => "value " . $lookupId],
+        ];
+        $validationResult->setValidationMessages($validationMessages);
+        return $validationResult;
     }
 
     /**
      * Override validateCode to avoid database calls
      */
-    public function validateCode($code, $table, $valueset)
+    public function validateCode($code, $table, $valueset): bool
     {
         // Simulate database lookup - return true for 'valid_code', false for others
-        if ($code === 'valid_code') {
-            return true;
-        }
-        return false;
+        return $code === 'valid_code';
     }
 }
 
@@ -308,10 +305,10 @@ class BaseValidatorCustomStub extends BaseValidator
         return new \OpenEMR\Validators\OpenEMRParticleValidator();
     }
 
-    protected function configureValidator()
+    protected function configureValidator(): void
     {
         // Only support insert context, not update
-        array_push($this->supportedContexts, self::DATABASE_INSERT_CONTEXT);
+        $this->supportedContexts[] = self::DATABASE_INSERT_CONTEXT;
 
         // Configure validation rule for insert context
         $this->validator->context(

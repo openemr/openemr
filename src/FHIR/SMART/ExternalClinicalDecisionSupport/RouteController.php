@@ -1,9 +1,20 @@
 <?php
 
+/**
+ * Routes admin requests for external clinical decision support interventions
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\FHIR\SMART\ExternalClinicalDecisionSupport;
 
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\FHIR\SMART\ActionUrlBuilder;
@@ -22,7 +33,6 @@ class RouteController
 
     public function __construct(
         private readonly SessionInterface $session,
-        private readonly ClientRepository $repo,
         private readonly LoggerInterface $logger,
         private Environment $twig,
         private readonly ActionUrlBuilder $actionUrlBuilder,
@@ -41,7 +51,7 @@ class RouteController
         $this->twig = $twig;
     }
 
-    public function supportsRequest($request)
+    public function supportsRequest($request): bool
     {
         // make sure the request matches the EXTERNAL_CDR_ACTION route either standalone or as a prefix
         $action = $request->get('action', '');
@@ -49,9 +59,9 @@ class RouteController
             str_starts_with((string) $action, self::EXTERNAL_CDR_ACTION . '/');
     }
 
-    public function parseRequest(Request $request)
+    public function parseRequest(Request $request): array
     {
-        $parts = explode("/", (string) $request->get('action'));
+        $parts = explode("/", (string) $request->query->get('action'));
 
         $mainAction = $parts[0] ?? null;
         $mainActionChild = $parts[1] ?? null;
@@ -78,27 +88,27 @@ class RouteController
 
         if ($mainActionChild == 'edit') {
             return $this->editAction($request);
-        } else if ($mainActionChild == 'save') {
+        } elseif ($mainActionChild == 'save') {
             return $this->saveAction($request);
-        } else if ($mainActionChild == 'cdr-info') {
+        } elseif ($mainActionChild == 'cdr-info') {
             return $this->cdrInfoAction($request);
-        } else {
-            return $this->notFoundAction($request);
         }
+
+        return $this->notFoundAction($request);
     }
 
     public function notFoundAction(Request $request): Response
     {
         $bodyContents = $this->twig->render("interface/smart/admin-client/404.html.twig");
-        return new Response($bodyContents, 404);
+        return new Response($bodyContents, Response::HTTP_NOT_FOUND);
     }
 
     public function cdrInfoAction(Request $request): Response
     {
-        $serviceId = $request->get('serviceId', '');
-        $csrfToken = $request->get('csrf_token', '');
+        $serviceId = $request->query->get('serviceId', '');
+        $csrfToken = $request->query->get('csrf_token', '');
 
-        if (CsrfUtils::verifyCsrfToken($csrfToken, $this->session) === false) {
+        if (CsrfUtils::verifyCsrfToken($csrfToken, session: $this->session) === false) {
             return $this->notFoundAction($request);
         }
         if (empty(trim((string) $serviceId))) {
@@ -134,13 +144,13 @@ class RouteController
         if ($service == null) {
             return $this->notFoundAction($request);
         }
-        $status = $request->get('status', '');
+        $status = $request->query->get('status', '');
         $saveMessage = "";
         $alertType = "";
         if ($status == 'success') {
             $saveMessage = xl("Save successful");
             $alertType = "success";
-        } else if (!empty($status)) { // everything else is treated as a failure
+        } elseif (!empty($status)) { // everything else is treated as a failure
             $alertType = "danger";
             $saveMessage = xl("Save failed.") . " " . xl("Check the system error logs for more information.");
         }
@@ -160,7 +170,7 @@ class RouteController
         return new Response($bodyContents);
     }
 
-    public function getRootParams()
+    public function getRootParams(): array
     {
         return [
             'nav' => [
@@ -172,12 +182,12 @@ class RouteController
         ];
     }
 
-    private function saveAction(Request $request)
+    private function saveAction(Request $request): Response
     {
         // TODO: @adunsulag need to handle CSRF token in save action
         ['subAction' => $serviceId] = $this->parseRequest($request);
-        $csrfToken = $request->get('_token', '');
-        if (!CsrfUtils::verifyCsrfToken($csrfToken, 'default', $this->session)) {
+        $csrfToken = $request->request->get('_token', '');
+        if (!CsrfUtils::verifyCsrfToken($csrfToken, $this->session)) {
             throw new CsrfInvalidException(xlt('Authentication Error'));
         }
 
@@ -190,8 +200,9 @@ class RouteController
 
         $fields = $service->getFields();
         foreach ($fields as $field) {
-            $value = $request->get($field['name'], '');
-            $service->setFieldValue($field['name'], $value);
+            $fieldName = (string) $field['name'];
+            $value = $request->request->get($fieldName, '');
+            $service->setFieldValue($fieldName, $value);
         }
         try {
             $fields = $service->getFields();
@@ -207,7 +218,6 @@ class RouteController
         }
 
         $saveResponseUrl = $this->actionUrlBuilder->buildUrl([self::EXTERNAL_CDR_ACTION, 'edit', $service->getId()], ['queryParams' => ['status' => $status]]);
-        $response = new Response("", 302, ['Location' => $saveResponseUrl]);
-        return $response;
+        return new Response("", Response::HTTP_FOUND, ['Location' => $saveResponseUrl]);
     }
 }

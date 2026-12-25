@@ -13,7 +13,7 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
- * @copyright Copyright (C) 2018-2020 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2018-2020 Stephen Waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (c) 2019-2020 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Rod Roark <rod@sunsetsystems.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -21,15 +21,31 @@
 
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/payment.inc.php");
-
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Billing\PaymentDistributionIdentifier;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\RawPostParser;
+use OpenEMR\Common\Http\RawPostParserException;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\Recorder;
+
+$srcDir = OEGlobalsBag::getInstance()->getSrcDir();
+require_once($srcDir . '/options.inc.php');
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$CountIndexAbove = 0;
+$CountIndexBelow = 0;
+$TypeCode = '';
+$AccountCode = '';
+$AdjustString = '';
+$bgcolor = '';
 
 if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCore('acct', 'eob', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/bill or acct/eob: Confirm Payment", xl("Confirm Payment"));
@@ -39,19 +55,23 @@ $screen = 'edit_payment';
 
 $recorder = new Recorder();
 
+/** @var string|null $saveError User-visible error when the body could not be re-parsed. */
+$saveError = null;
+
 // Deletion of payment distribution code
 
 if (isset($_POST["mode"])) {
     if ($_POST["mode"] == "DeletePaymentDistribution") {
-        $DeletePaymentDistributionId = (isset($_POST['DeletePaymentDistributionId']) ? trim($_POST['DeletePaymentDistributionId']) : '');
-        $DeletePaymentDistributionIdArray = explode('_', $DeletePaymentDistributionId);
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+        $DeletePaymentDistributionId = (isset($_POST['DeletePaymentDistributionId']) ? trim((string) $_POST['DeletePaymentDistributionId']) : '');
+        $DeletePaymentDistributionIdArray = PaymentDistributionIdentifier::decode($DeletePaymentDistributionId);
         $payment_id = $DeletePaymentDistributionIdArray[0];
         $PId = $DeletePaymentDistributionIdArray[1];
         $Encounter = $DeletePaymentDistributionIdArray[2];
         $Code = $DeletePaymentDistributionIdArray[3];
         $Modifier = $DeletePaymentDistributionIdArray[4];
         $Codetype = $DeletePaymentDistributionIdArray[5];
-        //delete and log that action
+        // delete and log that action
         payment_row_modify(
             "ar_activity",
             "deleted = NOW()",
@@ -70,24 +90,51 @@ if (isset($_POST["mode"])) {
 }
 
 //===============================================================================
-//Modify Payment Code.
+// Modify Payment Code.
 //===============================================================================
 
-if (isset($_POST["mode"])) {
+// CSRF + raw-body re-parse for the two mutating modes. Done in a top
+// guard block so a parser failure can fail closed: $saveError is set, the
+// existing write block below short-circuits on it, and the page renders
+// the banner instead of silently committing a partial post.
+$paymentMode = InputString::of(CurrentRequest::get()->request, 'mode');
+if (in_array($paymentMode, ['ModifyPayments', 'FinishPayments'], true)) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    try {
+        // ModifyPayments posts one Payment$CountRow, AdjAmount$CountRow,
+        // etc. set per encounter row. For patients with many encounters
+        // this exceeds PHP's max_input_vars and silently truncates $_POST.
+        // applyToGlobals re-parses the raw body and also rebuilds $_REQUEST
+        // so loop-bound reads (CountIndexAbove/Below) see the full payload.
+        RawPostParser::fromGlobals()->applyToGlobals();
+    } catch (RawPostParserException $e) {
+        $saveError = xl('Save did not complete: the form data could not be re-parsed. Please contact your administrator. No payments were modified.');
+        ServiceContainer::getLogger()->error('raw POST parse failed', [
+            'component' => 'edit_payment',
+            'mode' => $paymentMode,
+            'payment_id' => InputInt::of(CurrentRequest::get()->request, 'payment_id'),
+            'content_length' => CurrentRequest::get()->headers->get('Content-Length'),
+            'max_input_vars' => filter_var(ini_get('max_input_vars'), FILTER_VALIDATE_INT),
+            'exception' => $e,
+        ]);
+    }
+}
+
+if ($saveError === null && isset($_POST["mode"])) {
     if ($_POST["mode"] == "ModifyPayments" || $_POST["mode"] == "FinishPayments") {
         $payment_id = $_REQUEST['payment_id'];
-        //ar_session Code
+        // ar_session Code
         //===============================================================================
         $updatedValues = [];
-        if (trim((string) $_POST['type_name']) == 'insurance') {
+        if (trim((string) $_POST['type_name']) === 'insurance') {
             $updatedValues['payer_id'] = trimPost('hidden_type_code');
             $updatedValues['patient_id'] = 0;
-        } elseif (trim((string) $_POST['type_name']) == 'patient') {
+        } elseif (trim((string) $_POST['type_name']) === 'patient') {
             $updatedValues['payer_id'] = 0;
             $updatedValues['patient_id'] = trimPost('hidden_type_code');
         }
 
-        $user_id = $_SESSION['authUserID'];
+        $user_id = $session->get('authUserID');
         $closed = 0;
         $modified_time = date('Y-m-d H:i:s');
         $check_date = DateToYYYYMMDD(trimPost('check_date'));
@@ -121,10 +168,12 @@ if (isset($_POST["mode"])) {
 
         // This becomes MUCH more straightforward with actual dbal, but this is
         // still safe from SQLI since the keys are all string literals.
-        $query = 'UPDATE ar_session SET ';
-        $updates = array_map(fn ($col) => sprintf('`%s`=?', $col), array_keys($updatedValues));
-        $query .= implode(', ', $updates);
-        $query .= 'WHERE session_id = ?';
+        $updates = array_map(fn ($col): string => sprintf('`%s` = ?', $col), array_keys($updatedValues));
+        $query = implode(' ', [
+            'UPDATE ar_session SET',
+            implode(', ', $updates),
+            'WHERE session_id = ?',
+        ]);
         $params = array_values($updatedValues);
         $params[] = $payment_id;
         sqlStatement($query, $params);
@@ -132,11 +181,11 @@ if (isset($_POST["mode"])) {
         $CountIndexAbove = $_REQUEST['CountIndexAbove'];
         $CountIndexBelow = $_REQUEST['CountIndexBelow'];
         $hidden_patient_code = $_REQUEST['hidden_patient_code'];
-        $user_id = $_SESSION['authUserID'];
+        $user_id = $session->get('authUserID');
         $created_time = date('Y-m-d H:i:s');
         //==================================================================
-        //UPDATION
-        //It is done with out deleting any old entries.
+        // UPDATION
+        // It is done with out deleting any old entries.
         //==================================================================
         for ($CountRow = 1; $CountRow <= $CountIndexAbove; $CountRow++) {
             if (isset($_POST["HiddenEncounter$CountRow"])) {
@@ -150,7 +199,7 @@ if (isset($_POST["mode"])) {
 
                 $where = "$where1 AND pay_amount > 0";
                 if (!empty($_POST["Payment$CountRow"])) {
-                    if (trim((string) $_POST['type_name']) == 'insurance') {
+                    if (trim((string) $_POST['type_name']) === 'insurance') {
                         if (trim((string) $_POST["HiddenIns$CountRow"]) == 1) {
                             $AccountCode = "IPP";
                         }
@@ -160,7 +209,7 @@ if (isset($_POST["mode"])) {
                         if (trim((string) $_POST["HiddenIns$CountRow"]) == 3) {
                             $AccountCode = "ITP";
                         }
-                    } elseif (trim((string) $_POST['type_name']) == 'patient') {
+                    } elseif (trim((string) $_POST['type_name']) === 'patient') {
                         $AccountCode = "PP";
                     }
                     $resPayment = sqlStatement("SELECT * from ar_activity $where");
@@ -189,10 +238,10 @@ if (isset($_POST["mode"])) {
 
                 $where = "$where1 AND adj_amount != 0";
                 if (!empty($_POST["AdjAmount$CountRow"]) && floatval($_POST["AdjAmount$CountRow"]) !== 0) {
-                    if (trim((string) $_POST['type_name']) == 'insurance') {
+                    if (trim((string) $_POST['type_name']) === 'insurance') {
                         $AdjustString = "Ins adjust Ins" . trim((string) $_POST["HiddenIns$CountRow"]);
                         $AccountCode = "IA";
-                    } elseif (trim((string) $_POST['type_name']) == 'patient') {
+                    } elseif (trim((string) $_POST['type_name']) === 'patient') {
                         $AdjustString = "Pt adjust";
                         $AccountCode = "PA";
                     }
@@ -303,7 +352,7 @@ if (isset($_POST["mode"])) {
         }
 
         //=========
-        //INSERTION of new entries,continuation of modification.
+        // INSERTION of new entries,continuation of modification.
         //=========
         for ($CountRow = $CountIndexAbove + 1; $CountRow <= $CountIndexAbove + $CountIndexBelow; $CountRow++) {
             if (isset($_POST["HiddenEncounter$CountRow"])) {
@@ -332,7 +381,7 @@ if (isset($_POST["mode"])) {
 }
 
 //==============================================================================
-//Search Code
+// Search Code
 //===============================================================================
 $payment_id = !empty($payment_id) ? (int) $payment_id : (int) $_REQUEST['payment_id'];
 $ResultSearchSub = sqlStatement(
@@ -356,8 +405,8 @@ $ResultSearchSub = sqlStatement(
     <script>
     const mypcc = '1';
     </script>
-    <?php include_once("{$GLOBALS['srcdir']}/payment_jav.inc.php"); ?>
-    <?php include_once("{$GLOBALS['srcdir']}/ajax/payment_ajax_jav.inc.php"); ?>
+    <?php include_once(OEGlobalsBag::getInstance()->getSrcDir() . "/payment_jav.inc.php"); ?>
+    <?php include_once(OEGlobalsBag::getInstance()->getSrcDir() . "/ajax/payment_ajax_jav.inc.php"); ?>
     <script>
         function ModifyPayments() {//Used while modifying the allocation
             if (!FormValidations())//FormValidations contains the form checks
@@ -514,7 +563,7 @@ $ResultSearchSub = sqlStatement(
                 <?php $datetimepicker_timepicker = false; ?>
                 <?php $datetimepicker_showseconds = false; ?>
                 <?php $datetimepicker_formatInput = true; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
         });
@@ -573,6 +622,11 @@ $ResultSearchSub = sqlStatement(
 </head>
 <body class="body_top" onload="OnloadAction()">
     <div class="container-fluid">
+        <?php if ($saveError !== null) { ?>
+            <div class="alert alert-danger m-2" role="alert" id="payment-save-error">
+                <?php echo text($saveError); ?>
+            </div>
+        <?php } ?>
         <?php
         if (($_REQUEST['ParentPage'] ?? '') == 'new_payment') {
             ?>
@@ -608,15 +662,16 @@ $ResultSearchSub = sqlStatement(
         $onclick = empty($payment_id) ? "top.restoreSession();return SavePayment();" : "return false;";
         ?>
         <form class="form" name='new_payment' method='post' action="edit_payment.php" onsubmit='<?php echo $onclick; ?>'>
+            <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken(session: $session)); ?>" />
             <?php
             if (!empty($payment_id)) { ?>
             <fieldset>
                 <?php
-                require_once("payment_master.inc.php");  //Check/cash details are entered here.
+                require_once("payment_master.inc.php");  // Check/cash details are entered here.
                 ?>
-                <?php }//End of if($payment_id*1>0) ?>
+                <?php }// End of if($payment_id*1>0) ?>
                 <?php
-                if (!empty($payment_id)) {//Distribution rows already in the database are displayed.
+                if (!empty($payment_id)) {// Distribution rows already in the database are displayed.
                     ?>
                     <?php //
                     $resCount = sqlStatement(
@@ -717,14 +772,14 @@ $ResultSearchSub = sqlStatement(
                                     $rowPayer = sqlFetchArray($resPayer);
                                     $Ins = $rowPayer['payer_type'];
 
-                                    //Always associating the copay to a particular charge.
+                                    // Always associating the copay to a particular charge.
                                     $BillingId = $RowSearch['id'];
                                     $resId = sqlStatement("SELECT id FROM billing where code_type != 'ICD9' and code_type != 'COPAY' and
                                     pid =? and encounter =? and billing.activity!=0 order by id", [$PId, $Encounter]);
                                     $rowId = sqlFetchArray($resId);
                                     $Id = $rowId['id'];
 
-                                    if ($BillingId != $Id) {//multiple cpt in single encounter
+                                    if ($BillingId != $Id) {// multiple cpt in single encounter
                                         $Copay = 0.00;
                                     } else {
                                         $resCopay = sqlStatement("SELECT sum(fee) as copay FROM billing where
@@ -737,15 +792,15 @@ $ResultSearchSub = sqlStatement(
                                             "deleted IS NULL AND pid = ? and encounter = ? AND " .
                                             "payer_type = 0 AND account_code = 'PCP'",
                                             [$PId, $Encounter]
-                                        ); //new fees screen copay gives account_code='PCP'
+                                        ); // new fees screen copay gives account_code='PCP'
                                         $rowMoneyGot = sqlFetchArray($resMoneyGot);
                                         $PatientPay = $rowMoneyGot['PatientPay'];
 
                                         $Copay += $PatientPay;
                                     }
 
-                                    //For calculating Remainder
-                                    if ($Ins == 0) {//Fetch all values
+                                    // For calculating Remainder
+                                    if ($Ins == 0) {// Fetch all values
                                         $resMoneyGot = sqlStatement(
                                             "SELECT sum(pay_amount) as MoneyGot FROM ar_activity WHERE " .
                                             "deleted IS NULL AND pid = ? and code_type = ? AND code = ? AND " .
@@ -753,7 +808,7 @@ $ResultSearchSub = sqlStatement(
                                             "!(payer_type = 0 AND account_code = 'PCP')",
                                             [$PId, $Codetype, $Code, $Modifier, $Encounter]
                                         );
-                                        //new fees screen copay gives account_code='PCP'
+                                        // new fees screen copay gives account_code='PCP'
                                         $rowMoneyGot = sqlFetchArray($resMoneyGot);
                                         $MoneyGot = $rowMoneyGot['MoneyGot'];
 
@@ -794,8 +849,8 @@ $ResultSearchSub = sqlStatement(
                                         $MoneyAdjusted = $rowMoneyAdjusted['MoneyAdjusted'];
                                     }
                                     $Remainder = $Fee - $Copay - $MoneyGot - $MoneyAdjusted;
-                                    //For calculating RemainderJS.Used while restoring back the values.
-                                    if ($Ins == 0) {//Got just before Patient
+                                    // For calculating RemainderJS.Used while restoring back the values.
+                                    if ($Ins == 0) {// Got just before Patient
                                         $resMoneyGot = sqlStatement(
                                             "SELECT sum(pay_amount) AS MoneyGot FROM ar_activity WHERE " .
                                             "deleted IS NULL AND pid = ? AND code_type = ? AND code = ? AND " .
@@ -844,7 +899,7 @@ $ResultSearchSub = sqlStatement(
                                         $rowMoneyAdjusted = sqlFetchArray($resMoneyAdjusted);
                                         $MoneyAdjusted = $rowMoneyAdjusted['MoneyAdjusted'];
                                     }
-                                    //Stored in hidden so that can be used while restoring back the values.
+                                    // Stored in hidden so that can be used while restoring back the values.
                                     $RemainderJS = $Fee - $Copay - $MoneyGot - $MoneyAdjusted;
 
                                     $resPayment = sqlStatement(
@@ -925,7 +980,7 @@ $ResultSearchSub = sqlStatement(
 
                                 <tr class="border-dark" bgcolor='<?php echo attr($bgcolor); ?>' class="text" id="trCharges<?php echo attr($CountIndex); ?>">
                                     <td align="left">
-                                        <a href="#" onclick="javascript:return DeletePaymentDistribution(<?php echo attr_js($payment_id . '_' . $PId . '_' . $Encounter . '_' . $Code . '_' . $Modifier . '_' . $Codetype); ?>);"><img border="0" src="../pic/Delete.gif"></a>
+                                        <a href="#" onclick="javascript:return DeletePaymentDistribution(<?php echo attr_js(PaymentDistributionIdentifier::encodeDatabaseValues($payment_id, $PId, $Encounter, $Code, $Modifier, $Codetype)); ?>);"><img border="0" src="../pic/Delete.gif"></a>
                                     </td>
                                     <td align="left">
                                         <?php echo text($NameDB); ?><input name="HiddenPId<?php echo attr($CountIndex); ?>" type="hidden" value="<?php echo attr($PId); ?>" />
@@ -978,19 +1033,19 @@ $ResultSearchSub = sqlStatement(
                                         <input id="FollowUpReason<?php echo attr($CountIndex); ?>" name="FollowUpReason<?php echo attr($CountIndex); ?>" onkeydown="PreventIt(event)" class=" input-sm w-100" type="text" value="<?php echo attr($FollowUpReasonDB); ?>" readonly>
                                     </td>
                                     </tr><?php
-                                }//End of while ($RowSearch = sqlFetchArray($ResultSearch))
+                                }// End of while ($RowSearch = sqlFetchArray($ResultSearch))
                                 ?>
                                 <?php
-                            }//End of if(sqlNumRows($ResultSearch)>0)
+                            }// End of if(sqlNumRows($ResultSearch)>0)
                         } while ($RowSearchSub = sqlFetchArray($ResultSearchSub));
                         if ($Table == 'yes') { ?>
                             <tr>
                                 <td class="text-right text-dark" align="left" colspan="9"><b><?php echo (xlt("Totals") . ": ") ?></b></td>
-                                <td class="bg-dark text-secondary" align="center" id="allowtotal"><?php echo text(number_format($allowedtot, 2)); ?></td>
-                                <td class="bg-dark text-secondary" align="center" id="paymenttotal"><?php echo text(number_format($paymenttot, 2)); ?></td>
-                                <td class="bg-dark text-secondary" align="center" id="AdjAmounttotal"><?php echo text(number_format($adjamttot, 2)); ?></td>
-                                <td class="bg-dark text-secondary" align="center" id="deductibletotal"><?php echo text(number_format($deductibletot, 2)); ?></td>
-                                <td class="bg-dark text-secondary" align="center" id="takebacktotal"><?php echo text(number_format($takebacktot, 2)); ?></td>
+                                <td class="bg-dark text-light" align="center" id="allowtotal"><?php echo text(number_format($allowedtot, 2)); ?></td>
+                                <td class="bg-dark text-light" align="center" id="paymenttotal"><?php echo text(number_format($paymenttot, 2)); ?></td>
+                                <td class="bg-dark text-light" align="center" id="AdjAmounttotal"><?php echo text(number_format($adjamttot, 2)); ?></td>
+                                <td class="bg-dark text-light" align="center" id="deductibletotal"><?php echo text(number_format($deductibletot, 2)); ?></td>
+                                <td class="bg-dark text-light" align="center" id="takebacktotal"><?php echo text(number_format($takebacktot, 2)); ?></td>
                                 <td align="center" colspan="2">&nbsp;</td>
                                 <td align="right">
                                     <button type="button" class="btn btn-sm btn-secondary btn-refresh pull-right"
@@ -1003,19 +1058,19 @@ $ResultSearchSub = sqlStatement(
                         ?>
                         <?php
                         echo '<br/>';
-                    }//End of if($RowSearchSub = sqlFetchArray($ResultSearchSub))
+                    }// End of if($RowSearchSub = sqlFetchArray($ResultSearchSub))
                     ?>
                     </div>
                     </div>
                     <div>
                         <?php
-                        require_once("payment_pat_sel.inc.php"); //Patient ajax section and listing of charges.
+                        require_once("payment_pat_sel.inc.php"); // Patient ajax section and listing of charges.
                         ?>
                     </div>
                     <?php
-                }//End of if($payment_id*1>0)
+                }// End of if($payment_id*1>0)
                 ?>
-                <?php //can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
+                <?php // can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
                 <div class="form-group clearfix">
                     <div class="col-sm-12 text-left position-override">
                         <div class="btn-group" role="group">

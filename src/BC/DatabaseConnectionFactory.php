@@ -1,30 +1,58 @@
 <?php
 
+/**
+ * Creates the ADODB, mysqli and DBAL connections OpenEMR opens.
+ *
+ * @package   openemr
+ * @link      https://www.open-emr.org
+ * @author    Eric Stern <erics@opencoreemr.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 declare(strict_types=1);
 
 namespace OpenEMR\BC;
 
 use ADODB_mysqli_log;
+use Doctrine\DBAL\{
+    Connection,
+    DriverManager,
+};
 use mysqli;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use RuntimeException;
-use OpenEMR\Common\Session\SessionWrapperInterface;
 use Symfony\Component\HttpFoundation\ParameterBag;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 /**
  * @deprecated New code should use existing DB tooling and not directly create new connections.
  */
 class DatabaseConnectionFactory
 {
+    /**
+     * Session setup for the ADODB and mysqli connections: turn off strict SQL,
+     * and turn off MariaDB's innodb_snapshot_isolation in the same statement.
+     * The executable comment runs only on MariaDB 11.6.2 and later; see
+     * DatabaseConnectionOptions::SNAPSHOT_ISOLATION_OFF_SQL for why. DBAL
+     * connections get the snapshot isolation setting from the init command in
+     * DatabaseConnectionOptions::toDbalParams().
+     */
+    private const LEGACY_SESSION_SQL = "SET sql_mode = '' /*M!110602 , innodb_snapshot_isolation = OFF */";
+
     public static function createAdodb(
         DatabaseConnectionOptions $config,
         bool $persistent = false,
     ): ADODB_mysqli_log {
         self::loadAdodbClasses();
         $conn = ADONewConnection('mysqli_log');
-        if ($conn === false) {
-            throw new \Exception('SUPER BROKEN');
+        if (!$conn instanceof ADODB_mysqli_log) {
+            throw new RuntimeException('ADONewConnection did not return an ADODB_mysqli_log');
         }
-        assert($conn instanceof ADODB_mysqli_log);
 
         // These were settings applied throughout the app. Not 100% clear if
         // they're still required.
@@ -39,7 +67,9 @@ class DatabaseConnectionFactory
         }
 
         // Sockets? It's supported on paper but unclear now to configure.
-        assert($config->host !== null);
+        if ($config->host === null) {
+            throw new RuntimeException('ADODB driver does not yet support unix socket connections; configure host/port');
+        }
 
         $conn->port = $config->port;
         if ($persistent) {
@@ -59,12 +89,22 @@ class DatabaseConnectionFactory
         }
 
         $conn->ExecuteNoLog("SET NAMES '$config->charset'");
-        // "Turn off STRICT SQL"
-        $conn->ExecuteNoLog("SET sql_mode = ''");
+        $conn->ExecuteNoLog(self::LEGACY_SESSION_SQL);
 
         // Other paths may end up customizing this further.
 
         return $conn;
+    }
+
+    public static function createDbal(
+        DatabaseConnectionOptions $config,
+        bool $persistent,
+    ): Connection {
+        $params = $config->toDbalParams();
+        if ($persistent) {
+            $params['persistent'] = true;
+        }
+        return DriverManager::getConnection($params);
     }
 
     /**
@@ -112,13 +152,13 @@ class DatabaseConnectionFactory
 
         // This is preferred over SET NAMES since it also influences escaping
         $mysqli->set_charset($config->charset);
-        $mysqli->query("SET sql_mode = ''");
+        $mysqli->query(self::LEGACY_SESSION_SQL);
         return $mysqli;
     }
 
     public static function detectConnectionPersistence(
         ParameterBag $globals,
-        SessionWrapperInterface $session,
+        SessionInterface $session,
     ): bool {
         if ($globals->getBoolean('connection_pooling_off')) {
             return false;
@@ -126,10 +166,7 @@ class DatabaseConnectionFactory
         if ($globals->getBoolean('enable_database_connection_pooling')) {
             return true;
         }
-        if (!empty($session->get('enable_database_connection_pooling'))) {
-            return true;
-        }
-        return false;
+        return $session->get('enable_database_connection_pooling') === true;
     }
 
     /**
@@ -138,19 +175,16 @@ class DatabaseConnectionFactory
     public static function detectConnectionPersistenceFromGlobalState(): bool
     {
         // If connection pooling is explicitly disabled, return false
-        if (!empty($GLOBALS['connection_pooling_off'])) {
+        if (!empty(OEGlobalsBag::getInstance()->get('connection_pooling_off'))) {
             return false;
         }
 
         // Check if pooling is enabled via globals or session
-        if (!empty($GLOBALS['enable_database_connection_pooling'])) {
+        if (OEGlobalsBag::getInstance()->getBoolean('enable_database_connection_pooling')) {
             return true;
         }
-        if (!empty($_SESSION['enable_database_connection_pooling'])) {
-            return true;
-        }
-
-        return false;
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        return $session->get('enable_database_connection_pooling') === true;
     }
 
     private static function loadAdodbClasses(): void

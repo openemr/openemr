@@ -7,29 +7,43 @@
  * @link      https://www.open-emr.org
  * @author    Roberto Vasquez <robertogagliotta@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2015 Roberto Vasquez <robertogagliotta@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+// Set $sessionAllowWrite to true since the encounter is written to the session via setencounter() below.
+$sessionAllowWrite = true;
 require_once(__DIR__ . "/../../globals.php");
-require_once("$srcdir/forms.inc.php");
-require_once("$srcdir/encounter.inc.php");
 
-use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
+use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\EncounterService;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\ListService;
-use OpenEMR\Services\PatientService;
-use OpenEMR\Common\Uuid\UuidRegistry;
-use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\PatientIssuesService;
+use OpenEMR\Services\PatientService;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
-if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
-}
+// Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
+$srcdir = OEGlobalsBag::getInstance()->getSrcDir();
+$rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
+$pid = PatientSessionUtil::getPid();
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 $facilityService = new FacilityService();
 $encounterService = new EncounterService();
@@ -41,14 +55,14 @@ $patientService = new PatientService();
  */
 $patient = $patientService->findByPid($pid);
 if (empty($patient)) {
-    (new \OpenEMR\Common\Logging\SystemLogger())->errorLogCaller("Patient not found, this should never happen");
+    (new \OpenEMR\Common\Logging\SystemLogger())->error("newpatient/save.php: Patient not found, this should never happen");
     die("Patient not found");
 }
 $puuid = UuidRegistry::uuidToString($patient['uuid']);
 
-if ($_POST['mode'] == 'new' && ($GLOBALS['enc_service_date'] == 'hide_both' || $GLOBALS['enc_service_date'] == 'show_edit')) {
+if ($_POST['mode'] == 'new' && (OEGlobalsBag::getInstance()->get('enc_service_date') == 'hide_both' || OEGlobalsBag::getInstance()->get('enc_service_date') == 'show_edit')) {
     $date = (new DateTime())->format('Y-m-d H:i:s');
-} elseif ($_POST['mode'] == 'update' && ($GLOBALS['enc_service_date'] == 'hide_both' || $GLOBALS['enc_service_date'] == 'show_new')) {
+} elseif ($_POST['mode'] == 'update' && (OEGlobalsBag::getInstance()->get('enc_service_date') == 'hide_both' || OEGlobalsBag::getInstance()->get('enc_service_date') == 'show_new')) {
     $enc_from_id = sqlQuery("SELECT `encounter` FROM `form_encounter` WHERE `id` = ?", [intval($_POST['id'])]);
     $enc = $encounterService->getEncounterById($enc_from_id['encounter']);
     $enc_data = $enc->getData();
@@ -71,9 +85,11 @@ $in_collection = $_POST['in_collection'] ?? null;
 $parent_enc_id = $_POST['parent_enc_id'] ?? null;
 $encounter_provider = $_POST['provider_id'] ?? null;
 $referring_provider_id = $_POST['referring_provider_id'] ?? null;
-//save therapy group if exist in external_id column
+// save therapy group if exist in external_id column
 $external_id = $_POST['form_gid'] ?? '';
 $ordering_provider_id = $_POST['ordering_provider_id'] ?? null;
+$taxonomyRequest = Request::createFromGlobals()->request;
+$provider_taxonomy = $taxonomyRequest->has('provider_taxonomy') ? $taxonomyRequest->getString('provider_taxonomy') : null;
 
 $discharge_disposition = $_POST['discharge_disposition'] ?? null;
 $discharge_disposition = $discharge_disposition != '_blank' ? $discharge_disposition : null;
@@ -85,7 +101,7 @@ $normalurl = "patient_file/encounter/encounter_top.php";
 
 $nexturl = $normalurl;
 
-$provider_id = $_SESSION['authUserID'] ?: 0;
+$provider_id = $session->get('authUserID') ?: 0;
 $provider_id = $encounter_provider ?: $provider_id;
 
 $encounter_type = $_POST['encounter_type'] ?? '';
@@ -105,11 +121,11 @@ if (!empty($encounter_type)) {
         $encounter_type_description = $option['title'];
     }
 }
-//RM - class_code can't be empty - use default class or if default not set take first in the list
+// RM - class_code can't be empty - use default class or if default not set take first in the list
 if (empty($class_code)) {
     // use default from Value Set ActEncounterCode list
     $listService = new ListService();
-    $option = $listService->getOptionsByListName('_ActEncounterCode'); //get all classes
+    $option = $listService->getOptionsByListName('_ActEncounterCode'); // get all classes
     // find the default
     foreach ($option as $code) {
         if ($code['is_default']) {
@@ -145,9 +161,14 @@ $encounterData = [
     'encounter_type_description' => $encounter_type_description,
     'pid' => $pid,
     'parent_encounter_id' => $parent_enc_id,
-    'user' => $_SESSION['authUser'],
-    'group' => $_SESSION['authProvider'],
+    'user' => $session->get('authUser'),
+    'group' => $session->get('authProvider'),
 ];
+
+// Only a posted field changes the choice: a form without the select leaves the stored one alone.
+if ($provider_taxonomy !== null) {
+    $encounterData['provider_taxonomy'] = $provider_taxonomy;
+}
 
 if ($mode == 'new') {
     $result = $encounterService->insertEncounter($puuid, $encounterData);
@@ -159,10 +180,18 @@ if ($mode == 'new') {
 } elseif ($mode == 'update') {
     $id = $_POST["id"];
     // Get encounter UUID
-    $encResult = sqlQuery("SELECT uuid FROM form_encounter WHERE id = ?", [$id]);
-    if (empty($encResult)) {
-        die("Encounter not found");
+    $encResult = QueryUtils::querySingleRow('SELECT `uuid`, `pid`, `encounter` FROM `form_encounter` WHERE `id` = ?', [$id]);
+    if (!is_array($encResult)) {
+        AccessDeniedHelper::deny('newpatient/save.php: encounter not found', 'security-access', Response::HTTP_NOT_FOUND);
     }
+    // The saved encounter becomes the session's below, so the user must hold its sensitivity,
+    // which also keeps them from lowering it.
+    $encPid = EncounterFormAccess::canonicalId($encResult['pid'] ?? null);
+    $encNumber = EncounterFormAccess::canonicalId($encResult['encounter'] ?? null);
+    if ($encPid === null || $encNumber === null) {
+        AccessDeniedHelper::deny('newpatient/save.php: encounter not found', 'security-access', Response::HTTP_NOT_FOUND);
+    }
+    (new EncounterSensitivityGuard())->requireMayOpen($encPid, $encNumber);
     $euuid = UuidRegistry::uuidToString($encResult['uuid']);
 
     $result = $encounterService->updateEncounter($puuid, $euuid, $encounterData);
@@ -180,7 +209,7 @@ setencounter($encounter);
 // Update the list of issues associated with this encounter.
 // always delete the issues for this encounter
 $patientIssueService = new PatientIssuesService();
-$patientIssueService->replaceIssuesForEncounter($pid, $encounter, $_POST['issues'] ?? [], $_SESSION['authUserID']);
+$patientIssueService->replaceIssuesForEncounter($pid, $encounter, $_POST['issues'] ?? [], $session->get('authUserID'));
 
 $result4 = sqlStatement("SELECT fe.encounter,fe.date,openemr_postcalendar_categories.pc_catname FROM form_encounter AS fe " .
     " left join openemr_postcalendar_categories on fe.pc_catid=openemr_postcalendar_categories.pc_catid  WHERE fe.pid = ? order by fe.date desc", [$pid]);

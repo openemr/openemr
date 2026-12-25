@@ -20,7 +20,6 @@ use Symfony\Contracts\EventDispatcher\Event;
  *
  * @package OpenEMR\Events
  * @subpackage Appointments
- *
  */
 class AppointmentSetEvent extends Event
 {
@@ -39,9 +38,6 @@ class AppointmentSetEvent extends Event
     ) {
     }
 
-    /**
-     * @return array
-     */
     public function givenAppointmentData(): array
     {
         return $this->post;

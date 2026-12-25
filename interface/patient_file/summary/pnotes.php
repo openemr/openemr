@@ -11,9 +11,10 @@
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/pnotes.inc.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/options.inc.php");
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
+require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\Header;
@@ -34,6 +35,7 @@ if ($docid) {
 }
 
  $urlparms = "docid=" . attr_url($docid) . "&orderid=" . attr_url($orderid);
+$tmore = '';
 ?>
 <html>
 <head>
@@ -43,12 +45,6 @@ if ($docid) {
 
 <?php
 $thisauth = AclMain::aclCheckCore('patients', 'notes');
-if ($thisauth) {
-    $tmp = getPatientData($patient_id, "squad");
-    if ($tmp['squad'] && !AclMain::aclCheckCore('squads', $tmp['squad'])) {
-        $thisauth = 0;
-    }
-}
 
 if (!$thisauth) {
     echo "<p>(" . xlt('Notes not authorized') . ")</p>\n";
@@ -82,7 +78,7 @@ if (!$thisauth) {
 <table>
 
 <?php
-//display all of the notes for the day, as well as others that are active from previous dates, up to a certain number, $N
+// display all of the notes for the day, as well as others that are active from previous dates, up to a certain number, $N
 $N = 15;
 
 // Get the billing note if there is one.
@@ -96,7 +92,7 @@ if (!empty($resnote['billing_note'])) {
     $colorend = "</span>";
 }
 
-//Display what the patient owes
+// Display what the patient owes
 $balance = get_patient_balance($patient_id);
 if ($balance != "0") {
     $formatted = sprintf((xl('$') . '%01.2f'), $balance);
@@ -115,7 +111,7 @@ if ($billing_note) {
     echo " </tr>\n";
 }
 
-//retrieve all active notes
+// retrieve all active notes
 $result = getPnotesByDate(
     "",
     1,
@@ -130,10 +126,10 @@ $result = getPnotesByDate(
 );
 
 if ($result != null) {
-    $notes_count = 0;//number of notes so far displayed
+    $notes_count = 0;// number of notes so far displayed
     foreach ($result as $iter) {
         if ($notes_count >= $N) {
-            //we have more active notes to print, but we've reached our display maximum
+            // we have more active notes to print, but we've reached our display maximum
             echo " <tr>\n";
             echo "  <td colspan='3' align='center'>\n";
             echo "   <a ";

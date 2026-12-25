@@ -15,19 +15,25 @@
  */
 
 require_once('../../globals.php');
-require_once($GLOBALS['srcdir'] . '/lists.inc.php');
-require_once($GLOBALS['fileroot'] . '/custom/code_types.inc.php');
-require_once($GLOBALS['srcdir'] . '/options.inc.php');
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$webserver_root = \OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir();
+require_once($srcdir . '/options.inc.php');
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\ListService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
+
+$pid = SessionWrapperFactory::getInstance()->getActiveSession()->get('pid', 0);
+$ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
 // Check if user has permission for any issue type.
 $auth = false;
@@ -38,12 +44,7 @@ foreach ($ISSUE_TYPES as $type => $dummy) {
     }
 }
 
-if ($auth) {
-    $tmp = getPatientData($pid, "squad");
-    if ($tmp['squad'] && ! AclMain::aclCheckCore('squads', $tmp['squad'])) {
-        AccessDeniedHelper::deny('Not authorized for squad: ' . $tmp['squad']);
-    }
-} else {
+if (!$auth) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for issue types: Patient Issues", xl("Patient Issues"));
 }
 
@@ -53,6 +54,8 @@ if ($auth) {
 // Get patient's preferred language for the patient education URL.
 $tmp = getPatientData($pid, 'language');
 $language = $tmp['language'];
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <html>
 <head>
@@ -125,7 +128,7 @@ function deleteSelectedIssues(tableName) {
 
     const params = new URLSearchParams({
         issue: ids,
-        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
     });
     dlgopen('../deleter.php?' + params.toString(), '_blank', 500, 450);
 }
@@ -164,7 +167,7 @@ function newEncounter() {
 </script>
 <script>
 <?php
-require_once("$include_root/patient_file/erx_patient_portal_js.php"); // jQuery for popups for eRx and patient portal
+require_once($webserver_root . "/interface/patient_file/erx_patient_portal_js.php"); // jQuery for popups for eRx and patient portal
 ?>
 </script>
 <?php
@@ -172,10 +175,10 @@ $arrOeUiSettings = [
     'heading_title' => xl('Medical Issues'),
     'include_patient_name' => true,
     'expandable' => true,
-    'expandable_files' => ["stats_full_patient_xpd", "external_data_patient_xpd", "patient_ledger_patient_xpd"],//all file names need suffix _xpd
-    'action' => "",//conceal, reveal, search, reset, link or back
+    'expandable_files' => ["stats_full_patient_xpd", "external_data_patient_xpd", "patient_ledger_patient_xpd"],// all file names need suffix _xpd
+    'action' => "",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "",//only for actions - reset, link or back
+    'action_href' => "",// only for actions - reset, link or back
     'show_help_icon' => true,
     'help_file_name' => "issues_dashboard_help.php"
 ];
@@ -194,16 +197,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
 <body class="patient-medical-issues">
     <div id="container_div" class="<?php echo $oemr_ui->oeContainer();?>">
-        <div class="row">
-            <div class="col-sm-12">
-                <?php require_once("$include_root/patient_file/summary/dashboard_header.php") ?>
-            </div>
-        </div>
         <?php
-        $list_id = "issues"; // to indicate nav item is active, count and give correct id
         // Collect the patient menu then build it
         $menuPatient = new PatientMenuRole();
-        $menuPatient->displayHorizNavBarMenu();
+        $menuPatient->displayHorizNavBarMenu($oemr_ui->tabRowControls(), 'issues', $oemr_ui->screenReaderHeading());
         ?>
 
         <div id='patient_stats'>
@@ -226,11 +223,12 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         // Only redirect to eRx.php if the user has an eRx role configured,
                         // otherwise allow them to add allergies via the normal interface.
                         $userHasErxRole = false;
-                        if (in_array($t, ['allergy', 'medications']) && $GLOBALS['erx_enable']) {
+                        if (in_array($t, ['allergy', 'medications']) && OEGlobalsBag::getInstance()->getBoolean('erx_enable')) {
+                            $session = SessionWrapperFactory::getInstance()->getActiveSession();
                             $erxRoleRow = QueryUtils::fetchSingleValue(
                                 "SELECT newcrop_user_role FROM users WHERE id = ?",
                                 'newcrop_user_role',
-                                [$_SESSION['authUserID']]
+                                [$session->get('authUserID')]
                             );
                             $userHasErxRole = $erxRoleRow !== null && $erxRoleRow !== '';
                         }
@@ -248,7 +246,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         }
                     }
 
-                    $condition = ($GLOBALS['erx_enable'] && $GLOBALS['erx_medication_display'] && $t == 'medication') ? "AND erx_uploaded != '1'" :  '';
+                    $condition = (OEGlobalsBag::getInstance()->getBoolean('erx_enable') && OEGlobalsBag::getInstance()->getBoolean('erx_medication_display') && $t == 'medication') ? "AND erx_uploaded != '1'" :  '';
                     $pres = sqlStatement("SELECT * FROM lists WHERE pid = ? AND type = ? $condition ORDER BY begdate", [$pid, $t]);
                     $noIssues = false;
                     $nothingRecorded = false;
@@ -267,7 +265,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     ?>
                     <div class="bg-light w-100 p-3 d-flex sticky-top justify-content-between align-items-center">
                         <div class="d-flex align-items-center">
-                            <?php if (!($noIssues || $nothingRecorded)) : ?>
+                            <?php if (!$noIssues && !$nothingRecorded) : ?>
                                 <input type="checkbox" class="selection-check mr-1" onclick="headerSelectionChanged(this, <?php echo attr_js($t);?>);" />
                                 <button type="button" class="btn btn-text px-2" data-issue-type="<?php echo attr($t); ?>" data-action="toggle" data-expanded="false" aria-label="<?php echo xla("Expand or collapse all items in section"); ?>"><span class="fa fa-fw fa-expand" aria-hidden="true"></span></button>
                             <?php endif; ?>
@@ -340,7 +338,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             } else {
                                 // MU3 criteria, show medical problem's with end dates as a status of Completed.
                                 $statusCompute = ($t == 'medical_problem') ? xlt("Completed") : xlt("Inactive");
-                                $resolved = ($t == "medical_problems") ? true : false;
                             }
 
                             $click_class = 'statrow';
@@ -369,7 +366,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         <button type="button" class="btn btn-outline-text btn-sm collapsed" data-toggle="collapse" data-target="#details_<?php echo attr($row['id']); ?>" aria-expanded="false" aria-controls="details_<?php echo attr($row['id']); ?>"><span aria-hidden="true" class="fa fa-fw fa-chevron-right"></span></button>
                                         <button type="button" class="btn btn-outline-text btn-sm editenc" data-issue-id="<?php echo attr($row['id']); ?>"><span aria-hidden="true" class="fa fa-fw fa-link"></span></button>
                                     </div>
-                                    <a href="#" data-issue-id="<?php echo attr($row['id']); ?>" class="font-weight-bold issue_title" data-toggle="tooltip" data-placement="right" title="<?php echo text(($diag ?? '') . ": " . ($codedesc ?? '')); ?>">
+                                    <a href="#" data-issue-id="<?php echo attr($row['id']); ?>" class="font-weight-bold issue_title" data-toggle="tooltip" data-placement="right" title="<?php echo attr(($diag ?? '') . ": " . ($codedesc ?? '')); ?>">
                                         <?php echo text($disptitle); ?>
                                     </a>&nbsp;(<?php echo $statusCompute; ?><?php echo (!$resolved && $outcome) ? ", $outcome" : ""; ?>)
                                     <?php
@@ -402,7 +399,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         <?php if ($row['begdate']) : ?>
                                             <div class="pr-3">
                                                 <div class="font-weight-bold "><?php echo xlt("Start Date"); ?></div>
-                                                <div class="" title="<?php echo text($fullBegDate); ?>"><?php echo text($shortBegDate); ?></div>
+                                                <div class="" title="<?php echo attr($fullBegDate); ?>"><?php echo text($shortBegDate); ?></div>
                                             </div>
                                         <?php endif; ?>
                                         <?php if ($row['enddate']) : ?>
@@ -478,7 +475,7 @@ $(function () {
           {
               type: this.name,
               patient_id: <?php echo js_escape($pid); ?>,
-              csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+              csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
           }
       );
       $(this).hide();

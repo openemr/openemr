@@ -33,7 +33,7 @@ class PHPFHIRResponseParser
      * @see http://php.net/manual/en/libxml.constants.php for a list of options.
      * @var int
      */
-    public static $sxeArgs = null;
+    public static $sxeArgs;
 
     /** @var PHPFHIRParserMap */
     private $_parserMap;
@@ -45,9 +45,7 @@ class PHPFHIRResponseParser
      */
     public function __construct($registerAutoloader = true)
     {
-        if (null === self::$sxeArgs) {
-            self::$sxeArgs = LIBXML_COMPACT | LIBXML_NSCLEAN;
-        }
+        self::$sxeArgs ??= LIBXML_COMPACT | LIBXML_NSCLEAN;
 
         if ($registerAutoloader) {
             self::_registerAutoloader();
@@ -104,17 +102,9 @@ class PHPFHIRResponseParser
     {
         libxml_use_internal_errors(true);
         $sxe = new \SimpleXMLElement($input, self::$sxeArgs);
-        $error = libxml_get_last_error();
         libxml_use_internal_errors(false);
 
-        if ($sxe instanceof \SimpleXMLElement) {
-            return $this->_parseXMLNode($sxe, $sxe->getName());
-        }
-
-        throw new \RuntimeException(sprintf(
-            'Unable to parse response: "%s"',
-            ($error ? $error->message : 'Unknown Error')
-        ));
+        return $this->_parseXMLNode($sxe, $sxe->getName());
     }
 
     /**
@@ -197,7 +187,6 @@ class PHPFHIRResponseParser
     }
 
     /**
-     * @param \SimpleXMLElement $element
      * @param string $fhirElementName
      * @return mixed
      */
@@ -271,7 +260,7 @@ class PHPFHIRResponseParser
      * @param string $propertyName
      * @return bool
      */
-    private function _triggerPropertyNotFoundError($fhirElementName, $propertyName)
+    private function _triggerPropertyNotFoundError($fhirElementName, $propertyName): bool
     {
         return trigger_error(sprintf(
             'Could not find mapped property called "%s" on object "%s".  This could indicate malformed response or bug in class generator.',
@@ -282,9 +271,8 @@ class PHPFHIRResponseParser
 
     /**
      * @param mixed $input
-     * @return \InvalidArgumentException
      */
-    private function _createNonStringArgumentException($input)
+    private function _createNonStringArgumentException($input): \InvalidArgumentException
     {
         return new \InvalidArgumentException(sprintf(
             '%s::parse - Argument 1 expected to be string, %s seen.',

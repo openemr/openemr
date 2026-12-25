@@ -6,19 +6,24 @@
  * @package   OpenEMR
  * @link      https://www.openemr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Patient\Cards;
 
-use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Services\TreatmentInterventionPreferenceService;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\CardModel;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
+use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\TreatmentInterventionPreferenceService;
+use Symfony\Component\HttpFoundation\Request;
 
 class TreatmentPreferenceViewCard extends CardModel
 {
@@ -26,16 +31,15 @@ class TreatmentPreferenceViewCard extends CardModel
     private const CARD_ID_EXPAND = 'treatmentpref_ps_expand';
     private const CARD_ID = 'card_treatment_preferences';
 
-    /** @var TreatmentInterventionPreferenceService */
-    private $service;
+    private readonly TreatmentInterventionPreferenceService $service;
 
     /** @var string|null */
-    private $flashMessage = null;
+    private $flashMessage;
 
     /**
      * @param int $pid
      */
-    public function __construct(private $pid, array $opts = [])
+    public function __construct(private $pid, private readonly Request $request, array $opts = [])
     {
         $opts = $this->setupOpts($opts);
         parent::__construct($opts);
@@ -47,7 +51,7 @@ class TreatmentPreferenceViewCard extends CardModel
         $initiallyCollapsed = $this->getUserCardSetting(self::CARD_ID_EXPAND) == 0;
         $authCheck = AclMain::aclCheckCore('patients', 'demo', '', 'write');
 
-        $newOpts = [
+        return [
             'auth' => ['patients', 'demo'],
             'initiallyCollapsed' => $initiallyCollapsed,
             'add' => true,
@@ -60,19 +64,23 @@ class TreatmentPreferenceViewCard extends CardModel
                 'title' => xl('Treatment Intervention Preferences'),
                 'id' => self::CARD_ID_EXPAND,
                 'btnLabel' => "Edit",
-                'btnLink' => "javascript:toggleEditMode(true);",
-                'linkMethod' => 'html',
-                'initiallyCollapsed' => $initiallyCollapsed ? true : false,
+                // card_base emits this as an inline `onclick`; a `javascript:`
+                // href would be stripped by |safe_href. The click itself is
+                // handled by the delegated `.js-card-toggle-edit` listener in
+                // the card template, which already calls preventDefault() —
+                // this only keeps the `#` href from jumping the page if that
+                // listener stops running.
+                'btnLink' => 'event.preventDefault();',
+                'linkMethod' => 'javascript',
+                'initiallyCollapsed' => $initiallyCollapsed,
                 'auth' => $authCheck
             ]
         ];
-
-        return $newOpts;
     }
 
-    private function getUserCardSetting($settingName)
+    private function getUserCardSetting(string $settingName)
     {
-        return \getUserSetting($settingName);
+        return UserSettingsService::getUserSetting($settingName);
     }
 
     public function getTemplateFile(): string
@@ -83,7 +91,7 @@ class TreatmentPreferenceViewCard extends CardModel
 
     public function getTemplateVariables(): array
     {
-
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $templateVars = parent::getTemplateVariables();
         $dispatchResult = $this->getEventDispatcher()->dispatch(new RenderEvent(self::CARD_ID), RenderEvent::EVENT_HANDLE);
         $this->handlePost();
@@ -132,16 +140,15 @@ class TreatmentPreferenceViewCard extends CardModel
             'pid'              => $this->pid,
             'auth'             => true,  // TODO ACL
             'can_write'        => true,  // TODO ACL
-            'webroot'          => $GLOBALS['webroot'] ?? '',
-            'csrf_token'       => CsrfUtils::collectCsrfToken(),
+            'webroot'          => OEGlobalsBag::getInstance()->getKernel()->getWebRoot(),
+            'csrf_token'       => CsrfUtils::collectCsrfToken(session: $session),
             'preferences'      => $preferences,
             'loinc_codes'      => $loincCodes,
             'current_datetime' => date('Y-m-d\TH:i'),
             'message'          => $this->flashMessage,
         ];
-        $templateVars = array_merge($templateVars, $pref);
 
-        return $templateVars;
+        return array_merge($templateVars, $pref);
     }
 
 
@@ -168,7 +175,7 @@ class TreatmentPreferenceViewCard extends CardModel
     public function canEdit(): bool
     {
         return true; }
-    //public function canCollapse(): bool { return true; }
+    // public function canCollapse(): bool { return true; }
     public function getTitle(): string
     {
         return xl('Treatment Intervention Preferences'); }
@@ -177,7 +184,7 @@ class TreatmentPreferenceViewCard extends CardModel
         return 'card_treatment_preferences'; }
     public function isInitiallyCollapsed(): bool
     {
-        return (getUserSetting('card_treatment_preferences') == 0); }
+        return (UserSettingsService::getUserSetting('card_treatment_preferences') == 0); }
     public function getBackgroundColorClass(): string
     {
         return ''; }
@@ -187,39 +194,45 @@ class TreatmentPreferenceViewCard extends CardModel
 
     private function handlePost(): void
     {
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-            return;
-        }
-        if (($_POST['pref_type'] ?? '') !== 'treatment_intervention') {
-            return;
-        }
-        if (!CsrfUtils::verifyCsrfToken($_POST['csrf_token'] ?? '')) {
-            CsrfUtils::csrfNotVerified();
-        }
+        $request = $this->request;
 
-        $action = $_POST['action'] ?? '';
-        if ($action === 'save') {
-            $id   = isset($_POST['id']) && $_POST['id'] !== '' ? (int)$_POST['id'] : null;
-            $data = $this->collectPost($_POST);  // note: returns patient_id
-            if ($id) {
-                $this->service->update($id, $data);
-                $this->flashMessage = xl('Preference updated');
-            } else {
-                $this->service->insert($data);   // ← was create()
-                $this->flashMessage = xl('Preference saved');
-            }
-        } elseif ($action === 'delete') {
-            $id = (int)($_POST['id'] ?? 0);
-            if ($id) {
-                $this->service->delete($id);     // method exists
-                $this->flashMessage = xl('Preference deleted');
-            }
+        if ($request->getMethod() !== 'POST') {
+            return;
+        }
+        if ($request->request->getString('pref_type') !== 'treatment_intervention') {
+            return;
+        }
+        CsrfUtils::checkCsrfInput(INPUT_POST, key: 'csrf_token', dieOnFail: true);
+
+        switch ($request->request->getString('action')) {
+            case 'save':
+                $idInput = $request->request->getString('id');
+                $id = $idInput !== ''
+                    ? filter_var($idInput, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE)
+                    : null;
+                $data = $this->collectPost($request->request->all());
+                if ($id) {
+                    $this->service->update($id, $data);
+                    $this->flashMessage = xl('Preference updated');
+                } else {
+                    $this->service->insert($data);
+                    $this->flashMessage = xl('Preference saved');
+                }
+                break;
+            case 'delete':
+                $id = $request->request->getInt('id');
+                if ($id) {
+                    $this->service->delete($id);
+                    $this->flashMessage = xl('Preference deleted');
+                }
+                break;
         }
     }
 
     private function collectPost(array $post): array
     {
-        $uid = $_SESSION['authUserID'] ?? null;
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $uid = $session->get('authUserID');
 
         return [
             'patient_id'            => $this->pid,  // ← was 'pid'

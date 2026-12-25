@@ -7,12 +7,14 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\PatientDemographics;
 
 use Symfony\Contracts\EventDispatcher\Event;
 
 /**
- *  Event object for restricting access to users viewing patients' demographics screen
+ * Event object for restricting access to users viewing patients' demographics screen
  *
  * @package OpenEMR\Events
  * @subpackage PatientDemographics
@@ -35,9 +37,7 @@ class ViewEvent extends Event
     private $authorized = true;
 
     /**
-     * UpdateEvent constructor.
-     *
-     * @param integer $pid Patient Identifier
+     * @param int $pid Patient Identifier
      */
     public function __construct(private $pid)
     {

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * HttpRestRouteHandler
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -16,15 +14,14 @@
 namespace OpenEMR\Common\Http;
 
 use OpenEMR\Common\Acl\AccessDeniedException;
-use OpenEMR\Common\Logging\SystemLogger;
-use Psr\Log\LoggerInterface;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\Events\RestApiExtend\RestApiSecurityCheckEvent;
 use Psr\Http\Message\ResponseInterface;
-use Throwable;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 
 class HttpRestRouteHandler
 {
@@ -99,44 +96,41 @@ class HttpRestRouteHandler
             throw new HttpException(Response::HTTP_NOT_FOUND, "Route not found");
         } catch (AccessDeniedException $exception) {
             // TODO: @adunsulag do we want to just let this exception bubble up and let the kernel handle it?
-            $logger->errorLogCaller(
+            $logger->error(
                 $exception->getMessage(),
                 [
-                    'section' => $exception->getRequiredSection(), 'subCategory' => $exception->getSubCategory()
+                    'exception' => $exception
+                    , 'section' => $exception->getRequiredSection(), 'subCategory' => $exception->getSubCategory()
                     , 'clientId' => $dispatchRestRequest->getClientId()
                     , 'userUUID' => $dispatchRestRequest->getRequestUserUUIDString()
                     , 'userType' => $dispatchRestRequest->getRequestUserRole()
                     , 'path' => $dispatchRestRequest->getRequestURI()
-                    , 'innerExceptionTrace' => $exception->getTraceAsString()
                 ]
             );
             throw new HttpException(Response::HTTP_UNAUTHORIZED, "Unauthorized", $exception);
         } catch (Throwable $exception) {
-            $logger->errorLogCaller(
+            $logger->error(
                 $exception->getMessage(),
                 [
-                    'clientId' => $dispatchRestRequest->getClientId()
+                    'exception' => $exception
+                    , 'clientId' => $dispatchRestRequest->getClientId()
                     , 'userUUID' => $dispatchRestRequest->getRequestUserUUIDString()
                     , 'userType' => $dispatchRestRequest->getRequestUserRole()
                     , 'path' => $dispatchRestRequest->getRequestURI()
-                    ,'trace' => $exception->getTraceAsString()
                 ]
             );
             if ($exception instanceof HttpException) {
                 // rethrow http exceptions as is
                 throw $exception;
-            } else {
-                throw new HttpException(Response::HTTP_INTERNAL_SERVER_ERROR, "System error occurred", $exception);
             }
+
+            throw new HttpException(Response::HTTP_INTERNAL_SERVER_ERROR, "System error occurred", $exception);
         }
     }
 
     /**
      * Check the security for the request and return a response if the security check fails.
-     * @param OEHttpKernel $kernel
-     * @param HttpRestRequest $restRequest
-     * @param HttpRestParsedRoute $parsedRoute
-     * @return ResponseInterface|null
+     *
      * @throws AccessDeniedException
      */
     public function checkSecurity(OEHttpKernel $kernel, HttpRestRequest $restRequest, HttpRestParsedRoute $parsedRoute): ?ResponseInterface
@@ -195,8 +189,8 @@ class HttpRestRouteHandler
         // as well as more complex params
         if (!empty($parsedRoute->getInstanceIdentifier())) {
             return 'r'; // read permission for instance level operations
-        } else {
-            return 's'; // anything that is not an instance level operation is a search request
         }
+
+        return 's'; // anything that is not an instance level operation is a search request
     }
 }

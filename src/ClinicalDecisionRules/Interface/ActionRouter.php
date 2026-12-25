@@ -4,6 +4,7 @@
  * This is a very simple action routing class for a given controller. Given
  * a controller and action (typically from OpenEMR\ClinicalDecisionRules\Interface\ControllerRouter), it goes through
  * these steps to find out which function in that controller should be invoked:
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
@@ -15,6 +16,7 @@
 
 namespace OpenEMR\ClinicalDecisionRules\Interface;
 
+use OpenEMR\Core\OEGlobalsBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -31,7 +33,7 @@ class ActionRouter
     public function __construct(protected $controller, protected $action)
     {
         $this->appRoot = Common::base_dir();
-        $this->webRoot = $GLOBALS['webroot'];
+        $this->webRoot = OEGlobalsBag::getInstance()->getKernel()->getWebRoot();
         $this->templateRoot = Common::template_dir();
     }
 
@@ -54,14 +56,14 @@ class ActionRouter
 
         $_redirect = $result->_redirect ?? null;
         if ($_redirect) {
-            return new Response('', 302, ['Location' => $_redirect]);
+            return new Response('', Response::HTTP_FOUND, ['Location' => $_redirect]);
         }
 
         if (isset($this->controller->viewBean->_json)) {
-            return new Response(json_encode($this->controller->viewBean->_json), 200, ['Content-Type' => 'application/json']);
-        } else {
-            $responseContent = $this->renderView($result);
+            return new Response(json_encode($this->controller->viewBean->_json), Response::HTTP_OK, ['Content-Type' => 'application/json']);
         }
+
+        $responseContent = $this->renderView($result);
         return new Response($responseContent);
     }
 
@@ -70,16 +72,16 @@ class ActionRouter
         $actionMethod = '_action_' . $action;
 
         if (method_exists($this->controller, $actionMethod)) {
-            $result = $this->controller->$actionMethod();
+            $result = $this->controller->{$actionMethod}();
         } else {
             $result = $this->controller->_action_default();
         }
 
         if ($result instanceof Response) {
             return $result;
-        } else {
-            return $this->controller->viewBean;
         }
+
+        return $this->controller->viewBean;
     }
 
     protected function renderView($viewBean): string
@@ -102,7 +104,7 @@ class ActionRouter
         return ob_get_clean();
     }
 
-    protected function resolveViewLocation($viewName)
+    protected function resolveViewLocation($viewName): string
     {
         $controllerName = strtolower((string) $this->controller->getControllerName());
         $viewLocation = $this->templateRoot . 'controllers' . DIRECTORY_SEPARATOR . $controllerName . DIRECTORY_SEPARATOR . $viewName;
@@ -113,15 +115,15 @@ class ActionRouter
         return $viewLocation;
     }
 
-    protected function resolveTemplate($templateName)
+    protected function resolveTemplate($templateName): string
     {
         $templateLocation = $this->templateRoot . 'base' . DIRECTORY_SEPARATOR . 'template' . DIRECTORY_SEPARATOR . $templateName;
 
         // return template if its found
         if (is_file($templateLocation)) {
             return $templateLocation;
-        } else {
-            return $this->templateRoot . 'base' . DIRECTORY_SEPARATOR . 'template' . DIRECTORY_SEPARATOR . 'basic.php';
         }
+
+        return $this->templateRoot . 'base' . DIRECTORY_SEPARATOR . 'template' . DIRECTORY_SEPARATOR . 'basic.php';
     }
 }

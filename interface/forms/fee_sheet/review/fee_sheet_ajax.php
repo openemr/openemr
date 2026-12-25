@@ -18,93 +18,87 @@ require_once("fee_sheet_queries.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Forms\FeeSheet\Review\CodeInfo;
 use OpenEMR\Forms\FeeSheet\Review\Procedure;
+use OpenEMR\Forms\FeeSheet\Review\ReviewCodes;
 
 if (!AclMain::aclCheckCore('acct', 'bill')) {
     AccessDeniedHelper::deny('Unauthorized access to fee sheet');
 }
 
-if (!CsrfUtils::verifyCsrfToken($_REQUEST["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
-}
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-if (isset($_REQUEST['pid'])) {
-    $req_pid = $_REQUEST['pid'];
-}
+$post = CurrentRequest::get()->request;
+$req_pid = InputInt::of($post, 'pid') ?? 0;
+$req_encounter = InputInt::of($post, 'encounter') ?? 0;
+$task = InputString::of($post, 'task');
+$mode = InputString::of($post, 'mode');
+$prev_encounter_param = InputInt::of($post, 'prev_encounter') ?: null;
+$diags_raw = InputString::of($post, 'diags');
+$procs_raw = InputString::of($post, 'procs');
+$issues = [];
 
-if (isset($_REQUEST['encounter'])) {
-    $req_encounter = $_REQUEST['encounter'];
-}
-
-if (isset($_REQUEST['task'])) {
-    $task = $_REQUEST['task'];
-}
-
-if ($task == 'retrieve') {
-    $retval = [];
-    if ($_REQUEST['mode'] == 'encounters') {
-        $encounters = select_encounters($req_pid, $req_encounter);
-        if (isset($_REQUEST['prev_encounter'])) {
-            $prev_enc = $_REQUEST['prev_encounter'];
-        } else {
-            if (count($encounters) > 0) {
-                $prev_enc = $encounters[0]->getID();
-            }
+switch ($task) {
+    case 'retrieve':
+        $retval = [];
+        switch ($mode) {
+            case 'encounters':
+                $encounters = select_encounters($req_pid, $req_encounter);
+                $prev_enc = $prev_encounter_param ?? ($encounters[0] ?? null)?->getID();
+                $procedures = [];
+                if ($prev_enc !== null) {
+                    $items = (new ReviewCodes())->forEncounter($prev_enc);
+                    $issues = $items['diagnoses'];
+                    $procedures = $items['procedures'];
+                }
+                $retval['prev_encounter'] = $prev_enc;
+                $retval['encounters'] = $encounters;
+                $retval['procedures'] = $procedures;
+                break;
+            case 'issues':
+                $issues = issue_diagnoses($req_pid, $req_encounter);
+                break;
+            case 'common':
+                $issues = (new ReviewCodes())->mostCommonDiagnoses();
+                break;
         }
+        $retval['issues'] = $issues;
+        echo json_encode($retval);
+        return;
+    case 'add_diags':
+        $json_diags = is_string($diags_raw) ? json_decode($diags_raw) : [];
+        $json_diags = is_array($json_diags) ? $json_diags : [];
+        $diags = array_map(
+            fn($diag): CodeInfo => new CodeInfo($diag->code, $diag->code_type, $diag->description),
+            $json_diags
+        );
 
-        $issues = [];
-        $procedures = [];
-        fee_sheet_items($req_pid, ($prev_enc ?? null), $issues, $procedures);
-        $retval['prev_encounter'] = $prev_enc ?? null;
-        $retval['encounters'] = $encounters;
-        $retval['procedures'] = $procedures;
-    }
+        $json_procs = is_string($procs_raw) ? json_decode($procs_raw) : [];
+        $json_procs = is_array($json_procs) ? $json_procs : [];
+        $procs = array_map(
+            fn($proc): Procedure => new Procedure(
+                $proc->code,
+                $proc->code_type,
+                $proc->description,
+                $proc->fee,
+                $proc->justify,
+                $proc->modifiers,
+                $proc->units,
+                /** ai generated code by google-labs-jules starts */
+                $proc->mod_size, // mod_size
+                $proc->ndc_info ?? '' // ndc_info
+                /** ai generated code by google-labs-jules end */
+            ),
+            $json_procs
+        );
 
-    if ($_REQUEST['mode'] == 'issues') {
-        $issues = issue_diagnoses($req_pid, $req_encounter);
-    }
-
-    if ($_REQUEST['mode'] == 'common') {
-            $issues = common_diagnoses();
-    }
-
-    $retval['issues'] = $issues;
-    echo text(json_encode($retval));
-    return;
-}
-
-if ($task == 'add_diags') {
-    $json_diags = isset($_REQUEST['diags']) ? json_decode((string) $_REQUEST['diags']) : [];
-    $json_diags = is_array($json_diags) ? $json_diags : [];
-    $diags = array_map(
-        fn($diag) => new CodeInfo($diag->code, $diag->code_type, $diag->description),
-        $json_diags
-    );
-
-    $json_procs = isset($_REQUEST['procs']) ? json_decode((string) $_REQUEST['procs']) : [];
-    $json_procs = is_array($json_procs) ? $json_procs : [];
-    $procs = array_map(
-        fn($proc) => new Procedure(
-            $proc->code,
-            $proc->code_type,
-            $proc->description,
-            $proc->fee,
-            $proc->justify,
-            $proc->modifiers,
-            $proc->units,
-            /** ai generated code by google-labs-jules starts */
-            $proc->mod_size, // mod_size
-            $proc->ndc_info ?? '' // ndc_info
-            /** ai generated code by google-labs-jules end */
-        ),
-        $json_procs
-    );
-
-    $database->StartTrans();
-    create_diags($req_pid, $req_encounter, $diags);
-    update_issues($req_pid, $req_encounter, $diags);
-    create_procs($req_pid, $req_encounter, $procs);
-    $database->CompleteTrans();
-    return;
+        $database->StartTrans();
+        create_diags($req_pid, $req_encounter, $diags);
+        update_issues($req_pid, $req_encounter, $diags);
+        create_procs($req_pid, $req_encounter, $procs);
+        $database->CompleteTrans();
+        return;
 }

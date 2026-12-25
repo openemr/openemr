@@ -14,15 +14,15 @@ namespace Comlink\OpenEMR\Modules\TeleHealthModule\Repository;
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthPersonSettings;
 use Comlink\OpenEMR\Modules\TeleHealthModule\TelehealthGlobalConfig;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\UserService;
-use OpenEMR\Validators\ProcessingResult;
+use Psr\Log\LoggerInterface;
 
 class TeleHealthProviderRepository
 {
     private readonly TeleHealthPersonSettingsRepository $personSettings;
 
-    public function __construct(SystemLogger $logger, private readonly TelehealthGlobalConfig $config)
+    public function __construct(LoggerInterface $logger, private readonly TelehealthGlobalConfig $config)
     {
         $this->personSettings = new TeleHealthPersonSettingsRepository($logger);
     }
@@ -40,17 +40,18 @@ class TeleHealthProviderRepository
         return false;
     }
 
-    public function getEnabledProviders()
+    public function getEnabledProviders(): array
     {
         $providers =  [];
         // if we auto provision we need to grab our entire provider array
         if ($this->config->shouldAutoProvisionProviders()) {
             // grab all the providers and return them as enabled settings
             $service = new UserService();
-            $facility = $_SESSION['pc_facility'] ?? "";
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            $facility = $session->get('pc_facility') ?? "";
             $dataArray = $service->getUsersForCalendar($facility);
             if (empty($dataArray)) { // if our facility came back with nothing we will try to hit the current logged in user
-                $service->getUsersForCalendar($_SESSION['authUserID']);
+                $service->getUsersForCalendar($session->get('authUserID'));
             }
             if (!empty($dataArray)) {
                 $providers = array_map($this->mapProviderToPersonSetting(...), $dataArray);
@@ -62,7 +63,7 @@ class TeleHealthProviderRepository
         return $providers;
     }
 
-    private function mapProviderToPersonSetting($provider)
+    private function mapProviderToPersonSetting($provider): TeleHealthPersonSettings
     {
         $personSetting = new TeleHealthPersonSettings();
         $personSetting->setIsPatient(false);

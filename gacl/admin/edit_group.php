@@ -1,30 +1,35 @@
 <?php
+
 //First make sure user has access
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 //ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl: ACL Administration", xl("ACL Administration"));
+if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
 
 require_once('gacl_admin.inc.php');
+
+/** @var \OpenEMR\Gacl\GaclAdminApi $gacl_api */
+/** @var \ADOConnection $db */
+/** @var \Smarty $smarty */
 
 // GET takes precedence.
 $group_type = empty($_GET['group_type']) ? $_POST['group_type'] : $_GET['group_type'];
 
 $return_page = empty($_GET['return_page']) ? $_POST['return_page'] : $_GET['return_page'];
 
-switch(strtolower(trim((string) $group_type))) {
+switch (strtolower(trim((string) $group_type))) {
     case 'axo':
         $group_type = 'axo';
         $group_table = $gacl_api->_db_table_prefix . 'axo_groups';
@@ -42,6 +47,7 @@ switch ($postAction) {
 
         if (count($_POST['delete_group']) > 0) {
             //Always reparent children when deleting a group.
+            $retry = [];
             foreach ($_POST['delete_group'] as $group_id) {
                 $gacl_api->debug_text('Deleting group_id: '. $group_id);
 
@@ -51,10 +57,8 @@ switch ($postAction) {
                 }
             }
 
-            if (count($retry) > 0) {
-                foreach($retry as $group_id) {
-                    $gacl_api->del_group($group_id, TRUE, $group_type);
-                }
+            foreach ($retry as $group_id) {
+                $gacl_api->del_group($group_id, TRUE, $group_type);
             }
 
         }
@@ -120,7 +124,7 @@ $smarty->assign('page_title', 'Edit '. strtoupper($group_type) .' Group');
 $smarty->assign('phpgacl_version', $gacl_api->get_version());
 $smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version());
 
-$smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken());
+$smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken(session: $session));
 
 $smarty->display('phpgacl/edit_group.tpl');
 ?>

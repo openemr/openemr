@@ -1,30 +1,27 @@
 <?php
 
 /**
- *  php/taskman_functions.php
+ * php/taskman_functions.php
  *
  * Function which extend taskman.php, current a email-to-fax gateway
  *
  * @package   OpenEMR
- *
  * @link      https://www.open-emr.org
- * Copyright (C) 2016 Raymond Magauran <rmagauran@gmail.com>
  * @author    Ray Magauran <rmagauran@gmail.com>
- *
  * @copyright Copyright (c) 2016 Raymond Magauran <rmagauran@gmail.com>
- * LICENSE: This program is free software: you can redistribute it and/or modify
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use Mpdf\Mpdf;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Pdf\Config_Mpdf;
 use OpenEMR\Services\FacilityService;
-use PHPMailer\PHPMailer\PHPMailer;
 
 $facilityService = new FacilityService();
 
 /**
- *  This function creates a task as a record in the form_taskman DB_table.
+ * This function creates a task as a record in the form_taskman DB_table.
  */
 function make_task($ajax_req): void
 {
@@ -48,6 +45,7 @@ function make_task($ajax_req): void
     $sql = "SELECT * from form_taskman where FROM_ID=? and TO_ID=? and PATIENT_ID=? and ENC_ID=?";
     $task = sqlQuery($sql, [$from_id,$to_id,$patient_id,$enc]);
 
+    $sent_date = '';
     if (!empty($task['COMPLETED_DATE'])) {
         $dated = new DateTime($task['COMPLETED_DATE']);
         $dated = $dated->format('Y/m/d');
@@ -69,7 +67,7 @@ function make_task($ajax_req): void
     } elseif (($task['ID'] ?? '') && $task['COMPLETED'] >= '1') {
         if ($task['DOC_TYPE'] == 'Fax') {
             $send['DOC_link'] = "<a href=\"JavaScript:void(0);\"
-                                    onclick=\"openNewForm('" . $GLOBALS['webroot'] . "/controller.php?document&view&patient_id=" . attr($task['PATIENT_ID']) . "&doc_id=" . attr($task['DOC_ID']) . "', 'Fax Report');\"
+                                    onclick=\"openNewForm('" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&view&patient_id=" . attr($task['PATIENT_ID']) . "&doc_id=" . attr($task['DOC_ID']) . "', 'Fax Report');\"
                                     title='" . xla('View the Summary Report sent to') .
                                             text($task['to_name']) . " " . xla('via') . " " . text($task['to_fax']) . " " . xla('on') . " " . text($sent_date) . "'>
 								    <i class='far fa-file-pdf fa-fw'></i>
@@ -78,12 +76,12 @@ function make_task($ajax_req): void
 									onclick=\"top.restoreSession(); create_task('" . attr($to_id) . "', 'Fax-resend', 'ref'); return false;\">
 								 </i>
 							    ";
-            //add a resend option.
+            // add a resend option.
             $send['comments'] = xlt('This fax has already been sent.');
             echo json_encode($send);
             exit;
         } elseif ($task['DOC_TYPE'] == "Fax-resend") {
-            //we need to resend this fax????  Remake it with latest data and send ot out.
+            // we need to resend this fax????  Remake it with latest data and send ot out.
             $sql = "DELETE from form_taskman where FROM_ID=? and TO_ID=? and PATIENT_ID=? and ENC_ID=?";
             $task = sqlQuery($sql, [$from_id,$to_id,$patient_id,$enc]);
 
@@ -94,7 +92,7 @@ function make_task($ajax_req): void
 
             $send['comments'] = xlt('Resending this report.');
             echo json_encode($send);
-        } else { //DOC_TYPE is a Report
+        } else { // DOC_TYPE is a Report
             $send['comments'] = xlt('Currently working on making this document') . "...\n";
         }
     } elseif (!($task['ID'] ?? '')) {
@@ -108,14 +106,14 @@ function make_task($ajax_req): void
 }
 
 /**
- *  This function reads and processes an order (or task).
+ * This function reads and processes an order (or task).
  */
 function process_tasks($task)
 {
     global $send;
     /**
-     *  First see if the doc_ID exists
-     *  if not we need to create this
+     * First see if the doc_ID exists
+     * if not we need to create this
      */
     $task = make_document($task);
     update_taskman($task, 'created', '1');
@@ -127,19 +125,19 @@ function process_tasks($task)
     update_taskman($task, 'completed', '1');
 
     if ($task['DOC_TYPE'] == "Fax") {
-        //now return any objects you need to Eye Form
-        $send['DOC_link'] = "<a onclick=\"openNewForm('" . $GLOBALS['webroot'] . "/controller.php?document&view&patient_id=" . attr($task['PATIENT_ID']) . "&doc_id=" . attr($task['DOC_ID']) . "', 'Fax Report');\"
+        // now return any objects you need to Eye Form
+        $send['DOC_link'] = "<a onclick=\"openNewForm('" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&view&patient_id=" . attr($task['PATIENT_ID']) . "&doc_id=" . attr($task['DOC_ID']) . "', 'Fax Report');\"
                                 href=\"JavaScript:void(0);\"
                                 title='" . xlt('Report was faxed to') . " " . attr($task['to_name']) . " @ " . attr($task['to_fax']) . " on " .
                                 text($task['COMPLETED_DATE']) . ". " . xla('Click to view.') . "'><i class='far fa-file-pdf fa-fw'></i></a>";
-                            //if we want a "resend" icon, add it here.
+                            // if we want a "resend" icon, add it here.
     }
 
     return $send;
 }
 
- /**
- *  This function updates the taskman record in the form_taskman table.
+/**
+ * This function updates the taskman record in the form_taskman table.
  */
 function update_taskman($task, $action, $value): void
 {
@@ -169,19 +167,18 @@ function update_taskman($task, $action, $value): void
 
 
 /**
- *  This function delivers a document to the intended recipient.
- *  Will need to test for Hylafax.
- *  Will need code for Direct messaging.
- *  Will need expansion to other methods of delivery.
- *  Works for email-to-fax.
- *      To be HIPPA compliant fax address must be behind secure firewall with this server.
- *      Some suggest the fax server to fax machine portion of efaxing is not HIPPA compliant, no matter how it is done.
- *      Thus faxing is not HIPPA compliant, and if that affects you, don't deliver this way.
+ * This function delivers a document to the intended recipient.
+ * Will need to test for Hylafax.
+ * Will need code for Direct messaging.
+ * Will need expansion to other methods of delivery.
+ * Works for email-to-fax.
+ *     To be HIPPA compliant fax address must be behind secure firewall with this server.
+ *     Some suggest the fax server to fax machine portion of efaxing is not HIPPA compliant, no matter how it is done.
+ *     Thus faxing is not HIPPA compliant, and if that affects you, don't deliver this way.
  */
-function deliver_document($task)
+function deliver_document($task): bool
 {
-    global $facilityService;
-    $facility_data  = $facilityService->getPrimaryBillingLocation();
+    $facility_data  = (new FacilityService())->getPrimaryBillingLocation();
 
     $query          = "SELECT * FROM users WHERE id=?";
     $from_data      = sqlQuery($query, [$task['FROM_ID']]);
@@ -190,16 +187,16 @@ function deliver_document($task)
         $from_name .= ", " . $from_data['suffix'];
     }
     $from_fax       = preg_replace("/[^0-9]/", "", (string) $facility_data['fax']);
-    $email_sender   = $GLOBALS['patient_reminder_sender_email'];
+    $email_sender   = OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email');
 
     $to_data        = sqlQuery($query, [$task['TO_ID']]);
     $to_fax         = preg_replace("/[^0-9]/", "", (string) $to_data['fax']);
 
     $mail           = new MyMailer();
 
-    $to_email       = $to_fax . "@" . $GLOBALS['hylafax_server'];
-    //consider using admin email = Notification Email Address
-    //this must be a fax server approved From: address
+    $to_email       = $to_fax . "@" . OEGlobalsBag::getInstance()->getString('hylafax_server');
+    // consider using admin email = Notification Email Address
+    // this must be a fax server approved From: address
     $file_to_attach = preg_replace('/^file:\/\//', "", (string) $task['DOC_url']);
     $file_name      = preg_replace('/^.*\//', "", (string) $task['DOC_url']);
 
@@ -216,41 +213,49 @@ function deliver_document($task)
     if ($mail->Send()) {
         error_log("NO ERROR: email sent to " . $to_email, '0');
         return true;
-    } else {
-        $email_status = $mail->ErrorInfo;
-        error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
-        return false;
     }
+
+    $email_status = $mail->ErrorInfo;
+    error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
+    return false;
 }
 
 
 /**
- *  This function will display the form_taskman table as requested, by date or by status?
- *  Currently it is not used.
+ * This function will display the form_taskman table as requested, by date or by status?
+ * Currently it is not used.
  */
 function show_task($ajax_req): void
 {
-    //$_REQUEST['show_task'] = task_id, or all or by date range?
-    //Could be a HTML5 table layout?
-    //Think about how to display this and should it link to things/documents that were sent, or just status of the request
-    //as listed in the field COMMENTS?  Think, think, think...A bear of little brain...
+    // $_REQUEST['show_task'] = task_id, or all or by date range?
+    // Could be a HTML5 table layout?
+    // Think about how to display this and should it link to things/documents that were sent, or just status of the request
+    // as listed in the field COMMENTS?  Think, think, think...A bear of little brain...
 }
 
 /**
- *  This function makes and stores a document that we want to deliver.
+ * This function makes and stores a document that we want to deliver.
  */
 function make_document($task)
 {
     global $providerNAME;
     global $encounter;
-    global $facilityService;
-    global $web_root, $webserver_root;
+
+    // Resolve the eye_mag form row for this (patient, encounter). The taskman
+    // entry points (AJAX from js/eye_base.php and CLI cron) do not set $form_id
+    // in any scope make_document() can read, so look it up from the data the
+    // $task row already carries.
+    $form_row = sqlQuery(
+        "SELECT form_id FROM forms WHERE pid = ? AND encounter = ? AND formdir = 'eye_mag' AND deleted != '1' ORDER BY id DESC LIMIT 1",
+        [$task['PATIENT_ID'], $task['ENC_ID']]
+    );
+    $form_id = $form_row['form_id'] ?? null;
 
     /**
      * We want to store the current PDF version of this task.
      */
 
-    $facility_data  = $facilityService->getPrimaryBillingLocation();
+    $facility_data  = (new FacilityService())->getPrimaryBillingLocation();
 
     $query          = "SELECT * FROM users WHERE id=?";
     $from_data      = sqlQuery($query, [$task['FROM_ID']]);
@@ -277,7 +282,7 @@ function make_document($task)
     $encounter      = $task['ENC_ID'];
 
  //   $mail           = new MyMailer();
-    $to_email       = $to_fax . "@" . $GLOBALS['hylafax_server'];
+    $to_email       = $to_fax . "@" . OEGlobalsBag::getInstance()->getString('hylafax_server');
 
     $query = "select  *,form_encounter.date as encounter_date
 
@@ -307,14 +312,15 @@ function make_document($task)
 
     $encounter_data = sqlQuery($query, [$encounter,$task['PATIENT_ID']]);
     @extract($encounter_data);
+    $encounter_date ??= '';
     $providerID     = getProviderIdOfEncounter($encounter);
     $providerNAME   = getProviderName($providerID);
-    $dated          = new DateTime($encounter_date);//encounter_date comes from the @extract above
+    $dated          = new DateTime($encounter_date);// encounter_date comes from the @extract above
     $dated          = $dated->format('Y/m/d');
     $visit_date     = oeFormatShortDate($dated);
     $pid            = $task['PATIENT_ID'];
 
-    $filepath = $GLOBALS['oer_config']['documents']['repository'] . $task['PATIENT_ID'];
+    $filepath = OEGlobalsBag::getInstance()->get('oer_config')['documents']['repository'] . $task['PATIENT_ID'];
 
     // So far we make A "Report", one per encounter, and "Faxes", as many as we need per encounter.
     // So delete any prior report if that is what we are doing. and replace it.
@@ -322,7 +328,7 @@ function make_document($task)
     //  always remake it?  For now, REMAKE IT...
 
     if (($task['DOC_TYPE'] == 'Fax') || ($task['DOC_TYPE'] == 'Fax-resend')) {
-        $category_name  = "Communication%"; //Faxes are stored in the Documents->Eye Module->Communication-Eye category.
+        $category_name  = "Communication%"; // Faxes are stored in the Documents->Eye Module->Communication-Eye category.
         // Do we need to translate this?
         // $category_name = xl('Communication');
         $query          = "select id from categories where name  like ?";
@@ -353,7 +359,8 @@ function make_document($task)
 
     $config_mpdf = Config_Mpdf::getConfigMpdf();
     $pdf = new mPDF($config_mpdf);
-    if ($_SESSION['language_direction'] == 'rtl') {
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    if ($session->get('language_direction') === 'rtl') {
         $pdf->SetDirectionality('rtl');
     }
 
@@ -376,7 +383,7 @@ function make_document($task)
                 padding:10px;
             }
         </style>
-        <link rel="stylesheet" href="<?php echo $webserver_root; ?>/interface/themes/style_pdf.css" type="text/css">
+        <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getProjectDir(); ?>/interface/themes/style_pdf.css" type="text/css">
     </head>
     <body>
     <?php
@@ -525,7 +532,7 @@ mpdf-->
   ';
 
     if (($task['DOC_TYPE'] == 'Fax') || ($task['DOC_TYPE'] == 'Fax-resend')) {
-            //make the fax coversheet light blue just because we can
+            // make the fax coversheet light blue just because we can
         $header .= '
     @page :first {
         resetpagenum: 0;
@@ -550,11 +557,11 @@ mpdf-->
 
     $stylesheet = file_get_contents('/var/www/localhost/htdocs/openemr/interface/forms/eye_mag/css/report.css');
 
-    //$pdf->WriteHTML($stylesheet,\Mpdf\HTMLParserMode::HEADER_CSS);
+    // $pdf->WriteHTML($stylesheet,\Mpdf\HTMLParserMode::HEADER_CSS);
     $pdf->WriteHTML($header);
     $pdf->writeHTML($content);
 
-    $temp_filename = tempnam($GLOBALS['temporary_files_dir'], "oer");
+    $temp_filename = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
     $pdf->Output($temp_filename, 'F');
 
     $type = "application/pdf";
@@ -564,7 +571,7 @@ mpdf-->
 
     $task['DOC_ID'] = $return['doc_id'];
     $task['DOC_url'] = $filepath . '/' . $filename;
-    $sql = "UPDATE documents set encounter_id=? where id=?"; //link it to this encounter
+    $sql = "UPDATE documents set encounter_id=? where id=?"; // link it to this encounter
     sqlQuery($sql, [$encounter,$task['DOC_ID']]);
 
     return $task;

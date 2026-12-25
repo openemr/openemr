@@ -8,28 +8,42 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Tyler Wrenn <tyler@tylerwrenn.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2010-2017 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Tyler Wrenn <tyler@tylerwrenn.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\PaginationUtils;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-$fstart = isset($_REQUEST['fstart']) ? $_REQUEST['fstart'] + 0 : 0;
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: Patient Search", xl("Patient Search"));
+}
 
-$searchcolor = empty($GLOBALS['layout_search_color']) ? 'var(--yellow)' : $GLOBALS['layout_search_color'];
+// The form posts fstart, but the pager links pass it on the query string.
+$request = CurrentRequest::get();
+$fstartRequest = $request->request->has('fstart')
+    ? $request->request->get('fstart')
+    : $request->query->get('fstart');
+$fstart = is_numeric($fstartRequest) ? (int) $fstartRequest : 0;
+
+$searchcolor = empty(OEGlobalsBag::getInstance()->get('layout_search_color')) ? 'var(--yellow)' : OEGlobalsBag::getInstance()->get('layout_search_color');
 $simpleSearch = $_GET['simple_search'] ?? null;
 ?>
 <!DOCTYPE html>
@@ -93,8 +107,8 @@ $simpleSearch = $_GET['simple_search'] ?? null;
 </head>
 <body class="body_top">
     <form method='post' action='new_search_popup.php' name='theform'>
-        <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
-        <input type='hidden' name='fstart' value='<?php echo attr($fstart); ?>' />
+        <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
+        <input type='hidden' name='fstart' value='<?php echo attr((string) $fstart); ?>' />
         <?php
         $MAXSHOW = 100; // maximum number of results to display at once
 
@@ -112,21 +126,30 @@ $simpleSearch = $_GET['simple_search'] ?? null;
         $sqlBindArray = [];
         $sqlBindArraySpecial = [];
         $where = "1 = 0";
+
+        // Whitelist valid column names from patient_data to prevent SQL injection
+        // via user-controlled request parameter names.
+        $pdColumns = sqlListFields('patient_data');
+
         foreach ($_REQUEST as $key => $value) {
             if (!str_starts_with((string) $key, 'mf_')) {
                 continue; // "match field"
             }
             $fldname = substr((string) $key, 3);
-            // pubpid requires special treatment.  Match on that is fatal.
-            if ($fldname == 'pubpid') {
-                $relevance .= " + 1000 * ( " . add_escape_custom($fldname) . " LIKE ? )";
-                array_push($sqlBindArray, $value);
-            } else {
-                $relevance .= " + ( " . add_escape_custom($fldname) . " LIKE ? )";
-                array_push($sqlBindArray, $value);
+            if (!in_array($fldname, $pdColumns)) {
+                continue; // skip invalid column names
             }
-            $where .= " OR " . add_escape_custom($fldname) . " LIKE ?";
-            array_push($sqlBindArraySpecial, $value);
+            // pubpid requires special treatment.  Match on that is fatal.
+            $quotedField = "`" . $fldname . "`";
+            if ($fldname === 'pubpid') {
+                $relevance .= " + 1000 * ( " . $quotedField . " LIKE ? )";
+                $sqlBindArray[] = $value;
+            } else {
+                $relevance .= " + ( " . $quotedField . " LIKE ? )";
+                $sqlBindArray[] = $value;
+            }
+            $where .= " OR " . $quotedField . " LIKE ?";
+            $sqlBindArraySpecial[] = $value;
             echo "<input type='hidden' name='" . attr($key) . "' value='" . attr($value) . "' />\n";
             ++$numfields;
         }
@@ -135,9 +158,11 @@ $simpleSearch = $_GET['simple_search'] ?? null;
             "DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS " .
             "FROM patient_data WHERE $where " .
             "ORDER BY relevance DESC, lname, fname, mname " .
-            "LIMIT " . escape_limit($fstart) . ", " . escape_limit($MAXSHOW) . "";
+            "LIMIT ? OFFSET ?";
 
         $sqlBindArray = array_merge($sqlBindArray, $sqlBindArraySpecial);
+        $sqlBindArray[] = $MAXSHOW;
+        $sqlBindArray[] = $fstart;
         $rez = sqlStatement($sql, $sqlBindArray);
         $result = [];
         while ($row = sqlFetchArray($rez)) {
@@ -162,7 +187,7 @@ $simpleSearch = $_GET['simple_search'] ?? null;
                     echo $paginator->render(
                         offset: $fstart,
                         pageSize: $MAXSHOW,
-                        totalCount: $GLOBALS['PATIENT_INC_COUNT'],
+                        totalCount: OEGlobalsBag::getInstance()->get('PATIENT_INC_COUNT'),
                         filename: basename(__FILE__),
                         separator: '&nbsp;'
                     );
@@ -195,22 +220,20 @@ $simpleSearch = $_GET['simple_search'] ?? null;
             <tr id="searchResults">
                 <?php
                 $pubpid_matched = false;
-                if ($result) {
-                    foreach ($result as $iter) {
-                        $relevance = $iter['relevance'];
-                        if ($relevance > 999) {
-                            $relevance -= 999;
-                            $pubpid_matched = true;
-                        }
-                        echo "<tr id='" . attr($iter['pid']) . "' class='oneresult";
-                        // Highlight entries where all fields matched.
-                        echo $numfields <= $iter['relevance'] ? " topresult" : "";
-                        echo "'>";
-                        echo "<td class='srID'>" . text($relevance) . "</td>\n";
-                        echo "<td class='srName'>" . text($iter['lname'] . ", " . $iter['fname']) . "</td>\n";
-                        foreach ($extracols as $field_id => $title) {
-                            echo "<td class='srMisc'>" . text($iter[$field_id]) . "</td>\n";
-                        }
+                foreach ($result as $iter) {
+                    $relevance = $iter['relevance'];
+                    if ($relevance > 999) {
+                        $relevance -= 999;
+                        $pubpid_matched = true;
+                    }
+                    echo "<tr id='" . attr($iter['pid']) . "' class='oneresult";
+                    // Highlight entries where all fields matched.
+                    echo $numfields <= $iter['relevance'] ? " topresult" : "";
+                    echo "'>";
+                    echo "<td class='srID'>" . text($relevance) . "</td>\n";
+                    echo "<td class='srName'>" . text($iter['lname'] . ", " . $iter['fname']) . "</td>\n";
+                    foreach ($extracols as $field_id => $title) {
+                        echo "<td class='srMisc'>" . text($iter[$field_id]) . "</td>\n";
                     }
                 }
                 ?>
@@ -244,12 +267,16 @@ $simpleSearch = $_GET['simple_search'] ?? null;
         <?php
         // The layout loads just the demographics frame here, which in turn
         // will set the pid and load all the other frames.
-        $newPage = "../patient_file/summary/demographics.php?set_pid=";
+        $newPage = '../patient_file/summary/demographics.php';
         $target = "document";
         ?>
         objID = eObj.id;
         var parts = objID.split("~");
-        opener.<?php echo $target; ?>.location.href = '<?php echo $newPage; ?>' + parts[0];
+        const params = new URLSearchParams({
+            set_pid: parts[0],
+            csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
+        });
+        opener.<?php echo $target; ?>.location.href = <?php echo js_escape($newPage); ?> + '?' + params;
         dlgclose();
         return true;
     }

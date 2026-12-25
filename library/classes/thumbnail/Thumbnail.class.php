@@ -5,20 +5,10 @@
  *
  * version 1 - just for images.
  *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
  * @package OpenEMR
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class Thumbnail
@@ -28,7 +18,8 @@ class Thumbnail
     public $thumbnail_type = 'jpg';
     /**
      * Enable to set max size of thumbnail
-     * @param (int) $max_size
+     *
+     * @param int $max_size
      */
     public function __construct($max_size = null)
     {
@@ -38,35 +29,31 @@ class Thumbnail
             die('Abort. Thumbnail generator error : Missing GD extension');
         }
 
-        $this->max_size = !is_null($max_size) ? $max_size : self::MAX_SIZE;
+        $this->max_size = $max_size ?? self::MAX_SIZE;
     }
 
     /**
      * Check if system could make thumbnail for current file.
-     * @param (string) path to file
+     *
+     * @param string $file path to file
      * @return (boolean)
      */
-    public function file_support_thumbnail($file)
+    public function file_support_thumbnail($file): bool
     {
 
         $info = getimagesize($file);
 
         $type = $info['type'] ?? $info[2];
-
-        // Check support of file type
-        if (!(imagetypes() & $type)) {
-            // Server does not support file type
-            return false;
-        }
-
-        return true;
+        // Check whether the server supports this file type
+        return (imagetypes() & $type) !== 0;
     }
 
     /**
      * Create thumbnail (calculate by the size at $this->max_size)
-     * @param (string) path to file
-     * @param (optional) (string) content of file (prevent to get content again)
-     * @return (resource) resource of new file or false if failed.
+     *
+     * @param string|null $file path to file
+     * @param string|null $content_file content of file (prevent to get content again)
+     * @return resource|false resource of new file or false if failed.
      */
     public function create_thumbnail($file = null, $content_file = null)
     {
@@ -85,7 +72,7 @@ class Thumbnail
         $hRatio = $this->max_size / $height;
 
         // Using imagecreatefromstring will automatically detect the file type
-        $content_file = is_null($content_file) ? file_get_contents($file) : $content_file;
+        $content_file ??= file_get_contents($file);
         $sourceImage = imagecreatefromstring($content_file);
 
         // Calculate a proportional width and height no larger than the max size.
@@ -118,28 +105,26 @@ class Thumbnail
 
     /**
      * Save the image to a file. Type is determined from the extension.
-     * @param (resource) file resource from create_thumbnail()
-     * @param (string) file name (pull path with wanted name)
-     * @param (optional) (int) quality for 'jpeg' type
-     * @return boolean
+     *
+     * @param resource $resource_file file resource from create_thumbnail()
+     * @param string $fileName file name (pull path with wanted name)
+     * @param int $quality quality for 'jpeg' type
+     * @return bool
      */
-    public function image_to_file($resource_file, $fileName, $quality = 80)
+    public function image_to_file($resource_file, $fileName, $quality = 80): bool
     {
         if (!$resource_file || file_exists($fileName)) {
             return false;
         }
 
-        $new_file = $this->create_file($resource_file, $fileName, $quality);
-
-        return $new_file;
+        return $this->create_file($resource_file, $fileName, $quality);
     }
 
     /**
      * Return content file. Type is determined from the extension.
-     * @param (resource) file resource from create_thumbnail()
-     * @param (string) file name (pull path with wanted name)
-     * @param (optional) (int) quality for 'jpeg' type
-     * @return (string) content file
+     *
+     * @param resource $resource_file file resource from create_thumbnail()
+     * @return string content file
      */
     public function get_string_file($resource_file)
     {

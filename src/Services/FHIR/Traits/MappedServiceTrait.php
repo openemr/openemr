@@ -2,6 +2,7 @@
 
 /**
  * MappedServiceTrait.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -11,7 +12,6 @@
 
 namespace OpenEMR\Services\FHIR\Traits;
 
-use OpenEMR\Services\BaseService;
 use OpenEMR\Services\FHIR\FhirServiceBase;
 use OpenEMR\Validators\ProcessingResult;
 
@@ -45,12 +45,12 @@ trait MappedServiceTrait
         $this->services = $validServices;
     }
 
-    public function searchAllServices($fhirSearchParams, $puuidBind)
+    public function searchAllServices($fhirSearchParams, $puuidBind): ProcessingResult
     {
         $processingResult = new ProcessingResult();
 
         /**
-         * @var $service BaseService
+         * @var FhirServiceBase $service
          */
         foreach ($this->getMappedServices() as $service) {
             $innerResult = $service->getAll($fhirSearchParams, $puuidBind);
@@ -64,7 +64,7 @@ trait MappedServiceTrait
         return $processingResult;
     }
 
-    public function searchServices(array $services, $fhirSearchParams, $puuidBind)
+    public function searchServices(array $services, $fhirSearchParams, $puuidBind): ProcessingResult
     {
         $processingResult = new ProcessingResult();
         foreach ($services as $service) {
@@ -79,7 +79,7 @@ trait MappedServiceTrait
         return $processingResult;
     }
 
-    public function searchAllServicesWithSupportedFields($fhirSearchParams, $puuidBind)
+    public function searchAllServicesWithSupportedFields($fhirSearchParams, $puuidBind): ProcessingResult
     {
         $processingResult = new ProcessingResult();
         foreach ($this->getMappedServices() as $service) {

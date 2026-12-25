@@ -24,9 +24,7 @@
 // TODO: Replace tables with BS4 grid classes for GSoC
 
 require_once('../globals.php');
-require_once($GLOBALS['srcdir'] . '/patient.inc.php');
-require_once($GLOBALS['srcdir'] . '/options.inc.php');
-require_once($GLOBALS['fileroot'] . '/custom/code_types.inc.php');
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php');
 // This determines if a particular procedure code corresponds to receipts
 // for the "Clinic" column as opposed to receipts for the practitioner.  Each
 // practice will have its own policies in this regard, so you'll probably
@@ -38,14 +36,19 @@ require_once('../forms/fee_sheet/codes.php');
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\CodeTypesService;
 
 if (!AclMain::aclCheckCore('acct', 'rep') && !AclMain::aclCheckCore('acct', 'rep_a')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep or acct/rep_a: Cash Receipts by Provider", xl("Cash Receipts by Provider"));
 }
 
-function is_clinic($code)
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+function is_clinic($code): bool
 {
     global $bcodes;
     $i = strpos((string) $code, ':');
@@ -122,7 +125,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <?php $datetimepicker_timepicker = false; ?>
                 <?php $datetimepicker_showseconds = false; ?>
                 <?php $datetimepicker_formatInput = true; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
         });
@@ -144,12 +147,12 @@ $form_facility   = $_POST['form_facility'] ?? null;
 
         // This invokes the find-code (procedure/service codes) popup.
         function sel_procedure() {
-            dlgopen('../patient_file/encounter/find_code_popup.php?target_element=form_proc_codefull&codetype=' + <?php echo js_url(collect_codetypes("procedure", "csv")); ?>, '_blank', 500, 400);
+            dlgopen('../patient_file/encounter/find_code_popup.php?target_element=form_proc_codefull&codetype=' + <?php echo js_url((new CodeTypesService())->collectCodeTypes("procedure", "csv")); ?>, '_blank', 500, 400);
         }
 
         // This invokes the find-code (diagnosis codes) popup.
         function sel_diagnosis() {
-            dlgopen('../patient_file/encounter/find_code_popup.php?target_element=form_dx_codefull&codetype=' + <?php echo js_url(collect_codetypes("diagnosis", "csv")); ?>, '_blank', 500, 400);
+            dlgopen('../patient_file/encounter/find_code_popup.php?target_element=form_dx_codefull&codetype=' + <?php echo js_url((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")); ?>, '_blank', 500, 400);
         }
 
     </script>
@@ -169,7 +172,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
     <div class="row">
         <div class="col-12">
                <form method='post' action='sl_receipts_report.php' id='theform' onsubmit='return top.restoreSession()'>
-                <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+                <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
                 <div id="report_parameters">
 
@@ -213,15 +216,15 @@ $form_facility   = $_POST['form_facility'] ?? null;
 
                                     echo "   </select>\n";
                                 } else {
-                                    echo "<input type='hidden' name='form_doctor' value='" . attr($_SESSION['authUserID']) . "'>";
+                                    echo "<input type='hidden' name='form_doctor' value='" . attr($session->get('authUserID')) . "'>";
                                 }
                                 ?>
                             </td>
                             <td>
                             <select name='form_use_edate' class='form-control'>
                                 <option value='0'><?php echo xlt('Payment Date'); ?></option>
-                                <option value='1'<?php echo ($form_use_edate == 1) ? ' selected' : ''; ?>><?php echo xlt('Service Date'); ?></option>
-                                <option value='2'<?php echo ($form_use_edate == 2) ? ' selected' : ''; ?>><?php echo xlt('Entry Date'); ?></option>
+                                <option value='1'<?php echo ($form_use_edate === 1) ? ' selected' : ''; ?>><?php echo xlt('Service Date'); ?></option>
+                                <option value='2'<?php echo ($form_use_edate === 2) ? ' selected' : ''; ?>><?php echo xlt('Entry Date'); ?></option>
                             </select>
                             </td>
                         </tr>
@@ -245,7 +248,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                         <tr>
                             <td class='col-form-label'>
                                 <?php
-                                if (!$GLOBALS['simplified_demographics']) {
+                                if (!OEGlobalsBag::getInstance()->getBoolean('simplified_demographics')) {
                                     echo '&nbsp;' . xlt('Procedure/Service') . ':';
                                 } ?>
                             </td>
@@ -253,14 +256,14 @@ $form_facility   = $_POST['form_facility'] ?? null;
                             <input type='text' class='form-control' name='form_proc_codefull' size='11' value='<?php echo attr($form_proc_codefull); ?>' onclick='sel_procedure()'
                                 title='<?php echo xla('Optional procedure/service code'); ?>'
                                 <?php
-                                if ($GLOBALS['simplified_demographics']) {
+                                if (OEGlobalsBag::getInstance()->getBoolean('simplified_demographics')) {
                                     echo "style='display:none'";
                                 } ?>>
                             </td>
 
                             <td class='col-form-label'>
                                 <?php
-                                if (!$GLOBALS['simplified_demographics']) {
+                                if (!OEGlobalsBag::getInstance()->getBoolean('simplified_demographics')) {
                                     echo '&nbsp;' . xlt('Diagnosis') . ':';
                                 } ?>
                             </td>
@@ -268,7 +271,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                             <input type='text' class='form-control' name='form_dx_codefull' size='11' value='<?php echo attr($form_dx_codefull); ?>' onclick='sel_diagnosis()'
                                 title='<?php echo xla('Enter a diagnosis code to exclude all invoices not containing it'); ?>'
                                 <?php
-                                if ($GLOBALS['simplified_demographics']) {
+                                if (OEGlobalsBag::getInstance()->getBoolean('simplified_demographics')) {
                                     echo "style='display: none'";
                                 } ?>>
                             </td>
@@ -316,9 +319,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
 
                 <?php
                 if (!empty($_POST['form_refresh'])) {
-                    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-                        CsrfUtils::csrfNotVerified();
-                    }
+                    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
                     ?>
                 <div id="report_results">
@@ -333,7 +334,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                     <?php if ($form_procedures) { ?>
                 <th>
                         <?php
-                        if ($GLOBALS['cash_receipts_report_invoice'] == '0') {
+                        if (OEGlobalsBag::getInstance()->get('cash_receipts_report_invoice') == '0') {
                             echo xlt('Invoice');
                         } else {
                             echo xlt('Name');
@@ -371,13 +372,19 @@ $form_facility   = $_POST['form_facility'] ?? null;
                         $form_doctor = $_POST['form_doctor'];
                         if (!AclMain::aclCheckCore('acct', 'rep_a')) {
                             // only allow user to see their encounter information
-                            $form_doctor = $_SESSION['authUserID'];
+                            $form_doctor = $session->get('authUserID');
                         }
 
                         $arows = [];
 
                         $ids_to_skip = [];
                         $irow = 0;
+                        $doctotal1 = 0;
+                        $doctotal2 = 0;
+                        $docname = '';
+                        $docnameleft = '';
+                        $thedate = '';
+                        $patient_name = '';
 
                         // Get copays.  These will be ignored if a CPT code was specified.
                         //
@@ -411,13 +418,13 @@ $form_facility   = $_POST['form_facility'] ?? null;
                             // If a facility was specified.
                             if ($form_facility) {
                                 $query .= " AND fe.facility_id = ?";
-                                array_push($sqlBindArray, $form_facility);
+                                $sqlBindArray[] = $form_facility;
                             }
 
                             // If a doctor was specified.
                             if ($form_doctor) {
                                 $query .= " AND fe.provider_id = ?";
-                                array_push($sqlBindArray, $form_doctor);
+                                $sqlBindArray[] = $form_doctor;
                             }
 
                             /************************************************************/
@@ -462,7 +469,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                                 $arows[$key]['docid'] = $row['docid'];
                                 $arows[$key]['project_id'] = 0;
                                 $arows[$key]['memo'] = '';
-                                if ($GLOBALS['cash_receipts_report_invoice'] == '0') {
+                                if (OEGlobalsBag::getInstance()->get('cash_receipts_report_invoice') == '0') {
                                     $arows[$key]['invnumber'] = "$patient_id.$encounter_id";
                                 } else {
                                     $arows[$key]['invnumber'] = "$patient_name";
@@ -519,7 +526,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                         // If a facility was specified.
                         if ($form_facility) {
                             $query .= " AND fe.facility_id = ?";
-                            array_push($sqlBindArray, $form_facility);
+                            $sqlBindArray[] = $form_facility;
                         }
 
                         // If a doctor was specified.
@@ -549,9 +556,9 @@ $form_facility   = $_POST['form_facility'] ?? null;
 
                             if (empty($form_use_edate)) {
                                 $thedate = !empty($row['deposit_date']) ? $row['deposit_date'] : substr((string) $row['post_time'], 0, 10);
-                            } elseif ($form_use_edate == 1) {
+                            } elseif ($form_use_edate === 1) {
                                 $thedate = substr((string) $row['date'], 0, 10);
-                            } elseif ($form_use_edate == 2) {
+                            } elseif ($form_use_edate === 2) {
                                 $thedate = substr((string) $row['post_time'], 0, 10);
                             }
 
@@ -589,7 +596,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                             $arows[$key]['docid'] = $docid;
                             $arows[$key]['project_id'] = empty($row['payer_id']) ? 0 : $row['payer_id'];
                             $arows[$key]['memo'] = $row['code'];
-                            if ($GLOBALS['cash_receipts_report_invoice'] == '0') {
+                            if (OEGlobalsBag::getInstance()->get('cash_receipts_report_invoice') == '0') {
                                 $arows[$key]['invnumber'] = "$patient_id.$encounter_id";
                             } else {
                                 $arows[$key]['invnumber'] = "$patient_name";
@@ -708,10 +715,10 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <!-- TODO: Replace bgcolor with BS4 !-->
                 <tr bgcolor="#ddddff">
                 <td class="detail" colspan="<?php echo ($form_proc_codefull ? 4 : 2) + ($form_procedures ? 2 : 0); ?>">
-                        <?php echo xlt('Totals for ') . text($docname ?? '') ?>
+                        <?php echo xlt('Totals for ') . text($docname) ?>
                 </td>
                 <td>
-                        <?php echo text(FormatMoney::getBucks($doctotal1 ?? '')) ?>
+                        <?php echo text(FormatMoney::getBucks($doctotal1)) ?>
                 </td>
                         <?php if ($form_procedures) { ?>
                 <td>

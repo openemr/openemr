@@ -85,12 +85,12 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $manufacturerString = null;
+    public $manufacturerString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $manufacturerReference = null;
+    public $manufacturerReference;
 
     /**
      * A name given to the device to identify it.
@@ -102,13 +102,13 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * The model number for the device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $modelNumber = null;
+    public $modelNumber;
 
     /**
      * What kind of device or device system this is.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The capabilities supported on a  device, the standards to which the device conforms for a particular purpose, and used for the communication.
@@ -138,7 +138,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * Dimensions, color etc.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRProdCharacteristic
      */
-    public $physicalCharacteristics = null;
+    public $physicalCharacteristics;
 
     /**
      * Language code for the human-readable text strings produced by the device (all supported).
@@ -162,7 +162,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * An organization that is responsible for the provision and ongoing maintenance of the device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $owner = null;
+    public $owner;
 
     /**
      * Contact details for an organization or a particular human that is responsible for the device.
@@ -174,13 +174,13 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * A network address on which the device may be contacted directly.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * Access to on-line information about the device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $onlineInformation = null;
+    public $onlineInformation;
 
     /**
      * Descriptive information, usage information or implantation information that is not captured in an existing element.
@@ -192,13 +192,13 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * The quantity of the device present in the packaging (e.g. the number of devices present in a pack, or the number of devices in the same package of the medicinal product).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * The parent device it can be part of.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $parentDevice = null;
+    public $parentDevice;
 
     /**
      * A substance used to create the material(s) of which the device is made.
@@ -961,25 +961,19 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DeviceDefinition xmlns="http://hl7.org/fhir"></DeviceDefinition>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DeviceDefinition xmlns="http://hl7.org/fhir"></DeviceDefinition>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
-        if (0 < count($this->udiDeviceIdentifier)) {
-            foreach ($this->udiDeviceIdentifier as $udiDeviceIdentifier) {
-                $udiDeviceIdentifier->xmlSerialize(true, $sxe->addChild('udiDeviceIdentifier'));
-            }
+        foreach ($this->udiDeviceIdentifier as $udiDeviceIdentifier) {
+            $udiDeviceIdentifier->xmlSerialize(true, $sxe->addChild('udiDeviceIdentifier'));
         }
         if (isset($this->manufacturerString)) {
             $this->manufacturerString->xmlSerialize(true, $sxe->addChild('manufacturerString'));
@@ -987,10 +981,8 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
         if (isset($this->manufacturerReference)) {
             $this->manufacturerReference->xmlSerialize(true, $sxe->addChild('manufacturerReference'));
         }
-        if (0 < count($this->deviceName)) {
-            foreach ($this->deviceName as $deviceName) {
-                $deviceName->xmlSerialize(true, $sxe->addChild('deviceName'));
-            }
+        foreach ($this->deviceName as $deviceName) {
+            $deviceName->xmlSerialize(true, $sxe->addChild('deviceName'));
         }
         if (isset($this->modelNumber)) {
             $this->modelNumber->xmlSerialize(true, $sxe->addChild('modelNumber'));
@@ -998,51 +990,35 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->specialization)) {
-            foreach ($this->specialization as $specialization) {
-                $specialization->xmlSerialize(true, $sxe->addChild('specialization'));
-            }
+        foreach ($this->specialization as $specialization) {
+            $specialization->xmlSerialize(true, $sxe->addChild('specialization'));
         }
-        if (0 < count($this->version)) {
-            foreach ($this->version as $version) {
-                $version->xmlSerialize(true, $sxe->addChild('version'));
-            }
+        foreach ($this->version as $version) {
+            $version->xmlSerialize(true, $sxe->addChild('version'));
         }
-        if (0 < count($this->safety)) {
-            foreach ($this->safety as $safety) {
-                $safety->xmlSerialize(true, $sxe->addChild('safety'));
-            }
+        foreach ($this->safety as $safety) {
+            $safety->xmlSerialize(true, $sxe->addChild('safety'));
         }
-        if (0 < count($this->shelfLifeStorage)) {
-            foreach ($this->shelfLifeStorage as $shelfLifeStorage) {
-                $shelfLifeStorage->xmlSerialize(true, $sxe->addChild('shelfLifeStorage'));
-            }
+        foreach ($this->shelfLifeStorage as $shelfLifeStorage) {
+            $shelfLifeStorage->xmlSerialize(true, $sxe->addChild('shelfLifeStorage'));
         }
         if (isset($this->physicalCharacteristics)) {
             $this->physicalCharacteristics->xmlSerialize(true, $sxe->addChild('physicalCharacteristics'));
         }
-        if (0 < count($this->languageCode)) {
-            foreach ($this->languageCode as $languageCode) {
-                $languageCode->xmlSerialize(true, $sxe->addChild('languageCode'));
-            }
+        foreach ($this->languageCode as $languageCode) {
+            $languageCode->xmlSerialize(true, $sxe->addChild('languageCode'));
         }
-        if (0 < count($this->capability)) {
-            foreach ($this->capability as $capability) {
-                $capability->xmlSerialize(true, $sxe->addChild('capability'));
-            }
+        foreach ($this->capability as $capability) {
+            $capability->xmlSerialize(true, $sxe->addChild('capability'));
         }
-        if (0 < count($this->property)) {
-            foreach ($this->property as $property) {
-                $property->xmlSerialize(true, $sxe->addChild('property'));
-            }
+        foreach ($this->property as $property) {
+            $property->xmlSerialize(true, $sxe->addChild('property'));
         }
         if (isset($this->owner)) {
             $this->owner->xmlSerialize(true, $sxe->addChild('owner'));
         }
-        if (0 < count($this->contact)) {
-            foreach ($this->contact as $contact) {
-                $contact->xmlSerialize(true, $sxe->addChild('contact'));
-            }
+        foreach ($this->contact as $contact) {
+            $contact->xmlSerialize(true, $sxe->addChild('contact'));
         }
         if (isset($this->url)) {
             $this->url->xmlSerialize(true, $sxe->addChild('url'));
@@ -1050,10 +1026,8 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
         if (isset($this->onlineInformation)) {
             $this->onlineInformation->xmlSerialize(true, $sxe->addChild('onlineInformation'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
         if (isset($this->quantity)) {
             $this->quantity->xmlSerialize(true, $sxe->addChild('quantity'));
@@ -1061,10 +1035,8 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
         if (isset($this->parentDevice)) {
             $this->parentDevice->xmlSerialize(true, $sxe->addChild('parentDevice'));
         }
-        if (0 < count($this->material)) {
-            foreach ($this->material as $material) {
-                $material->xmlSerialize(true, $sxe->addChild('material'));
-            }
+        foreach ($this->material as $material) {
+            $material->xmlSerialize(true, $sxe->addChild('material'));
         }
         if ($returnSXE) {
             return $sxe;

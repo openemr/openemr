@@ -1,17 +1,17 @@
 <?php
 
 /**
- * EncounterMenuEvent
- *
  * This event is used to hook into the encounter menu (in forms.php).
  *
  * @package    OpenEMR
  * @subpackage Events
  * @link       https://www.open-emr.org
  * @author     Robert Down <robertdown@live.com>
- * @copyright  Copyright (c) 2021-2023 Robert Down <robertdown@live.com>
+ * @copyright Copyright (c) 2021-2023 Robert Down <robertdown@live.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Events\Encounter;
 
@@ -29,22 +29,22 @@ class EncounterMenuEvent extends Event
      * EncounterMenuEvent constructor takes a multidimensional array
      * of menu items.
      *
-     * @param array $menu
+     * @param array<string, mixed> $menu
      */
     public function __construct(private array $menu = [])
     {
     }
 
     /**
-     * @return mixed
+     * @return array<string, mixed>
      */
-    public function getMenuData()
+    public function getMenuData(): array
     {
         return $this->menu;
     }
 
     /**
-     * @param mixed $menu
+     * @param array<string, mixed> $menu
      */
     public function setMenuData(array $menu): void
     {

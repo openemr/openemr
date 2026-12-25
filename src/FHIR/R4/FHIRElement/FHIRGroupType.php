@@ -73,7 +73,7 @@ class FHIRGroupType extends FHIRElement implements \JsonSerializable
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -138,15 +138,13 @@ class FHIRGroupType extends FHIRElement implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<GroupType xmlns="http://hl7.org/fhir"></GroupType>');
-        }
+        $sxe ??= new \SimpleXMLElement('<GroupType xmlns="http://hl7.org/fhir"></GroupType>');
         $sxe->addAttribute('value', $this->value);
         if ($returnSXE) {
             return $sxe;

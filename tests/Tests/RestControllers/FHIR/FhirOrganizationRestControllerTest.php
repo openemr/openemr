@@ -2,14 +2,13 @@
 
 namespace OpenEMR\Tests\RestControllers\FHIR;
 
-use Monolog\Level;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganization;
+use OpenEMR\RestControllers\FHIR\FhirOrganizationRestController;
+use OpenEMR\Tests\Fixtures\FacilityFixtureManager;
 use OpenEMR\Tests\RestControllers\FHIR\Trait\FhirResponseAssertionTrait;
 use OpenEMR\Tests\RestControllers\FHIR\Trait\JsonResponseHandlerTrait;
 use PHPUnit\Framework\TestCase;
-use OpenEMR\RestControllers\FHIR\FhirOrganizationRestController;
-use OpenEMR\Tests\Fixtures\FacilityFixtureManager;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -19,12 +18,11 @@ use Symfony\Component\HttpFoundation\Response;
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirOrganizationRestControllerTest extends TestCase
+final class FhirOrganizationRestControllerTest extends TestCase
 {
     use JsonResponseHandlerTrait;
     use FhirResponseAssertionTrait;
 
-    const LOG_LEVEL = Level::Emergency; // Set the log level to Emergency for testing so we skip most logging that is used for testing
     /**
      * @var FhirOrganizationRestController
      */
@@ -41,7 +39,7 @@ class FhirOrganizationRestControllerTest extends TestCase
     {
         $this->fhirOrganizationController = new FhirOrganizationRestController();
         // disable regular error logging
-        $this->fhirOrganizationController->setSystemLogger(new SystemLogger(self::LOG_LEVEL));
+        $this->fhirOrganizationController->setLogger($this->createMock(LoggerInterface::class));
         $this->fixtureManager = new FacilityFixtureManager();
 
         $this->fhirFixture = (array) $this->fixtureManager->getSingleFhirFacilityFixture();

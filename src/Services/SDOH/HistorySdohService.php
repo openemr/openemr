@@ -11,7 +11,6 @@
  */
 
 /**
- * HistorySdohService
  * Centralized helpers used by history_sdoh form, widget, list, and save.
  *
  * This file has been enhanced with assistance from ChatGPT to ensure code quality and maintainability.
@@ -22,6 +21,7 @@ namespace OpenEMR\Services\SDOH;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Events\Services\ServiceSaveEvent;
 use OpenEMR\Services\BaseService;
@@ -283,7 +283,8 @@ class HistorySdohService extends BaseService
             return [];
         }
 
-        $site = $_SESSION['site_id'] ?? 'default';
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $site = $session->get('site_id', 'default');
         $encId = (int)($row['encounter'] ?? 0);
         $assessDt = (string)($row['assessment_date'] ?? substr((string)($row['updated_at'] ?? ''), 0, 10));
         $assessDt = $assessDt ?: date('Y-m-d');
@@ -557,7 +558,7 @@ class HistorySdohService extends BaseService
             return $map[$v] ?? $v;
         };
 
-        //$needsGoal = fn($status): bool => $norm($status) !== '' && $norm($status) !== 'unknown';
+        // $needsGoal = fn($status): bool => $norm($status) !== '' && $norm($status) !== 'unknown';
         $needsGoal = fn($status): bool => in_array($status, ['present', 'at_risk', 'yes', 'often', 'always'], true);
 
         $when = $info['assessment_date'] ?? $info['sdoh_assessment_date'] ?? $info['updated_at'] ?? null;
@@ -907,7 +908,7 @@ class HistorySdohService extends BaseService
         return implode("\n", $lines);
     }
 
-    /** Map code system URI or short name → display string expected by serveccda. */
+    /** Map code system URI or short name → code type expected by the C-CDA generator. */
     private function ccSystemToCodeType(string $systemOrName): string
     {
         $s = strtolower(trim($systemOrName));
@@ -1039,7 +1040,7 @@ class HistorySdohService extends BaseService
 
     /**
      * Return ONLY SDOH-derived concerns from the most recent form_history_sdoh row.
-     * Output shape matches what your dispatcher/serveccda.js consumes.
+     * Output shape matches what EncounterccdadispatchTable consumes.
      */
     public static function concernsFromCurrentAssessment(int $pid): array
     {
@@ -1052,7 +1053,8 @@ class HistorySdohService extends BaseService
             return [];
         }
 
-        $site = $_SESSION['site_id'] ?? 'default';
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $site = $session->get('site_id', 'default');
         $encId = (int)($row['encounter'] ?? 0);
         $assessDt = (string)($row['assessment_date'] ?? substr((string)($row['updated_at'] ?? ''), 0, 10));
         $assessDt = $assessDt ?: date('Y-m-d');
@@ -1154,10 +1156,6 @@ class HistorySdohService extends BaseService
         return $out;
     }
 
-    /**
-     * @param int $pid
-     * @return array|null
-     */
     public function getCurrentGoalsResource(int $pid): ?array
     {
         $goals = sqlQuery(
@@ -1438,7 +1436,6 @@ class HistorySdohService extends BaseService
     /**
      * @param ISearchField[]|string[] $openEMRSearchParameters
      * @param bool $andCondition
-     * @return ProcessingResult
      */
     public function search($openEMRSearchParameters = [], $isAndCondition = true): ProcessingResult
     {

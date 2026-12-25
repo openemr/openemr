@@ -16,26 +16,18 @@ namespace OpenEMR\Modules\EhiExporter;
 /**
  * Note the below use statements are importing classes from the OpenEMR core codebase
  */
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Events\Core\TwigEnvironmentEvent;
 use OpenEMR\Events\Globals\GlobalsInitializedEvent;
-use OpenEMR\Events\Main\Tabs\RenderEvent;
-use OpenEMR\Events\RestApiExtend\RestApiResourceServiceEvent;
-use OpenEMR\Events\RestApiExtend\RestApiScopeEvent;
-use OpenEMR\Modules\EhiExporter\Services\EhiExporter;
-use OpenEMR\Services\Globals\GlobalSetting;
 use OpenEMR\Menu\MenuEvent;
-use OpenEMR\Events\RestApiExtend\RestApiCreateEvent;
-
+use OpenEMR\Modules\EhiExporter\Services\EhiExporter;
+use Psr\Log\LoggerInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
-use Twig\Error\LoaderError;
-use Twig\Loader\FilesystemLoader;
+use Twig\Environment;
 
 // we import our own classes here.. although this use statement is unnecessary it forces the autoloader to be tested.
-use OpenEMR\Modules\CustomModuleSkeleton\TaskRestController;
 
 
 class Bootstrap
@@ -47,48 +39,36 @@ class Bootstrap
     /**
      * @var GlobalConfig Holds our module global configuration values that can be used throughout the module.
      */
-    private $globalsConfig;
+    private readonly GlobalConfig $globalsConfig;
 
     /**
      * @var string The folder name of the module.  Set dynamically from searching the filesystem.
      */
     private $moduleDirectoryName;
 
-    /**
-     * @var \Twig\Environment The twig rendering environment
-     */
-    private $twig;
+    private ?Environment $twig = null;
 
-    /**
-     * @var SystemLogger
-     */
-    private $logger;
+    private readonly Kernel $kernel;
+
+    private readonly LoggerInterface $logger;
 
     private static self $instance;
 
     /**
      * @param EventDispatcherInterface $eventDispatcher The object responsible for sending and subscribing to events through the OpenEMR system
-     * @param ?Kernel $kernel
      */
     public function __construct(
         private readonly EventDispatcherInterface $eventDispatcher,
-        ?Kernel $kernel = null
+        ?Kernel $kernel = null,
+        ?LoggerInterface $logger = null,
     ) {
-        if (empty($kernel)) {
-            $kernel = new Kernel();
-        }
-
-        // NOTE: eventually you will be able to pull the twig container directly from the kernel instead of instantiating
-        // it here.
-        $twig = new TwigContainer($this->getTemplatePath(), $kernel);
-        $twigEnv = $twig->getTwig();
-        $this->twig = $twigEnv;
+        $this->kernel = $kernel ?? OEGlobalsBag::getInstance()->getKernel();
 
         $this->moduleDirectoryName = basename(dirname(__DIR__));
 
         // we inject our globals value.
         $this->globalsConfig = new GlobalConfig($GLOBALS);
-        $this->logger = new SystemLogger();
+        $this->logger = $logger ?? ServiceContainer::getLogger();
     }
 
     public static function instantiate(EventDispatcherInterface $eventDispatcher, Kernel $kernel): self
@@ -100,32 +80,34 @@ class Bootstrap
         return self::$instance;
     }
 
-    public function getAssetPath()
+    public function getAssetPath(): string
     {
-        return $GLOBALS['webroot'] . self::MODULE_INSTALLATION_PATH . $this->moduleDirectoryName . "/public/assets/";
+        return OEGlobalsBag::getInstance()->getWebRoot() . self::MODULE_INSTALLATION_PATH . $this->moduleDirectoryName . "/public/assets/";
     }
 
-    public function getLogger()
+    public function getLogger(): LoggerInterface
     {
-        return new SystemLogger();
+        return $this->logger;
     }
 
-    public function getExporter()
+    public function getExporter(): EhiExporter
     {
-        $xmlConfigPath = $GLOBALS['webserver_root'] . DIRECTORY_SEPARATOR . 'Documentation' . DIRECTORY_SEPARATOR . 'EHI_Export';
+        $xmlConfigPath = OEGlobalsBag::getInstance()->get('webserver_root') . DIRECTORY_SEPARATOR . 'Documentation' . DIRECTORY_SEPARATOR . 'EHI_Export';
         // . DIRECTORY_SEPARATOR . 'docs' . DIRECTORY_SEPARATOR . 'openemr.openemr.xml';
         return new EhiExporter(
-            $GLOBALS['webserver_root'] . $this->getPublicPath(),
-            $this->getPublicPath(),
             $xmlConfigPath,
             $this->getTwig()
         );
     }
 
-    public function getTwig()
+    /**
+     * Builds the environment on first use, not at module load, so the
+     * TwigEnvironmentEvent::EVENT_CREATED dispatch reaches listeners that
+     * modules loaded after this one register.
+     */
+    public function getTwig(): Environment
     {
-        $container = new TwigContainer($this->getTemplatePath(), OEGlobalsBag::getInstance()->getKernel());
-        return $container->getTwig();
+        return $this->twig ??= (new TwigContainer($this->getTemplatePath(), $this->kernel))->getTwig();
     }
 
     public function subscribeToEvents()
@@ -206,12 +188,7 @@ class Bootstrap
 //        }
     }
 
-    private function getPublicPath()
-    {
-        return self::MODULE_INSTALLATION_PATH . ($this->moduleDirectoryName ?? '') . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR;
-    }
-
-    public function getTemplatePath()
+    public function getTemplatePath(): string
     {
         return \dirname(__DIR__) . DIRECTORY_SEPARATOR . "templates" . DIRECTORY_SEPARATOR;
     }

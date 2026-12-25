@@ -16,7 +16,6 @@
 
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDocuments\PatientDocumentEvent;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\EventDispatcher\GenericEvent;
 
 /**
@@ -31,8 +30,8 @@ use Symfony\Component\EventDispatcher\GenericEvent;
  * {dispatchPatientDocumentEvent event="javascript_ready_fax_dialog"}
  * {dispatchPatientDocumentEvent event="actions_render_fax_anchor"}
  *
- * @param array
- * @param Smarty
+ * @param array $params
+ * @param mixed $smarty
  */
 
 

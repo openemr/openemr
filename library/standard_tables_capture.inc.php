@@ -11,48 +11,46 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Roberto Vasquez <robertogagliotta@gmail.com>
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2011 Phyaura, LLC <info@phyaura.com>
  * @copyright Copyright (c) 2019-2022 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2019-2022 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Codes\CodeTypeInstalledEvent;
 
 // Function to copy a package to temp
 // $type (RXNORM, SNOMED etc.)
-function temp_copy($filename, $type)
+function temp_copy($filename, $type): bool
 {
 
     if (!file_exists($filename)) {
         return false;
     }
 
-    if (!file_exists($GLOBALS['temporary_files_dir'] . "/" . $type)) {
-        if (!mkdir($GLOBALS['temporary_files_dir'] . "/" . $type, 0777, true)) {
+    if (!file_exists(OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type)) {
+        if (!mkdir(OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type, 0777, true)) {
                 return false;
         }
     }
-
-    if (copy($filename, $GLOBALS['temporary_files_dir'] . "/" . $type . "/" . basename((string) $filename))) {
-        return true;
-    } else {
-        return false;
-    }
+    return copy($filename, OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type . "/" . basename((string) $filename));
 }
 
 // Function to unarchive a package
 // $type (RXNORM, SNOMED etc.)
 function temp_unarchive($filename, $type)
 {
-    $filename = $GLOBALS['temporary_files_dir'] . "/" . $type . "/" . basename((string) $filename);
+    $filename = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type . "/" . basename((string) $filename);
     if (!file_exists($filename)) {
         return false;
     } elseif ($type == "ICD10") {
         // copy zip file contents to /tmp/ICD10 due to CMS zip file
         $zip = new ZipArchive();
-        $path = $GLOBALS['temporary_files_dir'] . "/" . $type;
+        $path = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type;
         if ($zip->open($filename) === true) {
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $sub_dir_filename = $zip->getNameIndex($i);
@@ -63,25 +61,25 @@ function temp_unarchive($filename, $type)
             }
             $zip->close();
             return true;
-        } else {
+        }
+
+        return false;
+    }
+
+    // unzip the file
+    $zip = new ZipArchive();
+    if ($zip->open($filename) === true) {
+        if (!($zip->extractTo(OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type))) {
             return false;
         }
-    } else {
-        // unzip the file
-        $zip = new ZipArchive();
-        if ($zip->open($filename) === true) {
-            if (!($zip->extractTo($GLOBALS['temporary_files_dir'] . "/" . $type))) {
-                return false;
-            }
-            $zip->close();
-            return true;
-        }
+        $zip->close();
+        return true;
     }
 }
 
 // Function to import the RXNORM tables
 // $is_windows_flag - pass the IS_WINDOWS constant
-function rxnorm_import($is_windows_flag)
+function rxnorm_import($is_windows_flag): bool
 {
     // let's fire off an event so people can listen if needed and handle any module upgrading, version checks,
     // or any manual processing that needs to occur.
@@ -90,8 +88,8 @@ function rxnorm_import($is_windows_flag)
         OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($codeTypeInstalledEvent, CodeTypeInstalledEvent::EVENT_INSTALLED_PRE);
     }
     // set paths
-    $dirScripts = $GLOBALS['temporary_files_dir'] . "/RXNORM/scripts/mysql";
-    $dir = $GLOBALS['temporary_files_dir'] . "/RXNORM/rrf";
+    $dirScripts = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/RXNORM/scripts/mysql";
+    $dir = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/RXNORM/rrf";
     $dir = str_replace('\\', '/', $dir);
 
     $rx_info = [];
@@ -135,28 +133,24 @@ function rxnorm_import($is_windows_flag)
     }
 
 
-    // Settings to drastically speed up import with InnoDB
-    sqlStatementNoLog("SET autocommit=0");
-    sqlStatementNoLog("START TRANSACTION");
-    $data = explode(";", $data_load);
-    foreach ($data as $val) {
-        foreach ($rx_info as $value) {
-            $file_name = $value['origin'];
-            $replacement = $dir . "/" . $file_name;
+    // Batching the inserts into one transaction drastically speeds up import with InnoDB
+    QueryUtils::inTransaction(function () use ($data_load, $rx_info, $dir): void {
+        $data = explode(";", $data_load);
+        foreach ($data as $val) {
+            foreach ($rx_info as $value) {
+                $file_name = $value['origin'];
+                $replacement = $dir . "/" . $file_name;
 
-            $pattern = '/' . $file_name . '/';
-            if (str_contains($val, $file_name)) {
-                $val1 = str_replace($file_name, $replacement, $val);
-                if (trim($val1) != '') {
-                    sqlStatementNoLog($val1);
+                $pattern = '/' . $file_name . '/';
+                if (str_contains($val, $file_name)) {
+                    $val1 = str_replace($file_name, $replacement, $val);
+                    if (trim($val1) != '') {
+                        sqlStatementNoLog($val1);
+                    }
                 }
             }
         }
-    }
-
-    // Settings to drastically speed up import with InnoDB
-    sqlStatementNoLog("COMMIT");
-    sqlStatementNoLog("SET autocommit=1");
+    });
 
     // let's fire off an event so people can listen if needed and handle any module upgrading, version checks,
     // or any manual processing that needs to occur.
@@ -169,7 +163,7 @@ function rxnorm_import($is_windows_flag)
 }
 
 // Function to import SNOMED tables
-function snomed_import($us_extension = false)
+function snomed_import($us_extension = false): bool
 {
     // let's fire off an event so people can listen if needed and handle any module upgrading, version checks,
     // or any manual processing that needs to occur.
@@ -216,7 +210,7 @@ function snomed_import($us_extension = false)
     ];
 
     // set up paths
-    $dir_snomed = $GLOBALS['temporary_files_dir'] . "/SNOMED/";
+    $dir_snomed = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/SNOMED/";
     $sub_path = "Terminology/Content/";
     $dir = $dir_snomed;
     $dir = str_replace('\\', '/', $dir);
@@ -234,7 +228,7 @@ function snomed_import($us_extension = false)
     // reading the SNOMED directory and identifying the files to import and replacing the variables by originals values.
     if (is_dir($dir) && $handle = opendir($dir)) {
         while (false !== ($filename = readdir($handle))) {
-            if ($filename != "." && $filename != ".." && !strpos($filename, "zip")) {
+            if ($filename !== "." && $filename !== ".." && !strpos($filename, "zip")) {
                 $path = $dir . "" . $filename . "/" . $sub_path;
                 if (!(is_dir($path))) {
                     $path = $dir . "" . $filename . "/RF1Release/" . $sub_path;
@@ -244,7 +238,7 @@ function snomed_import($us_extension = false)
                     while (false !== ($filename1 = readdir($handle1))) {
                         $load_script = "Load data local infile '#FILENAME#' into table #TABLE# fields terminated by '\\t' ESCAPED BY '' lines terminated by '\\n' ignore 1 lines   ";
                         $array_replace = ["#FILENAME#","#TABLE#"];
-                        if ($filename1 != "." && $filename1 != "..") {
+                        if ($filename1 !== "." && $filename1 !== "..") {
                             $file_replace = $path . $filename1;
                             if (str_contains($filename1, "Concepts")) {
                                 $new_str = str_replace($array_replace, [$file_replace,"sct_concepts"], $load_script);
@@ -327,7 +321,7 @@ function chg_ct_external_torf2(): void
     sqlStatement("UPDATE code_types SET ct_external = 12 WHERE ct_key = 'SNOMED-PR'");
 }
 
-function snomedRF2_import()
+function snomedRF2_import(): bool
 {
     // let's fire off an event so people can listen if needed and handle any module upgrading, version checks,
     // or any manual processing that needs to occur.
@@ -414,7 +408,7 @@ function snomedRF2_import()
     ];
 
     // set up paths
-    $dir_snomed = $GLOBALS['temporary_files_dir'] . "/SNOMED/";
+    $dir_snomed = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/SNOMED/";
     // $sub_path="Terminology/Content/";
     $sub_path = "Full/Terminology/";
     $dir = $dir_snomed;
@@ -422,19 +416,19 @@ function snomedRF2_import()
 
     // executing the create statement for tables, these are defined in snomed_capture.inc file
     // this is skipped if the US extension is being added
-    //if (!$us_extension) {
-        //var_dump($us_extension);
+    // if (!$us_extension) {
+        // var_dump($us_extension);
     foreach ($table_array_for_snomed as $val) {
         if (trim($val) != '') {
             sqlStatement($val);
         }
     }
-    //}
+    // }
 
     // reading the SNOMED directory and identifying the files to import and replacing the variables by originals values.
     if (is_dir($dir) && $handle = opendir($dir)) {
         while (false !== ($filename = readdir($handle))) {
-            if ($filename != "." && $filename != ".." && !strpos($filename, "zip")) {
+            if ($filename !== "." && $filename !== ".." && !strpos($filename, "zip")) {
                 $path = $dir . "" . $filename . "/" . $sub_path;
                 if (!(is_dir($path))) {
                     $path = $dir . "" . $filename . "/RF2Release/" . $sub_path;
@@ -443,7 +437,7 @@ function snomedRF2_import()
                     while (false !== ($filename1 = readdir($handle1))) {
                         $load_script = "Load data local infile '#FILENAME#' into table #TABLE# fields terminated by '\\t' ESCAPED BY '' lines terminated by '\\n' ignore 1 lines   ";
                         $array_replace = ["#FILENAME#","#TABLE#"];
-                        if ($filename1 != "." && $filename1 != "..") {
+                        if ($filename1 !== "." && $filename1 !== "..") {
                             $file_replace = $path . $filename1;
                             if (str_contains($filename1, "Concept")) {
                                 $new_str = str_replace($array_replace, [$file_replace,"sct2_concept"], $load_script);
@@ -485,6 +479,33 @@ function snomedRF2_import()
     return true;
 }
 
+/**
+ * Pair each importable file in an ICD-10 release with the first import key its name contains.
+ *
+ * Matching is case-insensitive. Addenda, non-.txt entries, and files matching no key are skipped.
+ *
+ * @param list<string> $filenames
+ * @param list<string> $keys lowercase substrings, as used for the $incoming keys in icd_import()
+ * @return list<array{filename: string, key: string}>
+ */
+function icd_import_file_keys(array $filenames, array $keys): array
+{
+    $file_keys = [];
+    foreach ($filenames as $filename) {
+        $lower = strtolower($filename);
+        if (!str_contains($lower, '.txt') || str_contains($lower, 'addenda')) {
+            continue;
+        }
+        foreach ($keys as $key) {
+            if (str_contains($lower, $key)) {
+                $file_keys[] = ['filename' => $filename, 'key' => $key];
+                break;
+            }
+        }
+    }
+    return $file_keys;
+}
+
 // Function to import ICD tables $type differentiates ICD 9, 10 and eventually 11 (circa 2018 :-) etc.
 //
 function icd_import($type)
@@ -497,7 +518,7 @@ function icd_import($type)
     }
 
     // set up paths
-    $dir_icd = $GLOBALS['temporary_files_dir'] . "/" . $type . "/";
+    $dir_icd = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type . "/";
     $dir = str_replace('\\', '/', $dir_icd);
     $db_load = '';
     $db_update = '';
@@ -528,62 +549,64 @@ function icd_import($type)
         'REV' => $next_rev
     ];
 
-    // Settings to drastically speed up import with InnoDB
-    sqlStatementNoLog("SET autocommit=0");
-    sqlStatementNoLog("START TRANSACTION");
-
-    // first inactivate older set(s)
-    sqlStatementNoLog("UPDATE icd10_pcs_order_code SET active = 0");
-    sqlStatementNoLog("UPDATE icd10_dx_order_code SET active = 0");
-
-    if (is_dir($dir) && $handle = opendir($dir)) {
-        while (false !== ($filename = readdir($handle))) {
-            // bypass unwanted entries
-            if (!stripos($filename, ".txt") || stripos($filename, "addenda")) {
-                continue;
-            }
-
-            $keys = array_keys($incoming);
-            while ($this_key = array_pop($keys)) {
-                if (stripos($filename, $this_key) !== false) {
-                    $generator = getFileData($dir . $filename);
-                    foreach ($generator as $value) {
-                        $run_sql = "INSERT INTO `" . $incoming[$this_key]['TABLENAME'] . "` (";
-                        $sql_place = "(";
-                        $sql_values = [];
-                        foreach (range(1, 4) as $field) {
-                            $fld = "FLD" . $field;
-                            $nxtfld = "FLD" . ($field + 1);
-                            $pos = "POS" . $field;
-                            $len = "LEN" . $field;
-                            $run_sql .= $incoming[$this_key][$fld] . ", ";
-                            $sql_place .= "?, ";
-                            // concat this fields template in the sql string
-                            array_push($sql_values, substr((string) $value, $incoming[$this_key][$pos], $incoming[$this_key][$len]));
-                            if (!array_key_exists($nxtfld, $incoming[$this_key])) {
-                                $run_sql .= "active, revision) VALUES ";
-                                $sql_place .= "?, ?)";
-                                array_push($sql_values, 1);
-                                array_push($sql_values, $incoming[$this_key]['REV']);
-                                sqlStatementNoLog($run_sql . $sql_place, $sql_values);
-                                break;
-                            } else {
-                                $run_sql .= " ";
-                                $sql_place .= " ";
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        // Settings to drastically speed up import with InnoDB
-        sqlStatementNoLog("COMMIT");
-        sqlStatementNoLog("SET autocommit=1");
-        closedir($handle);
-    } else {
+    if (!is_dir($dir) || !($handle = opendir($dir))) {
         echo htmlspecialchars(xl('ERROR: No ICD import directory.'), ENT_NOQUOTES) . "<br />";
         return;
     }
+
+    $icd_files = [];
+    try {
+        while (($filename = readdir($handle)) !== false) {
+            $icd_files[] = $filename;
+        }
+    } finally {
+        closedir($handle);
+    }
+    $file_keys = icd_import_file_keys($icd_files, array_keys($incoming));
+    $loaded_keys = array_column($file_keys, 'key');
+
+    // Batching the inserts into one transaction drastically speeds up import with InnoDB
+    QueryUtils::inTransaction(function () use ($dir, $incoming, $file_keys, $loaded_keys): void {
+        // Inactivate only the tables this release replaces, so loading only a
+        // CM file (or only a PCS file) leaves the other code set active.
+        if (in_array('icd10pcs_codes_', $loaded_keys, true)) {
+            QueryUtils::sqlStatementThrowException('UPDATE icd10_pcs_order_code SET active = 0', [], noLog: true);
+        }
+        if (in_array('icd10cm_order_', $loaded_keys, true)) {
+            QueryUtils::sqlStatementThrowException('UPDATE icd10_dx_order_code SET active = 0', [], noLog: true);
+        }
+
+        foreach ($file_keys as ['filename' => $filename, 'key' => $this_key]) {
+            $generator = getFileData($dir . $filename);
+            foreach ($generator as $value) {
+                $run_sql = "INSERT INTO `" . $incoming[$this_key]['TABLENAME'] . "` (";
+                $sql_place = "(";
+                $sql_values = [];
+                foreach (range(1, 4) as $field) {
+                    $fld = "FLD" . $field;
+                    $nxtfld = "FLD" . ($field + 1);
+                    $pos = "POS" . $field;
+                    $len = "LEN" . $field;
+                    $run_sql .= $incoming[$this_key][$fld] . ", ";
+                    $sql_place .= "?, ";
+                    // concat this fields template in the sql string
+                    // The order files are fixed-width: drop the space padding and the CRLF line ending
+                    $sql_values[] = rtrim(substr((string) $value, $incoming[$this_key][$pos], $incoming[$this_key][$len]));
+                    if (!array_key_exists($nxtfld, $incoming[$this_key])) {
+                        $run_sql .= "active, revision) VALUES ";
+                        $sql_place .= "?, ?)";
+                        $sql_values[] = 1;
+                        $sql_values[] = $incoming[$this_key]['REV'];
+                        sqlStatementNoLog($run_sql . $sql_place, $sql_values);
+                        break;
+                    }
+
+                    $run_sql .= " ";
+                    $sql_place .= " ";
+                }
+            }
+        }
+    });
 
     // now update the tables where necessary
     sqlStatement("update `icd10_dx_order_code` SET formatted_dx_code = dx_code");
@@ -599,7 +622,7 @@ function icd_import($type)
     return true;
 }
 
-function valueset_import($type)
+function valueset_import($type): bool
 {
     // let's fire off an event so people can listen if needed and handle any module upgrading, version checks,
     // or any manual processing that needs to occur.
@@ -608,13 +631,15 @@ function valueset_import($type)
         OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($codeTypeInstalledEvent, CodeTypeInstalledEvent::EVENT_INSTALLED_PRE);
     }
 
-    $dir_valueset = $GLOBALS['temporary_files_dir'] . "/" . $type . "/";
+    $dir_valueset = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/" . $type . "/";
     $dir = str_replace('\\', '/', $dir_valueset);
 
-    // Settings to drastically speed up import with InnoDB
-    sqlStatementNoLog("SET autocommit=0");
-    sqlStatementNoLog("START TRANSACTION");
-    if (is_dir($dir) && $handle = opendir($dir)) {
+    // Batching the inserts into one transaction drastically speeds up import with InnoDB
+    QueryUtils::inTransaction(function () use ($dir): void {
+        if (!is_dir($dir) || !($handle = opendir($dir))) {
+            return;
+        }
+
         while (false !== ($filename = readdir($handle))) {
             // skip the zip file that's in the tmp file dir
             if (stripos($filename, ".zip")) {
@@ -670,11 +695,7 @@ function valueset_import($type)
                 sqlStatementNoLog("UPDATE valueset set code_type='ICD10' where code_type='ICD10CM'");
             }
         }
-    }
-
-    // Settings to drastically speed up import with InnoDB
-    sqlStatementNoLog("COMMIT");
-    sqlStatementNoLog("SET autocommit=1");
+    });
 
     // let's fire off an event so people can listen if needed and handle any module upgrading, version checks,
     // or any manual processing that needs to occur.
@@ -689,14 +710,36 @@ function valueset_import($type)
 // $type (RXNORM etc.)
 function temp_dir_cleanup($type): void
 {
-    if (is_dir($GLOBALS['temporary_files_dir'] . "/" . $type)) {
-        rmdir_recursive($GLOBALS['temporary_files_dir'] . "/" . $type);
+    $tempBase = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
+    $target = $tempBase . "/" . $type;
+    if (!is_dir($target)) {
+        return;
     }
+    // Defense in depth: ensure the resolved target is contained within
+    // $temporary_files_dir to prevent traversal via untrusted $type.
+    // Also refuse to delete a symlinked root, which would let an attacker
+    // who can swap the directory for a symlink between this check and the
+    // recursive delete escape containment via TOCTOU.
+    if (is_link($target)) {
+        return;
+    }
+    $resolvedBase = realpath($tempBase);
+    $resolvedTarget = realpath($target);
+    if ($resolvedBase === false || $resolvedTarget === false) {
+        return;
+    }
+    // Require an immediate subdirectory of the base. This is stricter than
+    // isBasePath() (which allows nesting) and rules out values like '' or '.'
+    // that would otherwise resolve to the base itself and delete it whole.
+    if (dirname($resolvedTarget) !== $resolvedBase) {
+        return;
+    }
+    rmdir_recursive($resolvedTarget);
 }
 
 // Function to update version tracker table if successful
 // $type (RXNORM etc.)
-function update_tracker_table($type, $revision, $version, $file_checksum)
+function update_tracker_table($type, $revision, $version, $file_checksum): bool
 {
     if ($type == 'RXNORM') {
         sqlStatement("INSERT INTO `standardized_tables_track` (`imported_date`,`name`,`revision_date`, `revision_version`, `file_checksum`) VALUES (NOW(),'RXNORM',?,?,?)", [$revision, $version, $file_checksum]);
@@ -710,23 +753,42 @@ function update_tracker_table($type, $revision, $version, $file_checksum)
     } elseif ($type == 'CQM_VALUESET') {
         sqlStatement("INSERT INTO `standardized_tables_track` (`imported_date`,`name`,`revision_date`, `revision_version`, `file_checksum`) VALUES (NOW(),'CQM_VALUESET',?,?,?)", [$revision, $version, $file_checksum]);
         return true;
-    } else { // $type == 'ICD10')
-        sqlStatement("INSERT INTO `standardized_tables_track` (`imported_date`,`name`,`revision_date`, `revision_version`, `file_checksum`) VALUES (NOW(),'ICD10',?,?,?)", [$revision, $version, $file_checksum]);
-        return true;
     }
+
+    // $type == 'ICD10')
+    sqlStatement("INSERT INTO `standardized_tables_track` (`imported_date`,`name`,`revision_date`, `revision_version`, `file_checksum`) VALUES (NOW(),'ICD10',?,?,?)", [$revision, $version, $file_checksum]);
+    return true;
 
     return false;
 }
 
 // Function to delete an entire directory
-function rmdir_recursive($dir): void
+function rmdir_recursive(string $dir): void
 {
+    // Refuse a symlinked root: scandir() follows symlinks, so without this
+    // guard a TOCTOU swap of the directory for a symlink could redirect
+    // deletion outside the intended tree. Unlink the link itself instead.
+    if (is_link($dir)) {
+        unlink($dir);
+        return;
+    }
     $files = scandir($dir);
+    if ($files === false) {
+        return;
+    }
     array_shift($files);    // remove '.' from array
     array_shift($files);    // remove '..' from array
 
     foreach ($files as $file) {
         $file = $dir . '/' . $file;
+        // Treat symlinks as leaf nodes — unlink the link itself rather than
+        // recursing through it. is_dir() follows symlinks, so without this
+        // guard a symlink to an external directory would cause the recursion
+        // to delete files outside the intended tree.
+        if (is_link($file)) {
+            unlink($file);
+            continue;
+        }
         if (is_dir($file)) {
             rmdir_recursive($file);
             continue;
@@ -758,7 +820,7 @@ function handle_zip_file($mode, $file): void
 /**
  * @return Generator
  */
-function getFileData($fn)
+function getFileData($fn): \Generator
 {
     $file = fopen($fn, 'r');
 

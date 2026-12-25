@@ -1,19 +1,29 @@
 <?php
 
+/**
+ * Routes OAuth2 authorization requests to their controllers
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers\Subscriber;
 
 // TODO: Would it be better to call these route guards?
 use League\OAuth2\Server\Exception\OAuthServerException;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClaimRepository;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\HttpRestRequest;
-use OpenEMR\Common\Logging\SystemLogger;
-use Psr\Log\LoggerInterface;
 use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\RestControllers\Authorization\OAuth2DiscoveryController;
 use OpenEMR\RestControllers\Authorization\OAuth2PublicJsonWebKeyController;
 use OpenEMR\RestControllers\AuthorizationController;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bridge\PsrHttpMessage\Factory\HttpFoundationFactory;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -48,9 +58,7 @@ class OAuth2AuthorizationListener implements EventSubscriberInterface
      */
     public function getLogger(): LoggerInterface
     {
-        if (!isset($this->logger)) {
-            $this->logger = new SystemLogger();
-        }
+        $this->logger ??= ServiceContainer::getLogger();
         return $this->logger;
     }
 
@@ -66,7 +74,6 @@ class OAuth2AuthorizationListener implements EventSubscriberInterface
     }
 
     /**
-     * @param RequestEvent $event
      * @return RequestEvent
      * @throws OAuthServerException
      */
@@ -85,8 +92,6 @@ class OAuth2AuthorizationListener implements EventSubscriberInterface
     }
 
     /**
-     * @param Request $request
-     * @param OEHttpKernel $kernel
      * @return Response
      * @throws OAuthServerException
      */
@@ -116,8 +121,11 @@ class OAuth2AuthorizationListener implements EventSubscriberInterface
         }
         $logger->debug("oauth2 request received", ["endpoint" => $request->getRequestPathWithoutSite()]);
 
-        $authServer = new AuthorizationController($session, $kernel);
-        $authServer->setSystemLogger($logger);
+        $authServer = new AuthorizationController(
+            session: $session,
+            kernel: $kernel,
+            logger: $logger
+        );
 
 
         $end_point = (string) $request->getRequestPathWithoutSite();

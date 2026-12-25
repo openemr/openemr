@@ -13,6 +13,7 @@
 
 namespace Carecoordination\Model;
 
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\Globals\GlobalSetting;
 use OpenEMR\Services\Globals\GlobalsService;
@@ -81,14 +82,13 @@ class CcdaGlobalsConfiguration
 
     public function getMaxSections(): int
     {
-        return intval($GLOBALS[self::GLOBAL_KEY_CCDA_MAX_SECTIONS] ?? 0);
+        return intval(OEGlobalsBag::getInstance()->get(self::GLOBAL_KEY_CCDA_MAX_SECTIONS) ?? 0);
     }
 
     /**
      * Retrieves an mapped array of sorted section oids where each key in the map is the oid of a document template in CCD-A
      * that we support inside of OpenEMR.  This will retrieve the global settings that users have configured for their
      * carecoordination document types.
-     * @return array
      */
     public function getSectionDisplayOrder(): array
     {
@@ -103,16 +103,14 @@ class CcdaGlobalsConfiguration
 
     /**
      * Retrieves an array of sorted section oids for the given global key we want to retrieve.
-     * @param string $key
-     * @return array
      */
-    private function getSectionDisplayOrderForType($key = self::GLOBAL_KEY_CCDA_CCD_SORT_ORDER)
+    private function getSectionDisplayOrderForType(string $key = self::GLOBAL_KEY_CCDA_CCD_SORT_ORDER): array
     {
         $codeService = new CodeTypesService();
         $sortOrder = [];
         $sortOrderIndexesByKeys = [];
-        if (!empty($GLOBALS[$key])) {
-            $sortString = $GLOBALS[$key] ?? "";
+        if (!empty(OEGlobalsBag::getInstance()->get($key))) {
+            $sortString = OEGlobalsBag::getInstance()->get($key) ?? "";
             $sortOrder = explode(";", (string) $sortString);
             $sortOrderIndexesByKeys = array_combine($sortOrder, array_keys($sortOrder));
         }

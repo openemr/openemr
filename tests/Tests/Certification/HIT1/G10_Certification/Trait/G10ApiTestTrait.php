@@ -1,21 +1,31 @@
 <?php
 
+/**
+ * Shared setup and helpers for the ONC (g)(10) certification API tests.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@smith-li.com>
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Certification\HIT1\G10_Certification\Trait;
 
+use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ServerException;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\Services\Globals\GlobalConnectorsEnum;
 use OpenEMR\Tests\Api\ApiTestClient;
-use Exception;
 
 trait G10ApiTestTrait
 {
     /**
      * @var string The previous FHIR profile version that was used in the globals for the max supported fhir version
      */
-    static protected string $previousProfileValue;
+    protected static string $previousProfileValue;
 
     // Alice Jones (96506861-511f-4f6d-bc97-b65a78cf1995),
     // Jeremy Bates (96891ab2-01ad-49f9-9958-cdad71bd33c1),
@@ -90,7 +100,7 @@ trait G10ApiTestTrait
 
     public static function teardownG10Test() {
         QueryUtils::sqlStatementThrowException("UPDATE globals SET `gl_value` = ? WHERE `gl_name` = ?"
-            , [GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value, self::$previousProfileValue]);
+            , [self::$previousProfileValue, GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value]);
     }
 
     private static function buildIdMap(array $testGroups): void
@@ -110,22 +120,34 @@ trait G10ApiTestTrait
     private static function getDisplayName(string $test_id): string
     {
         if (isset(self::$idMap[$test_id])) {
-            return (self::$idMap[$test_id]['short_id'] ?? '') . '.' . self::$idMap[$test_id]['title'] ?? ' Unknown Test';
+            return (self::$idMap[$test_id]['short_id'] ?? '') . '.' . (self::$idMap[$test_id]['title'] ?? ' Unknown Test');
         }
         return $test_id;
     }
 
 
 
-    protected function getTestSuitePrefix()
+    protected function getTestSuitePrefix(): string
     {
-        if (self::TEST_SUITE === self::TEST_SUITE_US_CORE_V311) {
-            return 'us_core_v311-us_core_v311_fhir_api-us_core_v311_';
-        } elseif (self::TEST_SUITE === self::TEST_SUITE_G10_CERTIFICATION) {
-            return 'g10_certification-';
-        } else {
-            throw new \Exception("Unknown test suite: " . self::TEST_SUITE);
-        }
+        return self::prefixForSuite(self::TEST_SUITE);
+    }
+
+    /**
+     * Suite-name → id-prefix mapping. Extracted from getTestSuitePrefix() so
+     * the branching runs against a `string` parameter rather than the class-
+     * scoped `self::TEST_SUITE` constant. PHPStan can narrow a constant to a
+     * literal per consuming class, which produces environment-dependent
+     * always-true / always-false diagnostics (the specific class attribution
+     * changes with scan order). A string parameter stays opaque, so no
+     * always-anything report fires.
+     */
+    private static function prefixForSuite(string $suite): string
+    {
+        return match ($suite) {
+            self::TEST_SUITE_US_CORE_V311 => 'us_core_v311-us_core_v311_fhir_api-us_core_v311_',
+            self::TEST_SUITE_G10_CERTIFICATION => 'g10_certification-',
+            default => throw new \Exception("Unknown test suite: $suite"),
+        };
     }
     protected function renderResults(array $results, string $assertMessage, array $testIdsToSkipFailures = []): void
     {
@@ -205,7 +227,6 @@ trait G10ApiTestTrait
                     break;
                 }
             } catch (ServerException $exception) {
-                (new SystemLogger())->errorLogCaller("Server exception occurred ", [$exception->getMessage()]);
                 if ($errorCount++ >= $maxErrorRetries) {
                     throw $exception;
                 }

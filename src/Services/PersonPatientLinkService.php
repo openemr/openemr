@@ -1,7 +1,6 @@
 <?php
 
 /**
- * PersonPatientLinkService
  * Manages links between person records and patient_data records
  *
  * @package   OpenEMR
@@ -11,11 +10,11 @@
 
 namespace OpenEMR\Services;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\BaseService;
-use OpenEMR\Common\Logging\SystemLogger;
-use Psr\Log\LoggerInterface;
 use OpenEMR\Validators\ProcessingResult;
+use Psr\Log\LoggerInterface;
 
 class PersonPatientLinkService extends BaseService
 {
@@ -26,12 +25,10 @@ class PersonPatientLinkService extends BaseService
     public function __construct()
     {
         parent::__construct(self::TABLE_NAME);
-        $this->logger = new SystemLogger();
+        $this->logger = ServiceContainer::getLogger();
     }
 
     /**
-     * Link a person to a patient
-     *
      * @param int|null $userId User creating the link
      * @param string $linkMethod How the link was created
      * @param string|null $notes Optional notes

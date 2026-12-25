@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -18,8 +17,9 @@ class DornLabEvent extends Event
     public const GEN_HL7_ORDER = 'dorn.gen_hl7_order';
     public const GEN_BARCODE = 'dorn.gen_barcode';
     public const SEND_ORDER = 'dorn.send_order';
+    /** @var array<int, string> */
     private array $messages = [];
-    private $sendOrderResponse;
+    private mixed $sendOrderResponse = null;
     private ?string $hl7 = null;
     private ?string $reqStr = null;
 
@@ -38,12 +38,12 @@ class DornLabEvent extends Event
         }
     }
 
-    public function setSendOrderResponse($response): void
+    public function setSendOrderResponse(mixed $response): void
     {
         $this->sendOrderResponse = $response;
     }
 
-    public function getSendOrderResponse()
+    public function getSendOrderResponse(): mixed
     {
         return $this->sendOrderResponse;
     }
@@ -79,7 +79,6 @@ class DornLabEvent extends Event
     /**
      * @param string $prefix String to prepend if there are any messages
      * @param bool   $clear  If true, clears the messages array after building the string
-     * @return string
      */
     public function getMessagesAsString(string $prefix = '', bool $clear = false): string
     {
@@ -94,6 +93,9 @@ class DornLabEvent extends Event
         return $rtn;
     }
 
+    /**
+     * @return array<int, string>
+     */
     public function getMessages(): array
     {
         return $this->messages;

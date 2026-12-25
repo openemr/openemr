@@ -14,20 +14,23 @@
 
 namespace ESign;
 
-require_once $GLOBALS['srcdir'] . '/ESign/ESign.php';
-require_once $GLOBALS['srcdir'] . '/ESign/FactoryIF.php';
-require_once $GLOBALS['srcdir'] . '/ESign/ConfigurationIF.php';
-require_once $GLOBALS['srcdir'] . '/ESign/SignableIF.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Form/Factory.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Form/Configuration.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Encounter/Factory.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Encounter/Configuration.php';
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Core\OEGlobalsBag;
+
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/ESign.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/FactoryIF.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/ConfigurationIF.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignableIF.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/Factory.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/Configuration.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Encounter/Factory.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Encounter/Configuration.php';
 
 class Api
 {
     public function lockEncounters()
     {
-        return $GLOBALS['lock_esign_all'];
+        return OEGlobalsBag::getInstance()->getBoolean('lock_esign_all');
     }
 
     public function formConfigToJson()
@@ -36,11 +39,10 @@ class Api
         return $this->configToJson($configuration);
     }
 
-    public function createFormESign($formId, $formDir, $encounterId)
+    public function createFormESign($formId, $formDir, $encounterId): ESign
     {
         $factory = new Form_Factory($formId, $formDir, $encounterId);
-        $esign = $this->createESign($factory);
-        return $esign;
+        return $this->createESign($factory);
     }
 
     public function encounterConfigToJson()
@@ -49,27 +51,44 @@ class Api
         return $this->configToJson($configuration);
     }
 
-    public function createEncounterESign($encounterId)
+    public function createEncounterESign($encounterId): ESign
     {
         $factory = new Encounter_Factory($encounterId);
-        $esign = $this->createESign($factory);
-        return $esign;
+        return $this->createESign($factory);
     }
 
-    public function createEncounterSignable($encounterId)
+    /**
+     * Whether a form counts as signed on the patient report: it has a
+     * signature of its own, or it is locked, which includes an encounter
+     * signature locking it ("Lock e-signed encounters"). The encounter is
+     * the one the form row belongs to.
+     */
+    public function isFormSignedForReport(int $formId, string $formDir): bool
     {
-        $signable = new Encounter_Signable($encounterId);
-        return $signable;
+        $encounter = QueryUtils::fetchSingleValue(
+            'SELECT `encounter` FROM `forms` WHERE `id` = ? AND `formdir` = ? AND `deleted` = 0',
+            'encounter',
+            [$formId, $formDir]
+        );
+        $encounterId = filter_var($encounter, FILTER_VALIDATE_INT);
+        if (!is_int($encounterId)) {
+            return false;
+        }
+        $esign = $this->createFormESign($formId, $formDir, $encounterId);
+        return $esign->isSigned() || $esign->isLocked();
     }
 
-    public function createESign(FactoryIF $factory)
+    public function createEncounterSignable($encounterId): Encounter_Signable
     {
-        $configuration = $factory->createConfiguration();
+        return new Encounter_Signable($encounterId);
+    }
+
+    public function createESign(FactoryIF $factory): ESign
+    {
         $signable = $factory->createSignable();
         $button = $factory->createButton();
         $log = $factory->createLog();
-        $esign = new ESign($configuration, $signable, $button, $log);
-        return $esign;
+        return new ESign($signable, $button, $log);
     }
 
     /**
@@ -86,16 +105,13 @@ class Api
             'formSubmitAction' => $configuration->getFormSubmitAction(),
             'module' => $configuration->getModule()
         ];
-
-        $json = json_encode($params);
-        return $json;
+        return json_encode($params);
     }
 
     public function sign(SignableIF $signable, $userId, $lock = false, $amendment = null)
     {
         try {
-            $ret = $signable->sign($userId, $lock, $amendment);
-            return $ret;
+            return $signable->sign($userId, $lock, $amendment);
         } catch (\Throwable $e) {
             error_log(errorLogEscape($e->getMessage()));
             return false;

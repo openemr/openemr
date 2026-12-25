@@ -11,9 +11,9 @@
  */
 
 
-require_once(__DIR__ . '/../../globals.php');
-require_once($GLOBALS["srcdir"] . "/api.inc.php");
+use OpenEMR\BC\Utilities;
 
+require_once(__DIR__ . '/../../globals.php');
 function fee_sheet_report($pid, $encounter, $cols, $id): void
 {
     $count = 0;
@@ -21,7 +21,7 @@ function fee_sheet_report($pid, $encounter, $cols, $id): void
     if ($data) {
         print "<table><tr>";
         foreach ($data as $key => $value) {
-            if (in_array($key, ["id", "pid", "user", "groupname", "authorized", "activity", "date"]) || $value == "" || $value == "0000-00-00 00:00:00") {
+            if (in_array($key, ["id", "pid", "user", "groupname", "authorized", "activity", "date"]) || Utilities::isDateEmpty($value)) {
                 continue;
             }
 

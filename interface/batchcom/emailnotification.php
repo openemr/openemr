@@ -13,12 +13,12 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/registry.inc.php");
 require_once("batchcom.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
 // gacl control
@@ -26,11 +26,17 @@ if (!AclMain::aclCheckCore('admin', 'notification')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/notification: Email Notification", xl("Email Notification"));
 }
 
+$form_err = '';
+$notification_id = '';
+$provider_name = '';
+$email_sender = '';
+$email_subject = '';
+$message = '';
+
 // process form
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'save')) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     if (! is_numeric($_POST['notification_id'])) {  // shouldn't happen
         $form_err .= xl('Missing/invalid notification id') . '<br />';
@@ -62,7 +68,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'save')) {
                         $_POST['message'], $_POST['email_sender'],
                         $_POST['email_subject'], 'Email'];
         $query = "REPLACE INTO `automatic_notification` $sql_text VALUES $sql_value";
-        //echo $query;
+        // echo $query;
         $id = sqlInsert($query, $values);
         $sql_msg = xl("ERROR!... in Update");
         if ($id) {
@@ -85,9 +91,9 @@ if ($result) {
     $sql_msg = xl('Missing email config record');
 }
 
-//my_print_r($result);
+// my_print_r($result);
 
-//START OUT OUR PAGE....
+// START OUT OUR PAGE....
 ?>
 <html>
 <head>
@@ -113,21 +119,21 @@ if ($result) {
         }
         ?>
         <form name="select_form" method="post" action="">
-            <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+            <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
             <input type="Hidden" name="type" value="Email">
             <input type="Hidden" name="notification_id" value="<?php echo attr($notification_id);?>">
             <div class="row">
                 <div class="col-md-4 form-group">
                     <label for="email_sender"><?php echo xlt('Email Sender')?>:</label>
-                    <input class="form-control" type="text" name="email_sender" size="40" value="<?php echo attr($email_sender); ?>" placeholder="<?php xla('sender name'); ?>">
+                    <input class="form-control" type="text" name="email_sender" size="40" value="<?php echo attr($email_sender); ?>" placeholder="<?php echo xla('sender name'); ?>">
                 </div>
                 <div class="col-md-4 form-group">
                     <label for="email_subject"><?php echo xlt('Email Subject')?>:</label>
-                    <input class="form-control" type="text" name="email_subject" size="40" value="<?php echo attr($email_subject); ?>" placeholder="<?php xla('email subject'); ?>">
+                    <input class="form-control" type="text" name="email_subject" size="40" value="<?php echo attr($email_subject); ?>" placeholder="<?php echo xla('email subject'); ?>">
                 </div>
                 <div class="col-md-4 form-group">
                     <label for="provider_name"><?php echo xlt('Name of Provider')?>:</label>
-                    <input class="form-control" type="text" name="provider_name" size="40" value="<?php echo attr($provider_name); ?>" placeholder="<?php xla('provider name'); ?>">
+                    <input class="form-control" type="text" name="provider_name" size="40" value="<?php echo attr($provider_name); ?>" placeholder="<?php echo xla('provider name'); ?>">
                 </div>
             </div>
             <div class="row">

@@ -10,19 +10,22 @@
  * @author    Jan Jajalla <Jajalla23@gmail.com>
  * @author    Roberto Vasquez <robertogagliotta@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2014 Jan Jajalla <Jajalla23@gmail.com>
  * @copyright Copyright (c) 2014 Roberto Vasquez <robertogagliotta@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\ClinicalDecisionRules\Interface\Common;
+use OpenEMR\Core\OEGlobalsBag;
 
 // TODO: Look at moving js_src and css_src values into our config.yaml files as we should centralize these assets to
 // keep things up to date / consistent across the application
 ?>
 
-<link rel="stylesheet" href="<?php echo $GLOBALS['assets_static_relative'] . '/jquery-ui-themes/themes/ui-lightness/jquery-ui.min.css'; ?>" />
+<link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->get('assets_static_relative') . '/jquery-ui-themes/themes/ui-lightness/jquery-ui.min.css'; ?>" />
 <link rel="stylesheet" href="<?php Common::css_src('cdr-multiselect/common.css') ?>" />
 <link rel="stylesheet" href="<?php Common::css_src('cdr-multiselect/ui.multiselect.css') ?>" />
 <link rel="stylesheet" href="<?php Common::css_src('cdr-multiselect/plans_config.css') ?>" />
@@ -31,7 +34,7 @@ use OpenEMR\ClinicalDecisionRules\Interface\Common;
 <script src="<?php Common::js_src('cdr-multiselect/jquery-ui.min.js') ?>"></script>
 <script src="<?php Common::js_src('cdr-multiselect/plugins/localisation/jquery.localisation-min.js') ?>"></script>
 <script src="<?php Common::js_src('cdr-multiselect/plugins/scrollTo/jquery.scrollTo-min.js') ?>"></script>
-<script src="<?php Common::js_src('cdr-multiselect/ui.multiselect.js?v=' . $GLOBALS['v_js_includes']) ?>"></script>
+<script src="<?php Common::js_src('cdr-multiselect/ui.multiselect.js?v=' . OEGlobalsBag::getInstance()->get('v_js_includes')) ?>"></script>
 <script>
     // Below variables are to be used in the javascript for the cdr-multiselect(from cdr-multiselect/locale/ui-multiselect-cdr.js)
     $.extend($.ui.multiselect.locale, {
@@ -65,14 +68,8 @@ use OpenEMR\ClinicalDecisionRules\Interface\Common;
 
         //Update Plan status
         $("#cdr-status").click(function () {
-            if (window.buttonStatus == "active") {
-                $deactivatePlan();
-                $togglePlanStatus(false);
-            } else {
-
-                $activatePlan();
-                $togglePlanStatus(true);
-            }
+            // Show the new status only once the server has saved it.
+            $togglePlanStatus(window.buttonStatus != "active");
         });
 
         //Cancel
@@ -93,11 +90,11 @@ use OpenEMR\ClinicalDecisionRules\Interface\Common;
 
                 $("body").addClass("loading");
 
-                $.post
-                (
-                    'index.php?action=ajax!deletePlan&plan_id=' + encodeURIComponent(selected_plan)
+                $.ajax({
+                    type: 'POST', headers: {'X-CSRF-Token': top.csrf_token_js},
+                    url: 'index.php?action=ajax!deletePlan&plan_id=' + encodeURIComponent(selected_plan)
                     + '&plan_pid=' + encodeURIComponent(selected_plan_pid)
-                ).done(function (resp) {
+                }).done(function (resp) {
                     $("body").removeClass("loading");
                     location.reload();
                 }).fail(function (jqXHR, textStatus) {
@@ -163,9 +160,9 @@ use OpenEMR\ClinicalDecisionRules\Interface\Common;
                 }
             var dataString = JSON.stringify(postData);
 
-            $.post(
-                'index.php?action=ajax!commitChanges',
-                dataString).done(function (obj) {
+            $.ajax({type: 'POST', headers: {'X-CSRF-Token': top.csrf_token_js},
+                url: 'index.php?action=ajax!commitChanges',
+                data: dataString}).done(function (obj) {
                 if (obj.status_code == '000') {
                     //Success
                     if (is_new_plan) {
@@ -304,10 +301,14 @@ use OpenEMR\ClinicalDecisionRules\Interface\Common;
             }
         var dataStringToggle = JSON.stringify(postToggle);
 
-        $.post(
-            'index.php?action=ajax!togglePlanStatus'
-            , dataStringToggle).done(function (obj) {
+        $.ajax({type: 'POST', headers: {'X-CSRF-Token': top.csrf_token_js},
+            url: 'index.php?action=ajax!togglePlanStatus',
+            data: dataStringToggle}).done(function (obj) {
             if (obj == '007') {
+                // Leave the page alone if another plan was selected while this one saved.
+                if ($('#cdr-plans-select').find('option:selected').attr('id') === selected_plan) {
+                    if (isActive) { $activatePlan(); } else { $deactivatePlan(); }
+                }
                 alert(<?php echo xlj('Plan Status Changed'); ?>);
             }
             if (obj == '002') {

@@ -9,7 +9,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc. <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -22,7 +22,7 @@ use OpenEMR\Services\Search\SearchFieldOrder;
 use OpenEMR\Services\Search\SearchQueryConfig;
 use PHPUnit\Framework\TestCase;
 
-class SearchConfigClauseBuilderTest extends TestCase
+final class SearchConfigClauseBuilderTest extends TestCase
 {
     private const ALLOWED_COLUMNS = ['name', 'date', 'status', 'id'];
 

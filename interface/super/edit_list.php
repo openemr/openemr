@@ -17,21 +17,29 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/lists.inc.php");
-require_once("../../custom/code_types.inc.php");
-require_once("$srcdir/options.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
+use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\PatientFinder\PatientFinderColumnList;
+use OpenEMR\Task\TaskQueueListEdit;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$language_choice = $session->get('language_choice');
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 // Below allows the list to default to the first item on the list
@@ -41,7 +49,7 @@ if (empty($_REQUEST['list_id'] ?? null) && empty($_REQUEST['list_id_container'] 
     $list_id = 'language';
     $blank_list_id = true;
 } else {
-    $list_id = $_REQUEST['list_id'];
+    $list_id = (string) $_REQUEST['list_id'];
 }
 
 // Check authorization.
@@ -80,13 +88,24 @@ function listChecksum($list_id)
 
 $alertmsg = '';
 
-if (isset($_POST['form_checksum']) && $_POST['formaction'] == 'save') {
+// A save or delete of the Task Queues list waits for a task sweep that is running (see
+// TaskQueueListEdit). Before the checksum check, so two saves that waited are compared in turn.
+$listPost = CurrentRequest::get()->request;
+$listAction = $listPost->getString('formaction');
+$taskQueueListEdit = TaskQueueListEdit::forListEditor();
+if (!$taskQueueListEdit->begin($listAction, $list_id, $listPost->getString('list_id'))) {
+    $alertmsg = $listAction === 'save'
+        ? xl('The task sweep is running, so the list was not saved. Try again in a minute.')
+        : xl('The task sweep is running, so the list was not deleted. Try again in a minute.');
+}
+
+if (isset($_POST['form_checksum']) && $_POST['formaction'] == 'save' && $alertmsg == '') {
     if ($_POST['form_checksum'] != listChecksum($list_id)) {
         $alertmsg = xl('Save rejected because someone else has changed this list. Please try again.');
     }
 }
 
-//Limit variables for filter
+// Limit variables for filter
 $records_per_page = 40;
 $list_from = (isset($_REQUEST["list_from"]) ? intval($_REQUEST["list_from"]) : 1);
 $list_to = (isset($_REQUEST["list_to"]) ? intval($_REQUEST["list_to"]) : 0);
@@ -94,7 +113,7 @@ $list_to = (isset($_REQUEST["list_to"]) ? intval($_REQUEST["list_to"]) : 0);
 // If we are saving, then save.
 if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
     $opt = $_POST['opt'];
-    if ($list_id == 'feesheet') {
+    if ($list_id === 'feesheet') {
         // special case for the feesheet list
         sqlStatement("DELETE FROM fee_sheet_options");
         for ($lino = 1; isset($opt["$lino"]['category']); ++$lino) {
@@ -102,13 +121,13 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
             $category = trim((string) $iter['category']);
             $option = trim((string) $iter['option']);
             $codes = trim((string) $iter['codes']);
-            if (strlen($category) > 0 && strlen($option) > 0) {
+            if ($category !== '' && $option !== '') {
                 sqlStatement("INSERT INTO fee_sheet_options ( " .
                     "fs_category, fs_option, fs_codes " .
                     ") VALUES ( ?,?,? )", [$category, $option, $codes]);
             }
         }
-    } elseif ($list_id == 'code_types') {
+    } elseif ($list_id === 'code_types') {
         // special case for code types
         sqlStatement("DELETE FROM code_types");
         for ($lino = 1; isset($opt["$lino"]['ct_key']); ++$lino) {
@@ -131,7 +150,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
             $ct_term = empty($iter['ct_term']) ? 0 : 1;
             $ct_problem = empty($iter['ct_problem']) ? 0 : 1;
             $ct_drug = empty($iter['ct_drug']) ? 0 : 1;
-            if (strlen($ct_key) > 0 && $ct_id > 0) {
+            if ($ct_key !== '' && $ct_id > 0) {
                 sqlStatement(
                     "INSERT INTO code_types ( " .
                     "ct_key, ct_id, ct_seq, ct_mod, ct_just, ct_mask, ct_fee, ct_rel, ct_nofs, ct_diag, ct_active, ct_label, ct_external, ct_claim, ct_proc, ct_term, ct_problem, ct_drug " .
@@ -159,14 +178,14 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
                 );
             }
         }
-    } elseif ($list_id == 'issue_types') {
+    } elseif ($list_id === 'issue_types') {
         // special case for issue_types
         sqlStatement("DELETE FROM issue_types");
         for ($lino = 1; isset($opt["$lino"]['category']); ++$lino) {
             $iter = $opt["$lino"];
             $it_category = trim((string) $iter['category']);
             $it_type = trim((string) $iter['type']);
-            if ((strlen($it_category) > 0) && (strlen($it_type) > 0)) {
+            if (($it_category !== '') && ($it_type !== '')) {
                 sqlStatement("INSERT INTO issue_types (" .
                     "`active`,`category`,`ordering`, `type`, `plural`, `singular`, `abbreviation`, `style`, " .
                     "`force_show`, `aco_spec`) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
@@ -187,7 +206,8 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
         // all other lists
         //
         // collect the option toggle if using the 'immunizations' list
-        if ($list_id == 'immunizations') {
+        $ok_map_cvx_codes = 0;
+        if ($list_id === 'immunizations') {
             $ok_map_cvx_codes = $_POST['ok_map_cvx_codes'] ?? 0;
         }
 
@@ -197,7 +217,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
             $id = trim((string) $iter['id']);
             $real_id = trim((string) $iter['real_id']);
 
-            if (strlen($real_id) > 0 || strlen($id) > 0) {
+            if ($real_id !== '' || $id !== '') {
                 // Special processing for the immunizations list
                 // Map the entered cvx codes into the immunizations table cvx_code
                 // Ensure the following conditions are met to do this:
@@ -209,7 +229,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
                 //     or you risk corrupting your current immunizations database entries)
                 //   $ok_map_cvx_codes is equal to 1
                 if (
-                    $list_id == 'immunizations' &&
+                    $list_id === 'immunizations' &&
                     is_int($value) &&
                     $value > 0 &&
                     isset($id) &&
@@ -223,24 +243,24 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
                 }
 
                 // Force List Based Form names to start with LBF.
-                if ($list_id == 'lbfnames' && !str_starts_with($id, 'LBF')) {
+                if ($list_id === 'lbfnames' && !str_starts_with($id, 'LBF')) {
                     $id = "LBF$id";
                     $real_id = "LBF$real_id";
                 }
 
                 // Force Transaction Form names to start with LBT.
-                if ($list_id == 'transactions' && !str_starts_with($id, 'LBT')) {
+                if ($list_id === 'transactions' && !str_starts_with($id, 'LBT')) {
                     $id = "LBT$id";
                     $real_id = "LBT$real_id";
                 }
 
-                if ($list_id == 'apptstat' || $list_id == 'groupstat') {
+                if ($list_id === 'apptstat' || $list_id === 'groupstat') {
                     $notes = trim((string) $iter['apptstat_color']) . '|' . trim((string) $iter['apptstat_timealert']);
                 } else {
                     $notes = trim($iter['notes'] ?? '');
                 }
 
-                if (preg_match("/Eye_QP_/", (string) $list_id)) {
+                if (preg_match("/Eye_QP_/", $list_id)) {
                     if (preg_match("/^[BLR]/", $id)) {
                         $stuff = explode("_", $id)[0];
                         $iter['mapping'] = substr($stuff, 1);
@@ -283,8 +303,8 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
     }
     EventAuditLogger::getInstance()->newEvent(
         "edit_list",
-        $_SESSION['authUser'],
-        $_SESSION['authProvider'],
+        $session->get('authUser'),
+        $session->get('authProvider'),
         1,
         "List = $list_id"
     );
@@ -304,37 +324,40 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
         $list_id = $newlistID;
     } else {
         // send error and continue.
-        echo "<script>let error=" . js_escape(xlt("The new list") . " [" . $_POST['newlistname'] . "] " . xlt("already exists! Please try again.")) . ";</script>";
+        $rawNewListName = $_POST['newlistname'] ?? null;
+        $newlistname = is_string($rawNewListName) ? $rawNewListName : '';
+        echo "<script>let error=" . xlj("The new list") . " + ' [' + " . js_escape($newlistname) . " + '] ' + " . xlj("already exists! Please try again.") . ";</script>";
     }
     EventAuditLogger::getInstance()->newEvent(
         "add_list",
-        $_SESSION['authUser'],
-        $_SESSION['authProvider'],
+        $session->get('authUser'),
+        $session->get('authProvider'),
         1,
         "List = $newlistID"
     );
-} elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == 'deletelist')) {
+} elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == 'deletelist') && $alertmsg == '') {
     // delete the lists options
     sqlStatement("DELETE FROM list_options WHERE list_id = ?", [$_POST['list_id']]);
     // delete the list from the master list-of-lists
     sqlStatement("DELETE FROM list_options WHERE list_id = 'lists' AND option_id=?", [$_POST['list_id']]);
     EventAuditLogger::getInstance()->newEvent(
         "delete_list",
-        $_SESSION['authUser'],
-        $_SESSION['authProvider'],
+        $session->get('authUser'),
+        $session->get('authProvider'),
         1,
         "List = " . $_POST['list_id']
     );
 }
+$taskQueueListEdit->end();
 
 $opt_line_no = 0;
 
 // Given a string of multiple instances of code_type|code|selector,
 // make a description for each.
 // @TODO Instead should use a function from custom/code_types.inc.php and need to remove casing functions
-function getCodeDescriptions($codes)
+function getCodeDescriptions($codes): string
 {
-    global $code_types;
+    $code_types = CodeTypeRegistry::codeTypes();
     $arrcodes = explode('~', (string) $codes);
     $s = '';
     foreach ($arrcodes as $codestring) {
@@ -345,6 +368,7 @@ function getCodeDescriptions($codes)
         $code_type = $arrcode[0];
         // test for code with a modifier.
         $modifier = '';
+        $code = '';
         if (stripos($arrcode[1], ':') !== false) {
             $tmp = explode(':', $arrcode[1]);
             if (!empty($tmp[0] ?? null)) {
@@ -358,7 +382,7 @@ function getCodeDescriptions($codes)
             $code = $arrcode[1];
         }
         $selector = $arrcode[2];
-        if ($code_type == 'PROD') {
+        if ($code_type === 'PROD') {
             $row = sqlQuery("SELECT name FROM drugs WHERE drug_id = ?", [$code]);
             $desc = "$code:$selector " . $row['name'];
         } else {
@@ -369,7 +393,7 @@ function getCodeDescriptions($codes)
         }
         $desc = str_replace('~', ' ', $desc);
         if (!empty($modifier ?? '')) {
-            $desc .= " " . xlt("Modifier") . ": " . $modifier;
+            $desc .= " " . xl("Modifier") . ": " . $modifier;
         }
         if ($s) {
             $s .= '~';
@@ -379,9 +403,10 @@ function getCodeDescriptions($codes)
     return $s;
 }
 
-// Write one option line to the form.
-//
-function writeOptionLine($option_id, $title, $seq, $default, $value, $mapping = '', $notes = '', $codes = '', $tog1 = '', $tog2 = '', $active = '1', $subtype = ''): void
+/**
+ * Write one option line to the form.
+ */
+function writeOptionLine($option_id, string $title, $seq, $default, $value, $mapping = '', $notes = '', $codes = '', $tog1 = '', $tog2 = '', $active = '1', $subtype = ''): void
 {
     global $opt_line_no, $list_id;
     ++$opt_line_no;
@@ -394,20 +419,56 @@ function writeOptionLine($option_id, $title, $seq, $default, $value, $mapping = 
     echo " <tr>\n";
 
     echo "  <td>";
-    //New line for hidden input, for update items
+    // New line for hidden input, for update items
     echo "<input type='hidden' name='opt[" . attr($opt_line_no) . "][real_id]' value='" .
         attr($option_id) . "' size='12' maxlength='127' class='optin form-control form-control-sm' />";
-    echo "<input type='text' name='opt[" . attr($opt_line_no) . "][id]' value='" .
-        attr($option_id) . "' size='12' maxlength='127' class='optin form-control form-control-sm' />";
+    $id_name = "opt[" . attr($opt_line_no) . "][id]";
+    if (PatientFinderColumnList::isColumnList($list_id)) {
+        // A Patient Finder column (Patient List or Recent Patients): pick one of the finder's
+        // own columns, a module's or a patient_data field; any other id is kept.
+        $current_id = is_string($option_id) ? $option_id : '';
+        // Read once per page, not once per row.
+        static $patient_data_fields = null;
+        if (!is_array($patient_data_fields)) {
+            $patient_data_fields = QueryUtils::listTableFields('patient_data');
+        }
+        static $module_column_keys = null;
+        if (!is_array($module_column_keys)) {
+            $module_column_keys = PatientFinderColumnList::tryFrom(is_string($list_id) ? $list_id : '')
+                ?->moduleColumnKeys(OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()) ?? [];
+        }
+        $choices = PatientFinderColumnList::columnChoices($current_id, $patient_data_fields, $module_column_keys);
+        $id_groups = array_filter([
+            xl('Combined columns') => $choices['combined'],
+            xl('Module columns') => $choices['module'],
+            xl('Patient data fields') => $choices['fields'],
+            xl('Other') => $choices['other'],
+        ]);
+        echo "<select name='" . $id_name . "' class='optin form-control form-control-sm select-dropdown' data-width='100%'>";
+        echo "<option value=''></option>";
+        foreach ($id_groups as $group_label => $group_ids) {
+            echo "<optgroup label='" . attr($group_label) . "'>";
+            foreach ($group_ids as $choice_id) {
+                $selected = $choice_id === $current_id ? " selected" : "";
+                echo "<option value='" . attr($choice_id) . "'$selected>" . text($choice_id) . "</option>";
+            }
+            echo "</optgroup>";
+        }
+        echo "</select>";
+    } else {
+        echo "<input type='text' name='" . $id_name . "' value='" .
+            attr($option_id) . "' size='12' maxlength='127' class='optin form-control form-control-sm' />";
+    }
     echo "</td>\n";
     echo "  <td>";
     echo "<input type='text' name='opt[" . attr($opt_line_no) . "][title]' value='" .
         attr($title) . "' size='20' maxlength='127' class='optin form-control form-control-sm'>";
     echo "</td>\n";
 
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
     // if not english and translating lists then show the translation
-    if ($GLOBALS['translate_lists'] && $_SESSION['language_choice'] > 1) {
-        echo "  <td align='center' class='translation'>" . xlt($title) . "</td>\n";
+    if (OEGlobalsBag::getInstance()->getBoolean('translate_lists') && $session->get('language_choice') > 1) {
+        echo "  <td align='center' class='translation'>" . text(xl_list_label($title)) . "</td>\n";
     }
     echo "  <td>";
     echo "<input type='text' name='opt[" . attr($opt_line_no) . "][seq]' value='" .
@@ -514,9 +575,9 @@ function writeOptionLine($option_id, $title, $seq, $default, $value, $mapping = 
             "value='" . attr($value) . "' onclick='sel_cvxcode(this)' " .
             "title='" . xla('Click to select or change CVX code') . "'/>";
         echo "</td>\n";
-    } elseif ($list_id == 'ptlistcols') {
+    } elseif (PatientFinderColumnList::isColumnList($list_id)) {
         echo "  <td>";
-        echo generate_select_list("opt[$opt_line_no][toggle_setting_1]", 'Sort_Direction', $tog1, 'Sort Direction', null, 'option');
+        echo generate_select_list("opt[$opt_line_no][toggle_setting_1]", 'Sort_Direction', $tog1, 'Sort Direction', '', 'option');
         echo "</td>\n";
     }
 
@@ -524,7 +585,7 @@ function writeOptionLine($option_id, $title, $seq, $default, $value, $mapping = 
         [$apptstat_color, $apptstat_timealert] = explode("|", (string) $notes);
         echo "  <td>";
         echo "<input type='text' class='optin' data-jscolor='' name='opt[" . attr($opt_line_no) . "][apptstat_color]' value='" .
-            attr($apptstat_color) . "' size='6' maxlength='6' />";
+            attr($apptstat_color) . "' size='7' maxlength='7' />";
         echo "</td>\n";
         echo "  <td>";
         echo "<input type='text' name='opt[" . attr($opt_line_no) . "][apptstat_timealert]' value='" .
@@ -541,7 +602,7 @@ function writeOptionLine($option_id, $title, $seq, $default, $value, $mapping = 
     } else {
         // IPPF includes the ability to map each list item to a "master" identifier.
         // Sports teams use this for some extra info for fitness levels.
-        if ($GLOBALS['ippf_specific'] || $list_id == 'fitness') {
+        if (OEGlobalsBag::getInstance()->get('ippf_specific') || $list_id == 'fitness') {
             echo "  <td>";
             echo "<input type='text' name='opt[" . attr($opt_line_no) . "][mapping]' value='" .
                 attr($mapping) . "' size='12' maxlength='15' class='optin' />";
@@ -560,7 +621,7 @@ function writeOptionLine($option_id, $title, $seq, $default, $value, $mapping = 
         attr($codes) . "' onclick='select_clin_term_code(this)' size='25' maxlength='255' class='optin form-control form-control-sm' />";
     echo "</td>\n";
 
-    if (preg_match('/_issue_list$/', (string) $list_id)) {
+    if (str_ends_with((string) $list_id, '_issue_list')) {
         echo "  <td>";
         echo generate_select_list("opt[$opt_line_no][subtype]", 'issue_subtypes', $subtype, 'Subtype', ' ', 'optin');
         echo "</td>\n";
@@ -595,18 +656,10 @@ function writeFSLine($category, $option, $codes): void
         attr($option) . "' size='20' maxlength='63' class='optin' />";
     echo "</td>\n";
 
+    // displayCodes() draws the codes from the hidden fields, as it does after
+    // adding or deleting one, with a drug choice for HCPCS codes.
     echo "  <td align='left' class='optcell'>";
-    echo "   <div id='codelist_" . attr($opt_line_no) . "'>";
-    if (strlen((string) $descs)) {
-        $arrdescs = explode('~', (string) $descs);
-        $i = 0;
-        foreach ($arrdescs as $desc) {
-            echo "<a href='' onclick='return delete_code(" . attr($opt_line_no) . ",$i)' title='" . xla('Delete') . "'>";
-            echo "[x]&nbsp;</a>" . text($desc) . "<br />";
-            ++$i;
-        }
-    }
-    echo "</div>";
+    echo "   <div id='codelist_" . attr($opt_line_no) . "'></div>";
     echo "<a href='' onclick='return select_code(" . attr($opt_line_no) . ")'>";
     echo "[" . xlt('Add') . "]</a>";
 
@@ -614,6 +667,7 @@ function writeFSLine($category, $option, $codes): void
         attr($codes) . "' />";
     echo "<input type='hidden' name='opt[" . attr($opt_line_no) . "][descs]' value='" .
         attr($descs) . "' />";
+    echo "<script>displayCodes(" . (int) $opt_line_no . ");</script>";
     echo "</td>\n";
 
     echo " </tr>\n";
@@ -623,7 +677,7 @@ function writeFSLine($category, $option, $codes): void
 /**
  * Helper functions for writeITLine() and writeCTLine().
  */
-function ctGenCell($opt_line_no, $data_array, $name, $size, $maxlength, $title = '')
+function ctGenCell($opt_line_no, $data_array, $name, $size, $maxlength, $title = ''): string
 {
     $value = $data_array[$name] ?? '';
     $s = "  <td";
@@ -638,7 +692,7 @@ function ctGenCell($opt_line_no, $data_array, $name, $size, $maxlength, $title =
     return $s;
 }
 
-function ctGenCbox($opt_line_no, $data_array, $name, $title = '')
+function ctGenCbox($opt_line_no, $data_array, $name, $title = ''): string
 {
     $checked = empty($data_array[$name]) ? '' : 'checked ';
     $s = "  <td";
@@ -652,7 +706,7 @@ function ctGenCbox($opt_line_no, $data_array, $name, $title = '')
     return $s;
 }
 
-function ctSelector($opt_line_no, $data_array, $name, $option_array, $title = '')
+function ctSelector($opt_line_no, $data_array, $name, $option_array, $title = ''): string
 {
     $value = $data_array[$name] ?? '';
     $s = "  <td title='" . attr($title) . "'>";
@@ -673,7 +727,8 @@ function ctSelector($opt_line_no, $data_array, $name, $option_array, $title = ''
 //
 function writeCTLine($ct_array): void
 {
-    global $opt_line_no, $ct_external_options;
+    global $opt_line_no;
+    $ct_external_options = CodeTypeRegistry::ctExternalOptions();
 
     ++$opt_line_no;
     $bgcolor = "#" . (($opt_line_no & 1) ? "ddddff" : "ffdddd");
@@ -710,9 +765,11 @@ function writeCTLine($ct_array): void
         30,
         xl('Label for this type')
     );
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
     // if not english and translating lists then show the translation
-    if ($GLOBALS['translate_lists'] && $_SESSION['language_choice'] > 1) {
-        echo "  <td align='center' class='translation'>" . xlt($ct_array['ct_label']) . "</td>\n";
+    if (OEGlobalsBag::getInstance()->getBoolean('translate_lists') && $session->get('language_choice') > 1) {
+        $ctLabelStr = is_string($ct_array['ct_label'] ?? null) ? $ct_array['ct_label'] : '';
+        echo "  <td align='center' class='translation'>" . text(xl_list_label($ctLabelStr)) . "</td>\n";
     }
     echo ctGenCell(
         $opt_line_no,
@@ -815,30 +872,36 @@ function writeCTLine($ct_array): void
  */
 function writeITLine($it_array): void
 {
-    global $opt_line_no, $ISSUE_TYPE_CATEGORIES, $ISSUE_TYPE_STYLES;
+    global $opt_line_no;
     ++$opt_line_no;
     $bgcolor = "#" . (($opt_line_no & 1) ? "ddddff" : "ffdddd");
     echo " <tr>\n";
-    echo ctSelector($opt_line_no, $it_array, 'category', $ISSUE_TYPE_CATEGORIES, xl('OpenEMR Application Category'));
+    echo ctSelector($opt_line_no, $it_array, 'category', IssueTypeRegistry::issueTypeCategories(), xl('OpenEMR Application Category'));
     echo ctGenCBox($opt_line_no, $it_array, 'active', xl('Is this active?'));
     echo ctGenCell($opt_line_no, $it_array, 'ordering', 4, 10, xl('Order{{Sequence}}'));
     echo ctGenCell($opt_line_no, $it_array, 'type', 15, 75, xl('Issue Type'));
     echo ctGenCell($opt_line_no, $it_array, 'plural', 15, 75, xl('Plural'));
+
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $language_choice = $session->get('language_choice');
     // if not english and translating lists then show the translation
-    if ($GLOBALS['translate_lists'] && $_SESSION['language_choice'] > 1) {
-        echo "  <td align='center' class='translation'>" . xlt($it_array['plural']) . "</td>\n";
+    if (OEGlobalsBag::getInstance()->getBoolean('translate_lists') && $language_choice > 1) {
+        $pluralStr = is_string($it_array['plural'] ?? null) ? $it_array['plural'] : '';
+        echo "  <td align='center' class='translation'>" . text(xl_list_label($pluralStr)) . "</td>\n";
     }
     echo ctGenCell($opt_line_no, $it_array, 'singular', 15, 75, xl('Singular'));
     // if not english and translating lists then show the translation
-    if ($GLOBALS['translate_lists'] && $_SESSION['language_choice'] > 1) {
-        echo "  <td align='center' class='translation'>" . xlt($it_array['singular']) . "</td>\n";
+    if (OEGlobalsBag::getInstance()->getBoolean('translate_lists') && $language_choice > 1) {
+        $singularStr = is_string($it_array['singular'] ?? null) ? $it_array['singular'] : '';
+        echo "  <td align='center' class='translation'>" . text(xl_list_label($singularStr)) . "</td>\n";
     }
     echo ctGenCell($opt_line_no, $it_array, 'abbreviation', 5, 10, xl('Abbreviation'));
     // if not english and translating lists then show the translation
-    if ($GLOBALS['translate_lists'] && $_SESSION['language_choice'] > 1) {
-        echo "  <td align='center' class='translation'>" . xlt($it_array['abbreviation']) . "</td>\n";
+    if (OEGlobalsBag::getInstance()->getBoolean('translate_lists') && $language_choice > 1) {
+        $abbrStr = is_string($it_array['abbreviation'] ?? null) ? $it_array['abbreviation'] : '';
+        echo "  <td align='center' class='translation'>" . text(xl_list_label($abbrStr)) . "</td>\n";
     }
-    echo ctSelector($opt_line_no, $it_array, 'style', $ISSUE_TYPE_STYLES, xl('Standard; Simplified: only title, start date, comments and an Active checkbox;no diagnosis, occurrence, end date, referred-by or sports fields. ; Football Injury'));
+    echo ctSelector($opt_line_no, $it_array, 'style', IssueTypeRegistry::issueTypeStyles(), xl('Standard; Simplified: only title, start date, comments and an Active checkbox;no diagnosis, occurrence, end date, referred-by or sports fields. ; Football Injury'));
     echo ctGenCBox($opt_line_no, $it_array, 'force_show', xl('Show this category on the patient summary screen even if no issues have been entered for this category.'));
 
     echo "<td>";
@@ -879,7 +942,7 @@ function writeITLine($it_array): void
         $(function () {
             $(".select-dropdown").select2({
                 theme: "bootstrap4",
-                <?php require($GLOBALS['srcdir'] . '/js/xl/select2.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/select2.js.php'); ?>
             });
             if (typeof error !== 'undefined') {
                 if (error) {
@@ -895,33 +958,76 @@ function writeITLine($it_array): void
         var current_sel_name = '';
         var current_sel_clin_term = '';
 
-        // Helper function to set the contents of a div.
-        // This is for Fee Sheet administration.
-        function setDivContent(id, content) {
-            if (document.getElementById) {
-                var x = document.getElementById(id);
-                x.innerHTML = '';
-                x.innerHTML = content;
-            } else if (document.all) {
-                var x = document.all[id];
-                x.innerHTML = content;
+        // The active inventory drugs related to each HCPCS code, so a Fee Sheet
+        // entry can say which product its line takes the NDC and units from.
+        var hcpcsDrugChoices = <?php echo Json::encode($list_id == 'feesheet' ? HcpcsDrugDefaults::choicesByCode() : []); ?>;
+
+        // Given a line number, redisplay its descriptive list of codes.
+        // This is for Fee Sheet administration. The descriptions are plain
+        // text (code and drug names), so they're added as text, not HTML.
+        function displayCodes(lino) {
+            var f = document.forms[0];
+            var div = document.getElementById('codelist_' + lino);
+            div.textContent = '';
+            var descs = f['opt[' + lino + '][descs]'].value;
+            if (!descs.length) {
+                return;
+            }
+            var arrdescs = descs.split('~');
+            var arrcodes = f['opt[' + lino + '][codes]'].value.split('~');
+            for (let i = 0; i < arrdescs.length; ++i) {
+                var a = document.createElement('a');
+                a.href = '';
+                a.title = <?php echo xlj('Delete'); ?>;
+                a.onclick = function () {
+                    return delete_code(lino, i);
+                };
+                a.textContent = '[x]\u00a0';
+                div.append(a, arrdescs[i]);
+                var choice = drugChoice(lino, i, arrcodes[i] || '');
+                if (choice) {
+                    div.append(' ', choice);
+                }
+                div.append(document.createElement('br'));
             }
         }
 
-        // Given a line number, redisplay its descriptive list of codes.
-        // This is for Fee Sheet administration.
-        function displayCodes(lino) {
-            var f = document.forms[0];
-            var s = '';
-            var descs = f['opt[' + lino + '][descs]'].value;
-            if (descs.length) {
-                var arrdescs = descs.split('~');
-                for (var i = 0; i < arrdescs.length; ++i) {
-                    s += "<a href='' onclick='return delete_code(" + lino + "," + i + ")' title='<?php echo xla('Delete'); ?>'>";
-                    s += "[x]&nbsp;</a>" + arrdescs[i] + "<br />";
-                }
+        // A dropdown of the inventory drugs related to a Fee Sheet entry's HCPCS
+        // code ("HCPCS|J1010|<drug_id>"), or null when the code has none. "Default"
+        // leaves the choice to the fee sheet (the related drug in stock, then by name).
+        function drugChoice(lino, seqno, codestring) {
+            var parts = codestring.split('|');
+            if (parts[0] !== 'HCPCS') {
+                return null;
             }
-            setDivContent('codelist_' + lino, s);
+            var choices = hcpcsDrugChoices[parts[1].split(':')[0]];
+            if (!choices) {
+                return null;
+            }
+            var select = document.createElement('select');
+            select.className = 'form-control form-control-sm d-inline-block w-auto';
+            select.title = <?php echo xlj('Inventory drug for this code'); ?>;
+            select.add(new Option(<?php echo xlj('Drug: default'); ?>, ''));
+            for (const choice of choices) {
+                select.add(new Option(choice.label, choice.id));
+            }
+            select.value = parts[2] || '';
+            if (select.selectedIndex < 0) {
+                select.selectedIndex = 0;
+            }
+            select.onchange = function () {
+                set_drug(lino, seqno, select.value);
+            };
+            return select;
+        }
+
+        // Store the chosen drug as the selector of the entry's code.
+        function set_drug(lino, seqno, drugId) {
+            var celem = document.forms[0]['opt[' + lino + '][codes]'];
+            var arrcodes = celem.value.split('~');
+            var parts = arrcodes[seqno].split('|');
+            arrcodes[seqno] = parts[0] + '|' + parts[1] + '|' + drugId;
+            celem.value = arrcodes.join('~');
         }
 
         // Helper function to remove a Fee Sheet code.
@@ -1124,7 +1230,7 @@ function writeITLine($it_array): void
 </head>
 <body class="body_top">
     <form method='post' name='theform' id='theform' action='edit_list.php'>
-        <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+        <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
         <input type="hidden" id="list_from" name="list_from" value="<?php echo attr($list_from); ?>" />
         <input type="hidden" id="list_to" name="list_to" value="<?php echo attr($list_to); ?>" />
         <nav class="navbar navbar-light bg-light navbar-expand-md fixed-top">
@@ -1146,15 +1252,15 @@ function writeITLine($it_array): void
                              * Keep proper list name (otherwise list name changes according to
                              * the options shown on the screen).
                              */
-                            $list_id_container = $_GET["list_id_container"] ?? null;
-                            if (isset($_GET["list_id_container"]) && strlen((string) $list_id_container) > 0) {
+                            $list_id_container = (string) ($_GET["list_id_container"] ?? '');
+                            if ($list_id_container !== '') {
                                 $list_id = $list_id_container;
                             }
 
                             // List order depends on language translation options.
-                            $lang_id = empty($_SESSION['language_choice']) ? '1' : $_SESSION['language_choice'];
+                            $lang_id = empty($language_choice) ? '1' : $language_choice;
 
-                            if (!$GLOBALS['translate_lists']) {
+                            if (!OEGlobalsBag::getInstance()->getBoolean('translate_lists')) {
                                 $res = sqlStatement("SELECT option_id, title FROM list_options WHERE " .
                                     "list_id = 'lists' ORDER BY title, seq");
                             } else {
@@ -1249,8 +1355,8 @@ function writeITLine($it_array): void
                     <th><?php echo xlt('Key'); ?></th>
                     <th><?php echo xlt('ID'); ?></th>
                     <th><?php echo xlt('Label'); ?></th>
-                    <?php //show translation column if not english and the translation lists flag is set
-                    if ($GLOBALS['translate_lists'] && $_SESSION['language_choice'] > 1) {
+                    <?php // show translation column if not english and the translation lists flag is set
+                    if (OEGlobalsBag::getInstance()->getBoolean('translate_lists') && $language_choice > 1) {
                         echo "<th class='font-weight-bold'>" . xlt('Translation') . "<span class='help' title='" . xla('The translated Title that will appear in current language') . "'> (?)</span></th>";
                     } ?>
                     <th><?php echo xlt('Seq'); ?></th>
@@ -1284,18 +1390,18 @@ function writeITLine($it_array): void
                     <th><?php echo xlt('Order{{Sequence}}'); ?></th>
                     <th><?php echo xlt('Type'); ?></th>
                     <th><?php echo xlt('Plural'); ?></th>
-                    <?php //show translation column if not english and the translation lists flag is set
-                    if ($GLOBALS['translate_lists'] && $_SESSION['language_choice'] > 1) {
+                    <?php // show translation column if not english and the translation lists flag is set
+                    if (OEGlobalsBag::getInstance()->getBoolean('translate_lists') && $language_choice > 1) {
                         echo "<th>" . xlt('Translation') . "<span class='help' title='" . xla('The translated Title that will appear in current language') . "'> (?)</span></th>";
                     } ?>
                     <th><?php echo xlt('Singular'); ?></th>
-                    <?php //show translation column if not english and the translation lists flag is set
-                    if ($GLOBALS['translate_lists'] && $_SESSION['language_choice'] > 1) {
+                    <?php // show translation column if not english and the translation lists flag is set
+                    if (OEGlobalsBag::getInstance()->getBoolean('translate_lists') && $language_choice > 1) {
                         echo "<th>" . xlt('Translation') . "<span class='help' title='" . xla('The translated Title that will appear in current language') . "'> (?)</span></th>";
                     } ?>
                     <th><?php echo xlt('Mini'); ?></th>
-                    <?php //show translation column if not english and the translation lists flag is set
-                    if ($GLOBALS['translate_lists'] && $_SESSION['language_choice'] > 1) {
+                    <?php // show translation column if not english and the translation lists flag is set
+                    if (OEGlobalsBag::getInstance()->getBoolean('translate_lists') && $language_choice > 1) {
                         echo "<th>" . xlt('Translation') . "<span class='help' title='" . xla('The translated Title that will appear in current language') . "'> (?)</span></th>";
                     } ?>
                     <th><?php echo xlt('Style'); ?></th>
@@ -1304,8 +1410,8 @@ function writeITLine($it_array): void
                 <?php else : ?>
                     <th title='<?php echo xla('Click to edit'); ?>'><?php echo xlt('ID'); ?></th>
                     <th><?php echo xlt('Title'); ?></th>
-                    <?php //show translation column if not english and the translation lists flag is set
-                    if ($GLOBALS['translate_lists'] && $_SESSION['language_choice'] > 1) {
+                    <?php // show translation column if not english and the translation lists flag is set
+                    if (OEGlobalsBag::getInstance()->getBoolean('translate_lists') && $language_choice > 1) {
                         echo "<th>" . xlt('Translation') . "<span class='help' title='" . xla('The translated Title that will appear in current language') . "'> (?)</span></th>";
                     } ?>
                     <th><?php echo xlt('Order{{Sequence}}'); ?></th>
@@ -1325,10 +1431,10 @@ function writeITLine($it_array): void
                         <th><?php echo xlt('Facility'); ?></th>
                     <?php } elseif ($list_id == 'immunizations') { ?>
                         <th>&nbsp;&nbsp;&nbsp;&nbsp;<?php echo xlt('CVX Code Mapping'); ?></th>
-                    <?php } elseif ($list_id == 'ptlistcols') { ?>
+                    <?php } elseif (PatientFinderColumnList::isColumnList($list_id)) { ?>
                         <th>&nbsp;&nbsp;&nbsp;&nbsp;<?php echo xlt('Default Sort Direction'); ?></th>
                     <?php }
-                    if ($GLOBALS['ippf_specific']) { ?>
+                    if (OEGlobalsBag::getInstance()->get('ippf_specific')) { ?>
                         <th><?php echo xlt('Global ID'); ?></th>
                     <?php } ?>
                     <th><?php
@@ -1345,7 +1451,7 @@ function writeITLine($it_array): void
                     } elseif ($list_id == 'marital') {
                         echo xlt('Marital Status');
                     } elseif ($list_id == 'county') {
-                        echo xlt('INCITS Code'); //International Committee for Information Technology Standards
+                        echo xlt('INCITS Code'); // International Committee for Information Technology Standards
                     } elseif ($list_id == 'immunization_registry_status' || $list_id == 'imm_vac_eligibility_results') {
                         echo xlt('IIS Code');
                     } elseif ($list_id == 'publicity_code') {
@@ -1364,13 +1470,16 @@ function writeITLine($it_array): void
                         echo xlt('External URL');
                     } elseif ($list_id == "default_open_tabs") {
                         echo xlt("URL");
+                    } elseif (PatientFinderColumnList::isColumnList($list_id)) {
+                        // PatientFinderColumnRegistryFactory reads the column width from notes.
+                        echo xlt('Width (px, rem, em or %)');
                     } else {
                         echo xlt('Notes');
                     } ?></th>
 
                     <th><?php echo xlt('Code(s)'); ?></th>
                     <?php
-                    if (preg_match('/_issue_list$/', (string) $list_id)) { ?>
+                    if (str_ends_with((string) $list_id, '_issue_list')) { ?>
                         <th><?php echo xlt('Subtype'); ?></th>
                         <?php
                     }
@@ -1380,14 +1489,14 @@ function writeITLine($it_array): void
             <tbody>
             <?php
             // Get the selected list's elements.
+            $total_rows = 0;
             if ($list_id) {
-                $sql_limits = 'ASC LIMIT 0, ' . escape_limit($records_per_page);
-                $total_rows = 0;
+                $sql_limits = 'ASC LIMIT 0, ' . (int) $records_per_page;
                 if ($list_from > 0) {
                     $list_from--;
                 }
                 if ($list_to > 0) {
-                    $sql_limits = " ASC LIMIT " . escape_limit($list_from) . (intval($list_to) > 0 ? ", " . escape_limit($list_to - $list_from) : "");
+                    $sql_limits = ' ASC LIMIT ' . ($list_to - $list_from) . ' OFFSET ' . $list_from;
                 }
 
                 if ($list_id == 'feesheet') {
@@ -1443,7 +1552,7 @@ function writeITLine($it_array): void
                     while ($row = sqlFetchArray($res)) {
                         writeOptionLine(
                             $row['option_id'],
-                            $row['title'],
+                            is_string($row['title'] ?? null) ? $row['title'] : '',
                             $row['seq'],
                             $row['is_default'],
                             $row['option_value'],
@@ -1475,14 +1584,14 @@ function writeITLine($it_array): void
             <button type="submit" name='form_save' id='form_save' class="btn btn-secondary btn-save"><?php echo xlt('Save'); ?></button>
         </p>
 
-        <input type='hidden' name='form_checksum' value='<?php echo listChecksum($list_id); ?>' />
+        <input type='hidden' name='form_checksum' value='<?php echo attr(listChecksum($list_id)); ?>' />
         <input type='hidden' name='form_submitted' id='form_submitted' value='false'>
     </form>
     <div class="modal fade" id="modal-new-list" tabindex="-1" role="dialog">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
                 <form action="edit_list.php" method="post" class="form">
-                    <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+                    <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <div class="modal-header">
                         <h4 class="modal-title"><?php echo xlt('New List'); ?></h4>
                         <button type="button" class="close" data-dismiss="modal" aria-label="<?php echo xla('Close'); ?>"><i class="fa fa-times" aria-hidden="true"></i></button>

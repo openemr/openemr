@@ -13,6 +13,7 @@ namespace OpenEMR\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Validators\ProcessingResult;
@@ -38,19 +39,18 @@ class VitalsCalculatedService extends BaseService
         $this->authUserId = $user;
     }
 
-    public function getCurrentUserId()
+    public function getCurrentUserId(): int
     {
         if (!isset($this->authUserId)) {
-            $this->authUserId = $_SESSION['authUserID'];
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            $this->authUserId = $session->get('authUserID');
         }
         return $this->authUserId;
     }
 
     public function getUuidRegistry(): UuidRegistry
     {
-        if (!isset($this->uuidRegistry)) {
-            $this->uuidRegistry = new UuidRegistry(['table_name' => self::TABLE_NAME]);
-        }
+        $this->uuidRegistry ??= new UuidRegistry(['table_name' => self::TABLE_NAME]);
         return $this->uuidRegistry;
     }
 
@@ -135,27 +135,24 @@ class VitalsCalculatedService extends BaseService
         foreach ($records as $record) {
             $uuid = UuidRegistry::uuidToString($record['uuid']);
 
-            // Initialize record if first time seeing this UUID
-            if (!isset($groupedRecords[$uuid])) {
-                $groupedRecords[$uuid] = [
-                    'uuid' => $uuid,
-                    'date_start' => $record['date_start'],
-                    'date_end' => $record['date_end'],
-                    'created_at' => $record['created_at'],
-                    'updated_at' => $record['last_updated'],
-                    'created_by' => $record['created_by'],
-                    'created_by_uuid' => UuidRegistry::uuidToString($record['created_by_uuid']),
-                    'updated_by' => $record['updated_by'],
-                    'updated_by_uuid' => UuidRegistry::uuidToString($record['updated_by_uuid']),
-                    'calculation_id' => $record['calculation_id'],
-                    'encounter' => $record['encounter'],
-                    'euuid' => !empty($record['euuid']) ? UuidRegistry::uuidToString($record['euuid']) : null,
-                    'pid' => $record['pid'],
-                    'puuid' => UuidRegistry::uuidToString($record['puuid']),
-                    'parent_observation_uuid' => [],
-                    'components' => []
-                ];
-            }
+            $groupedRecords[$uuid] ??= [
+                'uuid' => $uuid,
+                'date_start' => $record['date_start'],
+                'date_end' => $record['date_end'],
+                'created_at' => $record['created_at'],
+                'updated_at' => $record['last_updated'],
+                'created_by' => $record['created_by'],
+                'created_by_uuid' => UuidRegistry::uuidToString($record['created_by_uuid']),
+                'updated_by' => $record['updated_by'],
+                'updated_by_uuid' => UuidRegistry::uuidToString($record['updated_by_uuid']),
+                'calculation_id' => $record['calculation_id'],
+                'encounter' => $record['encounter'],
+                'euuid' => !empty($record['euuid']) ? UuidRegistry::uuidToString($record['euuid']) : null,
+                'pid' => $record['pid'],
+                'puuid' => UuidRegistry::uuidToString($record['puuid']),
+                'parent_observation_uuid' => [],
+                'components' => []
+            ];
 
             // Add source vital UUID if present and not already added
             $sourceVitalUuid = !empty($sourceVitalUuid) ? UuidRegistry::uuidToString($record['source_vital_uuid']) : null;

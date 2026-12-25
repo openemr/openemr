@@ -80,31 +80,31 @@ class FHIRSpecimen extends FHIRDomainResource implements \JsonSerializable
      * The identifier assigned by the lab when accessioning specimen(s). This is not necessarily the same as the specimen identifier, depending on local lab procedures.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $accessionIdentifier = null;
+    public $accessionIdentifier;
 
     /**
      * The availability of the specimen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSpecimenStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The kind of material that forms the specimen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Where the specimen came from. This may be from patient(s), from a location (e.g., the source of an environmental sample), or a sampling of a substance or a device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * Time when specimen was received for processing or testing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $receivedTime = null;
+    public $receivedTime;
 
     /**
      * Reference to the parent (source) specimen which is used when the specimen was either derived from or a component of another specimen.
@@ -122,7 +122,7 @@ class FHIRSpecimen extends FHIRDomainResource implements \JsonSerializable
      * Details concerning the specimen collection.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSpecimen\FHIRSpecimenCollection
      */
-    public $collection = null;
+    public $collection;
 
     /**
      * Details concerning processing and processing steps for the specimen.
@@ -593,20 +593,16 @@ class FHIRSpecimen extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Specimen xmlns="http://hl7.org/fhir"></Specimen>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Specimen xmlns="http://hl7.org/fhir"></Specimen>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->accessionIdentifier)) {
             $this->accessionIdentifier->xmlSerialize(true, $sxe->addChild('accessionIdentifier'));
@@ -623,38 +619,26 @@ class FHIRSpecimen extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->receivedTime)) {
             $this->receivedTime->xmlSerialize(true, $sxe->addChild('receivedTime'));
         }
-        if (0 < count($this->parent)) {
-            foreach ($this->parent as $parent) {
-                $parent->xmlSerialize(true, $sxe->addChild('parent'));
-            }
+        foreach ($this->parent as $parent) {
+            $parent->xmlSerialize(true, $sxe->addChild('parent'));
         }
-        if (0 < count($this->request)) {
-            foreach ($this->request as $request) {
-                $request->xmlSerialize(true, $sxe->addChild('request'));
-            }
+        foreach ($this->request as $request) {
+            $request->xmlSerialize(true, $sxe->addChild('request'));
         }
         if (isset($this->collection)) {
             $this->collection->xmlSerialize(true, $sxe->addChild('collection'));
         }
-        if (0 < count($this->processing)) {
-            foreach ($this->processing as $processing) {
-                $processing->xmlSerialize(true, $sxe->addChild('processing'));
-            }
+        foreach ($this->processing as $processing) {
+            $processing->xmlSerialize(true, $sxe->addChild('processing'));
         }
-        if (0 < count($this->container)) {
-            foreach ($this->container as $container) {
-                $container->xmlSerialize(true, $sxe->addChild('container'));
-            }
+        foreach ($this->container as $container) {
+            $container->xmlSerialize(true, $sxe->addChild('container'));
         }
-        if (0 < count($this->condition)) {
-            foreach ($this->condition as $condition) {
-                $condition->xmlSerialize(true, $sxe->addChild('condition'));
-            }
+        foreach ($this->condition as $condition) {
+            $condition->xmlSerialize(true, $sxe->addChild('condition'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
         if ($returnSXE) {
             return $sxe;

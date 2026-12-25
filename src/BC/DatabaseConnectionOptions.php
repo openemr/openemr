@@ -4,7 +4,10 @@
  * @package   openemr
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -13,11 +16,14 @@ declare(strict_types=1);
 namespace OpenEMR\BC;
 
 use Doctrine\DBAL\DriverManager;
+use FilesystemIterator;
 use InvalidArgumentException;
 use LogicException;
 use PDO;
 use RuntimeException;
 use SensitiveParameter;
+use SplFileInfo;
+use UnexpectedValueException;
 
 /**
  * This class provides a type-safe way to configure database connections while
@@ -47,6 +53,22 @@ use SensitiveParameter;
 final readonly class DatabaseConnectionOptions
 {
     private const REDACTED = '[REDACTED]';
+
+    /**
+     * Turns off MariaDB's innodb_snapshot_isolation for the session.
+     *
+     * MariaDB 11.6.2 turned it on by default. With it on, a REPEATABLE READ
+     * transaction that has done a plain read fails with ERROR 1020 when it then
+     * updates or locks a row another session committed in the meantime. OpenEMR's
+     * transactions are written for MySQL's behavior, where the statement acts on
+     * the latest committed row, so every connection turns it off.
+     *
+     * The executable comment runs only on MariaDB 11.6.2 and later. MySQL and
+     * older MariaDB treat it as a comment, since MySQL has no such variable.
+     *
+     * @see https://github.com/openemr/openemr/issues/15656
+     */
+    public const SNAPSHOT_ISOLATION_OFF_SQL = '/*M!110602 SET SESSION innodb_snapshot_isolation = OFF */';
 
     public string $charset;
 
@@ -93,17 +115,24 @@ final readonly class DatabaseConnectionOptions
     /**
      * Creates options for a site by loading its sqlconf.php file.
      *
+     * The result is kept for the rest of the request. A request
+     * asks for it from several places (sql.inc.php, Database, the audit
+     * logger, Gacl), and each read is a sqlconf.php load plus a read of the
+     * certificates directory, which on a network filesystem are round trips
+     * to the server.
+     *
      * @param string $siteDir Site directory path (e.g., OE_SITE_DIR)
-     * @param literal-string $configFile Config filename to load
      */
     public static function forSite(
         string $siteDir,
-        string $configFile = 'sqlconf.php',
     ): self {
-        $sqlconf = self::loadSqlconf($siteDir, $configFile);
-        $sslPaths = self::inferSslPaths($siteDir);
+        /** @var array<string, self> $bySite */
+        static $bySite = [];
 
-        return self::fromSqlconf($sqlconf, $sslPaths);
+        return $bySite[$siteDir] ??= self::fromSqlconf(
+            self::loadSqlconf($siteDir),
+            self::inferSslPaths($siteDir),
+        );
     }
 
     /**
@@ -133,29 +162,38 @@ final readonly class DatabaseConnectionOptions
     /**
      * Detects MySQL SSL certificate files in site directory.
      *
+     * On network storage (NFS, EFS, gcsfuse) each lookup of a missing file
+     * is a round trip, so this reads the directory once instead of checking
+     * each certificate path.
+     *
      * @return SslConfig
      */
-    private static function inferSslPaths(string $siteDir): array
+    public static function inferSslPaths(string $siteDir): array
     {
         $config = [];
 
         $certDir = sprintf('%s/documents/certificates', $siteDir);
-        $caFile = sprintf('%s/mysql-ca', $certDir);
-        $cert = sprintf('%s/mysql-cert', $certDir);
-        $key = sprintf('%s/mysql-key', $certDir);
+        $listed = self::listEntryNames($certDir);
+        // Check only listed names, so a missing file costs no lookup, and
+        // still check each one, so a dangling symlink doesn't count.
+        $exists = static fn (string $name): bool =>
+            ($listed === null || isset($listed[$name]))
+            && file_exists(sprintf('%s/%s', $certDir, $name));
 
-        if (file_exists($caFile)) {
-            $config['ca'] = $caFile;
+        if ($exists('mysql-ca')) {
+            $config['ca'] = sprintf('%s/mysql-ca', $certDir);
         }
-        if (file_exists($cert) || file_exists($key)) {
-            if (!file_exists($cert) || !file_exists($key)) {
-                throw new LogicException(
-                    'MySQL cert or key file missing. You need both or neither.'
-                );
-            }
+        $hasCert = $exists('mysql-cert');
+        $hasKey = $exists('mysql-key');
+        if ($hasCert !== $hasKey) {
+            throw new LogicException(
+                'MySQL cert or key file missing. You need both or neither.'
+            );
+        }
+        if ($hasCert) {
             $config['clientCert'] = [
-                'cert' => $cert,
-                'key' => $key,
+                'cert' => sprintf('%s/mysql-cert', $certDir),
+                'key' => sprintf('%s/mysql-key', $certDir),
             ];
         }
 
@@ -163,16 +201,36 @@ final readonly class DatabaseConnectionOptions
     }
 
     /**
-     * @param literal-string $configFile
+     * @return ?array<string, true> keyed by entry name; empty when the directory is missing,
+     *     null when it exists but can't be listed
+     */
+    private static function listEntryNames(string $dir): ?array
+    {
+        try {
+            $entries = new FilesystemIterator($dir, FilesystemIterator::CURRENT_AS_FILEINFO | FilesystemIterator::SKIP_DOTS);
+        } catch (UnexpectedValueException) {
+            return is_dir($dir) ? null : [];
+        }
+
+        $names = [];
+        foreach ($entries as $entry) {
+            if ($entry instanceof SplFileInfo) {
+                $names[$entry->getFilename()] = true;
+            }
+        }
+        return $names;
+    }
+
+    /**
      * @return SqlConf
      */
-    private static function loadSqlconf(string $siteDir, string $configFile): array
+    private static function loadSqlconf(string $siteDir): array
     {
-        $sqlconfPath = $siteDir . '/' . $configFile;
+        $sqlconfPath = $siteDir . '/sqlconf.php';
         if (!file_exists($sqlconfPath)) {
             throw new RuntimeException(sprintf(
                 '%s not found in %s. Is the site configured?',
-                $configFile,
+                'sqlconf.php',
                 $siteDir,
             ));
         }
@@ -219,17 +277,23 @@ final readonly class DatabaseConnectionOptions
 
         $params['charset'] = $this->charset;
 
-        $driverOptions = [];
+        // PHP 8.5+ moved MySQL-specific PDO attributes to Pdo\Mysql
+        $attrInitCommand = class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_INIT_COMMAND : PDO::MYSQL_ATTR_INIT_COMMAND;
+        $driverOptions = [
+            $attrInitCommand => self::SNAPSHOT_ISOLATION_OFF_SQL,
+        ];
         if ($this->sslCaPath !== null) {
-            $driverOptions[PDO::MYSQL_ATTR_SSL_CA] = $this->sslCaPath;
+            // PHP 8.5+ moved MySQL-specific PDO attributes to Pdo\Mysql
+            $attrSslCa = class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA;
+            $driverOptions[$attrSslCa] = $this->sslCaPath;
         }
         if ($this->sslClientCert !== null) {
-            $driverOptions[PDO::MYSQL_ATTR_SSL_CERT] = $this->sslClientCert['cert'];
-            $driverOptions[PDO::MYSQL_ATTR_SSL_KEY] = $this->sslClientCert['key'];
+            $attrSslCert = class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_SSL_CERT : PDO::MYSQL_ATTR_SSL_CERT;
+            $attrSslKey = class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_SSL_KEY : PDO::MYSQL_ATTR_SSL_KEY;
+            $driverOptions[$attrSslCert] = $this->sslClientCert['cert'];
+            $driverOptions[$attrSslKey] = $this->sslClientCert['key'];
         }
-        if ($driverOptions !== []) {
-            $params['driverOptions'] = $driverOptions;
-        }
+        $params['driverOptions'] = $driverOptions;
 
         return $params;
     }

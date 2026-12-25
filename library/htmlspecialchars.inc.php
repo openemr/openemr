@@ -10,6 +10,31 @@
  * @copyright Copyright (c) 2011 Boyd Stephen Smith Jr.
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ *
+ * Design note for the escape helpers below (attr, text, js_escape, attr_js,
+ * attr_url, js_url, xmlEscape, errorLogEscape, csvEscape, ...):
+ *
+ *   The `@param string` annotations are deliberately NARROW. They exist so
+ *   PHPStan tells you when an escape is being applied to something that
+ *   does NOT need escaping. An int, float, bool, or already-sanitized
+ *   primitive carries no characters that any of these functions would
+ *   modify, so wrapping it is dead work that hides intent at the call
+ *   site.
+ *
+ *   When PHPStan reports "expects string, int given" (or similar) at a
+ *   call site, treat it as a signal — not noise to silence. The right
+ *   responses, in order of preference:
+ *
+ *     1. Drop the escape entirely. If the value is already a safe
+ *        primitive (e.g., `echo (int) $pid`), emit it directly.
+ *     2. If the value is a true union (e.g., `int|string` from a row
+ *        cell), narrow it explicitly at the call site:
+ *        `attr((string) $cell)`. The cast is harmless and makes the
+ *        intent clear.
+ *
+ *   Do NOT widen these `@param` types to `mixed`/`scalar` to make the
+ *   warnings disappear. That throws away the signal everywhere else and
+ *   re-hides the dead-escape sites this file is trying to surface.
  */
 
 /**
@@ -18,24 +43,10 @@
  * @param string $text
  * @return string
  */
+#[NoDiscard]
 function js_escape($text)
 {
     return json_encode($text);
-}
-
-/**
- * Escape a javascript literal with a protected string
- *
- * @param string $text
- * @return string
- */
-function js_escape_protected($text, string $protected = '\r\n')
-{
-    if (empty($text)) {
-        return '""';
-    }
-    $bookmark = '___PROTECTED_STRING___';
-    return str_replace($bookmark, $protected, json_encode(str_replace($protected, $bookmark, $text)));
 }
 
 /**
@@ -43,6 +54,7 @@ function js_escape_protected($text, string $protected = '\r\n')
  *
  * @param string $text
  */
+#[NoDiscard]
 function attr_js($text): string
 {
     return attr(json_encode($text));
@@ -53,9 +65,67 @@ function attr_js($text): string
  *
  * @param string $text
  */
+#[NoDiscard]
 function attr_url($text): string
 {
     return attr(urlencode($text ?? ''));
+}
+
+/**
+ * Validate URL scheme against an allowlist and escape for use in href/action attributes.
+ *
+ * Prevents javascript:, data:, vbscript:, blob:, and other dangerous URL schemes
+ * from being rendered in HTML link attributes. Allows http, https, mailto, tel,
+ * ftp, ftps, and relative URLs. Returns '#' for any disallowed scheme.
+ *
+ * Use this filter instead of |attr when the full URL comes from a variable,
+ * e.g. href="{{ userUrl|safe_href }}". For URL query-string parameters,
+ * continue using |attr_url.
+ *
+ * @param string|null $url The URL to validate and escape
+ * @return string The escaped URL, or '#' if the scheme is disallowed
+ */
+#[NoDiscard]
+function safe_href(?string $url): string
+{
+    $url = trim($url ?? '');
+
+    // Empty string or fragment-only references are safe
+    if ($url === '' || $url[0] === '#') {
+        return attr($url);
+    }
+
+    // Relative URLs (path-only or query-only) are safe
+    if ($url[0] === '/' || $url[0] === '?') {
+        return attr($url);
+    }
+
+    // Determine the URL scheme
+    $scheme = parse_url($url, PHP_URL_SCHEME);
+
+    // No explicit scheme means a relative URL — safe
+    if ($scheme === null) {
+        return attr($url);
+    }
+
+    // Block malformed URLs that parse_url can't handle
+    if ($scheme === false) {
+        return '#';
+    }
+
+    // Allowlist of safe URL schemes
+    $allowedSchemes = ['http', 'https', 'mailto', 'tel', 'ftp', 'ftps'];
+
+    if (in_array(strtolower($scheme), $allowedSchemes, true)) {
+        return attr($url);
+    }
+
+    // Disallowed scheme — log and return safe fallback
+    \OpenEMR\BC\ServiceContainer::getLogger()->warning(
+        "safe_href(): blocked disallowed URL scheme",
+        ['scheme' => $scheme]
+    );
+    return '#';
 }
 
 /**
@@ -64,6 +134,7 @@ function attr_url($text): string
  * @param string $text
  * @return string
  */
+#[NoDiscard]
 function js_url($text)
 {
     return js_escape(urlencode($text ?? ''));
@@ -74,6 +145,7 @@ function js_url($text)
  *
  * @param string $text
  */
+#[NoDiscard]
 function errorLogEscape($text): string
 {
     return attr($text);
@@ -89,8 +161,10 @@ function errorLogEscape($text): string
  *  4. Surround with double quotes (no reference link, but seems very reasonable, which will prevent commas from breaking things).
  * If needed in future, will add a second parameter called 'options' which will be an array of option tokens that will allow
  * less stringent (or more stringent) mechanisms to escape for csv.
+ *
  * @param string $text
  */
+#[NoDiscard]
 function csvEscape($text): string
 {
     // 1. Remove all the following characters:  = + " |
@@ -98,31 +172,33 @@ function csvEscape($text): string
 
     // 2. Only remove leading - characters (since need in dates)
     // 3. Only remove leading @ characters (since need in email addresses)
-    $text = preg_replace('/^[\-@]+/', '', (string) $text);
+    // 4. Also remove leading tab and carriage return characters (formula injection vectors)
+    $text = preg_replace('/^[\-@\t\r]+/', '', (string) $text);
 
-    // 4. Surround with double quotes (no reference link, but seems very reasonable, which will prevent commas from breaking things).
+    // 5. Surround with double quotes (no reference link, but seems very reasonable, which will prevent commas from breaking things).
     return '"' . $text . '"';
 }
 
 /**
- *
  * references: https://stackoverflow.com/questions/3426090/how-do-you-make-strings-xml-safe
  *             https://www.php.net/htmlspecialchars
  *             https://www.php.net/XMLWriter
  *
- *
  * Escapes & < > ' "
  * TODO: not sure if need to escape ' and ", which are escaping for now (via the ENT_QUOTES flag)
+ *
  * @param string $text
  */
+#[NoDiscard]
 function xmlEscape($text): string
 {
-    return htmlspecialchars(($text ?? ''), ENT_XML1 | ENT_QUOTES);
+    return htmlspecialchars($text ?? '', ENT_XML1 | ENT_QUOTES);
 }
 
 /**
  * Special function to remove the 'javascript' strings (case insensitive) for when including a variable within a html link
  */
+#[NoDiscard]
 function javascriptStringRemove(?string $text): string
 {
     $returnText = str_ireplace('javascript', '', $text ?? '');
@@ -137,13 +213,14 @@ function javascriptStringRemove(?string $text): string
 /**
  * Special function to check if 'javascript' string (case insensitive) is in a variable within a html link
  */
+#[NoDiscard]
 function javascriptStringCheck(?string $text): bool
 {
-    if (stripos($text ?? '', 'javascript') === false) {
-        return false;
-    } else {
-        return true;
-    }
+    // Must be case-insensitive: browsers execute mixed-case javascript: URIs,
+    // and javascriptStringRemove() strips 'javascript' case-insensitively, so a
+    // case-sensitive check here would abort the recursion early and leave an
+    // executable payload (e.g. 'javasJAVASCRIPTcript' -> 'javascript').
+    return stripos($text ?? '', 'javascript') !== false;
 }
 
 /**
@@ -164,9 +241,10 @@ function javascriptStringCheck(?string $text): bool
  *                     or ">".
  * @return string The string, with "&", "<", and ">" escaped.
  */
+#[NoDiscard]
 function text($text): string
 {
-    return htmlspecialchars(($text ?? ''), ENT_NOQUOTES);
+    return htmlspecialchars($text ?? '', ENT_NOQUOTES);
 }
 
 /**
@@ -189,7 +267,8 @@ function text($text): string
  * @param int $depth The current recursive depth of the escaping function.  Defaults to 0 for initial call
  * @return array The array that has each key and property escaped.
  */
-function textArray(array $arr, $depth = 0)
+#[NoDiscard]
+function textArray(array $arr, $depth = 0): array
 {
     if ($depth > 50) {
         throw new \InvalidArgumentException("array was nested too deep for escaping.  Max limit reached");
@@ -221,32 +300,29 @@ function textArray(array $arr, $depth = 0)
  *
  * @param string $text The string to escape
  */
+#[NoDiscard]
 function attr($text): string
 {
-    return htmlspecialchars(($text ?? ''), ENT_QUOTES);
+    return htmlspecialchars($text ?? '', ENT_QUOTES);
 }
 
 /**
- * Don't call this function.  You don't see this function.  This function
- * doesn't exist.
+ * Private helper used by xlt()/xla()/xlj()/xlx() to look up a translation.
+ *
+ * library/translation.inc.php (which declares xl()) and this file are both
+ * in composer's autoload.files list, so xl() is always defined by the time
+ * any caller can reach this helper. The null check exists so the xl*
+ * wrappers can accept nullable input without sprinkling coalesces.
  *
  * TODO: Hide this function so it can be called from this file but not from
- * PHP that includes / requires this file.  Either that, or write reasonable
+ * PHP that includes / requires this file. Either that, or write reasonable
  * documentation and clean up the name.
- * @return string
  */
-function hsc_private_xl_or_warn($key)
+#[NoDiscard]
+function hsc_private_xl_or_warn(?string $key): string
 {
-    if (function_exists('xl')) {
-        return xl($key ?? '');
-    } else {
-        trigger_error(
-            'Translation via xl() was requested, but the xl()'
-            . ' function is not defined, yet.',
-            E_USER_WARNING
-        );
-        return $key;
-    }
+    // @phpstan-ignore argument.type (intentional pass-through wrapper for translation)
+    return $key === null ? '' : xl($key);
 }
 
 /**
@@ -255,7 +331,8 @@ function hsc_private_xl_or_warn($key)
  * @param literal-string $key The string to translate and escape.
  * @return string The translated string, with "&", "<", and ">" escaped.
  */
-function xlt($key)
+#[NoDiscard]
+function xlt($key): string
 {
     return text(hsc_private_xl_or_warn($key));
 }
@@ -266,7 +343,8 @@ function xlt($key)
  * @param literal-string $key The string to translate and escape.
  * @return string The translated string, with (&), (<), (>), ("), and (') escaped.
  */
-function xla($key)
+#[NoDiscard]
+function xla($key): string
 {
     return attr(hsc_private_xl_or_warn($key));
 }
@@ -277,6 +355,7 @@ function xla($key)
  * @param literal-string $key The string to translate and escape.
  * @return string The translated string escaped for JavaScript.
  */
+#[NoDiscard]
 function xlj($key)
 {
     return js_escape(hsc_private_xl_or_warn($key));
@@ -288,7 +367,20 @@ function xlj($key)
  * @param literal-string $key The string to translate and escape.
  * @return string The translated string, escaped for XML contexts.
  */
-function xlx($key)
+#[NoDiscard]
+function xlx($key): string
 {
     return xmlEscape(hsc_private_xl_or_warn($key));
+}
+
+/**
+ * Translate via xl() and then escape via csvEscape() for use in XML contexts.
+ *
+ * @param literal-string $key The string to translate and escape.
+ * @return string The translated string, escaped for CSV contexts.
+ */
+#[NoDiscard]
+function xlc($key): string
+{
+    return csvEscape(hsc_private_xl_or_warn($key));
 }

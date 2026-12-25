@@ -12,25 +12,28 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/options.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 require_once("../drugs/drugs.inc.php");
-require_once("../../custom/code_types.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Reports\ClinicalReportSortOptions;
+use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 if (!AclMain::aclCheckCore('patients', 'med')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Clinical Reports", xl("Clinical Reports"));
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 $comarr = ['allow_sms' => xl('Allow SMS'),'allow_voice' => xl('Allow Voice Message'),'allow_mail' => xl('Allow Mail Message'),'allow_email' => xl('Allow Email')];
@@ -108,13 +111,13 @@ $communication = trim($_POST["communication"] ?? '');
         //This invokes the find-code popup.
         function sel_diagnosis(e) {
             current_sel_name = e.name;
-            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url(collect_codetypes("diagnosis", "csv")); ?>', '_blank', 500, 400);
+            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")); ?>', '_blank', 500, 400);
         }
 
         //This invokes the find-code popup.
         function sel_procedure(e) {
             current_sel_name = e.name;
-            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url(collect_codetypes("procedure", "csv")); ?>', '_blank', 500, 400);
+            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url((new CodeTypesService())->collectCodeTypes("procedure", "csv")); ?>', '_blank', 500, 400);
         }
     </script>
 
@@ -209,7 +212,7 @@ $communication = trim($_POST["communication"] ?? '');
                 <?php $datetimepicker_timepicker = true; ?>
                 <?php $datetimepicker_showseconds = true; ?>
                 <?php $datetimepicker_formatInput = true; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
         });
@@ -227,7 +230,7 @@ Search options include diagnosis, procedure, prescription, medical history, and 
 <div id="report_parameters_daterange"> <?php echo text(DateFormatterUtils::oeFormatDateTime($sql_date_from, "global", true)) .
       " &nbsp; " . xlt("to{{Range}}") . " &nbsp; " . text(DateFormatterUtils::oeFormatDateTime($sql_date_to, "global", true)); ?> </div>
 <form name='theform' id='theform' method='post' action='clinical_reports.php' onsubmit='return top.restoreSession()'>
-    <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+    <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
     <div id="report_parameters">
         <input type='hidden' name='form_refresh' id='form_refresh' value=''/>
         <table>
@@ -326,88 +329,14 @@ Search options include diagnosis, procedure, prescription, medical history, and 
                 </table>
                 <table class='text'>
                     <tr>
-                        <!-- Sort by Start -->
-                                                 <td class='col-form-label' width='63'><?php echo xlt('Sort By'); ?>:</td>
-                                                 <td>
-                                                   <table>
-                                                   <tr>
-                                                   <td>
-                                                   <input type='checkbox' class='form-control' name='form_pt_name'<?php
-                                                    if (!empty($_POST['form_pt_name'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('Patient Name'); ?>&nbsp;
-                                                   </td>
-                                                   <td>
-                                                   <input type='checkbox' class='form-control' name='form_pt_age'<?php
-                                                    if (!empty($_POST['form_pt_age'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('Age'); ?>&nbsp;
-                                                   </td>
-                                                   <td>
-                                                   <input type='checkbox' class='form-control' name='form_diagnosis_allergy'<?php
-                                                    if (!empty($_POST['form_diagnosis_allergy'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('Allergies'); ?>&nbsp;
-                                                   </td>
-                                                   <td>
-                                                   <input type='checkbox' class='form-control' name='form_diagnosis_medprb'<?php
-                                                    if (!empty($_POST['form_diagnosis_medprb'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('Medical Problems'); ?>&nbsp;
-                                                   </td>
-                                                   <td>
-                                                   <input type='checkbox' class='form-control' name='form_drug'<?php
-                                                    if (!empty($_POST['form_drug'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('Drug'); ?>&nbsp;
-                                                   </td>
-                                                   <td>
-                                                   <input type='checkbox' class='form-control' name='ndc_no'<?php
-                                                    if (!empty($_POST['ndc_no'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('NDC Number'); ?>&nbsp;
-                                                   </td>
-                                                   <td>
-                                                   <input type='checkbox' class='form-control' name='lab_results'<?php
-                                                    if (!empty($_POST['lab_results'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('Lab Results'); ?>&nbsp;
-                                                  </td>
-                                                   <td>
-                                                  <input type='checkbox' class='form-control' name='communication_check'<?php
-                                                    if (!empty($_POST['communication_check'])) {
-                                                        echo ' checked';
-                                                    } ?>>
-                                                   </td>
-                                                   <td class='col-form-label'>
-                                                    <?php echo xlt('Communication'); ?>
-                                                   </td>
-                                                   </tr>
-                                                   </table>
-                                               </td>
-                                        </tr>
-                <!-- Sort by ends -->
+                        <td class='col-form-label' width='63'><?php echo xlt('Sort By'); ?>:</td>
+                        <td>
+                            <?php
+                            ServiceContainer::getTwig()->display('reports/clinical/sort_options.html.twig', [
+                                'selected' => ClinicalReportSortOptions::selectedFields(CurrentRequest::get()),
+                            ]);
+                            ?>
+                        </td>
                     </tr>
                     <tr>
                         <td colspan=3><span id="date_error" style="color: #F00; font-siz: 11px; display: none;"><?php echo xlt('From Date Cannot be Greater than To Date.'); ?></span>&nbsp;</td>
@@ -455,12 +384,12 @@ if (!empty($_POST['form_refresh'])) {
                         li.title AS lists_title";
     }
 
-    if (strlen($form_drug_name) > 0 || !empty($_POST['form_drug'])) {
+    if ($form_drug_name !== '' || !empty($_POST['form_drug'])) {
         $sqlstmt .= ",r.id as id, r.date_modified AS prescriptions_date_modified, r.dosage as dosage, r.route as route, r.interval as hinterval, r.refills as refills, r.drug as drug,
 		r.form as hform, r.size as size, r.unit as hunit, d.name as name, d.ndc_number as ndc_number,r.quantity as quantity";
     }
 
-    if (strlen($form_lab_results) > 0 || !empty($_POST['lab_results'])) {
+    if ($form_lab_results !== '' || !empty($_POST['lab_results'])) {
         $sqlstmt .= ",pr.date AS procedure_result_date,
                            pr.facility AS procedure_result_facility,
                                 pr.units AS procedure_result_units,
@@ -495,14 +424,14 @@ if (!empty($_POST['form_refresh'])) {
                         c.code_text as code_text,
                         fe.encounter as encounter,
                         b.date as date";
-        $mh_stmt .= ",code,code_text,encounter,date";
+        $mh_stmt = ($mh_stmt ?? '') . ",code,code_text,encounter,date";
     }
 
-    if (strlen($form_immunization) > 0) {
+    if ($form_immunization !== '') {
         $sqlstmt .= ", immc.code_text as imm_code, immc.code_text_short as imm_code_short, immc.id as cvx_code, imm.administered_date as imm_date, imm.amount_administered, imm.amount_administered_unit,  imm.administration_site, imm.note as notes ";
     }
 
-//from
+// from
     $sqlstmt .= " from patient_data as pd left outer join users as u on u.id = pd.providerid
             left outer join facility as f on f.id = u.facility_id";
 
@@ -521,7 +450,7 @@ if (!empty($_POST['form_refresh'])) {
         $sqlstmt .= " left outer join procedure_result as pr on pr.procedure_report_id = pp.procedure_report_id ";
     }
 
-    //Immunization added in clinical report
+    // Immunization added in clinical report
     if (strlen($form_immunization) != 0) {
         $sqlstmt .= " LEFT OUTER JOIN immunizations as imm ON imm.patient_id = pd.pid
 						  LEFT OUTER JOIN codes as immc ON imm.cvx_code = immc.id ";
@@ -545,7 +474,7 @@ if (!empty($_POST['form_refresh'])) {
             left outer join codes as c on c.code = b.code ";
     }
 
-//where
+// where
       $whr_stmt = "where 1=1";
     if (!empty($form_diagnosis) || !empty($_POST['form_diagnosis_allergy']) || !empty($_POST['form_diagnosis_medprb'])) {
         $whr_stmt .= " AND li.date >= ? AND li.date < DATE_ADD(?, INTERVAL 1 DAY) AND DATE(li.date) <= ?";
@@ -569,7 +498,7 @@ if (!empty($_POST['form_refresh'])) {
 
     if ($type == 'Procedure') {
          $whr_stmt .= " AND po.date_ordered >= ? AND po.date_ordered < DATE_ADD(?, INTERVAL 1 DAY) AND DATE(po.date_ordered) <= ?";
-             array_push($sqlBindArray, substr((string) $sql_date_from, 0, 10), substr((string) $sql_date_to, 0, 10), date("Y-m-d"));
+             array_push($sqlBindArray, substr($sql_date_from, 0, 10), substr($sql_date_to, 0, 10), date("Y-m-d"));
     }
 
     if ($type == "Service Codes") {
@@ -583,10 +512,10 @@ if (!empty($_POST['form_refresh'])) {
             $form_lab_results = "%";
         }
 
-        array_push($sqlBindArray, $form_lab_results);
+        $sqlBindArray[] = $form_lab_results;
     }
 
-    if (strlen($form_drug_name) > 0 || !empty($_POST['form_drug'])) {
+    if ($form_drug_name !== '' || !empty($_POST['form_drug'])) {
             $whr_stmt .= " AND (
                         d.name LIKE ?
                         OR r.drug LIKE ?
@@ -602,67 +531,67 @@ if (!empty($_POST['form_refresh'])) {
         if (strlen($form_service_codes) != 0) {
             $whr_stmt .= " AND (b.code = ?) ";
             $service_code = explode(":", $form_service_codes);
-            array_push($sqlBindArray, $service_code[1]);
+            $sqlBindArray[] = $service_code[1];
         }
     }
 
     if (strlen($patient_id) != 0) {
         $whr_stmt .= "   and pd.pid = ?";
-        array_push($sqlBindArray, $patient_id);
+        $sqlBindArray[] = $patient_id;
     }
 
-    if (strlen($age_from) != 0) {
+    if (strlen((string) $age_from) != 0) {
          $whr_stmt .= "   and DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),pd.dob)), '%Y')+0 >= ?";
-         array_push($sqlBindArray, $age_from);
+         $sqlBindArray[] = $age_from;
     }
 
-    if (strlen($age_to) != 0) {
+    if (strlen((string) $age_to) != 0) {
          $whr_stmt .= "   and DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),pd.dob)), '%Y')+0 <= ?";
-         array_push($sqlBindArray, $age_to);
+         $sqlBindArray[] = $age_to;
     }
 
-    if (strlen($sql_gender) != 0) {
+    if (strlen((string) $sql_gender) != 0) {
           $whr_stmt .= "   and pd.sex = ?";
-          array_push($sqlBindArray, $sql_gender);
+          $sqlBindArray[] = $sql_gender;
     }
 
-    if (strlen($sql_ethnicity) != 0) {
+    if (strlen((string) $sql_ethnicity) != 0) {
          $whr_stmt .= "   and pd.ethnicity = ?";
-         array_push($sqlBindArray, $sql_ethnicity);
+         $sqlBindArray[] = $sql_ethnicity;
     }
 
-    if (strlen($sql_race) != 0) {
+    if (strlen((string) $sql_race) != 0) {
          $whr_stmt .= "   and pd.race = ?";
-         array_push($sqlBindArray, $sql_race);
+         $sqlBindArray[] = $sql_race;
     }
 
     if ($facility != '') {
         $whr_stmt .= "   and f.id = ? ";
-        array_push($sqlBindArray, $facility);
+        $sqlBindArray[] = $facility;
     }
 
     if (!empty($form_diagnosis)) {
         $whr_stmt .= " AND (li.diagnosis LIKE ?) ";
-        array_push($sqlBindArray, '%' . $form_diagnosis . '%');
+        $sqlBindArray[] = '%' . $form_diagnosis . '%';
     }
 
-  //communication preferences added in clinical report
-    if (strlen($communication) > 0 || !empty($_POST['communication_check'])) {
-        if ($communication == "allow_sms") {
+  // communication preferences added in clinical report
+    if ($communication !== '' || !empty($_POST['communication_check'])) {
+        if ($communication === "allow_sms") {
             $whr_stmt .= " AND pd.hipaa_allowsms = 'YES' ";
-        } elseif ($communication == "allow_voice") {
+        } elseif ($communication === "allow_voice") {
             $whr_stmt .= " AND pd.hipaa_voice = 'YES' ";
-        } elseif ($communication == "allow_mail") {
+        } elseif ($communication === "allow_mail") {
             $whr_stmt .= " AND pd.hipaa_mail  = 'YES' ";
-        } elseif ($communication == "allow_email") {
+        } elseif ($communication === "allow_email") {
             $whr_stmt .= " AND pd.hipaa_allowemail  = 'YES' ";
         } elseif ($communication == "" && !empty($_POST['communication_check'])) {
             $whr_stmt .= " AND (pd.hipaa_allowsms = 'YES' OR pd.hipaa_voice = 'YES' OR pd.hipaa_mail  = 'YES' OR pd.hipaa_allowemail  = 'YES') ";
         }
     }
 
-  //Immunization where condition for full text or short text
-    if (strlen($form_immunization) > 0) {
+  // Immunization where condition for full text or short text
+    if ($form_immunization !== '') {
         $whr_stmt .= " AND (
 				immc.code_text LIKE ?
 				OR immc.code_text_short LIKE ?
@@ -686,19 +615,19 @@ if (!empty($_POST['form_refresh'])) {
         $odrstmt .= ",lists_title";
     }
 
-    if ((!empty($_POST['form_drug'])) || (strlen($form_drug_name) > 0)) {
+    if ((!empty($_POST['form_drug'])) || ($form_drug_name !== '')) {
         $odrstmt .= ",r.drug";
     }
 
-    if ((!empty($_POST['ndc_no'])) && (strlen($form_drug_name) > 0)) {
+    if ((!empty($_POST['ndc_no'])) && ($form_drug_name !== '')) {
          $odrstmt .= ",d.ndc_number";
     }
 
-    if ((!empty($_POST['lab_results'])) || (strlen($form_lab_results) > 0)) {
+    if ((!empty($_POST['lab_results'])) || ($form_lab_results !== '')) {
          $odrstmt .= ",procedure_result_result";
     }
 
-    if (strlen($communication) > 0 || !empty($_POST['communication_check'])) {
+    if ($communication !== '' || !empty($_POST['communication_check'])) {
         $odrstmt .= ",ROUND((LENGTH(communications) - LENGTH(REPLACE(communications, ',', '')))/LENGTH(',')) , communications";
     }
 
@@ -713,12 +642,12 @@ if (!empty($_POST['form_refresh'])) {
 
     $result = sqlStatement($sqlstmt, $sqlBindArray);
 
-    $row_id = 1.1;//given to each row to identify and toggle
+    $row_id = 1.1;// given to each row to identify and toggle
     $img_id = 1.2;
     $k = 1.3;
 
     if (sqlNumRows($result) > 0) {
-           //Added on 6-jun-2k14(regarding displaying smoking code descriptions)
+           // Added on 6-jun-2k14(regarding displaying smoking code descriptions)
            $smoke_codes_arr = getSmokeCodes();
         ?>
     <br />
@@ -749,7 +678,7 @@ if (!empty($_POST['form_refresh'])) {
                 if (strlen($communication) == 0 || !empty($_POST['communication_check'])) {
                     ?> colspan='5' <?php
                 } ?>><strong><?php echo xlt('Provider');?></strong></td>
-                <?php if (strlen($communication) > 0 || (!empty($_POST['communication_check']))) { ?>
+                <?php if ($communication !== '' || (!empty($_POST['communication_check']))) { ?>
                 <td colspan='4'><strong><?php echo xlt('Communication');?></strong></td>
                 <?php } ?>
                 </tr>
@@ -765,7 +694,7 @@ if (!empty($_POST['form_refresh'])) {
                                     ?> colspan='5' <?php
                                 } ?>> <?php echo text($row['users_provider']); ?>&nbsp;</td>
 
-                                <?php if (strlen($communication) > 0 || !empty($_POST['communication_check'])) { ?>
+                                <?php if ($communication !== '' || !empty($_POST['communication_check'])) { ?>
                                         <td colspan='4'><?php echo text($row['communications']); ?></td>
                                 <?php }  ?>
                 </tr>
@@ -793,7 +722,7 @@ if (!empty($_POST['form_refresh'])) {
 
 <!-- Prescription Report Start-->
             <?php
-            if (strlen($form_drug_name) > 0 || !empty($_POST['form_drug'])) {
+            if ($form_drug_name !== '' || !empty($_POST['form_drug'])) {
                 ?>
                 <tr bgcolor="#C3FDB8" align= "left">
                 <td colspan='12'><strong><?php echo "#";
@@ -837,7 +766,7 @@ if (!empty($_POST['form_refresh'])) {
 
 <!-- Lab Results Report Start-->
                 <?php
-                if (strlen($form_lab_results) > 0 || !empty($_POST['lab_results'])) {
+                if ($form_lab_results !== '' || !empty($_POST['lab_results'])) {
                     ?>
                             <tr bgcolor="#C3FDB8" align= "left">
                 <td colspan='12'><strong><?php echo "#";
@@ -926,7 +855,7 @@ if (!empty($_POST['form_refresh'])) {
                     ?>
                 <td> <?php echo text(oeFormatShortDate($row['history_data_date'])); ?>&nbsp;</td>
                                 <td> <?php
-                                //Added on 6-jun-2k14(regarding displaying smoking code descriptions)
+                                // Added on 6-jun-2k14(regarding displaying smoking code descriptions)
                                 if (!empty($smoke_codes_arr[$tmp_t[3]])) {
                                     $his_tobac .= " ( " . text($smoke_codes_arr[$tmp_t[3]]) . " )";
                                 }
@@ -1000,7 +929,7 @@ if (!empty($_POST['form_refresh'])) {
 
 <!-- Immunization Report Start-->
                 <?php
-                if (strlen($form_immunization) > 0) {?>
+                if ($form_immunization !== '') {?>
                     <tr bgcolor="#C3FDB8" align= "left">
                         <td colspan='12'><strong><?php echo "#";
                         echo xlt('Immunization Report');?></strong></td>
@@ -1041,11 +970,11 @@ if (!empty($_POST['form_refresh'])) {
 <!-- Immunization Report End-->
                      </table>
             <?php
-        }  //while loop end ?>
+        }  // while loop end ?>
             </table> <!-- Main table ends -->
         <?php
-    } //End if $result
-} else { //End if form_refresh
+    } // End if $result
+} else { // End if form_refresh
     ?><div class='text'> <?php echo xlt('Please input search criteria above, and click Submit to view results.'); ?> </div><?php
 }
 ?>

@@ -14,7 +14,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//Need to unwrap data to ensure user/patient is authorized
+// Need to unwrap data to ensure user/patient is authorized
 $data = (array)(json_decode(file_get_contents("php://input")));
 $req_pid = $data['pid'];
 $user = $data['user'];
@@ -24,51 +24,52 @@ $isPortal = $data['is_portal'];
 $output = urldecode((string) $data['output']);
 $ignoreAuth = false;
 
-use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 
 // this script is used by both the patient portal and main openemr; below does authorization.
 if ($isPortal) {
     // Will start the (patient) portal OpenEMR session/cookie.
     // Need access to classes, so run autoloader now instead of in globals.php.
     require_once(__DIR__ . "/../../../vendor/autoload.php");
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+    $session = SessionWrapperFactory::getInstance()->getPortalSession();
 
-    if ($session->isSymfonySession() && $session->has('pid') && $session->has('patient_portal_onsite_two')) {
+    if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
         // authorized by patient portal
         $req_pid = $session->get('pid');
         $ignoreAuth_onsite_portal = true;
 
         // Portal users can only create patient signatures, not admin signatures
         if ($type === 'admin-signature') {
-            echo js_escape("error: unauthorized signature type");
+            echo '"error: unauthorized signature type"';
             exit();
         }
 
         // Portal users can only sign for themselves - override any user value from POST
         $user = $req_pid;
     } else {
-        SessionUtil::portalSessionCookieDestroy();
-        echo js_escape("error invalid session,");
+        SessionWrapperFactory::getInstance()->destroyPortalSession();
+        echo '"error invalid session,"';
         exit();
     }
 }
 require_once("../../../interface/globals.php");
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 if (!$isPortal) {
     $userManipulatedFlag = false;
-    if ($user != $_SESSION['authUserID']) {
+    if ($user != $session->get('authUserID')) {
         $userManipulatedFlag = true;
     }
 
     if ($userManipulatedFlag) {
-        echo js_escape("error");
+        echo '"error"';
         exit();
     }
 }
 
 if ($type === 'witness-signature') {
-    echo(js_escape('Done'));
+    echo '"Done"';
     exit();
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -91,6 +92,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         sqlStatement($qstr, [$req_pid, $lastmod, $status, $type, $user, $signer, null, $sig_hash, $ip, $created, $output]);
     }
 
-    echo json_encode('Done', JSON_THROW_ON_ERROR);
+    echo Json::encode('Done');
     exit();
 }

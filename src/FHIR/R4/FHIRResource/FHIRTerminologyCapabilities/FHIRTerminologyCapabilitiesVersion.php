@@ -73,19 +73,19 @@ class FHIRTerminologyCapabilitiesVersion extends FHIRBackboneElement implements 
      * For version-less code systems, there should be a single version with no identifier.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $code = null;
+    public $code;
 
     /**
      * If this is the default version for this code system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $isDefault = null;
+    public $isDefault;
 
     /**
      * If the compositional grammar defined by the code system is supported.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $compositional = null;
+    public $compositional;
 
     /**
      * Language Displays supported.
@@ -331,15 +331,13 @@ class FHIRTerminologyCapabilitiesVersion extends FHIRBackboneElement implements 
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TerminologyCapabilitiesVersion xmlns="http://hl7.org/fhir"></TerminologyCapabilitiesVersion>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TerminologyCapabilitiesVersion xmlns="http://hl7.org/fhir"></TerminologyCapabilitiesVersion>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));
@@ -350,20 +348,14 @@ class FHIRTerminologyCapabilitiesVersion extends FHIRBackboneElement implements 
         if (isset($this->compositional)) {
             $this->compositional->xmlSerialize(true, $sxe->addChild('compositional'));
         }
-        if (0 < count($this->language)) {
-            foreach ($this->language as $language) {
-                $language->xmlSerialize(true, $sxe->addChild('language'));
-            }
+        foreach ($this->language as $language) {
+            $language->xmlSerialize(true, $sxe->addChild('language'));
         }
-        if (0 < count($this->filter)) {
-            foreach ($this->filter as $filter) {
-                $filter->xmlSerialize(true, $sxe->addChild('filter'));
-            }
+        foreach ($this->filter as $filter) {
+            $filter->xmlSerialize(true, $sxe->addChild('filter'));
         }
-        if (0 < count($this->property)) {
-            foreach ($this->property as $property) {
-                $property->xmlSerialize(true, $sxe->addChild('property'));
-            }
+        foreach ($this->property as $property) {
+            $property->xmlSerialize(true, $sxe->addChild('property'));
         }
         if ($returnSXE) {
             return $sxe;

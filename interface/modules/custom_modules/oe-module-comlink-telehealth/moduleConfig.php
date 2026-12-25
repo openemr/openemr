@@ -1,25 +1,36 @@
 <?php
 
 /**
+ * TeleHealth module configuration, shown in the module manager
  *
- *  package   OpenEMR
- *  link      http://www.open-emr.org
- *  author    Sherwin Gaddis <sherwingaddis@gmail.com>
- *  author    Jerry Padgett <sjpadgett@gmail.com>
- *  copyright Copyright (c )2021. Sherwin Gaddis <sherwingaddis@gmail.com>
- *  copyright Copyright (c) 2023 Jerry Padgett <sjpadgett@gmail.com>
- *  license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2023 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once dirname(__FILE__, 4) . '/globals.php';
 
-use OpenEMR\Common\Crypto\CryptoGen;
-use OpenEMR\Common\Csrf\CsrfUtils;
 use Comlink\OpenEMR\Modules\TeleHealthModule\TelehealthGlobalConfig;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+
+// The module manager that shows this page takes admin/manage_modules.
+if (!AclMain::aclCheckCore('admin', 'manage_modules')) {
+    AccessDeniedHelper::deny('TeleHealth module configuration: admin/manage_modules');
+}
 
 $module_config = 1;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_GET['setup']) ?? null) {
     /**
      * Example expected data structure for received data.
@@ -29,19 +40,16 @@ if (!empty($_GET['setup']) ?? null) {
      * 'ctsiOrgUid' => 'OPEN5xxxxx',
      * 'ctsiOrgPwd' => 'DD71C92B-xxxx-xx',
      * 'ctsiOrgId' => 'OPENEM2xxxx']];
-     *
      * */
-    if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
     $content = trim(file_get_contents("php://input"));
     $credentials = json_decode($content, true);
-    $cryptoGen = new CryptoGen();
+    $cryptoGen = ServiceContainer::getCrypto();
     $items[TelehealthGlobalConfig::COMLINK_VIDEO_REGISTRATION_API] = $credentials['registrationUri'] ?? '';
     $items[TelehealthGlobalConfig::COMLINK_VIDEO_TELEHEALTH_API] = $credentials['videoApiUri'] ?? '';
     $items[TelehealthGlobalConfig::COMLINK_VIDEO_API_USER_ID] = $credentials['ctsiOrgUid'] ?? '';
-    $items[TelehealthGlobalConfig::COMLINK_VIDEO_API_USER_PASSWORD] = isset($credentials['ctsiOrgPwd']) ? $cryptoGen->encryptStandard(trim((string) $credentials['ctsiOrgPwd'])) : '';
+    $items[TelehealthGlobalConfig::COMLINK_VIDEO_API_USER_PASSWORD] = isset($credentials['ctsiOrgPwd']) ? $cryptoGen->encryptForDatabase(trim((string) $credentials['ctsiOrgPwd'])) : '';
     $items[TelehealthGlobalConfig::COMLINK_VIDEO_TELEHEALTH_CMS_ID] = $credentials['ctsiOrgId'] ?? '';
     $items[TelehealthGlobalConfig::COMLINK_TELEHEALTH_PAYMENT_SUBSCRIPTION_ID] = $credentials['paypal_subscription_id'] ?? '';
     // Save to globals table.
@@ -70,7 +78,7 @@ if (!empty($_GET['setup']) ?? null) {
             }
             // fix twig single quote escaping of passed in object.
             let prepared = e.data.replace(/&quot;/ig, '"');
-            let url = 'moduleConfig.php?setup=1&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken()); ?>;
+            let url = 'moduleConfig.php?setup=1&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>;
             fetch(url, {
                 method: 'POST',
                 credentials: 'same-origin',

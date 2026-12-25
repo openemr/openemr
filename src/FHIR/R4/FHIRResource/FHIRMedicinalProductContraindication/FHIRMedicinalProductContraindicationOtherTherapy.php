@@ -73,17 +73,17 @@ class FHIRMedicinalProductContraindicationOtherTherapy extends FHIRBackboneEleme
      * The type of relationship between the medicinal product indication or contraindication and another therapy.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $therapyRelationshipType = null;
+    public $therapyRelationshipType;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $medicationCodeableConcept = null;
+    public $medicationCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $medicationReference = null;
+    public $medicationReference;
 
     /**
      * @var string
@@ -202,15 +202,13 @@ class FHIRMedicinalProductContraindicationOtherTherapy extends FHIRBackboneEleme
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductContraindicationOtherTherapy xmlns="http://hl7.org/fhir"></MedicinalProductContraindicationOtherTherapy>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductContraindicationOtherTherapy xmlns="http://hl7.org/fhir"></MedicinalProductContraindicationOtherTherapy>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->therapyRelationshipType)) {
             $this->therapyRelationshipType->xmlSerialize(true, $sxe->addChild('therapyRelationshipType'));

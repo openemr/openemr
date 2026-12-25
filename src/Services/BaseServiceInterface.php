@@ -12,9 +12,11 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services;
 
-use OpenEMR\Validators\ProcessingResult;
+use OpenEMR\Services\Search\ISearchField;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -47,7 +49,10 @@ interface BaseServiceInterface
 
     public function selectHelper($sqlUpToFromStatement, $map);
 
-    public function search($search, $isAndCondition = true);
+    /**
+     * @param array<string, ISearchField> $search
+     */
+    public function search(array $search, $isAndCondition = true);
 
     public function getFreshId($idField, $table);
 

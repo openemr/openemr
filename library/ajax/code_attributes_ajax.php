@@ -17,26 +17,27 @@
  */
 
 require_once("../../interface/globals.php");
-require_once("$fileroot/custom/code_types.inc.php");
 require_once("$fileroot/interface/drugs/drugs.inc.php");
 
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\DrugSalesService;
 
-//verify csrf
-if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
-}
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
 function write_code_info($codetype, $code, $selector, $pricelevel): void
 {
-    global $code_types;
+    $code_types = CodeTypeRegistry::codeTypes();
 
     $wh = ''; // options for warehouse selection
 
-    if ($codetype == 'PROD') {
+    if ($codetype === 'PROD') {
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $wrow = sqlQuery(
             "SELECT default_warehouse FROM users WHERE username = ?",
-            [$_SESSION['authUser']]
+            [$session->get('authUser')]
         );
         $defaultwh = empty($wrow['default_warehouse']) ? '' : $wrow['default_warehouse'];
       //
@@ -55,11 +56,11 @@ function write_code_info($codetype, $code, $selector, $pricelevel): void
         $wh .= "<option value=''></option>";
         while ($lrow = sqlFetchArray($lres)) {
             $wh .= "<option value='" . attr($lrow['option_id']) . "'";
-            $has_inventory = sellDrug($code, 1, 0, 0, 0, 0, '', '', $lrow['option_id'], true);
+            $has_inventory = (new DrugSalesService())->sellDrug($code, 1, 0, 0, 0, 0, '', '', $lrow['option_id'], true);
             if (
                 $has_inventory && (
                 (strlen((string) $defaultwh) == 0 && $lrow['is_default']           ) ||
-                (strlen((string) $defaultwh)  > 0 && $lrow['option_id'] == $default))
+                ((string) $defaultwh !== '' && $lrow['option_id'] == $defaultwh))
             ) {
                 $wh .= " selected";
             } else {

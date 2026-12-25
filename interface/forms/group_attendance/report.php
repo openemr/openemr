@@ -12,15 +12,18 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+
 require_once(__DIR__ . "/../../globals.php");
-require_once($GLOBALS["srcdir"] . "/api.inc.php");
-require_once("{$GLOBALS['srcdir']}/group.inc.php");
+require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/group.inc.php");
 require_once("functions.php");
 function group_attendance_report($pid, $encounter, $cols, $id): void
 {
 
     global $therapy_group;
-    $encounter = $_SESSION["encounter"];
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $encounter = $session->get('encounter');
     $sql = "SELECT * FROM `form_group_attendance` WHERE id=? AND group_id = ? AND encounter_id = ?";
     $res = sqlStatement($sql, [$id,$therapy_group, $encounter]);
     $form_data = sqlFetchArray($res);
@@ -48,7 +51,7 @@ function group_attendance_report($pid, $encounter, $cols, $id): void
                 <td><span class='font-weight-bold'><?php echo xlt('Comments'); ?></span></td>
             </tr>
             <?php
-            if ($participants) {
+            if ($participants !== []) {
                 foreach ($participants as $participant) {
                     $name = $participant['lname'] . ', ' . $participant['fname'];
                     $attnStatus = getAttendanceStatus($participant['meeting_patient_status'])

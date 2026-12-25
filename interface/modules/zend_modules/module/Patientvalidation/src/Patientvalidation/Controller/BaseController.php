@@ -1,40 +1,34 @@
 <?php
 
-/* +-----------------------------------------------------------------------------+
-* Copyright 2016 matrix israel
-* LICENSE: This program is free software; you can redistribute it and/or
-* modify it under the terms of the GNU General Public License
-* as published by the Free Software Foundation; either version 3
-* of the License, or (at your option) any later version.
-* This program is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-* GNU General Public License for more details.
-* You should have received a copy of the GNU General Public License
-* along with this program. If not, see
-* http://www.gnu.org/licenses/licenses.html#GPL
-*    @author  Dror Golan <drorgo@matrix.co.il>
-* +------------------------------------------------------------------------------+
+/**
+ * Base controller for the Patientvalidation module
  *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Dror Golan <drorgo@matrix.co.il>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2016 matrix israel
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
 namespace Patientvalidation\Controller;
 
-use Laminas\InputFilter\InputFilter;
-use Laminas\Mvc\Controller\AbstractActionController;
 use Application\Listener\Listener;
-use Laminas\Mvc\Controller\ActionController;
-use Laminas\View\Model\ViewModel;
+use Laminas\Mvc\Controller\AbstractActionController;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
 class BaseController extends AbstractActionController
 {
     /**
      * path to file after base pass from ModuleconfigController
+     *
      * @var array
      */
     protected $jsFiles = [
-        //jquery
+        // jquery
         '/jquery/dist/jquery.min.js',
-        //bootstrap
+        // bootstrap
         '/bootstrap/dist/js/bootstrap.bundle.min.js',
 
     ];
@@ -43,21 +37,23 @@ class BaseController extends AbstractActionController
 
     /**
      * path to file after base pass from ModuleconfigController
+     *
      * @var array
      */
     protected $cssFiles = [
-        //bootstrap
+        // bootstrap
         '/bootstrap/dist/css/bootstrap.min.css',
     ];
 
     public function __construct()
     {
-        //load translation class
+        // load translation class
         $this->translate = new Listener();
     }
 
     /**
      * Add js files per method.
+     *
      * @param $method __METHOD__ magic constant
      * @return array
      */
@@ -72,20 +68,19 @@ class BaseController extends AbstractActionController
 
     /**
      * Add css files per method.
+     *
      * @param $method __METHOD__ magic constant
      * @return array
      */
     protected function getCssFiles()
     {
-
-        //adding bootstrap rtl for rtl languages
-        if ($_SESSION['language_direction'] == 'rtl') {
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        // adding bootstrap rtl for rtl languages
+        if ($session->get('language_direction') === 'rtl') {
             $this->cssFiles[] = '/bootstrap-v4-rtl/dist/css/bootstrap-rtl.min.css';
         }
 
-
-                $this->cssFiles[] = '/datatables.net-bs4/css/dataTables.bootstrap4.min.css';
-
+        $this->cssFiles[] = '/datatables.net-bs4/css/dataTables.bootstrap4.min.css';
 
         return $this->cssFiles;
     }
@@ -101,15 +96,18 @@ class BaseController extends AbstractActionController
         return $this->getRequest()->getQuery() ;
     }
 
-    protected function getRequestedParamsArray()
+    /**
+     * @return array<array-key, mixed>
+     */
+    protected function getRequestedParamsArray(): array
     {
 
         return (array)$this->getRequest()->getQuery() ;
     }
     /**
-     * @return post params as array
+     * Returns the post params as an array
      */
-    protected function getPostParamsArray()
+    protected function getPostParamsArray(): array
     {
         $putParams = [];
         parse_str((string) $this->getRequest()->getContent(), $putParams);
@@ -117,16 +115,16 @@ class BaseController extends AbstractActionController
     }
     /**
      * return current user id
+     *
      * @return int
      */
     protected function getUserId()
     {
-
-        return $_SESSION['authUserID'];
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        return $session->get('authUserID');
     }
 
     /**
-     * @param $data
      * @param bool $convertToJson
      * @param int $responsecode
      * @return \Laminas\Stdlib\ResponseInterface

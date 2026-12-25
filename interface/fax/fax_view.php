@@ -13,31 +13,29 @@
 require_once("../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 
-if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
-}
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
 $ffname = '';
 $jobid = $_GET['jid'];
 if ($jobid) {
-    $jfname = $GLOBALS['hylafax_basedir'] . "/sendq/q" . check_file_dir_name($jobid);
+    $jfname = OEGlobalsBag::getInstance()->getString('hylafax_basedir') . "/sendq/q" . check_file_dir_name($jobid);
     if (!file_exists($jfname)) {
-        $jfname = $GLOBALS['hylafax_basedir'] . "/doneq/q" . check_file_dir_name($jobid);
+        $jfname = OEGlobalsBag::getInstance()->getString('hylafax_basedir') . "/doneq/q" . check_file_dir_name($jobid);
     }
 
     $jfhandle = fopen($jfname, 'r');
     if (!$jfhandle) {
-        echo "I am in these groups: ";
-        passthru("groups");
-        echo "<br />";
         die(xlt("Cannot open ") . text($jfname));
     }
 
     while (!feof($jfhandle)) {
         $line = trim(fgets($jfhandle));
         if (str_starts_with($line, '!postscript:')) {
-            $ffname = $GLOBALS['hylafax_basedir'] . '/' .
+            $ffname = OEGlobalsBag::getInstance()->getString('hylafax_basedir') . '/' .
                 substr($line, strrpos($line, ':') + 1);
             break;
         }
@@ -48,9 +46,9 @@ if ($jobid) {
         die(xlt("Cannot find postscript document reference in ") . text($jfname));
     }
 } elseif ($_GET['scan']) {
-    $ffname = $GLOBALS['scanner_output_directory'] . '/' . check_file_dir_name($_GET['scan']);
+    $ffname = OEGlobalsBag::getInstance()->getString('scanner_output_directory') . '/' . check_file_dir_name($_GET['scan']);
 } else {
-    $ffname = $GLOBALS['hylafax_basedir'] . '/recvq/' . check_file_dir_name($_GET['file']);
+    $ffname = OEGlobalsBag::getInstance()->getString('hylafax_basedir') . '/recvq/' . check_file_dir_name($_GET['file']);
 }
 
 if (!file_exists($ffname)) {
@@ -64,9 +62,9 @@ if (!is_readable($ffname)) {
 ob_start();
 
 $ext = substr($ffname, strrpos($ffname, '.'));
-if ($ext == '.ps') {
+if ($ext === '.ps') {
     passthru("TMPDIR=/tmp ps2pdf '" . escapeshellarg($ffname) . "' -");
-} elseif ($ext == '.pdf' || $ext == '.PDF') {
+} elseif ($ext === '.pdf' || $ext === '.PDF') {
     readfile($ffname);
 } else {
     passthru("tiff2pdf '" . escapeshellarg($ffname) . "'");

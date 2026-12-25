@@ -5,12 +5,15 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @copyright Copyright Medical Information Integration,LLC <info@mi-squared.com>
+ * @copyright Copyright (c) Medical Information Integration,LLC <info@mi-squared.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 /* include the class we are extending. */
-require_once($GLOBALS['fileroot'] . "/interface/clickmap/AbstractClickmapModel.php");
+
+use OpenEMR\Core\OEGlobalsBag;
+
+require_once(OEGlobalsBag::getInstance()->getProjectDir() . "/interface/clickmap/AbstractClickmapModel.php");
 
 /**
  * @class FormPainMap
@@ -22,13 +25,12 @@ class FormPainMap extends AbstractClickmapModel
     /**
      * The database table to place form data in/read form data from.
      *
-     * @var TABLE_NAME
+     * @var string
      */
-
-    static $TABLE_NAME = "form_painmap";
+    public static $TABLE_NAME = "form_painmap";
 
     /* Initializer. just calls parent's initializer. */
-    function __construct($id = "")
+    public function __construct($id = "")
     {
         parent::__construct(FormPainMap::$TABLE_NAME, $id);
     }

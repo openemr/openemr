@@ -1,31 +1,29 @@
 <?php
 
-// Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squred.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria;
+use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaAge;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaBuilder;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaType;
-use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaAge;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\TimeUnit;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaAgeBuilder
- *
  * @author aron
  */
 class RuleCriteriaAgeBuilder extends RuleCriteriaBuilder
 {
     /**
-     * @return RuleCriteriaType
+     * @return ?RuleCriteriaType
      */
-    function resolveRuleCriteriaType($method, $methodDetail, $value)
+    public function resolveRuleCriteriaType($method, $methodDetail, $value)
     {
         if (strpos((string) $method, "age_max")) {
             return RuleCriteriaType::from(RuleCriteriaType::ageMax);
@@ -40,9 +38,8 @@ class RuleCriteriaAgeBuilder extends RuleCriteriaBuilder
 
     /**
      * @param RuleCriteriaType $ruleCriteriaType
-     * @return RuleCriteria
      */
-    function build($ruleCriteriaType, $value, $methodDetail)
+    public function build($ruleCriteriaType, $value, $methodDetail): RuleCriteria
     {
         $method = $ruleCriteriaType->method;
         $criteria = new RuleCriteriaAge(
@@ -59,7 +56,7 @@ class RuleCriteriaAgeBuilder extends RuleCriteriaBuilder
      *
      * @param RuleCriteriaType $criteriaType
      */
-    function newInstance($criteriaType)
+    public function newInstance($criteriaType): ?RuleCriteria
     {
         if ($criteriaType->code == RuleCriteriaType::ageMin) {
             return new RuleCriteriaAge('min');

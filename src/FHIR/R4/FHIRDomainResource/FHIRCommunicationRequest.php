@@ -92,19 +92,19 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * A shared identifier common to all requests that were authorized more or less simultaneously by a single author, representing the identifier of the requisition, prescription or similar form.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $groupIdentifier = null;
+    public $groupIdentifier;
 
     /**
      * The status of the proposal or order.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Captures the reason for the current state of the CommunicationRequest.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $statusReason = null;
+    public $statusReason;
 
     /**
      * The type of message to be sent such as alert, notification, reminder, instruction, etc.
@@ -116,13 +116,13 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * Characterizes how quickly the proposed act must be initiated. Includes concepts such as stat, urgent, routine.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * If true indicates that the CommunicationRequest is asking for the specified action to *not* occur.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $doNotPerform = null;
+    public $doNotPerform;
 
     /**
      * A channel that was used for this communication (e.g. email, fax).
@@ -134,7 +134,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * The patient or group that is the focus of this communication request.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * Other resources that pertain to this communication request and to which this communication request should be associated.
@@ -146,7 +146,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * The Encounter during which this CommunicationRequest was created or to which the creation of this record is tightly associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * Text, attachment(s), or resource(s) to be communicated to the recipient.
@@ -157,24 +157,24 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $occurrenceDateTime = null;
+    public $occurrenceDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $occurrencePeriod = null;
+    public $occurrencePeriod;
 
     /**
      * For draft requests, indicates the date of initial creation.  For requests with other statuses, indicates the date of activation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $authoredOn = null;
+    public $authoredOn;
 
     /**
      * The device, individual, or organization who initiated the request and has responsibility for its activation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $requester = null;
+    public $requester;
 
     /**
      * The entity (e.g. person, organization, clinical information system, device, group, or care team) which is the intended target of the communication.
@@ -186,7 +186,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * The entity (e.g. person, organization, clinical information system, or device) which is to be the source of the communication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $sender = null;
+    public $sender;
 
     /**
      * Describes why the request is being made in coded or textual form.
@@ -943,30 +943,22 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CommunicationRequest xmlns="http://hl7.org/fhir"></CommunicationRequest>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CommunicationRequest xmlns="http://hl7.org/fhir"></CommunicationRequest>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
-        if (0 < count($this->basedOn)) {
-            foreach ($this->basedOn as $basedOn) {
-                $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
-            }
+        foreach ($this->basedOn as $basedOn) {
+            $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
         }
-        if (0 < count($this->replaces)) {
-            foreach ($this->replaces as $replaces) {
-                $replaces->xmlSerialize(true, $sxe->addChild('replaces'));
-            }
+        foreach ($this->replaces as $replaces) {
+            $replaces->xmlSerialize(true, $sxe->addChild('replaces'));
         }
         if (isset($this->groupIdentifier)) {
             $this->groupIdentifier->xmlSerialize(true, $sxe->addChild('groupIdentifier'));
@@ -977,10 +969,8 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
         if (isset($this->statusReason)) {
             $this->statusReason->xmlSerialize(true, $sxe->addChild('statusReason'));
         }
-        if (0 < count($this->category)) {
-            foreach ($this->category as $category) {
-                $category->xmlSerialize(true, $sxe->addChild('category'));
-            }
+        foreach ($this->category as $category) {
+            $category->xmlSerialize(true, $sxe->addChild('category'));
         }
         if (isset($this->priority)) {
             $this->priority->xmlSerialize(true, $sxe->addChild('priority'));
@@ -988,26 +978,20 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
         if (isset($this->doNotPerform)) {
             $this->doNotPerform->xmlSerialize(true, $sxe->addChild('doNotPerform'));
         }
-        if (0 < count($this->medium)) {
-            foreach ($this->medium as $medium) {
-                $medium->xmlSerialize(true, $sxe->addChild('medium'));
-            }
+        foreach ($this->medium as $medium) {
+            $medium->xmlSerialize(true, $sxe->addChild('medium'));
         }
         if (isset($this->subject)) {
             $this->subject->xmlSerialize(true, $sxe->addChild('subject'));
         }
-        if (0 < count($this->about)) {
-            foreach ($this->about as $about) {
-                $about->xmlSerialize(true, $sxe->addChild('about'));
-            }
+        foreach ($this->about as $about) {
+            $about->xmlSerialize(true, $sxe->addChild('about'));
         }
         if (isset($this->encounter)) {
             $this->encounter->xmlSerialize(true, $sxe->addChild('encounter'));
         }
-        if (0 < count($this->payload)) {
-            foreach ($this->payload as $payload) {
-                $payload->xmlSerialize(true, $sxe->addChild('payload'));
-            }
+        foreach ($this->payload as $payload) {
+            $payload->xmlSerialize(true, $sxe->addChild('payload'));
         }
         if (isset($this->occurrenceDateTime)) {
             $this->occurrenceDateTime->xmlSerialize(true, $sxe->addChild('occurrenceDateTime'));
@@ -1021,28 +1005,20 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
         if (isset($this->requester)) {
             $this->requester->xmlSerialize(true, $sxe->addChild('requester'));
         }
-        if (0 < count($this->recipient)) {
-            foreach ($this->recipient as $recipient) {
-                $recipient->xmlSerialize(true, $sxe->addChild('recipient'));
-            }
+        foreach ($this->recipient as $recipient) {
+            $recipient->xmlSerialize(true, $sxe->addChild('recipient'));
         }
         if (isset($this->sender)) {
             $this->sender->xmlSerialize(true, $sxe->addChild('sender'));
         }
-        if (0 < count($this->reasonCode)) {
-            foreach ($this->reasonCode as $reasonCode) {
-                $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
-            }
+        foreach ($this->reasonCode as $reasonCode) {
+            $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
         }
-        if (0 < count($this->reasonReference)) {
-            foreach ($this->reasonReference as $reasonReference) {
-                $reasonReference->xmlSerialize(true, $sxe->addChild('reasonReference'));
-            }
+        foreach ($this->reasonReference as $reasonReference) {
+            $reasonReference->xmlSerialize(true, $sxe->addChild('reasonReference'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
         if ($returnSXE) {
             return $sxe;

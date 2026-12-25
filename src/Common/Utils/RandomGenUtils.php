@@ -10,17 +10,13 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Utils;
 
 class RandomGenUtils
 {
-    /**
-     * @deprecated Use random_bytes() directly
-     */
-    public static function produceRandomBytes(int $length): string
-    {
-        return random_bytes($length);
-    }
+    public const DEFAULT_TOKEN_LENGTH = 32;
 
     /**
      * Produce random string using random_int
@@ -77,6 +73,6 @@ class RandomGenUtils
         // Something is seriously wrong since 1000 tries have not created a valid password
         $error_message = "OpenEMR Error: OpenEMR is not working because unable to create a valid password in $max_tries attempts.";
         error_log($error_message);
-        die($error_message);
+        throw new \RuntimeException($error_message);
     }
 }

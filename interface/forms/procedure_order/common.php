@@ -15,30 +15,49 @@
  * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2017-2025 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
- * @copyright Copyright (c) 2025 OpenCoreEMR Inc.
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once(__DIR__ . "/../../globals.php");
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/forms.inc.php");
-require_once("$srcdir/options.inc.php");
-require_once(__DIR__ . "/../../orders/qoe.inc.php");
-require_once(__DIR__ . "/../../../custom/code_types.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Forms\ReasonStatusCodes;
 use OpenEMR\Common\Orders\Hl7OrderGenerationException;
-use OpenEMR\Common\Orders\Hl7OrderGeneratorFactory;
+use OpenEMR\Common\Session\EncounterSessionUtil;
+use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Services\DornLabEvent;
 use OpenEMR\Events\Services\QuestLabTransmitEvent;
+use OpenEMR\Services\CodeTypesService;
+use OpenEMR\Services\FormService;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+
+// Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
+$srcdir = OEGlobalsBag::getInstance()->getSrcDir();
+$rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
+$pid = PatientSessionUtil::getPid();
+$encounter = EncounterSessionUtil::getEncounter();
+$userauthorized = PatientSessionUtil::getUserAuthorized();
+
+require_once("$srcdir/options.inc.php");
+require_once(__DIR__ . "/../../orders/qoe.inc.php");
 
 if (!$encounter) { // comes from globals.php
     die("Internal error: we do not seem to be in an encounter!");
+}
+
+// The form registry declares patients|lab for procedure_order but the handler
+// never consulted it. Enforce the declared ACL at entry.
+if (!AclMain::aclCheckForm('procedure_order')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for procedure_order form (patients/lab): common.php", xl("Procedure Order"));
 }
 /**
  * @var EventDispatcher
@@ -52,15 +71,17 @@ $row = [
     'date_ordered' => date('Y-m-d'),
 ];
 
-if ($_POST['bn_save_ereq'] ?? null) { //labcorp
+if ($_POST['bn_save_ereq'] ?? null) { // labcorp
     $_POST['bn_xmit'] = "transmit";
 }
 
 $patient = sqlQueryNoLog("SELECT * FROM `patient_data` WHERE `pid` = ?", [$pid]);
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+
 global $gbl_lab, $gbl_lab_title, $gbl_client_acct;
 $eReqForm = '';
-function saveEreq($pid, $form_id, $mpdfData)
+function saveEreq($pid, $form_id, $mpdfData): string
 {
     $category = sqlQuery("SELECT id FROM categories WHERE name LIKE ?", ["LabCorp"]);
     if (!$category['id']) {
@@ -93,10 +114,7 @@ function isDornLab($ppid): bool
 
     $sql = "SELECT 1 FROM mod_dorn_routes WHERE ppid = ?";
     $dornRecord = sqlQuery($sql, [$ppid]);
-    if ($dornRecord !== false) {
-        return true;
-    }
-    return false;
+    return $dornRecord !== false;
 }
 
 function get_lab_name($id): string
@@ -138,22 +156,25 @@ function normalizeDirectoryName(string $input): string
     $normalized = preg_replace('/[^A-Za-z0-9_-]/', '', $normalized);
     $normalized = preg_replace('/_+/', '_', (string) $normalized);
     $normalized = trim((string) $normalized, '_-');
-    $normalized = strtolower($normalized);
 
-    return $normalized;
+    return strtolower($normalized);
 }
 
 // do not change from $_REQUEST.
 $formid = (int)($_REQUEST['id'] ?? 0);
 
 $reload_url = $rootdir . '/patient_file/encounter/view_form.php?formname=procedure_order&id=' . urlencode($formid);
-$req_url = $GLOBALS['web_root'] . '/controller.php?document&retrieve&patient_id=' . urlencode((string) $pid) . '&document_id=';
+$req_url = OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&retrieve&patient_id=' . urlencode((string) $pid) . '&document_id=';
 $reqStr = "";
 
 // If Save or Transmit was clicked, save the info.
 if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['bn_save_exit'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
+    if (!AclMain::aclCheckForm('procedure_order', '', 'write')) {
+        AccessDeniedHelper::denyWithTemplate("ACL check failed for procedure_order write (patients/lab): common.php", xl("Procedure Order"));
+    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    if ($formid) {
+        EncounterFormAccess::assertFormBelongsToSessionPatient($formid, 'procedure_order', null, $encounter);
     }
     $ppid = (int)($_POST['form_lab_id'] ?? null);
     if (get_lab_name($ppid) === 'labcorp') {
@@ -246,13 +267,13 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
         $order_date = oeFormatShortDate($_POST['form_date_ordered'] ?? '');
         $tmp = $_POST['procedure_type_names'] ?: $formid;
         $lab_title = $gbl_lab_title . "-$tmp-$formid-$order_date";
-        addForm($encounter, $lab_title, $formid, "procedure_order", $pid, $userauthorized);
+        (new FormService())->addForm($encounter, $lab_title, $formid, "procedure_order", $pid, $userauthorized);
         $mode = 'update';
         $viewmode = true;
     }
 
     $lab_name = normalizeDirectoryName(get_lab_name($ppid ?? 0));
-    $log_file = $GLOBALS["OE_SITE_DIR"] . "/documents/labs/" . check_file_dir_name($lab_name) . "/logs/" . check_file_dir_name($formid) . "_order_log.log";
+    $log_file = OEGlobalsBag::getInstance()->get("OE_SITE_DIR") . "/documents/labs/" . check_file_dir_name($lab_name) . "/logs/" . check_file_dir_name($formid) . "_order_log.log";
     $order_log = $_POST['order_log'] ?? '';
     if ($order_log) {
         file_put_contents($log_file, $order_log);
@@ -320,11 +341,36 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
                 $ed->dispatch($event, DornLabEvent::GEN_HL7_ORDER);
                 $alertmsg .= $event->getMessagesAsString('Generate Order:', true);
             } else {
-                $interfaceDir = (string) realpath(dirname(__DIR__, 2));
-                $generator = Hl7OrderGeneratorFactory::create($gbl_lab, $interfaceDir);
+                // Lab-specific configuration: maps lab identifier to required files
+                $interfaceDir = realpath(dirname(__DIR__, 2));
+                $procToolsDir = $interfaceDir . DIRECTORY_SEPARATOR . 'procedure_tools';
+                $labConfigs = [
+                    'ammon' => ["{$procToolsDir}/gen_universal_hl7/gen_hl7_order.inc.php"],
+                    'clarity' => ["{$procToolsDir}/gen_universal_hl7/gen_hl7_order.inc.php"],
+                    'labcorp' => [
+                        "{$procToolsDir}/labcorp/ereq_form.php",
+                        "{$procToolsDir}/labcorp/gen_hl7_order.inc.php",
+                    ],
+                    'quest' => ["{$procToolsDir}/quest/gen_hl7_order.inc.php"],
+                    'default' => [
+                        "{$procToolsDir}/ereqs/ereq_universal_form.php",
+                        "{$interfaceDir}/orders/gen_hl7_order.inc.php",
+                    ],
+                ];
+                // Load the appropriate implementation files
+                $requiredFiles = $labConfigs[$gbl_lab] ?? $labConfigs['default'];
+                foreach ($requiredFiles as $file) {
+                    require_once($file);
+                }
 
                 try {
-                    $result = $generator->generate($formid);
+                    // Generate the HL7 order using lab-specific function
+                    $result = match ($gbl_lab) {
+                        'labcorp' => labcorp_gen_hl7_order($formid),
+                        'quest' => quest_gen_hl7_order($formid),
+                        'ammon', 'clarity' => universal_gen_hl7_order($formid),
+                        default => default_gen_hl7_order($formid),
+                    };
                     $hl7 = $result->hl7;
                     $reqStr = $result->requisitionData;
                 } catch (Hl7OrderGenerationException $e) {
@@ -346,7 +392,7 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
                             // todo: check if more than one requisition document can be returned
                             $eReqForm = $orderResponse->orders[0]->requisitionDocumentBase64 ?? '';
                             if (!empty($eReqForm)) {
-                                $eReqForm = base64_decode((string) $eReqForm);
+                                $eReqForm = \OpenEMR\Common\Utils\LenientBase64::decode((string) $eReqForm);
                                 if (empty($eReqForm)) {
                                     $alertmsg .= "\n" . xlt("Error decoding eReq PDF document.");
                                 } else {
@@ -360,7 +406,12 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
                             }
                         }
                     } else {
-                        $alertmsg = $generator->send($ppid, (string) $hl7);
+                        $alertmsg = match ($gbl_lab) {
+                            'labcorp' => labcorp_send_hl7_order($ppid, $hl7),
+                            'quest' => quest_send_hl7_order($ppid, $hl7),
+                            'ammon', 'clarity' => universal_send_hl7_order($ppid, $hl7),
+                            default => default_send_hl7_order($ppid, $hl7),
+                        };
                     }
                 }
             } else {
@@ -426,7 +477,16 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
 }
 
 if (!empty($formid)) {
-    $row = sqlQuery("SELECT * FROM procedure_order WHERE procedure_order_id = ?", [$formid]);
+    // Bind the read to the session patient so an attacker cannot load another
+    // patient's order by guessing the global procedure_order_id. Pairs with
+    // the save branch's EncounterFormAccess::assertFormBelongsToSessionPatient.
+    $row = sqlQuery(
+        "SELECT * FROM procedure_order WHERE procedure_order_id = ? AND patient_id = ?",
+        [$formid, $pid]
+    );
+    if (!is_array($row) || $row === []) {
+        die(xlt("Procedure order not available for this patient."));
+    }
 }
 
 $enrow = sqlQuery(
@@ -454,7 +514,7 @@ $account_facility = $location['id'] ?? '';
 if (!empty($row['lab_id'])) {
     $isDorn = isDornLab($row['lab_id']) ?? false;
     $lab_name = normalizeDirectoryName(get_lab_name($row['lab_id']));
-    $log_file = $GLOBALS["OE_SITE_DIR"] . "/documents/labs/" . check_file_dir_name($lab_name) . "/logs/";
+    $log_file = OEGlobalsBag::getInstance()->get("OE_SITE_DIR") . "/documents/labs/" . check_file_dir_name($lab_name) . "/logs/";
 
     if (!is_dir($log_file)) {
         if (!mkdir($log_file, 0755, true) && !is_dir($log_file)) {
@@ -486,7 +546,7 @@ if (!empty($row['lab_id'])) {
         // we want to setup our reason code widgets
         window.addEventListener('DOMContentLoaded', function () {
             if (oeUI.reasonCodeWidget) {
-                oeUI.reasonCodeWidget.init(<?php echo js_url($GLOBALS['webroot']); ?>, <?php echo js_url(collect_codetypes("medical_problem", "csv")) ?>);
+                oeUI.reasonCodeWidget.init(<?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot()); ?>, <?php echo js_url((new CodeTypesService())->collectCodeTypes("medical_problem", "csv")) ?>);
             } else {
                 console.error("Missing required dependency reasonCodeWidget");
                 return;
@@ -564,7 +624,7 @@ if (!empty($row['lab_id'])) {
                         action: 'delete_procedure',
                         order_id: formId,
                         order_seq: orderSeq,
-                        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+                        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
                     },
                     success: function (response) {
                         if (response.success) {
@@ -619,7 +679,7 @@ if (!empty($row['lab_id'])) {
                     data: {
                         action: 'delete_specimen',
                         specimen_id: specimenId,
-                        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+                        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
                     },
                     success: function (response) {
                         if (response.success) {
@@ -670,13 +730,13 @@ if (!empty($row['lab_id'])) {
                 <?php $datetimepicker_timepicker = true; ?>
                 <?php $datetimepicker_showseconds = false; ?>
                 <?php $datetimepicker_formatInput = false; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
             };
             let datetimepicker = {
                 <?php $datetimepicker_timepicker = true; ?>
                 <?php $datetimepicker_showseconds = false; ?>
                 <?php $datetimepicker_formatInput = false; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
             };
             $('.datepicker').datetimepicker(datepicker);
             $('.datetimepicker').datetimepicker(datetimepicker);
@@ -966,8 +1026,7 @@ if (!empty($row['lab_id'])) {
             // Might be nice to have a lab parameter for acceptable code types.
             // Also note the controlling script here runs from interface/patient_file/encounter/.
             let title = '<?php echo xla("Select Diagnosis Codes"); ?>';
-            <?php /*echo attr(collect_codetypes("diagnosis", "csv")); */?>
-            let url = top.webroot_url + '/interface/patient_file/encounter/find_code_dynamic.php?codetype=' + <?php echo js_url(collect_codetypes("diagnosis", "csv")); ?>;
+            let url = top.webroot_url + '/interface/patient_file/encounter/find_code_dynamic.php?codetype=' + <?php echo js_url((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")); ?>;
             dlgopen(url, '_blank', 985, 750, '', title);
         }
 
@@ -1071,7 +1130,7 @@ if (!empty($row['lab_id'])) {
             const params = new URLSearchParams({
                 action: 'code_detail)',
                 code: code,
-                csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+                csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
             });
             url += "?" + params;
             let title = <?php echo xlj("Test") ?> +": " + code + " " + f[codetitle].value;
@@ -1110,8 +1169,7 @@ if (!empty($row['lab_id'])) {
 
         function createLabels(e) {
             e.preventDefault();
-            let prmt = <?php echo js_escape(xla("How many sets of specimen labels to create?") .
-                "\n" . xla("Each test in order gets a label.")); ?>;
+            let prmt = <?php echo xlj("How many sets of specimen labels to create?"); ?> + "\n" + <?php echo xlj("Each test in order gets a label."); ?>;
             let count = prompt(prmt, '1');
             if (!count) return false;
             let tarray = "";
@@ -1135,7 +1193,7 @@ if (!empty($row['lab_id'])) {
                 acctid: acctid,
                 action: 'print_labels',
                 count: count,
-                csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>,
+                csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>,
                 dob: dob,
                 order: order,
                 patient: patient,
@@ -1235,10 +1293,11 @@ $reasonCodeStatii[ReasonStatusCodes::NONE]['description'] = xl("Select a status 
             while ($oprow = sqlFetchArray($opres)) {
                 $oparr[] = $oprow;
             }
-            $reqres = $opres = sqlStatement(
+            $reqres = sqlStatement(
                 "Select id, url, documentationOf From documents where foreign_id = ? And list_id = ? Order By id",
                 [$pid, $formid]
             );
+            $opres = $reqres;
             $req = [];
             while ($oprow = sqlFetchArray($reqres)) {
                 $doc_type = stripos((string) $oprow['url'], 'ABN') ? 'ABN' : 'REQ';
@@ -1271,7 +1330,7 @@ $reasonCodeStatii[ReasonStatusCodes::NONE]['description'] = xl("Select a status 
 
         <div class="col-md-12">
             <form class="form form-horizontal" method="post" action="" onsubmit="return validate(this,event)">
-                <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+                <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                 <input type='hidden' name='id' value='<?php echo attr($formid) ?>' />
                 <fieldset class="container-xl clearfix">
                     <legend class="lfont1" data-toggle="collapse" data-target="#orderOptions" role="button">
@@ -1864,7 +1923,7 @@ $reasonCodeStatii[ReasonStatusCodes::NONE]['description'] = xl("Select a status 
                                         onclick='top.restoreSession();transmitting = true;'><?php echo xlt('Transmit Order'); ?>
                                     </button>
                                     <button type="button" class="btn btn-secondary btn-cancel"
-                                        onclick="top.restoreSession();location='<?php echo $GLOBALS['form_exit_url']; ?>'"><?php echo xlt('Cancel/Exit'); ?>
+                                        onclick="top.restoreSession();location='<?php echo FormActionBarSettings::EXIT_URL; ?>'"><?php echo xlt('Cancel/Exit'); ?>
                                     </button>
                                 </div>
                             </div>

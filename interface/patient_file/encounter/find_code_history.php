@@ -12,9 +12,12 @@
  */
 
 require_once(__DIR__ . "/../../globals.php");
-require_once($GLOBALS["srcdir"] . "/options.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+
+$pid = SessionWrapperFactory::getInstance()->getActiveSession()->get('pid', 0);
 
 function get_history_codes($pid)
 {
@@ -75,7 +78,7 @@ function get_history_codes($pid)
 <!DOCTYPE html>
 <html>
 <head>
-    <title><?php xlt("Find Code History"); ?></title>
+    <title><?php echo xlt("Find Code History"); ?></title>
     <meta charset="utf-8" />
     <?php Header::setupHeader(['opener']); ?>
     <script>

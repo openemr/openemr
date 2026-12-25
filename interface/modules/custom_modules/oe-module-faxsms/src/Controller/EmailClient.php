@@ -15,34 +15,34 @@
 namespace OpenEMR\Modules\FaxSMS\Controller;
 
 use MyMailer;
-use OpenEMR\Common\Crypto\CryptoGen;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Modules\FaxSMS\Contracts\EmailChannelInterface;
 use OpenEMR\Modules\FaxSMS\Exception\EmailSendFailedException;
 use OpenEMR\Modules\FaxSMS\Exception\InvalidEmailAddressException;
 use OpenEMR\Modules\FaxSMS\Exception\SmtpNotConfiguredException;
 use PHPMailer\PHPMailer\Exception;
-use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\HttpFoundation\Request;
 
-class EmailClient extends AppDispatch
+class EmailClient extends AppDispatch implements EmailChannelInterface
 {
     public static $timeZone;
     public $baseDir;
-    public $uriDir;
-    public $serverUrl;
     public $credentials;
     public string $portalUrl;
-    protected CryptoGen $crypto;
+    protected CryptoInterface $crypto;
     private readonly bool $smtpEnabled;
 
-    public function __construct()
+    public function __construct(Request $request)
     {
-        if (empty($GLOBALS['oe_enable_email'] ?? null)) {
+        if (empty(OEGlobalsBag::getInstance()->get('oe_enable_email') ?? null)) {
             throw new \RuntimeException(xlt("Access denied! Module not enabled"));
         }
-        $this->crypto = new CryptoGen();
-        $this->baseDir = $GLOBALS['temporary_files_dir'];
-        $this->uriDir = $GLOBALS['OE_SITE_WEBROOT'];
-        $this->smtpEnabled = !empty($GLOBALS['SMTP_HOST'] ?? null);
-        parent::__construct();
+        $this->crypto = ServiceContainer::getCrypto();
+        $this->baseDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
+        $this->smtpEnabled = !empty(OEGlobalsBag::getInstance()->getString('SMTP_HOST') ?? null);
+        parent::__construct($request);
     }
 
     /**
@@ -50,48 +50,15 @@ class EmailClient extends AppDispatch
      */
     public function getCredentials(): mixed
     {
-        $credentials = AppDispatch::getSetup();
-
-        $this->sid = $credentials['username'];
-        $this->appKey = $credentials['appKey'];
-        $this->appSecret = $credentials['appSecret'];
-        $this->serverUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
-        $this->uriDir = $this->serverUrl . $this->uriDir;
-
-        return $credentials;
+        return AppDispatch::getSetup();
     }
 
-    /**
-     * @return string
-     */
-    public function sendSMS(): string
-    {
-        // dummy function
-        return text("Not implemented");
-    }
-
-    /**
-     * @return mixed|string
-     */
-    public function sendFax(): string|bool
-    {
-        // dummy function
-        return text("Not implemented");
-    }
-
-    /**
-     * @param $acl
-     * @return int
-     */
     public function authenticate($acl = ['patients', 'appt']): int
     {
         [$s, $v] = $acl;
         return $this->verifyAcl($s, $v);
     }
 
-    /**
-     * @return string
-     */
     public function sendEmail(): string
     {
         $statusMsg = xlt("Email Requests") . "<br />";
@@ -118,7 +85,7 @@ class EmailClient extends AppDispatch
         $desc = xlt("Comment") . ":\n" . text($body) . "\n" . xlt("This email has an attached document.");
         $mail = new MyMailer();
         $from_name = text($from_name);
-        $from = $GLOBALS["practice_return_email_path"];
+        $from = OEGlobalsBag::getInstance()->getString("practice_return_email_path");
         $mail->AddReplyTo($from, $from_name);
         $mail->SetFrom($from, $from);
         $mail->AddAddress($email, $email);
@@ -143,15 +110,15 @@ class EmailClient extends AppDispatch
         if (!$this->smtpEnabled) {
             throw new SmtpNotConfiguredException(sprintf(
                 "SMTP not configured (SMTP_HOST=%s, SMTP_PORT=%s, SMTP_USER=%s)",
-                $GLOBALS['SMTP_HOST'] ?? 'NOT_SET',
-                $GLOBALS['SMTP_PORT'] ?? 'NOT_SET',
-                !empty($GLOBALS['SMTP_USER']) ? 'SET' : 'NOT_SET'
+                OEGlobalsBag::getInstance()->getString('SMTP_HOST') ?? 'NOT_SET',
+                OEGlobalsBag::getInstance()->getInt('SMTP_PORT'),
+                !empty(OEGlobalsBag::getInstance()->getString('SMTP_USER')) ? 'SET' : 'NOT_SET'
             ));
         }
-        $from_name = text($GLOBALS["Patient Reminder Sender Name"] ?? 'UNK');
+        $from_name = text(OEGlobalsBag::getInstance()->get("Patient Reminder Sender Name") ?? 'UNK');
         $desc = text($body);
         $mail = new MyMailer();
-        $from = text($GLOBALS["practice_return_email_path"]);
+        $from = text(OEGlobalsBag::getInstance()->getString("practice_return_email_path"));
         $mail->AddReplyTo($from, $from_name);
         $mail->SetFrom($from, $from);
         $mail->AddAddress($email, $email);
@@ -162,6 +129,7 @@ class EmailClient extends AppDispatch
             throw new EmailSendFailedException($mail->ErrorInfo);
         }
     }
+
     /**
      * @return false|string
      */
@@ -180,36 +148,26 @@ class EmailClient extends AppDispatch
         return json_encode($r);
     }
 
-    /**
-     * @return null
-     */
-    protected function index()
+    protected function index(): null
     {
-        if (!$this->getSession('pid', '')) {
-            $pid = $this->getRequest('patient_id');
-            $this->setSession('pid', $pid);
-        } else {
-            $pid = $this->getSession('pid', '');
-        }
+        $this->openRequestedPatient();
 
         return null;
     }
 
-    /**
-     * @return string|bool
-     */
-    function fetchReminderCount(): string|bool
+    public function fetchReminderCount(): string|bool
     {
         return "0"; // Caller expects a string result, not HTML;
         // TODO: Implement fetchReminderCount() method.
     }
 
-    /**
-     * @param $uiDateRangeFlag
-     * @return false|string|null
-     */
     public function fetchEmailList($uiDateRangeFlag = true): false|string|null
     {
         return "[]"; // Caller expects JSON result, not HTML;
+    }
+
+    public function getCallLogs(): string
+    {
+        return xlt('Not Implemented');
     }
 }

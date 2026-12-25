@@ -2,12 +2,11 @@
 
 namespace OpenEMR\Tests\Fixtures;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\Search\SearchQueryFragment;
-use Ramsey\Uuid\Uuid;
 
 /**
  * Provides OpenEMR Fixtures/Sample Records to test cases as Objects or Database Records.
@@ -23,40 +22,59 @@ abstract class BaseFixtureManager
     // use a prefix so we can easily remove fixtures
     const FIXTURE_PREFIX = "test-fixture";
     private $hasInstalledFixtured;
-    private $fixtures;
+    /** @var array<string, mixed>[] */
+    private $fixtures = [];
 
     public function __construct(private $fileName = "", private $tableName = "")
     {
         $this->hasInstalledFixtured = false;
     }
 
+    /**
+     * @return array<string, mixed>[]
+     */
     protected function getFixturesFromFile()
     {
-        if (empty($this->fixtures)) {
-            $this->fixtures = $this->loadJsonFile($this->fileName);
+        if (count($this->fixtures) === 0) {
+            $this->fixtures = $this->loadPhpFile($this->fileName);
         }
         return $this->fixtures;
     }
 
     /**
-     * Loads a JSON fixture from a file within the Fixture namespace, returning the data as an array of records.
-     * @param $fileName The file name to load.
-     * @return array of records.
+     * Load a PHP fixture file that returns a typed array.
+     *
+     * @return array<string, mixed>[]
      */
-    protected function loadJsonFile($fileName)
+    protected function loadPhpFile(string $fileName): array
     {
-        $filePath = __DIR__ . "/" . $fileName;
-        $jsonData = file_get_contents($filePath);
-        $parsedRecords = json_decode($jsonData, true);
+        $filePath = realpath(__DIR__ . '/' . $fileName);
+        if ($filePath === false || !str_starts_with($filePath, __DIR__ . '/')) {
+            throw new \RuntimeException('Fixture file not found or outside fixtures directory: ' . $fileName);
+        }
+        /** @var array<string, mixed>[] */
+        return require $filePath;
+    }
+
+    /**
+     * Load a JSON fixture file, returning the data as an array of records.
+     * Use for FHIR fixtures that stay in JSON format.
+     *
+     * @return array<string, mixed>[]
+     */
+    protected function loadJsonFile(string $fileName): array
+    {
+        $filePath = __DIR__ . '/' . $fileName;
+        /** @var array<string, mixed>[] $parsedRecords */
+        $parsedRecords = json_decode((string) file_get_contents($filePath), true);
         return $parsedRecords;
     }
 
     /**
-     *
      * This will return a recorded uuid (recorded in uuid_registry)
      *
      * @param $tableName The target OpenEMR DB table name.
-     * @return uuid.
+     * @return string uuid
      */
     protected function getUuid($tableName)
     {
@@ -64,19 +82,19 @@ abstract class BaseFixtureManager
     }
 
     /**
-     * @return the next available id/identifier in the table.
+     * @return int the next available id/identifier in the table.
      */
     protected function getNextId($tableName, $idField)
     {
         $idQuery = "SELECT IFNULL(MAX($idField), 0) + 1 FROM $tableName";
         $idResult = sqlQueryNoLog($idQuery);
-        $idValue = intval(array_values($idResult)[0]);
-        return $idValue;
+        return intval(array_values($idResult)[0]);
     }
 
     /**
      * Returns an unregistered/unlogged UUID for use in testing fixtures
-     * @return uuid4 string value
+     *
+     * @return string a uuid4 string value
      */
     public function getUnregisteredUuid()
     {
@@ -88,7 +106,7 @@ abstract class BaseFixtureManager
      *
      * @param $tableName The target OpenEMR DB table name.
      * @param $fixtures Array of fixture objects to install.
-     * @return the number of fixtures installed.
+     * @return int the number of fixtures installed.
      */
     protected function installFixturesForTable($tableName, $fixtures)
     {
@@ -107,17 +125,16 @@ abstract class BaseFixtureManager
                 } elseif ($this->isFunctionCall($fieldValue)) {
                     $sqlColumnValues .= $field . " = ?, ";
                     $fieldValue = $this->getValueFromFunction($fieldValue);
-                    array_push($sqlBinds, $fieldValue);
+                    $sqlBinds[] = $fieldValue;
                 } else {
                     $sqlColumnValues .= $field . " = ?, ";
-                    array_push($sqlBinds, $fieldValue);
+                    $sqlBinds[] = $fieldValue;
                 }
             }
             $sqlColumnValues = rtrim($sqlColumnValues, " ,");
-            $isInserted = QueryUtils::sqlInsert($sqlInsert . $sqlColumnValues, $sqlBinds);
-            if ($isInserted) {
-                $insertCount += 1;
-            }
+            // sqlInsert throws on failure, so if we get here the insert succeeded
+            QueryUtils::sqlInsert($sqlInsert . $sqlColumnValues, $sqlBinds);
+            $insertCount += 1;
         }
         return $insertCount;
     }
@@ -145,7 +162,7 @@ abstract class BaseFixtureManager
     }
 
     /**
-     * @return a random fixture.
+     * @return array<string, mixed> Random fixture.
      */
     public function getSingleFixture()
     {
@@ -166,9 +183,9 @@ abstract class BaseFixtureManager
                 // trim spaces, and quotes
                 $table = trim($table, "'\" \t\n\r\0\x0B");
                 return $this->getUuid($table);
-            } else {
-                throw new \BadMethodCallException("uuid(table_name) function is missing table name");
             }
+
+            throw new \BadMethodCallException("uuid(table_name) function is missing table name");
         } elseif ($functionName === "generateId") {
             return QueryUtils::generateId();
         } else {
@@ -177,17 +194,17 @@ abstract class BaseFixtureManager
         return ""; // return empty string
     }
 
-    private function isFunctionCall($value)
+    private function isFunctionCall($value): bool
     {
         return preg_match("/[a-zA-Z]+\(['a-zA-Z_0-9\-]*\)/", $value ?? '') === 1;
     }
 
-    private function isForeignReference(array $reference)
+    private function isForeignReference(array $reference): bool
     {
         return isset($reference['table']) && isset($reference['columnSearch']) && isset($reference['columnSearchValue']) && isset($reference['columnReference']);
     }
 
-    private function getQueryForForeignReference(array $reference, $limit = 3): SearchQueryFragment
+    private function getQueryForForeignReference(array $reference, int|float $limit = 3): SearchQueryFragment
     {
         // make sure we break our recursion
         if ($limit <= 0) {
@@ -203,18 +220,19 @@ abstract class BaseFixtureManager
                 $fragment = $this->getQueryForForeignReference($searchValue, $limit - 1);
                 $sql = "( SELECT $referenceColumn FROM $table_name WHERE $column = " . $fragment->getFragment() . " ";
                 return new SearchQueryFragment($sql, $fragment->getBoundValues());
-            } else {
-                $sql = "( SELECT $referenceColumn FROM $table_name WHERE $column = ? )";
-                return new SearchQueryFragment($sql, [$searchValue]);
             }
+
+            $sql = "( SELECT $referenceColumn FROM $table_name WHERE $column = ? )";
+            return new SearchQueryFragment($sql, [$searchValue]);
         } catch (SqlQueryException $exception) {
-            (new SystemLogger())->error("Failed to escape column for foreign key reference ", ['reference' => $reference]);
+            ServiceContainer::getLogger()->error("Failed to escape column for foreign key reference ", ['reference' => $reference]);
             throw $exception;
         }
     }
 
     /**
-     * @return random single entry from an array.
+     * @param array<string, mixed>[] $array
+     * @return array<string, mixed> Random single entry from the array.
      */
     protected function getSingleEntry($array)
     {

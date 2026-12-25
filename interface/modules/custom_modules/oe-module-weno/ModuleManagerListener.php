@@ -18,18 +18,6 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-/*
- * Do not declare a namespace
- * If you want Laminas manager to set namespace set it in getModuleNamespace
- * otherwise uncomment below and set path.
- *
- * */
-
-/*
-    $classLoader = new \OpenEMR\Core\ModulesClassLoader($GLOBALS['fileroot']);
-    $classLoader->registerNamespaceIfNotExists("OpenEMR\\Modules\\WenoModule\\", __DIR__ . DIRECTORY_SEPARATOR . 'src');
-*/
-
 use OpenEMR\Core\AbstractModuleActionListener;
 use OpenEMR\Modules\WenoModule\Services\ModuleService;
 
@@ -43,27 +31,22 @@ class ModuleManagerListener extends AbstractModuleActionListener
     }
 
     /**
-     * @param        $methodName
-     * @param        $modId
-     * @param string $currentActionStatus
      * @return string On method success a $currentAction status should be returned or error string.
      */
     public function moduleManagerAction($methodName, $modId, string $currentActionStatus = 'Success'): string
     {
         if (method_exists(self::class, $methodName)) {
             return self::$methodName($modId, $currentActionStatus);
-        } else {
-            // no reason to report action method is missing.
-            return $currentActionStatus;
         }
+
+        // no reason to report action method is missing.
+        return $currentActionStatus;
     }
 
     /**
      * Required method to return namespace
      * If namespace isn't provided return empty string
      * and register namespace at top of this script..
-     *
-     * @return string
      */
     public static function getModuleNamespace(): string
     {
@@ -74,19 +57,12 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * Required method to return this class object
      * so it will be instantiated in Laminas Manager.
-     *
-     * @return ModuleManagerListener
      */
     public static function initListenerSelf(): ModuleManagerListener
     {
         return new self();
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function install($modId, $currentActionStatus): mixed
     {
         $modService = new ModuleService();
@@ -99,11 +75,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function help_requested($modId, $currentActionStatus): mixed
     {
         // must call a script that implements a dialog to show help.
@@ -114,21 +85,11 @@ class ModuleManagerListener extends AbstractModuleActionListener
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function preenable($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function enable($modId, $currentActionStatus): mixed
     {
         $modService = new ModuleService();
@@ -140,11 +101,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
         return xlt("Weno eRx Service is not configured. Please configure Weno eRx Service in the Weno Module Setup.");
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function disable($modId, $currentActionStatus): mixed
     {
         // allow config button to show before enable.
@@ -154,11 +110,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
 
 
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function unregister($modId, $currentActionStatus): mixed
     {
         $sql = "DELETE FROM `background_services` WHERE `name` = ? OR `name` = ?";
@@ -166,11 +117,6 @@ class ModuleManagerListener extends AbstractModuleActionListener
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function reset_module($modId, $currentActionStatus): mixed
     {
         $rtn = true;
@@ -205,21 +151,11 @@ class ModuleManagerListener extends AbstractModuleActionListener
         return text($logMessage);
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function install_sql($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function upgrade_sql($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
@@ -228,11 +164,9 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * Grab all Module setup or columns values.
      *
-     * @param        $modId
      * @param string $col
-     * @return array
      */
-    function getModuleRegistry($modId, $col = '*'): array
+    public function getModuleRegistry($modId, $col = '*'): array
     {
         $registry = [];
         $sql = "SELECT $col FROM modules WHERE mod_id = ?";

@@ -10,7 +10,7 @@
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2012-2013 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2016-2020 Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (c) 2025 OpenCoreEMR Inc.
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -34,57 +34,57 @@ if (!defined('OPENEMR_GLOBALS_LOADED')) {
 * Then export as a CSV file and read it into your favorite spreadsheet app.
 */
 
-require_once("$webserver_root/custom/code_types.inc.php");
 
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Orders\Hl7OrderGenerationException;
 use OpenEMR\Common\Orders\Hl7OrderResult;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
 function hl7Race($s)
 {
     $tmp = strtolower((string) $s);
     if ($tmp == '') {
         return 'X';
-    } elseif ($tmp == 'asian') {
+    } elseif ($tmp === 'asian') {
         return 'A';
-    } elseif ($tmp == 'black_or_afri_amer') {
+    } elseif ($tmp === 'black_or_afri_amer') {
         return 'B';
-    } elseif ($tmp == 'white') {
+    } elseif ($tmp === 'white') {
         return 'C';
-    } elseif ($tmp == 'hispanic') {
+    } elseif ($tmp === 'hispanic') {
         return 'H';
-    } elseif ($tmp == 'amer_ind_or_alaska_native') {
+    } elseif ($tmp === 'amer_ind_or_alaska_native') {
         return 'I';
-    } elseif ($tmp == 'other') {
+    } elseif ($tmp === 'other') {
         return 'O';
-    } elseif ($tmp == 'ashkenazi_jewish') {
+    } elseif ($tmp === 'ashkenazi_jewish') {
         return 'J';
-    } elseif ($tmp == 'sephardic_jewish') {
+    } elseif ($tmp === 'sephardic_jewish') {
         return 'S';
     }
     // Should not get here so this will probably get noticed if we do.
     return $s;
 }
 
-function hl7Workman($s)
+function hl7Workman($s): string
 {
     // $tmp = strtolower($s);
     if ($s == 15) {
         return 'Y';
-    } else {
-        return 'N';
     }
+
+    return 'N';
 }
 
 /**
  * Get array of insurance payers for the specified patient as of the specified
  * date. If no date is passed then the current date is used.
  *
- * @param  integer $pid Patient ID.
+ * @param int $pid Patient ID.
  * @param  date $encounter_date YYYY-MM-DD date.
  * @return array   Array containing an array of data for each payer.
  */
-function labcorp_loadPayerInfo($pid, $date = '')
+function labcorp_loadPayerInfo($pid, $date = ''): array
 {
     if (empty($date)) {
         $date = date('Y-m-d');
@@ -120,7 +120,7 @@ function labcorp_loadPayerInfo($pid, $date = '')
     return $payers;
 }
 
-function loadGuarantorInfo($pid, $date = '')
+function loadGuarantorInfo($pid, $date = ''): array
 {
     if (empty($date)) {
         $date = date('Y-m-d');
@@ -158,61 +158,44 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
 
     $today = time();
     $out = '';
-    // init 2d barcode req record arrays
-    for ($i = 0; $i < 98; $i++) {
-        if ($i < 6) {
-            $H[$i] = '';
-        }
-        if ($i < 9) {
-            $G[$i] = '';
-        }
-        if ($i < 27) {
-            $C[$i] = '';
-        }
-        if ($i < 41) {
-            $A[$i] = '';
-            $T[$i] = '';
-        }
-        $P[$i] = '';
-    }
-    $H[0] = 'H';
-    $C[0] = 'C';
-    $C[19] = '^';
-    $A[0] = 'A';
-    $M[0] = 'M';
-    $T[0] = 'T';
-    $O[0] = 'O';
-    $S[0] = 'S';
-    $G[0] = 'G';
-    $D[0] = 'D';
-    $L[0] = 'L';
-    $E[0] = 'E';
-    $A[21] = "^^";
-    $A[22] = "^";
-    $A[23] = "^";
-    $A[29] = "^";
-    $A[30] = "^^^^^";
-    $A[33] = "^^^";
-    $G[1] = "^";
-    $S[1] = "^^^^^^";
-    $P[0] = 'P';
-    $P[36] = "^";
-    $P[45] = "^";
-    $P[54] = "^^^^^^^^^^^^^^";
-    $P[55] = "^^^^^^^";
-    $P[72] = "^^";
-    $P[73] = "^^";
-    $P[74] = "^^";
-    $P[75] = "^^";
-    $P[79] = "^";
-    $P[85] = "^";
-    $P[86] = "^^^^";
-    $P[89] = "^";
-    $P[94] = "^";
-    $P[95] = "^^";
-    $B = "B|||||||||||||||||||||";
-    $K = "K|^|||||||||||||||^^^^||||||";
-    $I = "I|^^|^^|^^|^^|^^|^^|^^|^^|";
+    // The 2D barcode requisition records. Each is a fixed-width run of
+    // fields joined on '|' when the requisition is assembled at the end of
+    // this function, so the widths below are the widths that assembly
+    // reads and the two must stay in step. Fields the record always
+    // carries -- the leading record-type letter, and the separator-only
+    // placeholders -- are declared here; everything else defaults to ''
+    // and is filled in from the order as it is built.
+    $H = array_replace(array_fill(0, 6, ''), [0 => 'H']);
+    $C = array_replace(array_fill(0, 27, ''), [0 => 'C', 19 => '^']);
+    $M = array_replace(array_fill(0, 6, ''), [0 => 'M']);
+    $D = array_replace(array_fill(0, 2, ''), [0 => 'D']);
+    $T = array_replace(array_fill(0, 41, ''), [0 => 'T']);
+    $A = array_replace(array_fill(0, 41, ''), [
+        0 => 'A',
+        21 => '^^',
+        22 => '^',
+        23 => '^',
+        29 => '^',
+        30 => '^^^^^',
+        33 => '^^^',
+    ]);
+    $P = array_replace(array_fill(0, 98, ''), [
+        0 => 'P',
+        36 => '^',
+        45 => '^',
+        54 => '^^^^^^^^^^^^^^',
+        55 => '^^^^^^^',
+        72 => '^^',
+        73 => '^^',
+        74 => '^^',
+        75 => '^^',
+        79 => '^',
+        85 => '^',
+        86 => '^^^^',
+        89 => '^',
+        94 => '^',
+        95 => '^^',
+    ]);
 
     $porow = sqlQuery(
         "SELECT " .
@@ -283,7 +266,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
         $d1 .
         $d1 . 'ORM' . $d2 . 'O01' .     // Message Type
         $d1 . $orderid .                // Unique Message Number
-        $d1 . 'P' . //$porow['DorP'] .          // D=Debugging, P=Production
+        $d1 . 'P' . // $porow['DorP'] .          // D=Debugging, P=Production
         $d1 . '2.3' .                   // HL7 Version ID
         $d0;
     $H[1] = $porow['send_app_id'];
@@ -294,7 +277,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
     $out .= "PID" .
         $d1 . "1" .                      // Set ID (always just 1 of these)
         $d1 . $porow['pid'] .            // Patient ID (not required)
-        //$d1 . $porow['pid'] .          // Patient ID (required)
+        // $d1 . $porow['pid'] .          // Patient ID (required)
         $d1 .
         $d1 .                            // Alternate Patient ID (not required)
         $d1 . hl7Text($porow['lname']) .
@@ -306,7 +289,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
         $d1 . hl7Date($porow['DOB']) .  // DOB
         $d1 . hl7Sex($porow['sex']) .   // Sex: M, F or U
         $d1 .
-        $d1 . hl7Race($porow['race']) . //PID 10
+        $d1 . hl7Race($porow['race']) . // PID 10
         $d1 . hl7Text($porow['street']) .
         $d2 .
         $d2 . hl7Text($porow['city']) .
@@ -336,13 +319,11 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
     $P[58] = $porow['pid'];
 
 
-    if ($bill_type == 'T') {
-        $P[18] = "XI";
-    } elseif ($bill_type == 'P') {
-        $P[18] = "03";
-    } else {
-        $P[18] = "04";
-    }
+    $P[18] = match ($bill_type) {
+        'T' => "XI",
+        'P' => "03",
+        default => "04",
+    };
 
     // NTE segment(s) omitted.
     // Patient Visit.
@@ -364,7 +345,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
         // Insurance stuff.
     $payers = labcorp_loadPayerInfo($porow['pid'], $porow['date_ordered']);
     $setid = 0;
-    if ($bill_type == 'T') {
+    if ($bill_type === 'T') {
         // only send primary and secondary insurance
         foreach ($payers as $payer) {
             $payer_object = $payer['object'];
@@ -391,7 +372,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
                 $d1 . hl7Text($payer['data']['subscriber_lname']) .   // Insured last name
                 $d2 . hl7Text($payer['data']['subscriber_fname']) . // Insured first name
                 $d2 . hl7Text($payer['data']['subscriber_mname']) . // Insured middle name
-                $d1 . hl7RelationCode((string) $payer['data']['subscriber_relationship'], childAsOther: false) .        //JC this may need to be edited JP this is okay!
+                $d1 . hl7RelationCode((string) $payer['data']['subscriber_relationship'], childAsOther: false) .        // JC this may need to be edited JP this is okay!
                 $d1 . hl7Date($payer['data']['subscriber_DOB']) .     // Insured DOB
                 $d1 . hl7Text($payer['data']['subscriber_street']) .  // Insured Street Address
                 $d2 .
@@ -407,7 +388,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
                 $d1 . hl7Text($payer['data']['policy_number']) . // Policy Number
                 str_repeat($d1, 12) .                           // IN1-37 to 48 all empty
                 $d0;
-            if ($payer_object->get_ins_type_code() === '2') { //medicare
+            if ($payer_object->get_ins_type_code() === '2') { // medicare
                 $P[19] = hl7Text($payer['data']['policy_number']);
             } elseif ($payer_object->get_ins_type_code() === '3') { // medicaid
                 $P[53] = hl7Text($payer['data']['policy_number']);
@@ -444,7 +425,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
 
     $guarantors = loadGuarantorInfo($porow['pid'], $porow['date_ordered']);
     foreach ($guarantors as $guarantor) {
-        if (hl7Text($bill_type) != "C") {
+        if (hl7Text($bill_type) !== "C") {
             if ($guarantor['data']['subscriber_lname'] != "") {
                 // Guarantor. OpenEMR doesn't have these so use the patient.
                 $out .= "GT1" .
@@ -465,7 +446,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
                     $d1 . hl7Date($guarantor['data']['subscriber_DOB']) .     // Insured DOB
                     $d1 . hl7Sex($guarantor['data']['subscriber_sex']) .   // Sex: M, F or U
                     $d1 .
-                    $d1 . hl7RelationCode((string) $guarantor['data']['subscriber_relationship'], childAsOther: false) .        //JC this may need to be edited JP this is okay!
+                    $d1 . hl7RelationCode((string) $guarantor['data']['subscriber_relationship'], childAsOther: false) .        // JC this may need to be edited JP this is okay!
 
                     $d1 . hl7Date($guarantor['data']['subscriber_ss']) .     // Insured ssn
                     $d0;
@@ -524,7 +505,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
         }
     }
     $D[1] = substr($D[1], 0, strlen($D[1]) - 1);
-    $vvalue = strtoupper((string) $_REQUEST['form_specimen_fasting']) == 'YES' ? "Y" : "N";
+    $vvalue = strtoupper((string) $_REQUEST['form_specimen_fasting']) === 'YES' ? "Y" : "N";
     $ht = str_pad(round($vitals['height']), 3, "0", STR_PAD_LEFT);
     $lb = floor((float)$vitals['weight']);
     $lb = str_pad($lb, 3, "0", STR_PAD_LEFT);
@@ -564,7 +545,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
             str_repeat($d1, 3) .                          // OBR 8-15 not used
             $d1 . 'N' .
             str_repeat($d1, 1) .
-            $d1 . hl7Text($porow['clinical_hx']) . //clinical info
+            $d1 . hl7Text($porow['clinical_hx']) . // clinical info
             $d1 .
             $d1 . $specprocedure['specimen'] .          // was 4
             $d1 . hl7Text($porow['docnpi']) .           // Physician ID
@@ -573,7 +554,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
             str_repeat($d2, 4) .
             $d2 . 'N' .
             $d1 .
-            $d1 . //(count($payers) ? 'I' : 'P') .          // I=Insurance, C=Client, P=Self Pay
+            $d1 . // (count($payers) ? 'I' : 'P') .          // I=Insurance, C=Client, P=Self Pay
             str_repeat($d1, 8) .                          // OBR 19-26 not used
             $d1 . '0' .                                   // ?
             $d0;
@@ -603,7 +584,7 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
             $qcode = trim((string) $qrow['question_code']);
             $fldtype = $qrow['fldtype'];
             $datatype = 'ST';
-            if ($qcode == 'FASTIN') {
+            if ($qcode === 'FASTIN') {
                 $fastflag = true;
             }
             if ($fldtype == 'N') {
@@ -673,11 +654,11 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
 /**
  * Transmit HL7 for the specified lab.
  *
- * @param  integer $ppid  Procedure provider ID.
+ * @param int $ppid Procedure provider ID.
  * @param  string  $out   The HL7 text to be sent.
  * @return string         Error text, or empty if no errors.
  */
-function labcorp_send_hl7_order($ppid, $out)
+function labcorp_send_hl7_order($ppid, $out): string
 {
     global $srcdir;
 
@@ -746,11 +727,12 @@ function labcorp_send_hl7_order($ppid, $out)
         return xl('This protocol is not implemented') . ": '$protocol'";
     }
 
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
     // Falling through to here indicates success.
     EventAuditLogger::getInstance()->newEvent(
         "proc_order_xmit",
-        $_SESSION['authUser'],
-        $_SESSION['authProvider'],
+        $session->get('authUser'),
+        $session->get('authProvider'),
         1,
         "ID: $msgid Protocol: $protocol Host: $remote_host"
     );

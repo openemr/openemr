@@ -11,10 +11,9 @@
  */
 
 use OpenEMR\Billing\BillingUtilities;
-use OpenEMR\Core\Header;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-
-$GLOBALS['form_exit_url'] = "javascript:parent.closeTab(window.name, false)";
+use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
 function formHeader($title = "My Form"): void
 {
@@ -24,7 +23,7 @@ function formHeader($title = "My Form"): void
     <?php Header::setupHeader(); ?>
     <title><?php echo text($title); ?></title>
     </head>
-    <body background="<?php echo $GLOBALS['backpic']?>" topmargin=0 rightmargin=0 leftmargin=2 bottommargin=0 marginwidth=2 marginheight=0>
+    <body background="<?php echo OEGlobalsBag::getInstance()->get('backpic')?>" topmargin=0 rightmargin=0 leftmargin=2 bottommargin=0 marginwidth=2 marginheight=0>
     <?php
 }
 
@@ -40,7 +39,7 @@ function formSubmit($tableName, $values, $id, $authorized = "0")
 {
     global $attendant_type;
 
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
     $sqlBindingArray = [$session->get('pid'), $session->get('authProvider'), $session->get('authUser'), $authorized];
     $sql = "insert into " . escape_table_name($tableName) . " set " .  escape_sql_column_name($attendant_type, [$tableName]) . "=?, groupname=?, user=?, authorized=?, activity=1, date = NOW(),";
@@ -49,7 +48,7 @@ function formSubmit($tableName, $values, $id, $authorized = "0")
             continue;
         }
         if (str_starts_with((string) $key, "openemr_net_cpt")) {
-            //code to auto add cpt code
+            // code to auto add cpt code
             if (!empty($value)) {
                 $code_array = explode(" ", (string) $value, 2);
 
@@ -73,13 +72,22 @@ function formSubmit($tableName, $values, $id, $authorized = "0")
 }
 
 
-function formUpdate($tableName, $values, $id, $authorized = "0")
+/**
+ * @param ?int $pid The form row's patient; null for the session patient. A caller passes one
+ *                  only after verifying the form belongs to it (a staff portal-document audit);
+ *                  a pid key in $values is then ignored.
+ */
+function formUpdate($tableName, $values, $id, $authorized = "0", ?int $pid = null)
 {
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
-    $sqlBindingArray = [$session->get('pid'), $session->get('authProvider'), $session->get('authUser'), $authorized];
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $sqlBindingArray = [$pid ?? $session->get('pid'), $session->get('authProvider'), $session->get('authUser'), $authorized];
     $sql = "update " . escape_table_name($tableName) . " set pid =?, groupname=?, user=? ,authorized=?, activity=1, date = NOW(),";
     foreach ($values as $key => $value) {
         if ($key == "csrf_token_form") {
+            continue;
+        }
+        // A verified $pid is final; a pid in the submitted values must not assign over it.
+        if ($pid !== null && $key === 'pid') {
             continue;
         }
         $sql .= " " . escape_sql_column_name($key, [$tableName]) . " = ?,";
@@ -110,26 +118,5 @@ function formJump($address = ''): void
 function formFetch($tableName, $id, $cols = "*", $activity = "1")
 {
         // Run through escape_table_name() function to support dynamic form names in addition to mitigate sql table casing issues.
-    return sqlQuery("select " . escape_sql_column_name(process_cols_escape($cols), [$tableName]) . " from `" . escape_table_name($tableName) . "` where id=? and pid = ? and activity like ? order by date DESC LIMIT 0,1", [$id,$GLOBALS['pid'],$activity]) ;
+    return sqlQuery("select " . escape_sql_column_name(process_cols_escape($cols), [$tableName]) . " from " . escape_table_name($tableName) . " where id=? and pid = ? and activity like ? order by date DESC LIMIT 0,1", [$id,OEGlobalsBag::getInstance()->get('pid'),$activity]) ;
 }
-
-function formDisappear($tableName, $id)
-{
-        // Run through escape_table_name() function to support dynamic form names in addition to mitigate sql table casing issues.
-    if (sqlStatement("update `" . escape_table_name($tableName) . "` set activity = '0' where id=? and pid=?", [$id, $pid])) {
-        return true;
-    }
-
-    return false;
-}
-
-function formReappear($tableName, $id)
-{
-        // Run through escape_table_name() function to support dynamic form names in addition to mitigate sql table casing issues.
-    if (sqlStatement("update `" . escape_table_name($tableName) . "` set activity = '1' where id=? and pid=?", [$id, $pid])) {
-        return true;
-    }
-
-    return false;
-}
-?>

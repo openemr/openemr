@@ -8,6 +8,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -15,28 +17,47 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Telemetry;
 
-use OpenEMR\Common\Logging\SystemLogger;
-use OpenEMR\Common\Uuid\UniqueInstallationUuid;
+use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
+use OpenEMR\Common\Utils\Json;
+use OpenEMR\Core\Kernel;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\SoftwareVersion;
 use OpenEMR\Services\VersionServiceInterface;
-use OpenEMR\Telemetry\GeoTelemetry;
 use OpenEMR\Telemetry\GeoTelemetryInterface;
 use OpenEMR\Telemetry\TelemetryRepository;
 use OpenEMR\Telemetry\TelemetryService;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\RequestInterface;
+use Psr\Log\LoggerInterface;
 
-class TelemetryServiceTest extends TestCase
+final class TelemetryServiceTest extends TestCase
 {
+    /** An HTTP client that answers the next request with $reply. */
+    private function clientReplying(Response|ConnectException $reply): Client
+    {
+        return $this->clientUsing(new MockHandler([$reply]));
+    }
+
+    private function clientUsing(MockHandler $handler): Client
+    {
+        return new Client(['handler' => HandlerStack::create($handler), 'http_errors' => false]);
+    }
+
+    private static function globalsWithWebRoot(string $webRoot): OEGlobalsBag
+    {
+        return new OEGlobalsBag(['kernel' => new Kernel('/var/www/openemr', $webRoot)]);
+    }
+
     public function testIsTelemetryEnabledReturnsTrueWhenTelemetryDisabledIsZero(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
         // Create a partial mock of TelemetryService to mock the fetchRecords method
         $telemetryService = $this->getMockBuilder(TelemetryService::class)
@@ -57,14 +78,9 @@ class TelemetryServiceTest extends TestCase
 
     public function testIsTelemetryEnabledReturnsFalseWhenTelemetryDisabledIsNotZero(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
         // Create a partial mock of TelemetryService to mock the fetchRecords method
         $telemetryService = $this->getMockBuilder(TelemetryService::class)
@@ -85,14 +101,9 @@ class TelemetryServiceTest extends TestCase
 
     public function testReportClickEventReturnsErrorForMissingEventType(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
         $telemetryService = new TelemetryService($mockRepository, $mockVersionService, $mockLogger);
 
@@ -110,14 +121,9 @@ class TelemetryServiceTest extends TestCase
 
     public function testReportClickEventReturnsErrorForMissingEventLabel(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
         $telemetryService = new TelemetryService($mockRepository, $mockVersionService, $mockLogger);
 
@@ -135,14 +141,9 @@ class TelemetryServiceTest extends TestCase
 
     public function testReportClickEventReturnsErrorForEmptyEventType(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
         $telemetryService = new TelemetryService($mockRepository, $mockVersionService, $mockLogger);
 
@@ -161,14 +162,9 @@ class TelemetryServiceTest extends TestCase
 
     public function testReportClickEventSuccessfullyReportsEvent(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
         $telemetryService = new TelemetryService($mockRepository, $mockVersionService, $mockLogger);
 
@@ -187,7 +183,7 @@ class TelemetryServiceTest extends TestCase
                     && $eventData['eventLabel'] === 'test-label'
                     && $eventData['eventUrl'] === 'http://example.com/test' // Should strip query params
                     && $eventData['eventTarget'] === 'button'),
-                $this->isType('string') // currentTime
+                $this->isString() // currentTime
             )
             ->willReturn(true);
 
@@ -212,14 +208,9 @@ class TelemetryServiceTest extends TestCase
 
     public function testReportClickEventReturnsErrorWhenRepositoryFails(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
         $telemetryService = new TelemetryService($mockRepository, $mockVersionService, $mockLogger);
 
@@ -256,14 +247,9 @@ class TelemetryServiceTest extends TestCase
 
     public function testReportClickEventStripsQueryParameters(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
         $telemetryService = new TelemetryService($mockRepository, $mockVersionService, $mockLogger);
 
@@ -279,7 +265,7 @@ class TelemetryServiceTest extends TestCase
             ->method('saveTelemetryEvent')
             ->with(
                 $this->callback(fn($eventData): bool => $eventData['eventUrl'] === 'http://example.com/test'),
-                $this->isType('string')
+                $this->isString()
             )
             ->willReturn(true);
 
@@ -290,20 +276,17 @@ class TelemetryServiceTest extends TestCase
 
     public function testReportClickEventWithNormalizeUrlEnabled(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
-
-        $telemetryService = new TelemetryService($mockRepository, $mockVersionService, $mockLogger);
-
-        // Set up GLOBALS to test the normalization behavior
-        $originalWebroot = $GLOBALS['webroot'] ?? null;
-        $GLOBALS['webroot'] = '/openemr';
+        // Set up a Kernel with webroot to test URL normalization
+        $telemetryService = new TelemetryService(
+            $mockRepository,
+            $mockVersionService,
+            $mockLogger,
+            globals: self::globalsWithWebRoot('/openemr'),
+        );
 
         $data = [
             'eventType' => 'click',
@@ -317,7 +300,7 @@ class TelemetryServiceTest extends TestCase
             ->method('saveTelemetryEvent')
             ->with(
                 $this->callback(fn($eventData): bool => $eventData['eventUrl'] === '/interface/test#section'),
-                $this->isType('string')
+                $this->isString()
             )
             ->willReturn(true);
 
@@ -327,25 +310,13 @@ class TelemetryServiceTest extends TestCase
         $decodedResult = json_decode($result, true);
 
         $this->assertEquals(["success" => true], $decodedResult);
-
-        // Restore original webroot
-        if ($originalWebroot !== null) {
-            $GLOBALS['webroot'] = $originalWebroot;
-        } else {
-            unset($GLOBALS['webroot']);
-        }
     }
 
     public function testReportClickEventHandlesMissingOptionalFields(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
         $telemetryService = new TelemetryService($mockRepository, $mockVersionService, $mockLogger);
 
@@ -363,7 +334,7 @@ class TelemetryServiceTest extends TestCase
                     && $eventData['eventLabel'] === 'test-label'
                     && $eventData['eventUrl'] === ''
                     && $eventData['eventTarget'] === ''),
-                $this->isType('string')
+                $this->isString()
             )
             ->willReturn(true);
 
@@ -377,14 +348,9 @@ class TelemetryServiceTest extends TestCase
 
     public function testReportUsageDataReturnsFalseWhenTelemetryDisabled(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
         // Create a partial mock to mock the isTelemetryEnabled method
         $telemetryService = $this->getMockBuilder(TelemetryService::class)
@@ -402,29 +368,19 @@ class TelemetryServiceTest extends TestCase
         $this->assertFalse($result);
     }
 
-    /**
-     * Test reportUsageData with successful scenario.
-     * Note: This method still has external dependencies (cURL) that would require
-     * additional refactoring to fully isolate, but we can test the core logic flow.
-     */
     public function testReportUsageDataWithMockedDependencies(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
-
-        /** @var GeoTelemetryInterface|MockObject $mockGeoTelemetry */
+        $mockLogger = $this->createMock(LoggerInterface::class);
         $mockGeoTelemetry = $this->createMock(GeoTelemetryInterface::class);
+        $handler = new MockHandler([new Response(200, [], '{"status": "success"}')]);
+        $httpClient = $this->clientUsing($handler);
 
         // Create a partial mock to mock the dependencies we can control
         $telemetryService = $this->getMockBuilder(TelemetryService::class)
-            ->setConstructorArgs([$mockRepository, $mockVersionService, $mockLogger])
-            ->onlyMethods(['isTelemetryEnabled', 'getUniqueInstallationUuid', 'createGeoTelemetry', 'querySingleRow', 'executeCurlRequest'])
+            ->setConstructorArgs([$mockRepository, $mockVersionService, $mockLogger, $httpClient])
+            ->onlyMethods(['isTelemetryEnabled', 'getUniqueInstallationUuid', 'createGeoTelemetry', 'querySingleRow'])
             ->getMock();
 
         // Mock isTelemetryEnabled to return enabled
@@ -465,21 +421,8 @@ class TelemetryServiceTest extends TestCase
 
         // Mock version service
         $mockVersionService->expects($this->once())
-            ->method('asString')
-            ->willReturn('7.0.0');
-
-        // Mock successful HTTP response
-        $telemetryService->expects($this->once())
-            ->method('executeCurlRequest')
-            ->with(
-                $this->stringContains('https://reg.open-emr.org/api/usage?SiteID=test-uuid-123'),
-                $this->isType('string')
-            )
-            ->willReturn([
-                'response' => '{"status": "success"}',
-                'httpStatus' => 200,
-                'error' => null
-            ]);
+            ->method('getSoftwareVersion')
+            ->willReturn(new SoftwareVersion(7, 0, 0, '', 0, 0, 0));
 
         // Expect clearTelemetryData to be called on successful response
         $mockRepository->expects($this->once())
@@ -488,26 +431,133 @@ class TelemetryServiceTest extends TestCase
         $result = $telemetryService->reportUsageData();
 
         $this->assertEquals(200, $result);
+        $request = $handler->getLastRequest();
+        $this->assertInstanceOf(RequestInterface::class, $request);
+        $this->assertSame('POST', $request->getMethod());
+        $this->assertSame('https://reg.open-emr.org/api/usage?SiteID=test-uuid-123', (string) $request->getUri());
+        $this->assertSame('application/json', $request->getHeaderLine('Content-Type'));
+        $payload = Json::decode($request->getBody()->__toString());
+        $this->assertIsArray($payload);
+        $this->assertArrayHasKey('usageRecords', $payload);
+        $this->assertArrayHasKey('localeData', $payload);
+        $options = $handler->getLastOptions();
+        $this->assertFalse($options['allow_redirects']);
+        $this->assertTrue($options['verify']);
+    }
+
+    public function testReportUsageDataReadsTheInjectedSettings(): void
+    {
+        $mockRepository = $this->createMock(TelemetryRepository::class);
+        $versionService = $this->createStub(VersionServiceInterface::class);
+        $versionService->method('getSoftwareVersion')->willReturn(new SoftwareVersion(8, 1, 0, '', 0, 0, 0));
+        $handler = new MockHandler([new Response(200, [], '{"status": "success"}')]);
+        $globals = new OEGlobalsBag([
+            'gbl_time_zone' => 'Europe/Paris',
+            'http_verify_ssl' => false,
+            'portal_onsite_two_enable' => '1',
+        ]);
+
+        $telemetryService = $this->getMockBuilder(TelemetryService::class)
+            ->setConstructorArgs([
+                $mockRepository,
+                $versionService,
+                $this->createStub(LoggerInterface::class),
+                $this->clientUsing($handler),
+                $globals,
+            ])
+            ->onlyMethods(['isTelemetryEnabled', 'getUniqueInstallationUuid', 'createGeoTelemetry', 'querySingleRow'])
+            ->getMock();
+        $telemetryService->method('isTelemetryEnabled')->willReturn(1);
+        $telemetryService->method('getUniqueInstallationUuid')->willReturn('test-uuid-123');
+        $telemetryService->method('createGeoTelemetry')->willReturn($this->createStub(GeoTelemetryInterface::class));
+        // No time zone row in the globals table, so the setting supplies it.
+        $telemetryService->method('querySingleRow')->willReturn(false);
+
+        $this->assertSame(200, $telemetryService->reportUsageData());
+
+        $request = $handler->getLastRequest();
+        $this->assertInstanceOf(RequestInterface::class, $request);
+        $payload = Json::decode($request->getBody()->__toString());
+        $this->assertIsArray($payload);
+        $this->assertIsArray($payload['localeData'] ?? null);
+        $this->assertSame('Europe/Paris', $payload['localeData']['time_zone'] ?? null);
+        $this->assertSame('{"portal_enabled":true}', $payload['localeData']['settings'] ?? null);
+        $this->assertFalse($handler->getLastOptions()['verify']);
+    }
+
+    public function testReportUsageDataWithoutASiteUuidWarnsAndSendsAnEmptyId(): void
+    {
+        $versionService = $this->createStub(VersionServiceInterface::class);
+        $versionService->method('getSoftwareVersion')->willReturn(new SoftwareVersion(8, 1, 0, '', 0, 0, 0));
+        $handler = new MockHandler([new Response(200, [], '{"status": "success"}')]);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')->with('Site UUID not found.');
+
+        $telemetryService = $this->getMockBuilder(TelemetryService::class)
+            ->setConstructorArgs([
+                $this->createStub(TelemetryRepository::class),
+                $versionService,
+                $logger,
+                $this->clientUsing($handler),
+                new OEGlobalsBag(),
+            ])
+            ->onlyMethods(['isTelemetryEnabled', 'getUniqueInstallationUuid', 'createGeoTelemetry', 'querySingleRow'])
+            ->getMock();
+        $telemetryService->method('isTelemetryEnabled')->willReturn(1);
+        $telemetryService->method('getUniqueInstallationUuid')->willReturn('');
+        $telemetryService->method('createGeoTelemetry')->willReturn($this->createStub(GeoTelemetryInterface::class));
+        $telemetryService->method('querySingleRow')->willReturn(false);
+
+        $telemetryService->reportUsageData();
+
+        $request = $handler->getLastRequest();
+        $this->assertInstanceOf(RequestInterface::class, $request);
+        $this->assertSame('SiteID=', $request->getUri()->getQuery());
+    }
+
+    public function testReportUsageDataThatCannotBeEncodedIsNotSent(): void
+    {
+        $mockRepository = $this->createMock(TelemetryRepository::class);
+        $mockVersionService = $this->createMock(VersionServiceInterface::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
+        $mockGeoTelemetry = $this->createMock(GeoTelemetryInterface::class);
+        $handler = new MockHandler([new Response(200, [], '{"status": "success"}')]);
+
+        $telemetryService = $this->getMockBuilder(TelemetryService::class)
+            ->setConstructorArgs([$mockRepository, $mockVersionService, $mockLogger, $this->clientUsing($handler)])
+            ->onlyMethods(['isTelemetryEnabled', 'getUniqueInstallationUuid', 'createGeoTelemetry', 'querySingleRow'])
+            ->getMock();
+        $telemetryService->method('isTelemetryEnabled')->willReturn(1);
+        $telemetryService->method('getUniqueInstallationUuid')->willReturn('test-uuid-123');
+        $telemetryService->method('createGeoTelemetry')->willReturn($mockGeoTelemetry);
+        $telemetryService->method('querySingleRow')->willReturn(['zone' => 'America/New_York']);
+        $mockGeoTelemetry->method('getServerGeoData')->willReturn([]);
+        $mockVersionService->method('getSoftwareVersion')->willReturn(new SoftwareVersion(7, 0, 0, '', 0, 0, 0));
+        $mockRepository->method('fetchUsageRecords')
+            ->willReturn([['event_type' => 'click', 'event_label' => 'not UTF-8: ' . chr(0xB1), 'count' => 1]]);
+
+        $mockRepository->expects($this->never())->method('clearTelemetryData');
+        $mockLogger->expects($this->once())
+            ->method('error')
+            ->with('Telemetry usage report could not be encoded', $this->arrayHasKey('exception'));
+
+        $this->assertSame(0, $telemetryService->reportUsageData());
+        $this->assertCount(1, $handler);
     }
 
     public function testReportUsageDataHandlesGeoTelemetryError(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
-
-        /** @var GeoTelemetryInterface|MockObject $mockGeoTelemetry */
+        $mockLogger = $this->createMock(LoggerInterface::class);
         $mockGeoTelemetry = $this->createMock(GeoTelemetryInterface::class);
+        // The report still goes out, and succeeds, despite the geo error
+        $httpClient = $this->clientReplying(new Response(200, [], '{"status": "success"}'));
 
         // Create a partial mock
         $telemetryService = $this->getMockBuilder(TelemetryService::class)
-            ->setConstructorArgs([$mockRepository, $mockVersionService, $mockLogger])
-            ->onlyMethods(['isTelemetryEnabled', 'getUniqueInstallationUuid', 'createGeoTelemetry', 'querySingleRow', 'executeCurlRequest'])
+            ->setConstructorArgs([$mockRepository, $mockVersionService, $mockLogger, $httpClient])
+            ->onlyMethods(['isTelemetryEnabled', 'getUniqueInstallationUuid', 'createGeoTelemetry', 'querySingleRow'])
             ->getMock();
 
         // Setup basic mocks
@@ -537,17 +587,8 @@ class TelemetryServiceTest extends TestCase
             ->willReturn([]);
 
         $mockVersionService->expects($this->once())
-            ->method('asString')
-            ->willReturn('7.0.0');
-
-        // Mock successful HTTP response despite geo error
-        $telemetryService->expects($this->once())
-            ->method('executeCurlRequest')
-            ->willReturn([
-                'response' => '{"status": "success"}',
-                'httpStatus' => 200,
-                'error' => null
-            ]);
+            ->method('getSoftwareVersion')
+            ->willReturn(new SoftwareVersion(7, 0, 0, '', 0, 0, 0));
 
         // Should still call clearTelemetryData on successful HTTP response
         $mockRepository->expects($this->once())
@@ -561,22 +602,16 @@ class TelemetryServiceTest extends TestCase
 
     public function testReportUsageDataHandlesHttpError(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
-
-        /** @var GeoTelemetryInterface|MockObject $mockGeoTelemetry */
+        $mockLogger = $this->createMock(LoggerInterface::class);
         $mockGeoTelemetry = $this->createMock(GeoTelemetryInterface::class);
+        $httpClient = $this->clientReplying(new Response(500));
 
         // Create a partial mock
         $telemetryService = $this->getMockBuilder(TelemetryService::class)
-            ->setConstructorArgs([$mockRepository, $mockVersionService, $mockLogger])
-            ->onlyMethods(['isTelemetryEnabled', 'getUniqueInstallationUuid', 'createGeoTelemetry', 'querySingleRow', 'executeCurlRequest'])
+            ->setConstructorArgs([$mockRepository, $mockVersionService, $mockLogger, $httpClient])
+            ->onlyMethods(['isTelemetryEnabled', 'getUniqueInstallationUuid', 'createGeoTelemetry', 'querySingleRow'])
             ->getMock();
 
         // Setup basic mocks
@@ -605,17 +640,8 @@ class TelemetryServiceTest extends TestCase
             ->willReturn([]);
 
         $mockVersionService->expects($this->once())
-            ->method('asString')
-            ->willReturn('7.0.0');
-
-        // Mock HTTP error response
-        $telemetryService->expects($this->once())
-            ->method('executeCurlRequest')
-            ->willReturn([
-                'response' => '',
-                'httpStatus' => 500,
-                'error' => null
-            ]);
+            ->method('getSoftwareVersion')
+            ->willReturn(new SoftwareVersion(7, 0, 0, '', 0, 0, 0));
 
         // Should NOT call clearTelemetryData on HTTP error
         $mockRepository->expects($this->never())
@@ -628,14 +654,9 @@ class TelemetryServiceTest extends TestCase
 
     public function testTrackApiRequestEventCallsReportClickEventWhenTelemetryEnabled(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
         // Create a partial mock to mock both isTelemetryEnabled and reportClickEvent
         $telemetryService = $this->getMockBuilder(TelemetryService::class)
@@ -666,14 +687,9 @@ class TelemetryServiceTest extends TestCase
 
     public function testTrackApiRequestEventDoesNotCallReportClickEventWhenTelemetryDisabled(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
         // Create a partial mock to mock both isTelemetryEnabled and reportClickEvent
         $telemetryService = $this->getMockBuilder(TelemetryService::class)
@@ -702,14 +718,9 @@ class TelemetryServiceTest extends TestCase
 
     public function testTrackApiRequestEventHandlesEmptyData(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
         // Create a partial mock to mock both isTelemetryEnabled and reportClickEvent
         $telemetryService = $this->getMockBuilder(TelemetryService::class)
@@ -735,14 +746,9 @@ class TelemetryServiceTest extends TestCase
 
     public function testTrackApiRequestEventMethodSignature(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
         $telemetryService = new TelemetryService($mockRepository, $mockVersionService, $mockLogger);
 
@@ -767,20 +773,17 @@ class TelemetryServiceTest extends TestCase
 
     public function testReportClickEventNormalizesUrlWithoutWebroot(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
-
-        $telemetryService = new TelemetryService($mockRepository, $mockVersionService, $mockLogger);
-
-        // Set up GLOBALS with empty webroot to test the fallback behavior
-        $originalWebroot = $GLOBALS['webroot'] ?? null;
-        $GLOBALS['webroot'] = '';
+        // Set up a Kernel with empty webroot to test the fallback behavior
+        $telemetryService = new TelemetryService(
+            $mockRepository,
+            $mockVersionService,
+            $mockLogger,
+            globals: self::globalsWithWebRoot(''),
+        );
 
         $data = [
             'eventType' => 'click',
@@ -794,7 +797,7 @@ class TelemetryServiceTest extends TestCase
             ->method('saveTelemetryEvent')
             ->with(
                 $this->callback(fn($eventData): bool => $eventData['eventUrl'] === '/interface/main/calendar/index.php#calendar'),
-                $this->isType('string')
+                $this->isString()
             )
             ->willReturn(true);
 
@@ -804,27 +807,20 @@ class TelemetryServiceTest extends TestCase
         $decodedResult = json_decode($result, true);
 
         $this->assertEquals(["success" => true], $decodedResult);
-
-        // Restore original webroot
-        if ($originalWebroot !== null) {
-            $GLOBALS['webroot'] = $originalWebroot;
-        } else {
-            unset($GLOBALS['webroot']);
-        }
     }
 
     public function testReportClickEventNormalizesUrlWithFragmentOnly(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
+        $mockLogger = $this->createMock(LoggerInterface::class);
 
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
-
-        $telemetryService = new TelemetryService($mockRepository, $mockVersionService, $mockLogger);
+        $telemetryService = new TelemetryService(
+            $mockRepository,
+            $mockVersionService,
+            $mockLogger,
+            globals: self::globalsWithWebRoot('/openemr'),
+        );
 
         // Test URL that's just a fragment
         $data = [
@@ -839,7 +835,7 @@ class TelemetryServiceTest extends TestCase
             ->method('saveTelemetryEvent')
             ->with(
                 $this->callback(fn($eventData): bool => $eventData['eventUrl'] === '#section-navigation'),
-                $this->isType('string')
+                $this->isString()
             )
             ->willReturn(true);
 
@@ -851,24 +847,21 @@ class TelemetryServiceTest extends TestCase
         $this->assertEquals(["success" => true], $decodedResult);
     }
 
-    public function testReportUsageDataLogsCurlError(): void
+    public function testReportUsageDataLogsTransportError(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
-
-        /** @var GeoTelemetryInterface|MockObject $mockGeoTelemetry */
+        $mockLogger = $this->createMock(LoggerInterface::class);
         $mockGeoTelemetry = $this->createMock(GeoTelemetryInterface::class);
+        $httpClient = $this->clientReplying(new ConnectException(
+            'Connection timeout',
+            new Request('POST', 'https://reg.open-emr.org/api/usage')
+        ));
 
         // Create a partial mock
         $telemetryService = $this->getMockBuilder(TelemetryService::class)
-            ->setConstructorArgs([$mockRepository, $mockVersionService, $mockLogger])
-            ->onlyMethods(['isTelemetryEnabled', 'getUniqueInstallationUuid', 'createGeoTelemetry', 'querySingleRow', 'executeCurlRequest'])
+            ->setConstructorArgs([$mockRepository, $mockVersionService, $mockLogger, $httpClient])
+            ->onlyMethods(['isTelemetryEnabled', 'getUniqueInstallationUuid', 'createGeoTelemetry', 'querySingleRow'])
             ->getMock();
 
         // Setup basic mocks
@@ -897,68 +890,37 @@ class TelemetryServiceTest extends TestCase
             ->willReturn([]);
 
         $mockVersionService->expects($this->once())
-            ->method('asString')
-            ->willReturn('7.0.0');
+            ->method('getSoftwareVersion')
+            ->willReturn(new SoftwareVersion(7, 0, 0, '', 0, 0, 0));
 
-        // Mock cURL response with error
-        $curlError = 'Connection timeout';
-        $telemetryService->expects($this->once())
-            ->method('executeCurlRequest')
-            ->willReturn([
-                'response' => false,
-                'httpStatus' => 0,
-                'error' => $curlError
-            ]);
-
-        // Should NOT call clearTelemetryData on cURL error
+        // Should NOT call clearTelemetryData when the request never completes
         $mockRepository->expects($this->never())
             ->method('clearTelemetryData');
 
-        // Capture error_log output
-        $errorLogCalled = false;
-        $errorMessage = '';
+        $mockLogger->expects($this->once())
+            ->method('error')
+            ->with(
+                'Telemetry usage report request failed',
+                $this->callback(fn(array $context): bool => ($context['exception'] ?? null) instanceof ConnectException)
+            );
 
-        // Mock error_log function using a custom error handler
-        set_error_handler(function ($severity, $message, $file, $line) use (&$errorLogCalled, &$errorMessage) {
-            // Check if this is our expected error_log call
-            if (str_contains($message, 'cURL error: Connection timeout')) {
-                $errorLogCalled = true;
-                $errorMessage = $message;
-            }
-            return true; // Don't call the default error handler
-        });
-
-        // Temporarily override error_log by capturing its output
-        ob_start();
         $result = $telemetryService->reportUsageData();
-        $output = ob_get_clean();
-
-        restore_error_handler();
 
         $this->assertEquals(0, $result);
-
-        // Since we can't easily mock error_log, we'll verify the method completed
-        // and that clearTelemetryData was not called (which indicates error handling occurred)
     }
 
     public function testReportUsageDataLogsHttpError(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
-
-        /** @var GeoTelemetryInterface|MockObject $mockGeoTelemetry */
+        $mockLogger = $this->createMock(LoggerInterface::class);
         $mockGeoTelemetry = $this->createMock(GeoTelemetryInterface::class);
+        $httpClient = $this->clientReplying(new Response(404, [], '{"error": "Not Found"}'));
 
         // Create a partial mock
         $telemetryService = $this->getMockBuilder(TelemetryService::class)
-            ->setConstructorArgs([$mockRepository, $mockVersionService, $mockLogger])
-            ->onlyMethods(['isTelemetryEnabled', 'getUniqueInstallationUuid', 'createGeoTelemetry', 'querySingleRow', 'executeCurlRequest'])
+            ->setConstructorArgs([$mockRepository, $mockVersionService, $mockLogger, $httpClient])
+            ->onlyMethods(['isTelemetryEnabled', 'getUniqueInstallationUuid', 'createGeoTelemetry', 'querySingleRow'])
             ->getMock();
 
         // Setup basic mocks
@@ -987,17 +949,8 @@ class TelemetryServiceTest extends TestCase
             ->willReturn([]);
 
         $mockVersionService->expects($this->once())
-            ->method('asString')
-            ->willReturn('7.0.0');
-
-        // Mock HTTP error response (404 Not Found)
-        $telemetryService->expects($this->once())
-            ->method('executeCurlRequest')
-            ->willReturn([
-                'response' => '{"error": "Not Found"}',
-                'httpStatus' => 404,
-                'error' => null
-            ]);
+            ->method('getSoftwareVersion')
+            ->willReturn(new SoftwareVersion(7, 0, 0, '', 0, 0, 0));
 
         // Should NOT call clearTelemetryData on HTTP error
         $mockRepository->expects($this->never())
@@ -1011,22 +964,16 @@ class TelemetryServiceTest extends TestCase
 
     public function testReportUsageDataHandlesSuccessfulResponseWithInvalidJson(): void
     {
-        /** @var TelemetryRepository|MockObject $mockRepository */
         $mockRepository = $this->createMock(TelemetryRepository::class);
-
-        /** @var VersionServiceInterface|MockObject $mockVersionService */
         $mockVersionService = $this->createMock(VersionServiceInterface::class);
-
-        /** @var SystemLogger|MockObject $mockLogger */
-        $mockLogger = $this->createMock(SystemLogger::class);
-
-        /** @var GeoTelemetryInterface|MockObject $mockGeoTelemetry */
+        $mockLogger = $this->createMock(LoggerInterface::class);
         $mockGeoTelemetry = $this->createMock(GeoTelemetryInterface::class);
+        $httpClient = $this->clientReplying(new Response(200, [], 'invalid json response'));
 
         // Create a partial mock
         $telemetryService = $this->getMockBuilder(TelemetryService::class)
-            ->setConstructorArgs([$mockRepository, $mockVersionService, $mockLogger])
-            ->onlyMethods(['isTelemetryEnabled', 'getUniqueInstallationUuid', 'createGeoTelemetry', 'querySingleRow', 'executeCurlRequest'])
+            ->setConstructorArgs([$mockRepository, $mockVersionService, $mockLogger, $httpClient])
+            ->onlyMethods(['isTelemetryEnabled', 'getUniqueInstallationUuid', 'createGeoTelemetry', 'querySingleRow'])
             ->getMock();
 
         // Setup basic mocks
@@ -1055,17 +1002,8 @@ class TelemetryServiceTest extends TestCase
             ->willReturn([]);
 
         $mockVersionService->expects($this->once())
-            ->method('asString')
-            ->willReturn('7.0.0');
-
-        // Mock successful HTTP response but with invalid JSON
-        $telemetryService->expects($this->once())
-            ->method('executeCurlRequest')
-            ->willReturn([
-                'response' => 'invalid json response',
-                'httpStatus' => 200,
-                'error' => null
-            ]);
+            ->method('getSoftwareVersion')
+            ->willReturn(new SoftwareVersion(7, 0, 0, '', 0, 0, 0));
 
         // Should NOT call clearTelemetryData when JSON decode fails
         $mockRepository->expects($this->never())

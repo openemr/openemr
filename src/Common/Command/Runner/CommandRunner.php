@@ -15,7 +15,6 @@
 
 namespace OpenEMR\Common\Command\Runner;
 
-use MongoDB\Driver\Command;
 use OpenEMR\Common\Command\IOpenEMRCommand;
 
 class CommandRunner
@@ -78,7 +77,7 @@ class CommandRunner
         exit;
     }
 
-    private function listCommands(CommandContext $context)
+    private function listCommands(CommandContext $context): void
     {
         $commands = $this->findCommands();
         echo "Commands List\n";

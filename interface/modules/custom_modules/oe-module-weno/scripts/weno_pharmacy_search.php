@@ -17,19 +17,21 @@ require_once(dirname(__DIR__, 5) . "/interface/globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
 if (!AclMain::aclCheckCore('patients', 'rx')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/rx: Pharmacy Search", xl("Pharmacy Search"));
 }
 
-if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
-}
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
 $params = [];
 if (isset($_GET['searchFor']) && $_GET['searchFor'] == 'weno_city') {
     $return_arr = [];
-    $term = filter_input(INPUT_GET, "term");
+    $term = InputString::of(CurrentRequest::get()->query, 'term');
     $val = $term . '%';
     $params[] = $val;
 
@@ -42,7 +44,7 @@ if (isset($_GET['searchFor']) && $_GET['searchFor'] == 'weno_city') {
 }
 
 if (isset($_GET['searchFor']) && $_GET['searchFor'] == 'weno_pharmacy') {
-    $term = filter_input(INPUT_GET, "term");
+    $term = InputString::of(CurrentRequest::get()->query, 'term');
     $val = '%' . $term . '%';
 
     $params[] = $val;

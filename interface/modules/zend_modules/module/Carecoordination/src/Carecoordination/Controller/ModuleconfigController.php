@@ -12,30 +12,23 @@
 
 namespace Carecoordination\Controller;
 
-use Laminas\Db\Adapter\AdapterInterface;
+use Carecoordination\Form\ModuleconfigForm;
 use Laminas\InputFilter\InputFilter;
 use Laminas\InputFilter\InputFilterInterface;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
-use Carecoordination\Form\ModuleconfigForm;
 
 class ModuleconfigController extends AbstractActionController
 {
     protected InputFilterInterface $inputFilter;
 
-    public function __construct(private readonly ?AdapterInterface $dbAdapter = null)
-    {
-    }
-
     public function indexAction()
     {
         $form = new ModuleconfigForm();
         $form->get('hie_author_id')->setAttribute('options', ['user 1','user 2']);
-
-        $view =  new ViewModel([
+        return new ViewModel([
             'form' => $form,
         ]);
-        return $view;
     }
 
     public function exchangeArray($data)
@@ -60,10 +53,10 @@ class ModuleconfigController extends AbstractActionController
         return $this->inputFilter;
     }
 
-    public function getHookConfig()
+    public function getHookConfig(): array
     {
-    //SOECIFY HOOKS DETAILS OF A MODULE IN AN ARRAY, WITH MODULE NAME AS KEY
-    //SHOULD SPECIFY THE CONTROLLER AND ITS ACTION IN THE PATH, INCLUDING INDEX ACTION
+    // SOECIFY HOOKS DETAILS OF A MODULE IN AN ARRAY, WITH MODULE NAME AS KEY
+    // SHOULD SPECIFY THE CONTROLLER AND ITS ACTION IN THE PATH, INCLUDING INDEX ACTION
         $hooks  =  [
                 '0' => [
                         'name'  => "send_to_hie",
@@ -75,7 +68,7 @@ class ModuleconfigController extends AbstractActionController
         return $hooks;
     }
 
-    public function getDependedModulesConfig()
+    public function getDependedModulesConfig(): array
     {
         // these modules need to be activated before this module can be installed
         $dependedModules = [
@@ -87,15 +80,14 @@ class ModuleconfigController extends AbstractActionController
         return $dependedModules;
     }
 
-    public function getAclConfig()
+    public function getAclConfig(): array
     {
-        $acl = [
+        return [
         [
         'section_id' => 'send_to_hie',
         'section_name' => 'Send To HIE',
         'parent_section' => 'carecoordination',
         ],
         ];
-        return $acl;
     }
 }

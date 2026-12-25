@@ -13,13 +13,14 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once("$srcdir/../custom/code_types.inc.php");
-require_once("$srcdir/../library/lists.inc.php");
+// Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+
 require_once("code_check.php");
 
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Forms\FeeSheet\Review\CodeInfo;
 use OpenEMR\Forms\FeeSheet\Review\EncounterInfo;
-use OpenEMR\Forms\FeeSheet\Review\Procedure;
 use OpenEMR\Services\PatientIssuesService;
 
 /**
@@ -35,7 +36,7 @@ use OpenEMR\Services\PatientIssuesService;
  *
  * @param int   $pid        the ID of the patient
  * @param int   $encounter  the encounter ID
- * @param array $diags      a list of diagnoses
+ * @param array<CodeInfo> $diags a list of diagnoses
  * @param bool  $create     if set issue not already in the patient problem list will be created
  */
 function update_issues($pid, $encounter, $diags): void
@@ -50,23 +51,25 @@ function update_issues($pid, $encounter, $diags): void
 
     $sqlFindProblem = "SELECT id, title FROM lists WHERE ";
     $sqlFindProblem .= " ( (`begdate` IS NULL) OR (`begdate` IS NOT NULL AND `begdate`<=?) ) AND " ;
-    array_push($lists_params, $target_date);
+    $lists_params[] = $target_date;
     $sqlFindProblem .= " ( (`enddate` IS NULL) OR (`enddate` IS NOT NULL AND `enddate`>=?) ) ";
-    array_push($lists_params, $target_date);
+    $lists_params[] = $target_date;
     $sqlFindProblem .= "  AND pid=? AND diagnosis like ? ";
-    array_push($lists_params, $pid);
-    array_push($lists_params, "");
+    $lists_params[] = $pid;
+    $lists_params[] = "";
 
     $idx_diagnosis = count($lists_params) - 1;
 
     $sqlFindIssueEncounter = "SELECT encounter FROM issue_encounter WHERE pid=? AND encounter=? AND list_id=?";
     array_push($encounter_params, $pid, $encounter);
-    array_push($encounter_params, "");
+    $encounter_params[] = "";
 
     $patientIssuesService = new PatientIssuesService();
 
     $sqlCreateProblem = " INSERT into lists(date,begdate,type,occurrence,classification,pid,diagnosis,title,modifydate) values(?,?,'medical_problem',0,0,?,?,?,NOW())";
     $idx_list_id = count($encounter_params) - 1;
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $authUserID = $session->get('authUserID');
     foreach ($diags as $diags) {
         // ensure that a problem is allowed to be created from the diagnostic element
         if ($diags->allowed_to_create_problem_from_diagnosis != "TRUE") {
@@ -87,14 +90,16 @@ function update_issues($pid, $encounter, $diags): void
             }
         }
 
-        if (!($list_id == null)) {
+        if ($list_id != null) {
             // We found a problem corresponding to this diagnosis
             $encounter_params[$idx_list_id] = $list_id;
             // link the issue, Idempotent if its already linked
-            $patientIssuesService->linkIssueToEncounter($pid, $encounter, $list_id, $_SESSION['authUserID']);
+            $patientIssuesService->linkIssueToEncounter($pid, $encounter, $list_id, $authUserID);
 
-            // Check the description in the problem
-            sqlStatement($sqlUpdateIssueDescription, [$diags->description,$list_id,$diags->description]);
+            // Check the description in the problem; a diagnosis copied without one keeps the title
+            if ($diags->description !== '') {
+                sqlStatement($sqlUpdateIssueDescription, [$diags->description,$list_id,$diags->description]);
+            }
             $list_touched = true;  // Since there is already medical_problem listed, then the list has been touched in the past, so make sure it's flagged correctly
         } else {
             // No Problem found for this diagnosis
@@ -105,7 +110,7 @@ function update_issues($pid, $encounter, $diags): void
                 if (sqlNumRows($newProblem) > 0) {
                     $list_id = $newProblem->fields['id'];
                     if ($list_id > 0) {
-                        $patientIssuesService->linkIssueToEncounter($pid, $list_id, $encounter, $_SESSION['authUserID']);
+                        $patientIssuesService->linkIssueToEncounter($pid, $encounter, $list_id, $authUserID);
                     }
                 }
 
@@ -129,7 +134,7 @@ function update_issues($pid, $encounter, $diags): void
  *
  * @param int   $req_pid             the ID of the patient
  * @param int   $req_encounter       the encounter ID
- * @param array $diags               a list of diagnoses
+ * @param array<CodeInfo> $diags       a list of diagnoses
  */
 function create_diags($req_pid, $req_encounter, $diags): void
 {
@@ -146,21 +151,24 @@ function create_diags($req_pid, $req_encounter, $diags): void
 
     $sqlUpdateDescription = "UPDATE billing SET code_text=? WHERE id=?";
     $findRow = " SELECT id,code_text FROM billing where activity=1 AND encounter=? AND pid=? and code_type=? and code=?";
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $authUserID = $session->get('authUserID');
+    $authProvider = $session->get('authProvider');
     foreach ($diags as $diag) {
         $find_params = [$req_encounter,$req_pid,$diag->getCode_type(),$diag->getCode()];
         $search = sqlStatement($findRow, $find_params);
         $count = sqlNumRows($search);
         if ($count == 0) {
             $bound_params = [];
-            array_push($bound_params, $req_encounter);
+            $bound_params[] = $req_encounter;
             $diag->addArrayParams($bound_params);
-            array_push($bound_params, $req_pid, $authorized, $_SESSION['authUserID'], $_SESSION['authProvider'], $provid);
+            array_push($bound_params, $req_pid, $authorized, $authUserID, $authProvider, $provid);
             $res = sqlInsert($sqlCreateDiag, $bound_params);
         } else {
-            // update the code_text;
+            // update the code_text; a diagnosis copied without one keeps the line's
             $billing_entry = sqlFetchArray($search);
             $code_text = $billing_entry['code_text'];
-            if ($code_text != $diag->description) {
+            if ($diag->description !== '' && $code_text != $diag->description) {
                 sqlStatement($sqlUpdateDescription, [$diag->description,$billing_entry['id']]);
             }
         }
@@ -196,11 +204,14 @@ function create_procs($req_pid, $req_encounter, $procs): void
             "?,?,?,?," .     // modifier, units, fee, ndc_info
             "?,'')";        // justify, notecodes
     /** ai generated code by google-labs-jules end */
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $authUserID = $session->get('authUserID');
+    $authProvider = $session->get('authProvider');
     foreach ($procs as $proc) {
         $insert_params = [];
-        array_push($insert_params, $req_encounter);
+        $insert_params[] = $req_encounter;
         $proc->addArrayParams($insert_params);
-        array_push($insert_params, $req_pid, $authorized, $_SESSION['authUserID'], $_SESSION['authProvider'], $provid);
+        array_push($insert_params, $req_pid, $authorized, $authUserID, $authProvider, $provid);
         $proc->addProcParameters($insert_params);
         sqlStatement($sql . $param, $insert_params);
     }
@@ -217,7 +228,7 @@ function create_procs($req_pid, $req_encounter, $procs): void
  * @param int   $encounter       the encounter ID
  * @return array - returns an array of the diagnoses
  */
-function issue_diagnoses($pid, $encounter)
+function issue_diagnoses($pid, $encounter): array
 {
     $retval = [];
     $parameters = [$encounter,$pid];
@@ -240,8 +251,8 @@ function issue_diagnoses($pid, $encounter)
             $code_type = $diagnosis[0];
             $new_info = new CodeInfo($code, $code_type, $title, $res['selected'] != 0);
 
-            //ensure that a diagnostic element is allowed to be created from a problem element
-            if ($new_info->allowed_to_create_diagnosis_from_problem != "TRUE") {
+            // ensure that a diagnostic element is allowed to be created from a problem element
+            if ($new_info->allowed_to_create_diagnosis_from_problem !== "TRUE") {
                 continue;
             }
 
@@ -254,98 +265,14 @@ function issue_diagnoses($pid, $encounter)
 }
 
 /**
- * retrieve the most common diagnoses
- *
- * queries the billing table for the most frequently used diagnosis codes.
- *
- * @param int   $limit               the max number of rows to return
- * @return array - returns an array of the diagnoses
- */
-
-
-function common_diagnoses($limit = 10)
-{
-    $retval = [];
-    $parameters = [$limit];
-    $sql = "SELECT code_type, code, code_text,count(code) as num " .
-         " FROM billing WHERE code_type in (" . diag_code_types('keylist', true) . ")" .  // include all code types
-         " GROUP BY code_type,code,code_text ORDER BY num desc LIMIT ?";
-    $results = sqlStatement($sql, $parameters);
-    while ($res = sqlFetchArray($results)) {
-        $title = $res['code_text'];
-        $code = $res['code'];
-        $code_type = $res['code_type'];
-        $retval[] = new CodeInfo($code, $code_type, $title, 0);
-    }
-
-    return $retval;
-}
-
-/**
- * retrieve the entries for the specified encounter's fee sheet
- *
- *
- * @param int   $pid             the ID of the patient
- * @param int   $encounter       the encounter ID
- * @param array &$diagnoses      return by reference of all the diagnoses
- * @param array &$procedures     return by reference of all the procedures
- *
- */
-function fee_sheet_items($pid, $encounter, &$diagnoses, &$procedures): void
-{
-    $param = [$encounter];
-    $sql = <<<'SQL'
-        SELECT code,
-               code_type,
-               code_text,
-               fee,
-               modifier,
-               justify,
-               units,
-               ndc_info, -- added by google-labs-jules
-               ct_diag,
-               ct_fee,
-               ct_mod
-          FROM billing,
-               code_types as ct
-         WHERE encounter = ?
-           AND billing.activity > 0
-           AND ct.ct_key = billing.code_type
-      ORDER BY id
-    SQL;
-    $results = sqlStatement($sql, $param);
-    while ($res = sqlFetchArray($results)) {
-        $code = $res['code'];
-        $code_type = $res['code_type'];
-        $code_text = $res['code_text'];
-        if ($res['ct_diag'] == '1') {
-            $diagnoses[] = new CodeInfo($code, $code_type, $code_text);
-        } elseif ($res['ct_fee'] == 1) {
-            $fee = $res['fee'];
-            $justify = $res['justify'];
-            $modifiers = $res['modifier'];
-            $units = $res['units'];
-            /** ai generated code by google-labs-jules starts */
-            $ndc_info = $res['ndc_info'];
-            /** ai generated code by google-labs-jules end */
-            $selected = true;
-            $mod_size = $res['ct_mod'];
-            /** ai generated code by google-labs-jules starts */
-            $procedures[] = new Procedure($code, $code_type, $code_text, $fee, $justify, $modifiers, $units, $mod_size, $ndc_info, $selected);
-            /** ai generated code by google-labs-jules end */
-        }
-    }
-}
-
-
-/**
  * retrieve the details of the specified patient's encounters, except for the
  * current (specified by $encounter)
  *
  * @param int   $pid             the ID of the patient
  * @param int   $encounter       the encounter ID
+ * @return EncounterInfo[]
  */
-function select_encounters($pid, $encounter)
+function select_encounters($pid, $encounter): array
 {
     $retval = [];
     $parameters = [$pid,$encounter];
@@ -363,8 +290,6 @@ function select_encounters($pid, $encounter)
 
 /**
  * Update the justify field for the given billing entry
- *
- *
  *
  * @param int   $pid                the ID of the patient
  * @param int   $enc                the encounter ID

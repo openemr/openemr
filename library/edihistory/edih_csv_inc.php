@@ -1,18 +1,6 @@
 <?php
 
 /**
- * edih_csv_inc.php
- *
- * @package   OpenEMR
- * @link      https://www.open-emr.org
- * @author    Kevin McCormick Longview, Texas
- * @author    Stephen Waite <stephen.waite@cmsvt.com>
- * @copyright Copyright (c) 2012 Kevin McCormick Longview, Texas
- * @copyright Copyright (c) 2021 Stephen Waite <stephen.waite@cmsvt.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- */
-
-/**
  * The purpose of this file is to hold functions of general utility for
  * my edi_claim_history project.  It began as a php "class" but I am now
  * thinking that instantiating the class is too much bother and probably
@@ -64,14 +52,24 @@
  *    [ grep -nHIrF 'findtext']
  *
  * TO_DO functions to zip old files, put them aside, and remove them from csv tables
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Kevin McCormick Longview, Texas
+ * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2012 Kevin McCormick Longview, Texas
+ * @copyright Copyright (c) 2021 Stephen Waite <stephen.waite@cmsvt.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+use OpenEMR\Core\OEGlobalsBag;
 
 /**
  * Constant that is checked in included files to prevent direct access.
  * concept taken from Joomla
  */
 define('_EDIH', 1);
-//DIRECTORY_SEPARATOR;
+// DIRECTORY_SEPARATOR;
 if (!defined('DS')) {
     define('DS', DIRECTORY_SEPARATOR);
 }
@@ -85,9 +83,9 @@ if (!defined('DS')) {
 function csv_edihist_log($msg_str)
 {
     //
-    //$dir = __DIR__.DS.'log';
-    //$dir = $GLOBALS['OE_EDIH_DIR'].DS.'log';
-    //$logfile = $GLOBALS['OE_EDIH_DIR'] . "/log/edi_history_log.txt";
+    // $dir = __DIR__.DS.'log';
+    // $dir = $GLOBALS['OE_EDIH_DIR'].DS.'log';
+    // $logfile = $GLOBALS['OE_EDIH_DIR'] . "/log/edi_history_log.txt";
     $logfile = 'edih_log_' . date('Y-m-d') . '.txt';
     $dir = csv_edih_basedir() . DS . 'log';
     $rslt = 0;
@@ -108,10 +106,8 @@ function csv_edihist_log($msg_str)
 /**
  * read the edi_history_log.txt file into an
  * html formatted ordered list
- *
- * @return string
  */
-function csv_log_html($logname = '')
+function csv_log_html($logname = ''): string
 {
     check_file_dir_name($logname);
     $html_str = "<div class='filetext'>" . PHP_EOL . "<ol class='logview'>" . PHP_EOL;
@@ -141,13 +137,13 @@ function csv_log_html($logname = '')
 /**
  * list log files and store old logs in an archive
  *
- * @param bool
+ * @param bool $list
  * @return array (json)
  */
 function csv_log_manage($list = true)
 {
     //
-    //$dir = __DIR__.DS.'log';
+    // $dir = __DIR__.DS.'log';
     $dir = csv_edih_basedir() . DS . 'log';
     $list_ar = [];
     $old_ar = [];
@@ -161,31 +157,31 @@ function csv_log_manage($list = true)
             $list_ar[] = $log;
         }
 
-        $s = (count($list_ar)) ? rsort($list_ar) : false;
+        rsort($list_ar);
         //
         return json_encode($list_ar);
         //
-    } else {
-        // list is false, must be archive
-        $datetime1 = date_create(date('Y-m-d'));
-        //
-        foreach ($lognames as $log) {
-            if ($log == '.' || $log == '..') {
-                continue;
-            }
+    }
 
-            //
-            $pos1 = strrpos($log, '_');
-            if ($pos1) {
-                $ldate = substr($log, $pos1 + 1, 10);
-                $datetime2 = date_create($ldate);
-                $interval = date_diff($datetime1, $datetime2);
-                //echo '== date difference '.$ldate.' '.$interval->format('%R%a days').PHP_EOL;
-                if ($interval->format('%R%a') < -7) {
-                    // older log files are put in zip archive
-                    if (is_file($dir . DS . $log)) {
-                        $old_ar[] = $log;
-                    }
+    // list is false, must be archive
+    $datetime1 = date_create(date('Y-m-d'));
+    //
+    foreach ($lognames as $log) {
+        if ($log === '.' || $log === '..') {
+            continue;
+        }
+
+        //
+        $pos1 = strrpos($log, '_');
+        if ($pos1) {
+            $ldate = substr($log, $pos1 + 1, 10);
+            $datetime2 = date_create($ldate);
+            $interval = date_diff($datetime1, $datetime2);
+            // echo '== date difference '.$ldate.' '.$interval->format('%R%a days').PHP_EOL;
+            if ($interval->format('%R%a') < -7) {
+                // older log files are put in zip archive
+                if (is_file($dir . DS . $log)) {
+                    $old_ar[] = $log;
                 }
             }
         }
@@ -236,9 +232,9 @@ function csv_log_manage($list = true)
                         $u = unlink($dir . DS . $lg);
                         if ($u) {
                             continue;
-                        } else {
-                            csv_edihist_log('csv_log_archive: error removing ' . $dir . DS . $lg);
                         }
+
+                        csv_edihist_log('csv_log_archive: error removing ' . $dir . DS . $lg);
                     }
                 } else {
                     csv_edihist_log('csv_log_archive: error closing log file archive');
@@ -257,15 +253,14 @@ function csv_log_manage($list = true)
 /**
  * open or save a user notes file
  *
- * @param string
- * @param bool
- * @return string
+ * @param string $content
+ * @param bool $open
  */
-function csv_notes_file($content = '', $open = true)
+function csv_notes_file($content = '', $open = true): string
 {
     //
     $str_html = '';
-    //$fp = $GLOBALS['OE_EDIH_DIR'].'/edi_notes.txt';
+    // $fp = $GLOBALS['OE_EDIH_DIR'].'/edi_notes.txt';
     $fp = csv_edih_basedir() . DS . 'archive' . DS . 'edi_notes.txt';
     if (! is_writable($fp)) {
         $fh = fopen($fp, 'a+b');
@@ -282,7 +277,7 @@ function csv_notes_file($content = '', $open = true)
             csv_edihist_log('csv_notes_file: file error');
         }
 
-        if (str_starts_with($ftxt, 'empty') && strlen($ftxt) == 5) {
+        if (str_starts_with($ftxt, 'empty') && strlen($ftxt) === 5) {
             $ftxt = '## ' . date("F j, Y, g:i a");
         } elseif (!$ftxt) {
             $ftxt = '## ' . date("F j, Y, g:i a");
@@ -291,16 +286,15 @@ function csv_notes_file($content = '', $open = true)
         $str_html .= PHP_EOL . text($ftxt) . PHP_EOL;
     // next stanza for saving content
     } elseif (strlen((string) $content)) {
-        //echo "csv_notes_file: we have content<br />".PHP_EOL;
+        // echo "csv_notes_file: we have content<br />".PHP_EOL;
         // use finfo php class
         if (class_exists('finfo')) {
             $finfo = new finfo(FILEINFO_MIME);
             $mimeinfo = $finfo->buffer($content);
             if (!str_starts_with($mimeinfo, 'text/plain; charset=us-ascii')) {
                 csv_edihist_log('csv_notes_file: invalid mime-type ' . $mimeinfo);
-                $str_html = 'csv_notes_file: invalid mime-type <br />' . text($mimeinfo);
                 //
-                return $str_html;
+                return 'csv_notes_file: invalid mime-type <br />' . text($mimeinfo);
             }
         } elseif (preg_match('/[^\x20-\x7E\x0A\x0D]|(<\?)|(<%)|(<asp)|(<ASP)|(#!)|(\$\{)|(<scr)|(<SCR)/', (string) $content, $matches, PREG_OFFSET_CAPTURE)) {
             csv_edihist_log('csv_notes_file: Filtered character in file content -- character: ' . $matches[0][0] . ' position: ' . $matches[0][1]);
@@ -327,14 +321,14 @@ function csv_notes_file($content = '', $open = true)
 function csv_edih_basedir()
 {
     // should be something like /var/www/htdocs/openemr/sites/default
-    if (isset($GLOBALS['OE_SITE_DIR'])) {
+    if (OEGlobalsBag::getInstance()->has('OE_SITE_DIR')) {
         // debug
-        //echo 'csv_edih_basedir OE_SITE_DIR '.$GLOBALS['OE_SITE_DIR'].'<br />'.PHP_EOL;
-        return $GLOBALS['OE_SITE_DIR'] . DS . 'documents' . DS . 'edi' . DS . 'history';
-    } else {
-        csv_edihist_log('csv_edih_basedir: failed to obtain OpenEMR Site directory');
-        return false;
+        // echo 'csv_edih_basedir OE_SITE_DIR '.$GLOBALS['OE_SITE_DIR'].'<br />'.PHP_EOL;
+        return OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . DS . 'documents' . DS . 'edi' . DS . 'history';
     }
+
+    csv_edihist_log('csv_edih_basedir: failed to obtain OpenEMR Site directory');
+    return false;
 }
 
 /**
@@ -348,15 +342,15 @@ function csv_edih_tmpdir()
     //
     $bdir = csv_edih_basedir();
     $tdir = ($bdir) ? $bdir . DS . 'tmp' : false;
-    //$systmp = sys_get_temp_dir();
-    //$systmp = stripcslashes($systmp);
-    //$systdir = $systmp.DS.'edihist';
-    //if ( $tdir && (is_dir($tdir) || mkdir($tdir, 0755) ) ) {
+    // $systmp = sys_get_temp_dir();
+    // $systmp = stripcslashes($systmp);
+    // $systdir = $systmp.DS.'edihist';
+    // if ( $tdir && (is_dir($tdir) || mkdir($tdir, 0755) ) ) {
     if ($tdir) {
         return $tdir;
-    } else {
-        return false;
     }
+
+    return false;
 }
 
 
@@ -374,7 +368,7 @@ function csv_edih_tmpdir()
  * @uses csv_edih_basedir()
  *
  * @param string &$out_str  referenced, should be created in calling function
- * @return boolean
+ * @return bool
  */
 function csv_setup()
 {
@@ -383,8 +377,8 @@ function csv_setup()
     $out_str = '';
     $chr = 0;
     // $GLOBALS['OE_SITE_DIR'] should be like /var/www/htdocs/openemr/sites/default
-    $sitedir = $GLOBALS['OE_SITE_DIR'];
-    //$sitedir = csv_edih_basedir();
+    $sitedir = OEGlobalsBag::getInstance()->get('OE_SITE_DIR');
+    // $sitedir = csv_edih_basedir();
     //
     if (is_readable($sitedir)) {
         $basedir = $sitedir . DS . 'documents' . DS . 'edi';
@@ -394,7 +388,7 @@ function csv_setup()
         $log_dir = $edihist_dir . DS . 'log';
         $tmp_dir = $edihist_dir . DS . 'tmp';
     } else {
-       //csv_edihist_log('setup: failed to obtain OpenEMR Site directory');
+       // csv_edihist_log('setup: failed to obtain OpenEMR Site directory');
         echo 'setup: failed to obtain OpenEMR Site directory<br />' . PHP_EOL;
         return false;
     }
@@ -402,13 +396,12 @@ function csv_setup()
     //
     if (is_writable($basedir)) {
         $isOK = true;
-        //csv_edihist_log('setup: directory '.$basedir);
+        // csv_edihist_log('setup: directory '.$basedir);
         $out_str .= 'EDI_History Setup should not overwrite existing data.<br />' . PHP_EOL;
         $out_str .= 'Setup: directory ' . text($basedir) . '<br />' . PHP_EOL;
         //
         if (is_dir($edihist_dir) || mkdir($edihist_dir, 0755)) {
             $out_str .= 'created folder ' . text($edihist_dir) . '<br />' . PHP_EOL;
-            $isOK = true;
             if (is_dir($csv_dir) || mkdir($csv_dir, 0755)) {
                 $out_str .= 'created folder ' . text($csv_dir) . '<br />' . PHP_EOL;
                 $isOK = true;
@@ -475,7 +468,7 @@ function csv_setup()
                 }
             }
 
-            //;
+            // ;
             // make the edi files storage subdirs
             $tp = $p_ar[$key]['type'];
             $type_dir = $p_ar[$key]['directory'];
@@ -525,14 +518,12 @@ function csv_setup()
  * Empty all contents of tmp dir /documents/edi/history/tmp
  *
  * @uses csv_edih_tmpdir()
- * @param  none
- * @return bool
  */
-function csv_clear_tmpdir()
+function csv_clear_tmpdir(): bool
 {
     //
     $tmpdir = csv_edih_tmpdir();
-    if (basename($tmpdir) != 'tmp') {
+    if (basename($tmpdir) !== 'tmp') {
         csv_edihist_log('tmp dir not /documents/edi/history/tmp');
         return false;
     }
@@ -540,7 +531,7 @@ function csv_clear_tmpdir()
     $tmp_files = scandir($tmpdir);
     if (count($tmp_files) > 2) {
         foreach ($tmp_files as $tmpf) {
-            if ($tmpf == "." || $tmpf == "..") {
+            if ($tmpf === "." || $tmpf === "..") {
                 // can't delete . and ..
                 continue;
             } elseif (is_file($tmpdir . DS . $tmpf)) {
@@ -548,7 +539,7 @@ function csv_clear_tmpdir()
             } elseif (is_dir($tmpdir . DS . $tmpf)) {
                 $tdir_ar = scandir($tmpdir . DS . $tmpf);
                 foreach ($tdir_ar as $tfn) {
-                    if ($tfn == "." || $tfn == "..") {
+                    if ($tfn === "." || $tfn === "..") {
                         continue;
                     } elseif (is_file($tmpdir . DS . $tmpf . DS . $tfn)) {
                         unlink($tmpdir . DS . $tmpf . DS . $tfn);
@@ -564,9 +555,9 @@ function csv_clear_tmpdir()
     if (count($tmp_files) > 2) {
         csv_edihist_log('tmp dir contents remain in ... /documents/edi/history/tmp');
         return false;
-    } else {
-        return true;
     }
+
+    return true;
 }
 
 /**
@@ -574,44 +565,32 @@ function csv_clear_tmpdir()
  *
  * @uses csv_check_filepath()
  *
- * @param string   filepath or filename
- * @parm string    file x12 type
- * @return object  edih_x12_file class
+ * @param  string $filepath  filepath or filename
+ * @param  string $type      file x12 type
  */
-function csv_check_x12_obj($filepath, $type = '')
+function csv_check_x12_obj($filepath, $type = ''): edih_x12_file|false
 {
-    //
-    $x12obj = false;
-    $ok = false;
-    //
     $fp = csv_check_filepath($filepath, $type);
-    //
-    if ($fp) {
-        $x12obj = new edih_x12_file($fp);
-        if ('edih_x12_file' == $x12obj::class) {
-            if ($x12obj->edih_valid() == 'ovigs') {
-                $ok = count($x12obj->edih_segments());
-                $ok = ($ok) ?  count($x12obj->edih_envelopes()) : false;
-                $ok = ($ok) ?  count($x12obj->edih_delimiters()) : false;
-                if (!$ok) {
-                    csv_edihist_log("csv_check_x12_obj: object missing properties [$filepath]");
-                    csv_edihist_log($x12obj->edih_message());
-                    return false;
-                }
-            } else {
-                csv_edihist_log("csv_check_x12_obj: invalid object $filepath");
-                return false;
-            }
-        } else {
-            csv_edihist_log("csv_check_x12_obj: object not edih_x12_file $filepath");
-            return false;
-        }
-    } else {
+    if (!$fp) {
         csv_edihist_log("csv_check_x12_obj: invalid file path $filepath");
         return false;
     }
 
-    //
+    $x12obj = new edih_x12_file($fp);
+    if ($x12obj->edih_valid() != 'ovigs') {
+        csv_edihist_log("csv_check_x12_obj: invalid object $filepath");
+        return false;
+    }
+
+    $ok = count($x12obj->edih_segments())
+        && count($x12obj->edih_envelopes())
+        && count($x12obj->edih_delimiters());
+    if (!$ok) {
+        csv_edihist_log("csv_check_x12_obj: object missing properties [$filepath]");
+        csv_edihist_log($x12obj->edih_message());
+        return false;
+    }
+
     return $x12obj;
 }
 
@@ -642,7 +621,7 @@ function csv_check_filepath($filename, $type = 'ALL')
     //
     if ($type && $type != 'ALL') {
         $p = csv_parameters($type);
-        if (is_array($p) && array_key_exists('type', $p)) {
+        if (array_key_exists('type', $p)) {
             $fp = $p['directory'] . DS . $fn;
         }
     } else {
@@ -650,10 +629,10 @@ function csv_check_filepath($filename, $type = 'ALL')
         foreach ($p_ar as $tp => $par) {
             if (!$p_ar[$tp]['regex'] || !preg_match($p_ar[$tp]['regex'], $fn)) {
                 continue;
-            } else {
-                $fp = $p_ar[$tp]['directory'] . DS . $fn;
-                break;
             }
+
+            $fp = $p_ar[$tp]['directory'] . DS . $fn;
+            break;
         }
     }
 
@@ -668,46 +647,44 @@ function csv_check_filepath($filename, $type = 'ALL')
 /**
  * verify file type parameter
  *
- * @param string    file type
- * @param bool      return GS02 code or fXXX
- * @return string   file type or empty
+ * @param string $type    file type
+ * @param bool   $gs_code return GS02 code or fXXX
+ * @return string         canonical file type, or '' when the type is unknown
  */
-function csv_file_type($type, $gs_code = false)
+function csv_file_type(string $type, bool $gs_code = false): string
 {
-    //
-    if (!$type) {
+    // Reject falsy input up front: an empty needle matches every alias string,
+    // and '0' is a substring of 'f270' — neither is a valid file type.
+    if ($type === '' || $type === '0') {
         csv_edihist_log('csv_file_type: invalid or missing type argument ' . $type);
-        return false;
-    } else {
-        $tp_type = (string)$type;
+        return '';
     }
 
-    //
-    if (strpos('|f837|batch|HC', $tp_type)) {
-        $tp = ($gs_code) ? 'HC' : 'f837';
-    } elseif (strpos('|f835|era|HP', $tp_type)) {
-        $tp = ($gs_code) ? 'HP' : 'f835';
-    } elseif (strpos('|f999|f997|ack|ta1|FA', $tp_type)) {
-        $tp = ($gs_code) ? 'FA' : 'f997';
-    } elseif (strpos('|f277|HN', $tp_type)) {
-        $tp = ($gs_code) ? 'HN' : 'f277';
-    } elseif (strpos('|f276|HR', $tp_type)) {
-        $tp = ($gs_code) ? 'HR' : 'f276';
-    } elseif (strpos('|f271|HB', $tp_type)) {
-        $tp = ($gs_code) ? 'HB' : 'f271';
-    } elseif (strpos('|f270|HS', $tp_type)) {
-        $tp = ($gs_code) ? 'HS' : 'f270';
-    } elseif (strpos('|f278|HI', $tp_type)) {
-        $tp = ($gs_code) ? 'HI' : 'f278';
-    } else {
-        $tp = '';
+    // Alias table (data): each row maps a set of accepted type tokens to its
+    // GS02 code and canonical fXXX file type. A token is accepted when it
+    // appears as a substring of the '|'-delimited alias string, preserving the
+    // historical match semantics; the leading '|' keeps a real token match off
+    // offset 0.
+    $type_map = [
+        ['|f837|batch|HC', 'HC', 'f837'],
+        ['|f835|era|HP', 'HP', 'f835'],
+        ['|f999|f997|ack|ta1|FA', 'FA', 'f997'],
+        ['|f277|HN', 'HN', 'f277'],
+        ['|f276|HR', 'HR', 'f276'],
+        ['|f271|HB', 'HB', 'f271'],
+        ['|f270|HS', 'HS', 'f270'],
+        ['|f278|HI', 'HI', 'f278'],
+    ];
+
+    // Dispatch (logic): first matching row wins; unknown types fall through to ''.
+    $tp = '';
+    foreach ($type_map as [$aliases, $gs, $file_type]) {
+        if (str_contains($aliases, $type)) {
+            return $gs_code ? $gs : $file_type;
+        }
     }
 
-    //
-    if (!$tp) {
-        csv_edihist_log('csv_file_type error: incorrect type ' . $tp_type);
-    }
-
+    csv_edihist_log('csv_file_type error: incorrect type ' . $type);
     return $tp;
 }
 
@@ -725,9 +702,8 @@ function csv_file_type($type, $gs_code = false)
  * or place links to files.
  *
  * @param string $type -- default = ALL or one of batch, ibr, ebr, dpr, f997, f277, era, ack, text
- * @return array
  */
-function csv_parameters($type = 'ALL')
+function csv_parameters($type = 'ALL'): array
 {
     //
     // This will need the OpenEMR 'oe_site_dir' to replace global
@@ -740,17 +716,17 @@ function csv_parameters($type = 'ALL')
         return $p_ar;
     }
 
-    //$edihist_dir = $GLOBALS['OE_SITE_DIR'].'/documents/edi/history';
+    // $edihist_dir = $GLOBALS['OE_SITE_DIR'].'/documents/edi/history';
     $edihist_dir = csv_edih_basedir();
     //
     // the batch file directory is a special case - decide whether to use OpenEMR batch files or make our own copies
     // OpenEMR copies each batch file to sites/default/documents/edi and this project never writes to that directory
     // batch reg ex -- '/20[01][0-9]-[01][0-9]-[0-3][0-9]-[0-9]{4}-batch*\.txt/' '/\d{4}-\d{2}-\d{2}-batch*\.txt$/'
     //
-    $p_ar['f837'] = ['type' => 'f837', 'directory' => $GLOBALS['OE_SITE_DIR'] . DS . 'documents' . DS . 'edi', 'claims_csv' => $edihist_dir . DS . 'csv' . DS . 'claims_f837.csv',
+    $p_ar['f837'] = ['type' => 'f837', 'directory' => OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . DS . 'documents' . DS . 'edi', 'claims_csv' => $edihist_dir . DS . 'csv' . DS . 'claims_f837.csv',
                         'files_csv' => $edihist_dir . DS . 'csv' . DS . 'files_f837.csv', 'filedate' => 'Date', 'claimdate' => 'SvcDate', 'regex' => '/\-batch(.*)\.txt$/'];
     //
-    //$p_ar['csv'] = array("type"=>'csv', "directory"=>$edihist_dir.'/csv', "claims_csv"=>'ibr_parameters.csv',
+    // $p_ar['csv'] = array("type"=>'csv', "directory"=>$edihist_dir.'/csv', "claims_csv"=>'ibr_parameters.csv',
     //                  "files_csv"=>'', "column"=>'', "regex"=>'/\.csv$/');
     $p_ar['f997'] = ['type' => 'f997', 'directory' => $edihist_dir . DS . 'f997', 'claims_csv' => $edihist_dir . DS . 'csv' . DS . 'claims_f997.csv',
                         'files_csv' => $edihist_dir . DS . 'csv' . DS . 'files_f997.csv', 'filedate' => 'Date', 'claimdate' => 'RspDate', 'regex' => '/\.(99[79]|ta1|ack)$/i'];
@@ -770,15 +746,15 @@ function csv_parameters($type = 'ALL')
     //
     if (array_key_exists($tp, $p_ar)) {
         return $p_ar[$tp];
-    } else {
-        return $p_ar;
     }
+
+    return $p_ar;
 }
 
 /**
  * determine if a csv table has data for select dropdown
  *
- * @param string   default 'json'
+ * @param string $outtp default 'json'
  * @return array   json if argument is 'json'
  */
 function csv_table_select_list($outtp = 'json')
@@ -792,7 +768,7 @@ function csv_table_select_list($outtp = 'json')
     $tbllist = scandir($csvdir);
     $idx = 0;
     foreach ($tbllist as $csvf) {
-        if ($csvf == "." || $csvf == "..") {
+        if ($csvf === "." || $csvf === "..") {
             continue;
         }
 
@@ -812,23 +788,23 @@ function csv_table_select_list($outtp = 'json')
         $fn = $finfo['filename'];
         // e.g. files_f997
         $tp = explode('_', $fn);
-        //$lblkey = $labels[$tp[1]];
+        // $lblkey = $labels[$tp[1]];
         $optlist[$tp[0]][$tp[1]]['fname'] = $fn;
-        $optlist[$tp[0]][$tp[1]]['desc'] = $tp[0] . '-' . $labels[$tp[1]]; //$tp[1] .' '.$tp[0];
+        $optlist[$tp[0]][$tp[1]]['desc'] = $tp[0] . '-' . $labels[$tp[1]]; // $tp[1] .' '.$tp[0];
         $idx++;
     }
 
     if ($outtp == 'json') {
         return json_encode($optlist);
-    } else {
-        return $optlist;
     }
+
+    return $optlist;
 }
 
 /**
  * list existing archive files
  *
- * @param string   default 'json'
+ * @param string $outtp default 'json'
  * @return array   json if argument is 'json'
  */
 function csv_archive_select_list($outtp = 'json')
@@ -843,21 +819,21 @@ function csv_archive_select_list($outtp = 'json')
     $scan = scandir($archdir);
     if (is_array($scan) && count($scan)) {
         foreach ($scan as $s) {
-            if ($s == '.' || $s == '..') {
+            if ($s === '.' || $s === '..') {
                 continue;
             } elseif (strpos($s, 'note')) {
                 continue;
-            } else {
-                $flist[] = $s;
             }
+
+            $flist[] = $s;
         }
     }
 
     if ($outtp == 'json') {
         return json_encode($flist);
-    } else {
-        return $flist;
     }
+
+    return $flist;
 }
 
 /**
@@ -894,12 +870,12 @@ function csv_dirfile_list($type)
             while (($file = readdir($dh)) !== false) {
                 if (in_array($file, ['.', '..', "process_bills.log"])) {
                     continue;
-                } elseif ($tp == 'f837' && ($file == 'history' || $file == 'README.txt')) {
+                } elseif ($tp === 'f837' && ($file === 'history' || $file === 'README.txt')) {
                     continue;
                 } elseif (is_file($search_dir . DS . $file)) {
                     $dirfiles[] = $file;
                 } else {
-                    if ($tp == 'f837' && $file == 'history') {
+                    if ($tp === 'f837' && $file === 'history') {
                         continue;
                     }
 
@@ -950,22 +926,22 @@ function csv_processed_files_list($type)
 
     $csv_col ??= 1;
     $csv_file = $param['files_csv'];
-    //if ($tp == 'dpr') {
-        //$csv_file = $param['claims_csv'];
-        //$csv_col = '5';
-    //} else {
-        //$csv_file = $param['files_csv'];
-    //}
+    // if ($tp == 'dpr') {
+        // $csv_file = $param['claims_csv'];
+        // $csv_col = '5';
+    // } else {
+        // $csv_file = $param['files_csv'];
+    // }
     //
-    //$idx = 0;
+    // $idx = 0;
     if (is_file($csv_file)) {
         if (($fh1 = fopen($csv_file, "r")) !== false) {
             while (($data = fgetcsv($fh1, 1024, ",")) !== false) {
                 $processed_files[] = $data[$csv_col];
                 //
-                //if ($idx) { $processed_files[] = $data[$csv_col]; }
+                // if ($idx) { $processed_files[] = $data[$csv_col]; }
                 // skip the header row
-                //$idx++;
+                // $idx++;
             }
 
             fclose($fh1);
@@ -1022,11 +998,10 @@ function csv_newfile_list($type)
  * The error segment string is specially created in edih_997_csv_data()
  * Simple analysis, but the idea is just to identify the bad segment
  *
- * @param string            error segment from edih_997_csv_data()
- * @param bool              true if only the 1st segmentID is wanted
- * return array|string
+ * @param string $err_seg error segment from edih_997_csv_data()
+ * @return array{trace?: string, id?: list<string>, err?: list<string>}
  */
-function edih_errseg_parse($err_seg, $id = false)
+function edih_errseg_parse($err_seg): array
 {
     // ['err_seg'] = '|IK3*segID*segpos*loop*errcode*bht03syn|CTX-IK3*transID*segID*segpos*elempos
     //                |IK4*elempos*errcode*elem*|CTX-IK4*segID*segpos*elempos
@@ -1039,80 +1014,16 @@ function edih_errseg_parse($err_seg, $id = false)
         return $ret_ar;
     }
 
-    //'|IK3*segID*segpos*loop*errcode*bht03syn|CTX-IK3*segID*segPos*loopLS*elemPos:compositePos:repPos
+    // '|IK3*segID*segpos*loop*errcode*bht03syn|CTX-IK3*segID*segPos*loopLS*elemPos:compositePos:repPos
     // revised: 123456789004*IK3*segID*segpos[*segID*segpos*segID*segpos]
     $ik = explode('*', (string) $err_seg);
-    foreach ($ik as $i => $k) {
-        switch ($i) {
-            case 0:
-                $ret_ar['trace'] = $k;
-                break;
-            case 1:
-                break;  // IK3
-            case 2:
-                $ret_ar['id'][] = $k;
-                break;   // segment ID
-            case 3:
-                $ret_ar['err'][] = $k;
-                break;  // segment position
-            case 4:
-                $ret_ar['id'][] = $k;
-                break;
-            case 5:
-                $ret_ar['err'][] = $k;
-                break;
-            case 6:
-                $ret_ar['id'][] = $k;
-                break;
-            case 7:
-                $ret_ar['err'][] = $k;
-                break;
-        }
+    $ret_ar['trace'] = $ik[0];
+    foreach (array_slice($ik, 2) as $i => $k) {
+        $ret_ar[$i & 1 ? 'err' : 'id'][] = $k;
     }
 
     //
     return $ret_ar;
-}
-
-/**
- * Order the csv data array according to the csv table heading row
- * so the data to be added to csv table rows are correctly ordered
- *  the supplied data should be in an array with this structure
- *  array['icn'] ['file'][i]['key']  ['claim'][i]['key']  ['type']['type']
- *
- * @uses csv_table_header()
- *
- * @param array   data_ar    data array from edih_XXX_csv_data()
- * @return array|bool        ordered array or false on error
- */
-function edih_csv_order($csvdata)
-{
-    //
-    $wrcsv = [];
-    $order_ar = [];
-    //
-    foreach ($csvdata as $icn => $data) {
-        // [icn]['type']['file']['claim']
-        $ft = $data['type'];
-        $wrcsv[$icn]['type'] = $ft;
-        //
-        foreach ($data as $key => $val) {
-            if ($key == 'type') {
-                continue;
-            }
-
-            $order_ar[$icn][$key] = csv_table_header($ft, $key);
-            $ct = count($order_ar[$icn][$key]);
-            foreach ($val as $k => $rcrd) {
-                //
-                foreach ($order_ar[$icn][$key] as $ky => $vl) {
-                    $wrcsv[$icn][$key][$k][$ky] = $rcrd[$vl];
-                }
-            }
-        }
-    }
-
-    return $wrcsv;
 }
 
 /**
@@ -1125,14 +1036,12 @@ function edih_format_telephone($str_val)
 {
     $strtel = (string)$str_val;
     $strtel = preg_replace('/\D/', '', $strtel);
-    if (strlen((string) $strtel) != 10) {
+    if (strlen((string) $strtel) !== 10) {
         csv_edihist_log('edih_format_telephone: invalid argument: ' . $str_val);
         return $str_val;
-    } else {
-        $tel = substr((string) $strtel, 0, 3) . "-" . substr((string) $strtel, 3, 3) . "-" . substr((string) $strtel, 6);
     }
 
-    return $tel;
+    return substr((string) $strtel, 0, 3) . "-" . substr((string) $strtel, 3, 3) . "-" . substr((string) $strtel, 6);
 }
 
 /**
@@ -1144,29 +1053,11 @@ function edih_format_telephone($str_val)
  * @param string $pref      if 'US' (default) anything else means YYYY-MM-DD
  * @return string           the date with slashes
  */
-function edih_format_date($str_val, $pref = "Y-m-d")
+function edih_format_date($str_val, $pref = "Y-m-d"): string
 {
-    $strdt = (string)$str_val;
-    $strdt = preg_replace('/\D/', '', $strdt);
-    $dt = '';
-    if (strlen((string) $strdt) == 6) {
-        $tdy = date('Ymd');
-        if ($pref == "US") {
-            // assume mmddyy
-            $strdt = substr($tdy, 0, 2) . substr((string) $strdt, -2) . substr((string) $strdt, 0, 4);
-        } else {
-            // assume yymmdd
-            $strdt = substr($tdy, 0, 2) . $strdt;
-        }
-    }
-
-    if ($pref == "US") {
-        $dt = substr($strdt, 4, 2) . "/" . substr($strdt, 6) . "/" . substr($strdt, 0, 4);
-    } else {
-        $dt = substr($strdt, 0, 4) . "-" . substr($strdt, 4, 2) . "-" . substr($strdt, 6);
-    }
-
-    return $dt;
+    // Backfill: the canonical implementation lives in the autoloadable
+    // OpenEMR\Billing\EdiHistory\EdiFormat so namespaced code can reuse it.
+    return \OpenEMR\Billing\EdiHistory\EdiFormat::date((string) $str_val, (string) $pref);
 }
 
 /**
@@ -1176,12 +1067,11 @@ function edih_format_date($str_val, $pref = "Y-m-d")
  * @param string $str_val   the amount string
  * @return string           the telephone number with dashes
  */
-function edih_format_money($str_val)
+function edih_format_money($str_val): string
 {
-    //
-    $mny = $str_val || $str_val === '0' ? sprintf("$%01.2f", $str_val) : $str_val;
-
-    return $mny;
+    // Backfill: the canonical implementation lives in the autoloadable
+    // OpenEMR\Billing\EdiHistory\EdiFormat so namespaced code can reuse it.
+    return \OpenEMR\Billing\EdiHistory\EdiFormat::money((string) $str_val);
 }
 
 /**
@@ -1191,20 +1081,19 @@ function edih_format_money($str_val)
  * @param string $str_val   the amount string
  * @return string           the value as a percentage
  */
-function edih_format_percent($str_val)
+function edih_format_percent($str_val): string
 {
-    $val = (float)$str_val;
-    $pct = is_float($val) ? $val * 100 . '%' : $str_val . '%';
-
-    return $pct;
+    // Backfill: the canonical implementation lives in the autoloadable
+    // OpenEMR\Billing\EdiHistory\EdiFormat so namespaced code can reuse it.
+    return \OpenEMR\Billing\EdiHistory\EdiFormat::percent((string) $str_val);
 }
 
 /**
  * HTML string for table thead element
  *
  * @uses csv_table_header()
- * @param string
- * @param string
+ * @param string $file_type
+ * @param string $csv_type
  * @return string
  */
 function csv_thead_html($file_type, $csv_type, $tblhd = null)
@@ -1252,10 +1141,10 @@ function csv_table_header($file_type, $csv_type)
 
     //
     if ($ct === 'file') {
-        switch ((string)$ft) {
-            //case 'ack': $hdr = array('Date', 'FileName', 'isa13', 'ta1ctrl', 'Code'); break;
-            //case 'ebr': $hdr = array('Date', 'FileName', 'clrhsid', 'claim_ct', 'reject_ct', 'Batch'); break;
-            //case 'ibr': $hdr = array('Date', 'FileName', 'clrhsid', 'claim_ct', 'reject_ct', 'Batch'); break;
+        switch ($ft) {
+            // case 'ack': $hdr = array('Date', 'FileName', 'isa13', 'ta1ctrl', 'Code'); break;
+            // case 'ebr': $hdr = array('Date', 'FileName', 'clrhsid', 'claim_ct', 'reject_ct', 'Batch'); break;
+            // case 'ibr': $hdr = array('Date', 'FileName', 'clrhsid', 'claim_ct', 'reject_ct', 'Batch'); break;
             //
             case 'f837':
                 $hdr = ['Date', 'FileName', 'Control', 'Claim_ct', 'x12Partner'];
@@ -1286,10 +1175,10 @@ function csv_table_header($file_type, $csv_type)
                 break;
         }
     } elseif ($ct === 'claim') {
-        switch ((string)$ft) {
-            //case 'ebr': $hdr = array('PtName','SvcDate', 'CLM01', 'Status', 'Batch', 'FileName', 'Payer'); break;
-            //case 'ibr': $hdr = array('PtName','SvcDate', 'CLM01', 'Status', 'Batch', 'FileName', 'Payer'); break;
-            //case 'dpr': $hdr = array('PtName','SvcDate', 'CLM01', 'Status', 'Batch', 'FileName', 'Payer'); break;
+        switch ($ft) {
+            // case 'ebr': $hdr = array('PtName','SvcDate', 'CLM01', 'Status', 'Batch', 'FileName', 'Payer'); break;
+            // case 'ibr': $hdr = array('PtName','SvcDate', 'CLM01', 'Status', 'Batch', 'FileName', 'Payer'); break;
+            // case 'dpr': $hdr = array('PtName','SvcDate', 'CLM01', 'Status', 'Batch', 'FileName', 'Payer'); break;
             //
             case 'f837':
                 $hdr = ['PtName', 'SvcDate', 'CLM01', 'InsLevel', 'BHT03', 'FileName', 'Fee', 'PtPaid', 'Provider' ];
@@ -1324,69 +1213,17 @@ function csv_table_header($file_type, $csv_type)
 
     if (count($hdr)) {
         return $hdr;
-    } else {
-        return false;
     }
-}
 
-/*
-function csv_files_header($file_type, $csv_type) {
-    //
-    $tp = csv_file_type($type);
-    if (!$tp) {
-        csv_edihist_log('csv_files_header: incorrect type '.$file_type);
-        return false;
-    }
-    if (!strpos('|file|claim', $csv_type) ) {
-        csv_edihist_log('csv_files_header error: incorrect csv type '.$csv_type);
-        return false;
-    }
-    //
-    $ft = strpos('|277', $file_type) ? 'f277' : $file_type;
-    $ft = strpos('|835', $file_type) ? 'era' : $ft;
-    $ft = strpos('|837', $file_type) ? 'batch' : $ft;
-    $ft = strpos('|999|997|ack|ta1', $file_type) ? 'f997' : $ft;
-    //
-    $csv_hd_ar = array();
-    // dataTables: | 'date' | 'file_name (link)' | 'file_text (link fmt)' | 'claim_ct' | 'reject_ct' |
-    $csv_hd_ar['ack']['file'] = array('Date', 'FileName', 'isa13', 'ta1ctrl', 'Code');
-    $csv_hd_ar['ebr']['file'] = array('Date', 'FileName', 'clrhsid', 'claim_ct', 'reject_ct', 'Batch');
-    $csv_hd_ar['ibr']['file'] = array('Date', 'FileName', 'clrhsid', 'claim_ct', 'reject_ct', 'Batch');
-    //
-    // dataTables: | 'date' | 'file_name (link)' | 'file_text (link fmt)' | 'claim_ct' | 'partner' |
-    $csv_hd_ar['batch']['file'] = array('Date', 'FileName', 'Ctn_837', 'claim_ct', 'x12_partner');
-    $csv_hd_ar['ta1']['file'] =   array('Date', 'FileName', 'Ctn_ta1', 'ta1ctrl', 'Code');
-    $csv_hd_ar['f997']['file'] =  array('Date', 'FileName', 'Ctn_999', 'ta1ctrl', 'RejCt');
-    $csv_hd_ar['f277']['file'] =  array('Date', 'FileName', 'Ctn_277', 'Accept', 'AccAmt', 'Reject', 'RejAmt');
-    $csv_hd_ar['f270']['file'] =  array('Date', 'FileName', 'Ctn_270', 'claim_ct', 'x12_partner');
-    $csv_hd_ar['f271']['file'] =  array('Date', 'FileName', 'Ctn_271', 'claim_ct', 'Denied', 'Payer');
-    $csv_hd_ar['era']['file'] =   array('Date', 'FileName', 'Trace', 'claim_ct', 'Denied', 'Payer');
-    //
-    // dataTables: | 'pt_name' | 'svc_date' | 'clm01 (link clm)' | 'status (mouseover)' | b f t (links to files) | message (mouseover) |
-    $csv_hd_ar['ebr']['claim'] = array('PtName','SvcDate', 'clm01', 'Status', 'Batch', 'FileName', 'Payer');
-    $csv_hd_ar['ibr']['claim'] = array('PtName','SvcDate', 'clm01', 'Status', 'Batch', 'FileName', 'Payer');
-    $csv_hd_ar['dpr']['claim'] = array('PtName','SvcDate', 'clm01', 'Status', 'Batch', 'FileName', 'Payer');
-    //
-    // dataTables: | 'pt_name' | 'svc_date' | 'clm01 (link clm)' | 'status (mouseover)' | 'bht03_837 (link rsp)' | message (mouseover) |
-    $csv_hd_ar['batch']['claim'] = array('PtName', 'SvcDate', 'clm01', 'InsLevel', 'Ctn_837', 'File_837', 'Fee', 'PtPaid', 'Provider' );
-    $csv_hd_ar['f997']['claim'] =  array('PtName', 'SvcDate', 'clm01', 'Status', 'ak_num', 'File_997', 'Ctn_837', 'err_seg');
-    $csv_hd_ar['f277']['claim'] =  array('PtName', 'SvcDate', 'clm01', 'Status', 'st_277', 'File_277', 'payer_name', 'claim_id', 'bht03_837');
-    $csv_hd_ar['f270']['claim'] =  array('PtName', 'SvcDate', 'clm01', 'InsLevel', 'st_270', 'File_270', 'payer_name', 'bht03_270');
-    $csv_hd_ar['f271']['claim'] =  array('PtName', 'SvcDate', 'clm01', 'Status', 'st_271', 'File_271', 'payer_name', 'bht03_270');
-    $csv_hd_ar['era']['claim'] =   array('PtName', 'SvcDate', 'clm01', 'Status', 'trace', 'File_835', 'claimID', 'Pmt', 'PtResp', 'Payer');
-    //
-    return $csv_hd_ar[$ft][$csv_type];
+    return false;
 }
-*/
 
 /**
  * adapted from http://scratch99.com/web-development/javascript/convert-bytes-to-mb-kb/
  *
- * @param int
- *
- * @return string
+ * @param int $bytes
  */
-function csv_convert_bytes($bytes)
+function csv_convert_bytes($bytes): string
 {
     $sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
     if ($bytes == 0) {
@@ -1394,51 +1231,28 @@ function csv_convert_bytes($bytes)
     }
 
     $i = floor(log($bytes) / log(1024));
-    //$i = parseInt(Math.floor(Math.log(bytes) / Math.log(1024)));
+    // $i = parseInt(Math.floor(Math.log(bytes) / Math.log(1024)));
     if ($i == 0) {
         return $bytes . ' ' . $sizes[$i];
-    } else {
-        return round($bytes / 1024 ** $i, 1) . ' ' . $sizes[$i];
     }
+
+    return round($bytes / 1024 ** $i, 1) . ' ' . $sizes[$i];
 }
 
 /**
  * Determine whether an array is multidimensional
  *
- * @param array
+ * @param mixed $array
  * @return bool   false if arrayis multidimensional
  */
 function csv_singlerecord_test($array)
 {
     // the two versions of count() are compared
     // if the array has a sub-array, count recursive is greater
-    $is_sngl = is_array($array) ? count($array, COUNT_RECURSIVE) == count($array, COUNT_NORMAL) : false;
+    $is_sngl = is_array($array) && count($array, COUNT_RECURSIVE) == count($array, COUNT_NORMAL);
 
     //
     return $is_sngl;
-}
-
-/*
- * give first and last index keys for an array
- *
- * @param array
- * @return array
- */
-function csv_array_bounds($array)
-{
-    // get the segment array bounds
-    $ret_ar = [];
-    if (is_array($array) && count($array)) {
-        if (reset($array) !== false) {
-            $ret_ar[0] = key($array);
-        }
-
-        if (end($array) !== false) {
-            $ret_ar[1] = key($array);
-        }
-    }
-
-    return $ret_ar;
 }
 
 /*
@@ -1507,49 +1321,24 @@ function csv_assoc_array($file_type, $csv_type)
 
 
 /**
- * A multidimensional array will be flattened to a single row.
- *
- * @param array $array array to be flattened
- * @return array
- */
-function csv_array_flatten($array)
-{
-    //
-    if (!is_array($array)) {
-        return false;
-    }
-
-    $result = [];
-    foreach ($array as $key => $value) {
-        if (is_array($value)) {
-            $result = array_merge($result, csv_array_flatten($value));
-        } else {
-            $result[$key] = $value;
-        }
-    }
-
-    return $result;
-}
-
-
-/**
  * Write parsed data from edi x12 files to csv file
  *
  * @uses csv_parameters()
  * @usescsv_table_header()
  *
- * @param array    data array from parse functions
+ * @param array $csv_data data array from parse functions
  * @return bool    true if no error
  */
 function edih_csv_write($csv_data)
 {
     //
-    if (! (is_array($csv_data) && count($csv_data))) {
+    if (!is_array($csv_data) || !count($csv_data)) {
         csv_edihist_log('edih_csv_write(): invalid data array');
         return false;
     }
 
     //
+    $rws = 0;
     foreach ($csv_data as $isa) {
         // should be array[icn] => [file][j][key]  [claim][j][key]  [type]
         $ft = $isa['type'] ?? '';
@@ -1727,9 +1516,9 @@ function csv_search_record($file_type, $csv_type, $search_ar, $expect = '1')
 
     if (empty($ret_ar)) {
         return false;
-    } else {
-        return $ret_ar;
     }
+
+    return $ret_ar;
 }
 
 /**
@@ -1741,9 +1530,8 @@ function csv_search_record($file_type, $csv_type, $search_ar, $expect = '1')
  *
  * @uses csv_parameters()
  * @uses csv_pid_enctr_parse()
- * @param string                     patient control-- pid-encounter, encounter, or pid
- * @param string                     filetype -- x12 type or f837, f277, etc
- * @param string                     search type encounter, pid, or clm01
+ * @param string $clm01    patient control -- pid-encounter, encounter, or pid
+ * @param string $filetype filetype -- x12 type or f837, f277, etc
  * @return array|bool                [i] data row array  or empty on error
  */
 function csv_file_by_enctr($clm01, $filetype = 'f837')
@@ -1762,16 +1550,16 @@ function csv_file_by_enctr($clm01, $filetype = 'f837')
     if (!$ft) {
         csv_edihist_log('csv_file_by_enctr: incorrect file type ' . $filetype);
         return $ret_ar;
-    } else {
-        $params = csv_parameters($ft);
-        //$fp = isset($params['claims_csv']) ? __DIR__.$params['claims_csv'] : false;
-        $fp = $params['claims_csv'] ?? false;
-        $h_ar = csv_table_header($ft, 'claim');
-        $hct = count($h_ar);
-        if (!$fp) {
-            csv_edihist_log('csv_file_by_enctr: incorrect file type ' . $filetype);
-            return $ret_ar;
-        }
+    }
+
+    $params = csv_parameters($ft);
+    // $fp = isset($params['claims_csv']) ? __DIR__.$params['claims_csv'] : false;
+    $fp = $params['claims_csv'] ?? false;
+    $h_ar = csv_table_header($ft, 'claim');
+    $hct = count($h_ar);
+    if (!$fp) {
+        csv_edihist_log('csv_file_by_enctr: incorrect file type ' . $filetype);
+        return $ret_ar;
     }
 
     //
@@ -1791,12 +1579,12 @@ function csv_file_by_enctr($clm01, $filetype = 'f837')
     }
 
     // OpenEMR creates CLM01 as nnn-nnn in genX12 batch
-    //$pm = preg_match('/\D/', $enctr, $match2, PREG_OFFSET_CAPTURE);
+    // $pm = preg_match('/\D/', $enctr, $match2, PREG_OFFSET_CAPTURE);
     $val = [];
-    //array_combine ( array $keys , array $values )
+    // array_combine ( array $keys , array $values )
     // in 'claims' csv tables, clm01 is position 2 and filename is position 5
     if (($fh1 = fopen($fp, "r")) !== false) {
-        if ($srchtype == 'encounter') {
+        if ($srchtype === 'encounter') {
             while (($data = fgetcsv($fh1, 1024, ",")) !== false) {
                 // check for a match
                 if (strpos((string) $data[2], (string) $e)) {
@@ -1810,7 +1598,7 @@ function csv_file_by_enctr($clm01, $filetype = 'f837')
                     }
                 }
             }
-        } elseif ($srchtype == 'pid') {
+        } elseif ($srchtype === 'pid') {
             while (($data = fgetcsv($fh1, 1024, ',')) !== false) {
                 if (str_contains((string) $data[2], (string) $p)) {
                     $te = (strpos((string) $data[2], '-')) ? substr((string) $data[2], 0, strpos((string) $data[2], '-')) : '';
@@ -1859,7 +1647,7 @@ function csv_file_by_controlnum($type, $control_num)
 {
     // get the batch file containing the control_num
     //
-    $tp = csv_file_type($type);
+    $tp = is_string($type) ? csv_file_type($type) : '';
     //
     $hdr = csv_table_header($tp, 'file');
     $scol = array_search('Control', $hdr);
@@ -1867,13 +1655,13 @@ function csv_file_by_controlnum($type, $control_num)
     //
     // $search_ar should have keys ['s_val']['s_col'] array(['r_cols'][])
     //    like "batch', 'claim, array(9, '0024', array(1, 2, 7))
-    //$csv_hd_ar['batch']['file'] = array('time', 'file_name', 'control_num', 'claims', 'x12_partner', 'x12_version');
+    // $csv_hd_ar['batch']['file'] = array('time', 'file_name', 'control_num', 'claims', 'x12_partner', 'x12_version');
     //
     $fn = '';
     $ctln = (strlen($control_num) >= 9) ? substr($control_num, 0, 9) : $control_num;
     $search = ['s_val' => $ctln, 's_col' => $scol, 'r_cols' => [$rcol]];
     $result = csv_search_record($tp, 'file', $search, "1");
-    if (is_array($result) && count($result[0]) == 1) {
+    if (is_array($result) && count($result[0]) === 1) {
         $fn = $result[0][0];
     }
 
@@ -1887,10 +1675,9 @@ function csv_file_by_controlnum($type, $control_num)
  *
  * Note: the 997/999 trace is the ISA13 of a batch file
  *
- *
- * @param string     trace value (TRN02, TA101, or BHT03)
- * @param string     from type (default is f835)
- * @param string     to type (default is f835)
+ * @param string $trace trace value (TRN02, TA101, or BHT03)
+ * @param string $from_type from type (default is f835)
+ * @param string $to_type to type (default is f835)
  * @return string    file name or empty string
  */
 function csv_file_by_trace($trace, $from_type = 'f835', $to_type = 'f837')
@@ -1909,43 +1696,43 @@ function csv_file_by_trace($trace, $from_type = 'f835', $to_type = 'f837')
     // $search_ar should have keys ['s_val']['s_col'] array(['r_cols'])
     //    like "f837', 'claim, array(9, '0024', array(1, 2, 7))
     //
-    if ($ft == 'f835') {
+    if ($ft === 'f835') {
         // trace payment to status or claim
         $search = ['s_val' => $trace, 's_col' => 3, 'r_cols' => 'All'];
         $type = $tt;
         $csv_type = 'file';
-    } elseif ($ft == 'f997') {
+    } elseif ($ft === 'f997') {
         // trace ACK to batch file
         $icn = (is_numeric($trace) && strlen($trace) >= 9) ? substr($trace, 0, 9) : $trace;
         $search = ['s_val' => $icn, 's_col' => 2, 'r_cols' => 'All'];
         $type = $tt;
         $csv_type = 'file';
-    } elseif ($ft == 'f277') {
+    } elseif ($ft === 'f277') {
         // trace status to status req or claim
-        if ($tt == 'f276') {
+        if ($tt === 'f276') {
             $search = ['s_val' => $trace, 's_col' => 7, 'r_cols' => 'All'];
             $type = $tt;
             $csv_type = 'claim';
-        } elseif ($tt == 'f837') {
+        } elseif ($tt === 'f837') {
             // expect CLM01 for trace value
             $search = ['s_val' => $trace, 's_col' => 2, 'r_cols' => 'All'];
             $type = $tt;
             $csv_type = 'claim';
         }
-    } elseif ($ft == 'f271') {
+    } elseif ($ft === 'f271') {
         // trace benefit to benefit req
-        if ($tt == 'f270') {
+        if ($tt === 'f270') {
             $search = ['s_val' => $trace, 's_col' => 2, 'r_cols' => 'All'];
             $type = $tt;
             $csv_type = 'claim';
         }
-    } elseif ($ft == 'f278') {
+    } elseif ($ft === 'f278') {
         // trace auth to auth req
         $search = ['s_val' => $trace, 's_col' => 2, 'r_cols' => 'All'];
         $type = 'f278';
         $csv_type = 'claim';
     } else {
-        csv_edihist_log('csv_file_by_trace: incorrect file type ' . $file_type);
+        csv_edihist_log('csv_file_by_trace: incorrect file type ' . $from_type);
         return $fn;
     }
 
@@ -1953,14 +1740,14 @@ function csv_file_by_trace($trace, $from_type = 'f835', $to_type = 'f837')
     if ($type && $csv_type && $search) {
         $result = csv_search_record($type, $csv_type, $search, false);
         if (is_array($result) && count($result)) {
-            if ($ft == 'f278') {
+            if ($ft === 'f278') {
                 foreach ($result as $r) {
                     if ($r[6] == 'Rsp' || $r[6] == 'Reply') {
                         $fn = $result[0][5];
                         break;
                     }
                 }
-            } elseif ($csv_type == 'claim') {
+            } elseif ($csv_type === 'claim') {
                 $fn = $result[0][5];
             } else {
                 $fn = $result[0][1];
@@ -1978,12 +1765,10 @@ function csv_file_by_trace($trace, $from_type = 'f835', $to_type = 'f837')
 /**
  * list claim records with Denied or Reject status in  given file
  *
- * @param string
- * @param string
- *
- * @return array
+ * @param string $filetype
+ * @param string $filename
  */
-function csv_denied_by_file($filetype, $filename, $trace = '')
+function csv_denied_by_file($filetype, $filename, $trace = ''): array
 {
     //
     $ret_ar = [];
@@ -2000,7 +1785,7 @@ function csv_denied_by_file($filetype, $filename, $trace = '')
     csv_edihist_log("csv_errors_by_file: $ft searching $filename with trace $trace");
     //
     if (($fh1 = fopen($csv_file, "r")) !== false) {
-        if ($ft == 'f835') {
+        if ($ft === 'f835') {
             while (($data = fgetcsv($fh1, 1024, ",")) !== false) {
                 // check filename, then status
                 if ($trace) {
@@ -2015,7 +1800,7 @@ function csv_denied_by_file($filetype, $filename, $trace = '')
                     }
                 }
             }
-        } elseif ($ft == 'f277') {
+        } elseif ($ft === 'f277') {
             while (($data = fgetcsv($fh1, 1024, ",")) !== false) {
                 if ($data[5] == $filename) {
                     if (!strpos('|A1|A2|A5', substr((string) $data[3], 0, 2))) {
@@ -2044,13 +1829,13 @@ function csv_denied_by_file($filetype, $filename, $trace = '')
 
 
 /**
-* A function to try and assure the pid-encounter is correctly parsed
-*
-* assume a format of pid-encounter, since that is sent in the OpenEMR x12 837
-*
-* @param string $pid_enctr   the value from element CLM01
-* return array               array('pid' => $pid, 'enctr' => $enc)
-*/
+ * A function to try and assure the pid-encounter is correctly parsed
+ *
+ * assume a format of pid-encounter, since that is sent in the OpenEMR x12 837
+ *
+ * @param string $pid_enctr   the value from element CLM01
+ * return array               array('pid' => $pid, 'enctr' => $enc)
+ */
 function csv_pid_enctr_parse($pid_enctr)
 {
     // evaluate the patient account field
@@ -2061,6 +1846,8 @@ function csv_pid_enctr_parse($pid_enctr)
     }
 
     $pval = trim($pid_enctr);
+    $pid = '';
+    $enc = '';
     if (strpos($pval, '-')) {
         $pid = substr($pval, 0, strpos($pval, '-'));
         $enc = substr($pval, strpos($pval, '-') + 1);

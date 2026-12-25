@@ -14,12 +14,12 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use OpenEMR\Services\ContactService;
-use OpenEMR\Services\ContactAddressService;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\ORDataObject\Address;
 use OpenEMR\Common\ORDataObject\Contact;
 use OpenEMR\Common\ORDataObject\ContactAddress;
-use OpenEMR\Common\ORDataObject\Address;
+use OpenEMR\Services\ContactAddressService;
+use OpenEMR\Services\ContactService;
 
 /**
  * Save addresses for a patient from form data
@@ -28,9 +28,9 @@ use OpenEMR\Common\ORDataObject\Address;
  * @param array $addressData Address form data
  * @return array Array of saved ContactAddress records
  */
-function saveAddressesForPatient($pid, $addressData)
+function saveAddressesForPatient($pid, $addressData): array
 {
-    $logger = new SystemLogger();
+    $logger = ServiceContainer::getLogger();
     $logger->debug("Saving addresses for patient", [
         'pid' => $pid,
         'addressData' => $addressData
@@ -117,7 +117,7 @@ function saveAddressesForPatient($pid, $addressData)
  */
 function handleAddAddress(Contact $contact, array $addressData, int $index, ContactAddressService $addressService)
 {
-    $logger = new SystemLogger();
+    $logger = ServiceContainer::getLogger();
 
     // Build address data array
     $data = extractAddressDataFromForm($addressData, $index);
@@ -155,7 +155,7 @@ function handleAddAddress(Contact $contact, array $addressData, int $index, Cont
  */
 function handleUpdateAddress(array $addressData, int $index, ContactAddressService $addressService)
 {
-    $logger = new SystemLogger();
+    $logger = ServiceContainer::getLogger();
     $contactAddressId = $addressData['contact_address_id'][$index] ?? null;
 
     if (!$contactAddressId) {
@@ -197,10 +197,12 @@ function handleUpdateAddress(array $addressData, int $index, ContactAddressServi
 
 /**
  * Handle inactivating an address
+ *
+ * @return array{contact_address_id: mixed, status: string}|null
  */
-function handleInactivateAddress(array $addressData, int $index, ContactAddressService $cotactAddressService)
+function handleInactivateAddress(array $addressData, int $index, ContactAddressService $cotactAddressService): ?array
 {
-    $logger = new SystemLogger();
+    $logger = ServiceContainer::getLogger();
     $contactAddressId = $addressData['contact_address_id'][$index] ?? null;
 
     if (!$contactAddressId) {
@@ -258,7 +260,7 @@ function populateAddressFromData(Address $address, array $data): void
  */
 function populateContactAddressFromData(ContactAddress $contactAddress, array $data): void
 {
-    $logger = new SystemLogger();
+    $logger = ServiceContainer::getLogger();
 
     // Set type and use
     $contactAddress->set_type($data['type']);

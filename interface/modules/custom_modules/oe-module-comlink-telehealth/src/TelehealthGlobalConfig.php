@@ -12,15 +12,17 @@
 
 namespace Comlink\OpenEMR\Modules\TeleHealthModule;
 
-use Comlink\OpenEMR\Module\GlobalConfig;
-use OpenEMR\Common\Crypto\CryptoGen;
+use MyMailer;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UniqueInstallationUuid;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Globals\GlobalSetting;
 use OpenEMR\Services\Globals\GlobalsService;
-use MyMailer;
 use Twig\Environment;
 
 class TelehealthGlobalConfig
@@ -66,10 +68,7 @@ class TelehealthGlobalConfig
     const LOCALE_TIMEZONE_DEFAULT = "Unassigned";
     const LOCALE_TIMEZONE = "gbl_time_zone";
 
-    /**
-     * @var CryptoGen
-     */
-    private $cryptoGen;
+    private readonly CryptoInterface $cryptoGen;
 
     /**
      * @var publicWebPath
@@ -79,7 +78,7 @@ class TelehealthGlobalConfig
 
     public function __construct($publicWebPath, private readonly Environment $twig)
     {
-        $this->cryptoGen = new CryptoGen();
+        $this->cryptoGen = ServiceContainer::getCrypto();
         $this->publicWebPath = $publicWebPath;
     }
 
@@ -108,19 +107,19 @@ class TelehealthGlobalConfig
         // return the portal address to be used.
         if ($this->getGlobalSetting('portal_onsite_two_basepath') == '1') {
             return $this->getQualifiedSiteAddress() . '/portal/patient';
-        } else {
-            $site_addr = $this->getGlobalSetting('portal_onsite_two_address');
-            if (stripos((string)$site_addr, "portal") !== false) {
-                $site_addr = strtok($site_addr, '?');
-                if (stripos($site_addr, "index.php") !== false) {
-                    $site_addr = dirname($site_addr);
-                }
-                if (str_ends_with($site_addr, '/')) {
-                    $site_addr = substr($site_addr, 0, -1);
-                }
-            }
-            return $site_addr;
         }
+
+        $site_addr = $this->getGlobalSetting('portal_onsite_two_address');
+        if (stripos((string)$site_addr, "portal") !== false) {
+            $site_addr = strtok($site_addr, '?');
+            if (stripos($site_addr, "index.php") !== false) {
+                $site_addr = dirname($site_addr);
+            }
+            if (str_ends_with($site_addr, '/')) {
+                $site_addr = substr($site_addr, 0, -1);
+            }
+        }
+        return $site_addr;
     }
 
     public function getPublicWebPath()
@@ -133,38 +132,32 @@ class TelehealthGlobalConfig
         $setting = $this->getGlobalSetting(self::COMLINK_ONETIME_PASSWORD_LOGIN);
         if ($setting === null) {
             return false;
-        } else {
-            return $setting;
         }
+
+        return $setting;
     }
 
-    public function isThirdPartyInvitationsEnabled()
+    public function isThirdPartyInvitationsEnabled(): bool
     {
         return $this->getGlobalSetting(self::COMLINK_ENABLE_THIRDPARTY_INVITATIONS) == '1';
     }
 
-    public function getFHIRPath()
+    public function getFHIRPath(): string
     {
         // this is the internal fhir path not the one accessible from the globals config
         $webroot = $this->getGlobalSetting('webroot');
-        $path = ($webroot ?? "") . '/apis/fhir/';
-        return $path;
+        return ($webroot ?? "") . '/apis/fhir/';
     }
 
-    /**
-     * @return string
-     */
-    public function getAppTitle()
+    public function getAppTitle(): string
     {
         return self::COMLINK_MOBILE_APP_TITLE;
     }
 
     /**
      * Checks if the core telehealth configuration settings are properly setup.
-     *
-     * @return false|void
      */
-    public function isTelehealthCoreSettingsConfigured()
+    public function isTelehealthCoreSettingsConfigured(): bool
     {
         $config = $this->getGlobalSettingSectionConfiguration();
         $keys = array_keys($config);
@@ -175,7 +168,7 @@ class TelehealthGlobalConfig
             $value = $this->getGlobalSetting($key);
 
             if (empty($value)) {
-                (new SystemLogger())->debug("Telehealth is missing configuration key", ['key' => $key]);
+                ServiceContainer::getLogger()->debug("Telehealth is missing configuration key", ['key' => $key]);
                 return false;
             }
         }
@@ -184,10 +177,8 @@ class TelehealthGlobalConfig
 
     /**
      * Returns true if all of the telehealth settings have been configured.  Otherwise it returns false.
-     *
-     * @return bool
      */
-    public function isTelehealthConfigured()
+    public function isTelehealthConfigured(): bool
     {
         if (!$this->isTelehealthCoreSettingsConfigured()) {
             return false;
@@ -202,25 +193,23 @@ class TelehealthGlobalConfig
 
     /**
      * Checks to determine if the mail server email notifications is setup properly
-     *
-     * @return bool
      */
-    public function isEmailNotificationsConfigured()
+    public function isEmailNotificationsConfigured(): bool
     {
-        $myMailerSetup = MyMailer::isConfigured();
-        if ($myMailerSetup & !empty($this->getPatientReminderName())) {
-            return true;
+        if (!MyMailer::isConfigured()) {
+            return false;
         }
-        return false;
+        $reminderName = $this->getPatientReminderName();
+        return is_string($reminderName) && $reminderName !== '' && $reminderName !== '0';
     }
 
-    private function isThirdPartyConfigurationSetup()
+    private function isThirdPartyConfigurationSetup(): bool
     {
         // check to make sure the dependent portal settings are setup correctly
         $enabled = $this->getGlobalSetting('portal_onsite_two_enable') == '1';
         $useBasePath = $this->getGlobalSetting('portal_onsite_two_basepath') == '1';
         if (!$enabled) {
-            (new SystemLogger())->debug("Telehealth is missing portal_onsite_two_enable enabled");
+            ServiceContainer::getLogger()->debug("Telehealth is missing portal_onsite_two_enable enabled");
             return false;
         }
         if (!$useBasePath) {
@@ -228,19 +217,19 @@ class TelehealthGlobalConfig
             $defaultValue = $this->getGlobalSetting('portal_onsite_two_address');
             // TODO: @adunsulag can we pull the default onsite configuration pulled out into a constant somewhere?
             if ($defaultValue == 'https://your_web_site.com/openemr/portal') {
-                (new SystemLogger())->debug("Telehealth is using unconfigured portal_onsite_two_address");
+                ServiceContainer::getLogger()->debug("Telehealth is using unconfigured portal_onsite_two_address");
                 return false;
             }
         }
         // have to have the qualified site address for our full email link
         if (empty($this->getQualifiedSiteAddress())) {
-            (new SystemLogger())->debug("Telehealth is missing qualified site address");
+            ServiceContainer::getLogger()->debug("Telehealth is missing qualified site address");
             return false;
         }
         return true;
     }
 
-    public function isDebugModeEnabled()
+    public function isDebugModeEnabled(): bool
     {
         $setting = $this->getGlobalSetting(self::DEBUG_MODE_FLAG);
         return $setting !== "";
@@ -251,7 +240,7 @@ class TelehealthGlobalConfig
         return $this->getGlobalSetting('images_static_relative');
     }
 
-    public function getInstitutionId()
+    public function getInstitutionId(): string
     {
         return UniqueInstallationUuid::getUniqueInstallationUuid();
     }
@@ -285,10 +274,10 @@ class TelehealthGlobalConfig
         return $setting;
     }
 
-    public function getRegistrationAPIPassword()
+    public function getRegistrationAPIPassword(): string
     {
         $encryptedValue = $this->getGlobalSetting(self::COMLINK_VIDEO_API_USER_PASSWORD);
-        return $this->cryptoGen->decryptStandard($encryptedValue);
+        return $this->cryptoGen->decryptFromDatabase(is_string($encryptedValue) ? $encryptedValue : null);
     }
 
     public function getRegistrationAPICmsId()
@@ -305,17 +294,17 @@ class TelehealthGlobalConfig
     public function getGlobalSetting($settingKey)
     {
         // don't like this as php 8.1 requires this but OpenEMR works with globals and this is annoying.
-        return $GLOBALS[$settingKey] ?? '';
+        return OEGlobalsBag::getInstance()->get($settingKey) ?? '';
     }
 
-    public function getAppRegistrationCodeLength()
+    public function getAppRegistrationCodeLength(): int
     {
         return self::APP_REGISTRATION_CODE_LENGTH;
     }
 
-    public function getGlobalSettingSectionConfiguration()
+    public function getGlobalSettingSectionConfiguration(): array
     {
-        $settings = [
+        return [
             self::COMLINK_VIDEO_REGISTRATION_API => [
                 'title' => 'Telehealth Registration URI'
                 , 'description' => 'Registration endpoint URI'
@@ -413,10 +402,9 @@ class TelehealthGlobalConfig
 //                ]
 //            ]
         ];
-        return $settings;
     }
 
-    public function renderFooterBox($fldid, $fldarray)
+    public function renderFooterBox($fldid, $fldarray): string
     {
         $emailNotificationsConfigured = $this->isEmailNotificationsConfigured();
         $isThirdPartyConfigurationSetup = $this->isThirdPartyConfigurationSetup();
@@ -441,6 +429,7 @@ class TelehealthGlobalConfig
             , 'fldid' => $fldid
             , 'fldarray' => $fldarray
             , 'verifyInstallationPathUrl' => $this->publicWebPath . 'index.php?action=verify_installation_settings'
+            , 'apiCSRFToken' => CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->getActiveSession(), 'api')
             , 'telehealthCvbUrl' => $this->publicWebPath . 'assets/js/src/cvb.min.js'
             , 'isLocaleConfigured' => $isLocaleConfigured
         ];
@@ -448,7 +437,7 @@ class TelehealthGlobalConfig
         return $this->twig->render("comlink/admin/telehealth_footer_box.html.twig", $dataArray);
     }
 
-    private function isLocaleConfigured()
+    private function isLocaleConfigured(): bool
     {
         // timezone is not set in the $GLOBALS array oddly, not sure why, check against the database
         $record = QueryUtils::fetchRecords("SELECT gl_name, gl_index, gl_value FROM globals WHERE gl_name=?", [self::LOCALE_TIMEZONE]);
@@ -471,7 +460,7 @@ class TelehealthGlobalConfig
         $settings = $this->getGlobalSettingSectionConfiguration();
 
         foreach ($settings as $key => $config) {
-            $value = $GLOBALS[$key] ?? $config['default'];
+            $value = OEGlobalsBag::getInstance()->get($key) ?? $config['default'];
             $setting = new GlobalSetting(
                 xlt($config['title']),
                 $config['type'],
@@ -492,7 +481,7 @@ class TelehealthGlobalConfig
         }
     }
 
-    private function isOptionalSetting($key)
+    private function isOptionalSetting(int|string $key): bool
     {
         return in_array($key, [self::COMLINK_AUTO_PROVISION_PROVIDER, self::VERIFY_SETTINGS_BUTTON, self::COMLINK_ENABLE_THIRDPARTY_INVITATIONS, self::COMLINK_MINIMIZED_SESSION_POSITION_DEFAULT, self::DEBUG_MODE_FLAG, self::COMLINK_SECTION_FOOTER_BOX, self::COMLINK_ONETIME_PASSWORD_LOGIN, self::COMLINK_ONETIME_PASSWORD_LOGIN_TIME_LIMIT, self::COMLINK_TELEHEALTH_PAYMENT_SUBSCRIPTION_ID]); // we don't require the payment subscription id
     }
@@ -500,10 +489,8 @@ class TelehealthGlobalConfig
     /**
      * Returns the One Time Password Timeout Setting in PHP DatePeriod format IE PT{minutes}M
      * If the setting exceeds
-     *
-     * @return string
      */
-    public function getOneTimePasswordTimeoutSetting()
+    public function getOneTimePasswordTimeoutSetting(): string
     {
         $setting = intval($this->getGlobalSetting(self::COMLINK_ONETIME_PASSWORD_LOGIN_TIME_LIMIT));
         if ($setting > self::MAX_LOGIN_LIMIT_TIME) {

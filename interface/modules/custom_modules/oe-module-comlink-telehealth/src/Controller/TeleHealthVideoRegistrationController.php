@@ -16,15 +16,10 @@
 namespace Comlink\OpenEMR\Modules\TeleHealthModule\Controller;
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\Models\UserVideoRegistrationRequest;
-use Comlink\OpenEMR\Modules\TeleHealthModule\Repository\TeleHealthPersonSettingsRepository;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Repository\TeleHealthProviderRepository;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Repository\TeleHealthUserRepository;
-use Comlink\OpenEMR\Modules\TeleHealthModule\Services\TelehealthRegistrationCodeService;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Services\TeleHealthRemoteRegistrationService;
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\GuzzleException;
-use OpenEMR\Common\Database\SqlQueryException;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Events\Patient\PatientCreatedEvent;
 use OpenEMR\Events\Patient\PatientUpdatedEvent;
@@ -32,26 +27,27 @@ use OpenEMR\Events\User\UserCreatedEvent;
 use OpenEMR\Events\User\UserUpdatedEvent;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\UserService;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
-use Exception;
 
 class TeleHealthVideoRegistrationController
 {
     /**
      * Repository for saving / retrieving telehealth user settings.
+     *
      * @var TeleHealthUserRepository
      */
     private $userRepository;
 
 
-    /**
-     * @var SystemLogger
-     */
-    private $logger;
+    private readonly LoggerInterface $logger;
 
-    public function __construct(private readonly TeleHealthRemoteRegistrationService $remoteService, private readonly TeleHealthProviderRepository $providerRepository)
-    {
-        $this->logger = new SystemLogger();
+    public function __construct(
+        private readonly TeleHealthRemoteRegistrationService $remoteService,
+        private readonly TeleHealthProviderRepository $providerRepository,
+        ?LoggerInterface $logger = null,
+    ) {
+        $this->logger = $logger ?? ServiceContainer::getLogger();
     }
 
     public function subscribeToEvents(EventDispatcherInterface $eventDispatcher)
@@ -64,9 +60,7 @@ class TeleHealthVideoRegistrationController
 
     public function getUserRepository()
     {
-        if (!isset($this->userRepository)) {
-            $this->userRepository = new TeleHealthUserRepository();
-        }
+        $this->userRepository ??= new TeleHealthUserRepository();
         return $this->userRepository;
     }
 
@@ -81,8 +75,8 @@ class TeleHealthVideoRegistrationController
             $patient['uuid'] = UuidRegistry::uuidToString($patient['uuid']); // convert uuid to a string value
             $this->createPatientRegistration($patient);
         } catch (\Throwable $exception) {
-            $this->logger->errorLogCaller("Failed to create patient registration. Error: "
-                . $exception->getMessage(), ['trace' => $exception->getTraceAsString(), 'patient' => $patient['uuid']]);
+            $this->logger->error("Failed to create patient registration. Error: "
+                . $exception->getMessage(), ['exception' => $exception, 'patient' => $patient['uuid']]);
         }
     }
 
@@ -104,13 +98,14 @@ class TeleHealthVideoRegistrationController
                 $this->createPatientRegistration($patient);
             }
         } catch (\Throwable $exception) {
-            $this->logger->errorLogCaller("Failed to create patient registration. Error: "
-                . $exception->getMessage(), ['trace' => $exception->getTraceAsString(), 'patient' => $patient['uuid'] ?? '']);
+            $this->logger->error("Failed to create patient registration. Error: "
+                . $exception->getMessage(), ['exception' => $exception, 'patient' => $patient['uuid'] ?? '']);
         }
     }
 
     public function onUserCreatedEvent(UserCreatedEvent $event)
     {
+        $user = [];
         try {
             $user = $event->getUserData();
             $userService = new UserService();
@@ -136,13 +131,14 @@ class TeleHealthVideoRegistrationController
                 );
             }
         } catch (\Throwable $exception) {
-            $this->logger->errorLogCaller("Failed to create user registration. Error: "
-                . $exception->getMessage(), ['trace' => $exception->getTraceAsString(), 'user' => $user['uuid']]);
+            $this->logger->error("Failed to create user registration. Error: "
+                . $exception->getMessage(), ['exception' => $exception, 'user' => $user['uuid']]);
         }
     }
 
     public function onUserUpdatedEvent(UserUpdatedEvent $event)
     {
+        $user = [];
         try {
             $user = $event->getNewUserData();
             $userService = new UserService();
@@ -189,7 +185,7 @@ class TeleHealthVideoRegistrationController
                         ['uuid' => $userWithUuid['uuid'] ?? null]
                     );
                     // we do nothing here if the provider is not enabled and there's no auth we just ignore this
-                } else if ($apiUser->getIsActive()) {
+                } elseif ($apiUser->getIsActive()) {
                     $this->logger->debug(
                         self::class . "->onUserUpdatedEvent telehealth is disabled but registration is active. suspending user",
                         ['uuid' => $userWithUuid['uuid'] ?? null]
@@ -198,8 +194,8 @@ class TeleHealthVideoRegistrationController
                 }
             }
         } catch (\Throwable $exception) {
-            $this->logger->errorLogCaller("Failed to create user registration. Error: "
-                . $exception->getMessage(), ['trace' => $exception->getTraceAsString(), 'user' => $user]);
+            $this->logger->error("Failed to create user registration. Error: "
+                . $exception->getMessage(), ['exception' => $exception, 'user' => $user]);
         }
     }
 
@@ -220,7 +216,6 @@ class TeleHealthVideoRegistrationController
 
     /**
      * Allows the user repository to be set for testing or extension purposes
-     * @param TeleHealthUserRepository $userRepository
      */
     public function setTelehealthUserRepository(TeleHealthUserRepository $userRepository)
     {
@@ -231,7 +226,7 @@ class TeleHealthVideoRegistrationController
     /**
      * Returns if a registration should be created for the given provider id.  This does not answer whether a registration
      * exists, but whether the user passes the criteria for creating a registration record regardless of whether it exists or not.
-     * @param $providerId
+     *
      * @return bool
      */
     public function shouldCreateRegistrationForProvider($providerId)
@@ -241,7 +236,7 @@ class TeleHealthVideoRegistrationController
 
     /**
      * Provisions a new user with the Comlink video api system
-     * @param UserVideoRegistrationRequest $request
+     *
      * @return false|int returns false if the user fails to add, otherwise returns the integer id of the provisioned user
      */
     public function addNewUser(UserVideoRegistrationRequest $request)
@@ -251,7 +246,7 @@ class TeleHealthVideoRegistrationController
 
     /**
      * Updates an existing provisioned user with the Comlink video api system.  Everything but username can be changed
-     * @param UserVideoRegistrationRequest $request
+     *
      * @return false|int returns false if the user fails to update, otherwise returns the integer id of the updated user
      */
     public function updateUser(UserVideoRegistrationRequest $request)

@@ -13,22 +13,33 @@
 // TODO: Code cleanup
 
 require_once("../../globals.php");
-require_once("$srcdir/forms.inc.php");
-require_once("$srcdir/pnotes.inc.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/report.inc.php");
-require_once("$srcdir/options.inc.php");
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$encounter = $session->get('encounter', 0);
+$pid = $session->get('pid', 0);
+require_once($srcdir . "/report.inc.php");
+require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Filesystem\SafeIncludeResolver;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
-$session = SessionWrapperFactory::getInstance()->getWrapper();
-
-if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"], 'default', $session->getSymfonySession())) {
-    CsrfUtils::csrfNotVerified();
+// Coding for any encounter, or for the user's own encounter with the narrower permission (as in diagnosis.php)
+if (!AclMain::aclCheckCore('encounters', 'coding_a')) {
+    $encounterOwner = QueryUtils::querySingleRow("SELECT user FROM forms WHERE encounter = ? AND formdir = 'newpatient' LIMIT 1", [$encounter]);
+    $ownEncounter = is_array($encounterOwner) && ($encounterOwner['user'] ?? null) === $session->get('authUser');
+    if (!$ownEncounter || !AclMain::aclCheckCore('encounters', 'coding')) {
+        AccessDeniedHelper::deny('Coding not authorized');
+    }
 }
+
+
+CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
 $N = 6;
 $first_issue = 1;
@@ -46,7 +57,7 @@ $titleres = getPatientData($pid, "fname,lname,providerID");
 $sql = "select f.* from facility f " .
     "LEFT JOIN form_encounter fe on fe.facility_id = f.id " .
     "where fe.encounter = ?";
-$db = $GLOBALS['adodb']['db'];
+$db = OEGlobalsBag::getInstance()->get('adodb')['db'];
 $results = $db->Execute($sql, [$encounter]);
 $facility = [];
 if (!$results->EOF) {
@@ -70,6 +81,7 @@ if (file_exists($practice_logo)) {
 <table>
 <tr><td><?php echo xlt('Generated on'); ?>:</td><td> <?php print text(oeFormatShortDate(date("Y-m-d")));?></td></tr>
 <?php
+$raw_encounter_date = '';
 if ($date_result = sqlQuery("select date from form_encounter where encounter=? and pid=?", [$encounter, $pid])) {
     $encounter_date = date("D F jS", strtotime((string) $date_result["date"]));
     $raw_encounter_date = date("Y-m-d", strtotime((string) $date_result["date"]));
@@ -79,18 +91,29 @@ if ($date_result = sqlQuery("select date from form_encounter where encounter=? a
 </table>
 <br /><br />
 <?php
- //$provider = getProviderName($titleres['providerID']);
+ // $provider = getProviderName($titleres['providerID']);
 
- //print "Provider: " . $provider  . "<br />";
+ // print "Provider: " . $provider  . "<br />";
 
+ $formsBaseDir = OEGlobalsBag::getInstance()->getKernel()->getIncludeRoot() . "/forms";
  $inclookupres = sqlStatement("select distinct formdir from forms where pid=?", [$pid]);
 while ($result = sqlFetchArray($inclookupres)) {
-    include_once("{$GLOBALS['incdir']}/forms/" . $result["formdir"] . "/report.php");
+    $formDir = $result["formdir"];
+    if (!is_string($formDir) || !SafeIncludeResolver::isSafePathComponent($formDir)) {
+        continue;
+    }
+
+    $reportPath = SafeIncludeResolver::resolve($formsBaseDir, $formDir . "/report.php");
+    if ($reportPath === false) {
+        continue;
+    }
+
+    include_once($reportPath);
 }
 
  $printed = false;
 
-//borrowed from diagnosis.php
+// borrowed from diagnosis.php
 
 ?>
 <table class="table-bordered" cellpadding="5">
@@ -100,15 +123,16 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
         $total = 0.0;
     $copay = 0.0;
 
-//test
+// test
 //  foreach ($result as $key => $val) {
 //      print "<h2>$key</h2>";
 //      foreach($val as $key2 => $val2) {
 //          print "<p> $key2 = $val2 </p>\n";
 //      }
 //  }
-//end test
+// end test
 
+    $counter = 0;
     foreach ($result as $iter) {
         $html = '';
         if ($iter["code_type"] == "ICD9") {
@@ -172,9 +196,9 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
 ?>
 </tr></table>
 <?php
-//if ($balance != 0.00) {
+// if ($balance != 0.00) {
 //  print "<p>Note: The balance recorded above only reflects the encounter described by this statement.  It does not reflect the balance of the entire account.  A negative number in the balance field indicates a credit due to overpayment</p>";
-//}
+// }
 ?>
 
 </body>

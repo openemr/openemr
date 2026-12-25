@@ -25,18 +25,17 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use OpenEMR\Common\Crypto\CryptoGen;
+use OpenEMR\Core\OEGlobalsBag;
 
 // The location/name of a temporary file to hold printable statements.
 // May want to alter these names to allow multi-site installs out-of-the-box
 
-$STMT_TEMP_FILE = $GLOBALS['temporary_files_dir'] . "/openemr_statements.txt";
-$STMT_TEMP_FILE_PDF = $GLOBALS['temporary_files_dir'] . "/openemr_statements.pdf";
-$STMT_PRINT_CMD = (new CryptoGen())->decryptStandard($GLOBALS['more_secure']['print_command']);
+$STMT_TEMP_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/openemr_statements.txt";
+$STMT_TEMP_FILE_PDF = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/openemr_statements.pdf";
 
 /** There are two options to print a batch of PDF statements:
- *  1.  The original statement, a text based statement, using CezPDF
- *      Altering this statement is labor intensive, but capable of being altered any way desired...
+ * 1.  The original statement, a text based statement, using CezPDF
+ *     Altering this statement is labor intensive, but capable of being altered any way desired...
  *
  *  2.  Branded Statement, whose core is build from 1., the original statement, using mPDF.
  *
@@ -44,32 +43,32 @@ $STMT_PRINT_CMD = (new CryptoGen())->decryptStandard($GLOBALS['more_secure']['pr
  *      In the base/default install this is located at '/openemr/sites/default/images/practice_logo.gif',
  *      Adjust directory paths per your installation.
  *      Further customize 2. manually in functions report_2() and create_HTML_statement(), below.
- *
  */
 function make_statement($stmt)
 {
-    if ($GLOBALS['statement_appearance'] == "1") {
+    if (OEGlobalsBag::getInstance()->get('statement_appearance') == "1") {
         if (!empty($_POST['form_portalnotify']) && is_auth_portal($stmt['pid'])) {
             return osp_create_HTML_statement($stmt);
-        } else {
-            return create_HTML_statement($stmt);
         }
-    } else {
-        return create_statement($stmt);
+
+        return create_HTML_statement($stmt);
     }
+
+    return create_statement($stmt);
 }
 /**
  * This prints a header for documents.  Keeps the brand uniform...
- *  @param string $pid patient_id
- *  @param string $direction, options "web" or anything else.  Web provides apache-friendly url links.
- *  @return outputs to be displayed however requested
+ *
+ * @param string $pid patient_id
+ * @param string $direction, options "web" or anything else.  Web provides apache-friendly url links.
+ * @return outputs to be displayed however requested
  */
 function report_header_2($stmt, $providerID = '1')
 {
     $titleres = getPatientData($stmt['pid'], "fname,lname,DOB");
-    //Author Daniel Pflieger - daniel@growlingflea.com
-    //We get the service facility from the encounter.  In cases with multiple service facilities
-    //OpenEMR sends the correct facility
+    // Author Daniel Pflieger - daniel@growlingflea.com
+    // We get the service facility from the encounter.  In cases with multiple service facilities
+    // OpenEMR sends the correct facility
 
     $service_query = sqlStatement("SELECT * FROM `form_encounter` fe join facility f on fe.facility_id = f.id where fe.id = ?", [$stmt['fid']]);
     $facility = sqlFetchArray($service_query);
@@ -84,18 +83,18 @@ function report_header_2($stmt, $providerID = '1')
         <tr>
             <?php
                 $haveLogo = false;
-            if (empty(!$GLOBALS['statement_logo'])) {
-                $practice_logo = $GLOBALS['OE_SITE_DIR'] . "/images/" . convert_safe_file_dir_name($GLOBALS['statement_logo']);
+            if (empty(!OEGlobalsBag::getInstance()->getString('statement_logo'))) {
+                $practice_logo = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/images/" . convert_safe_file_dir_name(OEGlobalsBag::getInstance()->getString('statement_logo'));
             } else { // 'ya never know.
-                    $practice_logo = $GLOBALS['OE_SITE_DIR'] . "/images/practice_logo.gif"; // can see is safe...
+                    $practice_logo = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/images/practice_logo.gif"; // can see is safe...
             }
 
-                //Author Daniel Pflieger - daniel@growlingflea.com
-                //We only put space for a logo if it exists.
-                //if it does we put the patient name and the service facility on a separate line.
-                //Patients with long names cause formatting issues and it makes the statement look
-                //unprofessional. Additionally, the end user should be able to choose the
-                //statement logo from Administration -> statement.
+                // Author Daniel Pflieger - daniel@growlingflea.com
+                // We only put space for a logo if it exists.
+                // if it does we put the patient name and the service facility on a separate line.
+                // Patients with long names cause formatting issues and it makes the statement look
+                // unprofessional. Additionally, the end user should be able to choose the
+                // statement logo from Administration -> statement.
                 //
             if (is_file($practice_logo)) { // note: file_exist() will return true if path exist but not file. a truly function name misnomer.
                 echo "<td style='width:15%; height: auto; text-align:center;'>\n";
@@ -133,8 +132,8 @@ function create_HTML_statement($stmt)
         return ""; // get out if no data
     }
 
-#minimum_amount_due_to _print
-    if ($stmt['amount'] <= ($GLOBALS['minimum_amount_to_print']) && $GLOBALS['use_statement_print_exclusion'] && ($_POST['form_category'] !== "All")) {
+# minimum_amount_due_to _print
+    if ($stmt['amount'] <= (OEGlobalsBag::getInstance()->get('minimum_amount_to_print')) && OEGlobalsBag::getInstance()->getBoolean('use_statement_print_exclusion') && ($_POST['form_category'] !== "All")) {
         return "";
     }
 
@@ -169,24 +168,24 @@ function create_HTML_statement($stmt)
     // $stmt['dun_count'] number of statements run
     // $stmt['level_closed'] <= 3 insurance 4 = patient
 
-    if ($GLOBALS['use_dunning_message']) {
+    if (OEGlobalsBag::getInstance()->getBoolean('use_dunning_message')) {
         if ($stmt['ins_paid'] != 0 || $stmt['level_closed'] == 4) {
             // do collection messages
             switch ($stmt['age']) {
-                case $stmt['age'] <= $GLOBALS['first_dun_msg_set']:
-                    $dun_message = $GLOBALS['first_dun_msg_text'];
+                case $stmt['age'] <= OEGlobalsBag::getInstance()->getInt('first_dun_msg_set'):
+                    $dun_message = OEGlobalsBag::getInstance()->getString('first_dun_msg_text');
                     break;
-                case $stmt['age'] <= $GLOBALS['second_dun_msg_set']:
-                    $dun_message = $GLOBALS['second_dun_msg_text'];
+                case $stmt['age'] <= OEGlobalsBag::getInstance()->getInt('second_dun_msg_set'):
+                    $dun_message = OEGlobalsBag::getInstance()->getString('second_dun_msg_text');
                     break;
-                case $stmt['age'] <= $GLOBALS['third_dun_msg_set']:
-                    $dun_message = $GLOBALS['third_dun_msg_text'];
+                case $stmt['age'] <= OEGlobalsBag::getInstance()->getInt('third_dun_msg_set'):
+                    $dun_message = OEGlobalsBag::getInstance()->getString('third_dun_msg_text');
                     break;
-                case $stmt['age'] <= $GLOBALS['fourth_dun_msg_set']:
-                    $dun_message = $GLOBALS['fourth_dun_msg_text'];
+                case $stmt['age'] <= OEGlobalsBag::getInstance()->getInt('fourth_dun_msg_set'):
+                    $dun_message = OEGlobalsBag::getInstance()->getString('fourth_dun_msg_text');
                     break;
-                case $stmt['age'] >= $GLOBALS['fifth_dun_msg_set']:
-                    $dun_message = $GLOBALS['fifth_dun_msg_text'];
+                case $stmt['age'] >= OEGlobalsBag::getInstance()->getInt('fifth_dun_msg_set'):
+                    $dun_message = OEGlobalsBag::getInstance()->getString('fifth_dun_msg_text');
                     break;
             }
         }
@@ -238,14 +237,14 @@ function create_HTML_statement($stmt)
 
     // This generates the detail lines.  Again, note that the values must be specified in the order used.
     foreach ($stmt['lines'] as $line) {
-        $description = $GLOBALS['use_custom_statement'] ? substr((string) $line['desc'], 0, 30) : $line['desc'];
+        $description = OEGlobalsBag::getInstance()->getBoolean('use_custom_statement') ? substr((string) $line['desc'], 0, 30) : $line['desc'];
 
         $tmp = substr((string) $description, 0, 14);
         if (in_array($tmp, ['Procedure 9920', 'Procedure 9921', 'Procedure 9200', 'Procedure 9201'])) {
             $description = str_replace("Procedure", xl('Office Visit') . ":", $description);
         }
 
-        //92002-14 are Eye Office Visit Codes
+        // 92002-14 are Eye Office Visit Codes
 
         $dos = $line['dos'];
         ksort($line['detail']);
@@ -287,12 +286,12 @@ function create_HTML_statement($stmt)
                         if ($note_flag) {
                             // only 1 note per item or results in too much detail
                             continue;
-                        } else {
-                            $desc = xl('Note') . ' ' . substr((string) oeFormatShortDate($ddate), 0, 6) .
-                                substr((string) oeFormatShortDate($ddate), 8, 2) .
-                                ': ' . ': ' . $ddata['rsn'] . ' ' . $ddata['pmt_method'] . ' ' . $ddata['insurance_company'];
-                            $note_flag = true;
                         }
+
+                        $desc = xl('Note') . ' ' . substr((string) oeFormatShortDate($ddate), 0, 6) .
+                            substr((string) oeFormatShortDate($ddate), 8, 2) .
+                            ': ' . ': ' . $ddata['rsn'] . ' ' . $ddata['pmt_method'] . ' ' . $ddata['insurance_company'];
+                        $note_flag = true;
                     } else {
                         continue; // no need to print notes for 2nd insurances
                     }
@@ -354,7 +353,7 @@ function create_HTML_statement($stmt)
     $ageline = xl('Current') . ': ' . sprintf("%.2f", $aging[0]);
     for ($age_index = 1; $age_index < ($num_ages - 1); ++$age_index) {
         $ageline .= ' | ' . ($age_index * 30 + 1) . '-' . ($age_index * 30 + 30) . ':' .
-            sprintf(" %.2f", $GLOBALS['gbl_currency_symbol'] . '' . $aging[$age_index]);
+            sprintf(" %.2f", OEGlobalsBag::getInstance()->getString('gbl_currency_symbol') . '' . $aging[$age_index]);
     }
 
     // Fixed text labels
@@ -365,17 +364,17 @@ function create_HTML_statement($stmt)
     $label_call = xl('Please call if any of the above information is incorrect.');
     $label_prompt = xl('We appreciate prompt payment of balances due.');
     $label_dept = xl('Billing Department');
-    $label_bill_phone = (!empty($GLOBALS['billing_phone_number']) ? $GLOBALS['billing_phone_number'] : $row['phone'] );
+    $label_bill_phone = (!empty(OEGlobalsBag::getInstance()->getString('billing_phone_number')) ? OEGlobalsBag::getInstance()->getString('billing_phone_number') : $row['phone'] );
     $label_appointments = xl('Future Appointments') . ':';
 
     // This is the top portion of the page.
     $out .= "\n\n\n";
-    if (strlen((string) $stmt['bill_note']) != 0 && $GLOBALS['statement_bill_note_print']) {
+    if (strlen((string) $stmt['bill_note']) != 0 && OEGlobalsBag::getInstance()->getBoolean('statement_bill_note_print')) {
         $out .= sprintf("%-46s\n", $stmt['bill_note']);
         $count++;
     }
 
-    if ($GLOBALS['use_dunning_message']) {
+    if (OEGlobalsBag::getInstance()->getBoolean('use_dunning_message')) {
         $out .= sprintf("%-46s\n", $dun_message);
         $count++;
     }
@@ -390,21 +389,21 @@ function create_HTML_statement($stmt)
         $label_due,
         $stmt['amount']
     );
-    $out .= sprintf("__________________________________________________________________\n");
+    $out .= "__________________________________________________________________\n";
     $out .= "\n";
     $out .= sprintf("%-s\n", $label_call);
     $out .= sprintf("%-s\n", $label_prompt);
     $out .= "\n";
     // $out .= sprintf("%-s\n", $billing_contact);
     $out .= sprintf("  %-s %-25s\n", $label_dept, $label_bill_phone);
-    if ($GLOBALS['statement_message_to_patient']) {
+    if (OEGlobalsBag::getInstance()->getBoolean('statement_message_to_patient')) {
         $out .= "\n";
-        $statement_message = $GLOBALS['statement_msg_text'];
+        $statement_message = OEGlobalsBag::getInstance()->getString('statement_msg_text');
         $out .= sprintf("%-40s\n", $statement_message);
         $count++;
     }
 
-    if ($GLOBALS['show_aging_on_custom_statement']) {
+    if (OEGlobalsBag::getInstance()->getBoolean('show_aging_on_custom_statement')) {
         # code for ageing
         $ageline .= ' | ' . xl('Over') . ' ' . ($age_index * 30) . ':' .
             sprintf(" %.2f", $aging[$age_index]);
@@ -412,16 +411,16 @@ function create_HTML_statement($stmt)
         $count++;
     }
 
-    if ($GLOBALS['number_appointments_on_statement'] != 0) {
+    if (OEGlobalsBag::getInstance()->getInt('number_appointments_on_statement') != 0) {
         $out .= "\n";
-        $num_appts = $GLOBALS['number_appointments_on_statement'];
+        $num_appts = OEGlobalsBag::getInstance()->getInt('number_appointments_on_statement');
         $next_day = mktime(0, 0, 0, date('m'), date('d') + 1, date('Y'));
         # add one day to date so it will not get todays appointment
         $current_date2 = date('Y-m-d', $next_day);
         $events = fetchNextXAppts($current_date2, $stmt['pid'], $num_appts);
         $j = 0;
         $out .= sprintf("%-s\n", $label_appointments);
-        #loop to add the appointments
+        # loop to add the appointments
         for ($x = 1; $x <= $num_appts; $x++) {
             $next_appoint_date = oeFormatShortDate($events[$j]['pc_eventDate']);
             $next_appoint_time = substr((string) $events[$j]['pc_startTime'], 0, 5);
@@ -455,8 +454,8 @@ function create_HTML_statement($stmt)
     $out .= $label_cardnum . ': __________________________________  ' . $label_expiry . ': ___ / ____ ' . $label_cvv . ':____<br /><br />';
     $out .= $label_sign . '  ______________________________________________<br />';
     $out .= "</td><td style='width:2.0in;vertical-align:middle;'>";
-    $practice_cards = $GLOBALS['OE_SITE_DIR'] . "/images/visa_mc_disc_credit_card_logos_176x35.gif";
-    if (file_exists($GLOBALS['OE_SITE_DIR'] . "/images/visa_mc_disc_credit_card_logos_176x35.gif")) {
+    $practice_cards = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/images/visa_mc_disc_credit_card_logos_176x35.gif";
+    if (file_exists(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/images/visa_mc_disc_credit_card_logos_176x35.gif")) {
         $out .= "<img src='$practice_cards' style='width:90px;height:auto; margin:4px auto;'><br /><p>\n<b>" .
             $label_totaldue . "</b>: " . $stmt['amount'] . "<br/>" . xlt('Payment Tracking Id') . ": " .
             text($stmt['pid']);
@@ -471,7 +470,7 @@ function create_HTML_statement($stmt)
 
     $out .= '</div><br />
    <pre>';
-    if (!empty($stmt['to'][3])) { //to avoid double blank lines the if condition is put.
+    if (!empty($stmt['to'][3])) { // to avoid double blank lines the if condition is put.
         $out .= sprintf("   %-32s\n", $stmt['to'][3]);
     }
 
@@ -494,8 +493,7 @@ function create_HTML_statement($stmt)
     $out .= "      </div></div>";
     $out .= "\014";
     echo $out;
-    $output = ob_get_clean();
-    return $output;
+    return ob_get_clean();
 }
 
     // This function builds a printable statement or collection letter from
@@ -533,51 +531,51 @@ function create_HTML_statement($stmt)
 
     // A sample of the text based format follows:
 
-    //[Your Clinic Name]             Patient Name          2009-12-29
-    //[Your Clinic Address]          Chart Number: 1848
-    //[City, State Zip]              Insurance information on file
+    // [Your Clinic Name]             Patient Name          2009-12-29
+    // [Your Clinic Address]          Chart Number: 1848
+    // [City, State Zip]              Insurance information on file
     //
     //
-    //ADDRESSEE                      REMIT TO
-    //Patient Name                     [Your Clinic Name]
-    //patient address                  [Your Clinic Address]
-    //city, state zipcode              [City, State Zip]
+    // ADDRESSEE                      REMIT TO
+    // Patient Name                     [Your Clinic Name]
+    // patient address                  [Your Clinic Address]
+    // city, state zipcode              [City, State Zip]
     //                                 If paying by VISA/MC/AMEX/Dis
     //
-    //Card_____________________  Exp______ Signature___________________
+    // Card_____________________  Exp______ Signature___________________
     //                     Return above part with your payment
     //-----------------------------------------------------------------
     //
-    //_______________________ STATEMENT SUMMARY _______________________
+    // _______________________ STATEMENT SUMMARY _______________________
     //
-    //Visit Date  Description                                    Amount
+    // Visit Date  Description                                    Amount
     //
-    //2009-08-20  Procedure 99345                                198.90
+    // 2009-08-20  Procedure 99345                                198.90
     //            Paid 2009-12-15:                               -51.50
-    //... more details ...
+    // ... more details ...
     //...
     //...
     // skipping blanks in example
     //
     //
-    //Name: Patient Name              Date: 2009-12-29     Due:   147.40
+    // Name: Patient Name              Date: 2009-12-29     Due:   147.40
     //_________________________________________________________________
     //
-    //Please call if any of the above information is incorrect
-    //We appreciate prompt payment of balances due
+    // Please call if any of the above information is incorrect
+    // We appreciate prompt payment of balances due
     //
-    //[Your billing contact name]
+    // [Your billing contact name]
     //  Billing Department
     //  [Your billing dept phone]
 
-function create_statement($stmt)
+function create_statement($stmt): string
 {
     if (! $stmt['pid']) {
         return ""; // get out if no data
     }
 
-    #minimum_amount_to _print
-    if ($stmt['amount'] <= ($GLOBALS['minimum_amount_to_print']) && $GLOBALS['use_statement_print_exclusion']) {
+    # minimum_amount_to _print
+    if ($stmt['amount'] <= (OEGlobalsBag::getInstance()->get('minimum_amount_to_print')) && OEGlobalsBag::getInstance()->getBoolean('use_statement_print_exclusion')) {
         return "";
     }
 
@@ -616,24 +614,24 @@ function create_statement($stmt)
     // $stmt['dun_count'] number of statements run
     // $stmt['level_closed'] <= 3 insurance 4 = patient
 
-    if ($GLOBALS['use_dunning_message']) {
+    if (OEGlobalsBag::getInstance()->getBoolean('use_dunning_message')) {
         if ($stmt['ins_paid'] != 0 || $stmt['level_closed'] == 4) {
             // do collection messages
             switch ($stmt['age']) {
-                case $stmt['age'] <= $GLOBALS['first_dun_msg_set']:
-                    $dun_message = $GLOBALS['first_dun_msg_text'];
+                case $stmt['age'] <= OEGlobalsBag::getInstance()->getInt('first_dun_msg_set'):
+                    $dun_message = OEGlobalsBag::getInstance()->getString('first_dun_msg_text');
                     break;
-                case $stmt['age'] <= $GLOBALS['second_dun_msg_set']:
-                    $dun_message = $GLOBALS['second_dun_msg_text'];
+                case $stmt['age'] <= OEGlobalsBag::getInstance()->getInt('second_dun_msg_set'):
+                    $dun_message = OEGlobalsBag::getInstance()->getString('second_dun_msg_text');
                     break;
-                case $stmt['age'] <= $GLOBALS['third_dun_msg_set']:
-                    $dun_message = $GLOBALS['third_dun_msg_text'];
+                case $stmt['age'] <= OEGlobalsBag::getInstance()->getInt('third_dun_msg_set'):
+                    $dun_message = OEGlobalsBag::getInstance()->getString('third_dun_msg_text');
                     break;
-                case $stmt['age'] <= $GLOBALS['fourth_dun_msg_set']:
-                    $dun_message = $GLOBALS['fourth_dun_msg_text'];
+                case $stmt['age'] <= OEGlobalsBag::getInstance()->getInt('fourth_dun_msg_set'):
+                    $dun_message = OEGlobalsBag::getInstance()->getString('fourth_dun_msg_text');
                     break;
-                case $stmt['age'] >= $GLOBALS['fifth_dun_msg_set']:
-                    $dun_message = $GLOBALS['fifth_dun_msg_text'];
+                case $stmt['age'] >= OEGlobalsBag::getInstance()->getInt('fifth_dun_msg_set'):
+                    $dun_message = OEGlobalsBag::getInstance()->getString('fifth_dun_msg_text');
                     break;
             }
         }
@@ -677,11 +675,11 @@ function create_statement($stmt)
     $out .= sprintf("       %-30s %s\n", $stmt['to'][1], $remit_addr);
     $out .= sprintf("       %-30s %s\n", $stmt['to'][2], $remit_csz);
 
-    if ($stmt['to'][3] != '') { //to avoid double blank lines the if condition is put.
+    if ($stmt['to'][3] != '') { // to avoid double blank lines the if condition is put.
         $out .= sprintf("   %-32s\n", $stmt['to'][3]);
     }
 
-    $out .= sprintf("_________________________________________________________________\n");
+    $out .= "_________________________________________________________________\n";
     $out .= "\n";
     $out .= sprintf("%-32s\n", $label_payby . ' ' . $label_cards);
     $out .= "\n";
@@ -692,7 +690,7 @@ function create_statement($stmt)
         $label_cvv,
         $label_sign
     );
-    $out .= sprintf("-----------------------------------------------------------------\n");
+    $out .= "-----------------------------------------------------------------\n";
     $out .= sprintf("%-20s %s\n", null, $label_retpay);
     $out .= "\n";
     $out .= sprintf("_______________________ %s _______________________\n", $label_pgbrk);
@@ -717,14 +715,14 @@ function create_statement($stmt)
 
 
     foreach ($stmt['lines'] as $line) {
-        $description = $GLOBALS['use_custom_statement'] ? substr((string) $line['desc'], 0, 30) : $line['desc'];
+        $description = OEGlobalsBag::getInstance()->getBoolean('use_custom_statement') ? substr((string) $line['desc'], 0, 30) : $line['desc'];
 
         $tmp = substr((string) $description, 0, 14);
         if (in_array($tmp, ['Procedure 9920', 'Procedure 9921', 'Procedure 9200', 'Procedure 9201'])) {
             $description = str_replace("Procedure", xl('Office Visit') . ":", $description);
         }
 
-        //92002-14 are Eye Office Visit Codes
+        // 92002-14 are Eye Office Visit Codes
 
         $dos = $line['dos'];
         ksort($line['detail']);
@@ -791,16 +789,16 @@ function create_statement($stmt)
     $label_call = xl('Please call if any of the above information is incorrect.');
     $label_prompt = xl('We appreciate prompt payment of balances due.');
     $label_dept = xl('Billing Department');
-    $label_bill_phone = (!empty($GLOBALS['billing_phone_number']) ? $GLOBALS['billing_phone_number'] : $billing_phone );
+    $label_bill_phone = (!empty(OEGlobalsBag::getInstance()->getString('billing_phone_number')) ? OEGlobalsBag::getInstance()->getString('billing_phone_number') : $billing_phone );
     $label_appointments = xl('Future Appointments') . ':';
 
     // This is the bottom portion of the page.
     $out .= "\n";
-    if (strlen((string) $stmt['bill_note']) != 0 && $GLOBALS['statement_bill_note_print']) {
+    if (strlen((string) $stmt['bill_note']) != 0 && OEGlobalsBag::getInstance()->getBoolean('statement_bill_note_print')) {
         $out .= sprintf("%-46s\n", $stmt['bill_note']);
     }
 
-    if ($GLOBALS['use_dunning_message']) {
+    if (OEGlobalsBag::getInstance()->getBoolean('use_dunning_message')) {
         $out .= sprintf("%-46s\n", $dun_message);
     }
 
@@ -814,36 +812,36 @@ function create_statement($stmt)
         $label_due,
         $stmt['amount']
     );
-    $out .= sprintf("__________________________________________________________________\n");
+    $out .= "__________________________________________________________________\n";
     $out .= "\n";
     $out .= sprintf("%-s\n", $label_call);
     $out .= sprintf("%-s\n", $label_prompt);
     $out .= "\n";
     $out .= sprintf("%-s\n", $billing_contact);
     $out .= sprintf("  %-s %-25s\n", $label_dept, $label_bill_phone);
-    if ($GLOBALS['statement_message_to_patient']) {
+    if (OEGlobalsBag::getInstance()->getBoolean('statement_message_to_patient')) {
         $out .= "\n";
-        $statement_message = $GLOBALS['statement_msg_text'];
+        $statement_message = OEGlobalsBag::getInstance()->getString('statement_msg_text');
         $out .= sprintf("%-40s\n", $statement_message);
     }
 
-    if ($GLOBALS['show_aging_on_custom_statement']) {
+    if (OEGlobalsBag::getInstance()->getBoolean('show_aging_on_custom_statement')) {
         # code for ageing
         $ageline .= ' / ' . xl('Over') . '-' . ($age_index * 30) .
             sprintf(" %.2f", $aging[$age_index]);
         $out .= "\n" . $ageline . "\n\n";
     }
 
-    if ($GLOBALS['number_appointments_on_statement'] != 0) {
+    if (OEGlobalsBag::getInstance()->getInt('number_appointments_on_statement') != 0) {
         $out .= "\n";
-        $num_appts = $GLOBALS['number_appointments_on_statement'];
+        $num_appts = OEGlobalsBag::getInstance()->getInt('number_appointments_on_statement');
         $next_day = mktime(0, 0, 0, date('m'), date('d') + 1, date('Y'));
         # add one day to date so it will not get todays appointment
         $current_date2 = date('Y-m-d', $next_day);
         $events = fetchNextXAppts($current_date2, $stmt['pid'], $num_appts);
         $j = 0;
         $out .= sprintf("%-s\n", $label_appointments);
-        #loop to add the appointments
+        # loop to add the appointments
         for ($x = 1; $x <= $num_appts; $x++) {
             $next_appoint_date = oeFormatShortDate($events[$j]['pc_eventDate']);
             $next_appoint_time = substr((string) $events[$j]['pc_startTime'], 0, 5);
@@ -875,8 +873,8 @@ function osp_create_HTML_statement($stmt)
         return ""; // get out if no data
     }
 
-    #minimum_amount_due_to _print
-    if ($stmt['amount'] <= ($GLOBALS['minimum_amount_to_print']) && $GLOBALS['use_statement_print_exclusion']) {
+    # minimum_amount_due_to _print
+    if ($stmt['amount'] <= (OEGlobalsBag::getInstance()->get('minimum_amount_to_print')) && OEGlobalsBag::getInstance()->getBoolean('use_statement_print_exclusion')) {
         return "";
     }
 
@@ -913,24 +911,24 @@ function osp_create_HTML_statement($stmt)
     // $stmt['dun_count'] number of statements run
     // $stmt['level_closed'] <= 3 insurance 4 = patient
 
-    if ($GLOBALS['use_dunning_message']) {
+    if (OEGlobalsBag::getInstance()->getBoolean('use_dunning_message')) {
         if ($stmt['ins_paid'] != 0 || $stmt['level_closed'] == 4) {
             // do collection messages
             switch ($stmt['age']) {
-                case $stmt['age'] <= $GLOBALS['first_dun_msg_set']:
-                    $dun_message = $GLOBALS['first_dun_msg_text'];
+                case $stmt['age'] <= OEGlobalsBag::getInstance()->getInt('first_dun_msg_set'):
+                    $dun_message = OEGlobalsBag::getInstance()->getString('first_dun_msg_text');
                     break;
-                case $stmt['age'] <= $GLOBALS['second_dun_msg_set']:
-                    $dun_message = $GLOBALS['second_dun_msg_text'];
+                case $stmt['age'] <= OEGlobalsBag::getInstance()->getInt('second_dun_msg_set'):
+                    $dun_message = OEGlobalsBag::getInstance()->getString('second_dun_msg_text');
                     break;
-                case $stmt['age'] <= $GLOBALS['third_dun_msg_set']:
-                    $dun_message = $GLOBALS['third_dun_msg_text'];
+                case $stmt['age'] <= OEGlobalsBag::getInstance()->getInt('third_dun_msg_set'):
+                    $dun_message = OEGlobalsBag::getInstance()->getString('third_dun_msg_text');
                     break;
-                case $stmt['age'] <= $GLOBALS['fourth_dun_msg_set']:
-                    $dun_message = $GLOBALS['fourth_dun_msg_text'];
+                case $stmt['age'] <= OEGlobalsBag::getInstance()->getInt('fourth_dun_msg_set'):
+                    $dun_message = OEGlobalsBag::getInstance()->getString('fourth_dun_msg_text');
                     break;
-                case $stmt['age'] >= $GLOBALS['fifth_dun_msg_set']:
-                    $dun_message = $GLOBALS['fifth_dun_msg_text'];
+                case $stmt['age'] >= OEGlobalsBag::getInstance()->getInt('fifth_dun_msg_set'):
+                    $dun_message = OEGlobalsBag::getInstance()->getString('fifth_dun_msg_text');
                     break;
             }
         }
@@ -982,14 +980,14 @@ function osp_create_HTML_statement($stmt)
 
     // This generates the detail lines.  Again, note that the values must be specified in the order used.
     foreach ($stmt['lines'] as $line) {
-        $description = $GLOBALS['use_custom_statement'] ? substr((string) $line['desc'], 0, 30) : $line['desc'];
+        $description = OEGlobalsBag::getInstance()->getBoolean('use_custom_statement') ? substr((string) $line['desc'], 0, 30) : $line['desc'];
 
         $tmp = substr((string) $description, 0, 14);
         if (in_array($tmp, ['Procedure 9920', 'Procedure 9921', 'Procedure 9200', 'Procedure 9201'])) {
             $description = str_replace("Procedure", xl('Office Visit') . ":", $description);
         }
 
-        //92002-14 are Eye Office Visit Codes
+        // 92002-14 are Eye Office Visit Codes
 
         $dos = $line['dos'];
         ksort($line['detail']);
@@ -1034,7 +1032,7 @@ function osp_create_HTML_statement($stmt)
     // This generates blank lines until we are at line 20.
     //  At line 20 we start middle third.
 
-    //while ($count++ < 16) $out .= "\n";
+    // while ($count++ < 16) $out .= "\n";
     # Generate the string of aging text.  This will look like:
     # Current xxx.xx / 31-60 x.xx / 61-90 x.xx / Over-90 xxx.xx
     # ....+....1....+....2....+....3....+....4....+....5....+....6....+
@@ -1042,7 +1040,7 @@ function osp_create_HTML_statement($stmt)
     $ageline = xl('Current') . ': ' . sprintf("%.2f", $aging[0]);
     for ($age_index = 1; $age_index < ($num_ages - 1); ++$age_index) {
         $ageline .= ' | ' . ($age_index * 30 + 1) . '-' . ($age_index * 30 + 30) . ':' .
-            sprintf(" %.2f", $GLOBALS['gbl_currency_symbol'] . '' . $aging[$age_index]);
+            sprintf(" %.2f", OEGlobalsBag::getInstance()->getString('gbl_currency_symbol') . '' . $aging[$age_index]);
     }
 
     // Fixed text labels
@@ -1053,17 +1051,17 @@ function osp_create_HTML_statement($stmt)
     $label_call = xl('Please call or message if any of the above information is incorrect.');
     $label_prompt = xl('We appreciate prompt payment of balances due.');
     $label_dept = xl('Billing Department');
-    $label_bill_phone = (!empty($GLOBALS['billing_phone_number']) ? $GLOBALS['billing_phone_number'] : $billing_phone );
+    $label_bill_phone = (!empty(OEGlobalsBag::getInstance()->getString('billing_phone_number')) ? OEGlobalsBag::getInstance()->getString('billing_phone_number') : $billing_phone );
     $label_appointments = xl('Future Appointments') . ':';
 
     // This is the top portion of the page.
     $out .= "\n";
-    if (strlen((string) $stmt['bill_note']) != 0 && $GLOBALS['statement_bill_note_print']) {
+    if (strlen((string) $stmt['bill_note']) != 0 && OEGlobalsBag::getInstance()->getBoolean('statement_bill_note_print')) {
         $out .= sprintf("%-46s\n", $stmt['bill_note']);
         $count++;
     }
 
-    if ($GLOBALS['use_dunning_message']) {
+    if (OEGlobalsBag::getInstance()->getBoolean('use_dunning_message')) {
         $out .= sprintf("%-46s\n", $dun_message);
         $count++;
     }
@@ -1078,21 +1076,21 @@ function osp_create_HTML_statement($stmt)
         $label_due,
         $stmt['amount']
     );
-    $out .= sprintf("__________________________________________________________________\n");
+    $out .= "__________________________________________________________________\n";
     $out .= "\n";
     $out .= sprintf("%-s\n", $label_call);
     $out .= sprintf("%-s\n", $label_prompt);
     $out .= "\n";
     $out .= sprintf("%-s\n", $billing_contact);
     $out .= sprintf("  %-s %-25s\n", $label_dept, $label_bill_phone);
-    if ($GLOBALS['statement_message_to_patient']) {
+    if (OEGlobalsBag::getInstance()->getBoolean('statement_message_to_patient')) {
         $out .= "\n";
-        $statement_message = $GLOBALS['statement_msg_text'];
+        $statement_message = OEGlobalsBag::getInstance()->getString('statement_msg_text');
         $out .= sprintf("%-40s\n", $statement_message);
         $count++;
     }
 
-    if ($GLOBALS['show_aging_on_custom_statement']) {
+    if (OEGlobalsBag::getInstance()->getBoolean('show_aging_on_custom_statement')) {
         # code for ageing
         $ageline .= ' | ' . xl('Over') . ' ' . ($age_index * 30) . ':' .
             sprintf(" %.2f", $aging[$age_index]);
@@ -1100,16 +1098,16 @@ function osp_create_HTML_statement($stmt)
         $count++;
     }
 
-    if ($GLOBALS['number_appointments_on_statement'] != 0) {
+    if (OEGlobalsBag::getInstance()->getInt('number_appointments_on_statement') != 0) {
         $out .= "\n";
-        $num_appts = $GLOBALS['number_appointments_on_statement'];
+        $num_appts = OEGlobalsBag::getInstance()->getInt('number_appointments_on_statement');
         $next_day = mktime(0, 0, 0, date('m'), date('d') + 1, date('Y'));
         # add one day to date so it will not get todays appointment
         $current_date2 = date('Y-m-d', $next_day);
         $events = fetchNextXAppts($current_date2, $stmt['pid'], $num_appts);
         $j = 0;
         $out .= sprintf("%-s\n", $label_appointments);
-        #loop to add the appointments
+        # loop to add the appointments
         for ($x = 1; $x <= $num_appts; $x++) {
             $next_appoint_date = oeFormatShortDate($events[$j]['pc_eventDate']);
             $next_appoint_time = substr((string) $events[$j]['pc_startTime'], 0, 5);
@@ -1140,16 +1138,16 @@ function osp_create_HTML_statement($stmt)
     $out .= $label_cardnum . ': {TextInput}  ' . $label_expiry . ': {smTextInput} / {smTextInput} <br /><br />';
     $out .= $label_sign . '  {PatientSignature}<br />';
     $out .= "      </td><td style=width:2.0in;vertical-align:middle;'>";
-    $practice_cards = $GLOBALS['OE_SITE_DIR'] . "/images/visa_mc_disc_credit_card_logos_176x35.gif";
-    if (file_exists($GLOBALS['OE_SITE_DIR'] . "/images/visa_mc_disc_credit_card_logos_176x35.gif")) {
-        //$out .= "<img onclick='getPayment()' src='$practice_cards' style='width:100%;margin:4px auto;'><br /><p>\n".$label_totaldue.": ".$stmt['amount']."</p>";
+    $practice_cards = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/images/visa_mc_disc_credit_card_logos_176x35.gif";
+    if (file_exists(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/images/visa_mc_disc_credit_card_logos_176x35.gif")) {
+        // $out .= "<img onclick='getPayment()' src='$practice_cards' style='width:100%;margin:4px auto;'><br /><p>\n".$label_totaldue.": ".$stmt['amount']."</p>";
         $out .= "<br /><p>" . $label_totaldue . ": " . $stmt['amount'] . "</p>";
     }
 
     $out .= "</td></tr></table>";
 
     $out .= '</div><br />';
-    if ($stmt['to'][3] != '') { //to avoid double blank lines the if condition is put.
+    if ($stmt['to'][3] != '') { // to avoid double blank lines the if condition is put.
         $out .= sprintf("   %-32s\n", $stmt['to'][3]);
     }
 
@@ -1173,6 +1171,5 @@ function osp_create_HTML_statement($stmt)
     $out .= "\014
   <br /><br />"; // this is a form feed
     echo $out;
-    $output = ob_get_clean();
-    return $output;
+    return ob_get_clean();
 }

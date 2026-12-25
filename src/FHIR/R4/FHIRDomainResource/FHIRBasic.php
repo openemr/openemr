@@ -80,25 +80,25 @@ class FHIRBasic extends FHIRDomainResource implements \JsonSerializable
      * Identifies the 'type' of resource - equivalent to the resource name for other resources.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Identifies the patient, practitioner, device or any other resource that is the "focus" of this resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * Identifies when the resource was first created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $created = null;
+    public $created;
 
     /**
      * Indicates who was responsible for creating the resource instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $author = null;
+    public $author;
 
     /**
      * @var string
@@ -283,20 +283,16 @@ class FHIRBasic extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Basic xmlns="http://hl7.org/fhir"></Basic>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Basic xmlns="http://hl7.org/fhir"></Basic>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

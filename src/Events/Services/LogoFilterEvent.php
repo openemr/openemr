@@ -6,6 +6,7 @@
  *
  * This is most likely to be used by a theme module to change the logo path for a specific type of logo, such as core/menu/primary/logo.png.
  * If multiple modules are registered to this event, the last one to set the web path will be the one that is used.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -13,9 +14,10 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\Services;
 
-use OpenEMR\Services\BaseService;
 use Symfony\Contracts\EventDispatcher\Event;
 
 class LogoFilterEvent extends Event
@@ -38,35 +40,22 @@ class LogoFilterEvent extends Event
     ) {
     }
 
-    /**
-     * @return string
-     */
     public function getLogoType(): string
     {
         return $this->logoType;
     }
 
-    /**
-     * @return string
-     */
     public function getFilePath(): string
     {
         return $this->filePath;
     }
 
 
-    /**
-     * @return string
-     */
     public function getWebPath(): string
     {
         return $this->webPath;
     }
 
-    /**
-     * @param string $webPath
-     * @return LogoFilterEvent
-     */
     public function setWebPath(string $webPath): LogoFilterEvent
     {
         $this->webPath = $webPath;

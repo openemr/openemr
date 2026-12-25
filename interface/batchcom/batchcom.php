@@ -12,15 +12,18 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//INCLUDES, DO ANY ACTIONS, THEN GET OUR DATA
+// INCLUDES, DO ANY ACTIONS, THEN GET OUR DATA
 require_once("../globals.php");
-require_once("$srcdir/registry.inc.php");
 require_once("batchcom.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+
+$form_err = '';
 
 if (!AclMain::aclCheckCore('admin', 'batchcom')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/batchcom: BatchCom", xl("BatchCom"));
@@ -33,13 +36,12 @@ $hipaa_choices = [xl('No'), xl('Yes')];
 $sort_by_choices = [xl('Zip Code') => 'patient_data.postal_code', xl('Last Name') => 'patient_data.lname', xl('Appointment Date') => 'last_appt'];
 
 // process form
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-    //validation uses the functions in batchcom.inc.php
-    //validate dates
+    // validation uses the functions in batchcom.inc.php
+    // validate dates
     if (!check_date_format($_POST['app_s'])) {
         $form_err .= xl('Date format for "appointment start" is not valid');
     }
@@ -82,7 +84,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
         $form_err .= xl('Error in "Sort By" selection');
     }
 
-    //process sql
+    // process sql
     if (!$form_err) {
         $sql = "select patient_data.*, cal_events.pc_eventDate as next_appt, cal_events.pc_startTime
                     as appt_start_time,cal_date.last_appt,forms.last_visit from patient_data
@@ -94,43 +96,43 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
                     as forms on forms.pid=patient_data.pid where 1=1";
         $params = [];
 
-        //appointment dates
+        // appointment dates
         if ($_POST['app_s'] != 0 and $_POST['app_s'] != '') {
             $sql .= " and cal_events.pc_eventDate >= ?";
-            array_push($params, $_POST['app_s']);
+            $params[] = $_POST['app_s'];
         }
 
         if ($_POST['app_e'] != 0 and $_POST['app_e'] != '') {
             $sql .= " and cal_events.pc_endDate <= ?";
-            array_push($params, $_POST['app_e']);
+            $params[] = $_POST['app_e'];
         }
 
         // encounter dates
         if ($_POST['seen_since'] != 0 and $_POST['seen_since'] != '') {
             $sql .= " and forms.date >= ?" ;
-            array_push($params, $_POST['seen_since']);
+            $params[] = $_POST['seen_since'];
         }
 
         if ($_POST['seen_before'] != 0 and $_POST['seen_before'] != '') {
             $sql .= " and forms.date <= ?" ;
-            array_push($params, $_POST['seen_before']);
+            $params[] = $_POST['seen_before'];
         }
 
         // age
         if ($_POST['age_from'] != 0 and $_POST['age_from'] != '') {
             $sql .= " and DATEDIFF( CURDATE( ), patient_data.DOB )/ 365.25 >= ?";
-            array_push($params, $_POST['age_from']);
+            $params[] = $_POST['age_from'];
         }
 
         if ($_POST['age_upto'] != 0 and $_POST['age_upto'] != '') {
             $sql .= " and DATEDIFF( CURDATE( ), patient_data.DOB )/ 365.25 <= ?";
-            array_push($params, $_POST['age_upto']);
+            $params[] = $_POST['age_upto'];
         }
 
         // gender
         if ($_POST['gender'] != 'Any') {
             $sql .= " and patient_data.sex=?";
-            array_push($params, $_POST['gender']);
+            $params[] = $_POST['gender'];
         }
 
         // hipaa override
@@ -139,7 +141,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
         }
 
         switch ($_POST['process_type']) :
-            case $choices[1]: // Email
+            case $process_choices[1]: // Email
                 $sql .= " and patient_data.email IS NOT NULL ";
                 break;
         endswitch;
@@ -147,7 +149,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
         // sort by
         $sql .= ' ORDER BY ' . escape_identifier($_POST['sort_by'], array_values($sort_by_choices), true);
         // send query for results.
-        //echo $sql;exit();
+        // echo $sql;exit();
         $res = sqlStatement($sql, $params);
 
         if (sqlNumRows($res) == 0) {
@@ -186,7 +188,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
     }
     ?>
     <form name="select_form" method="post" action="">
-        <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+        <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
         <div class="row">
             <div class="col-md card p-3 m-1 form-group">
                 <label for="process_type"><?php echo xlt("Process") . ":"; ?></label>
@@ -294,7 +296,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
             <?php $datetimepicker_timepicker = false; ?>
             <?php $datetimepicker_showseconds = false; ?>
             <?php $datetimepicker_formatInput = false; ?>
-            <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+            <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
             <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
         });
     })();

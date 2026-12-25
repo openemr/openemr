@@ -5,13 +5,15 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\ORDataObject\Address;
 use OpenEMR\Common\ORDataObject\Contact;
 use OpenEMR\Common\ORDataObject\ContactAddress;
@@ -31,6 +33,7 @@ class ContactAddressService extends BaseService
      * @param int $contactId The contact ID to save addresses for
      * @param array $addressData Address data from form (with data_action, line_1, city, etc as parallel arrays)
      * @return array Array of saved ContactAddress objects
+     * @throws ContactRecordOwnershipException when a submitted address belongs to a different contact
      */
     public function saveAddressesForContact(int $contactId, array $addressData): array
     {
@@ -53,11 +56,10 @@ class ContactAddressService extends BaseService
                 return $savedRecords;
             }
 
+            (new ContactRecordOwnership())->assertOwned(ContactRecordTable::Address, $contactId, $addressData);
+
             $types = $this->getValidAddressTypes();
             $uses = $this->getValidAddressUses();
-
-
-
 
             foreach ($addressData as $index => $address) {
                 $action = $address['data_action'] ?? '';
@@ -67,7 +69,8 @@ class ContactAddressService extends BaseService
                     continue;
                 }
 
-                $contactAddressId = $address['contact_address_id'] ?? null;
+                // A new address never takes the id of an existing one.
+                $contactAddressId = $action === 'ADD' ? null : ($address['contact_address_id'] ?? null);
 
                 // Skip if no ID and not ADD
                 if ($action != 'ADD' && empty($contactAddressId)) {
@@ -237,16 +240,11 @@ class ContactAddressService extends BaseService
             return [];
         }
 
-        $addresses = $this->getAddressesForContact($contactId, $includeInactive);
-
-        return $addresses;
+        return $this->getAddressesForContact($contactId, $includeInactive);
     }
 
     private readonly \OpenEMR\Services\ListService $listService;
 
-    /**
-     * Default constructor.
-     */
     public function __construct($base_table = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);
@@ -335,9 +333,6 @@ class ContactAddressService extends BaseService
         $address->set_plus_four($data['plus_four'] ?? '');
     }
 
-    /**
-     * Set dates on ContactAddress
-     */
     private function setDatesOnContactAddress(ContactAddress $contactAddress, array $data): void
     {
         // Period start
@@ -384,9 +379,6 @@ class ContactAddressService extends BaseService
         return QueryUtils::fetchRecords($sql, [$contactId]) ?? [];
     }
 
-    /**
-     * Get primary address for a contact
-     */
     public function getPrimaryAddressForContact(int $contactId): ?array
     {
         $sql = "SELECT ca.*, a.* FROM contact_address ca
@@ -401,9 +393,6 @@ class ContactAddressService extends BaseService
         return $result ?: null;
     }
 
-    /**
-     * Set primary address for a contact
-     */
     public function setPrimaryAddressForContact(int $contactAddressId, int $contactId): bool
     {
         try {
@@ -416,8 +405,8 @@ class ContactAddressService extends BaseService
             QueryUtils::sqlStatementThrowException($sql, [$contactAddressId, $contactId]);
 
             return true;
-        } catch (\Throwable $e) {
-            $this->getLogger()->error("Error setting primary address", ['error' => $e->getMessage()]);
+        } catch (SqlQueryException $e) {
+            $this->getLogger()->error("Error setting primary address", ['exception' => $e]);
             return false;
         }
     }
@@ -514,9 +503,6 @@ class ContactAddressService extends BaseService
         }
     }
 
-    /**
-     * Get addresses by type
-     */
     public function getAddressesByType(int $contactId, string $type, bool $includeInactive = false): array
     {
         $sql = "SELECT ca.*, a.* FROM contact_address ca
@@ -532,9 +518,6 @@ class ContactAddressService extends BaseService
         return QueryUtils::fetchRecords($sql, [$contactId, $type]) ?? [];
     }
 
-    /**
-     * Get addresses by use
-     */
     public function getAddressesByUse(int $contactId, string $use, bool $includeInactive = false): array
     {
         $sql = "SELECT ca.*, a.* FROM contact_address ca
@@ -609,9 +592,6 @@ class ContactAddressService extends BaseService
         return $processingResult;
     }
 
-    /**
-     * Get valid address types
-     */
     public function getValidAddressTypes(): array
     {
         static $types = null;
@@ -627,9 +607,6 @@ class ContactAddressService extends BaseService
         return $types;
     }
 
-    /**
-     * Get valid address uses
-     */
     public function getValidAddressUses(): array
     {
         static $uses = null;

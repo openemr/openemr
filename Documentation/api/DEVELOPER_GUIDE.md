@@ -150,13 +150,24 @@ if (!$hasAccess) {
 ```
 
 #### Get Current User
+
+Read session values through the session wrapper. Direct `$_SESSION` access is
+rejected by the `ForbiddenSessionSuperglobalRule` PHPStan rule.
+
 ```php
 <?php
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+
 // Get current user ID
-$userId = $_SESSION['authUserID'] ?? null;
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$userId = $session->get('authUserID');
 
 // Get current user data
-$userData = sqlQuery("SELECT * FROM users WHERE id = ?", [$userId]);
+$userData = QueryUtils::querySingleRow(
+    'SELECT id, username, fname, lname, facility_id FROM users WHERE id = ?',
+    [$userId]
+);
 ```
 
 ## Multisite Support
@@ -233,14 +244,25 @@ The site is determined by:
 2. **Default** - If not specified, uses `default`
 
 **Site Context in Code:**
+
+Neither `$_SESSION` nor `$GLOBALS` may be read directly — the
+`ForbiddenSessionSuperglobalRule` and `ForbiddenGlobalsAccessRule` PHPStan
+rules reject both. Use the session wrapper for session values and
+`OEGlobalsBag` for globals.
+
 ```php
 <?php
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+
 // Get current site
-$site = $_SESSION['site_id'] ?? 'default';
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$site = $session->get('site_id', 'default');
 
 // Site-specific paths
-$documentPath = $GLOBALS['OE_SITE_DIR'] . '/documents/';
-$sqlConf = $GLOBALS['OE_SITE_DIR'] . '/sqlconf.php';
+$siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+$documentPath = $siteDir . '/documents/';
+$sqlConf = $siteDir . '/sqlconf.php';
 ```
 
 ## Security Best Practices
@@ -442,7 +464,7 @@ HTTP Response
 
 **Components:**
 
-1. **Routes** (`_rest_routes.inc.php`)
+1. **Routes** (`apis/routes/_rest_routes_*.inc.php`)
     - Define API endpoints
     - Map URLs to controllers
     - Specify HTTP methods
@@ -525,7 +547,7 @@ class MyResourceService extends BaseService
     public function getOne($uuid)
     {
         $sql = "SELECT * FROM " . self::TABLE_NAME . " WHERE uuid = ?";
-        $result = QueryUtils::sqlQueryThrowException($sql, [$uuid]);
+        $result = QueryUtils::querySingleRow($sql, [$uuid]);
 
         $processingResult = new ProcessingResult();
         if (!empty($result)) {
@@ -587,9 +609,12 @@ class MyResourceService extends BaseService
 <?php
 namespace OpenEMR\RestControllers;
 
+use OpenApi\Attributes as OA;
+use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Services\MyResourceService;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Validators\MyResourceValidator;
+use Psr\Http\Message\ResponseInterface;
 
 class MyResourceRestController
 {
@@ -600,48 +625,139 @@ class MyResourceRestController
         $this->myResourceService = new MyResourceService();
     }
 
-    public function getAll($search = array())
+    #[OA\Get(
+        path: "/api/myresource",
+        description: "Retrieves a list of my resources",
+        tags: ["standard"],
+        responses: [
+            new OA\Response(response: "200", ref: "#/components/responses/standard"),
+            new OA\Response(response: "400", ref: "#/components/responses/badrequest"),
+            new OA\Response(response: "401", ref: "#/components/responses/unauthorized"),
+        ],
+        security: [["openemr_auth" => []]]
+    )]
+    public function getAll(HttpRestRequest $request, array $search = []): ResponseInterface
     {
         $serviceResult = $this->myResourceService->getAll($search);
-        return RestControllerHelper::handleProcessingResult($serviceResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $serviceResult, 200, true);
     }
 
-    public function getOne($uuid)
+    #[OA\Get(
+        path: "/api/myresource/{uuid}",
+        description: "Retrieves a single my resource by uuid",
+        tags: ["standard"],
+        parameters: [
+            new OA\Parameter(
+                name: "uuid",
+                in: "path",
+                description: "The uuid of the resource.",
+                required: true,
+                schema: new OA\Schema(type: "string")
+            ),
+        ],
+        responses: [
+            new OA\Response(response: "200", ref: "#/components/responses/standard"),
+            new OA\Response(response: "400", ref: "#/components/responses/badrequest"),
+            new OA\Response(response: "401", ref: "#/components/responses/unauthorized"),
+        ],
+        security: [["openemr_auth" => []]]
+    )]
+    public function getOne(string $uuid, HttpRestRequest $request): ResponseInterface
     {
         $serviceResult = $this->myResourceService->getOne($uuid);
-        return RestControllerHelper::handleProcessingResult($serviceResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $serviceResult, 200);
     }
 
-    public function post($data)
+    #[OA\Post(
+        path: "/api/myresource",
+        description: "Creates a new my resource",
+        tags: ["standard"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: "application/json",
+                schema: new OA\Schema(ref: "#/components/schemas/api_myresource_request")
+            )
+        ),
+        responses: [
+            new OA\Response(response: "201", ref: "#/components/responses/standard"),
+            new OA\Response(response: "400", ref: "#/components/responses/badrequest"),
+            new OA\Response(response: "401", ref: "#/components/responses/unauthorized"),
+        ],
+        security: [["openemr_auth" => []]]
+    )]
+    public function post(array $data, HttpRestRequest $request): ResponseInterface
     {
         // Validate input
         $validator = new MyResourceValidator();
         $validationResult = $validator->validate($data);
 
         if (!$validationResult->isValid()) {
-            return RestControllerHelper::validationErrorResponse($validationResult);
+            return RestControllerHelper::createProcessingResultResponse($request, $validationResult);
         }
 
         // Insert data
         $serviceResult = $this->myResourceService->insert($data);
-        return RestControllerHelper::handleProcessingResult($serviceResult, 201);
+        return RestControllerHelper::createProcessingResultResponse($request, $serviceResult, 201);
     }
 
-    public function put($uuid, $data)
+    #[OA\Put(
+        path: "/api/myresource/{uuid}",
+        description: "Updates a my resource",
+        tags: ["standard"],
+        parameters: [
+            new OA\Parameter(
+                name: "uuid",
+                in: "path",
+                description: "The uuid of the resource.",
+                required: true,
+                schema: new OA\Schema(type: "string")
+            ),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: "application/json",
+                schema: new OA\Schema(ref: "#/components/schemas/api_myresource_request")
+            )
+        ),
+        responses: [
+            new OA\Response(response: "200", ref: "#/components/responses/standard"),
+            new OA\Response(response: "400", ref: "#/components/responses/badrequest"),
+            new OA\Response(response: "401", ref: "#/components/responses/unauthorized"),
+        ],
+        security: [["openemr_auth" => []]]
+    )]
+    public function put(string $uuid, array $data, HttpRestRequest $request): ResponseInterface
     {
         // Validate input
         $validator = new MyResourceValidator();
         $validationResult = $validator->validate($data);
 
         if (!$validationResult->isValid()) {
-            return RestControllerHelper::validationErrorResponse($validationResult);
+            return RestControllerHelper::createProcessingResultResponse($request, $validationResult);
         }
 
         // Update data
         $serviceResult = $this->myResourceService->update($uuid, $data);
-        return RestControllerHelper::handleProcessingResult($serviceResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $serviceResult, 200);
     }
 }
+```
+
+The OpenAPI attributes (`#[OA\Get]`, `#[OA\Post]`, etc.) document the API endpoints. These attributes are processed to generate the Swagger/OpenAPI documentation at `/swagger/`. Key elements:
+
+- **path**: The API endpoint path
+- **description**: Human-readable description shown in Swagger UI
+- **tags**: Groups endpoints in the documentation (use `"standard"` for standard API, `"fhir"` for FHIR)
+- **parameters**: Query or path parameters
+- **requestBody**: For POST/PUT, defines the expected request body schema
+- **responses**: Maps HTTP status codes to response schemas (use refs to reusable components)
+- **security**: Authentication requirements (usually `[["openemr_auth" => []]]`)
+
+To regenerate the Swagger documentation after changes:
+```bash
+php bin/console openemr:create-api-documentation --skip-globals
 ```
 
 **Step 3: Add Routes**
@@ -650,37 +766,32 @@ Standard routes are added to _rest_routes_standard.inc.php
 Portal Routes are added to _rest_routes_portal.inc.php
 ```php
 <?php
+use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use OpenEMR\RestControllers\MyResourceRestController;
+use Psr\Http\Message\ResponseInterface;
 
 // Add to existing routes array
-"GET /api/myresource" => function () {
-    RestConfig::authorization_check("admin", "users");
-    $return = (new MyResourceRestController())->getAll($_GET);
-    RestConfig::apiLog($return);
-    return $return;
+"GET /api/myresource" => function (HttpRestRequest $request): ResponseInterface {
+    RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
+    return (new MyResourceRestController())->getAll($request, $request->query->all());
 },
 
-"GET /api/myresource/:uuid" => function ($uuid) {
-    RestConfig::authorization_check("admin", "users");
-    $return = (new MyResourceRestController())->getOne($uuid);
-    RestConfig::apiLog($return);
-    return $return;
+"GET /api/myresource/:uuid" => function (string $uuid, HttpRestRequest $request): ResponseInterface {
+    RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
+    return (new MyResourceRestController())->getOne($uuid, $request);
 },
 
-"POST /api/myresource" => function () {
-    RestConfig::authorization_check("admin", "users");
+"POST /api/myresource" => function (HttpRestRequest $request): ResponseInterface {
+    RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
     $data = (array)(json_decode(file_get_contents("php://input")));
-    $return = (new MyResourceRestController())->post($data);
-    RestConfig::apiLog($return, $data);
-    return $return;
+    return (new MyResourceRestController())->post($data, $request);
 },
 
-"PUT /api/myresource/:uuid" => function ($uuid) {
-    RestConfig::authorization_check("admin", "users");
+"PUT /api/myresource/:uuid" => function (string $uuid, HttpRestRequest $request): ResponseInterface {
+    RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
     $data = (array)(json_decode(file_get_contents("php://input")));
-    $return = (new MyResourceRestController())->put($uuid, $data);
-    RestConfig::apiLog($return, $data);
-    return $return;
+    return (new MyResourceRestController())->put($uuid, $data, $request);
 }
 ```
 
@@ -793,6 +904,7 @@ class FhirMyResourceService extends FhirServiceBase
 <?php
 namespace OpenEMR\RestControllers\FHIR;
 
+use OpenApi\Attributes as OA;
 use OpenEMR\Services\FHIR\FhirMyResourceService;
 use OpenEMR\RestControllers\RestControllerHelper;
 
@@ -805,12 +917,83 @@ class FhirMyResourceRestController
         $this->fhirService = new FhirMyResourceService();
     }
 
+    #[OA\Get(
+        path: "/fhir/MyResource",
+        description: "Returns a list of MyResource resources.",
+        tags: ["fhir"],
+        parameters: [
+            new OA\Parameter(
+                name: "_id",
+                in: "query",
+                description: "The uuid for the MyResource resource.",
+                required: false,
+                schema: new OA\Schema(type: "string")
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: "200",
+                description: "Standard Response",
+                content: new OA\MediaType(
+                    mediaType: "application/json",
+                    schema: new OA\Schema(
+                        properties: [
+                            new OA\Property(
+                                property: "json object",
+                                description: "FHIR Json object.",
+                                type: "object"
+                            ),
+                        ]
+                    )
+                )
+            ),
+            new OA\Response(response: "400", ref: "#/components/responses/badrequest"),
+            new OA\Response(response: "401", ref: "#/components/responses/unauthorized"),
+        ],
+        security: [["openemr_auth" => []]]
+    )]
     public function getAll($search)
     {
         $processingResult = $this->fhirService->getAll($search);
         return RestControllerHelper::handleFhirProcessingResult($processingResult, 200);
     }
 
+    #[OA\Get(
+        path: "/fhir/MyResource/{uuid}",
+        description: "Returns a single MyResource resource.",
+        tags: ["fhir"],
+        parameters: [
+            new OA\Parameter(
+                name: "uuid",
+                in: "path",
+                description: "The uuid for the MyResource resource.",
+                required: true,
+                schema: new OA\Schema(type: "string")
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: "200",
+                description: "Standard Response",
+                content: new OA\MediaType(
+                    mediaType: "application/json",
+                    schema: new OA\Schema(
+                        properties: [
+                            new OA\Property(
+                                property: "json object",
+                                description: "FHIR Json object.",
+                                type: "object"
+                            ),
+                        ]
+                    )
+                )
+            ),
+            new OA\Response(response: "400", ref: "#/components/responses/badrequest"),
+            new OA\Response(response: "401", ref: "#/components/responses/unauthorized"),
+            new OA\Response(response: "404", ref: "#/components/responses/uuidnotfound"),
+        ],
+        security: [["openemr_auth" => []]]
+    )]
     public function getOne($uuid)
     {
         $processingResult = $this->fhirService->getOne($uuid);
@@ -819,24 +1002,30 @@ class FhirMyResourceRestController
 }
 ```
 
+The FHIR controller uses the same OpenAPI attributes pattern. For FHIR resources:
+- Use `tags: ["fhir"]` to group under the FHIR section
+- Response schemas typically use the `"json object"` property pattern for FHIR JSON
+- Include `404` response for single-resource endpoints
+
 **Step 3: Add FHIR Routes**
 
 FHIR Routes are added to the appropriate FHIR version _rest_routes_fhir_r4_us_core_3_1_0.inc.php (for example R4 with endpoint compatible with all US Core eversions)
 `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php`:
 ```php
 <?php
+use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use OpenEMR\RestControllers\FHIR\FhirMyResourceRestController;
 
 // Add to FHIR routes
 "GET /fhir/MyResource" => function (HttpRestRequest $request) {
+    RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
     $return = (new FhirMyResourceRestController())->getAll($request->getQueryParams());
-    RestConfig::apiLog($return);
     return $return;
 },
 
 "GET /fhir/MyResource/:id" => function ($id, HttpRestRequest $request) {
+    RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
     $return = (new FhirMyResourceRestController())->getOne($id);
-    RestConfig::apiLog($return);
     return $return;
 }
 ```
@@ -858,6 +1047,9 @@ use OpenEMR\RestControllers\FHIR\FhirMyResourceRestController;
 <?php
 namespace OpenEMR\RestControllers;
 
+use OpenEMR\Common\Http\HttpRestRequest;
+use Psr\Http\Message\ResponseInterface;
+
 class ExampleRestController
 {
     private $service;
@@ -867,29 +1059,29 @@ class ExampleRestController
         $this->service = new ExampleService();
     }
 
-    public function getAll($search = [])
+    public function getAll(HttpRestRequest $request, array $search = []): ResponseInterface
     {
         $result = $this->service->getAll($search);
-        return RestControllerHelper::handleProcessingResult($result, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $result, 200, true);
     }
 
-    public function getOne($id)
+    public function getOne(string $id, HttpRestRequest $request): ResponseInterface
     {
         $result = $this->service->getOne($id);
-        return RestControllerHelper::handleProcessingResult($result, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $result, 200);
     }
 
-    public function post($data)
+    public function post(array $data, HttpRestRequest $request): ResponseInterface
     {
         $validator = new ExampleValidator();
         $validationResult = $validator->validate($data);
 
         if (!$validationResult->isValid()) {
-            return RestControllerHelper::validationErrorResponse($validationResult);
+            return RestControllerHelper::createProcessingResultResponse($request, $validationResult);
         }
 
         $result = $this->service->insert($data);
-        return RestControllerHelper::handleProcessingResult($result, 201);
+        return RestControllerHelper::createProcessingResultResponse($request, $result, 201);
     }
 }
 ```
@@ -945,7 +1137,7 @@ class FhirPatientRestController
 ✅ **Use RestControllerHelper**
 ```php
 // Consistent response formatting
-return RestControllerHelper::handleProcessingResult($result, 200);
+return RestControllerHelper::createProcessingResultResponse($request, $result, 200);
 ```
 
 ✅ **Validate input**
@@ -955,7 +1147,7 @@ $validator = new MyValidator();
 $validationResult = $validator->validate($data);
 
 if (!$validationResult->isValid()) {
-    return RestControllerHelper::validationErrorResponse($validationResult);
+    return RestControllerHelper::createProcessingResultResponse($request, $validationResult);
 }
 ```
 
@@ -963,7 +1155,7 @@ if (!$validationResult->isValid()) {
 ```php
 try {
     $result = $this->service->process($data);
-    return RestControllerHelper::handleProcessingResult($result, 200);
+    return RestControllerHelper::createProcessingResultResponse($request, $result, 200);
 } catch (\Exception $e) {
     error_log("Error: " . $e->getMessage());
     return RestControllerHelper::responseHandler(null, ['error' => 'Processing failed'], 500);
@@ -1124,26 +1316,28 @@ public function updateWithRelated($id, $data, $related)
 
 ### Route Definitions
 
-**Location:** `_rest_routes.inc.php`
+**Location:** `apis/routes/_rest_routes_standard.inc.php` (standard API), `apis/routes/_rest_routes_fhir_r4_us_core_3_1_0.inc.php` (FHIR), and `apis/routes/_rest_routes_portal.inc.php` (portal)
 
 **Structure:**
 ```php
 <?php
 return [
-    "METHOD /path" => function ($param) {
-        // Authorization
-        RestConfig::authorization_check("scope", "acl");
+    "METHOD /path/:param" => function ($param, HttpRestRequest $request) {
+        // Authorization — ACL section and value, checked against the
+        // authenticated user on the request
+        RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
 
         // Controller call
-        $return = (new Controller())->method($param);
-
-        // Logging
-        RestConfig::apiLog($return);
+        $return = (new Controller())->method($param, $request);
 
         return $return;
     }
 ];
 ```
+
+Named URL parameters come first in the closure signature; the
+`HttpRestRequest` is appended last. Audit logging is not called from the
+route — it happens automatically for every REST call.
 
 ### Route Parameters
 
@@ -1156,27 +1350,65 @@ return [
 
 **Query parameters:**
 ```php
-"GET /api/patient" => function () {
-    // Access via $_GET
-    $search = $_GET;
+use OpenEMR\Common\Http\HttpRestRequest;
+
+"GET /api/patient" => function (HttpRestRequest $request) {
+    // Read query parameters off the request, never $_GET
+    $search = $request->query->all();
+    $name = $request->query->getString('name');
+    $limit = $request->query->getInt('limit');
 }
 ```
 
 ### Authorization Checks
 
-**Scope-based:**
-```php
-RestConfig::authorization_check("patients", "demo");
-```
+Authorization is an ACL check, not a username comparison. Every route closure
+receives an `HttpRestRequest` — pass it to
+`RestApiAclPermissionChecker::getInstance()->check()`, which resolves the authenticated
+user from the request's session and runs the ACL check for you:
 
-**Role-based:**
 ```php
-// Check user role
-if ($_SESSION['authUser'] !== 'admin') {
-    http_response_code(403);
-    exit;
+"GET /api/patient" => function (HttpRestRequest $request) {
+    RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
+    // ...
 }
 ```
+
+The second and third arguments are the ACL section and value. Common pairs:
+
+| Section | Value | Grants |
+|---------|-------|--------|
+| `patients` | `demo` | Demographics |
+| `patients` | `med` | Medical records and history |
+| `patients` | `appt` | Appointments |
+| `encounters` | `notes` | Encounter notes — my encounters |
+| `encounters` | `auth_a` | Authorize any encounter |
+| `acct` | `bill` | Billing |
+| `admin` | `users` | User and facility administration |
+| `admin` | `super` | Full administrative access |
+
+The full section/value list is documented in the class docblock of
+`src/Common/Acl/AclMain.php`. An optional fourth argument narrows the
+permission further (`'write'`, `'addonly'`).
+
+Outside a route closure — in a service or a controller that has no request —
+call the ACL layer directly:
+
+```php
+use OpenEMR\Common\Acl\AclMain;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+
+if (!AclMain::aclCheckCore('admin', 'super')) {
+    throw new AccessDeniedHttpException('Insufficient permissions');
+}
+```
+
+Do **not** authorize by comparing `authUser` against a literal username. The
+`admin` account is an ordinary user whose name happens to be `admin`; the
+comparison grants access to that one account and denies every other
+administrator, while missing the ACL groups that actually carry the
+permission. Reading `$_SESSION` directly is separately rejected by the
+`ForbiddenSessionSuperglobalRule` PHPStan rule.
 
 ## Validation
 

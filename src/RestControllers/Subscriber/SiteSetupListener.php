@@ -1,23 +1,30 @@
 <?php
 
+/**
+ * Sets up the site, globals, and session for an API request.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers\Subscriber;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\HttpSessionFactory;
-use OpenEMR\Common\Logging\SystemLogger;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
-use OpenEMR\Common\Session\SessionUtil;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\FHIR\Config\ServerConfig;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Session\Session;
-use Symfony\Component\HttpFoundation\Session\SessionFactory;
-use Symfony\Component\HttpFoundation\Session\Storage\NativeSessionStorageFactory;
-use Symfony\Component\HttpFoundation\Session\Storage\PhpBridgeSessionStorageFactory;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -29,7 +36,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
  */
 class SiteSetupListener implements EventSubscriberInterface
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     public function __construct()
     {
@@ -57,7 +64,7 @@ class SiteSetupListener implements EventSubscriberInterface
         return $siteId;
     }
 
-    public static function getWebroot()
+    public static function getWebroot(): string
     {
 
         // TODO: this is copied from globals.php, we need to figure out how to share this code even though we don't have the autoload defined yet...
@@ -131,72 +138,122 @@ class SiteSetupListener implements EventSubscriberInterface
             $ignoreAuth = false;
         } else {
             $ignoreAuth = true;
-            // Will start the api OpenEMR session/cookie, if its oauth2 it uses a different session cookie
-            $sessionFactory = new HttpSessionFactory(
-                $request,
-                $webroot,
-                $isOauth2Request ? HttpSessionFactory::SESSION_TYPE_OAUTH : HttpSessionFactory::SESSION_TYPE_API
-            );
-            if ($isOauth2Request) {
-                $request->attributes->set('is_oauth2_request', true);
-            }
-            $session = $sessionFactory->createSession();
-            $request->setSession($session);
-            $session->set('site_id', $siteId); // set the site id in the session
+            $this->setupApiSession($request, $webroot, $siteId, $isOauth2Request);
         }
 
-        // Set $sessionAllowWrite to true here for following reasons:
-        //  1. !$isLocalApi - not applicable since use the SessionUtil::apiSessionStart session, which was set above
-        //  2. $isLocalApi - in this case, basically setting this to true downstream after some session sets via session_write_close() call
+        $globalsBag = $this->loadApplicationGlobals($event, $ignoreAuth);
+
+        // need to do a bridge session
+        if ($request->headers->get('APICSRFTOKEN')) {
+            $this->setupCoreSessionBridge($request, $webroot);
+        }
+
+        // need to make sure the keys are always created
+        try {
+            $this->setupOAuthKeys($globalsBag, $request);
+        } catch (OAuth2KeyException $e) {
+            throw new HttpException(500, $e->getMessage(), $e);
+        }
+        $this->logger()->debug("SiteSetupListener::onKernelRequest site setup complete", [
+            'siteId' => $siteId,
+            'webroot' => $webroot,
+            'isOauth2Request' => $isOauth2Request,
+            'apiBaseUrl' => $request->getApiBaseFullUrl()
+        ]);
+    }
+
+    /**
+     * Start the API or OAuth session for non-local-API requests.
+     * Override in tests to avoid starting real PHP sessions.
+     */
+    protected function setupApiSession(
+        HttpRestRequest $request,
+        string $webroot,
+        string $siteId,
+        bool $isOauth2Request
+    ): void {
+        $sessionFactory = new HttpSessionFactory(
+            $request,
+            $webroot,
+            $isOauth2Request ? HttpSessionFactory::SESSION_TYPE_OAUTH : HttpSessionFactory::SESSION_TYPE_API
+        );
+        if ($isOauth2Request) {
+            $request->attributes->set('is_oauth2_request', true);
+        }
+        $session = $sessionFactory->createSession();
+        $request->setSession($session);
+        $session->set('site_id', $siteId);
+        SessionWrapperFactory::getInstance()->setActiveSession($session); // set active session to be in use in standalone/shared files
+    }
+
+    /**
+     * Load globals.php and configure the kernel logger.
+     * Override in tests to avoid requiring the full OpenEMR environment.
+     *
+     * globals.php reads several variables from the caller's local scope via
+     * PHP include semantics. Set them here so they remain visible to the
+     * included file.
+     */
+    protected function loadApplicationGlobals(RequestEvent $event, bool $ignoreAuth): mixed
+    {
+        // globals.php line 236: $read_only = empty($sessionAllowWrite)
         $sessionAllowWrite = true;
 
-        // setup the globals... would be nice to not have to do this, but we need the globals for the rest of OpenEMR
+        // globals.php line 220: if (isset($globalsBag)) — reuse the kernel's bag
+        // globals.php line 234: $globalsBag->set('eventDispatcher', $eventDispatcher ?? null)
         if ($event->getKernel() instanceof OEHttpKernel) {
             $eventDispatcher = $event->getKernel()->getEventDispatcher();
             $globalsBag = $event->getKernel()->getGlobalsBag();
         }
-        // if this is a local api request, the session gets setup in this call... so we have to handle that properly.
+
+        // globals.php line 251: if (empty($ignoreAuth) && empty($ignoreAuth_onsite_portal))
+        // $ignoreAuth is already a parameter in this scope.
+
         $globalsBag = require_once(__DIR__ . "/../../../interface/globals.php");
-        // now that globals are setup, setup our centralized logger that will respect the global settings
         if ($event->getKernel() instanceof OEHttpKernel) {
-            $event->getKernel()->setSystemLogger(new SystemLogger());
+            $event->getKernel()->setSystemLogger(ServiceContainer::getLogger());
         }
-        // need to do a bridge session
-        if ($request->headers->get('APICSRFTOKEN')) {
-            // setup the existing session bridge for local api requests
-            $sessionFactory = new HttpSessionFactory(
-                $request,
-                $webroot,
-                HttpSessionFactory::SESSION_TYPE_CORE
-            );
-            $sessionFactory->setUseExistingSessionBridge(true);
-            $session = $sessionFactory->createSession();
-            $request->setSession($session);
+        return $globalsBag;
+    }
+
+    /**
+     * Create a core session bridge for local API requests (APICSRFTOKEN).
+     * Override in tests to avoid starting real PHP sessions.
+     */
+    protected function setupCoreSessionBridge(HttpRestRequest $request, string $webroot): void
+    {
+        $sessionFactory = new HttpSessionFactory(
+            $request,
+            $webroot,
+            HttpSessionFactory::SESSION_TYPE_CORE
+        );
+        $session = $sessionFactory->createSession();
+        $request->setSession($session);
+        SessionWrapperFactory::getInstance()->setActiveSession($session, $sessionFactory->getLastCreatedStorage()); // set active session to be in use in standalone/shared files
+    }
+
+    /**
+     * Ensure OAuth2 key pairs exist and set the API base URL.
+     * Override in tests to avoid filesystem/config dependencies.
+     */
+    protected function setupOAuthKeys(mixed $globalsBag, HttpRestRequest $request): void
+    {
+        $serverConfig = new ServerConfig();
+        if (!file_exists($serverConfig->getPublicRestKey())) {
+            $oauth2KeyConfig = new OAuth2KeyConfig($globalsBag->get('OE_SITE_DIR'));
+            $oauth2KeyConfig->configKeyPairs();
         }
-        // need to make sure the keys are always created
-        try {
-            $serverConfig = new ServerConfig();
-            // check for key existence, if public key not there, we want to make sure we create it
-            if (!file_exists($serverConfig->getPublicRestKey())) {
-                $oauth2KeyConfig = new OAuth2KeyConfig($globalsBag->get('OE_SITE_DIR'));
-                $oauth2KeyConfig->configKeyPairs();
-            }
-            $request->setApiBaseFullUrl($serverConfig->getBaseApiUrl());
-        } catch (OAuth2KeyException $e) {
-            throw new HttpException(500, $e->getMessage(), $e);
-        }
-        $this->getSystemLogger()->debug("SiteSetupListener::onKernelRequest site setup complete", [
-            'siteId' => $siteId,
-            'webroot' => $webroot,
-            'isOauth2Request' => $isOauth2Request,
-            'sessionAllowWrite' => $sessionAllowWrite,
-            'apiBaseUrl' => $request->getApiBaseFullUrl()
-        ]);
+        $request->setApiBaseFullUrl($serverConfig->getBaseApiUrl());
     }
 
     private function checkForOauth2Request(HttpRestRequest $request): bool
     {
         $path = $request->getBasePath();
         return str_ends_with($path, "/oauth2");
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

@@ -12,17 +12,9 @@
 
 namespace Carecoordination\Model;
 
-use Laminas\Db\TableGateway\AbstractTableGateway;
-use Application\Model\ApplicationTable;
-use Laminas\Db\Adapter\Driver\Pdo\Result;
-use Laminas\XmlRpc\Generator;
-use DOMDocument;
-use DOMXpath;
-use Document;
-use CouchDB;
-use Documents\Model\DocumentsTable;
+use OpenEMR\Common\Database\QueryUtils;
 
-class CcdTable extends AbstractTableGateway
+class CcdTable
 {
     protected $ccd_data_array;
 
@@ -37,7 +29,7 @@ class CcdTable extends AbstractTableGateway
         $this->ccd_data_array['ip_address']  = $_SERVER['REMOTE_ADDR'];
         $this->ccd_data_array['type']        = '13';
 
-    //Patient Details
+    // Patient Details
         $this->ccd_data_array['field_name_value_array']['patient_data'][1]['fname']        = $xml['recordTarget']['patientRole']['patient']['name']['given'][0];
         $this->ccd_data_array['field_name_value_array']['patient_data'][1]['mname']        = $xml['recordTarget']['patientRole']['patient']['name']['given'][1];
         $this->ccd_data_array['field_name_value_array']['patient_data'][1]['lname']        = $xml['recordTarget']['patientRole']['patient']['name']['family'];
@@ -58,13 +50,12 @@ class CcdTable extends AbstractTableGateway
 
     public function update_document_table($document_id, $audit_master_id, $audit_master_approval_status)
     {
-        $appTable   = new ApplicationTable();
         $query = "UPDATE documents
               SET audit_master_id = ?,
                   imported = ?,
                   audit_master_approval_status=?
               WHERE id = ?";
-        $appTable->zQuery($query, [$audit_master_id,
+        QueryUtils::sqlStatementThrowException($query, [$audit_master_id,
                                     1,
                                     $audit_master_approval_status,
                                     $document_id]);

@@ -20,10 +20,18 @@ concurrency:
 jobs:
   dclint:
     name: Docker Compose Linting
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    env:
+      # mirror.gcr.io, Google's cache of Docker Hub, serves fork PRs
+      # anonymously when Docker Hub locks out the runner's IP. The digest
+      # pins the content the mirror serves.
+      DCLINT_IMAGE: mirror.gcr.io/zavoloklom/dclint:3.1.0@sha256:dd6e0faa9fa8856a643a1e55476077d555b8e9c946cc481f8fbee203662c3e77
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
+
+    - name: Validate development upload limits
+      run: docker/tests/dev-upload-limits.sh
 
     - name: Get changed docker compose files
       id: changed-files
@@ -57,9 +65,9 @@ jobs:
     - name: Run dclint on changed files
       if: steps.files-to-check.outputs.mode == 'files'
       run: |
-        docker run --rm --volume "$PWD:$PWD" --workdir "$PWD" zavoloklom/dclint:3.1.0 ${{ steps.files-to-check.outputs.files }} --exclude .github
+        docker run --rm --volume "$PWD:$PWD" --workdir "$PWD" "$DCLINT_IMAGE" ${{ steps.files-to-check.outputs.files }} --exclude .github
 
     - name: Run dclint recursively
       if: steps.files-to-check.outputs.mode == 'recursive'
       run: |
-        docker run --rm --volume "$PWD:$PWD" --workdir "$PWD" zavoloklom/dclint:3.1.0 ci/ docker/ --recursive --exclude .github
+        docker run --rm --volume "$PWD:$PWD" --workdir "$PWD" "$DCLINT_IMAGE" ci/ docker/ --recursive --exclude .github

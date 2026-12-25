@@ -2,29 +2,40 @@
 
 /**
  * ClientAdminController is both the controller and presentation class for the OAUTH2 clients in the OpenEMR system.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\FHIR\SMART;
 
+use Exception;
+use JsonException;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientScopeEditPolicy;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientScopeRejectedException;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientScopeRejection;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeyParser;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Logging\SystemLogger;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\OEGlobalsBag;
@@ -33,19 +44,20 @@ use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\FHIR\SMART\ExternalClinicalDecisionSupport\RouteController;
 use OpenEMR\Services\DecisionSupportInterventionService;
 use OpenEMR\Services\PatientService;
+use OpenEMR\Services\ReferralService;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerAwareTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Twig\Environment;
-use Exception;
-use JsonException;
 
 class ClientAdminController
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     const REVOKE_TRUSTED_USER = 'revoke-trusted-user';
     const REVOKE_ACCESS_TOKEN = 'revoke-access-token';
@@ -66,24 +78,48 @@ class ClientAdminController
 
     private AccessTokenRepository $accessTokenRepository;
 
+    private EventAuditLogger $eventAuditLogger;
+
+    private ScopeRepository $scopeRepository;
+
     private string $webroot;
 
     /**
-     * ClientAdminController constructor.
      * @param ClientRepository $clientRepo The repository object that let's us retrieve OAUTH2 EntityClient objects
      * @param string $actionURL The URL that we will send requests back to
      */
-    public function __construct(private OEGlobalsBag $globalsBag, private SessionInterface $session, private ClientRepository $clientRepo, private string $actionURL)
-    {
-        $this->kernel = $this->globalsBag->get('kernel');
+    public function __construct(
+        private OEGlobalsBag $globalsBag,
+        private SessionInterface $session,
+        private ClientRepository $clientRepo,
+        private string $actionURL,
+        private readonly ClockInterface $clock,
+    ) {
+        $this->kernel = $this->globalsBag->getKernel();
         $this->actionUrlBuilder = new ActionUrlBuilder($this->session, $this->actionURL, self::CSRF_TOKEN_NAME);
-        $this->twig = (new TwigContainer(null, $this->kernel))->getTwig();
-        $this->webroot = $this->globalsBag->get('web_root');
+        $this->twig = ServiceContainer::getTwig();
+        $this->webroot = $this->globalsBag->getKernel()->getWebRoot();
     }
 
-    public function setTwig(Environment $twig)
+    public function setTwig(Environment $twig): void
     {
         $this->twig = $twig;
+    }
+
+    public function setEventAuditLogger(EventAuditLogger $eventAuditLogger): void
+    {
+        $this->eventAuditLogger = $eventAuditLogger;
+    }
+
+    public function setScopeRepository(ScopeRepository $scopeRepository): void
+    {
+        $this->scopeRepository = $scopeRepository;
+    }
+
+    private function getScopeRepository(): ScopeRepository
+    {
+        $this->scopeRepository ??= new ScopeRepository($this->session);
+        return $this->scopeRepository;
     }
 
     public function setExternalCDRController(RouteController $controller): void
@@ -93,32 +129,28 @@ class ClientAdminController
 
     public function getExternalCDRController(): RouteController
     {
-        if (!isset($this->externalCDRController)) {
-            $this->externalCDRController = new RouteController(
-                $this->session,
-                $this->clientRepo,
-                $this->getSystemLogger(),
-                $this->getTwig(),
-                $this->actionUrlBuilder,
-                new DecisionSupportInterventionService()
-            );
-        }
+        $this->externalCDRController ??= new RouteController(
+            $this->session,
+            $this->logger ?? ServiceContainer::getLogger(),
+            $this->getTwig(),
+            $this->actionUrlBuilder,
+            new DecisionSupportInterventionService()
+        );
         return $this->externalCDRController;
     }
 
     /**
      * Validates the given request for CSRF attacks as well as ACL permissions.
+     *
+     * @param Request $request The request, which carries the token to check
      * @param string $action The action that is being requested
      * @throws CsrfInvalidException If the CSRF token is required but invalid for the given action request
      * @throws AccessDeniedException If the user does not have permission to make the requested action
      */
-    public function checkSecurity(string $action): void
+    public function checkSecurity(Request $request, string $action): void
     {
-        if ($this->shouldCheckCSRFTokenForRequest($action)) {
-            $CSRFToken = $this->getCSRFToken();
-            if (!CsrfUtils::verifyCsrfToken($CSRFToken, self::CSRF_TOKEN_NAME, $this->session)) {
-                throw new CsrfInvalidException(xlt('Authentication Error'));
-            }
+        if ($this->shouldCheckCSRFTokenForRequest($action) && !$this->hasValidCSRFToken($request, $action)) {
+            throw new CsrfInvalidException(xlt('Authentication Error'));
         }
 
         if (!AclMain::aclCheckCore('admin', 'super')) {
@@ -129,18 +161,18 @@ class ClientAdminController
     /**
      * Given an action and request array dispatch the action to the different request routes this
      * controller handles.
-     * @param Request $request
+     *
      * @throws AccessDeniedException
-     * @return Response
      */
     public function dispatch(Request $request): Response
     {
         $action = $this->normalizeAction($request);
-        $this->checkSecurity($action);
+        $this->checkSecurity($request, $action);
 
-        if (empty($action)) {
+        if ($action === '' || $action === 'list/') {
             return $this->listAction();
-        } else if ($this->getExternalCDRController()->supportsRequest($request)) {
+        } elseif ($this->getExternalCDRController()->supportsRequest($request)) {
+            /** @var Response */
             return $this->getExternalCDRController()->dispatch($request);
         }
 
@@ -168,6 +200,10 @@ class ClientAdminController
                 ,self::REVOKE_TRUSTED_USER => $this->revokeTrustedUserAction($mainActionChild, $request)
                 ,self::REVOKE_ACCESS_TOKEN => $this->revokeAccessToken($mainActionChild, $request)
                 ,self::REVOKE_REFRESH_TOKEN => $this->revokeRefreshToken($mainActionChild, $request)
+                ,'address-book' => $this->addressBookAction($mainActionChild, $request)
+                ,'scopes' => $this->scopesAction($mainActionChild, $request)
+                ,'allow-password-grant' => $this->passwordGrantAction($mainActionChild, true)
+                ,'deny-password-grant' => $this->passwordGrantAction($mainActionChild, false)
                 ,'enable-authorization-flow-skip' => $this->enableAuthorizationFlowSkipAction($mainActionChild)
                 ,'disable-authorization-flow-skip' => $this->disableAuthorizationFlowSkipAction($mainActionChild)
                 , default => $this->notFoundAction()
@@ -184,6 +220,7 @@ class ClientAdminController
         $clients = $this->clientRepo->listClientEntities();
         $clientListRecords = [];
         foreach ($clients as $client) {
+            /** @var string[] $scopeList */
             $scopeList = $client->getScopes();
             $count = count($scopeList);
             if ($count > self::SCOPE_PREVIEW_DISPLAY) {
@@ -222,7 +259,6 @@ class ClientAdminController
     }
 
     /**
-     * @return EventDispatcherInterface
      * @throws Exception
      */
     public function getEventDispatcher(): EventDispatcherInterface
@@ -230,13 +266,6 @@ class ClientAdminController
         return $this->kernel->getEventDispatcher();
     }
 
-    /**
-     * @param string $pageName
-     * @param string $template
-     * @param array $templateVars
-     * @param int $statusCode
-     * @return Response
-     */
     private function renderTwigPage(string $pageName, string $template, array $templateVars, int $statusCode = Response::HTTP_OK): Response
     {
         try {
@@ -247,11 +276,11 @@ class ClientAdminController
             $vars = $updatedTemplatePageEvent->getTwigVariables();
             $responseBody = $this->twig->render($template, $vars);
         } catch (\Throwable $e) {
-            $this->getSystemLogger()->errorLogCaller("caught exception rendering template", ['message' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+            $this->logger?->error("caught exception rendering template", ['exception' => $e]);
             try {
                 $responseBody = $this->twig->render("error/general_http_error.html.twig", ['statusCode' => Response::HTTP_INTERNAL_SERVER_ERROR]);
             } catch (\Throwable $e) {
-                $this->getSystemLogger()->errorLogCaller("caught exception rendering error template", ['message' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+                $this->logger?->error("caught exception rendering error template", ['exception' => $e]);
                 $responseBody = "Error rendering template";
             }
         }
@@ -260,11 +289,10 @@ class ClientAdminController
 
     /**
      * Action handler that displays the details/edit view of a client represented by the OAUTH2 $clientId
-     * @param $clientId
-     * @param $request
+     *
      * @return Response
      */
-    public function editAction($clientId, $request): Response
+    public function editAction(string $clientId, Request $request): Response
     {
         $client = $this->clientRepo->getClientEntity($clientId);
         if ($client === false) {
@@ -276,24 +304,27 @@ class ClientAdminController
         $usersWithAccessTokens = [];
         $userService = new UserService();
         $patientService = new PatientService();
+        /** @var array<string, mixed> $user */
         foreach ($trustedUsers as $user) {
             // TODO: we need to open an issue to handle pagination as a client could have thousands / tens of thousands of active tokens
-            if (UuidRegistry::isValidStringUUID($user['user_id'])) {
-                $registryRecord = UuidRegistry::getRegistryRecordForUuid($user['user_id']);
-                if ($registryRecord['table_name'] == 'patient_data') {
+            /** @var string $userId */
+            $userId = $user['user_id'] ?? '';
+            if (UuidRegistry::isValidStringUUID($userId)) {
+                $registryRecord = UuidRegistry::getRegistryRecordForUuid($userId);
+                if (($registryRecord['table_name'] ?? '') === 'patient_data') {
                     $user['user_type'] = 'patient';
-                    $result = $patientService->getOne($user['user_id']);
+                    $result = $patientService->getOne($userId);
                     $patient = $result->hasData() ? $result->getData()[0] : null;
                     $user['patient'] = $patient;
-                    $user['display_name'] = isset($patient) ? $patient['fname'] . ' ' . $patient['lname'] : "Patient record not found";
+                    $user['display_name'] = is_array($patient) ? ($patient['fname'] ?? '') . ' ' . ($patient['lname'] ?? '') : "Patient record not found";
                 } else {
                     $user['user_type'] = 'user';
-                    $user['user'] = $userService->getUserByUUID($user['user_id']);
-                    $user['display_name'] = !empty($user['user']) ? $user['user']['username'] : "Record not found";
+                    $user['user'] = $userService->getUserByUUID($userId);
+                    $user['display_name'] = is_array($user['user']) ? ($user['user']['username'] ?? '') : "Record not found";
                 }
             }
-            $user['accessTokens'] = $this->getAccessTokensForClientUser($clientId, $user['user_id']);
-            $user['refreshTokens'] = $this->getRefreshTokensForClientUser($clientId, $user['user_id']);
+            $user['accessTokens'] = $this->getAccessTokensForClientUser($clientId, $userId);
+            $user['refreshTokens'] = $this->getRefreshTokensForClientUser($clientId, $userId);
             $usersWithAccessTokens[] = $user;
         }
         $client->setTrustedUsers($usersWithAccessTokens);
@@ -302,39 +333,46 @@ class ClientAdminController
 
     private function getAccessTokenRepository(): AccessTokenRepository
     {
-        if (!isset($this->accessTokenRepository)) {
-            $this->accessTokenRepository = new AccessTokenRepository(new ServerConfig(), $this->session);
-        }
+        $this->accessTokenRepository ??= new AccessTokenRepository(new ServerConfig(), $this->session);
         return $this->accessTokenRepository;
     }
 
-    private function getAccessTokensForClientUser($clientId, $user_id): array
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function getAccessTokensForClientUser(string $clientId, string $userId): array
     {
         $accessTokenRepository = $this->getAccessTokenRepository();
         $result = [];
-        $accessTokens = $accessTokenRepository->getActiveTokensForUser($clientId, $user_id) ?? [];
+        /** @var array<int, array<string, mixed>> $accessTokens */
+        $accessTokens = $accessTokenRepository->getActiveTokensForUser($clientId, $userId) ?? [];
         foreach ($accessTokens as $token) {
             try {
-                $token['scope'] = json_decode((string) $token['scope'], true, 512, JSON_THROW_ON_ERROR);
+                /** @var string $scope */
+                $scope = $token['scope'] ?? '';
+                $token['scope'] = Json::decode($scope);
                 $result[] = $token;
             } catch (JsonException $exception) {
-                (new SystemLogger())->error("Failed to json_decode api_token scope column. "
-                    . $exception->getMessage(), ['id' => $token['id'], 'clientId' => $clientId, 'user_id' => $user_id]);
+                $this->logger?->error("Failed to json_decode api_token scope column. "
+                    . $exception->getMessage(), ['id' => $token['id'] ?? '', 'clientId' => $clientId, 'user_id' => $userId]);
             }
         }
         return $result;
     }
 
-    private function getRefreshTokensForClientUser($clientId, $user_id): array
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function getRefreshTokensForClientUser(string $clientId, string $userId): array
     {
         $tokenRepository = new RefreshTokenRepository();
-        return $tokenRepository->getActiveTokensForUser($clientId, $user_id) ?? [];
+        /** @var array<int, array<string, mixed>> $tokens */
+        $tokens = $tokenRepository->getActiveTokensForUser($clientId, $userId) ?? [];
+        return $tokens;
     }
 
     /**
      * * Action handler that takes care of disabling an OAUTH2 client represented by the $clientId
-     * @param string $clientId
-     * @return Response
      */
     public function disableAction(string $clientId): Response
     {
@@ -352,10 +390,8 @@ class ClientAdminController
 
     /**
      * Action handler that takes care of enabling an OAUTH2 client represented by the $clientId
-     * @param $clientId
-     * @return Response
      */
-    public function enableAction($clientId): Response
+    public function enableAction(string $clientId): Response
     {
         $client = $this->clientRepo->getClientEntity($clientId);
         if ($client === false) {
@@ -367,7 +403,6 @@ class ClientAdminController
 
     /**
      * Handles any action that the system doesn't currently know how to address.
-     * @return Response
      */
     public function notFoundAction(): Response
     {
@@ -381,16 +416,32 @@ class ClientAdminController
      * Handles the toggling of the Client isEnabled flag.  Saves the client entity and then redirects back to the
      * edit list displaying the success message passed in.  On error it redirects back to the edit page with the save
      * error.
-     * @param ClientEntity $client
-     * @param $isEnabled
-     * @param $successMessage
-     * @return Response
      */
-    private function handleEnabledAction(ClientEntity $client, $isEnabled, $successMessage): Response
+    private function handleEnabledAction(ClientEntity $client, bool $isEnabled, string $successMessage): Response
     {
+        $wasEnabled = $client->isEnabled();
         $client->setIsEnabled($isEnabled);
         try {
             $this->clientRepo->saveIsEnabled($client, $isEnabled);
+            $writeScopes = $client->getFhirWriteScopes();
+            if ($writeScopes !== []) {
+                $this->eventAuditLogger ??= EventAuditLogger::getInstance();
+                $this->eventAuditLogger->newEvent(
+                    'oauth2',
+                    $this->session->get('authUser', ''),
+                    $this->session->get('authProvider', ''),
+                    1,
+                    Json::encode([
+                        'action' => $isEnabled ? 'enable_fhir_write_client' : 'disable_fhir_write_client',
+                        'client_id' => $client->getIdentifier(),
+                        'client_name' => $client->getName(),
+                        'admin_user_id' => $this->session->get('authUserID', 0),
+                        'previously_enabled' => $wasEnabled,
+                        'enabled' => $isEnabled,
+                        'fhir_write_scopes' => $writeScopes,
+                    ], JSON_INVALID_UTF8_SUBSTITUTE)
+                );
+            }
             $url = $this->getActionUrl(['edit', $client->getIdentifier()], ["queryParams" => ['message' => $successMessage]]);
             return new Response(null, Response::HTTP_TEMPORARY_REDIRECT, ['Location' => $url]);
         } catch (\Throwable $ex) {
@@ -400,9 +451,6 @@ class ClientAdminController
 
     /**
      * Displays the passed in client entity as a form to the screen.
-     * @param ClientEntity $client
-     * @param Request $request
-     * @return Response
      */
     private function renderEdit(ClientEntity $client, Request $request): Response
     {
@@ -411,14 +459,17 @@ class ClientAdminController
         $enableClientLink = $this->getActionUrl(['edit', $client->getIdentifier(), 'enable']);
         $disableSkipAuthorizationFlowLink = $this->getActionUrl(['edit', $client->getIdentifier(), 'disable-authorization-flow-skip']);
         $enableSkipAuthorizationFlowLink = $this->getActionUrl(['edit', $client->getIdentifier(), 'enable-authorization-flow-skip']);
+        $allowPasswordGrantLink = $this->getActionUrl(['edit', $client->getIdentifier(), 'allow-password-grant']);
+        $denyPasswordGrantLink = $this->getActionUrl(['edit', $client->getIdentifier(), 'deny-password-grant']);
+        $grantTypes = (new ClientGrantTypePolicy())->effectiveGrantTypes($client->getGrantTypes());
         $isEnabled = $client->isEnabled();
-        $allowSkipAuthSetting = $GLOBALS['oauth_ehr_launch_authorization_flow_skip'] === '1';
+        $allowSkipAuthSetting = $this->globalsBag->getString('oauth_ehr_launch_authorization_flow_skip') === '1';
         $skipAuthorizationFlow = $client->shouldSkipEHRLaunchAuthorizationFlow();
         if (!$allowSkipAuthSetting) {
             $skipAuthorizationFlow = false; // globals overrides this setting
         }
 
-        $requestMessage = $request->get('message', '');
+        $requestMessage = $request->query->get('message', '');
 
         $formValues = [
             'id' => [
@@ -440,6 +491,11 @@ class ClientAdminController
                 'type' => 'text'
                 ,'label' => xl("Date Registered")
                 ,'value' => $client->getRegistrationDate()
+            ],
+            'grantTypes' => [
+                'type' => 'text'
+                ,'label' => xl("Allowed Grant Types")
+                ,'value' => implode(', ', $grantTypes)
             ],
             'confidential' => [
                 'type' => 'checkbox'
@@ -478,7 +534,7 @@ class ClientAdminController
             'redirectUri' => [
                 'type' => 'text'
                 ,'label' => xl("Redirect URI")
-                ,'value' => implode("|", $client->getRedirectUri())
+                ,'value' => is_array($client->getRedirectUri()) ? implode("|", $client->getRedirectUri()) : $client->getRedirectUri()
             ],
             'launchUri' => [
                 'type' => 'text'
@@ -502,25 +558,28 @@ class ClientAdminController
         }
 
         $trustedUsersList = [];
+        /** @var array<string, mixed> $user */
         foreach ($client->getTrustedUsers() as $user) {
             $accessTokenList = [];
-            foreach ($user['accessTokens'] as $tokenObject) {
+            /** @var array<string, mixed> $tokenObject */
+            foreach (($user['accessTokens'] ?? []) as $tokenObject) {
                 $accessTokenList[] = [
-                    'link' => $this->getActionUrl(['edit', $client->getIdentifier(), self::REVOKE_ACCESS_TOKEN, $tokenObject['id']])
+                    'link' => $this->getActionUrl(['edit', $client->getIdentifier(), self::REVOKE_ACCESS_TOKEN, $tokenObject['id'] ?? ''])
                     ,'tokenObj' => $tokenObject
                 ];
             }
             $refreshTokenList = [];
-            foreach ($user['refreshTokens'] as $tokenObject) {
+            /** @var array<string, mixed> $tokenObject */
+            foreach (($user['refreshTokens'] ?? []) as $tokenObject) {
                 $refreshTokenList[] = [
-                    'link' => $this->getActionUrl(['edit', $client->getIdentifier(), self::REVOKE_REFRESH_TOKEN, $tokenObject['id']])
+                    'link' => $this->getActionUrl(['edit', $client->getIdentifier(), self::REVOKE_REFRESH_TOKEN, $tokenObject['id'] ?? ''])
                     ,'tokenObj' => $tokenObject
                 ];
             }
             $user['accessTokens'] = $accessTokenList;
             $user['refreshTokens'] = $refreshTokenList;
             $trustedUsersList[] = [
-                'link' => $this->getActionUrl(['edit', $client->getIdentifier(), self::REVOKE_TRUSTED_USER, $user['user_id']])
+                'link' => $this->getActionUrl(['edit', $client->getIdentifier(), self::REVOKE_TRUSTED_USER, $user['user_id'] ?? ''])
                 ,'user' => $user
             ];
         }
@@ -535,6 +594,10 @@ class ClientAdminController
                 ,'link' => $this->getActionUrl([RouteController::EXTERNAL_CDR_ACTION, 'edit', $client->getIdentifier()])
             ];
         }
+        // The entry a client is limited to can drop off the list (made inactive, or given a login) while
+        // the limit still holds, so the page has to go on showing the client as limited.
+        $addressBookUuid = $client->getAddressBookUuid();
+        $addressBookRecipients = $this->addressBookRecipients();
         $data = [
             'listAction' => $listAction
             ,'client' => $client
@@ -544,10 +607,20 @@ class ClientAdminController
             ,'enableSkipAuthorizationFlowLink' => $enableSkipAuthorizationFlowLink
             ,'disableClientLink' => $disableClientLink
             ,'enableClientLink' => $enableClientLink
+            ,'passwordGrantAllowed' => in_array(ClientGrantTypePolicy::PASSWORD, $grantTypes, true)
+            ,'allowPasswordGrantLink' => $allowPasswordGrantLink
+            ,'denyPasswordGrantLink' => $denyPasswordGrantLink
             ,'requestMessage' => $requestMessage
             ,'isEnabled' => $isEnabled
             ,'formValues' => $formValues
             ,'scopes' => $client->getScopes()
+            ,'scopesLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'scopes'])
+            ,'addableScopes' => (new ClientScopeEditPolicy($this->getScopeRepository()))
+                ->addableScopes($client, $this->getScopeRepository()->getCurrentSmartScopes())
+            ,'addressBookLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'address-book'])
+            ,'addressBookUuid' => $addressBookUuid
+            ,'addressBookRecipients' => $addressBookRecipients
+            ,'addressBookLimitUnlisted' => $addressBookUuid !== null && !in_array($addressBookUuid, array_column($addressBookRecipients, 'uuid'), true)
             ,'trustedUsers' => $trustedUsersList
             ,'services' => $servicesList
             ,'nav' => $this->getDefaultNavData()
@@ -558,15 +631,13 @@ class ClientAdminController
     /**
      * Prepares the default request array passed into the class, filling in any missing parameters
      * the class needs in the request.
-     * @param Request $request
-     * @return string
      */
     private function normalizeAction(Request $request): string
     {
         $action = $request->query->getString('action');
         // if the request is empty with us on a list page we want to populate it
         // anything else we do to the request should be put there
-        if (empty($action)) {
+        if ($action === '') {
             $action = 'list/';
         }
         return $action;
@@ -575,45 +646,57 @@ class ClientAdminController
     /**
      * Checks to see if the request needs a CSRF check.  Which everything but
      * the list action (default page) does.
-     * @param string $action
+     *
      * @return bool True if CSRF is required, false otherwise.
      */
     private function shouldCheckCSRFTokenForRequest(string $action): bool
     {
         // we don't check CSRF for a basic get and list action
         // anything else requires the CSRF token
-        if ($action === 'list/') {
-            return false;
+        return $action !== 'list/';
+    }
+
+    /**
+     * Whether the request carries this screen's token. The external CDR screens also accept the general
+     * token, because the patient chart's SMART launch card opens them holding only that one.
+     */
+    private function hasValidCSRFToken(Request $request, string $action): bool
+    {
+        $token = $request->query->getString('csrf_token');
+        if (CsrfUtils::verifyCsrfToken($token, $this->session, self::CSRF_TOKEN_NAME)) {
+            return true;
         }
-        return true;
+        return str_starts_with($action, RouteController::EXTERNAL_CDR_ACTION . '/') && CsrfUtils::verifyCsrfToken($token, $this->session);
     }
 
     /**
      * Retrieves the CSRF token string to use
-     * @return false|string
      */
-    private function getCSRFToken(): false|string
+    private function getCSRFToken(): string
     {
-        return CsrfUtils::collectCsrfToken(self::CSRF_TOKEN_NAME, $this->session);
+        return CsrfUtils::collectCsrfToken($this->session, self::CSRF_TOKEN_NAME);
     }
 
     /**
      * Returns a URL string representing an action request to this controller.  You can pass in a single action
      * or pass in an array with each element representing a segment of the action.  Additional query params to pass
      * to the actions can be specified in the options array.
-     * @param $action
-     * @param array $options
-     * @return string
+     *
+     * @param string|array<int, mixed> $action
+     * @param array<string, mixed> $options
      */
-    private function getActionUrl($action, array $options = []): string
+    private function getActionUrl(string|array $action, array $options = []): string
     {
         if (is_array($action)) {
             $action = implode("/", $action);
         }
-        $url = $this->actionURL . "?action=" . urlencode((string) $action) . "&csrf_token=" . urlencode($this->getCSRFToken());
-        if (!empty($options['queryParams'])) {
-            foreach ($options['queryParams'] as $key => $param) {
-                $url .= "&" . urlencode((string) $key) . "=" . urlencode((string) $param);
+        $csrfToken = $this->getCSRFToken();
+        $url = $this->actionURL . "?action=" . urlencode($action) . "&csrf_token=" . urlencode($csrfToken !== false ? $csrfToken : '');
+        if (isset($options['queryParams']) && is_array($options['queryParams'])) {
+            /** @var array<string, string> $queryParams */
+            $queryParams = $options['queryParams'];
+            foreach ($queryParams as $key => $param) {
+                $url .= "&" . urlencode($key) . "=" . urlencode($param);
             }
         }
 
@@ -621,24 +704,21 @@ class ClientAdminController
     }
 
     /**
-     * @param $clientId
-     * @param Request $request
      * @throws AccessDeniedException
-     * @return Response
      */
-    private function revokeTrustedUserAction($clientId, Request $request): Response
+    private function revokeTrustedUserAction(string $clientId, Request $request): Response
     {
-        $action = $request->query->get('action', '');
+        $action = $request->query->getString('action');
         $parts = explode("/", $action);
         $trustedUserId = $parts[3] ?? null;
-        if (empty($trustedUserId)) {
+        if ($trustedUserId === null || $trustedUserId === '') {
             return $this->notFoundAction();
         }
         // need to delete the trusted user action
         $trustedUserService = new TrustedUserService();
         $originalUser = $trustedUserService->getTrustedUser($clientId, $trustedUserId);
         // make sure the client is the same
-        if (empty($originalUser)) {
+        if ($originalUser === false || $originalUser === []) {
             throw new AccessDeniedException('admin', 'super', "Attempted to delete trusted user for different client");
         }
 
@@ -649,96 +729,90 @@ class ClientAdminController
     }
 
     /**
-     * @param $clientId
-     * @param Request $request
-     * @return Response
      * @throws AccessDeniedException
      */
-    private function revokeRefreshToken($clientId, Request $request): Response
+    private function revokeRefreshToken(string $clientId, Request $request): Response
     {
-        $action = $request->query->get('action', '');
+        $action = $request->query->getString('action');
         $parts = explode("/", $action);
         $tokenId = $parts[3] ?? null;
-        if (empty($tokenId)) {
+        if ($tokenId === null || $tokenId === '') {
             return $this->notFoundAction();
         }
         // need to delete the trusted user action
         $service = new RefreshTokenRepository();
+        /** @var array<string, scalar|null>|null $token */
         $token = $service->getTokenById($tokenId);
         // make sure the client is the same
-        if (empty($token) || $token['client_id'] != $clientId) {
+        if ($token === null || ($token['client_id'] ?? '') != $clientId) {
             throw new AccessDeniedException('admin', 'super', "Attempted to refresh access token for different client");
         }
-        $service->revokeRefreshToken($token['token']);
+        $service->revokeRefreshToken((string) $token['token']);
 
         $url = $this->getActionUrl(['edit', $clientId], ["queryParams" => ['message' => xlt("Successfully revoked refresh token")]]);
         return new Response(null, Response::HTTP_TEMPORARY_REDIRECT, ['Location' => $url]);
     }
 
     /**
-     * @param Request $request
-     * @return Response
      * @throws AccessDeniedException
      */
     private function toolsRevokeAccessTokenAction(Request $request): Response
     {
-        $clientId = $request->query->get('clientId');
-        $token = $request->query->get('token');
+        $clientId = $request->query->getString('clientId');
+        $tokenParam = $request->query->getString('token');
         $service = $this->getAccessTokenRepository();
-        $accessToken = $service->getTokenById($token);
+        /** @var array<string, scalar|null>|null $accessToken */
+        $accessToken = $service->getTokenById($tokenParam);
         // make sure the client is the same
-        if (empty($accessToken) || $accessToken['client_id'] != $clientId) {
+        if ($accessToken === null || ($accessToken['client_id'] ?? '') != $clientId) {
             throw new AccessDeniedException('admin', 'super', "Attempted to delete access token for different client");
         }
-        $service->revokeAccessToken($accessToken['token']);
+        $service->revokeAccessToken((string) $accessToken['token']);
 
         $url = $this->getActionUrl([self::TOKEN_TOOLS_ACTION], ["queryParams" => ['message' => xlt("Successfully revoked access token")]]);
         return new Response(null, Response::HTTP_TEMPORARY_REDIRECT, ['Location' => $url]);
     }
 
     /**
-     * @param Request $request
-     * @return Response
      * @throws AccessDeniedException
      */
     private function toolsRevokeRefreshToken(Request $request): Response
     {
-        $clientId = $request->query->get('clientId');
-        $token = $request->query->get('token');
+        $clientId = $request->query->getString('clientId');
+        $tokenParam = $request->query->getString('token');
         $service = new RefreshTokenRepository();
-        $accessToken = $service->getTokenById($token);
+        /** @var array<string, scalar|null>|null $accessToken */
+        $accessToken = $service->getTokenById($tokenParam);
         // make sure the client is the same
-        if (empty($accessToken) || $accessToken['client_id'] != $clientId) {
+        if ($accessToken === null || ($accessToken['client_id'] ?? '') != $clientId) {
             throw new AccessDeniedException('admin', 'super', "Attempted to delete refresh token for different client");
         }
-        $service->revokeRefreshToken($accessToken['token']);
+        $service->revokeRefreshToken((string) $accessToken['token']);
 
         $url = $this->getActionUrl([self::TOKEN_TOOLS_ACTION], ["queryParams" => ['message' => xlt("Successfully revoked refresh token")]]);
         return new Response(null, Response::HTTP_TEMPORARY_REDIRECT, ['Location' => $url]);
     }
 
     /**
-     * @param $clientId
-     * @param Request $request
-     * @return Response
      * @throws AccessDeniedException
      */
-    private function revokeAccessToken($clientId, Request $request): Response
+    private function revokeAccessToken(string $clientId, Request $request): Response
     {
-        $action = $request->query->get('action', '');
+        $action = $request->query->getString('action');
         $parts = explode("/", $action);
-        $accessToken = $parts[3] ?? null;
-        if (empty($accessToken)) {
+        $tokenId = $parts[3] ?? null;
+        if ($tokenId === null || $tokenId === '') {
             return $this->notFoundAction();
         }
         // need to delete the trusted user action
         $service = $this->getAccessTokenRepository();
-        $accessToken = $service->getTokenById($accessToken);
+        /** @var array<string, scalar|null>|null $accessToken */
+        $accessToken = $service->getTokenById($tokenId);
         // make sure the client is the same
-        if (empty($accessToken) || $accessToken['client_id'] != $clientId) {
+        if ($accessToken === null || ($accessToken['client_id'] ?? '') != $clientId) {
             throw new AccessDeniedException('admin', 'super', "Attempted to delete access token for different client");
         }
-        $service->revokeAccessToken($accessToken['token']);
+        $service->revokeAccessToken((string) $accessToken['token']);
 
         $url = $this->getActionUrl(['edit', $clientId], ["queryParams" => ['message' => xlt("Successfully revoked access token")]]);
         return new Response(null, Response::HTTP_TEMPORARY_REDIRECT, ['Location' => $url]);
@@ -768,7 +842,7 @@ class ClientAdminController
     private function parseTokenAction(Request $request): Response
     {
         $parts = null;
-        $token = $request->request->get('token');
+        $token = $request->request->getString('token');
         $textSetting = [
                 'value' => $token
                 ,'label' => 'Token to parse'
@@ -778,10 +852,14 @@ class ClientAdminController
         $databaseRecord = null;
         $message = $request->query->get('message', '');
         try {
-            if (!empty($token)) {
+            if ($token !== '') {
                 $parts = $this->parseTokenIntoParts($token);
-                $databaseRecord = $this->getDatabaseRecordForToken($parts['jti'], $parts['token_type']);
-                if (!empty($databaseRecord)) {
+                /** @var string $jti */
+                $jti = $parts['jti'] ?? '';
+                /** @var string $tokenType */
+                $tokenType = $parts['token_type'] ?? '';
+                $databaseRecord = $this->getDatabaseRecordForToken($jti, $tokenType);
+                if ($databaseRecord !== null) {
                     $parts['client_id'] = $databaseRecord['client_id'];
                     $parts['status'] = $databaseRecord['revoked'] != 0 ? 'revoked' : $parts['status'];
 
@@ -798,7 +876,7 @@ class ClientAdminController
                 }
             }
         } catch (\Throwable $exception) {
-            $this->getSystemLogger()->errorLogCaller("caught exception parsing token", ['message' => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]);
+            $this->logger?->error("caught exception parsing token", ['exception' => $exception]);
             $message = xl('Failed to parse token. Check system logs');
             $parts = [];
             $databaseRecord = null;
@@ -820,35 +898,219 @@ class ClientAdminController
         return $this->renderTwigPage("interface/smart/admin-client/token-parse", "interface/smart/admin-client/token-parse.html.twig", $params);
     }
 
-    private function getDatabaseRecordForToken($tokenId, $tokenType): ?array
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function getDatabaseRecordForToken(string $tokenId, string $tokenType): ?array
     {
-        if ($tokenType == 'refresh_token') {
+        if ($tokenType === 'refresh_token') {
             $repo = new RefreshTokenRepository();
         } else {
             $repo = $this->getAccessTokenRepository();
         }
+        /** @var array<string, mixed>|null */
         return $repo->getTokenByToken($tokenId);
     }
 
     /**
-     * @param $rawToken
-     * @return array
+     * @return array<string, mixed>
      * @throws OAuth2KeyException if the token is not valid or cannot be parsed
      */
-    private function parseTokenIntoParts($rawToken): array
+    private function parseTokenIntoParts(string $rawToken): array
     {
         $keyConfig = new OAuth2KeyConfig();
         $keyConfig->configKeyPairs();
-        $webKeyParser = new JsonWebKeyParser($keyConfig->getEncryptionKey(), $keyConfig->getPublicKeyLocation());
+        $webKeyParser = new JsonWebKeyParser(
+            $keyConfig->getEncryptionKey(),
+            $keyConfig->getPublicKeyLocation(),
+            $this->clock,
+        );
 
         $tokenType = $webKeyParser->getTokenHintFromToken($rawToken);
-        if ($tokenType == 'refresh_token') {
+        if ($tokenType === 'refresh_token') {
             $tokenParts = $webKeyParser->parseRefreshToken($rawToken);
         } else {
             $tokenParts = $webKeyParser->parseAccessToken($rawToken);
         }
+        /** @var array<string, mixed> $tokenParts */
         $tokenParts['token_type'] = $tokenType;
         return $tokenParts;
+    }
+
+    /**
+     * The password grant cannot be derived at registration, so an administrator allows or
+     * denies it per client. Other grant types are fixed by the client's registration.
+     */
+    private function passwordGrantAction(string $clientId, bool $allow): Response
+    {
+        $client = $this->clientRepo->getClientEntity($clientId);
+        if ($client === false) {
+            return $this->notFoundAction();
+        }
+        $policy = new ClientGrantTypePolicy();
+        $grantTypes = array_values(array_diff($policy->effectiveGrantTypes($client->getGrantTypes()), [ClientGrantTypePolicy::PASSWORD]));
+        if ($allow) {
+            $grantTypes[] = ClientGrantTypePolicy::PASSWORD;
+        }
+        try {
+            $this->clientRepo->saveGrantTypes($client, $grantTypes);
+            $message = ($allow ? xl('Allowed password grant for') : xl('Denied password grant for')) . " " . $client->getName();
+            $url = $this->getActionUrl(['edit', $client->getIdentifier()], ["queryParams" => ['message' => $message]]);
+            return new Response(null, Response::HTTP_TEMPORARY_REDIRECT, ['Location' => $url]);
+        } catch (SqlQueryException $ex) {
+            return $this->returnFailedToSaveClientResponse($ex, $client);
+        }
+    }
+
+    /**
+     * The address book entries a client can be limited to. Only `users` gets missing uuids filled in,
+     * since an entry without one can't be listed. A plain ReferralService would also backfill
+     * transactions and patient_data, which this screen has no use for.
+     *
+     * @return list<array{uuid: string, name: string, type: string}>
+     */
+    private function addressBookRecipients(): array
+    {
+        UuidRegistry::createMissingUuidsForTables(['users']);
+        return (new ReferralService(createMissingUuids: false))->addressBookRecipients();
+    }
+
+    /**
+     * Limits a client to an address book entry's Tasks and referrals, or lifts that when the empty
+     * choice is posted. It only ever changes on a POST, and anything else posted leaves it as it was:
+     * it decides what patient data an outside party's client can reach.
+     */
+    private function addressBookAction(string $clientId, Request $request): Response
+    {
+        $client = $this->clientRepo->getClientEntity($clientId);
+        if ($client === false) {
+            return $this->notFoundAction();
+        }
+        if (!$request->isMethod('POST')) {
+            return new Response('', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'POST']);
+        }
+        $posted = $request->request->all()['address_book_uuid'] ?? null;
+        $before = $client->getAddressBookUuid();
+        $known = array_column($this->addressBookRecipients(), 'uuid');
+        if (is_string($posted) && $posted !== '' && $posted === $before) {
+            // The page offers the current limit even after its entry drops off the list.
+            $message = xl('The address book limit is unchanged for') . ' ' . $client->getName();
+        } elseif (!is_string($posted) || ($posted !== '' && !in_array($posted, $known, true))) {
+            $message = xl('That address book entry cannot be used for a client.');
+        } else {
+            $uuid = $posted === '' ? null : $posted;
+            try {
+                $this->clientRepo->saveAddressBookUuid($client, $uuid);
+            } catch (SqlQueryException $ex) {
+                return $this->returnFailedToSaveClientResponse($ex, $client);
+            }
+            $this->eventAuditLogger ??= EventAuditLogger::getInstance();
+            $this->eventAuditLogger->newEvent(
+                'oauth2',
+                $this->session->get('authUser', ''),
+                $this->session->get('authProvider', ''),
+                1,
+                Json::encode([
+                    'action' => 'limit_client_to_address_book_entry',
+                    'client_id' => $client->getIdentifier(),
+                    'client_name' => $client->getName(),
+                    'admin_user_id' => $this->session->get('authUserID', 0),
+                    'previous_address_book_uuid' => $before,
+                    'address_book_uuid' => $uuid,
+                ], JSON_INVALID_UTF8_SUBSTITUTE)
+            );
+            $message = ($uuid === null ? xl('Removed the address book limit from') : xl('Limited to an address book entry:')) . ' ' . $client->getName();
+        }
+        $url = $this->getActionUrl(['edit', $client->getIdentifier()], ['queryParams' => ['message' => $message]]);
+        return new Response(null, Response::HTTP_SEE_OTHER, ['Location' => $url]);
+    }
+
+    /**
+     * Replaces a client's scopes with the ones posted. Removing any scope revokes the client's
+     * tokens, because a refresh would otherwise keep issuing it. Only ever changes on a POST, and
+     * only when the scopes the page showed (expected_scopes) are still the stored ones.
+     */
+    private function scopesAction(string $clientId, Request $request): Response
+    {
+        $client = $this->clientRepo->getClientEntity($clientId);
+        if ($client === false) {
+            return $this->notFoundAction();
+        }
+        if (!$request->isMethod('POST')) {
+            return new Response('', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'POST']);
+        }
+        $posted = $request->request->all();
+        try {
+            $change = (new ClientScopeEditPolicy($this->getScopeRepository()))
+                ->change($client, self::postedList($posted, 'scopes'), self::postedList($posted, 'expected_scopes'));
+        } catch (ClientScopeRejectedException $ex) {
+            return $this->redirectToEdit($client, self::scopeRejectionMessage($ex, $client));
+        }
+        if (!$change->hasChanges()) {
+            return $this->redirectToEdit($client, xl('The scopes are unchanged for') . ' ' . $client->getName());
+        }
+        try {
+            $saved = $this->clientRepo->saveScopes($client, $change->previous, $change->scopes, $change->requiresTokenRevocation());
+        } catch (SqlQueryException $ex) {
+            return $this->returnFailedToSaveClientResponse($ex, $client);
+        }
+        if (!$saved) {
+            return $this->redirectToEdit($client, self::scopesChangedMessage($client));
+        }
+        $this->eventAuditLogger ??= EventAuditLogger::getInstance();
+        $this->eventAuditLogger->newEvent(
+            'oauth2',
+            $this->session->get('authUser', ''),
+            $this->session->get('authProvider', ''),
+            1,
+            Json::encode([
+                'action' => 'update_client_scopes',
+                'client_id' => $client->getIdentifier(),
+                'client_name' => $client->getName(),
+                'admin_user_id' => $this->session->get('authUserID', 0),
+                'previous_scopes' => $change->previous,
+                'scopes' => $change->scopes,
+                'added_scopes' => $change->added,
+                'removed_scopes' => $change->removed,
+                'tokens_revoked' => $change->requiresTokenRevocation(),
+            ], JSON_INVALID_UTF8_SUBSTITUTE)
+        );
+        $message = $change->requiresTokenRevocation()
+            ? xl('Saved the scopes and revoked the tokens of') . ' ' . $client->getName() . '. ' . xl('Its users must authorize it again.')
+            : xl('Saved the scopes of') . ' ' . $client->getName() . '. ' . xl('Added scopes take effect when a user next authorizes it.');
+        return $this->redirectToEdit($client, $message);
+    }
+
+    /**
+     * @param array<array-key, mixed> $posted
+     * @return list<string>
+     */
+    private static function postedList(array $posted, string $field): array
+    {
+        $values = $posted[$field] ?? [];
+        return is_array($values) ? array_values(array_filter($values, is_string(...))) : [];
+    }
+
+    private static function scopesChangedMessage(ClientEntity $client): string
+    {
+        return xl('Someone changed the scopes of') . ' ' . $client->getName() . ' ' . xl('after this page loaded. Review them and save again.');
+    }
+
+    private static function scopeRejectionMessage(ClientScopeRejectedException $ex, ClientEntity $client): string
+    {
+        return match ($ex->rejection) {
+            ClientScopeRejection::ChangedSinceLoaded => self::scopesChangedMessage($client),
+            ClientScopeRejection::NoScopes => xl('A client needs at least one scope.'),
+            ClientScopeRejection::UnknownScope => xl('This server does not offer the scope') . ' ' . $ex->scope,
+            ClientScopeRejection::ConfidentialClientOnly => xl('Only a confidential client can hold the scope') . ' ' . $ex->scope,
+            ClientScopeRejection::SystemScopeNeedsJwks => xl('A system scope needs the client to have a JSON Web Key Set:') . ' ' . $ex->scope,
+        };
+    }
+
+    private function redirectToEdit(ClientEntity $client, string $message): Response
+    {
+        $url = $this->getActionUrl(['edit', $client->getIdentifier()], ['queryParams' => ['message' => $message]]);
+        return new Response(null, Response::HTTP_SEE_OTHER, ['Location' => $url]);
     }
 
     private function enableAuthorizationFlowSkipAction(string $clientId): Response
@@ -883,12 +1145,10 @@ class ClientAdminController
 
     /**
      * @param Exception $ex
-     * @param ClientEntity $client
-     * @return Response
      */
-    private function returnFailedToSaveClientResponse(Exception $ex, ClientEntity $client): Response
+    private function returnFailedToSaveClientResponse(\Throwable $ex, ClientEntity $client): Response
     {
-        $this->getSystemLogger()->error(
+        $this->logger?->error(
             "Failed to save client",
             [
                 "exception" => $ex->getMessage(), "trace" => $ex->getTraceAsString()

@@ -19,6 +19,10 @@ require_once(__DIR__ . "/../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 
 // Access control - same permission required as edih_view.php
 if (!AclMain::aclCheckCore('acct', 'eob')) {
@@ -53,7 +57,7 @@ if (!defined("SEG_TERM_DELIM")) {
     define("SEG_TERM_DELIM", "~");
 }
 
-//clearinghouse practice
+// clearinghouse practice
 if (!defined("IBR_DELIMITER")) {
     define("IBR_DELIMITER", "|");
 }
@@ -64,28 +68,29 @@ if (!defined("DS")) {
 }
 
 //
-// path will be "$srcdir/edihistory/filename.php"
-require_once("$srcdir/edihistory/edih_csv_inc.php");    //__DIR__ . "/edihist/csv_record_include.php");
-require_once("$srcdir/edihistory/edih_io.php");         //__DIR__ . "/edihist/ibr_io.php");
-require_once("$srcdir/edihistory/edih_x12file_class.php");
-require_once("$srcdir/edihistory/edih_uploads.php");         //__DIR__ . "/edihist/ibr_uploads.php");
-require_once("$srcdir/edihistory/edih_csv_parse.php");          //__DIR__ . "/edihist/ibr_997_read.php");
-require_once("$srcdir/edihistory/edih_csv_data.php");          //__DIR__ . "/edihist/ibr_277_read.php");
-require_once("$srcdir/edihistory/edih_997_error.php");
-require_once("$srcdir/edihistory/edih_segments.php");
-require_once("$srcdir/edihistory/edih_archive.php");        //__DIR__ . "/edihist/ibr_batch_read.php");
-require_once("$srcdir/edihistory/edih_271_html.php");          //__DIR__ . "/edihist/ibr_ack_read.php");
-require_once("$srcdir/edihistory/edih_277_html.php");
-require_once("$srcdir/edihistory/edih_278_html.php");
-require_once("$srcdir/edihistory/edih_835_html.php");           //__DIR__ . "/edihist/ibr_era_read.php");
-require_once("$srcdir/edihistory/codes/edih_271_code_class.php");      //__DIR__ . "/edihist/ibr_code_arrays.php");
-require_once("$srcdir/edihistory/codes/edih_835_code_class.php"); //__DIR__ . "/edihist/ibr_status_code_arrays.php");
-require_once("$srcdir/edihistory/codes/edih_997_codes.php");
+// path will be "$srcDir/edihistory/filename.php"
+$srcDir = OEGlobalsBag::getInstance()->getSrcDir();
+require_once($srcDir . '/edihistory/edih_csv_inc.php');
+require_once($srcDir . '/edihistory/edih_io.php');
+require_once($srcDir . '/edihistory/edih_x12file_class.php');
+require_once($srcDir . '/edihistory/edih_uploads.php');
+require_once($srcDir . '/edihistory/edih_csv_parse.php');
+require_once($srcDir . '/edihistory/edih_csv_data.php');
+require_once($srcDir . '/edihistory/edih_997_error.php');
+require_once($srcDir . '/edihistory/edih_segments.php');
+require_once($srcDir . '/edihistory/edih_archive.php');
+require_once($srcDir . '/edihistory/edih_271_html.php');
+require_once($srcDir . '/edihistory/edih_277_html.php');
+require_once($srcDir . '/edihistory/edih_278_html.php');
+require_once($srcDir . '/edihistory/edih_835_html.php');
+require_once($srcDir . '/edihistory/codes/edih_271_code_class.php');
+require_once($srcDir . '/edihistory/codes/edih_835_code_class.php');
+require_once($srcDir . '/edihistory/codes/edih_997_codes.php');
 //
 // php may output line endings with included files
 ob_clean();
 
-if (isset($GLOBALS['OE_SITE_DIR'])) {
+if (OEGlobalsBag::getInstance()->has('OE_SITE_DIR')) {
     $edih_base_dir = csv_edih_basedir();
     $edih_tmp_dir = csv_edih_tmpdir();
 } else {
@@ -93,10 +98,11 @@ if (isset($GLOBALS['OE_SITE_DIR'])) {
 }
 
 // if we are not set up, create directories and csv files
-//if (!is_dir(__DIR__ . '/edihist' . IBR_HISTORY_DIR) ) {
+// if (!is_dir(__DIR__ . '/edihist' . IBR_HISTORY_DIR) ) {
+$html_str = '';
 if (!is_dir($edih_tmp_dir)) {
     //
-    //echo "setup with base directory: $edih_base_dir <br />" .PHP_EOL;
+    // echo "setup with base directory: $edih_base_dir <br />" .PHP_EOL;
     if (csv_setup() == true) {
         $html_str = '';
         if (is_dir($edih_tmp_dir)) {
@@ -129,15 +135,14 @@ if (count($_POST)) {
     csv_edihist_log($dbg_str);
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 //
 /* ******* remove functions to separate file ******* */
 /*
  * functions called in the if stanzas are now in edih_io.php
  */
-if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+if (strtolower((string) $_SERVER['REQUEST_METHOD']) === 'post') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     //
     // === log user access on POST requests ===========
@@ -154,7 +159,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
         $html_str = edih_user_notes();
     } elseif (isset($_POST['ArchiveRequest'])) {
         // request to archive edi files
-        $req = filter_input(INPUT_POST, 'ArchiveRequest', FILTER_DEFAULT);
+        $req = InputString::of(CurrentRequest::get()->request, 'ArchiveRequest');
         if ($req == 'requested') {
             $html_str = edih_disp_archive();
         } else {
@@ -162,7 +167,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
         }
     } elseif (isset($_POST['ArchiveRestore'])) {
         // request to restore an archive of edi files
-        $req = filter_input(INPUT_POST, 'ArchiveRestore', FILTER_DEFAULT);
+        $req = InputString::of(CurrentRequest::get()->request, 'ArchiveRestore');
         if ($req == 'restore') {
             $html_str = edih_disp_archive_restore();
         } else {
@@ -182,10 +187,8 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
         csv_edihist_log($bg_str);
     }  // end if (strtolower($_SERVER['REQUEST_METHOD']) == 'post')
     //
-} elseif (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'get') {
-    if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+} elseif (strtolower((string) $_SERVER['REQUEST_METHOD']) === 'get') {
+    CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
     //
     if (isset($_GET['srvinfo']) && $_GET['srvinfo'] == 'yes') {
@@ -193,7 +196,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
         $html_str = edih_php_inivals();
     } elseif (isset($_GET['csvtbllist'])) {
         // list of available csv tables
-        $tbl = filter_input(INPUT_GET, 'csvtbllist', FILTER_DEFAULT);
+        $tbl = InputString::of(CurrentRequest::get()->query, 'csvtbllist');
         //
         if ($tbl == 'yes') {
             $html_str = csv_table_select_list();
@@ -204,7 +207,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
         }
     } elseif (isset($_GET['archlist'])) {
         // list of csv archive files
-        $tbl = filter_input(INPUT_GET, 'archlist', FILTER_DEFAULT);
+        $tbl = InputString::of(CurrentRequest::get()->query, 'archlist');
         if ($tbl == 'yes') {
             $html_str = csv_archive_select_list();
         } else {
@@ -214,7 +217,6 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
         }
     } elseif (isset($_GET['loglist'])) {
         // initial setup -- populate log file select { loglist: 'yes' },
-        $la = filter_input(INPUT_GET, 'loglist', FILTER_DEFAULT);
         $html_str = edih_disp_logfiles();
     } elseif (isset($_GET['archivelog'])) {
         // Notes tab  [archive log files if older than 7 days]
@@ -239,15 +241,15 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
         // ========= log user access for user commands ===========
         csv_edihist_log("User: " . $_SERVER['REMOTE_ADDR'] . ' - ' . date("F j, Y, g:i a"));
         // ======================================
-        $gtb = filter_input(INPUT_GET, 'gtbl', FILTER_DEFAULT);
+        $gtb = InputString::of(CurrentRequest::get()->query, 'gtbl');
         //
         if ($gtb == 'file') {
             $html_str = edih_disp_x12file();
         } elseif ($gtb == 'claim') {
             $html_str = edih_disp_x12trans();
         } elseif ($gtb == 'hist') {
-            $chkd = (isset($_GET['chkdenied'])) ? filter_input(INPUT_GET, 'chkdenied', FILTER_DEFAULT) : '';
-            $html_str = $chkd == 'yes' ? edih_disp_denied_claims() : edih_disp_x12trans();
+            $chkd = InputString::of(CurrentRequest::get()->query, 'chkdenied') ?? '';
+            $html_str = $chkd === 'yes' ? edih_disp_denied_claims() : edih_disp_x12trans();
         } else {
             $html_str = '<p>Input error: missing parameter</p>';
             csv_edihist_log("GET error: missing parameter, no 'gtbl' value");
@@ -269,7 +271,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
         // ========= log user access for user commands ===========
         csv_edihist_log("User: " . $_SERVER['REMOTE_ADDR'] . ' - ' . date("F j, Y, g:i a"));
         // =======================================
-        $la = filter_input(INPUT_GET, 'ckprocessed', FILTER_DEFAULT);
+        $la = InputString::of(CurrentRequest::get()->query, 'ckprocessed');
         if ($la == 'yes') {
             // ajax request on page load
             $html_str = edih_disp_era_processed();
@@ -280,7 +282,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
         // ========= log user access for user commands ===========
         csv_edihist_log("User: " . $_SERVER['REMOTE_ADDR'] . ' - ' . date("F j, Y, g:i a"));
         // =====================================
-        $chkd = filter_input(INPUT_GET, 'chkdenied', FILTER_DEFAULT);
+        $chkd = InputString::of(CurrentRequest::get()->query, 'chkdenied');
         if ($chkd == 'yes') {
             $html_str = edih_disp_denied_claims();
         } else {
@@ -292,14 +294,14 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
         // ========= log user access for user commands ===========
         csv_edihist_log("User: " . $_SERVER['REMOTE_ADDR'] . ' - ' . date("F j, Y, g:i a"));
         // =======================================
-        $lgnm = (isset($_GET['log_select'])) ? filter_input(INPUT_GET, 'log_select', FILTER_DEFAULT) : '';
-        $la = (isset($_GET['logshowfile'])) ? filter_input(INPUT_GET, 'logshowfile', FILTER_DEFAULT) : '';
-        $html_str = $la == 'getlog' && $lgnm ? csv_log_html($lgnm) : "Show Log: input parameter error<br />";
+        $lgnm = InputString::of(CurrentRequest::get()->query, 'log_select') ?? '';
+        $la = InputString::of(CurrentRequest::get()->query, 'logshowfile') ?? '';
+        $html_str = $la === 'getlog' && $lgnm ? csv_log_html($lgnm) : "Show Log: input parameter error<br />";
     } elseif (isset($_GET['getnotes'])) {
         // ========= log user access for user commands ===========
         csv_edihist_log("User: " . $_SERVER['REMOTE_ADDR'] . ' - ' . date("F j, Y, g:i a"));
         // =======================================
-        $la = filter_input(INPUT_GET, 'getnotes', FILTER_DEFAULT);
+        $la = InputString::of(CurrentRequest::get()->query, 'getnotes');
         $html_str = ($la) ? edih_user_notes() : "input parameter error<br />";
     } elseif (isset($_GET['archivereport'])) {
         // ========= log user access for user commands ===========
@@ -318,7 +320,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
         }
 
         csv_edihist_log($bg_str);
-        //$html_str .= var_dump($_GET) . PHP_EOL;
+        // $html_str .= var_dump($_GET) . PHP_EOL;
     }
 } else {
     die("EDI History: invalid input method <br />");
@@ -327,7 +329,7 @@ if (strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
 //
 $isclear = csv_clear_tmpdir();
 if (!$isclear) {
-    //echo "file contents remain in $edih_tmp_dir <br />".PHP_EOL;
+    // echo "file contents remain in $edih_tmp_dir <br />".PHP_EOL;
     csv_edihist_log("file contents remain in $edih_tmp_dir");
 }
 

@@ -12,18 +12,17 @@
 
 namespace OpenEMR\Tests\Services\FHIR\QuestionnaireResponse;
 
-use Monolog\Level;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRQuestionnaireResponse;
 use OpenEMR\Services\FHIR\Questionnaire\FhirQuestionnaireFormService;
 use OpenEMR\Services\FHIR\QuestionnaireResponse\FhirQuestionnaireResponseFormService;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /**
  * Unit tests for FhirQuestionnaireResponseFormService ensuring compliance with US Core 8.0 QuestionnaireResponse Profile
  */
-class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
+final class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
 {
     private FhirQuestionnaireResponseFormService $service;
 
@@ -31,7 +30,7 @@ class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
     {
         parent::setUp();
         $this->service = new FhirQuestionnaireResponseFormService();
-        $this->service->setSystemLogger(new SystemLogger(Level::Critical));
+        $this->service->setLogger($this->createMock(LoggerInterface::class));
     }
 
     /**
@@ -334,7 +333,6 @@ class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
 
     /**
      * Assert questionnaire element compliance with US Core 8.0
-     * @param FHIRQuestionnaireResponse $response
      */
     private function assertUSCoreQuestionnaireCompliance(FHIRQuestionnaireResponse $response): void
     {
@@ -344,7 +342,6 @@ class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
 
     /**
      * Assert status element compliance with US Core 8.0
-     * @param FHIRQuestionnaireResponse $response
      */
     private function assertUSCoreStatusCompliance(FHIRQuestionnaireResponse $response): void
     {
@@ -355,7 +352,6 @@ class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
 
     /**
      * Assert subject element compliance with US Core 8.0
-     * @param FHIRQuestionnaireResponse $response
      */
     private function assertUSCoreSubjectCompliance(FHIRQuestionnaireResponse $response): void
     {
@@ -369,7 +365,6 @@ class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
 
     /**
      * Assert authored element compliance with US Core 8.0
-     * @param FHIRQuestionnaireResponse $response
      */
     private function assertUSCoreAuthoredCompliance(FHIRQuestionnaireResponse $response): void
     {
@@ -379,7 +374,6 @@ class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
 
     /**
      * Assert author element compliance with US Core 8.0 (optional but supported)
-     * @param FHIRQuestionnaireResponse $response
      */
     private function assertUSCoreAuthorCompliance(FHIRQuestionnaireResponse $response): void
     {
@@ -402,7 +396,6 @@ class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
 
     /**
      * Assert minimal US Core compliance for edge case testing
-     * @param FHIRQuestionnaireResponse $response
      */
     private function assertUSCoreMinimalCompliance(FHIRQuestionnaireResponse $response): void
     {

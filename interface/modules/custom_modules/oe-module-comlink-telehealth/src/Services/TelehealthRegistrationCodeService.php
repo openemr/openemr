@@ -12,8 +12,8 @@
 
 namespace Comlink\OpenEMR\Modules\TeleHealthModule\Services;
 
-use Comlink\OpenEMR\Modules\TeleHealthModule\TelehealthGlobalConfig;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Repository\TeleHealthUserRepository;
+use Comlink\OpenEMR\Modules\TeleHealthModule\TelehealthGlobalConfig;
 use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\PatientService;
@@ -24,7 +24,7 @@ class TelehealthRegistrationCodeService
     {
     }
 
-    public function getRegistrationCodeForPatient($pid)
+    public function getRegistrationCodeForPatient($pid): ?string
     {
         $registrationCode = null;
         // first we check to see if the table already has a registration code
@@ -37,18 +37,17 @@ class TelehealthRegistrationCodeService
         return $registrationCode;
     }
 
-    public function generateRegistrationCode()
+    public function generateRegistrationCode(): string
     {
         // generate a unique character string that will identify the patient with this installation
         return RandomGenUtils::createUniqueToken($this->globalConfig->getAppRegistrationCodeLength());
     }
 
-    private function getTelehealthUserForPid($pid)
+    private function getTelehealthUserForPid($pid): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         $patientService = new PatientService();
         $patient = $patientService->findByPid($pid);
         $patientUsername = UuidRegistry::uuidToString($patient['uuid']);
-        $user = $this->userRepository->getUser($patientUsername);
-        return $user;
+        return $this->userRepository->getUser($patientUsername);
     }
 }

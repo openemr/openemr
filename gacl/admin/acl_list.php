@@ -1,14 +1,16 @@
 <?php
+
 //First make sure user has access
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
 //ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl: ACL Administration", xl("ACL Administration"));
+if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
 
 require_once('gacl_admin.inc.php');
@@ -17,19 +19,16 @@ require_once('gacl_admin.inc.php');
 /** @var \ADOConnection $db */
 /** @var \Smarty $smarty */
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 $getAction = $_GET['action'] ?? null;
 switch ($getAction) {
     case 'Delete':
-
-        //CSRF prevent
-        if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"])) {
-            CsrfUtils::csrfNotVerified();
-        }
+        CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
         $gacl_api->debug_text('Delete!');
 
         if (is_array ($_GET['delete_acl']) AND !empty($_GET['delete_acl'])) {
-            foreach($_GET['delete_acl'] as $id) {
+            foreach ($_GET['delete_acl'] as $id) {
                 $gacl_api->del_acl($id);
             }
         }
@@ -207,8 +206,7 @@ switch ($getAction) {
             }
 
             // grab ARO and AXO groups
-            foreach ( ['aro', 'axo'] as $type )
-            {
+            foreach ( ['aro', 'axo'] as $type ) {
                 $query = '
 					SELECT	a.acl_id,g.name
 					FROM	'. $gacl_api->_db_table_prefix . $type .'_groups_map a
@@ -248,7 +246,7 @@ switch ($getAction) {
         $smarty->assign('filter_return_value', ($_GET['filter_return_value'] ?? null));
         $smarty->assign('filter_return_value_escaped', attr($_GET['filter_return_value'] ?? null));
 
-        foreach(['aco','aro','axo','acl'] as $type) {
+        foreach (['aco','aro','axo','acl'] as $type) {
             //
             //Grab all sections for select box
             //
@@ -307,7 +305,7 @@ $smarty->assign('page_title', 'ACL List');
 $smarty->assign('phpgacl_version', $gacl_api->get_version());
 $smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version());
 
-$smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken());
+$smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken(session: $session));
 
 $smarty->display('phpgacl/acl_list.tpl');
 ?>

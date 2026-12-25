@@ -15,15 +15,13 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once(__DIR__ . "/../../vendor/autoload.php");
-$session = SessionWrapperFactory::getInstance()->getWrapper();
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 $globalsBag = OEGlobalsBag::getInstance();
 require_once("../verify_session.php");
 require_once("{$globalsBag->getString('srcdir')}/documents.php");
 require_once("{$globalsBag->getString('fileroot')}/controllers/C_Document.class.php");
 
-if (!CsrfUtils::verifyCsrfToken($_POST['csrf_token_form'] ?? '', 'default', $session->getSymfonySession())) {
-    CsrfUtils::csrfNotVerified();
-}
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 // Check if documents are selected
 if (empty($_POST['documents'])) {
@@ -104,7 +102,7 @@ readfile($tmp . "/" . $pid . '.zip');
 recursive_remove_directory($tmp . "/" . $pid);
 unlink($tmp . "/" . $pid . '.zip');
 
-function recursive_remove_directory($directory, $empty = false)
+function recursive_remove_directory($directory, $empty = false): bool
 {
     if (str_ends_with((string) $directory, '/')) {
         $directory = substr((string) $directory, 0, -1);
@@ -115,7 +113,7 @@ function recursive_remove_directory($directory, $empty = false)
     } elseif (is_readable($directory)) {
         $handle = opendir($directory);
         while (false !== ($item = readdir($handle))) {
-            if ($item != '.' && $item != '..') {
+            if ($item !== '.' && $item !== '..') {
                 $path = $directory . '/' . $item;
                 if (is_dir($path)) {
                     recursive_remove_directory($path);
@@ -136,7 +134,7 @@ function recursive_remove_directory($directory, $empty = false)
     return true;
 }
 
-function Zip($source, $destination)
+function Zip($source, $destination): bool
 {
     if (!extension_loaded('zip') || !file_exists($source)) {
         return false;
@@ -148,7 +146,7 @@ function Zip($source, $destination)
     }
 
     $source = str_replace('\\', '/', realpath($source));
-    if (is_dir($source) === true) {
+    if (is_dir($source)) {
         $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source), RecursiveIteratorIterator::SELF_FIRST);
         foreach ($files as $file) {
             if ($file == $source . "/..") {
@@ -156,13 +154,13 @@ function Zip($source, $destination)
             }
 
             $file = str_replace('\\', '/', realpath($file));
-            if (is_dir($file) === true) {
+            if (is_dir($file)) {
                 $zip->addEmptyDir(str_replace($source . '/', '', $file . '/'));
-            } elseif (is_file($file) === true) {
+            } elseif (is_file($file)) {
                 $zip->addFromString(str_replace($source . '/', '', $file), file_get_contents($file));
             }
         }
-    } elseif (is_file($source) === true) {
+    } elseif (is_file($source)) {
         $zip->addFromString(basename($source), file_get_contents($source));
     }
 

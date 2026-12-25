@@ -16,16 +16,13 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Fixtures;
 
-use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use PHPUnit\Framework\TestCase;
 
 final class EventAuditLoggerFixturesTest extends TestCase
 {
-    /**
-     * @var EventAuditLogger
-     */
-    private $eventAuditLogger;
+    private EventAuditLogger $eventAuditLogger;
 
     /**
      * @var array<string, mixed> Original $GLOBALS backup
@@ -37,7 +34,6 @@ final class EventAuditLoggerFixturesTest extends TestCase
      */
     private array $modifiedGlobalKeys = [
         'enable_auditlog',
-        'enable_auditlog_encryption',
         'enable_atna_audit'
     ];
 
@@ -55,7 +51,6 @@ final class EventAuditLoggerFixturesTest extends TestCase
 
         // Enable audit logging for comprehensive testing
         $GLOBALS['enable_auditlog'] = true;
-        $GLOBALS['enable_auditlog_encryption'] = false;
 
         $this->eventAuditLogger = EventAuditLogger::getInstance();
 
@@ -129,9 +124,6 @@ final class EventAuditLoggerFixturesTest extends TestCase
         }
     }
 
-    /**
-     * Remove patient portal menu fixtures
-     */
     private function removePatientPortalMenuFixtures(): void
     {
         $sql = "DELETE FROM patient_portal_menu WHERE patient_portal_menu_id IN (1001, 1002, 1003, 1004)";

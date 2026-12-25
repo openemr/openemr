@@ -8,7 +8,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -17,11 +17,10 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Menu;
 
 use OpenEMR\Menu\BaseMenuItem;
-use OpenEMR\Menu\MenuItemInterface;
 use OpenEMR\Menu\MenuItems;
 use PHPUnit\Framework\TestCase;
 
-class MenuItemsTest extends TestCase
+final class MenuItemsTest extends TestCase
 {
     public function testConstructorWithEmptyArray(): void
     {

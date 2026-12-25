@@ -20,58 +20,54 @@
 namespace OpenEMR\Easipro;
 
 use MyMailer;
-use OpenEMR\Common\Crypto\CryptoGen;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\oeHttp;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 class Easipro
 {
     // Package authentication
-    private static function packageAuth()
+    private static function packageAuth(): string
     {
-        return base64_encode($GLOBALS['easipro_name'] . ":" . (new CryptoGen())->decryptStandard($GLOBALS['easipro_pass']));
+        return base64_encode(OEGlobalsBag::getInstance()->getString('easipro_name') . ":" . (ServiceContainer::getCrypto())->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('easipro_pass')));
     }
 
     // Collect list of forms (returns json)
     public static function listForms()
     {
-        $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get($GLOBALS['easipro_server'] . '/2014-01/Forms/.json');
-        $data = $response->body();
-        return $data;
+        $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Forms/.json');
+        return $response->body();
     }
 
     // Order form (returns json)
     public static function orderForm($form_oid)
     {
-        $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get($GLOBALS['easipro_server'] . '/2014-01/Assessments/' . $form_oid . '.json');
-        $data = $response->body();
-        return $data;
+        $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Assessments/' . $form_oid . '.json');
+        return $response->body();
     }
 
     // Start assessment (returns json)
     public static function startAssessment($assessment_oid)
     {
-        $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get($GLOBALS['easipro_server'] . '/2014-01/Participants/' . $assessment_oid . '.json');
-        $data = $response->body();
-        return $data;
+        $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Participants/' . $assessment_oid . '.json');
+        return $response->body();
     }
 
     // Select response during assessment (returns json)
     public static function selectResponse($assessment_oid, $itemresponse_oid, $response)
     {
         $query = ['ItemResponseOID' => $itemresponse_oid, 'Response' => $response];
-        //$query = "ItemResponseOID=" . $itemresponse_oid . "&Response=" . $response;
-        $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get($GLOBALS['easipro_server'] . '/2014-01/Participants/' . $assessment_oid . '.json', $query);
-        $data = $response->body();
-        return $data;
+        // $query = "ItemResponseOID=" . $itemresponse_oid . "&Response=" . $response;
+        $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Participants/' . $assessment_oid . '.json', $query);
+        return $response->body();
     }
 
     // Collect results after completing assessment (returns json)
     public static function collectResults($assessment_oid)
     {
-        $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get($GLOBALS['easipro_server'] . '/2014-01/Results/' . $assessment_oid . '.json');
-        $data = $response->body();
-        return $data;
+        $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Results/' . $assessment_oid . '.json');
+        return $response->body();
     }
 
     // Obtain assessments that are assigned to a patient (returns array)
@@ -85,7 +81,7 @@ class Easipro
     }
 
     // Request assessment and send notification
-    public static function requestAssessment($patient_id, $user_id, $form_oid, $form_name, $expiration, $assessment_oid, $status)
+    public static function requestAssessment($patient_id, $user_id, $form_oid, $form_name, $expiration, $assessment_oid, $status): bool
     {
         // store request
         sqlStatement(
@@ -98,7 +94,7 @@ class Easipro
         $pt_name = $patientData['fname'] . ' ' . $patientData['lname'];
         $pt_email = $patientData['email'];
         $email_subject = 'New assessment request';
-        $email_sender = $GLOBALS['patient_reminder_sender_email'];
+        $email_sender = OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email');
         $message = '<html><body>';
         $message .= '<table style="border-radius:4px;border:1px #dceaf5 solid" align="center" border="0" cellpadding="0" cellspacing="0">';
         $message .= '<tbody><tr><td>';
@@ -110,7 +106,7 @@ class Easipro
         $message .= '</b><br><b>Your assessment will close after ';
         $message .= text(DateFormatterUtils::oeFormatDateTime($expiration));
         $message .= ' ,</b> so please log in and complete it before then.';
-        $message .= '<center>Go to: ' . text($GLOBALS['portal_onsite_two_address']) . '</center><br>Thanks.';
+        $message .= '<center>Go to: ' . text(OEGlobalsBag::getInstance()->getString('portal_onsite_two_address')) . '</center><br>Thanks.';
         $message .= '</td></tr></tbody></table>';
         $message .= '</td></tr></tbody></table>';
         $message .= '</body></html>';
@@ -124,15 +120,15 @@ class Easipro
         $mail->AltBody = $message;
         if ($mail->Send()) {
             return true;
-        } else {
-            $email_status = $mail->ErrorInfo;
-            error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
-            return false;
         }
+
+        $email_status = $mail->ErrorInfo;
+        error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
+        return false;
     }
 
     // Record assessment result and send notification
-    public static function recordResult($patient_id, $score, $assessment_oid, $std_err)
+    public static function recordResult($patient_id, $score, $assessment_oid, $std_err): bool
     {
         // process score
         $score = ((float) $score) * 10 + 50;
@@ -151,7 +147,7 @@ class Easipro
         $user_name = $userData['fname'] . ' ' . $userData['lname'];
         $user_email = $userData['email'];
         $email_subject = 'Patient completed a measurement';
-        $email_sender = $GLOBALS['patient_reminder_sender_email'];
+        $email_sender = OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email');
         $message = '<html><body>';
         $message .= '<table style="border-radius:4px;border:1px #dceaf5 solid" align="center" border="0" cellpadding="0" cellspacing="0">';
         $message .= '<tbody><tr><td>';
@@ -176,10 +172,10 @@ class Easipro
         $mail->AltBody = $message;
         if ($mail->Send()) {
             return true;
-        } else {
-            $email_status = $mail->ErrorInfo;
-            error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
-            return false;
         }
+
+        $email_status = $mail->ErrorInfo;
+        error_log("EMAIL ERROR: " . errorLogEscape($email_status), 0);
+        return false;
     }
 }

@@ -7,38 +7,38 @@
  * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2010 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../globals.php");
-require_once("../../library/patient.inc.php");
-require_once("../../custom/code_types.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
 
-if (! AclMain::aclCheckCore('acct', 'rep')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep: Pending Followup from Results", xl("Pending Followup from Results"));
+// Lab results across patients, so require what the menu entry does: patients/lab.
+if (! AclMain::aclCheckCore('patients', 'lab')) {
+    AccessDeniedHelper::denyWithTemplate('ACL check failed for patients/lab: Pending Followup from Results', xl('Pending Followup from Results'));
 }
 
 $facilityService = new FacilityService();
 
 /**
  * Render a line item for the pending follow-up html table.
- *
- * @param array $row
- * @param string $codetype
- * @param string $code
- * @return void
  */
 function pendingFollowupLineItem(array $row, string $codetype, string $code): void
 {
-    global $code_types;
+    $code_types = CodeTypeRegistry::codeTypes();
 
     $provname = $row['provider_lname'];
     if (!empty($row['provider_fname'])) {
@@ -80,10 +80,9 @@ $form_from_date = fixDate($_POST['form_from_date'], date('Y-m-d'));
 $form_to_date   = fixDate($_POST['form_to_date'], date('Y-m-d'));
 $form_facility  = $_POST['form_facility'];
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if ($_POST['form_csvexport']) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     header("Pragma: public");
     header("Expires: 0");
@@ -92,13 +91,13 @@ if ($_POST['form_csvexport']) {
     header("Content-Disposition: attachment; filename=pending_followup.csv");
     header("Content-Description: File Transfer");
   // CSV headers:
-    echo csvEscape(xl('Patient')) . ',';
-    echo csvEscape(xl('ID')) . ',';
-    echo csvEscape(xl('Ordered')) . ',';
-    echo csvEscape(xl('Procedure')) . ',';
-    echo csvEscape(xl('Provider')) . ',';
-    echo csvEscape(xl('Code')) . ',';
-    echo csvEscape(xl('Service')) . "\n";
+    echo xlc('Patient') . ',';
+    echo xlc('ID') . ',';
+    echo xlc('Ordered') . ',';
+    echo xlc('Procedure') . ',';
+    echo xlc('Provider') . ',';
+    echo xlc('Code') . ',';
+    echo xlc('Service') . "\n";
 } else { // not export
     ?>
 <html>
@@ -117,7 +116,7 @@ if ($_POST['form_csvexport']) {
             <?php $datetimepicker_timepicker = false; ?>
             <?php $datetimepicker_showseconds = false; ?>
             <?php $datetimepicker_formatInput = false; ?>
-            <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+            <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
             <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
         });
     });
@@ -131,7 +130,7 @@ if ($_POST['form_csvexport']) {
 <h2><?php echo xlt('Pending Followup from Results')?></h2>
 
 <form method='post' action='pending_followup.php' onsubmit='return top.restoreSession()'>
-<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <table border='0' cellpadding='3'>
 
@@ -194,47 +193,68 @@ if ($_POST['form_csvexport']) {
 // If generating a report.
 //
 if ($_POST['form_refresh'] || $_POST['form_csvexport']) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     $sqlBindArray = [];
 
     $from_date = $form_from_date;
     $to_date   = $form_to_date;
 
-    $query = "SELECT po.patient_id, po.encounter_id, po.date_ordered, " .
-    "pd.pubpid, " .
-    "CONCAT(pd.lname, ', ', pd.fname, ' ', pd.mname) AS patient_name, " .
-    "pto.name AS procedure_name, " .
-    "pts.related_code, " .
-    "u1.lname AS provider_lname, u1.fname AS provider_fname, u1.mname AS provider_mname, " .
-    "pr.procedure_report_id, pr.date_report, pr.report_status " .
-    "FROM procedure_order AS po " .
-    "JOIN form_encounter AS fe ON fe.pid = po.patient_id AND fe.encounter = po.encounter_id " .
-    "JOIN patient_data AS pd ON pd.pid = po.patient_id " .
-    "JOIN procedure_report AS pr ON pr.procedure_order_id = po.procedure_order_id " .
-    "JOIN procedure_result AS ps ON ps.procedure_report_id = pr.procedure_report_id " .
-    "AND ps.abnormal != '' AND ps.abnormal != 'no' " .
-    "JOIN procedure_type AS pto ON pto.procedure_type_id = po.procedure_type_id " .
-    "JOIN procedure_type AS pts ON pts.procedure_type_id = ps.procedure_type_id " .
-    "AND pts.related_code != '' " .
-    "LEFT JOIN users AS u1 ON u1.id = po.provider_id " .
-    "WHERE " .
-    "po.date_ordered >= ? AND po.date_ordered <= ?";
+    // DISTINCT because a lab may define the same result code more than once, which would
+    // list one pending follow-up twice. MySQL 8 then needs every ORDER BY column selected.
+    $query = <<<'SQL'
+        SELECT DISTINCT
+            po.patient_id,
+            po.encounter_id,
+            po.date_ordered,
+            po.procedure_order_id,
+            pd.pubpid,
+            pd.lname,
+            pd.fname,
+            pd.mname,
+            CONCAT(pd.lname, ', ', pd.fname, ' ', pd.mname) AS patient_name,
+            pc.procedure_name AS procedure_name,
+            pts.related_code,
+            u1.lname AS provider_lname,
+            u1.fname AS provider_fname,
+            u1.mname AS provider_mname,
+            pr.procedure_report_id,
+            pr.date_report,
+            pr.report_status
+        FROM procedure_order AS po
+        JOIN
+            form_encounter AS fe
+            ON fe.pid = po.patient_id AND fe.encounter = po.encounter_id
+        JOIN patient_data AS pd ON pd.pid = po.patient_id
+        JOIN procedure_order_code AS pc ON pc.procedure_order_id = po.procedure_order_id
+        JOIN procedure_report AS pr
+            ON
+                pr.procedure_order_id = po.procedure_order_id
+                AND pr.procedure_order_seq = pc.procedure_order_seq
+        JOIN procedure_result AS ps
+            ON
+                ps.procedure_report_id = pr.procedure_report_id
+                AND ps.abnormal != '' AND ps.abnormal != 'no'
+        JOIN procedure_type AS pts
+            ON
+                pts.lab_id = po.lab_id AND pts.procedure_code = ps.result_code
+                AND pts.procedure_type LIKE 'res%' AND pts.related_code != ''
+        LEFT JOIN users AS u1 ON u1.id = po.provider_id
+        WHERE po.date_ordered >= ? AND po.date_ordered <= ?
+        SQL;
 
     array_push($sqlBindArray, $from_date, $to_date);
 
     if ($form_facility) {
         $query .= " AND fe.facility_id = ?";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     $query .= " ORDER BY pd.lname, pd.fname, pd.mname, po.patient_id, " .
     "po.date_ordered, po.procedure_order_id";
 
-    $res = sqlStatement($query, $sqlBindArray);
-    while ($row = sqlFetchArray($res)) {
+    $rows = QueryUtils::fetchRecords($query, $sqlBindArray);
+    foreach ($rows as $row) {
         $patient_id = $row['patient_id'];
         $date_ordered = $row['date_ordered'];
 

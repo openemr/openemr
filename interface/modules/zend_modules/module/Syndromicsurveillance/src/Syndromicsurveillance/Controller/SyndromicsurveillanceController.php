@@ -12,10 +12,12 @@
 
 namespace Syndromicsurveillance\Controller;
 
+use Application\Listener\Listener;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
-use Laminas\View\Model\JsonModel;
-use Application\Listener\Listener;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Core\OEGlobalsBag;
 
 class SyndromicsurveillanceController extends AbstractActionController
 {
@@ -44,7 +46,12 @@ class SyndromicsurveillanceController extends AbstractActionController
     */
     public function indexAction()
     {
-        $date_display_format = $GLOBALS['date_display_format'];
+        // Align the permission check with the sibling `interface/reports/`
+        // clinical lookups (`patients/med`).
+        if (!AclMain::aclCheckCore('patients', 'med')) {
+            AccessDeniedHelper::deny('SyndromicsurveillanceController::index: patients/med required');
+        }
+        $date_display_format = OEGlobalsBag::getInstance()->get('date_display_format');
         $default_from_date = date('Y-m-d', strtotime(date('Ymd')) - (86400 * 7));
         $default_to_date = date('Y-m-d');  // be inclusive of today.
         $request        = $this->getRequest();
@@ -94,8 +101,7 @@ class SyndromicsurveillanceController extends AbstractActionController
 
         $code_list  = $this->getSyndromicsurveillanceTable()->non_reported_codes();
         $provider   = $this->getSyndromicsurveillanceTable()->getProviderList();
-
-        $view               =  new ViewModel([
+        return new ViewModel([
             'code_list'     => $code_list,
             'provider'      => $provider,
             'result'        => $search_result,
@@ -104,14 +110,13 @@ class SyndromicsurveillanceController extends AbstractActionController
             'listenerObject' => $this->listenerObject,
             'commonplugin'  => $this->CommonPlugin(),
         ]);
-        return $view;
     }
 
     /**
-    * Table Gateway
-    *
-    * @return \Syndromicsurveillance\Model\SyndromicsurveillanceTable
-    */
+     * Table Gateway
+     *
+     * @return \Syndromicsurveillance\Model\SyndromicsurveillanceTable
+     */
     public function getSyndromicsurveillanceTable()
     {
         return $this->syndromicsurveillanceTable;

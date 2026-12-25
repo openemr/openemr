@@ -2,7 +2,11 @@
 
 namespace OpenEMR\Services\FHIR;
 
+use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitioner;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRHumanName;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\Services\FHIR\FhirServiceBase;
@@ -11,10 +15,6 @@ use OpenEMR\Services\FHIR\Traits\FhirBulkExportDomainResourceTrait;
 use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
 use OpenEMR\Services\FHIR\Traits\VersionedProfileTrait;
 use OpenEMR\Services\PractitionerService;
-use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitioner;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRHumanName;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRAddress;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
 use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Services\Search\SearchFieldType;
@@ -22,8 +22,6 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR Practitioner Service
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -31,7 +29,7 @@ use OpenEMR\Validators\ProcessingResult;
  * @copyright Copyright (c) 2020 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirPractitionerService extends FhirServiceBase implements IFhirExportableResourceService, IResourceUSCIGProfileService
+class FhirPractitionerService extends FhirServiceBase implements IFhirExportableResourceService, IResourceUSCIGProfileService, INonPatientCompartmentResourceService
 {
     use FhirServiceBaseEmptyTrait;
     use BulkExportSupportAllOperationsTrait;
@@ -39,10 +37,17 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
     use VersionedProfileTrait;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-practitioner';
+    private readonly PractitionerService $practitionerService;
+
     /**
-     * @var PractitionerService
+     * When true, getAll() drops any FHIR search parameter not on
+     * {@see UsersRowPatientAllowlist::allowedSearchParams()} and
+     * searchForOpenEMRRecords() reduces each returned row to the
+     * allowlisted columns. Callers set this via
+     * {@see self::setPatientCallerView()} on the route branch that
+     * handles patient-scoped requests.
      */
-    private $practitionerService;
+    private bool $patientCallerView = false;
 
     public function __construct()
     {
@@ -51,10 +56,27 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
     }
 
     /**
+     * Toggle the patient-caller allowlist. Routes call this with `true`
+     * when {@see HttpRestRequest::isPatientRequest()} is set so both
+     * the incoming search params and the outgoing row shape are reduced
+     * to the columns US Core Practitioner expects.
+     */
+    public function setPatientCallerView(bool $on): void
+    {
+        $this->patientCallerView = $on;
+    }
+
+    public function isPatientCallerView(): bool
+    {
+        return $this->patientCallerView;
+    }
+
+    /**
      * Returns an array mapping FHIR Practitioner Resource search parameters to OpenEMR Practitioner search parameters
+     *
      * @return array The search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, [new ServiceField('uuid', ServiceField::TYPE_UUID)]),
@@ -68,7 +90,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
             'address-state' => new FhirSearchParameterDefinition('address-state', SearchFieldType::STRING, ['state']),
             'family' => new FhirSearchParameterDefinition('family', SearchFieldType::STRING, ["lname"]),
             'given' => new FhirSearchParameterDefinition('given', SearchFieldType::STRING, ["fname", "mname"]),
-            'name' => new FhirSearchParameterDefinition('name', SearchFieldType::STRING, ["title", "fname", "mname", "lname"]),
+            'name' => new FhirSearchParameterDefinition('name', SearchFieldType::STRING, ['users.title', 'users.fname', 'users.mname', 'users.lname']),
             '_lastUpdated' => $this->getLastModifiedSearchField()
         ];
     }
@@ -85,7 +107,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      * Parses an OpenEMR practitioner record, returning the equivalent FHIR Practitioner Resource
      *
      * @param array $dataRecord The source OpenEMR data record
-     * @param boolean $encode Indicates if the returned resource is encoded into a string. Defaults to false.
+     * @param bool $encode Indicates if the returned resource is encoded into a string. Defaults to false.
      * @return FHIRPractitioner
      */
     public function parseOpenEMRRecord($dataRecord = [], $encode = false)
@@ -95,13 +117,13 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
         $meta = new FHIRMeta();
         $meta->setVersionId('1');
         if (!empty($dataRecord['last_updated'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['last_updated']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['last_updated'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         $practitionerResource->setMeta($meta);
 
-        $practitionerResource->setActive($dataRecord['active'] == "1" ? true : false);
+        $practitionerResource->setActive($dataRecord['active'] == "1");
 
         $id = new FHIRId();
         $id->setValue($dataRecord['uuid']);
@@ -182,9 +204,9 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
 
         if ($encode) {
             return json_encode($practitionerResource);
-        } else {
-            return $practitionerResource;
         }
+
+        return $practitionerResource;
     }
 
     /**
@@ -193,7 +215,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      * @param array $fhirResource The source FHIR resource
      * @return array a mapped OpenEMR data record (array)
      */
-    public function parseFhirResource(FHIRDomainResource $fhirResource)
+    public function parseFhirResource(FHIRDomainResource $fhirResource): array
     {
         if (!$fhirResource instanceof FHIRPractitioner) {
             throw new \BadMethodCallException("fhir resource must be of type " . FHIRPractitioner::class);
@@ -234,7 +256,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
                 $addressPeriod = UtilsService::getPeriodTimestamps($address->getPeriod());
                 if (empty($addressPeriod['end'])) {
                     $activeAddress = $address;
-                } else if (!empty($mostRecentPeriods['end']) && $addressPeriod['end'] > $mostRecentPeriods['end']) {
+                } elseif (!empty($mostRecentPeriods['end']) && $addressPeriod['end'] > $mostRecentPeriods['end']) {
                     // if our current period is more recent than our most recent address we want to grab that one
                     $mostRecentPeriods = $addressPeriod;
                     $activeAddress = $address;
@@ -255,7 +277,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
                 $contactValue = (string)$contactPoint->getValue();
                 if ($systemValue === 'email') {
                     $data[$systemValue] = $contactValue;
-                } else if ($systemValue == "phone") {
+                } elseif ($systemValue === "phone") {
                     $use = (string)$contactPoint->getUse();
                     $useMapping = ['mobile' => 'phonecell', 'home' => 'phone', 'work' => 'phonew1'];
                     if (isset($useMapping[$use])) {
@@ -301,25 +323,63 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      */
     public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
     {
-        $processingResult = $this->practitionerService->update($fhirResourceId, $updatedOpenEMRRecord);
-        return $processingResult;
+        return $this->practitionerService->update($fhirResourceId, $updatedOpenEMRRecord);
     }
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
      *
+     * When {@see self::$patientCallerView} is set each returned row is
+     * reduced to the columns on
+     * {@see UsersRowPatientAllowlist::allowedColumns()} before it reaches
+     * {@see self::parseOpenEMRRecord()}. The empty-guards in the builder
+     * then omit the corresponding FHIR fields — no changes to the builder
+     * logic needed.
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
-        return $this->practitionerService->getAll($openEMRSearchParameters, true);
+        $result = $this->practitionerService->getAll($openEMRSearchParameters, true);
+        if (!$this->patientCallerView || !$result->isValid()) {
+            return $result;
+        }
+        $filtered = new ProcessingResult();
+        $filtered->setInternalErrors($result->getInternalErrors());
+        $filtered->setValidationMessages($result->getValidationMessages());
+        foreach ($result->getData() as $row) {
+            if (!is_array($row)) {
+                $filtered->addData($row);
+                continue;
+            }
+            /** @var array<string, mixed> $row */
+            $filtered->addData(UsersRowPatientAllowlist::filterRow($row));
+        }
+        return $filtered;
+    }
+
+    /**
+     * Overrides the {@see ResourceServiceSearchTrait} hook to drop
+     * caller-supplied FHIR search parameters outside the patient
+     * allowlist. Without this the search endpoint could be used as an
+     * oracle over the columns the row filter hides (a caller could probe
+     * `email=<value>` and read presence/absence from a redacted result).
+     *
+     * @return ISearchField[]
+     */
+    protected function createOpenEMRSearchParameters(array $fhirSearchParameters, ?string $puuidBind = null): array
+    {
+        if ($this->patientCallerView) {
+            $fhirSearchParameters = UsersRowPatientAllowlist::filterSearchParams($fhirSearchParameters);
+        }
+        return parent::createOpenEMRSearchParameters($fhirSearchParameters, $puuidBind);
     }
 
     /**
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

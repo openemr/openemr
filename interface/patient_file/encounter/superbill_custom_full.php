@@ -17,35 +17,39 @@
  */
 
 require_once("../../globals.php");
-require_once("../../../custom/code_types.inc.php");
-require_once("$srcdir/options.inc.php");
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Common\Utils\PaginationUtils;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Icd10\Icd10DxCodeForms;
 
-$session = SessionWrapperFactory::getInstance()->getWrapper();
 
 // gacl control
 $thisauthview = AclMain::aclCheckCore('admin', 'superbill', false, 'view');
 $thisauthwrite = AclMain::aclCheckCore('admin', 'superbill', false, 'write');
 
-if (!($thisauthwrite || $thisauthview)) {
+if (!$thisauthwrite && !$thisauthview) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/superbill: Codes", xl("Codes"));
 }
 // For revenue codes
-$institutional = $GLOBALS['ub04_support'] == "1" ? true : false;
+$institutional = OEGlobalsBag::getInstance()->getBoolean('ub04_support');
 
 // Translation for form fields.
-function ffescape($field)
+function ffescape($field): string
 {
     $field = add_escape_custom($field);
     return trim($field);
 }
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $alertmsg = '';
 $pagesize = 100;
@@ -56,17 +60,41 @@ $active = 1;
 $reportable = 0;
 $financial_reporting = 0;
 $revenue_code = '';
+$code = '';
+$code_type = '';
+$code_type_name_external = '';
+$modifier = '';
+$taxrates = '';
+$res = false;
+$filter_key = [];
 
 if (isset($mode) && $thisauthwrite) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'default', $session->getSymfonySession())) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     $code_id = empty($_POST['code_id']) ? '' : $_POST['code_id'] + 0;
     $code = $_POST['code'];
     $code_type = $_POST['code_type'];
-    $code_text = $_POST['code_text'];
     $modifier = $_POST['modifier'];
+    // Save an ICD-10 "I10." as "I10" so it joins to the cleaned formatted_dx_code.
+    $icd10_type = $code_types['ICD10']['id'] ?? null;
+    $is_icd10 = is_numeric($code_type) && is_numeric($icd10_type) && $code_type == $icd10_type;
+    $is_save = $mode == "add" || $mode == "modify_complete";
+    if ($is_icd10 && $is_save && is_string($code)) {
+        $code = Icd10DxCodeForms::savedCode(
+            $code,
+            function (string $undotted) use ($code_type, $modifier, $code_id): bool {
+                $count = QueryUtils::fetchSingleValue(
+                    'SELECT COUNT(*) AS `count` FROM `codes` WHERE `code_type` = ? AND `code` = ? AND `modifier` = ? AND `id` != ?',
+                    'count',
+                    [$code_type, $undotted, $modifier, $code_id === '' ? 0 : $code_id],
+                );
+                return is_numeric($count) && $count > 0;
+            },
+        );
+    }
+    // The code this request saves, for the history record.
+    $saved_code = $code;
+    $code_text = $_POST['code_text'];
     $superbill = $_POST['form_superbill'];
     $related_code = $_POST['related_code'];
     $cyp_factor = is_numeric($_POST['cyp_factor']) ? $_POST['cyp_factor'] + 0 : 0;
@@ -86,9 +114,18 @@ if (isset($mode) && $thisauthwrite) {
         sqlStatement("DELETE FROM codes WHERE id = ?", [$code_id]);
         $code_id = 0;
     } elseif ($mode == "add" || $mode == "modify_complete") { // this covers both adding and modifying
+        // A stored "I10." and a submitted "I10" are the same ICD-10 code, so a new
+        // entry, or an edit that changes the code, type or modifier, checks both forms.
+        // An unchanged edit checks only exact duplicates, so either entry of a pair
+        // the upgrade kept stays editable.
+        $stored = $code_id === '' ? null : QueryUtils::querySingleRow('SELECT `code`, `code_type`, `modifier` FROM `codes` WHERE `id` = ?', [$code_id]);
+        $unchanged = is_array($stored) && $stored['code'] === $code && $stored['modifier'] === $modifier
+            && is_numeric($stored['code_type']) && is_numeric($code_type) && $stored['code_type'] == $code_type;
+        $dup_codes = ($is_icd10 && is_string($code) && !$unchanged) ? Icd10DxCodeForms::matchValues($code) : [$code];
+        $dup_code_sql = implode(', ', array_map(fn($value): string => sprintf("'%s'", ffescape($value)), $dup_codes));
         $crow = sqlQuery("SELECT COUNT(*) AS count FROM codes WHERE " .
             "code_type = '" . ffescape($code_type) . "' AND " .
-            "code = '" . ffescape($code) . "' AND " .
+            "code IN (" . $dup_code_sql . ") AND " .
             "modifier = '" . ffescape($modifier) . "' AND " .
             "id != '" . add_escape_custom($code_id) . "'");
         if ($crow['count']) {
@@ -125,8 +162,11 @@ if (isset($mode) && $thisauthwrite) {
                             "?, '', ?, ?)", [$code_id, $key, $value]);
                     }
                 }
-
-                $code = $code_type = $code_text = $modifier = $superbill = "";
+                $code = "";
+                $code_type = "";
+                $code_text = "";
+                $modifier = "";
+                $superbill = "";
                 $code_id = 0;
                 $related_code = '';
                 $cyp_factor = 0;
@@ -180,12 +220,13 @@ if (isset($mode) && $thisauthwrite) {
 
     // If codes history is enabled in the billing globals save data to codes history table
     if (
-        $GLOBALS['save_codes_history'] && $alertmsg == '' &&
+        OEGlobalsBag::getInstance()->getBoolean('save_codes_history') && $alertmsg == '' &&
         (in_array($mode, ["add", "modify_complete", "delete"]))
     ) {
         $action_type = empty($_POST['code_id']) ? 'new' : $mode;
         $action_type = ($action_type == 'add') ? 'update' : $action_type;
-        $code = $_POST['code'];
+        // A deletion records the code as it was stored; a save records what it saved.
+        $code = $mode == "delete" ? $_POST['code'] : $saved_code;
         $code_type = $_POST['code_type'];
         $code_text = $_POST['code_text'];
         $modifier = $_POST['modifier'];
@@ -237,9 +278,9 @@ if (isset($_REQUEST['filter'])) {
     $filter_key = [];
     foreach ($_REQUEST['filter'] as $var) {
         $var += 0;
-        array_push($filter, $var);
+        $filter[] = $var;
         $var_key = convert_type_id_to_key($var);
-        array_push($filter_key, $var_key);
+        $filter_key[] = $var_key;
     }
 }
 
@@ -249,7 +290,7 @@ $search_financial_reporting = $_REQUEST['search_financial_reporting'] ?? null;
 
 $search_active = $_REQUEST['search_active'] ?? null;
 
-//Build the filter_elements array
+// Build the filter_elements array
 $filter_elements = [];
 if (!empty($search_reportable)) {
     $filter_elements['reportable'] = $search_reportable;
@@ -322,7 +363,7 @@ if ($fend > ($count ?? null)) {
                         response(cache[term]);
                         return;
                     }
-                    $.getJSON("<?php echo $GLOBALS['web_root'] ?>/interface/billing/ub04_helpers.php", request, function (data, status, xhr) {
+                    $.getJSON("<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/interface/billing/ub04_helpers.php", request, function (data, status, xhr) {
                         cache[term] = data;
                         response(data);
                     });
@@ -393,7 +434,7 @@ if ($fend > ($count ?? null)) {
                 alert(<?php echo xlj('No code was specified!'); ?>);
                 return false;
             }
-            <?php if ($GLOBALS['ippf_specific']) { ?>
+            <?php if (OEGlobalsBag::getInstance()->get('ippf_specific')) { ?>
             if (f.code_type.value == 12 && !f.related_code.value) {
                 alert(<?php echo xlj('A related IPPF code is required!'); ?>);
                 return false;
@@ -469,7 +510,7 @@ if ($fend > ($count ?? null)) {
 <body class="body_top">
 
 <form method='post' action='superbill_custom_full.php' name='theform'>
-    <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken('default', $session->getSymfonySession())); ?>"/>
+    <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"/>
 
     <input type='hidden' name='mode' value=''/>
 
@@ -496,7 +537,7 @@ if ($fend > ($count ?? null)) {
                             <?php } ?>
                         <?php } ?>
                         <?php if ($value['external']) {
-                            array_push($external_sets, $key);
+                            $external_sets[] = $key;
                         } ?>
                     <?php } // end foreach ?>
 
@@ -592,10 +633,10 @@ if ($fend > ($count ?? null)) {
             </div>
         </div>
         <div class="form-group row">
-            <label class="col-form-label col-form-label-sm col-md-1 <?php if (empty($GLOBALS['ippf_specific'])) {
+            <label class="col-form-label col-form-label-sm col-md-1 <?php if (empty(OEGlobalsBag::getInstance()->get('ippf_specific'))) {
                 echo 'd-none';
                                                                     } ?>"><?php echo xlt('CYP Factor'); ?>:</label>
-            <div class="col-md <?php if (empty($GLOBALS['ippf_specific'])) {
+            <div class="col-md <?php if (empty(OEGlobalsBag::getInstance()->get('ippf_specific'))) {
                 echo 'd-none';
                                } ?>">
                 <input type='text' class='form-control form-control-sm' size='10' maxlength='20' name="cyp_factor"

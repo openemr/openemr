@@ -73,13 +73,13 @@ class FHIRHealthcareServiceEligibility extends FHIRBackboneElement implements \J
      * Coded value for the eligibility.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Describes the eligibility conditions for the service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * @var string
@@ -176,15 +176,13 @@ class FHIRHealthcareServiceEligibility extends FHIRBackboneElement implements \J
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<HealthcareServiceEligibility xmlns="http://hl7.org/fhir"></HealthcareServiceEligibility>');
-        }
+        $sxe ??= new \SimpleXMLElement('<HealthcareServiceEligibility xmlns="http://hl7.org/fhir"></HealthcareServiceEligibility>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

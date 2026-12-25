@@ -1,15 +1,25 @@
 <?php
 
+/**
+ * Tests for FhirPatientRestController.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Dixon Whitmire
+ * @copyright Copyright (c) 2020 Dixon Whitmire
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\RestControllers\FHIR;
 
-use Monolog\Level;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPatient;
+use OpenEMR\RestControllers\FHIR\FhirPatientRestController;
+use OpenEMR\Tests\Fixtures\FixtureManager;
 use OpenEMR\Tests\RestControllers\FHIR\Trait\FhirResponseAssertionTrait;
 use OpenEMR\Tests\RestControllers\FHIR\Trait\JsonResponseHandlerTrait;
 use PHPUnit\Framework\TestCase;
-use OpenEMR\RestControllers\FHIR\FhirPatientRestController;
-use OpenEMR\Tests\Fixtures\FixtureManager;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 class FhirPatientRestControllerTest extends TestCase
@@ -25,7 +35,7 @@ class FhirPatientRestControllerTest extends TestCase
     protected function setUp(): void
     {
         $this->fhirPatientController = new FhirPatientRestController();
-        $this->fhirPatientController->setSystemLogger(new SystemLogger(Level::Emergency));
+        $this->fhirPatientController->setLogger($this->createMock(LoggerInterface::class));
         $this->fixtureManager = new FixtureManager();
 
         $this->fhirFixture = (array) $this->fixtureManager->getSingleFhirPatientFixture();

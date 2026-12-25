@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * FHIR Observation service for treatment intervention preferences
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Services\FHIR\Observation;
 
 use InvalidArgumentException;
@@ -10,14 +20,12 @@ use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRUri;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 use OpenEMR\Services\FHIR\FhirProvenanceService;
 use OpenEMR\Services\FHIR\FhirServiceBase;
+use OpenEMR\Services\FHIR\IPatientCompartmentResourceService;
 use OpenEMR\Services\FHIR\IResourceSearchableService;
 use OpenEMR\Services\FHIR\IResourceUSCIGProfileService;
 use OpenEMR\Services\FHIR\Observation\Trait\FhirObservationTrait;
@@ -32,7 +40,7 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
 
-class FhirObservationTreatmentInterventionPreferenceService extends FhirServiceBase implements IResourceSearchableService, IResourceUSCIGProfileService
+class FhirObservationTreatmentInterventionPreferenceService extends FhirServiceBase implements IResourceSearchableService, IResourceUSCIGProfileService, IPatientCompartmentResourceService
 {
     use FhirServiceBaseEmptyTrait;
     use FhirObservationTrait;
@@ -195,8 +203,8 @@ class FhirObservationTreatmentInterventionPreferenceService extends FhirServiceB
             '81331-1' => 'Thoughts on tube feeding',
             '81332-9' => 'Thoughts on IV fluid and support',
             '81333-7' => 'Thoughts on antibiotics',
-            '81336-0' => 'Patient\'s thoughts on cardiopulmonary bypass',
-            '81337-8' => 'Patient\'s thoughts on mechanical ventilation',
+            '81336-0' => "Patient's thoughts on cardiopulmonary bypass",
+            '81337-8' => "Patient's thoughts on mechanical ventilation",
             '81376-6' => 'Upon death organ donation consent',
             '81378-2' => 'Patient Healthcare goals',
         ];

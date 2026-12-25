@@ -14,18 +14,19 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Services\ProcedureOrder\QuestionOption;
 
 /**
  * Generate HTML for the QOE form suitable for insertion into a <div>.
  * This HTML may contain single quotes but not unescaped double quotes.
  *
- * @param  integer $ptid     Value matching a procedure_type_id in the procedure_types table.
- * @param  integer $orderid  Procedure order ID, if there is an existing order.
- * @param  integer $dbseq    Procedure order item sequence number, if there is an existing procedure.
+ * @param int $ptid Value matching a procedure_type_id in the procedure_types table.
+ * @param int $orderid Procedure order ID, if there is an existing order.
+ * @param int $dbseq Procedure order item sequence number, if there is an existing procedure.
  * @param  string  $formseq  Zero-relative occurrence number in the form.
  * @return string            The generated HTML.
  */
-function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0)
+function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): string
 {
     global $rootdir, $qoe_init_javascript;
 
@@ -166,19 +167,24 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0)
         } elseif ($fldtype == 'M') {
             // List of checkboxes.
             $a = explode(';', (string) $qrow['options']);
+            $answers = QuestionOption::answerCodes($a, $answers);
             $i = 0;
             foreach ($a as $aval) {
-                [$desc, $code] = explode(':', $aval);
-                if (empty($code)) {
-                    $code = $desc;
+                $option = QuestionOption::fromChoice($aval);
+                $desc = $option->label;
+                $code = $option->code;
+                // A trailing ';', or an entry of ':' (load_compendium.php writes one when both answer columns are
+                // blank), would draw a blank box whose empty answer goes to the lab.
+                if ($code === '') {
+                    continue;
                 }
 
                 if ($i) {
                     $s .= "<br />";
                 }
 
-                $s .= "<label class='radio-inline'><input class='input-sm' type='checkbox' name='" . attr($qfieldid[$i]) . "' value='" . attr($code) . "'";
-                if (in_array($code, $answers)) {
+                $s .= "<label class='radio-inline'><input class='input-sm' type='checkbox' name='" . attr($qfieldid . '[]') . "' value='" . attr($code) . "'";
+                if (in_array($code, $answers, true)) {
                     $s .= " checked";
                 }
 
@@ -188,17 +194,17 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0)
         } else {
             // Radio buttons or drop-list, depending on the number of choices.
             $a = explode(';', (string) $qrow['options']);
+            $answers = QuestionOption::answerCodes($a, $answers);
             if (count($a) > 5) {
                 $s .= "<select class='input-sm' name='" . attr($qfieldid) . "'";
                 $s .= ">";
                 foreach ($a as $aval) {
-                    [$desc, $code] = explode(':', $aval);
-                    if (empty($code)) {
-                        $code = $desc;
-                    }
+                    $option = QuestionOption::fromChoice($aval);
+                    $desc = $option->label;
+                    $code = $option->code;
 
                     $s .= "<option value='" . attr($code) . "'";
-                    if (in_array($code, $answers)) {
+                    if (in_array($code, $answers, true)) {
                         $s .= " selected";
                     }
 
@@ -209,20 +215,16 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0)
             } else {
                 $i = 0;
                 foreach ($a as $aval) {
-                    [$desc, $code] = explode(':', $aval);
-                    if (empty($code)) {
-                        $code = $desc;
-                        if (empty($code)) {
-                            $desc = "No Answer";
-                        }
-                    }
+                    $option = QuestionOption::fromChoice($aval);
+                    $desc = $option->code === '' ? xl('No Answer') : $option->label;
+                    $code = $option->code;
 
                     if ($i) {
                         $s .= "<br />";
                     }
 
                     $s .= "<label class='radio-inline'><input type='radio' name='" . attr($qfieldid) . "' value='" . attr($code) . "'";
-                    if (in_array($code, $answers)) {
+                    if (in_array($code, $answers, true)) {
                         $s .= " checked";
                     }
 

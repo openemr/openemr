@@ -33,12 +33,13 @@ class BillingClaim implements \JsonSerializable
      * but representation of claim using the format
      * pid-encounter
      *
-     * @var
+     * @var mixed
      */
     protected $id;
 
     /**
      * Encounter ID
+     *
      * @var mixed|string
      */
     protected $encounter;
@@ -53,12 +54,13 @@ class BillingClaim implements \JsonSerializable
     /**
      * x-12 partner ID
      *
-     * @var
+     * @var mixed
      */
     protected $partner;
 
     /**
      * Insurance company ID
+     *
      * @var false|string
      */
     protected $payor_id;
@@ -66,7 +68,7 @@ class BillingClaim implements \JsonSerializable
     /**
      * Primary, Secondary or Tertiary insurance
      *
-     * @var
+     * @var mixed
      */
     protected $payor_type;
 
@@ -123,15 +125,12 @@ class BillingClaim implements \JsonSerializable
 
         // The payor type comes in on the payor ID part as a single character prefix
         $payor_type_char = substr(strtoupper((string) $partner_and_payor['payer']), 0, 1);
-        if ($payor_type_char == 'P') {
-            $this->payor_type = self::PRIMARY;
-        } elseif ($payor_type_char == 'S') {
-            $this->payor_type = self::SECONDARY;
-        } elseif ($payor_type_char == 'T') {
-            $this->payor_type = self::TERTIARY;
-        } else {
-            $this->payor_type = self::UNKNOWN;
-        }
+        $this->payor_type = match ($payor_type_char) {
+            'P' => self::PRIMARY,
+            'S' => self::SECONDARY,
+            'T' => self::TERTIARY,
+            default => self::UNKNOWN,
+        };
 
         // Fetch the "target" which is essentially just an indicator for which x-12 partner was used
         $sql = "SELECT x.processing_format from x12_partners as x where x.id =?";
@@ -191,6 +190,19 @@ class BillingClaim implements \JsonSerializable
     }
 
     /**
+     * The insurance company selected for this claim in the billing manager, or
+     * null when none was: the payer drop-down's "Unassigned" option posts -1,
+     * which getPayorId() turns into "1".
+     */
+    public function getSelectedPayerId(): ?string
+    {
+        $isPayerLevel = in_array($this->payor_type, [self::PRIMARY, self::SECONDARY, self::TERTIARY], true);
+        return $isPayerLevel && is_string($this->payor_id) && $this->payor_id !== ''
+            ? $this->payor_id
+            : null;
+    }
+
+    /**
      * @return mixed
      */
     public function getPayorType()
@@ -233,7 +245,6 @@ class BillingClaim implements \JsonSerializable
 
     public function jsonSerialize(): mixed
     {
-        $vars = get_object_vars($this);
-        return $vars;
+        return get_object_vars($this);
     }
 }

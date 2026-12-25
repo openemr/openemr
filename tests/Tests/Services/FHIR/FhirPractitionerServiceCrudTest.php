@@ -2,18 +2,16 @@
 
 namespace OpenEMR\Tests\Services\FHIR;
 
-use Monolog\Level;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitioner;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\Services\FHIR\FhirPractitionerService;
 use OpenEMR\Services\FHIR\Serialization\FhirPractitionerSerializer;
 use OpenEMR\Tests\Fixtures\PractitionerFixtureManager;
-use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Practitioner Service Crud Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -21,28 +19,20 @@ use PHPUnit\Framework\Attributes\Test;
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class FhirPractitionerServiceCrudTest extends TestCase
+final class FhirPractitionerServiceCrudTest extends TestCase
 {
-    private $fixtureManager;
-    private $practitionerFixture;
-    /**
-     * @var FHIRPractitioner
-     */
-    private $fhirPractitionerFixture;
+    private PractitionerFixtureManager $fixtureManager;
+    private FHIRPractitioner $fhirPractitionerFixture;
 
-    /**
-     * @var FhirPractitionerService
-     */
-    private $fhirPractitionerService;
+    private FhirPractitionerService $fhirPractitionerService;
 
     protected function setUp(): void
     {
         $this->fixtureManager = new PractitionerFixtureManager();
-        $this->practitionerFixture = (array) $this->fixtureManager->getSinglePractitionerFixture();
         $fixture = (array) $this->fixtureManager->getSingleFhirPractitionerFixture();
         $this->fhirPractitionerFixture = FhirPractitionerSerializer::deserialize($fixture);
         $this->fhirPractitionerService = new FhirPractitionerService();
-        $this->fhirPractitionerService->setSystemLogger(new SystemLogger(Level::Critical));
+        $this->fhirPractitionerService->setLogger($this->createMock(LoggerInterface::class));
     }
 
     protected function tearDown(): void
@@ -103,5 +93,20 @@ class FhirPractitionerServiceCrudTest extends TestCase
         $this->assertGreaterThan(0, count($actualResult->getValidationMessages()));
         $this->assertEquals(0, count($actualResult->getInternalErrors()));
         $this->assertEquals(0, count($actualResult->getData()));
+    }
+
+    #[Test]
+    public function testSearchByName(): void
+    {
+        $this->fhirPractitionerFixture->setId(new FHIRId());
+        $inserted = $this->fhirPractitionerService->insert($this->fhirPractitionerFixture);
+        $this->assertTrue($inserted->isValid());
+        $lname = (string) $this->fhirPractitionerFixture->getName()[0]->getFamily();
+
+        // name spans users.title, which also exists on the joined list_options tables
+        $result = $this->fhirPractitionerService->getAll(['name' => $lname]);
+
+        $this->assertTrue($result->isValid());
+        $this->assertEmpty($result->getInternalErrors());
     }
 }

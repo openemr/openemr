@@ -2,11 +2,10 @@
 
 namespace OpenEMR\Tests\Api;
 
-use OpenEMR\RestControllers\FacilityRestController;
 use OpenEMR\Tests\Fixtures\FacilityFixtureManager;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
-use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Facility API Endpoint Test Cases.
@@ -16,19 +15,15 @@ use PHPUnit\Framework\Attributes\Test;
  * @author    Yash Bothra <yashrajbothra786gmail.com>
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
-class FacilityApiTest extends TestCase
+final class FacilityApiTest extends TestCase
 {
     const FACILITY_API_ENDPOINT = "/apis/default/api/facility";
-    private $testClient;
-    private $facilityRecord;
-
-    /**
-     * @var FacilityFixtureManager
-     */
-    private $fixtureManager;
+    private ApiTestClient $testClient;
+    /** @var array<string, mixed> */
+    private array $facilityRecord;
+    private FacilityFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {
@@ -37,7 +32,9 @@ class FacilityApiTest extends TestCase
         $this->testClient->setAuthToken(ApiTestClient::OPENEMR_AUTH_ENDPOINT);
 
         $this->fixtureManager = new FacilityFixtureManager();
-        $this->facilityRecord = (array) $this->fixtureManager->getSingleFacilityFixture();
+        /** @var array<string, mixed> $fixture */
+        $fixture = $this->fixtureManager->getSingleFacilityFixture();
+        $this->facilityRecord = $fixture;
     }
 
     protected function tearDown(): void
@@ -54,6 +51,7 @@ class FacilityApiTest extends TestCase
         $actualResponse = $this->testClient->post(self::FACILITY_API_ENDPOINT, $this->facilityRecord);
 
         $this->assertEquals(400, $actualResponse->getStatusCode());
+        /** @var array<string, mixed> $responseBody */
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
         $this->assertEquals(1, count($responseBody["validationErrors"]));
         $this->assertEquals(0, count($responseBody["internalErrors"]));
@@ -66,6 +64,7 @@ class FacilityApiTest extends TestCase
         $actualResponse = $this->testClient->post(self::FACILITY_API_ENDPOINT, $this->facilityRecord);
 
         $this->assertEquals(Response::HTTP_CREATED, $actualResponse->getStatusCode());
+        /** @var array<string, mixed> $responseBody */
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
         $this->assertEquals(0, count($responseBody["validationErrors"]));
         $this->assertEquals(0, count($responseBody["internalErrors"]));
@@ -92,6 +91,7 @@ class FacilityApiTest extends TestCase
         );
 
         $this->assertEquals(400, $actualResponse->getStatusCode());
+        /** @var array<string, mixed> $responseBody */
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
         $this->assertEquals(1, count($responseBody["validationErrors"]));
         $this->assertEquals(0, count($responseBody["internalErrors"]));
@@ -103,19 +103,23 @@ class FacilityApiTest extends TestCase
     {
         $actualResponse = $this->testClient->post(self::FACILITY_API_ENDPOINT, $this->facilityRecord);
         $this->assertEquals(201, $actualResponse->getStatusCode());
+        /** @var array<string, mixed> $responseBody */
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
 
         $facilityUuid = $responseBody["data"]["uuid"];
+        self::assertIsString($facilityUuid);
 
         $this->facilityRecord["email"] = "help@pennfirm.com";
         $actualResponse = $this->testClient->put(self::FACILITY_API_ENDPOINT, $facilityUuid, $this->facilityRecord);
 
         $this->assertEquals(200, $actualResponse->getStatusCode());
+        /** @var array<string, mixed> $responseBody */
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
         $this->assertEquals(0, count($responseBody["validationErrors"]));
         $this->assertEquals(0, count($responseBody["internalErrors"]));
 
         $updatedResource = $responseBody["data"];
+        self::assertIsArray($updatedResource);
         $this->assertEquals($this->facilityRecord["email"], $updatedResource["email"]);
     }
 
@@ -125,6 +129,7 @@ class FacilityApiTest extends TestCase
         $actualResponse = $this->testClient->getOne(self::FACILITY_API_ENDPOINT, "not-a-uuid");
         $this->assertEquals(400, $actualResponse->getStatusCode());
 
+        /** @var array<string, mixed> $responseBody */
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
         $this->assertEquals(1, count($responseBody["validationErrors"]));
         $this->assertEquals(0, count($responseBody["internalErrors"]));
@@ -137,13 +142,16 @@ class FacilityApiTest extends TestCase
         $actualResponse = $this->testClient->post(self::FACILITY_API_ENDPOINT, $this->facilityRecord);
         $this->assertEquals(201, $actualResponse->getStatusCode());
 
+        /** @var array<string, mixed> $responseBody */
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
         $facilityUuid = $responseBody["data"]["uuid"];
+        self::assertIsString($facilityUuid);
         $facilityId = $responseBody["data"]["id"];
 
         $actualResponse = $this->testClient->getOne(self::FACILITY_API_ENDPOINT, $facilityUuid);
         $this->assertEquals(200, $actualResponse->getStatusCode());
 
+        /** @var array<string, mixed> $responseBody */
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
         $this->assertEquals(0, count($responseBody["validationErrors"]));
         $this->assertEquals(0, count($responseBody["internalErrors"]));
@@ -159,6 +167,7 @@ class FacilityApiTest extends TestCase
         $actualResponse = $this->testClient->get(self::FACILITY_API_ENDPOINT, ["facility_npi" => "0123456789"]);
         $this->assertEquals(200, $actualResponse->getStatusCode());
 
+        /** @var array<string, mixed> $responseBody */
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
         $this->assertEquals(0, count($responseBody["validationErrors"]));
         $this->assertEquals(0, count($responseBody["internalErrors"]));

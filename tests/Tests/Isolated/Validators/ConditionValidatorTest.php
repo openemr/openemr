@@ -15,11 +15,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Validators;
 
-use OpenEMR\Validators\ConditionValidator;
 use OpenEMR\Validators\BaseValidator;
+use OpenEMR\Validators\ConditionValidator;
 use PHPUnit\Framework\TestCase;
 
-class ConditionValidatorTest extends TestCase
+final class ConditionValidatorTest extends TestCase
 {
     private ConditionValidatorStub $validator;
 
@@ -209,7 +209,7 @@ class ConditionValidatorStub extends ConditionValidator
     /**
      * Override validateId to avoid database calls
      */
-    public static function validateId($field, $table, $lookupId, $isUuid = false)
+    public static function validateId($field, $table, $lookupId, $isUuid = false): bool
     {
         // For testing purposes, assume all IDs are valid
         return true;

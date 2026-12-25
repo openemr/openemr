@@ -13,14 +13,13 @@
 
 namespace Acl;
 
-use Laminas\ServiceManager\Factory\InvokableFactory;
-use Laminas\Router\Http\Segment;
 use Interop\Container\ContainerInterface;
+use Laminas\Router\Http\Segment;
 
 return [
     'controllers' => [
         'factories' => [
-            Controller\AclController::class => function (ContainerInterface $container, $requestedName) {
+            Controller\AclController::class => function (ContainerInterface $container, $requestedName): Controller\AclController {
                 /**
                  * @see https://stackoverflow.com/a/49275531/7884612 on tips for getting the view helpers from zf2 to zf3
                  * @see https://github.com/zendframework/zend-view/blob/master/src/Helper/EscapeHtml.php
@@ -65,11 +64,7 @@ return [
     ],
     'service_manager' => [
         'factories' => [
-            Model\AclTable::class =>  function (ContainerInterface $container, $requestedName) {
-                $dbAdapter = $container->get(\Laminas\Db\Adapter\Adapter::class);
-                $table = new Model\AclTable($dbAdapter);
-                return $table;
-            },
+            Model\AclTable::class =>  fn(ContainerInterface $container, $requestedName): Model\AclTable => new Model\AclTable(),
         ]
     ]
 ];

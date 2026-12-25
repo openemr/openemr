@@ -1,4 +1,5 @@
 <?php
+
 /*
  * FhirUserClaim.php
  * @package openemr
@@ -11,18 +12,18 @@
 namespace OpenEMR\Common\Auth\OpenIDConnect;
 
 use League\OAuth2\Server\Exception\OAuthServerException;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\UuidUserAccount;
-use OpenEMR\Common\Logging\SystemLogger;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Services\PractitionerService;
+use Psr\Log\LoggerAwareTrait;
 
 class FhirUserClaim {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     private string $fhirBaseUrl = '';
 
-    public function getFhirUser($fhirUserId) : string {
+    public function getFhirUser($fhirUserId): string {
         $uuidToUser = new UuidUserAccount($fhirUserId);
         $userRole = $uuidToUser->getUserRole();
         $fhirUserResource = "Person";
@@ -34,13 +35,12 @@ class FhirUserClaim {
             if ($practitionerService->isValidPractitionerUuid($fhirUserId)) {
                 $fhirUserResource = "Practitioner";
             }
-        } else if ($userRole == UuidUserAccount::USER_ROLE_PATIENT) {
+        } elseif ($userRole == UuidUserAccount::USER_ROLE_PATIENT) {
             $fhirUserResource = "Patient";
         } else {
-            (new SystemLogger())->error("user role not supported for fhirUser claim ", ['role' => $userRole]);
+            ServiceContainer::getLogger()->error("user role not supported for fhirUser claim ", ['role' => $userRole]);
         }
-        $fhirUser = $this->getFhirBaseUrl() . "/" . $fhirUserResource . "/" . $fhirUserId;
-        return $fhirUser;
+        return $this->getFhirBaseUrl() . "/" . $fhirUserResource . "/" . $fhirUserId;
     }
 
 

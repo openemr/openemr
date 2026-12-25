@@ -14,18 +14,21 @@
 require_once "../../../../globals.php";
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\Bootstrap;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
 $kernel = OEGlobalsBag::getInstance()->getKernel();
 $bootstrap = new Bootstrap($kernel->getEventDispatcher(), $kernel);
 $roomController = $bootstrap->getTeleconferenceRoomController(false);
 
-$action = $_REQUEST['action'] ?? '';
-$queryVars = $_REQUEST ?? [];
-$queryVars['pid'] = $_SESSION['pid'] ?? null;
-$queryVars['authUser'] = $_SESSION['authUser'] ?? null;
-if (!empty($_SERVER['HTTP_APICSRFTOKEN'])) {
-    $queryVars['csrf_token'] = $_SERVER['HTTP_APICSRFTOKEN'];
-}
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$request = CurrentRequest::get();
+// Form body values take precedence over query values, matching the request_order the callers rely on.
+$queryVars = array_merge($request->query->all(), $request->request->all());
+$action = $queryVars['action'] ?? '';
+$queryVars['pid'] = $session->get('pid');
+$queryVars['authUser'] = $session->get('authUser');
+$queryVars['csrf_token'] = $request->headers->get('apicsrftoken') ?? '';
 $roomController->dispatch($action, $queryVars);
 exit;

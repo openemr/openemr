@@ -9,13 +9,24 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2012 tajemo.co.za <http://www.tajemo.co.za/>
  * @copyright Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
-  */
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once("../../globals.php");
-require_once("$srcdir/dated_reminder_functions.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+
+// Dated reminders reference patient notes; gate on patients/notes before the
+// getPatName() call resolves a request-supplied PatientID or the sendReminder()
+// path enqueues a message.
+if (!AclMain::aclCheckCore('patients', 'notes')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/notes: Dated Reminders", xl("Dated Reminders"));
+}
 
 $dateRanges = [];
 // $dateranges = array ( number_period => text to display ) == period is always in the singular
@@ -53,11 +64,11 @@ $forwarding = false;
 // default values for Max words to input in a reminder
 $max_reminder_words = 160;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+
 // ---------------- FOR FORWARDING MESSAGES ------------->
 if (isset($_GET['mID']) and is_numeric($_GET['mID'])) {
-    if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
     $forwarding = true;
     $this_message = getReminderById($_GET['mID']);
@@ -68,13 +79,9 @@ if (isset($_GET['mID']) and is_numeric($_GET['mID'])) {
 
 
 // --- add reminders
-if ($_POST) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
-
-// --- initialize $output as blank
-    $output = '';
+$ReminderSent = false;
+if ($_POST !== []) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     $output = '<div><fieldset id="error_info" class="bg-danger text-white font-weight-bod" style="border: 1px solid var(--danger) !important; font-family: sans-serif; border-radius: 5px; padding: 20px 5px !important;">';// needs in-line styling because stylesheets not yet initialized
  // ------ fills an array with all recipients
     $sendTo = $_POST['sendTo'];
@@ -95,14 +102,14 @@ if ($_POST) {
 // ------- check priority, only allow 1-3
         isset($_POST['priority']) and intval($_POST['priority']) <= 3 and
 // ------- check message, only up to 160 characters limited by Db
-        isset($_POST['message']) and mb_strlen($_POST['message']) <= $max_reminder_words and mb_strlen($_POST['message']) > 0 and
+        isset($_POST['message']) and mb_strlen((string) $_POST['message']) <= $max_reminder_words and mb_strlen((string) $_POST['message']) > 0 and
 // ------- check if PatientID is set and in numeric
         isset($_POST['PatientID']) and is_numeric($_POST['PatientID'])
     ) {
         $dueDate = DateToYYYYMMDD($_POST['dueDate']);
         $priority = intval($_POST['priority']);
         $message = $_POST['message'];
-        $fromID = $_SESSION['authUserID'];
+        $fromID = $session->get('authUserID');
         $patID = $_POST['PatientID'];
         if (isset($_POST['sendSeperately']) and $_POST['sendSeperately']) {
             foreach ($sendTo as $st) {
@@ -119,7 +126,7 @@ if ($_POST) {
         } else {
       // --------- echo javascript
             echo '<html><body>'
-            . "<script src=\"" . $webroot . "/interface/main/tabs/js/include_opener.js\"></script>"
+            . '<script src="' . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/main/tabs/js/include_opener.js?v=" . attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')) . '"></script>'
             . '<script>';
       // ------------ 1) refresh parent window this updates if sent to self
             echo '  if (opener && !opener.closed && opener.updateme) opener.updateme("new");';
@@ -254,7 +261,7 @@ if (isset($this_message['pid'])) {
             <?php $datetimepicker_timepicker = false; ?>
             <?php $datetimepicker_showseconds = false; ?>
             <?php $datetimepicker_formatInput = true; ?>
-            <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+            <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
             <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
         });
       })
@@ -314,7 +321,7 @@ if (isset($this_message['pid'])) {
                     </div>
                     <div class="card-body">
                         <form id="addDR" class="form-horizontal" method="post" onsubmit="return top.restoreSession()">
-                            <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+                            <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
                             <fieldset id='error-info' class='oe-error-modal' style="display: none">
                                 <div class="text-center" id="errorMessage"></div>
@@ -329,8 +336,8 @@ if (isset($this_message['pid'])) {
                                     <?php echo xlt('Link To Patient') ?>:
                                     <i id="link-tooltip" class="fa fa-info-circle text-primary ml-1" aria-hidden="true" data-original-title="" title=""></i>
                                 </label>
-                                <input type='text' id='patientName' name='patientName' class='form-control' value='<?php echo ($patientID > 0 ? attr(getPatName($patientID)) : xla('Click to select patient')); ?>' onclick='sel_patient()' title='<?php xla('Click to select patient'); ?>' readonly />
-                                <input type="hidden" name="PatientID" id="PatientID" value="<?php echo (isset($patientID) ? attr($patientID) : 0) ?>" />
+                                <input type='text' id='patientName' name='patientName' class='form-control' value='<?php echo ($patientID > 0 ? attr(getPatName($patientID)) : xla('Click to select patient')); ?>' onclick='sel_patient()' title='<?php echo xla('Click to select patient'); ?>' readonly />
+                                <input type="hidden" name="PatientID" id="PatientID" value="<?php echo attr($patientID) ?>" />
                                 <button type="button" class="btn btn-sm btn-outline-secondary mt-2" <?php echo ($patientID > 0 ? '' : 'style="display:none"') ?> id="removePatient">
                                     <i class="fa fa-unlink mr-1"></i><?php echo xlt('Unlink Patient') ?>
                                 </button>
@@ -344,9 +351,9 @@ if (isset($this_message['pid'])) {
                                     </small>
                                 </label>
                                 <select class="form-control" id="sendTo" name="sendTo[]" multiple="multiple">
-                                    <option value="<?php echo attr(intval($_SESSION['authUserID'])); ?>"><?php echo xlt('Myself') ?></option>
+                                    <option value="<?php echo attr(intval($session->get('authUserID'))); ?>"><?php echo xlt('Myself') ?></option>
                                     <?php //
-                                    $uSQL = sqlStatement('SELECT id, fname, mname, lname FROM `users` WHERE `active` = 1 AND `facility_id` > 0 AND id != ?', [intval($_SESSION['authUserID'])]);
+                                    $uSQL = sqlStatement('SELECT id, fname, mname, lname FROM `users` WHERE `active` = 1 AND `facility_id` > 0 AND id != ?', [intval($session->get('authUserID'))]);
                                     for ($i = 2; $uRow = sqlFetchArray($uSQL); $i++) {
                                         echo '<option value="' . attr($uRow['id']) . '">' . text($uRow['fname'] . ' ' . $uRow['mname'] . ' ' . $uRow['lname']) . '</option>';
                                     }
@@ -451,7 +458,7 @@ if (isset($this_message['pid'])) {
                     </div>
                     <div class="card-body p-0">
                         <?php
-                        $_GET['sentBy'] = [$_SESSION['authUserID']];
+                        $_GET['sentBy'] = [$session->get('authUserID')];
                         $_GET['sd'] = oeFormatShortDate();
                         $TempRemindersArray = logRemindersArray();
                         $remindersArray = [];

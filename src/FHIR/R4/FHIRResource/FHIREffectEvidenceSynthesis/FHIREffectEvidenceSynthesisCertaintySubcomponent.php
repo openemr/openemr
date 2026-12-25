@@ -73,7 +73,7 @@ class FHIREffectEvidenceSynthesisCertaintySubcomponent extends FHIRBackboneEleme
      * Type of subcomponent of certainty rating.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * A rating of a subcomponent of rating certainty.
@@ -226,28 +226,22 @@ class FHIREffectEvidenceSynthesisCertaintySubcomponent extends FHIRBackboneEleme
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<EffectEvidenceSynthesisCertaintySubcomponent xmlns="http://hl7.org/fhir"></EffectEvidenceSynthesisCertaintySubcomponent>');
-        }
+        $sxe ??= new \SimpleXMLElement('<EffectEvidenceSynthesisCertaintySubcomponent xmlns="http://hl7.org/fhir"></EffectEvidenceSynthesisCertaintySubcomponent>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->rating)) {
-            foreach ($this->rating as $rating) {
-                $rating->xmlSerialize(true, $sxe->addChild('rating'));
-            }
+        foreach ($this->rating as $rating) {
+            $rating->xmlSerialize(true, $sxe->addChild('rating'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
         if ($returnSXE) {
             return $sxe;

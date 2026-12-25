@@ -1,31 +1,22 @@
 <?php
 
 /**
-* Script to display results for a given procedure order.
-*
-* Copyright (C) 2013-2016 Rod Roark <rod@sunsetsystems.com>
-* Copyright (C) 2018-2019 Jerry Padgett <sjpadgett@gmail.com>
-*
-* LICENSE: This program is free software; you can redistribute it and/or
-* modify it under the terms of the GNU General Public License
-* as published by the Free Software Foundation; either version 2
-* of the License, or (at your option) any later version.
-* This program is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-* GNU General Public License for more details.
-* You should have received a copy of the GNU General Public License
-* along with this program.  If not, see <http://opensource.org/licenses/gpl-license.php>.
-*
-* @package   OpenEMR
-* @author    Rod Roark <rod@sunsetsystems.com>
-* @author    Jerry Padgett <sjpadgett@gmail.com>
-*/
+ * Script to display results for a given procedure order.
+ *
+ * @package   OpenEMR
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2013-2016 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2018-2019 Jerry Padgett <sjpadgett@gmail.com>
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
-require_once($GLOBALS["srcdir"] . "/options.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Procedure\LatestResultSelector;
 
 // Check if the given string already exists in the $aNotes array.
 // If not, stores it as a new entry.
@@ -158,7 +149,7 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
         $ctx['lastprid'] = -1; // force report fields on first line of each procedure
         $tmp = text("$procedure_code: $procedure_name: $diagnosis");
         // Get the LOINC code if one exists in the compendium for this order type.
-        if (empty($GLOBALS['PATIENT_REPORT_ACTIVE'])) {
+        if (empty(OEGlobalsBag::getInstance()->get('PATIENT_REPORT_ACTIVE'))) {
             $trow = sqlQuery(
                 "SELECT standard_code FROM procedure_type WHERE " .
                 "lab_id = ? AND procedure_code = ? AND procedure_type = 'ord' " .
@@ -207,7 +198,7 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
 
     if ($result_code !== '' || $result_document_id) {
         $tmp = myCellText($result_code);
-        if (empty($GLOBALS['PATIENT_REPORT_ACTIVE']) && !empty($result_code)) {
+        if (empty(OEGlobalsBag::getInstance()->get('PATIENT_REPORT_ACTIVE')) && !empty($result_code)) {
             $tmp = "<a href='javascript:educlick(\"LOINC\"," . attr_js($result_code) .
             ")'>$tmp</a>";
         }
@@ -218,7 +209,7 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
         echo "</td>\n";
         echo "  <td>";
         $tmp = myCellText(getListItem('proc_res_abnormal', $result_abnormal));
-        if ($result_abnormal && strtolower((string) $result_abnormal) != 'no') {
+        if ($result_abnormal && strtolower((string) $result_abnormal) !== 'no') {
             echo "<p class='font-weight-bold text-danger'>$tmp</p>";
         } else {
             echo $tmp;
@@ -229,14 +220,14 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
         if ($result_document_id) {
             $d = new Document($result_document_id);
             echo "  <td colspan='3'>";
-            if (empty($GLOBALS['PATIENT_REPORT_ACTIVE'])) {
-                echo "<a href='" . $GLOBALS['webroot'] . "/controller.php?document";
+            if (empty(OEGlobalsBag::getInstance()->get('PATIENT_REPORT_ACTIVE'))) {
+                echo "<a href='" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document";
                 echo "&retrieve&patient_id=" . attr_url($ctx['patient_id']) . "&document_id=" . attr_url($result_document_id) . "' ";
                 echo "onclick='top.restoreSession()'>";
             }
 
             echo $d->get_url_file();
-            if (empty($GLOBALS['PATIENT_REPORT_ACTIVE'])) {
+            if (empty(OEGlobalsBag::getInstance()->get('PATIENT_REPORT_ACTIVE'))) {
                 echo "</a>";
             }
 
@@ -293,7 +284,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
 {
     global $aNotes;
 
-    $session = SessionWrapperFactory::getInstance()->getWrapper();
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
     // Check authorization.
     $thisauth = AclMain::aclCheckCore('patients', 'med');
@@ -408,13 +399,13 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
 <?php } ?>
 
     <?php if ($input_form) { ?>
-        <script src="<?php echo $GLOBALS['webroot']; ?>/library/textformat.js"></script>
+        <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/library/textformat.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <?php } // end if input form
     ?>
 
-    <?php if (empty($GLOBALS['PATIENT_REPORT_ACTIVE'])) { ?>
+    <?php if (empty(OEGlobalsBag::getInstance()->get('PATIENT_REPORT_ACTIVE'))) { ?>
 <script>
-    var mypcc = <?php echo js_escape($GLOBALS['phone_country_code']); ?>;
+    var mypcc = <?php echo OEGlobalsBag::getInstance()->getInt('phone_country_code'); ?>;
     if (typeof top.webroot_url === "undefined") {
         if (typeof opener.top.webroot_url !== "undefined") {
             top.webroot_url = opener.top.webroot_url;
@@ -452,15 +443,15 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
                 <td class="font-weight-bold text-nowrap" width='5%'><?php echo xlt('Order ID'); ?></td>
                 <td width='45%'>
                     <?php
-                    if (empty($GLOBALS['PATIENT_REPORT_ACTIVE'])) {
-                        echo "   <a href='" . $GLOBALS['webroot'];
+                    if (empty(OEGlobalsBag::getInstance()->get('PATIENT_REPORT_ACTIVE'))) {
+                        echo "   <a href='" . OEGlobalsBag::getInstance()->getWebRoot();
                         echo "/interface/orders/order_manifest.php?orderid=";
                         echo attr_url($orow['procedure_order_id']);
                         echo "' target='_blank' onclick='top.restoreSession()'>";
                     }
 
                     echo myCellText($orow['procedure_order_id']);
-                    if (empty($GLOBALS['PATIENT_REPORT_ACTIVE'])) {
+                    if (empty(OEGlobalsBag::getInstance()->get('PATIENT_REPORT_ACTIVE'))) {
                         echo "</a>\n";
                     }
 
@@ -582,9 +573,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
                         while ($rrow = sqlFetchArray($rres)) {
                             $result_code = empty($rrow['result_code']) ? '' : $rrow['result_code'];
                             $key = sprintf('%05d/', $row['procedure_order_seq']) . $result_code;
-                            if (!isset($rrowsets[$key])) {
-                                $rrowsets[$key] = [];
-                            }
+                            $rrowsets[$key] ??= [];
 
                             $rrowsets[$key][] = $rrow;
                         }
@@ -595,9 +584,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
                             // When two reports have the same date, use the result date to decide which is "latest".
                             if (
                                 isset($finals[$key]) &&
-                                $row['date_report'] == $finals[$key][0]['date_report'] &&
-                                !empty($rrow['date']) && !empty($finals[$key][1]['date']) &&
-                                $rrow['date'] < $finals[$key][1]['date']
+                                LatestResultSelector::keepsEarlierReport($finals[$key][0], $finals[$key][1], $row, $rrowset)
                             ) {
                                 $finals[$key][2] = true; // see comment below
                                 continue;
@@ -668,7 +655,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
                         <input type='submit' class='btn btn-primary' name='form_latest' value='<?php echo xla('Latest Results Only'); ?>'
                                title='<?php echo xla('Show only latest values reported for each result code'); ?>'/>
                     <?php } ?>
-                    <?php if (empty($GLOBALS['PATIENT_REPORT_ACTIVE'])) { ?>
+                    <?php if (empty(OEGlobalsBag::getInstance()->get('PATIENT_REPORT_ACTIVE'))) { ?>
                         &nbsp;
                         <input type='button' class='btn btn-primary' value='<?php echo xla('Related Patient Notes'); ?>'
                             onclick='showpnotes(<?php echo attr_js($orderid); ?>)' />
@@ -681,7 +668,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
                     <?php } ?>
                     <?php if ($input_form) { ?>
                         &nbsp;
-                        <input type='button' class='btn btn-danger' value='<?php echo xla('Close'); ?>' onclick='window.close()'/>
+                        <input type='button' class='btn btn-danger' value='<?php echo xla('Close'); ?>' onclick='(window.top !== window && typeof window.top.tabCloseByName === "function" && window.name) ? window.top.tabCloseByName(window.name) : window.close()'/>
                     <?php } ?>
                 </td>
             </tr>

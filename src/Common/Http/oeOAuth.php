@@ -12,16 +12,18 @@
 
 namespace OpenEMR\Common\Http;
 
-use GuzzleHttp\Client;
-use GuzzleHttp\HandlerStack;
+use GuzzleHttp\{
+    Client,
+    HandlerStack,
+};
 use kamermans\OAuth2\GrantType\AuthorizationCode;
 use kamermans\OAuth2\GrantType\RefreshToken;
 use kamermans\OAuth2\OAuth2Middleware;
 use kamermans\OAuth2\Persistence\FileTokenPersistence;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 
 /**
- * Class oeOAuth
- *
  * @package OpenEMR\Common\Http
  */
 class oeOAuth
@@ -45,7 +47,7 @@ class oeOAuth
 
     public function __construct()
     {
-        $httpVerifySsl = (bool) ($GLOBALS['http_verify_ssl'] ?? true);
+        $httpVerifySsl = (bool) (OEGlobalsBag::getInstance()->get('http_verify_ssl') ?? true);
 
         // for refresh/accecc token client.
         $this->auth_options = [
@@ -93,11 +95,12 @@ class oeOAuth
          */
         $this->auth_client = new Client($this->auth_options);
 
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         /* Use php file to persist a safe token storage.
          *  Uniqueness is by client_id and logged in username.
          */
-        $token_path = $GLOBALS['OE_SITE_DIR'] . '/documents/logs_and_misc/methods/' .
-            $this->token_config["client_id"] . '_cache_' . $_SESSION['authUser'];
+        $token_path = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/logs_and_misc/methods/' .
+            $this->token_config["client_id"] . '_cache_' . $session->get('authUser');
         // init cache
         $this->token_storage = new FileTokenPersistence($token_path);
         // Test if valid token. If not then do the flows consent and get code.
@@ -147,7 +150,7 @@ class oeOAuth
         return $this->tap($this, fn($request): array => $this->auth_options = array_merge_recursive($this->auth_options, $options));
     }
 
-    private function isCachedTokenValid($file): bool
+    private function isCachedTokenValid(string $file): bool
     {
         if ($this->token_storage->hasToken()) {
             $token = @json_decode(@file_get_contents($file), true);

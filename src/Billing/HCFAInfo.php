@@ -14,16 +14,17 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Billing;
 
 class HCFAInfo
 {
     /**
-     *
-     * @param type $row    Which row to put this data on
-     * @param type $column Which column to put this data in
-     * @param type $width  How many characters max to print on
-     * @param type $info   The text to print on the form at the specified location
+     * @param int $row Which row to put this data on
+     * @param int $column Which column to put this data in
+     * @param int $width How many characters max to print on
+     * @param string $info The text to print on the form at the specified location
      */
     public function __construct(protected $row, protected $column, protected $width, protected $info)
     {
@@ -31,7 +32,6 @@ class HCFAInfo
 
     /**
      * getters for properties
-     *
      */
     public function getRow()
     {
@@ -56,7 +56,7 @@ class HCFAInfo
     /**
      * Determine relative position of an element
      *
-     * @return type integer
+     * @return int
      */
     private function getPosition()
     {
@@ -66,11 +66,10 @@ class HCFAInfo
     /**
      * comparator function for hfca_info class to allow proper sorting
      *
-     * @param type $first
-     * @param type $second
-     * @return int
+     * @param HCFAInfo $first
+     * @param HCFAInfo $second
      */
-    public static function cmpHcfaInfo($first, $second)
+    public static function cmpHcfaInfo($first, $second): int
     {
         $first_value = $first->getPosition();
         $second_value = $second->getPosition();

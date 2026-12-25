@@ -8,26 +8,18 @@
  * to understand and customize and does not have to be concerned with where the
  * data comes from.
  *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see
- * http://www.gnu.org/licenses/licenses.html#GPL .
- *
- * @package OpenEMR
- * @license http://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
- * @author  Rod Roark <rod@sunsetsystems.com>
+ * @package   OpenEMR
+ * @license   http://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
+ * @author    Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2013-2021 Rod Roark <rod@sunsetsystems.com>
- * @link    https://www.open-emr.org
+ * @link      https://www.open-emr.org
  */
 
 // Get a list item's title, translated if appropriate.
+
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+
 function getAdjustTitle($option)
 {
     $row = sqlQuery(
@@ -77,7 +69,7 @@ function receiptArrayDetailLine(
         $charge = 0;
     } else {
         // Otherwise pull out any adjustments matching this line item.
-        if (!empty($GLOBALS['gbl_checkout_line_adjustments'])) {
+        if (!empty(OEGlobalsBag::getInstance()->get('gbl_checkout_line_adjustments'))) {
             // Total and clear matching adjustments in $aReceipt['_adjusts'].
             for ($i = 0; $i < count($aReceipt['_adjusts']); ++$i) {
                 if (
@@ -191,12 +183,14 @@ function generateReceiptArray($patient_id, $encounter = 0, $billtime = '')
 
     $patdata = getPatientData($patient_id, 'fname,mname,lname,pubpid,street,city,state,postal_code');
 
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $authUserID = $session->get('authUserID');
     // Get text for the logged-in user's name (first middle last).
-    $username = "UID: " . $_SESSION["authUserID"];
+    $username = "UID: " . $authUserID;
     $userrow = sqlQuery(
         "SELECT id, username, fname, mname, lname FROM users " .
         "WHERE id = ?",
-        [$_SESSION["authUserID"]]
+        [$authUserID]
     );
     if ($userrow['id']) {
         if (!empty($userrow['fname'])) {
@@ -497,8 +491,10 @@ function generateReceiptArray($patient_id, $encounter = 0, $billtime = '')
         "ORDER BY a.post_time, s.check_date, a.sequence_no",
         [$patient_id, $encounter]
     );
-    $payer = empty($inrow['payer_type']) ? 'Pt' : ('Ins' . $inrow['payer_type']);
     while ($inrow = sqlFetchArray($inres)) {
+        // Per row: $inrow is exhausted before the loop, so computing this
+        // above it labelled every payment 'Pt', insurance payments included.
+        $payer = empty($inrow['payer_type']) ? 'Pt' : ('Ins' . $inrow['payer_type']);
         $meth = $inrow['memo'];
         if ($billtime && $inrow['post_time'] != $billtime) {
             if ($inrow['post_time'] > $billtime || $inrow['post_time'] <= $prevtime) {
@@ -544,7 +540,7 @@ function generateReceiptArray($patient_id, $encounter = 0, $billtime = '')
 
 // Get the array of checkout timestamps for the specified visit.
 //
-function craGetTimestamps($patient_id, $encounter_id)
+function craGetTimestamps($patient_id, $encounter_id): array
 {
     $ret = [];
     $res = sqlStatement(

@@ -26,25 +26,46 @@ concurrency:
 jobs:
   semgrep:
     name: Semgrep Security Scan
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     container:
-      image: semgrep/semgrep:latest
+      # Pin the version so a Semgrep release cannot change what the rules
+      # report without a commit. Dependabot does not update container
+      # images in workflows, so bump this by hand. The runner pulls the job
+      # container before any step runs, so it comes from mirror.gcr.io,
+      # Google's cache of Docker Hub, which fork PRs can pull from when
+      # Docker Hub locks out the runner's IP.
+      image: mirror.gcr.io/semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0
+
+    - name: Test custom rules
+      # Fails when semgrep-core rejects a rule in semgrep.yaml (a scan only
+      # warns and goes on), when a rule misses a line a test file marks
+      # "ruleid:", or when it reports a line marked "ok:". semgrep --test takes
+      # one target at a time, so run each language's file and fail at the end.
+      run: |
+        semgrep --validate --config semgrep.yaml
+        status=0
+        for fixture in tests/semgrep/fixtures/*.txt; do
+          semgrep --test --config semgrep.yaml "${fixture}" || status=1
+        done
+        exit "${status}"
 
     - name: Run Semgrep (full scan)
       if: github.event_name != 'pull_request'
       # Exclude the default echoed-request and printed-request rules from p/php
       # and use our custom versions in semgrep.yaml instead. Our custom rules add
       # OpenEMR's sanitization functions (attr, text, xlt, etc.) to prevent false
-      # positives while still detecting real XSS vulnerabilities.
+      # positives while still detecting real XSS vulnerabilities. Likewise,
+      # p/security-audit's var-in-href does not know OpenEMR's |safe_href and
+      # |attr_url filters; openemr-twig-unfiltered-url-attribute replaces it.
       # Exclude Documentation/ (generated SchemaSpy HTML, not application code)
       # and *.mustache (QRDA/CDA XML templates, not browser-rendered HTML).
-      # JS/Node rulesets scan frontend scripts and ccdaservice.
+      # JS/Node rulesets scan frontend scripts.
       run: |
         semgrep \
           --config p/php \
@@ -55,11 +76,11 @@ jobs:
           --exclude vendor \
           --exclude node_modules \
           --exclude tests \
-          --exclude ccdaservice/node_modules \
           --exclude Documentation \
           --exclude '*.mustache' \
           --exclude-rule php.lang.security.injection.echoed-request.echoed-request \
           --exclude-rule php.lang.security.injection.printed-request.printed-request \
+          --exclude-rule generic.html-templates.security.var-in-href.var-in-href \
           --sarif \
           --output=semgrep-results.sarif \
           .
@@ -71,10 +92,12 @@ jobs:
       # Exclude the default echoed-request and printed-request rules from p/php
       # and use our custom versions in semgrep.yaml instead. Our custom rules add
       # OpenEMR's sanitization functions (attr, text, xlt, etc.) to prevent false
-      # positives while still detecting real XSS vulnerabilities.
+      # positives while still detecting real XSS vulnerabilities. Likewise,
+      # p/security-audit's var-in-href does not know OpenEMR's |safe_href and
+      # |attr_url filters; openemr-twig-unfiltered-url-attribute replaces it.
       # Exclude Documentation/ (generated SchemaSpy HTML, not application code)
       # and *.mustache (QRDA/CDA XML templates, not browser-rendered HTML).
-      # JS/Node rulesets scan frontend scripts and ccdaservice.
+      # JS/Node rulesets scan frontend scripts.
       run: |
         git config --global --add safe.directory "$GITHUB_WORKSPACE"
         semgrep \
@@ -86,11 +109,11 @@ jobs:
           --exclude vendor \
           --exclude node_modules \
           --exclude tests \
-          --exclude ccdaservice/node_modules \
           --exclude Documentation \
           --exclude '*.mustache' \
           --exclude-rule php.lang.security.injection.echoed-request.echoed-request \
           --exclude-rule php.lang.security.injection.printed-request.printed-request \
+          --exclude-rule generic.html-templates.security.var-in-href.var-in-href \
           --baseline-commit="$BASE_SHA" \
           --sarif \
           --output=semgrep-results.sarif \
@@ -103,7 +126,7 @@ jobs:
         sarif_file: semgrep-results.sarif
 
     - name: Upload results as artifact
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v7
       if: always()
       with:
         name: semgrep-results

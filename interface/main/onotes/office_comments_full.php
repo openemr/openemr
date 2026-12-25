@@ -14,9 +14,11 @@
 
 require_once("../../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Services\ONoteService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
@@ -27,6 +29,7 @@ if (!AclMain::aclCheckCore('encounters', 'notes')) {
 }
 
 $oNoteService = new ONoteService();
+$officeNotesTwig = ServiceContainer::getTwig();
 
 // Number of records per page
 $N = 8;
@@ -34,10 +37,17 @@ $offset = isset($_REQUEST['offset']) && is_numeric($_REQUEST['offset']) ? (int)$
 $currentPage = floor($offset / $N);
 $active = $_REQUEST['active'] ?? 1; // Default: Active Only
 
-// Process form submissions
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+// Process form submissions. The page-level gate above accepts any grant on
+// `encounters/notes` including read-only `view`; mutations need `write`
+// (edit / delete / enable-disable toggle on existing notes) or
+// `write`/`addonly` (new-note creation).
 if (isset($_POST['mode'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
+    $requiredNotesLevel = $_POST['mode'] === 'new' ? ['write', 'addonly'] : ['write'];
+    if (!AclMain::aclCheckCore('encounters', 'notes', '', $requiredNotesLevel)) {
+        AccessDeniedHelper::denyWithTemplate("ACL check failed for encounters/notes write: Office Notes", xl("Office Notes"));
     }
 
     if ($_POST['mode'] == "update") {
@@ -64,11 +74,6 @@ $totalPages = ceil($totalNotes / $N);
 
 /**
  * Pagination controls
- *
- * @param $currentPage
- * @param $totalPages
- * @param $active
- * @return string
  */
 function renderPaginationControls($currentPage, $totalPages, $active): string
 {
@@ -115,7 +120,7 @@ function renderPaginationControls($currentPage, $totalPages, $active): string
     <div id="officenotes_edit" class="container my-4">
         <!-- Add New Note Form -->
         <form method="post" action="office_comments_full.php" class="mb-4">
-            <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+            <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
             <input type="hidden" name="mode" value="new">
             <input type="hidden" name="offset" value="<?php echo attr($offset); ?>">
             <input type="hidden" name="active" value="<?php echo attr($active); ?>">
@@ -152,7 +157,7 @@ function renderPaginationControls($currentPage, $totalPages, $active): string
                 <tr>
                     <td>
                         <form id="toggleForm<?php echo attr($note['id']); ?>" method="post" action="office_comments_full.php">
-                            <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>">
+                            <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>">
                             <input type="hidden" name="mode" value="update">
                             <input type="hidden" name="offset" value="<?php echo attr($offset); ?>">
                             <input type="hidden" name="active" value="<?php echo attr($active); ?>">
@@ -160,10 +165,13 @@ function renderPaginationControls($currentPage, $totalPages, $active): string
                             <input type="checkbox" <?php echo ($note['activity'] == 1) ? 'checked' : ''; ?> onchange="toggleActivity(<?php echo attr($note['id']); ?>, this.checked);">
                         </form>
                     </td>
-                    <td class="text-left">
-                        <?php echo text(DateFormatterUtils::oeFormatDateTime((new DateTime($note['date']))->format('Y-m-d H:i:s'))) . " (" . text($note['user']) . ")"; ?>
-                    </td>
-                    <td class="text-left"><?php echo nl2br(text($note['body'])); ?></td>
+                    <?php
+                    $officeNotesTwig->display('office_notes/cells.html.twig', [
+                        'timestamp' => DateFormatterUtils::formatDbDateTime($note['date']),
+                        'user' => $note['user'] ?? '',
+                        'body' => $note['body'] ?? '',
+                    ]);
+                    ?>
                     <td class="text-center">
                         <button type="button" class="btn btn-sm btn-outline-warning" data-toggle="modal" data-target="#editNoteModal<?php echo attr($note['id']); ?>">
                             <i class="fa fa-pencil"></i>
@@ -185,13 +193,13 @@ function renderPaginationControls($currentPage, $totalPages, $active): string
                                     </button>
                                 </div>
                                 <div class="modal-body">
-                                    <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+                                    <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                                     <input type="hidden" name="mode" value="edit">
                                     <input type="hidden" name="offset" value="<?php echo attr($offset); ?>">
                                     <input type="hidden" name="active" value="<?php echo attr($active); ?>">
                                     <input type="hidden" name="note_id" value="<?php echo attr($note['id']); ?>">
                                     <div class="form-group">
-                                        <textarea name="note" class="form-control" rows="15" required="required"><?php echo text($note['body']); ?></textarea>
+                                        <?php $officeNotesTwig->display('office_notes/edit_body.html.twig', ['body' => $note['body'] ?? '']); ?>
                                     </div>
                                 </div>
                                 <div class="modal-footer">
@@ -214,7 +222,7 @@ function renderPaginationControls($currentPage, $totalPages, $active): string
                                     </button>
                                 </div>
                                 <div class="modal-body">
-                                    <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+                                    <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                                     <input type="hidden" name="mode" value="edit">
                                     <input type="hidden" name="offset" value="<?php echo attr($offset); ?>">
                                     <input type="hidden" name="active" value="<?php echo attr($active); ?>">

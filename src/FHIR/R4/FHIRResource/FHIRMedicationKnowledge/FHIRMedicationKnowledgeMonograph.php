@@ -73,13 +73,13 @@ class FHIRMedicationKnowledgeMonograph extends FHIRBackboneElement implements \J
      * The category of documentation about the medication. (e.g. professional monograph, patient education monograph).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Associated documentation about the medication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $source = null;
+    public $source;
 
     /**
      * @var string
@@ -176,15 +176,13 @@ class FHIRMedicationKnowledgeMonograph extends FHIRBackboneElement implements \J
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationKnowledgeMonograph xmlns="http://hl7.org/fhir"></MedicationKnowledgeMonograph>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationKnowledgeMonograph xmlns="http://hl7.org/fhir"></MedicationKnowledgeMonograph>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

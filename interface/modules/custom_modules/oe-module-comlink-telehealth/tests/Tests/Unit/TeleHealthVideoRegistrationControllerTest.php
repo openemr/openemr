@@ -19,34 +19,28 @@ use Comlink\OpenEMR\Modules\TeleHealthModule\Repository\TeleHealthProviderReposi
 use Comlink\OpenEMR\Modules\TeleHealthModule\Repository\TeleHealthUserRepository;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Services\TelehealthRegistrationCodeService;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Services\TeleHealthRemoteRegistrationService;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Twig\Environment;
 
-class TeleHealthVideoRegistrationControllerTest extends TestCase
+final class TeleHealthVideoRegistrationControllerTest extends TestCase
 {
-    /**
-     * @var TeleHealthVideoRegistrationController
-     */
-    private $controller;
+    private TeleHealthVideoRegistrationController $controller;
 
     /**
      * @var TelehealthGlobalConfig
      */
-    private $telehealthConfig;
+    private TelehealthGlobalConfig $telehealthConfig;
 
-    /**
-     * @var TelehealthRegistrationCodeService
-     */
-    private $registrationCodeService;
+    private TelehealthRegistrationCodeService $registrationCodeService;
 
     protected function setUp(): void
     {
         parent::setUp();
         $globalsConfig = new TelehealthGlobalConfig("", $this->createMock(Environment::class));
         $this->telehealthConfig = $globalsConfig;
-        $providerRepo = new TeleHealthProviderRepository(new SystemLogger(), $globalsConfig);
+        $providerRepo = new TeleHealthProviderRepository($this->createMock(LoggerInterface::class), $globalsConfig);
         $userRepo = new TeleHealthUserRepository();
         $this->registrationCodeService = new TelehealthRegistrationCodeService($globalsConfig, $userRepo);
         $remoteRepo = new TeleHealthRemoteRegistrationService($globalsConfig, $this->registrationCodeService);
@@ -171,7 +165,7 @@ class TeleHealthVideoRegistrationControllerTest extends TestCase
         return $userRequest;
     }
 
-    private function getMockUser($id, $username, $dbRecordId = null): TeleHealthUser
+    private function getMockUser(int $id, string $username, $dbRecordId = null): TeleHealthUser
     {
         $user = new TeleHealthUser();
         return $user->setId($id)->setUsername($username)->setDbRecordId($dbRecordId);

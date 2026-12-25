@@ -73,31 +73,31 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * A user-visible prefix for the action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $prefix = null;
+    public $prefix;
 
     /**
      * The title of the action displayed to a user.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * A short description of the action used to provide a summary to display to the user.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * A text equivalent of the action to be performed. This provides a human-interpretable description of the action when the definition is consumed by a system that might not be capable of interpreting it dynamically.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $textEquivalent = null;
+    public $textEquivalent;
 
     /**
      * Indicates how quickly the action should be addressed with respect to other actions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * A code that provides meaning for the action or action group. For example, a section may have a LOINC code for a section of a documentation template.
@@ -126,32 +126,32 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $timingDateTime = null;
+    public $timingDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge
      */
-    public $timingAge = null;
+    public $timingAge;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $timingPeriod = null;
+    public $timingPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $timingDuration = null;
+    public $timingDuration;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $timingRange = null;
+    public $timingRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $timingTiming = null;
+    public $timingTiming;
 
     /**
      * The participant that should perform or be responsible for this action.
@@ -163,43 +163,43 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * The type of action to perform (create, update, remove).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Defines the grouping behavior for the action and its children.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRActionGroupingBehavior
      */
-    public $groupingBehavior = null;
+    public $groupingBehavior;
 
     /**
      * Defines the selection behavior for the action and its children.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRActionSelectionBehavior
      */
-    public $selectionBehavior = null;
+    public $selectionBehavior;
 
     /**
      * Defines expectations around whether an action is required.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRActionRequiredBehavior
      */
-    public $requiredBehavior = null;
+    public $requiredBehavior;
 
     /**
      * Defines whether the action should usually be preselected.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRActionPrecheckBehavior
      */
-    public $precheckBehavior = null;
+    public $precheckBehavior;
 
     /**
      * Defines whether the action can be selected multiple times.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRActionCardinalityBehavior
      */
-    public $cardinalityBehavior = null;
+    public $cardinalityBehavior;
 
     /**
      * The resource that is the target of the action (e.g. CommunicationRequest).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $resource = null;
+    public $resource;
 
     /**
      * Sub actions.
@@ -916,15 +916,13 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<RequestGroupAction xmlns="http://hl7.org/fhir"></RequestGroupAction>');
-        }
+        $sxe ??= new \SimpleXMLElement('<RequestGroupAction xmlns="http://hl7.org/fhir"></RequestGroupAction>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->prefix)) {
             $this->prefix->xmlSerialize(true, $sxe->addChild('prefix'));
@@ -941,25 +939,17 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
         if (isset($this->priority)) {
             $this->priority->xmlSerialize(true, $sxe->addChild('priority'));
         }
-        if (0 < count($this->code)) {
-            foreach ($this->code as $code) {
-                $code->xmlSerialize(true, $sxe->addChild('code'));
-            }
+        foreach ($this->code as $code) {
+            $code->xmlSerialize(true, $sxe->addChild('code'));
         }
-        if (0 < count($this->documentation)) {
-            foreach ($this->documentation as $documentation) {
-                $documentation->xmlSerialize(true, $sxe->addChild('documentation'));
-            }
+        foreach ($this->documentation as $documentation) {
+            $documentation->xmlSerialize(true, $sxe->addChild('documentation'));
         }
-        if (0 < count($this->condition)) {
-            foreach ($this->condition as $condition) {
-                $condition->xmlSerialize(true, $sxe->addChild('condition'));
-            }
+        foreach ($this->condition as $condition) {
+            $condition->xmlSerialize(true, $sxe->addChild('condition'));
         }
-        if (0 < count($this->relatedAction)) {
-            foreach ($this->relatedAction as $relatedAction) {
-                $relatedAction->xmlSerialize(true, $sxe->addChild('relatedAction'));
-            }
+        foreach ($this->relatedAction as $relatedAction) {
+            $relatedAction->xmlSerialize(true, $sxe->addChild('relatedAction'));
         }
         if (isset($this->timingDateTime)) {
             $this->timingDateTime->xmlSerialize(true, $sxe->addChild('timingDateTime'));
@@ -979,10 +969,8 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
         if (isset($this->timingTiming)) {
             $this->timingTiming->xmlSerialize(true, $sxe->addChild('timingTiming'));
         }
-        if (0 < count($this->participant)) {
-            foreach ($this->participant as $participant) {
-                $participant->xmlSerialize(true, $sxe->addChild('participant'));
-            }
+        foreach ($this->participant as $participant) {
+            $participant->xmlSerialize(true, $sxe->addChild('participant'));
         }
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
@@ -1005,10 +993,8 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
         if (isset($this->resource)) {
             $this->resource->xmlSerialize(true, $sxe->addChild('resource'));
         }
-        if (0 < count($this->action)) {
-            foreach ($this->action as $action) {
-                $action->xmlSerialize(true, $sxe->addChild('action'));
-            }
+        foreach ($this->action as $action) {
+            $action->xmlSerialize(true, $sxe->addChild('action'));
         }
         if ($returnSXE) {
             return $sxe;

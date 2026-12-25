@@ -11,19 +11,18 @@
 
 namespace OpenEMR\Services;
 
-use OpenEMR\Common\ORDataObject\Person;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\ORDataObject\Person;
 use OpenEMR\Services\BaseService;
-use OpenEMR\Common\Logging\SystemLogger;
-use OpenEMR\Validators\ProcessingResult;
 use OpenEMR\Services\Utils\DateFormatterUtils;
+use OpenEMR\Validators\ProcessingResult;
 
 class PersonService extends BaseService
 {
     public const TABLE_NAME = 'person';
 
 
-    // Default constructor
     public function __construct($base_table = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);
@@ -37,7 +36,7 @@ class PersonService extends BaseService
      */
     public function create(array $data): ProcessingResult
     {
-        //Future:  if $data has telecom or email, create rows in contactService and contact_telecom
+        // Future:  if $data has telecom or email, create rows in contactService and contact_telecom
 
         $processingResult = new ProcessingResult();
 
@@ -141,7 +140,7 @@ class PersonService extends BaseService
     }
 
 
-        /**
+    /**
      * Get a person by ID
      */
     public function get(int $personId): ProcessingResult
@@ -189,7 +188,7 @@ class PersonService extends BaseService
 
             $this->getLogger()->info("Person deleted", ['id' => $personId]);
             $processingResult->addData(['deleted' => true, 'id' => $personId]);
-        } catch (\Throwable $e) {
+        } catch (SqlQueryException $e) {
             $this->getLogger()->error("Error deleting person", [
                 'id' => $personId,
                 'error' => $e->getMessage()
@@ -291,7 +290,7 @@ class PersonService extends BaseService
             foreach ($results as $result) {
                 $processingResult->addData($result);
             }
-        } catch (\Throwable $e) {
+        } catch (SqlQueryException $e) {
             $this->getLogger()->error("Error searching persons", ['error' => $e->getMessage()]);
             $processingResult->addInternalError($e->getMessage());
         }
@@ -346,7 +345,7 @@ class PersonService extends BaseService
             foreach ($results as $result) {
                 $processingResult->addData($result);
             }
-        } catch (\Throwable $e) {
+        } catch (SqlQueryException $e) {
             $this->getLogger()->error("Error finding related persons", [
                 'patient_id' => $patientId,
                 'error' => $e->getMessage()
@@ -358,7 +357,7 @@ class PersonService extends BaseService
     }
 
 
-       /**
+    /**
      * Find persons with specific relationship to any entity
      *
      * @param string $foreignTable
@@ -398,7 +397,7 @@ class PersonService extends BaseService
             foreach ($results as $result) {
                 $processingResult->addData($result);
             }
-        } catch (\Throwable $e) {
+        } catch (SqlQueryException $e) {
             $this->getLogger()->error("Error finding related persons", [
                 'foreign_table' => $targetTable,
                 'foreign_id' => $targetID,
@@ -504,7 +503,7 @@ class PersonService extends BaseService
     }
 
 
-     /**
+    /**
      * Check for duplicate persons
      */
     private function checkForDuplicates(array $data): ?array

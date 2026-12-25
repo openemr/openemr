@@ -3,22 +3,11 @@
 /**
  * library/immunization_helper.php Upgrading and patching functions of database.
  *
- * Copyright (C) 2013  Jan Jajalla <jansta23@gmail.com>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author  Jan Jajalla <jansta23@gmail.com>
- * @link    https://www.open-emr.org
+ * @package   OpenEMR
+ * @author    Jan Jajalla <jansta23@gmail.com>
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2013  Jan Jajalla <jansta23@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 /**
@@ -26,8 +15,8 @@
  *
  * @param   string    $pid        person id
  * @param   string    $sortby     sorting field ('vacc' sorts by name, otherwise will sort by date)
- * @param   boolean   $showError  indicator whether to retrieve the records that were added erroneously
- * @return  recordset             listing of immunizations for a patient
+ * @param bool $showError indicator whether to retrieve the records that were added erroneously
+ * @return  ADORecordSet          listing of immunizations for a patient
  */
 function getImmunizationList($pid, $sortby, $showError)
 {
@@ -52,7 +41,5 @@ function getImmunizationList($pid, $sortby, $showError)
     } else {
         $sql .= " administered_date desc";
     }
-
-        $results = sqlStatement($sql, [$pid]);
-        return $results;
+        return sqlStatement($sql, [$pid]);
 }

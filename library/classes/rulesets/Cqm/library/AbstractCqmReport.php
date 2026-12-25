@@ -1,12 +1,18 @@
 <?php
 
-// Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * Base class for CQM reports.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Reports\Cqm\CqmExclusionItemizer;
+
 require_once(__DIR__ . "/../../../../clinical_rules.php");
 
 abstract class AbstractCqmReport implements RsReportIF
@@ -76,21 +82,13 @@ abstract class AbstractCqmReport implements RsReportIF
 
         foreach ($populationCriterias as $populationCriteria) {
             // If itemization is turned on, then iterate the rule id iterator
-            if ($GLOBALS['report_itemizing_temp_flag_and_id']) {
-                $GLOBALS['report_itemized_test_id_iterator']++;
+            if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
+                OEGlobalsBag::getInstance()->set('report_itemized_test_id_iterator', OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator') + 1);
             }
 
             if ($populationCriteria instanceof CqmPopulationCrtiteriaFactory) {
                 $initialPatientPopulationFilter = $populationCriteria->createInitialPatientPopulation();
-                if (!$initialPatientPopulationFilter instanceof CqmFilterIF) {
-                    throw new Exception("InitialPatientPopulation must be an instance of CqmFilterIF");
-                }
-
                 $denominator = $populationCriteria->createDenominator();
-                if (!$denominator instanceof CqmFilterIF) {
-                    throw new Exception("Denominator must be an instance of CqmFilterIF");
-                }
-
                 $numerators = $populationCriteria->createNumerators();
                 if (!is_array($numerators)) {
                     $tmpNumerators = [];
@@ -99,11 +97,8 @@ abstract class AbstractCqmReport implements RsReportIF
                 }
 
                 $exclusion = $populationCriteria->createExclusion();
-                if (!$exclusion instanceof CqmFilterIF) {
-                    throw new Exception("Exclusion must be an instance of CqmFilterIF");
-                }
 
-                //Denominator Exception added
+                // Denominator Exception added
                 $denomExept = false;
                 if (method_exists($populationCriteria, 'createDenominatorException')) {
                     $denomExept = true;
@@ -125,8 +120,8 @@ abstract class AbstractCqmReport implements RsReportIF
                     $initialPatientPopulation++;
 
                     // If itemization is turned on, then record the "Initial Patient population" item
-                    if ($GLOBALS['report_itemizing_temp_flag_and_id']) {
-                        insertItemReportTracker($GLOBALS['report_itemizing_temp_flag_and_id'], $GLOBALS['report_itemized_test_id_iterator'], 3, $patient->id);
+                    if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
+                        insertItemReportTracker(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'), OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator'), 3, $patient->id);
                     }
 
                     if (!$denominator->test($patient, $this->_beginMeasurement, $this->_endMeasurement)) {
@@ -140,7 +135,7 @@ abstract class AbstractCqmReport implements RsReportIF
                         $patExclArr[] = $patient->id;
                     }
 
-                    //Denominator Exception added
+                    // Denominator Exception added
                     if ($denomExept) {
                         $denom_exception = $populationCriteria->createDenominatorException();
                         if ($denom_exception->test($patient, $this->_beginMeasurement, $this->_endMeasurement)) {
@@ -157,25 +152,18 @@ abstract class AbstractCqmReport implements RsReportIF
                 // tally results, run exclusion on each numerator
                 $pass_filt = $denominatorPatientPopulation;
                 $exclude_filt = $exclusionsPatientPopulation;
+                $itemizer = CqmExclusionItemizer::fromGlobals(OEGlobalsBag::getInstance());
                 foreach ($numeratorPatientPopulations as $title => $pass_targ) {
-                    if (count($patExclArr) > 0) {
-                        foreach ($patExclArr as $patVal) {
-                            // If itemization is turned on, then record the "excluded" item
-                            if ($GLOBALS['report_itemizing_temp_flag_and_id']) {
-                                insertItemReportTracker($GLOBALS['report_itemizing_temp_flag_and_id'], $GLOBALS['report_itemized_test_id_iterator'], 2, $patVal, $title);
-                            }
+                    if ($itemizer !== null) {
+                        if (!is_string($title)) {
+                            throw new \UnexpectedValueException('CQM numerator title must be a string');
                         }
+                        $itemizer->record(
+                            $title,
+                            CqmExclusionItemizer::parsePatientIds($patExclArr),
+                            CqmExclusionItemizer::parsePatientIds($patExceptArr),
+                        );
                     }
-
-                    if (count($patExceptArr) > 0) {
-                        foreach ($patExceptArr as $patVal) {
-                            // If itemization is turned on, then record the "exception" item
-                            if ($GLOBALS['report_itemizing_temp_flag_and_id']) {
-                                insertItemReportTracker($GLOBALS['report_itemizing_temp_flag_and_id'], $GLOBALS['report_itemized_test_id_iterator'], 4, $patVal, $title);
-                            }
-                        }
-                    }
-
                     $percentage = calculate_percentage($pass_filt, $exclude_filt, $pass_targ);
                     $this->_resultsArray[] = new CqmResult(
                         $this->_rowRule,
@@ -196,7 +184,10 @@ abstract class AbstractCqmReport implements RsReportIF
         return $this->_resultsArray;
     }
 
-    private function initNumeratorPopulations(array $numerators)
+    /**
+     * @return int[]
+     */
+    private function initNumeratorPopulations(array $numerators): array
     {
         $numeratorPatientPopulations = [];
         foreach ($numerators as $numerator) {
@@ -213,13 +204,13 @@ abstract class AbstractCqmReport implements RsReportIF
                 $numeratorPatientPopulations[$numerator->getTitle()]++;
 
                 // If itemization is turned on, then record the "passed" item
-                if ($GLOBALS['report_itemizing_temp_flag_and_id']) {
-                    insertItemReportTracker($GLOBALS['report_itemizing_temp_flag_and_id'], $GLOBALS['report_itemized_test_id_iterator'], 1, $patient->id, $numerator->getTitle());
+                if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
+                    insertItemReportTracker(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'), OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator'), 1, $patient->id, $numerator->getTitle());
                 }
             } else {
                 // If itemization is turned on, then record the "failed" item
-                if ($GLOBALS['report_itemizing_temp_flag_and_id']) {
-                    insertItemReportTracker($GLOBALS['report_itemizing_temp_flag_and_id'], $GLOBALS['report_itemized_test_id_iterator'], 0, $patient->id, $numerator->getTitle());
+                if (OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id')) {
+                    insertItemReportTracker(OEGlobalsBag::getInstance()->get('report_itemizing_temp_flag_and_id'), OEGlobalsBag::getInstance()->get('report_itemized_test_id_iterator'), 0, $patient->id, $numerator->getTitle());
                 }
             }
         } else {

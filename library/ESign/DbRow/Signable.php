@@ -15,14 +15,16 @@
 
 namespace ESign;
 
-require_once $GLOBALS['srcdir'] . '/ESign/SignableIF.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Signature.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Utils/Verification.php';
+use OpenEMR\Core\OEGlobalsBag;
+
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignableIF.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Signature.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Utils/Verification.php';
 
 abstract class DbRow_Signable implements SignableIF
 {
     private $_signatures = [];
-    private $_verification = null;
+    private $_verification;
 
     public function __construct(protected $_tableId, protected $_tableName)
     {
@@ -67,7 +69,7 @@ abstract class DbRow_Signable implements SignableIF
      * This is used for comparison with a current hash to
      * verify data integrity.
      *
-     * @return sha1(or sha3-512)|empty string
+     * @return string sha1 or sha3-512 hash, or empty string
      */
     protected function getLastLockHash()
     {
@@ -88,22 +90,13 @@ abstract class DbRow_Signable implements SignableIF
         return $this->_tableId;
     }
 
-    public function renderForm()
-    {
-        include 'views/esign_signature_log.php';
-    }
-
     public function isLocked()
     {
         $statement = "SELECT E.is_lock FROM esign_signatures E ";
         $statement .= "WHERE E.tid = ? AND E.table = ? AND is_lock = ? ";
         $statement .= "ORDER BY E.datetime DESC LIMIT 1 ";
         $row = sqlQuery($statement, [ $this->_tableId, $this->_tableName, SignatureIF::ESIGN_LOCK ]);
-        if ($row && $row['is_lock'] == SignatureIF::ESIGN_LOCK) {
-            return true;
-        }
-
-        return false;
+        return is_array($row);
     }
 
     public function sign($userId, $lock = false, $amendment = null)

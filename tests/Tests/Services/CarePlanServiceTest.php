@@ -2,6 +2,7 @@
 
 /**
  * CarePlanServiceTest.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -13,12 +14,10 @@ namespace OpenEMR\Tests\Services;
 
 use OpenEMR\Services\CarePlanService;
 use OpenEMR\Tests\Fixtures\CarePlanFixtureManager;
-use PHPUnit\Framework\TestCase;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
 
 /**
- * CarePlan Service Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -26,28 +25,16 @@ use PHPUnit\Framework\Attributes\Test;
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class CarePlanServiceTest extends TestCase
+final class CarePlanServiceTest extends TestCase
 {
-    /**
-     * @var CarePlanService
-     */
-    private $service;
+    private CarePlanService $service;
 
-    /**
-     * @var CarePlanFixture
-     */
-    private $fixture;
-
-    /**
-     * @var CarePlanFixtureManager
-     */
-    private $fixtureManager;
+    private CarePlanFixtureManager $fixtureManager;
 
     protected function setUp(): void
     {
         $this->service = new CarePlanService();
         $this->fixtureManager = new CarePlanFixtureManager();
-        $this->fixture = (array) $this->fixtureManager->getSingleFixture();
     }
 
     protected function tearDown(): void

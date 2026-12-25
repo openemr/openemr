@@ -17,9 +17,10 @@
  */
 
 require_once("../../interface/globals.php");
-require_once("$srcdir/standard_tables_capture.inc.php");
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Core\OEGlobalsBag;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 // Ensure script doesn't time out
 set_time_limit(0);
@@ -31,12 +32,18 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
 }
 
 $db = $_GET['db'] ?? '0';
+// Restrict $db to the known set of supported standardized tables. The value
+// flows into filesystem paths (contrib/<db>, temporary_files_dir/<db>); an
+// unconstrained value enables directory traversal in temp_dir_cleanup().
+if (!in_array($db, ['ICD9', 'ICD10', 'RXNORM', 'SNOMED', 'CQM_VALUESET'], true)) {
+    throw new BadRequestHttpException('Invalid database type');
+}
 $version = $_GET['version'] ?? '0';
 $rf = $_GET['rf'] ?? '0';
 $file_revision_date = $_GET['file_revision_date'] ?? '0';
 $file_checksum = $_GET['file_checksum'] ?? '0';
 $newInstall =   $_GET['newInstall'] ?? '0';
-$mainPATH = $GLOBALS['fileroot'] . "/contrib/" . strtolower((string) $db);
+$mainPATH = OEGlobalsBag::getInstance()->getProjectDir() . "/contrib/" . strtolower((string) $db);
 
 $files_array = scandir($mainPATH);
 array_shift($files_array); // get rid of "."
@@ -54,48 +61,48 @@ foreach ($files_array as $file) {
 }
 
 // load the database
-if ($db == 'RXNORM') {
+if ($db === 'RXNORM') {
     if (!rxnorm_import(IS_WINDOWS)) {
         echo htmlspecialchars(xl('ERROR: Unable to load the file into the database.'), ENT_NOQUOTES) . "<br />";
         temp_dir_cleanup($db);
         exit;
     }
-} elseif ($db == 'SNOMED') {
+} elseif ($db === 'SNOMED') {
     if ($rf == "rf2") {
         if (!snomedRF2_import()) {
             echo htmlspecialchars(xl('ERROR: Unable to load the file into the database.'), ENT_NOQUOTES) . "<br />";
             temp_dir_cleanup($db);
             exit;
-        } else {
-            drop_old_sct();
-            chg_ct_external_torf2();
         }
+
+        drop_old_sct();
+        chg_ct_external_torf2();
     } elseif ($version == "US Extension") {
         if (!snomed_import(true)) {
             echo htmlspecialchars(xl('ERROR: Unable to load the file into the database.'), ENT_NOQUOTES) . "<br />";
             temp_dir_cleanup($db);
             exit;
-        } else {
-            drop_old_sct2();
-            chg_ct_external_torf1();
         }
+
+        drop_old_sct2();
+        chg_ct_external_torf1();
     } else {
         if (!snomed_import(false)) {
             echo htmlspecialchars(xl('ERROR: Unable to load the file into the database.'), ENT_NOQUOTES) . "<br />";
             temp_dir_cleanup($db);
             exit;
-        } else {
-            drop_old_sct2();
-            chg_ct_external_torf1();
         }
+
+        drop_old_sct2();
+        chg_ct_external_torf1();
     }
-} elseif ($db == 'CQM_VALUESET') {
+} elseif ($db === 'CQM_VALUESET') {
     if (!valueset_import($db)) {
         echo htmlspecialchars(xl('ERROR: Unable to load the file into the database.'), ENT_NOQUOTES) . "<br />";
         temp_dir_cleanup($db);
         exit;
     }
-} else { //$db == 'ICD'
+} else { // $db == 'ICD'
     if (!icd_import($db)) {
         echo htmlspecialchars(xl('ERROR: Unable to load the file into the database.'), ENT_NOQUOTES) . "<br />";
         temp_dir_cleanup($db);

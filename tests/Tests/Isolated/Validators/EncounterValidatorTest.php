@@ -15,11 +15,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Validators;
 
-use OpenEMR\Validators\EncounterValidator;
 use OpenEMR\Validators\BaseValidator;
+use OpenEMR\Validators\EncounterValidator;
 use PHPUnit\Framework\TestCase;
 
-class EncounterValidatorTest extends TestCase
+final class EncounterValidatorTest extends TestCase
 {
     private EncounterValidatorStub $validator;
 
@@ -203,7 +203,7 @@ class EncounterValidatorStub extends EncounterValidator
     /**
      * Override validateId to avoid database calls
      */
-    public static function validateId($field, $table, $lookupId, $isUuid = false)
+    public static function validateId($field, $table, $lookupId, $isUuid = false): bool
     {
         // For testing purposes, assume all IDs are valid
         return true;
@@ -212,7 +212,7 @@ class EncounterValidatorStub extends EncounterValidator
     /**
      * Override validateCode to avoid database calls
      */
-    public function validateCode($code, $table, $valueset)
+    public function validateCode($code, $table, $valueset): bool
     {
         // For testing purposes, assume all codes are valid
         return true;

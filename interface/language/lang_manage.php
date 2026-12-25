@@ -12,6 +12,8 @@
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Translation\TranslationCache;
 
 // Ensure this script is not called separately
 if (!isset($langModuleFlag) || $langModuleFlag !== true) {
@@ -27,10 +29,9 @@ if (!$thisauth) {
     exit();
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['check']) || !empty($_POST['synchronize'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
   // set up flag if only checking for changes (ie not performing synchronization)
     $checkOnly = 0;
@@ -41,7 +42,7 @@ if (!empty($_POST['check']) || !empty($_POST['synchronize'])) {
   // set up the mysql collation string to ensure case is sensitive in the mysql queries
     $case_sensitive_collation = "COLLATE utf8mb4_bin";
 
-    $difference = 0; //flag
+    $difference = 0; // flag
 
   //
   // collect and display(synchronize) new custom languages
@@ -139,37 +140,37 @@ if (!empty($_POST['check']) || !empty($_POST['synchronize'])) {
         $def_id = $row2['def_id'];
 
         if ($def_id) {
-            //definition exist, so check to see if different
+            // definition exist, so check to see if different
             $sql = "SELECT * FROM lang_definitions WHERE def_id=? AND definition " . $case_sensitive_collation . " =?";
             $res_test = sqlStatement($sql, [$def_id, $row['definition']]);
             if (sqlFetchArray($res_test)) {
-            //definition not different
+            // definition not different
                 continue;
-            } else {
-                //definition is different
-                echo xlt('Following is a new definition (Language, Constant, Definition):') .
+            }
+
+            // definition is different
+            echo xlt('Following is a new definition (Language, Constant, Definition):') .
+            " " . text($row['lang_description']) .
+            " " . text($row['constant_name']) .
+            " " . text($row['definition']) . "<br>";
+            if (!$checkOnly) {
+                // add new definition
+                $sql = "UPDATE `lang_definitions` SET `definition`=? WHERE `def_id`=? LIMIT 1";
+                sqlStatement($sql, [$row['definition'], $def_id]);
+                echo xlt('Synchronized new definition (Language, Constant, Definition):') .
                 " " . text($row['lang_description']) .
                 " " . text($row['constant_name']) .
-                " " . text($row['definition']) . "<br>";
-                if (!$checkOnly) {
-                    //add new definition
-                    $sql = "UPDATE `lang_definitions` SET `definition`=? WHERE `def_id`=? LIMIT 1";
-                    sqlStatement($sql, [$row['definition'], $def_id]);
-                    echo xlt('Synchronized new definition (Language, Constant, Definition):') .
-                    " " . text($row['lang_description']) .
-                    " " . text($row['constant_name']) .
-                    " " . text($row['definition']) . "<br><br>";
-                }
-
-                $difference = 1;
+                " " . text($row['definition']) . "<br><br>";
             }
+
+            $difference = 1;
         } else {
             echo xlt('Following is a new definition (Language, Constant, Definition):') .
             " " . text($row['lang_description']) .
             " " . text($row['constant_name']) .
             " " . text($row['definition']) . "<br>";
             if (!$checkOnly) {
-                //add new definition
+                // add new definition
                 $sql = "INSERT INTO lang_definitions (cons_id,lang_id,definition) VALUES (?,?,?)";
                 sqlStatement($sql, [$constant_id, $language_id, $row['definition']]);
                 echo xlt('Synchronized new definition (Language, Constant, Definition):') .
@@ -184,12 +185,14 @@ if (!empty($_POST['check']) || !empty($_POST['synchronize'])) {
 
     if (!$difference) {
         echo xlt('The translation tables are synchronized.');
+    } elseif (!$checkOnly) {
+        TranslationCache::bumpSharedVersion();
     }
 }
 ?>
 
-<form class="form-inline" name="manage_form" method="post" action="?m=manage&csrf_token_form=<?php echo attr_url(CsrfUtils::collectCsrfToken()); ?>" onsubmit="return top.restoreSession()">
-    <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+<form class="form-inline" name="manage_form" method="post" action="?m=manage&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" onsubmit="return top.restoreSession()">
+    <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
     <div class="container">
         <div class="row">
             <div class="col-2">

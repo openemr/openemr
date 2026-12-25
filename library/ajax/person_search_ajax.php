@@ -6,6 +6,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -14,18 +16,19 @@ require_once(__DIR__ . "/../../interface/globals.php");
  * @global string $srcdir defined in globals
  */
 $srcdir ??= ''; // should fatally fail but passes phpstan
-require_once("$srcdir/api.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Services\PersonService;
-use OpenEMR\Services\ContactService;
-use OpenEMR\Services\PersonPatientLinkService;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\ContactService;
 use OpenEMR\Services\ContactTelecomService;
+use OpenEMR\Services\PersonPatientLinkService;
+use OpenEMR\Services\PersonService;
 
 // Initialize logger early
-$logger = new SystemLogger();
+$logger = ServiceContainer::getLogger();
 
 // Set JSON header
 header('Content-Type: application/json');
@@ -36,10 +39,15 @@ $rawInput = file_get_contents('php://input');
 // Parse JSON
 $jsonInput = json_decode($rawInput, true);
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 // normal token validation
 $csrfToken = $jsonInput['csrf_token'] ?? $_POST['csrf_token'] ?? $_GET['csrf_token'] ?? null;
-if (!CsrfUtils::verifyCsrfToken($csrfToken)) {
+if (!CsrfUtils::verifyCsrfToken($csrfToken, session: $session)) {
     CsrfUtils::csrfNotVerified(); // die
+}
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    http_response_code(403);
+    exit;
 }
 // Initialize services
 $personService = new PersonService();
@@ -50,7 +58,7 @@ $action = $jsonInput['action'] ?? $_POST['action'] ?? $_GET['action'] ?? '';
 
 $logger->debug("Processing action", [
     'action' => $action,
-    'user' => $_SESSION['authUser']
+    'user' => $session->get('authUser')
 ]);
 
 try {
@@ -147,8 +155,11 @@ function handleSearchPersons(array $input, $contactService, $linkService, $logge
         return strcasecmp((string)$a['first_name'], (string)$b['first_name']);
     });
 
-    $logger->debug("Person search completed", [
-        'criteria' => ['first_name' => $first_name, 'last_name' => $last_name, 'birthDate' => $birthDate, 'phone' => $phone],
+    $logger->debug('Person search completed', [
+        'criteria_fields' => array_keys(array_filter(
+            ['first_name' => $first_name, 'last_name' => $last_name, 'birth_date' => $birthDate, 'phone' => $phone],
+            static fn(string $value): bool => $value !== '' && $value !== '0'
+        )),
         'result_count' => count($results)
     ]);
 
@@ -375,10 +386,9 @@ function handleCreatePerson(array $input, PersonService $personService, $contact
 
     // Store email/phone separately for contact_telecom
     $phone = trim($input['phone'] ?? '');
-    /*$email = trim($input['email'] ?? '');*/
+    /* $email = trim($input['email'] ?? ''); */
 
-    $logger->debug("Attempting to create person", [
-        'personData' => $personData,
+    $logger->debug('Attempting to create person', [
         'has_phone' => $phone !== '' && $phone !== '0'
     ]);
 
@@ -387,8 +397,7 @@ function handleCreatePerson(array $input, PersonService $personService, $contact
 
     // Check for validation errors
     if (!$result->isValid()) {
-        $logger->error("Person creation validation failed", [
-            'personData' => $personData,
+        $logger->error('Person creation validation failed', [
             'validationMessages' => $result->getValidationMessages(),
             'internalErrors' => $result->getInternalErrors()
         ]);
@@ -418,20 +427,18 @@ function handleCreatePerson(array $input, PersonService $personService, $contact
     // Approach 1: Data at index 0 (most common)
     if (isset($allData[0]) && is_array($allData[0]) && !empty($allData[0]['id'])) {
         $personArray = $allData[0];
-    } // Approach 2: Data is directly the array
-    elseif (is_array($allData) && !empty($allData['id'])) {
+    } elseif (is_array($allData) && !empty($allData['id'])) {
+        // Approach 2: Data is directly the array
         $personArray = $allData;
-    } // Approach 3: Check if it's a nested structure
-    elseif (isset($allData['data']) && is_array($allData['data']) && !empty($allData['data']['id'])) {
+    } elseif (isset($allData['data']) && is_array($allData['data']) && !empty($allData['data']['id'])) {
+        // Approach 3: Check if it's a nested structure
         $personArray = $allData['data'];
     }
 
     // Validate we got valid person data
     if ($personArray === null || $personArray === [] || empty($personArray['id'])) {
-        $logger->error("Person creation succeeded but data extraction failed", [
-            'hasData' => $result->hasData(),
-            'dataStructure' => $allData,
-            'personData' => $personData
+        $logger->error('Person creation succeeded but data extraction failed', [
+            'hasData' => $result->hasData()
         ]);
         echo json_encode([
             'success' => false,
@@ -446,9 +453,8 @@ function handleCreatePerson(array $input, PersonService $personService, $contact
 
     $personId = $personArray['id'];
 
-    $logger->info("Person created successfully via AJAX", [
-        'person_id' => $personId,
-        'name' => $personArray['first_name'] . ' ' . $personArray['last_name']
+    $logger->info('Person created successfully via AJAX', [
+        'person_id' => $personId
     ]);
 
     // Create or get contact for this person
@@ -489,9 +495,8 @@ function handleCreatePerson(array $input, PersonService $personService, $contact
             ]);
 
             $addedTelecoms[] = 'phone';
-            $logger->debug("Phone added to contact_telecom", [
-                'contact_id' => $contactId,
-                'phone' => $phone
+            $logger->debug('Phone added to contact_telecom', [
+                'contact_id' => $contactId
             ]);
         }
 

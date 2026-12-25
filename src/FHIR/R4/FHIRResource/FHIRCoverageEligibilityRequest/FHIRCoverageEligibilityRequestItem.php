@@ -79,13 +79,13 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
      * Code to identify the general type of benefits under which products and services are provided.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * This contains the product, service, drug or other billing code for the item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $productOrService = null;
+    public $productOrService;
 
     /**
      * Item typification or modifiers codes to convey additional context for the product or service.
@@ -97,25 +97,25 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
      * The practitioner who is responsible for the product or service to be rendered to the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $provider = null;
+    public $provider;
 
     /**
      * The number of repetitions of a service or product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * The amount charged to the patient by the provider for a single unit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $unitPrice = null;
+    public $unitPrice;
 
     /**
      * Facility where the services will be provided.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $facility = null;
+    public $facility;
 
     /**
      * Patient diagnosis for which care is sought.
@@ -468,20 +468,16 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CoverageEligibilityRequestItem xmlns="http://hl7.org/fhir"></CoverageEligibilityRequestItem>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CoverageEligibilityRequestItem xmlns="http://hl7.org/fhir"></CoverageEligibilityRequestItem>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->supportingInfoSequence)) {
-            foreach ($this->supportingInfoSequence as $supportingInfoSequence) {
-                $supportingInfoSequence->xmlSerialize(true, $sxe->addChild('supportingInfoSequence'));
-            }
+        foreach ($this->supportingInfoSequence as $supportingInfoSequence) {
+            $supportingInfoSequence->xmlSerialize(true, $sxe->addChild('supportingInfoSequence'));
         }
         if (isset($this->category)) {
             $this->category->xmlSerialize(true, $sxe->addChild('category'));
@@ -489,10 +485,8 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
         if (isset($this->productOrService)) {
             $this->productOrService->xmlSerialize(true, $sxe->addChild('productOrService'));
         }
-        if (0 < count($this->modifier)) {
-            foreach ($this->modifier as $modifier) {
-                $modifier->xmlSerialize(true, $sxe->addChild('modifier'));
-            }
+        foreach ($this->modifier as $modifier) {
+            $modifier->xmlSerialize(true, $sxe->addChild('modifier'));
         }
         if (isset($this->provider)) {
             $this->provider->xmlSerialize(true, $sxe->addChild('provider'));
@@ -506,15 +500,11 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
         if (isset($this->facility)) {
             $this->facility->xmlSerialize(true, $sxe->addChild('facility'));
         }
-        if (0 < count($this->diagnosis)) {
-            foreach ($this->diagnosis as $diagnosis) {
-                $diagnosis->xmlSerialize(true, $sxe->addChild('diagnosis'));
-            }
+        foreach ($this->diagnosis as $diagnosis) {
+            $diagnosis->xmlSerialize(true, $sxe->addChild('diagnosis'));
         }
-        if (0 < count($this->detail)) {
-            foreach ($this->detail as $detail) {
-                $detail->xmlSerialize(true, $sxe->addChild('detail'));
-            }
+        foreach ($this->detail as $detail) {
+            $detail->xmlSerialize(true, $sxe->addChild('detail'));
         }
         if ($returnSXE) {
             return $sxe;

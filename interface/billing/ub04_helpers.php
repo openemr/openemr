@@ -15,8 +15,11 @@
 require_once("../globals.php");
 require_once("ub04_codes.inc.php");
 
-$lookup = isset($_GET["code_group"]) ? filter_input(INPUT_GET, 'code_group') : "";
-$term = isset($_GET["term"]) ? filter_input(INPUT_GET, 'term') : '';
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+
+$lookup = InputString::of(CurrentRequest::get()->query, 'code_group') ?? "";
+$term = InputString::of(CurrentRequest::get()->query, 'term') ?? '';
 if ($lookup != "") {
     lookup_codes($lookup, $term);
     exit();
@@ -108,8 +111,9 @@ function lookup_codes($group, $term): void
 }
 /**
  * Lookup lists
- * @param lookup group string $group
- * @param search string $term
+ *
+ * @param string $group lookup group
+ * @param string $term search
  */
 function get_codes_list($group, $term): void
 {
@@ -117,6 +121,7 @@ function get_codes_list($group, $term): void
     $response = sqlStatement("SELECT CONCAT_WS(': ', isc.code, isc.primary_desc, isc.desc1) as label, isc.code as value, isc.code_group as cg FROM inst_support_codes as isc
 HAVING label LIKE ? And cg = ? ORDER BY code ASC", [$term, $group ]);
 
+    $resultpd = [];
     while ($row = sqlFetchArray($response)) {
         $resultpd[] = $row;
     }

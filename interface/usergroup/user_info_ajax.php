@@ -19,20 +19,22 @@
  * @copyright Copyright (c) 2013 Kevin Yeh <kevin.y@integralemr.com>
  * @copyright Copyright (c) 2013 OEMR
  * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE CNU General Public License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-// Set $sessionAllowWrite to true to prevent session concurrency issues during authorization related code
-$sessionAllowWrite = true;
+// A user held for a required password change (PasswordChangeGate) posts here
+$allowedDuringPasswordChange = true;
 require_once("../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\PasswordChangeGate;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 $curPass = $_REQUEST['curPass'];
@@ -45,9 +47,16 @@ if ($newPass != $newPass2) {
 }
 
 $authUtilsUpdatePassword = new AuthUtils();
-$success = $authUtilsUpdatePassword->updatePassword($_SESSION['authUserID'], $_SESSION['authUserID'], $curPass, $newPass);
+$authUserID = $session->get('authUserID');
+$success = $authUtilsUpdatePassword->updatePassword($authUserID, $authUserID, $curPass, $newPass);
 if ($success) {
-    echo "<div class='alert alert-success'>" . xlt("Password change successful") . "</div>";
+    $signInUrl = PasswordChangeGate::signInUrlAfterChange($session);
+    // Render while the session still holds the user's language, then end a held session.
+    $message = ServiceContainer::getTwig()->render('super/user/password_change_success.html.twig', ['signInUrl' => $signInUrl]);
+    if ($signInUrl !== null) {
+        authCloseSession();
+    }
+    echo $message;
 } else {
     // If updatePassword fails the error message is returned
     echo "<div class='alert alert-danger'>" . text($authUtilsUpdatePassword->getErrorMessage()) . "</div>";

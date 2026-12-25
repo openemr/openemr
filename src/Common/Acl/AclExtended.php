@@ -19,15 +19,33 @@
 
 namespace OpenEMR\Common\Acl;
 
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Gacl\GaclApi;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\UserService;
 use OpenEMR\Services\VersionService;
-use OpenEMR\Common\Acl\AclMain;
 
 class AclExtended
 {
     // Holds the static GaclApi object
     private static $gaclApiObject;
+
+    /**
+     * Per-request memo of getUserPermissions() results, keyed by username.
+     * Mutation paths must call clearUserPermissionsCache() before re-checking.
+     *
+     * @var array<string, array<mixed>>
+     */
+    private static array $userPermissionsCache = [];
+
+    // Any membership or ACL change can affect any cached user result and the
+    // superuser probe cached in AclMain, so drop both on any mutation.
+    private static function resetAclCaches(): void
+    {
+        self::$userPermissionsCache = [];
+        AclMain::clearSuperuserCache();
+    }
 
     // Collect the stored GaclApi object (create it if it doesn't yet exist)
     //  Sharing one object will prevent opening a database connection for every call to GaclApi.
@@ -38,16 +56,6 @@ class AclExtended
             self::$gaclApiObject = new GaclApi();
         }
         return self::$gaclApiObject;
-    }
-
-    // Return an array keyed on squad ACO names.
-    // This is only applicable for sports team use.
-    //
-    public static function aclGetSquads()
-    {
-        $squads = self::aclGetSectionAcos('squads');
-        uasort($squads, self::aclSquadCompare(...));
-        return $squads;
     }
 
     // Return an array keyed on encounter sensitivity level ACO names.
@@ -67,34 +75,23 @@ class AclExtended
         return self::aclGetSectionAcos('sensitivities');
     }
 
-    // Get the ACO name/value pairs for a designated section.  Each value
-    // is an array (section_value, value, order_value, name, hidden).
-    //
-    private static function aclGetSectionAcos($section)
+    /**
+     * Get the ACO name/value pairs for a designated section.  Each value
+     * is an array (section_value, value, order_value, name, hidden).
+     */
+    private static function aclGetSectionAcos(string $section): array
     {
         $gacl = self::collectGaclApiObject();
         $arr1 = $gacl->get_objects($section, 1, 'ACO');
         $arr = [];
-        if (!empty($arr1[$section])) {
-            foreach ($arr1[$section] as $value) {
+        $sectionObjects = is_array($arr1) ? ($arr1[$section] ?? null) : null;
+        if (is_array($sectionObjects) && $sectionObjects !== []) {
+            foreach ($sectionObjects as $value) {
                 $odata = $gacl->get_object_data($gacl->get_object_id($section, $value, 'ACO'), 'ACO');
                 $arr[$value] = $odata[0];
             }
         }
         return $arr;
-    }
-
-    // Sort squads by their order value.  Used only by aclGetSquads().
-    private static function aclSquadCompare($a, $b)
-    {
-        if ($a[2] == $b[2]) {
-            // If order value is the same, sort by squad name.
-            if ($a[3] == $b[3]) {
-                return 0;
-            }
-            return ($a[3] < $b[3]) ? -1 : 1;
-        }
-        return ($a[2] < $b[2]) ? -1 : 1;
     }
 
     //
@@ -115,7 +112,7 @@ class AclExtended
     //
     // Returns a sorted array of all available Group Titles.
     //
-    public static function aclGetGroupTitleList($include_superusers = true)
+    public static function aclGetGroupTitleList($include_superusers = true): array
     {
         $gacl = self::collectGaclApiObject();
         $parent_id = $gacl->get_root_group_id();
@@ -169,12 +166,12 @@ class AclExtended
         if (is_array($group)) {
             foreach ($group as $value) {
                 if (!in_array($value, $current_user_groups)) {
-                    array_push($current_user_groups, $value);
+                    $current_user_groups[] = $value;
                 }
             }
         } else {
             if (!in_array($group, $current_user_groups)) {
-                array_push($current_user_groups, $group);
+                $current_user_groups[] = $group;
             }
         }
         $user_data = sqlFetchArray(sqlStatement("SELECT * FROM users WHERE username = ?", [$username]));
@@ -201,13 +198,13 @@ class AclExtended
         if (is_array($group)) {
             foreach ($current_user_groups as $value) {
                 if (!in_array($value, $group)) {
-                    array_push($new_user_groups, $value);
+                    $new_user_groups[] = $value;
                 }
             }
         } else {
             foreach ($current_user_groups as $value) {
                 if ($value != $group) {
-                    array_push($new_user_groups, $value);
+                    $new_user_groups[] = $value;
                 }
             }
         }
@@ -232,24 +229,22 @@ class AclExtended
     //   $middle_name = middle name
     //   $last_name = last name
     //
-    public static function setUserAro($arr_group_titles, $user_name, $first_name, $middle_name, $last_name)
+    public static function setUserAro($arr_group_titles, $user_name, $first_name, $middle_name, $last_name): bool
     {
         $gacl = self::collectGaclApiObject();
 
-        //see if this user is gacl protected (ie. do not allow
-        //removal from the Administrators group)
-        require_once(__DIR__ . '/../../../library/user.inc.php');
-
+        // see if this user is gacl protected (ie. do not allow
+        // removal from the Administrators group)
         $userNameToID = (new UserService())->getIdByUsername($user_name);
 
-        $gacl_protect = checkUserSetting("gacl_protect", "1", $userNameToID) || $user_name == "admin" ? true : false;
+        $gacl_protect = UserSettingsService::checkUserSetting("gacl_protect", "1", $userNameToID) || $user_name == "admin";
 
-        //get array of all available group ID numbers
+        // get array of all available group ID numbers
         $parent_id = $gacl->get_root_group_id();
         $arr_all_group_ids = $gacl->get_group_children($parent_id, 'ARO', 'RECURSE');
 
-        //Cycle through ID array to find and process each selected group
-        //Create a counter since processing of first hit is unique
+        // Cycle through ID array to find and process each selected group
+        // Create a counter since processing of first hit is unique
         $counter = 0;
         foreach ($arr_all_group_ids as $value) {
             $arr_group_data = $gacl->get_group_data($value, 'ARO');
@@ -257,46 +252,46 @@ class AclExtended
                 (empty($arr_group_titles)) ||
                 (in_array($arr_group_data[3], $arr_group_titles))
             ) {
-                //We have a hit, so need to add group and increment counter
+                // We have a hit, so need to add group and increment counter
                 // because processing of first hit is unique
-                //This will also deal with an empty $arr_group_titles array
+                // This will also deal with an empty $arr_group_titles array
                 // removing user from all groups unless 'admin'
                 $counter += 1;
-                //create user full name field
+                // create user full name field
                 if ($middle_name) {
                     $full_name = $first_name . " " . $middle_name . " " . $last_name;
                 } else {
                     $full_name = $last_name ? $first_name . " " . $last_name : $first_name;
                 }
 
-                //If this is not the first group to be added, then will skip below
+                // If this is not the first group to be added, then will skip below
                 // and will be added. If this is the first group, then need to
                 // go thru several steps before adding the group.
-                if ($counter == 1) {
-                    //get ID of user ARO object, if it exist
+                if ($counter === 1) {
+                    // get ID of user ARO object, if it exist
                     $user_aro_id = $gacl->get_object_id('users', $user_name, 'ARO');
                     if ($user_aro_id) {
-                        //user ARO object already exist, so will edit it
+                        // user ARO object already exist, so will edit it
                         $gacl->edit_object($user_aro_id, 'users', $full_name, $user_name, 10, 0, 'ARO');
 
-                        //remove all current user ARO object group associations
+                        // remove all current user ARO object group associations
                         $arr_remove_group_ids = $gacl->get_object_groups($user_aro_id, 'ARO', 'NO_RECURSE');
                         foreach ($arr_remove_group_ids as $value2) {
                             $gacl->del_group_object($value2, 'users', $user_name, 'ARO');
                         }
                     } else {
-                        //user ARO object does not exist, so will create it
+                        // user ARO object does not exist, so will create it
                         $gacl->add_object('users', $full_name, $user_name, 10, 0, 'ARO');
                     }
                 }
 
-                //place the user ARO object in the selected group (if group(s) is selected)
+                // place the user ARO object in the selected group (if group(s) is selected)
                 if (!empty($arr_group_titles)) {
                     $gacl->add_group_object($value, 'users', $user_name, 'ARO');
                 }
 
                 //
-                //Below will not allow 'admin' or gacl_protected user to be removed from 'admin' group
+                // Below will not allow 'admin' or gacl_protected user to be removed from 'admin' group
                 //
                 if ($gacl_protect) {
                     $boolean_admin = 0;
@@ -320,11 +315,12 @@ class AclExtended
                     }
                 }
             }
-            //if array of groups was empty, then we are done, and can break from loop
+            // if array of groups was empty, then we are done, and can break from loop
             if (empty($arr_group_titles)) {
                 break;
             }
         }
+        self::resetAclCaches();
         return true;
     }
 
@@ -339,7 +335,7 @@ class AclExtended
     //    $name = name of acl (string)
     //    $return_value = return value of acl (string)
     //
-    public static function aclExist($title, $name, $return_value)
+    public static function aclExist($title, $name, $return_value): bool
     {
         $gacl = self::collectGaclApiObject();
         if (!$name) {
@@ -357,11 +353,7 @@ class AclExtended
                 $acl = $gacl->search_acl(false, false, false, false, $title, false, false, false, $return_value);
             }
         }
-        if (!empty($acl)) {
-            return true;
-        } else {
-            return false;
-        }
+        return is_array($acl) && $acl !== [];
     }
 
     //
@@ -377,7 +369,7 @@ class AclExtended
         $gacl = self::collectGaclApiObject();
         $group_id = $gacl->get_group_id($acl_name, $acl_title, 'ARO');
         if ($group_id) {
-            //group already exist, so just create acl
+            // group already exist, so just create acl
             $gacl->add_acl(
                 ["placeholder" => ["filler"]],
                 null,
@@ -390,7 +382,7 @@ class AclExtended
                 $note
             );
         } else {
-            //create group, then create acl
+            // create group, then create acl
             $parent_id = $gacl->get_root_group_id();
             $aro_id = $gacl->add_group($acl_name, $acl_title, $parent_id, 'ARO');
             $gacl->add_acl(
@@ -405,6 +397,7 @@ class AclExtended
                 $note
             );
         }
+        self::resetAclCaches();
         return;
     }
 
@@ -419,15 +412,16 @@ class AclExtended
     public static function aclRemove($acl_title, $return_value)
     {
         $gacl = self::collectGaclApiObject();
-        //First, delete the acl
+        // First, delete the acl
         $acl_id = $gacl->search_acl(false, false, false, false, $acl_title, false, false, false, $return_value);
         $gacl->del_acl($acl_id[0]);
-        //Then, remove the group(if no more acl's are remaining)
+        // Then, remove the group(if no more acl's are remaining)
         $acl_search = $gacl->search_acl(false, false, false, false, $acl_title, false, false, false, false);
         if (empty($acl_search)) {
             $group_id = $gacl->get_group_id(null, $acl_title, 'ARO');
             $gacl->del_group($group_id, true, 'ARO');
         }
+        self::resetAclCaches();
         return;
     }
 
@@ -447,6 +441,7 @@ class AclExtended
             $aco_name = $aco_data[0][1];
             $gacl->append_acl($acl_id[0], null, null, null, null, [$aco_section => [$aco_name]]);
         }
+        self::resetAclCaches();
         return;
     }
 
@@ -467,13 +462,13 @@ class AclExtended
         //  ensure the filler-placeholder aco in acl to avoid complete
         //  removal of the acl.
         if (count($aco_id) == self::aclCountAcos($acl_title, $return_value)) {
-            //1-get the filler-placeholder aco id
+            // 1-get the filler-placeholder aco id
             $filler_aco_id = $gacl->get_object_id('placeholder', 'filler', 'ACO');
-            //2-add filler-placeholder aco
+            // 2-add filler-placeholder aco
             self::aclAddAcos($acl_title, $return_value, [$filler_aco_id]);
-            //3-ensure filler-placeholder aco is not to be deleted
+            // 3-ensure filler-placeholder aco is not to be deleted
             $safeListaco = self::removeElement($_POST["selection"], $filler_aco_id);
-            //4-prepare to safely delete the acos
+            // 4-prepare to safely delete the acos
             $aco_id = $safeListaco;
         }
 
@@ -483,6 +478,7 @@ class AclExtended
             $aco_name = $aco_data[0][1];
             $gacl->shift_acl($acl_id[0], null, null, null, null, [$aco_section => [$aco_name]]);
         }
+        self::resetAclCaches();
         return;
     }
 
@@ -492,7 +488,7 @@ class AclExtended
     //   $acl_title = title of acl (string)
     //   $return_value = return value of acl (string)
     //
-    private static function aclCountAcos($acl_title, $return_value)
+    private static function aclCountAcos($acl_title, $return_value): int
     {
         $gacl = self::collectGaclApiObject();
         $acl_id = $gacl->search_acl(false, false, false, false, $acl_title, false, false, false, $return_value);
@@ -504,15 +500,15 @@ class AclExtended
         return $aco_count;
     }
 
-    //
-    // Function to remove an element from an array
-    //
-    private static function removeElement($arr, $val)
+    /**
+     * Function to remove an element from an array
+     */
+    private static function removeElement($arr, $val): array
     {
         $arr2 = [];
         foreach ($arr as $value) {
             if ($value != $val) {
-                array_push($arr2, $value);
+                $arr2[] = $value;
             }
         }
         return $arr2;
@@ -521,18 +517,20 @@ class AclExtended
     // This generates an HTML options list for all ACOs.
     // The caller inserts this between <select> and </select> tags.
     //
-    public static function genAcoHtmlOptions($default = '')
+    public static function genAcoHtmlOptions($default = ''): string
     {
         $acoArray = self::genAcoArray();
         $s = '';
         foreach ($acoArray as $section => $acos_array) {
-            $s .= "<optgroup label='" . xla($section) . "'>\n";
+            $sectionLabel = is_string($section) ? $section : '';
+            $s .= "<optgroup label='" . xla($sectionLabel) . "'>\n";
             foreach ($acos_array as $aco_array) {
                 $s .= "<option value='" . attr($aco_array['value']) . "'";
                 if ($aco_array['value'] == $default) {
                     $s .= ' selected';
                 }
-                $s .= ">" . xlt($aco_array['name']) . "</option>";
+                $acoName = is_string($aco_array['name'] ?? null) ? $aco_array['name'] : '';
+                $s .= ">" . xlt($acoName) . "</option>";
             }
             $s .= "</optgroup>";
         }
@@ -541,7 +539,7 @@ class AclExtended
 
 
     // Returns array of all ACOs
-    public static function genAcoArray()
+    public static function genAcoArray(): array
     {
         $acoArray = [];
         $gacl = self::collectGaclApiObject();
@@ -568,17 +566,17 @@ class AclExtended
     }
 
     // check if aro group have superuser rule
-    public static function isGroupIncludeSuperuser($aro_group_name)
+    public static function isGroupIncludeSuperuser($aro_group_name): bool
     {
         $gacl = self::collectGaclApiObject();
-        return empty($gacl->search_acl('admin', 'super', false, false, $aro_group_name)) ? false : true;
+        return !empty($gacl->search_acl('admin', 'super', false, false, $aro_group_name));
     }
 
     //
     // Returns acl listings(including return value) via xml message.
     //   $err = error strings (array)
     //
-    public static function aclListingsXml($err)
+    public static function aclListingsXml($err): string
     {
         $gacl = self::collectGaclApiObject();
 
@@ -594,12 +592,14 @@ class AclExtended
                 // Modified 6-2009 by BM - Translate gacl group name if applicable
                 //                         Translate return value
                 //                         Translate description
+                $retLabel = is_string($ret) ? $ret : '';
+                $noteLabel = is_string($note) ? $note : '';
                 $message .= "\t<acl>\n" .
                     "\t\t<value>" . xmlEscape($value) . "</value>\n" .
                     "\t\t<title>" . xmlEscape(xl_gacl_group($value)) . "</title>\n" .
                     "\t\t<returnid>" . xmlEscape($ret)  . "</returnid>\n" .
-                    "\t\t<returntitle>" . xlx($ret)  . "</returntitle>\n" .
-                    "\t\t<note>" . xlx($note)  . "</note>\n" .
+                    "\t\t<returntitle>" . xlx($retLabel)  . "</returntitle>\n" .
+                    "\t\t<note>" . xlx($noteLabel)  . "</note>\n" .
                     "\t</acl>\n";
             }
         }
@@ -621,17 +621,17 @@ class AclExtended
     //   $return_value = return value (string)
     //   $err = error strings (array)
     //
-    public static function acoListingsXml($group, $return_value, $err)
+    public static function acoListingsXml($group, $return_value, $err): string
     {
         $gacl = self::collectGaclApiObject();
 
-        //collect and sort all aco objects
+        // collect and sort all aco objects
         $list_aco_objects = $gacl->get_objects(null, 0, 'ACO');
         foreach ($list_aco_objects as $key => $value) {
             asort($list_aco_objects[$key]);
         }
 
-        //collect aco objects within the specified acl(already sorted)
+        // collect aco objects within the specified acl(already sorted)
         $acl_id = $gacl->search_acl(false, false, false, false, $group, false, false, false, $return_value);
         $acl = $gacl->get_acl($acl_id[0]);
         $active_aco_objects = $acl["aco"];
@@ -646,7 +646,10 @@ class AclExtended
                     if ($counter == 0) {
                         $counter += 1;
                         $aco_section_data = $gacl->get_section_data($key, 'ACO');
-                        $aco_section_title = $aco_section_data[3];
+                        $aco_section_title = '';
+                        if (is_array($aco_section_data) && isset($aco_section_data[3]) && is_string($aco_section_data[3])) {
+                            $aco_section_title = $aco_section_data[3];
+                        }
 
                         // Modified 6-2009 by BM - Translate gacl aco section name
                         $message .= "\t\t<section>\n" .
@@ -655,7 +658,10 @@ class AclExtended
 
                     $aco_id = $gacl->get_object_id($key, $value2, 'ACO');
                     $aco_data = $gacl->get_object_data($aco_id, 'ACO');
-                    $aco_title = $aco_data[0][3];
+                    $aco_title = '';
+                    if (is_array($aco_data) && isset($aco_data[0]) && is_array($aco_data[0]) && isset($aco_data[0][3]) && is_string($aco_data[0][3])) {
+                        $aco_title = $aco_data[0][3];
+                    }
                     $message .= "\t\t\t<aco>\n";
 
                     // Modified 6-2009 by BM - Translate gacl aco name
@@ -675,7 +681,10 @@ class AclExtended
             "\t<active>\n";
         foreach ($active_aco_objects as $key => $value) {
             $aco_section_data = $gacl->get_section_data($key, 'ACO');
-            $aco_section_title = $aco_section_data[3];
+            $aco_section_title = '';
+            if (is_array($aco_section_data) && isset($aco_section_data[3]) && is_string($aco_section_data[3])) {
+                $aco_section_title = $aco_section_data[3];
+            }
 
             // Modified 6-2009 by BM - Translate gacl aco section name
             $message .= "\t\t<section>\n" .
@@ -684,7 +693,10 @@ class AclExtended
             foreach ($active_aco_objects[$key] as $value2) {
                 $aco_id = $gacl->get_object_id($key, $value2, 'ACO');
                 $aco_data = $gacl->get_object_data($aco_id, 'ACO');
-                $aco_title = $aco_data[0][3];
+                $aco_title = '';
+                if (is_array($aco_data) && isset($aco_data[0]) && is_array($aco_data[0]) && isset($aco_data[0][3]) && is_string($aco_data[0][3])) {
+                    $aco_title = $aco_data[0][3];
+                }
                 $message .= "\t\t\t<aco>\n";
 
                 // Modified 6-2009 by BM - Translate gacl aco name
@@ -712,7 +724,7 @@ class AclExtended
     // Returns listing of all possible return values via xml message.
     //   $err = error strings (array)
     //
-    public static function returnValuesXml($err)
+    public static function returnValuesXml($err): string
     {
         $gacl = self::collectGaclApiObject();
         $returns = [];
@@ -726,12 +738,13 @@ class AclExtended
                 $ret = $acl["return_value"];
                 if (!in_array($ret, $returns)) {
                     // Modified 6-2009 by BM - Translate return value
+                    $retLabel = is_string($ret) ? $ret : '';
                     $message .= "\t<return>\n";
                     $message .= "\t\t<returnid>" . xmlEscape($ret)  . "</returnid>\n";
-                    $message .= "\t\t<returntitle>" . xlx($ret)  . "</returntitle>\n";
+                    $message .= "\t\t<returntitle>" . xlx($retLabel)  . "</returntitle>\n";
                     $message .= "\t</return>\n";
 
-                    array_push($returns, $ret);
+                    $returns[] = $ret;
                 }
             }
         }
@@ -749,7 +762,7 @@ class AclExtended
     /**
      * Returns the current access control version.
      *
-     * @return  integer  The current access control version.
+     * @return int The current access control version.
      */
     public static function getAclVersion()
     {
@@ -761,7 +774,7 @@ class AclExtended
     /**
      * Records the access control version.
      *
-     * @param  integer  $acl_version  access control version
+     * @param int $acl_version access control version
      */
     public static function setAclVersion($acl_version)
     {
@@ -818,7 +831,7 @@ class AclExtended
             case 0:
                 $group_id = $gacl->get_group_id($name, $title, 'ARO');
                 if ($group_id) {
-                    //group already exist, so just create acl
+                    // group already exist, so just create acl
                     $temp_acl_id = $gacl->add_acl(["placeholder" => ["filler"]], null, [$group_id], null, null, 1, 1, $return_value, $note);
                     if ($temp_acl_id) {
                         echo "The '$title' group already exist.</BR>";
@@ -829,7 +842,7 @@ class AclExtended
                         echo "<B>ERROR</B>, Unable to create the '$title' group '$return_value' ACL.</BR>";
                     }
                 } else {
-                    //create group, then create acl
+                    // create group, then create acl
                     $parent_id = $gacl->get_root_group_id();
                     $aro_id = $gacl->add_group($name, $title, $parent_id, 'ARO');
                     $temp_acl_id = $gacl->add_acl(["placeholder" => ["filler"]], null, [$aro_id], null, null, 1, 1, $return_value, $note);
@@ -976,7 +989,6 @@ class AclExtended
     }
 
     /**
-     * Update the ACL.
      * It will check to ensure the ACL hasn't already been updated.
      *
      * @param  array   $array_acl_id_number   Array containing hopefully one element, which is an integer, and is identifier of acl to be updated.
@@ -1008,6 +1020,7 @@ class AclExtended
                 break;
         }
 
+        self::resetAclCaches();
         return;
     }
 
@@ -1045,6 +1058,7 @@ class AclExtended
                 break;
         }
 
+        self::resetAclCaches();
         return;
     }
 
@@ -1081,10 +1095,17 @@ class AclExtended
      * @param  string  $username              Name of user
      * @return array                          The array of ACOs
      */
-    public static function getUserPermissions($username = '')
+    public static function getUserPermissions($username = ''): array
     {
         if (!$username) {
-            $username = $_SESSION['authUser'];
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            $username = $session->get('authUser');
+        }
+        // Cache only when $username is a string so we never memoize under a
+        // coerced key. Non-string usernames fall through to the original path.
+        $cacheKey = is_string($username) ? $username : null;
+        if ($cacheKey !== null && array_key_exists($cacheKey, self::$userPermissionsCache)) {
+            return self::$userPermissionsCache[$cacheKey];
         }
         $gacl = self::collectGaclApiObject();
         $perms = [];
@@ -1094,16 +1115,23 @@ class AclExtended
                 self::getGroupPermissions($group_name, $perms);
             }
         }
+        if ($cacheKey !== null) {
+            self::$userPermissionsCache[$cacheKey] = $perms;
+        }
         return $perms;
+    }
+
+    public static function clearUserPermissionsCache(): void
+    {
+        self::$userPermissionsCache = [];
     }
 
     /**
      * Test if the logged-in user has all of the permissions of the specified user.
      *
      * @param  string  $username              Name of user
-     * @return boolean
      */
-    public static function iHavePermissionsOf($username)
+    public static function iHavePermissionsOf($username): bool
     {
         $perms = self::getUserPermissions($username);
         $myperms = self::getUserPermissions();
@@ -1126,9 +1154,8 @@ class AclExtended
      * Test if the logged-in user has all of the permissions of the specified group.
      *
      * @param  string  $group_name            Name of group
-     * @return boolean
      */
-    public static function iHaveGroupPermissions($group_name)
+    public static function iHaveGroupPermissions($group_name): bool
     {
         $perms = [];
         self::getGroupPermissions($group_name, $perms);

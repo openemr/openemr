@@ -8,7 +8,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,7 +19,7 @@ namespace OpenEMR\Tests\Isolated\Common\Auth\OpenIDConnect\Entities;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopePermissionObject;
 use PHPUnit\Framework\TestCase;
 
-class ScopePermissionObjectTest extends TestCase
+final class ScopePermissionObjectTest extends TestCase
 {
     public function testConstructorWithNoIdentifier(): void
     {

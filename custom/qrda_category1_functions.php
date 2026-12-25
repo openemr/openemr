@@ -1,30 +1,20 @@
 <?php
 
 /**
- *
  * QRDA Functions
- *
- * Copyright (C) 2015 Ensoftek, Inc
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
  *
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2015 Ensoftek, Inc
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
 // This program exports report to QRDA Category I 2014 XML format.
 
+use OpenEMR\BC\ServiceContainer;
 
-function mainQrdaCatOneGenerate($xml, $patient_id, $rule_id, $provider_id)
+function mainQrdaCatOneGenerate($xml, $patient_id, $rule_id, $provider_id): string
 {
     //Open Main Clinical Document
     $xml->open_clinicaldocument();
@@ -82,7 +72,7 @@ function getHeaderQRDA1($xml, $patient_id, $provider_id): void
     $tempId = '2.16.840.1.113883.10.20.24.1.3';
     $xml->self_templateid($tempId);
 
-    $xml->unique_id = getUuid();
+    $xml->unique_id = ServiceContainer::getUuidFactory()->uuid4()->toString();
     $xml->self_id();
 
     $arr = ['code' => '55182-0', 'displayName' => 'Quality Measure Report', 'codeSystem' => '2.16.840.1.113883.6.1', 'codeSystemName' => 'LOINC'];
@@ -196,7 +186,7 @@ function getHeaderQRDA1($xml, $patient_id, $provider_id): void
     $xml->self_legalSignCode();
 
     $xml->open_assignedEntity();
-    $assignedEntityId = getUuid();
+    $assignedEntityId = ServiceContainer::getUuidFactory()->uuid4()->toString();
     $xml->self_customId($assignedEntityId);
     $xml->add_facilAddress($facilResRow);
     if (!empty($facilResRow['phone'])) {
@@ -387,7 +377,7 @@ function getAllImmunization($xml, $patient_id): void
                 $tempID = "2.16.840.1.113883.10.20.24.3.42";
                 $xml->self_templateid($tempID);
 
-                $refID = getUuid();
+                $refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
                 $xml->self_customId($refID);
 
                 $arr = ['code' => '416118004', 'codeSystemName' => 'SNOMED CT', 'codeSystem' => '2.16.840.1.113883.6.96', 'displayName' => 'Administration'];
@@ -412,7 +402,7 @@ function getAllImmunization($xml, $patient_id): void
             //$tempID = "2.16.840.1.113883.10.20.24.3.41";
             //$xml->self_templateid($tempID);
 
-                $refID = getUuid();
+                $refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
                 $xml->self_customId($refID);
 
                 $arr = ['code' => $statusChk];
@@ -430,7 +420,7 @@ function getAllImmunization($xml, $patient_id): void
                 $tempID = "2.16.840.1.113883.10.20.22.4.23";
                 $xml->self_templateid($tempID);
 
-                $actId = getUuid();
+                $actId = ServiceContainer::getUuidFactory()->uuid4()->toString();
                 $xml->self_customId($actId);
 
             //manufacturedMaterial open
@@ -497,7 +487,7 @@ function getAllPhysicalExams($xml, $patient_id): void
                 $tempID = "2.16.840.1.113883.10.20.24.3.57";
                 $xml->self_templateid($tempID);
 
-            //$refID = getUuid();
+            //$refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
                 $refID = $encCheckUniqId[$vitRow['encounter']];
                 $xml->self_customId($refID);
 
@@ -548,7 +538,7 @@ function getAllRiskCatAssessment($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.24.3.69";
             $xml->self_templateid($tempID);
 
-            //$refID = getUuid();
+            //$refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $refID = $encCheckUniqId[$procRow['encounter']];
             $xml->self_customId($refID);
 
@@ -603,7 +593,7 @@ function getAllProcedures($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.24.3.40";
             $xml->self_templateid($tempID);
 
-            //$refID = getUuid();
+            //$refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $refID = $encCheckUniqId[$procRow['encounter']];
             $xml->self_customId($refID);
 
@@ -648,7 +638,7 @@ function getAllLabTests($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.24.3.38";
             $xml->self_templateid($tempID);
 
-            //$refID = getUuid();
+            //$refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $refID = $encCheckUniqId[$procRow['encounter']];
             $xml->self_customId($refID);
 
@@ -697,7 +687,7 @@ function getAllInterventionProcedures($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.24.3.32";
             $xml->self_templateid($tempID);
 
-            //$refID = getUuid();
+            //$refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $refID = $encCheckUniqId[$procRow['encounter']];
             $xml->self_customId($refID);
 
@@ -746,7 +736,7 @@ function getAllOrderMedications($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.24.3.47";
             $xml->self_templateid($tempID);
 
-            $refID = getUuid();
+            $refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $xml->self_customId($refID);
 
 
@@ -776,7 +766,7 @@ function getAllOrderMedications($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.22.4.23";
             $xml->self_templateid($tempID);
 
-            $actId = getUuid();
+            $actId = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $xml->self_customId($actId);
 
             //manufacturedMaterial open
@@ -831,7 +821,7 @@ function getAllActiveMedications($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.24.3.41";
             $xml->self_templateid($tempID);
 
-            $refID = getUuid();
+            $refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $xml->self_customId($refID);
 
 
@@ -861,7 +851,7 @@ function getAllActiveMedications($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.22.4.23";
             $xml->self_templateid($tempID);
 
-            $actId = getUuid();
+            $actId = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $xml->self_customId($actId);
 
             //manufacturedMaterial open
@@ -927,7 +917,7 @@ function getAllMedicalProbs($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.24.3.11";
             $xml->self_templateid($tempID);
 
-            $refID = getUuid();
+            $refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $xml->self_customId($refID);
 
             $arr = ['code' => '282291009', 'codeSystemName' => 'SNOMED-CT', 'codeSystem' => '2.16.840.1.113883.6.96', 'displayName' => 'diagnosis'];
@@ -964,7 +954,7 @@ function getAllMedicalProbs($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.24.3.94";
             $xml->self_templateid($tempID);
 
-            $refID = getUuid();
+            $refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $xml->self_customId($refID);
 
             $arr = ['code' => '33999-4', 'codeSystem' => '2.16.840.1.113883.6.1', 'codeSystemName' => 'LOINC', 'displayName' => 'status'];
@@ -1015,7 +1005,7 @@ function getAllPatientEncounters($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.24.3.23";
             $xml->self_templateid($tempID);
 
-            $refID = getUuid();
+            $refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $xml->self_customId($refID);
             $encCheckUniqId[$encRow['encounter']] = $refID;
 
@@ -1054,7 +1044,7 @@ function getAllPatientEncounters($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.24.3.23";
             $xml->self_templateid($tempID);
 
-            $refID = getUuid();
+            $refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $xml->self_customId($refID);
             $encCheckUniqId[$encRow['encounter']] = $refID;
 
@@ -1094,7 +1084,7 @@ function payerQRDA($xml, $patient_id): void
     $tempID = "2.16.840.1.113883.10.20.24.3.55";
     $xml->self_templateid($tempID);
 
-    $actId = getUuid();
+    $actId = ServiceContainer::getUuidFactory()->uuid4()->toString();
     $xml->self_customId($actId);
 
     $arr = ['code' => '48768-6', 'displayName' => 'Payment source', 'codeSystem' => '2.16.840.1.113883.6.1', 'codeSystemName' => 'LOINC'];
@@ -1148,7 +1138,7 @@ function getReportingParam($xml): void
     $tempID = '2.16.840.1.113883.10.20.17.3.8';
     $xml->self_templateid($tempID);
 
-    $arr = ['extension' => getUuid()];
+    $arr = ['extension' => ServiceContainer::getUuidFactory()->uuid4()->toString()];
     $xml->self_customTag('id', $arr);
 
     $arr = ['code' => '252116004', 'codeSystem' => '2.16.840.1.113883.6.96', 'displayName' => 'Observation Parameters'];
@@ -1209,7 +1199,7 @@ function getMeasureSection($xml, $rule_id): void
         $tdTitle = "NQF:" . $rule_id;
     }
 
-    $tdVersionNeutral = getUuid();
+    $tdVersionNeutral = ServiceContainer::getUuidFactory()->uuid4()->toString();
     $tdVersionSpecific = $preDefinedUniqIDRules[$rule_id];
     $uniqIdArr[] = $tdVersionSpecific;
 
@@ -1257,7 +1247,7 @@ function getMeasureSection($xml, $rule_id): void
 
     $xml->element('text', "NQF# " . $rule_id);
 
-    $setidVal = getUuid();
+    $setidVal = ServiceContainer::getUuidFactory()->uuid4()->toString();
     $xml->self_setid($setidVal);
 
     $arr = ['value' => '3'];
@@ -1280,7 +1270,7 @@ function getMeasureSection($xml, $rule_id): void
 }
 
     //Download QRDA Category I
-function downloadQRDACat1($xml, $patient_id, $rule_id)
+function downloadQRDACat1($xml, $patient_id, $rule_id): string
 {
     //Patient Info
     if ($patient_id != "") {
@@ -1326,7 +1316,7 @@ function patCharactersticQRDA($xml, $patient_id): void
         $tempID = "2.16.840.1.113883.10.20.22.4.85";
         $xml->self_templateid($tempID);
 
-        $actId = getUuid();
+        $actId = ServiceContainer::getUuidFactory()->uuid4()->toString();
         $xml->self_customId($actId);
 
         $arr = ['code' => 'ASSERTION', 'displayName' => 'Assertion', 'codeSystem' => '2.16.840.1.113883.5.4', 'codeSystemName' => 'ActCode'];

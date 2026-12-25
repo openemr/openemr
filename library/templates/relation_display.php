@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Handles the display of the relation list datatype in LBF
  * Updated to use ContactService, ContactRelationService, PersonService
@@ -12,16 +13,14 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use OpenEMR\Services\ContactService;
-use OpenEMR\Services\ContactRelationService;
-use OpenEMR\Services\PersonService;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Services\ContactAddressService;
+use OpenEMR\Services\ContactRelationService;
+use OpenEMR\Services\ContactService;
 use OpenEMR\Services\ContactTelecomService;
-use OpenEMR\Common\Twig\TwigContainer;
-use OpenEMR\Common\Logging\SystemLogger;
-use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\PersonService;
 
-$logger = new SystemLogger();
+$logger = ServiceContainer::getLogger();
 
 // Initialize services
 $contactService = new ContactService();
@@ -160,6 +159,5 @@ $logger->debug("Error loading relations for display", [
 ]);
 
 // Render the template
-$twigContainer = new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel());
-$twig = $twigContainer->getTwig();
+$twig = ServiceContainer::getTwig();
 echo $twig->render('patient/demographics/relation_display.html.twig', $templateVars);

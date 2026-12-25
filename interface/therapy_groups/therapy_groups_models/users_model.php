@@ -5,24 +5,13 @@
  *
  * This model fetches the users data to be used for the therapy group from the DB.
  *
- * Copyright (C) 2016 Shachar Zilbershlag <shaharzi@matrix.co.il>
- * Copyright (C) 2016 Amiel Elboim <amielel@matrix.co.il>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
  * @package OpenEMR
  * @author  Shachar Zilbershlag <shaharzi@matrix.co.il>
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2016 Shachar Zilbershlag <shaharzi@matrix.co.il>
+ * @copyright Copyright (c) 2016 Amiel Elboim <amielel@matrix.co.il>
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class Users
@@ -32,9 +21,8 @@ class Users
 
     /**
      * Get all users' ids and full names from users table.
-     * @return array
      */
-    public function getAllUsers()
+    public function getAllUsers(): array
     {
 
         $sql = 'SELECT id, fname, lname FROM ' . self::TABLE . ' WHERE active = 1';
@@ -50,27 +38,25 @@ class Users
 
     /**
      * Get user name by user id from users table.
-     * @param $uid
+     *
      * @return string
      */
-    public function getUserNameById($uid)
+    public function getUserNameById($uid): string
     {
         $sql = 'SELECT fname, lname FROM ' . self::TABLE . ' WHERE id = ?';
 
         $user_name = sqlQuery($sql, [$uid]);
-        $user_full_name = $user_name['fname'] . "   " . $user_name['lname'];
 
-        return $user_full_name;
+        return $user_name['fname'] . "   " . $user_name['lname'];
     }
 
     /**
      * Get all providers of event.
-     * @param $eid
-     * @return array
      */
-    public function getProvidersOfEvent($eid)
+    public function getProvidersOfEvent($eid): array
     {
 
+        $providers = [];
         $multiple = $this->checkIfMultiple($eid);
         if ($multiple > 0) {
             $sql = "SELECT pc_aid From " . self::EVENTS_TABLE . " WHERE pc_multiple = ?";
@@ -94,7 +80,7 @@ class Users
 
     /**
      * Checks if event has multiple providers and if so returns the key of 'multiple providers'.
-     * @param $eid
+     *
      * @return bool|ADORecordSet_mysqli
      */
     private function checkIfMultiple($eid)

@@ -12,30 +12,29 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthHash;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\OEGlobalsBag;
 
-use OpenEMR\Core\Header;
-
-$ignoreAuth_onsite_portal = $ignoreAuth = false;
+$ignoreAuth_onsite_portal = false;
+$ignoreAuth = false;
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
 require_once(__DIR__ . "/../../vendor/autoload.php");
 $globalsBag = OEGlobalsBag::getInstance();
-$session = SessionWrapperFactory::getInstance()->getWrapper();
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 
 // kick out if patient not authenticated
-if ($session->isSymfonySession() && !empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_two'))) {
+if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_two'))) {
     $ignoreAuth_onsite_portal = true;
 } else {
     $landingpage = "./../index.php?site=" . urlencode((string) $session->get('site_id', ''));
-    SessionUtil::portalSessionCookieDestroy();
+    SessionWrapperFactory::getInstance()->destroyPortalSession();
     header('Location: ' . $landingpage . '&w');
     exit;
 }
@@ -44,17 +43,15 @@ require_once(__DIR__ . "/../lib/appsql.class.php");
 
 
 $logit = new ApplicationTable();
-//exit if portal is turned off
+// exit if portal is turned off
 if (!$globalsBag->getBoolean('portal_onsite_two_enable')) {
     echo xlt('Patient Portal is turned off');
     exit;
 }
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], "portal_index_reset", $session->getSymfonySession())) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: "portal_index_reset", dieOnFail: true);
 }
-$session->set('credentials_update', 1);
+SessionUtil::setSession('credentials_update', 1);
 
 DEFINE("TBL_PAT_ACC_ON", "patient_access_onsite");
 DEFINE("COL_ID", "id");
@@ -66,7 +63,10 @@ DEFINE("COL_POR_PWD_STAT", "portal_pwd_status");
 
 $sql = "SELECT " . implode(",", [COL_ID, COL_PID, COL_POR_PWD, COL_POR_USER, COL_POR_LOGINUSER, COL_POR_PWD_STAT]) .
     " FROM " . TBL_PAT_ACC_ON . " WHERE pid = ?";
-$auth = privQuery($sql, [$session->get('pid')]);
+$auth = QueryUtils::querySingleRow($sql, [$session->get('pid')], log: false);
+if (!is_array($auth)) {
+    throw new \RuntimeException('No portal credentials for the signed-in patient.');
+}
 $password = trim($_POST['pass_current'] ?? '');
 unset($_POST['pass_current']);
 
@@ -106,7 +106,7 @@ if (isset($_POST['submit'])) {
         if (!empty($updateFields)) {
             $sqlUpdatePwd = $sql . implode(",", $updateFields) . " WHERE " . COL_ID . "=?";
             $bind[] = $auth[COL_ID];
-            privStatement($sqlUpdatePwd, $bind);
+            QueryUtils::sqlStatementThrowException($sqlUpdatePwd, $bind, noLog: true);
         }
         $isSaved = true;
     }
@@ -120,8 +120,8 @@ $vars = [
     ,'isSaved' => $isSaved
 ];
 try {
-    echo (new TwigContainer(null, $globalsBag->get('kernel')))->getTwig()->render("portal/portal-credentials-settings.html.twig", $vars);
+    echo ServiceContainer::getTwig()->render("portal/portal-credentials-settings.html.twig", $vars);
 } catch (\Throwable $exception) {
-    (new \OpenEMR\Common\Logging\SystemLogger())->errorLogCaller($exception->getMessage(), ['trace' => $exception->getTraceAsString()]);
+    (new \OpenEMR\Common\Logging\SystemLogger())->error($exception->getMessage(), ['exception' => $exception]);
     die(xlt("Failed to render twig file"));
 }

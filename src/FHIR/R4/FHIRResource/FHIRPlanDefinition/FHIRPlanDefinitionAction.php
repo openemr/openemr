@@ -73,31 +73,31 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * A user-visible prefix for the action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $prefix = null;
+    public $prefix;
 
     /**
      * The title of the action displayed to a user.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * A brief description of the action used to provide a summary to display to the user.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * A text equivalent of the action to be performed. This provides a human-interpretable description of the action when the definition is consumed by a system that might not be capable of interpreting it dynamically.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $textEquivalent = null;
+    public $textEquivalent;
 
     /**
      * Indicates how quickly the action should be addressed with respect to other actions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * A code that provides meaning for the action or action group. For example, a section may have a LOINC code for the section of a documentation template.
@@ -126,12 +126,12 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $subjectCodeableConcept = null;
+    public $subjectCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subjectReference = null;
+    public $subjectReference;
 
     /**
      * A description of when the action should be triggered.
@@ -166,32 +166,32 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $timingDateTime = null;
+    public $timingDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge
      */
-    public $timingAge = null;
+    public $timingAge;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $timingPeriod = null;
+    public $timingPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $timingDuration = null;
+    public $timingDuration;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $timingRange = null;
+    public $timingRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $timingTiming = null;
+    public $timingTiming;
 
     /**
      * Indicates who should participate in performing the action described.
@@ -203,53 +203,53 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * The type of action to perform (create, update, remove).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Defines the grouping behavior for the action and its children.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRActionGroupingBehavior
      */
-    public $groupingBehavior = null;
+    public $groupingBehavior;
 
     /**
      * Defines the selection behavior for the action and its children.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRActionSelectionBehavior
      */
-    public $selectionBehavior = null;
+    public $selectionBehavior;
 
     /**
      * Defines the required behavior for the action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRActionRequiredBehavior
      */
-    public $requiredBehavior = null;
+    public $requiredBehavior;
 
     /**
      * Defines whether the action should usually be preselected.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRActionPrecheckBehavior
      */
-    public $precheckBehavior = null;
+    public $precheckBehavior;
 
     /**
      * Defines whether the action can be selected multiple times.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRActionCardinalityBehavior
      */
-    public $cardinalityBehavior = null;
+    public $cardinalityBehavior;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $definitionCanonical = null;
+    public $definitionCanonical;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $definitionUri = null;
+    public $definitionUri;
 
     /**
      * A reference to a StructureMap resource that defines a transform that can be executed to produce the intent resource using the ActivityDefinition instance as the input.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $transform = null;
+    public $transform;
 
     /**
      * Customizations that should be applied to the statically defined resource. For example, if the dosage of a medication must be computed based on the patient's weight, a customization would be used to specify an expression that calculated the weight, and the path on the resource that would contain the result.
@@ -1278,15 +1278,13 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<PlanDefinitionAction xmlns="http://hl7.org/fhir"></PlanDefinitionAction>');
-        }
+        $sxe ??= new \SimpleXMLElement('<PlanDefinitionAction xmlns="http://hl7.org/fhir"></PlanDefinitionAction>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->prefix)) {
             $this->prefix->xmlSerialize(true, $sxe->addChild('prefix'));
@@ -1303,25 +1301,17 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
         if (isset($this->priority)) {
             $this->priority->xmlSerialize(true, $sxe->addChild('priority'));
         }
-        if (0 < count($this->code)) {
-            foreach ($this->code as $code) {
-                $code->xmlSerialize(true, $sxe->addChild('code'));
-            }
+        foreach ($this->code as $code) {
+            $code->xmlSerialize(true, $sxe->addChild('code'));
         }
-        if (0 < count($this->reason)) {
-            foreach ($this->reason as $reason) {
-                $reason->xmlSerialize(true, $sxe->addChild('reason'));
-            }
+        foreach ($this->reason as $reason) {
+            $reason->xmlSerialize(true, $sxe->addChild('reason'));
         }
-        if (0 < count($this->documentation)) {
-            foreach ($this->documentation as $documentation) {
-                $documentation->xmlSerialize(true, $sxe->addChild('documentation'));
-            }
+        foreach ($this->documentation as $documentation) {
+            $documentation->xmlSerialize(true, $sxe->addChild('documentation'));
         }
-        if (0 < count($this->goalId)) {
-            foreach ($this->goalId as $goalId) {
-                $goalId->xmlSerialize(true, $sxe->addChild('goalId'));
-            }
+        foreach ($this->goalId as $goalId) {
+            $goalId->xmlSerialize(true, $sxe->addChild('goalId'));
         }
         if (isset($this->subjectCodeableConcept)) {
             $this->subjectCodeableConcept->xmlSerialize(true, $sxe->addChild('subjectCodeableConcept'));
@@ -1329,30 +1319,20 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
         if (isset($this->subjectReference)) {
             $this->subjectReference->xmlSerialize(true, $sxe->addChild('subjectReference'));
         }
-        if (0 < count($this->trigger)) {
-            foreach ($this->trigger as $trigger) {
-                $trigger->xmlSerialize(true, $sxe->addChild('trigger'));
-            }
+        foreach ($this->trigger as $trigger) {
+            $trigger->xmlSerialize(true, $sxe->addChild('trigger'));
         }
-        if (0 < count($this->condition)) {
-            foreach ($this->condition as $condition) {
-                $condition->xmlSerialize(true, $sxe->addChild('condition'));
-            }
+        foreach ($this->condition as $condition) {
+            $condition->xmlSerialize(true, $sxe->addChild('condition'));
         }
-        if (0 < count($this->input)) {
-            foreach ($this->input as $input) {
-                $input->xmlSerialize(true, $sxe->addChild('input'));
-            }
+        foreach ($this->input as $input) {
+            $input->xmlSerialize(true, $sxe->addChild('input'));
         }
-        if (0 < count($this->output)) {
-            foreach ($this->output as $output) {
-                $output->xmlSerialize(true, $sxe->addChild('output'));
-            }
+        foreach ($this->output as $output) {
+            $output->xmlSerialize(true, $sxe->addChild('output'));
         }
-        if (0 < count($this->relatedAction)) {
-            foreach ($this->relatedAction as $relatedAction) {
-                $relatedAction->xmlSerialize(true, $sxe->addChild('relatedAction'));
-            }
+        foreach ($this->relatedAction as $relatedAction) {
+            $relatedAction->xmlSerialize(true, $sxe->addChild('relatedAction'));
         }
         if (isset($this->timingDateTime)) {
             $this->timingDateTime->xmlSerialize(true, $sxe->addChild('timingDateTime'));
@@ -1372,10 +1352,8 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
         if (isset($this->timingTiming)) {
             $this->timingTiming->xmlSerialize(true, $sxe->addChild('timingTiming'));
         }
-        if (0 < count($this->participant)) {
-            foreach ($this->participant as $participant) {
-                $participant->xmlSerialize(true, $sxe->addChild('participant'));
-            }
+        foreach ($this->participant as $participant) {
+            $participant->xmlSerialize(true, $sxe->addChild('participant'));
         }
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
@@ -1404,15 +1382,11 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
         if (isset($this->transform)) {
             $this->transform->xmlSerialize(true, $sxe->addChild('transform'));
         }
-        if (0 < count($this->dynamicValue)) {
-            foreach ($this->dynamicValue as $dynamicValue) {
-                $dynamicValue->xmlSerialize(true, $sxe->addChild('dynamicValue'));
-            }
+        foreach ($this->dynamicValue as $dynamicValue) {
+            $dynamicValue->xmlSerialize(true, $sxe->addChild('dynamicValue'));
         }
-        if (0 < count($this->action)) {
-            foreach ($this->action as $action) {
-                $action->xmlSerialize(true, $sxe->addChild('action'));
-            }
+        foreach ($this->action as $action) {
+            $action->xmlSerialize(true, $sxe->addChild('action'));
         }
         if ($returnSXE) {
             return $sxe;

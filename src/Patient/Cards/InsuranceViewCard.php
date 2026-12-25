@@ -6,19 +6,24 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2024 Care Management Solutions, Inc. <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Patient\Cards;
 
+use InsuranceCompany;
 use OpenEMR\Billing\EDI270;
 use OpenEMR\Billing\InsurancePolicyTypes;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\CardModel;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
-use InsuranceCompany;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\InsuranceService;
+use Symfony\Component\HttpFoundation\Request;
 
 class InsuranceViewCard extends CardModel
 {
@@ -30,14 +35,14 @@ class InsuranceViewCard extends CardModel
 
     private $policy_types;
 
-    public function __construct(private $pid, array $opts = [])
+    public function __construct(private $pid, private readonly Request $request, array $opts = [])
     {
         $this->policy_types = InsurancePolicyTypes::getTranslatedPolicyTypes();
         $opts = $this->setupOpts($opts);
         parent::__construct($opts);
     }
 
-    private function setupOpts(array $opts)
+    private function setupOpts(array $opts): array
     {
         $initiallyCollapsed = $this->getUserCardSetting(self::CARD_ID_EXPAND) == 0;
         $authCheck = AclMain::aclCheckCore('patients', 'demo', '', 'write');
@@ -56,8 +61,8 @@ class InsuranceViewCard extends CardModel
                 'btnLabel' => "Edit",
                 'btnLink' => "insurance_edit.php",
                 'linkMethod' => 'html',
-                'initiallyCollapsed' => $initiallyCollapsed ? true : false,
-                'enable_eligibility_requests' => $GLOBALS['enable_eligibility_requests'],
+                'initiallyCollapsed' => $initiallyCollapsed,
+                'enable_eligibility_requests' => OEGlobalsBag::getInstance()->getBoolean('enable_eligibility_requests'),
                 'auth' => $authCheck
             ]
         ];
@@ -77,13 +82,19 @@ class InsuranceViewCard extends CardModel
         return $templateVars;
     }
 
-    private function getInsuranceTypeArray()
+    /**
+     * @return list<('primary' | 'secondary' | 'tertiary')>
+     */
+    private function getInsuranceTypeArray(): array
     {
         // TODO: @adunsulag should we move this into a class?  It's copied everywhere...
-        $insurance_array = $GLOBALS['insurance_only_one'] ? ['primary'] : ['primary', 'secondary', 'tertiary'];
+        $insurance_array = OEGlobalsBag::getInstance()->getBoolean('insurance_only_one') ? ['primary'] : ['primary', 'secondary', 'tertiary'];
         return $insurance_array;
     }
-    private function getInsuranceData()
+    /**
+     * @return non-empty-array<('current' | 'policies'), mixed>[]
+     */
+    private function getInsuranceData(): array
     {
         $pid = $this->pid;
 
@@ -131,11 +142,11 @@ class InsuranceViewCard extends CardModel
                 ],
             ];
             $row['policy_type'] = (!empty($row['policy_type'])) ? $policy_types[$row['policy_type']] : false;
-            $row['dispFromDate'] = $row['date'] ? true : false;
+            $row['dispFromDate'] = (bool) $row['date'];
             $mname = ($row['subscriber_mname'] != "") ? $row['subscriber_mname'] : "";
             $row['subscriber_full_name'] = str_replace("%mname%", $mname, "{$row['subscriber_fname']} %mname% {$row['subscriber_lname']}");
         } else {
-            $row['dispFromDate'] = $row['date'] ? true : false;
+            $row['dispFromDate'] = (bool) $row['date'];
             $row['insco'] = [
                 'name' => xl('Self-Pay'),
                 'display_name' => xl('Self-Pay'),
@@ -149,7 +160,7 @@ class InsuranceViewCard extends CardModel
                 ],
             ];
             $row['policy_type'] = false;
-            $mname = ''; //($row['subscriber_mname'] != "") ? $row['subscriber_mname'] : "";
+            $mname = ''; // ($row['subscriber_mname'] != "") ? $row['subscriber_mname'] : "";
             $row['subscriber_full_name'] = ' '; // str_replace("%mname%", $mname, "{$row['subscriber_fname']} %mname% {$row['subscriber_lname']}");
         }
         return $row;
@@ -159,9 +170,8 @@ class InsuranceViewCard extends CardModel
     {
         $output = '';
         $pid = $this->pid;
-        if ($GLOBALS["enable_eligibility_requests"]) {
-            if (($_POST['status_update'] ?? '') === 'true') {
-                unset($_POST['status_update']);
+        if (OEGlobalsBag::getInstance()->getBoolean("enable_eligibility_requests")) {
+            if ($this->request->request->getString('status_update') === 'true') {
                 $showEligibility = true;
                 $ok = EDI270::requestEligibleTransaction($pid);
                 if ($ok === true) {
@@ -187,8 +197,8 @@ class InsuranceViewCard extends CardModel
         return $output;
     }
 
-    private function getUserCardSetting($settingName)
+    private function getUserCardSetting(string $settingName)
     {
-        return \getUserSetting($settingName);
+        return UserSettingsService::getUserSetting($settingName);
     }
 }

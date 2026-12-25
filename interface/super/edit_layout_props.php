@@ -17,7 +17,10 @@ require_once("../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Gacl\GaclApi;
 
 $alertmsg = "";
@@ -30,6 +33,11 @@ if (!$thisauth) {
 
 $layout_id = empty($_GET['layout_id']) ? '' : $_GET['layout_id'];
 $group_id  = empty($_GET['group_id' ]) ? '' : $_GET['group_id' ];
+$request = CurrentRequest::get();
+$form_form_id = $request->request->getString('form_form_id');
+$servicesCodes = '';
+$productsCodes = '';
+$diagnosesCodes = '';
 ?>
 <html>
 <head>
@@ -42,7 +50,7 @@ td { font-size:10pt; }
 
 <script>
 
-<?php require($GLOBALS['srcdir'] . "/restoreSession.php"); ?>
+<?php require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php"); ?>
 
 // The name of the input element to receive a found code.
 var current_sel_name = '';
@@ -50,7 +58,7 @@ var current_sel_name = '';
 // This invokes the "dynamic" find-code popup.
 function sel_related(elem, codetype) {
  current_sel_name = elem ? elem.name : '';
- var url = '<?php echo $rootdir ?>/patient_file/encounter/find_code_dynamic.php';
+ var url = '<?php echo OEGlobalsBag::getInstance()->getWebRoot() . "/interface" ?>/patient_file/encounter/find_code_dynamic.php';
  if (codetype) url += '?codetype=' + encodeURIComponent(codetype);
  dlgopen(url, '_blank', 800, 500);
 }
@@ -98,10 +106,9 @@ function get_related() {
 <body class="body_top">
 
 <?php
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['form_submit']) && !$alertmsg) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     if ($group_id) {
         $sets =
@@ -176,12 +183,12 @@ if (!empty($_POST['form_submit']) && !$alertmsg) {
         } elseif ($form_title == '') {
             $alertmsg = xl('Title is required');
         } elseif (preg_match('/(LBF|LBT|HIS)[0-9A-Za-z_]+/', (string) $form_form_id)) {
-            $tmp = sqlQuery(
+            $existingLayout = sqlQuery(
                 "SELECT grp_form_id FROM layout_group_properties WHERE " .
                 "grp_form_id = ? AND grp_group_id = ''",
                 [$form_form_id]
             );
-            if (empty($row)) {
+            if (!is_array($existingLayout)) {
                 $sqlvars[] = $form_form_id;
                 sqlStatement(
                     "INSERT INTO layout_group_properties " .
@@ -197,16 +204,14 @@ if (!empty($_POST['form_submit']) && !$alertmsg) {
         }
     }
 
-    // Close this window and redisplay the layout editor.
-    //
-    echo "<script>\n";
-    if ($alertmsg) {
-        echo " alert(" . js_escape($alertmsg) . ");\n";
+    if (!$alertmsg) {
+        // Close this window and redisplay the layout editor.
+        echo "<script>\n";
+        echo " if (opener.refreshme) opener.refreshme(" . js_escape($layout_id) . ");\n";
+        echo " window.close();\n";
+        echo "</script></body></html>\n";
+        exit();
     }
-    echo " if (opener.refreshme) opener.refreshme(" . js_escape($layout_id) . ");\n";
-    echo " window.close();\n";
-    echo "</script></body></html>\n";
-    exit();
 }
 
 $row = [
@@ -241,10 +246,43 @@ if ($layout_id) {
         die(xlt('This layout does not exist.'));
     }
 }
+
+if ($alertmsg) {
+    $servicesEnabled = $request->request->getBoolean('form_services');
+    $servicesCodes = $request->request->getString('form_services_codes');
+    $productsEnabled = $request->request->getBoolean('form_products');
+    $productsCodes = $request->request->getString('form_products_codes');
+    $diagnosesEnabled = $request->request->getBoolean('form_diags');
+    $diagnosesCodes = $request->request->getString('form_diags_codes');
+    $row = array_merge($row, [
+        'grp_title' => $request->request->getString('form_title'),
+        'grp_subtitle' => $request->request->getString('form_subtitle'),
+        'grp_mapping' => $request->request->getString('form_mapping'),
+        'grp_seq' => $request->request->getString('form_seq'),
+        'grp_activity' => $request->request->getBoolean('form_activity'),
+        'grp_repeats' => $request->request->getString('form_repeats'),
+        'grp_columns' => $request->request->getString('form_columns'),
+        'grp_size' => $request->request->getString('form_size'),
+        'grp_issue_type' => $request->request->getString('form_issue'),
+        'grp_aco_spec' => $request->request->getString('form_aco'),
+        'grp_init_open' => $request->request->getBoolean('form_init_open'),
+        'grp_referrals' => $request->request->getBoolean('form_referrals'),
+        'grp_unchecked' => $request->request->getBoolean('form_unchecked'),
+        'grp_services' => $servicesEnabled ? ($servicesCodes !== '' ? $servicesCodes : '*') : '',
+        'grp_products' => $productsEnabled ? ($productsCodes !== '' ? $productsCodes : '*') : '',
+        'grp_diags' => $diagnosesEnabled ? ($diagnosesCodes !== '' ? $diagnosesCodes : '*') : '',
+    ]);
+}
+$servicesValue = $alertmsg ? $servicesCodes : ($row['grp_services'] ?? '');
+$productsValue = $alertmsg ? $productsCodes : ($row['grp_products'] ?? '');
+$diagnosesValue = $alertmsg ? $diagnosesCodes : ($row['grp_diags'] ?? '');
+if (!is_string($servicesValue) || !is_string($productsValue) || !is_string($diagnosesValue)) {
+    throw new \UnexpectedValueException('Layout service, product, and diagnosis codes must be strings.');
+}
 ?>
 
 <form method='post' action='edit_layout_props.php?<?php echo "layout_id=" . attr_url($layout_id) . "&group_id=" . attr_url($group_id); ?>'>
-<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 <center>
 
 <table class='w-100 border-0'>
@@ -254,7 +292,7 @@ if ($layout_id) {
   </td>
   <td>
 <?php if (empty($layout_id)) { ?>
-   <input type='text' class='form-control' size='31' maxlength='31' name='form_form_id' value='' /><br />
+   <input type='text' class='form-control' size='31' maxlength='31' name='form_form_id' value='<?php echo attr($form_form_id); ?>' /><br />
     <?php echo xlt('Visit form ID must start with LBF. Transaction form ID must start with LBT.') ?>
 <?php } else { ?>
     <?php echo text($layout_id); ?>
@@ -390,14 +428,15 @@ for ($cols = 2; $cols <= 12; ++$cols) {
     $itres = sqlStatement(
         "SELECT type, singular FROM issue_types " .
         "WHERE category = ? AND active = 1 ORDER BY singular",
-        [$GLOBALS['ippf_specific'] ? 'ippf_specific' : 'default']
+        [OEGlobalsBag::getInstance()->get('ippf_specific') ? 'ippf_specific' : 'default']
     );
     while ($itrow = sqlFetchArray($itres)) {
+        $singularStr = is_string($itrow['singular'] ?? null) ? $itrow['singular'] : '';
         echo "<option value='" . attr($itrow['type']) . "'";
         if ($itrow['type'] == $row['grp_issue_type']) {
             echo " selected";
         }
-        echo ">" . xlt($itrow['singular']) . "</option>\n";
+        echo ">" . text(xl_list_label($singularStr)) . "</option>\n";
     }
     ?>
    </select>
@@ -421,17 +460,28 @@ for ($cols = 2; $cols <= 12; ++$cols) {
             continue;
         }
         asort($list_aco_objects[$seckey]);
+        // get_section_data() and get_object_data() in src/Gacl/GaclApi.php
+        // are docblocked as returning array but can actually return false
+        // on a missing row. The is_array() guard below keeps the offset
+        // access safe at runtime; PHPStan marks it "always true" because
+        // it trusts the (wrong) docblock, so we ignore that specific rule.
         $aco_section_data = $gacl->get_section_data($seckey, 'ACO');
-        $aco_section_title = $aco_section_data[3];
+        $aco_section_title = is_array($aco_section_data) && is_string($aco_section_data[3] ?? null) /* @phpstan-ignore function.alreadyNarrowedType */
+            ? $aco_section_data[3]
+            : '';
+        // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
         echo " <optgroup label='" . xla($aco_section_title) . "'>\n";
         foreach ($list_aco_objects[$seckey] as $acokey) {
             $aco_id = $gacl->get_object_id($seckey, $acokey, 'ACO');
             $aco_data = $gacl->get_object_data($aco_id, 'ACO');
-            $aco_title = $aco_data[0][3];
+            $aco_title = is_array($aco_data) && is_array($aco_data[0] ?? null) && is_string($aco_data[0][3] ?? null) /* @phpstan-ignore function.alreadyNarrowedType */
+                ? $aco_data[0][3]
+                : '';
             echo "  <option value='" . attr("$seckey|$acokey") . "'";
             if ("$seckey|$acokey" == $row['grp_aco_spec']) {
                 echo " selected";
             }
+            // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
             echo ">" . xlt($aco_title) . "</option>\n";
         }
         echo " </optgroup>\n";
@@ -458,7 +508,7 @@ for ($cols = 2; $cols <= 12; ++$cols) {
     <?php echo xlt('Show Services Section'); ?>
   </td>
   <td>
-   <input type='text' class='form-control' size='40' name='form_services_codes' onclick='sel_related(this, "MA")' value='<?php echo ($row['grp_services'] != '*') ? attr($row['grp_services']) : ""; ?>' />
+   <input type='text' class='form-control' size='40' name='form_services_codes' onclick='sel_related(this, "MA")' value='<?php echo ($servicesValue !== '*') ? attr($servicesValue) : ""; ?>' />
   </td>
  </tr>
 
@@ -468,7 +518,7 @@ for ($cols = 2; $cols <= 12; ++$cols) {
     <?php echo xlt('Show Products Section'); ?>
   </td>
   <td>
-   <input type='text' class='form-control' size='40' name='form_products_codes' onclick='sel_related(this, "PROD")' value='<?php echo ($row['grp_products'] != '*') ? attr($row['grp_products']) : ""; ?>' />
+   <input type='text' class='form-control' size='40' name='form_products_codes' onclick='sel_related(this, "PROD")' value='<?php echo ($productsValue !== '*') ? attr($productsValue) : ""; ?>' />
   </td>
  </tr>
 
@@ -478,7 +528,7 @@ for ($cols = 2; $cols <= 12; ++$cols) {
     <?php echo xlt('Show Diagnoses Section'); ?>
   </td>
   <td>
-   <input type='text' class='form-control' size='40' name='form_diags_codes' onclick='sel_related(this, "ICD10")' value='<?php echo ($row['grp_diags'] != '*') ? attr($row['grp_diags']) : ""; ?>' />
+   <input type='text' class='form-control' size='40' name='form_diags_codes' onclick='sel_related(this, "ICD10")' value='<?php echo ($diagnosesValue !== '*') ? attr($diagnosesValue) : ""; ?>' />
   </td>
  </tr>
 
@@ -534,7 +584,6 @@ for ($cols = 2; $cols <= 12; ++$cols) {
 <?php
 if ($alertmsg) {
     echo " alert(" . js_escape($alertmsg) . ");\n";
-    echo " window.close();\n";
 }
 ?>
 </script>

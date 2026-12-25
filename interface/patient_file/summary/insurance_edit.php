@@ -16,21 +16,24 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once("../../globals.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/patientvalidation.inc.php");
-require_once("$srcdir/pid.inc.php");
-require_once("$srcdir/patient.inc.php");
+declare(strict_types=1);
 
+require_once("../../globals.php");
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = \OpenEMR\Common\Session\PatientSessionUtil::getPid();
+require_once($srcdir . "/options.inc.php");
+
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\InsurancePolicyTypes;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDemographics\UpdateEvent;
 
-$session = SessionWrapperFactory::getInstance()->getWrapper();
 
 // make sure permissions are checked before we allow this page to be accessed.
 if (!AclMain::aclCheckCore('patients', 'demo', '', 'write')) {
@@ -38,10 +41,14 @@ if (!AclMain::aclCheckCore('patients', 'demo', '', 'write')) {
 }
 
 // Session pid must be right or bad things can happen when demographics are saved!
-//
-$set_pid = $_GET["set_pid"] ?? ($_GET["pid"] ?? null);
-if ($set_pid && $set_pid != $session->get("pid")) {
-    setpid($set_pid);
+// Switching to another patient needs a CSRF token in the link.
+$request = CurrentRequest::get();
+$set_pid = $request->query->getInt('set_pid') ?: $request->query->getInt('pid');
+if ($set_pid > 0) {
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $set_pid);
+    if ($set_pid !== PatientSessionUtil::getPid()) {
+        setpid($set_pid);
+    }
 }
 
 $result = getPatientData($pid, "*, DATE_FORMAT(DOB,'%Y-%m-%d') as DOB_YMD");
@@ -52,15 +59,9 @@ if ($pid) {
     $updateEvent = new UpdateEvent($pid);
     $updateEvent = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($updateEvent, UpdateEvent::EVENT_HANDLE);
 
-    if (
-        !$updateEvent->authorized() ||
-        !AclMain::aclCheckCore('patients', 'demo', '', 'write')
-    ) {
+    // The patients/demo write ACL was checked at the top of the script.
+    if (!$updateEvent->authorized()) {
         AccessDeniedHelper::deny('Updating insurance is not authorized');
-    }
-
-    if ($result['squad'] && ! AclMain::aclCheckCore('squads', $result['squad'])) {
-        AccessDeniedHelper::deny('Unauthorized access to patient squad');
     }
 } else {
     if (!AclMain::aclCheckCore('patients', 'demo', '', ['write','addonly'])) {
@@ -69,25 +70,25 @@ if ($pid) {
 }
 // $statii = array('married','single','divorced','widowed','separated','domestic partner');
 // $provideri = getProviderInfo();
-$insurancei = $GLOBALS['insurance_information'] != '0' ? getInsuranceProvidersExtra() : getInsuranceProviders();
-//Check to see if only one insurance is allowed
-$insurance_array = $GLOBALS['insurance_only_one'] ? ['primary'] : ['primary', 'secondary', 'tertiary'];
+$insurancei = OEGlobalsBag::getInstance()->get('insurance_information') != '0' ? getInsuranceProvidersExtra() : getInsuranceProviders();
+// Check to see if only one insurance is allowed
+$insurance_array = OEGlobalsBag::getInstance()->getBoolean('insurance_only_one') ? ['primary'] : ['primary', 'secondary', 'tertiary'];
 
-//Check to see if only one insurance is allowed
-if ($GLOBALS['insurance_only_one']) {
+// Check to see if only one insurance is allowed
+if (OEGlobalsBag::getInstance()->getBoolean('insurance_only_one')) {
     $insurance_headings = [xl("Primary Insurance Provider")];
 } else {
     $insurance_headings = [xl("Primary Insurance Provider"), xl("Secondary Insurance Provider"), xl("Tertiary Insurance provider")];
 }
 
-$twig = (new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel()))->getTwig();
-//$insurance_info[0]['active'] = true;
-//$insuranceTypes = array_map(function($item) { return $item['type'];}, $insurance_info);
-//$insrender(uranceTypes = array_unique($insuranceTypes);
+$twig = ServiceContainer::getTwig();
+// $insurance_info[0]['active'] = true;
+// $insuranceTypes = array_map(function($item) { return $item['type'];}, $insurance_info);
+// $insrender(uranceTypes = array_unique($insuranceTypes);
 // we DO NOT want to allow users to add states/localities in this form per Business Rules
 // so if we have a state add button we are removing it here.
-$state_data_type = $GLOBALS['state_data_type'] === '26' ? '1' : $GLOBALS['state_data_type'];
-$country_data_type = $GLOBALS['country_data_type'] === '26' ? '1' : $GLOBALS['country_data_type'];
+$state_data_type = OEGlobalsBag::getInstance()->get('state_data_type') === '26' ? '1' : OEGlobalsBag::getInstance()->get('state_data_type');
+$country_data_type = OEGlobalsBag::getInstance()->get('country_data_type') === '26' ? '1' : OEGlobalsBag::getInstance()->get('country_data_type');
 echo $twig->render(
     "patient/insurance/insurance_edit.html.twig",
     [
@@ -96,18 +97,19 @@ echo $twig->render(
         'patient' => $result,
         'puuid' => UuidRegistry::uuidToString($result['uuid'])
         ,'insuranceProviderList' => $insurancei
-        ,'enableSwapSecondaryInsurance' => $GLOBALS['enable_swap_secondary_insurance']
-        ,'include_employers' => empty($GLOBALS['omit_employers']) === true
-        ,'useStateTerminology' => $GLOBALS['phone_country_code'] === '1'
-        ,'state_list' => $GLOBALS['state_list']
+        ,'enableSwapSecondaryInsurance' => OEGlobalsBag::getInstance()->getBoolean('enable_swap_secondary_insurance')
+        ,'include_employers' => !OEGlobalsBag::getInstance()->getBoolean('omit_employers')
+        ,'useStateTerminology' => OEGlobalsBag::getInstance()->getInt('phone_country_code') === 1
+        ,'state_list' => OEGlobalsBag::getInstance()->getString('state_list')
         ,'state_data_type' => $state_data_type
         ,'country_data_type' => $country_data_type
-        ,'country_list' => $GLOBALS['country_list']
-        // policy_types is defined in patient.inc.php
-        ,'policy_types' => $GLOBALS['policy_types']
-        ,'uspsVerifyAddress' => $GLOBALS['usps_apiv3_client_id']
-        ,'languageDirection' => $GLOBALS['language_direction'] ?? ''
-        ,'rightJustifyLabels' => $GLOBALS['right_justify_labels_demographics']
+        ,'country_list' => OEGlobalsBag::getInstance()->getString('country_list')
+        ,'policy_types' => InsurancePolicyTypes::getTranslatedPolicyTypes()
+        ,'uspsVerifyAddress' => OEGlobalsBag::getInstance()->getString('usps_apiv3_client_id')
+        ,'languageDirection' => OEGlobalsBag::getInstance()->get('language_direction') ?? ''
+        // Reopening charges after a policy change is a billing action: only billers are prompted.
+        ,'canReopenCharges' => AclMain::aclCheckCore('acct', 'bill', '', 'write')
+        ,'rightJustifyLabels' => OEGlobalsBag::getInstance()->getBoolean('right_justify_labels_demographics')
     ]
 );
 exit;

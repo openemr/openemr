@@ -98,37 +98,37 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * The workflow status of the nutrition order/request.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Indicates the level of authority/intentionality associated with the NutrionOrder and where the request fits into the workflow chain.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestIntent
      */
-    public $intent = null;
+    public $intent;
 
     /**
      * The person (patient) who needs the nutrition order for an oral diet, nutritional supplement and/or enteral or formula feeding.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * An encounter that provides additional information about the healthcare context in which this request is made.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * The date and time that this nutrition order was requested.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $dateTime = null;
+    public $dateTime;
 
     /**
      * The practitioner that holds legal responsibility for ordering the diet, nutritional supplement, or formula feedings.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $orderer = null;
+    public $orderer;
 
     /**
      * A link to a record of allergies or intolerances  which should be included in the nutrition order.
@@ -152,7 +152,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * Diet given orally in contrast to enteral (tube) feeding.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRNutritionOrder\FHIRNutritionOrderOralDiet
      */
-    public $oralDiet = null;
+    public $oralDiet;
 
     /**
      * Oral nutritional products given in order to add further nutritional value to the patient's diet.
@@ -164,7 +164,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * Feeding provided through the gastrointestinal tract via a tube, catheter, or stoma that delivers nutrition distal to the oral cavity.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRNutritionOrder\FHIRNutritionOrderEnteralFormula
      */
-    public $enteralFormula = null;
+    public $enteralFormula;
 
     /**
      * Comments made about the {{title}} by the requester, performer, subject or other participants.
@@ -739,35 +739,25 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<NutritionOrder xmlns="http://hl7.org/fhir"></NutritionOrder>');
-        }
+        $sxe ??= new \SimpleXMLElement('<NutritionOrder xmlns="http://hl7.org/fhir"></NutritionOrder>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
-        if (0 < count($this->instantiatesCanonical)) {
-            foreach ($this->instantiatesCanonical as $instantiatesCanonical) {
-                $instantiatesCanonical->xmlSerialize(true, $sxe->addChild('instantiatesCanonical'));
-            }
+        foreach ($this->instantiatesCanonical as $instantiatesCanonical) {
+            $instantiatesCanonical->xmlSerialize(true, $sxe->addChild('instantiatesCanonical'));
         }
-        if (0 < count($this->instantiatesUri)) {
-            foreach ($this->instantiatesUri as $instantiatesUri) {
-                $instantiatesUri->xmlSerialize(true, $sxe->addChild('instantiatesUri'));
-            }
+        foreach ($this->instantiatesUri as $instantiatesUri) {
+            $instantiatesUri->xmlSerialize(true, $sxe->addChild('instantiatesUri'));
         }
-        if (0 < count($this->instantiates)) {
-            foreach ($this->instantiates as $instantiates) {
-                $instantiates->xmlSerialize(true, $sxe->addChild('instantiates'));
-            }
+        foreach ($this->instantiates as $instantiates) {
+            $instantiates->xmlSerialize(true, $sxe->addChild('instantiates'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -787,36 +777,26 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->orderer)) {
             $this->orderer->xmlSerialize(true, $sxe->addChild('orderer'));
         }
-        if (0 < count($this->allergyIntolerance)) {
-            foreach ($this->allergyIntolerance as $allergyIntolerance) {
-                $allergyIntolerance->xmlSerialize(true, $sxe->addChild('allergyIntolerance'));
-            }
+        foreach ($this->allergyIntolerance as $allergyIntolerance) {
+            $allergyIntolerance->xmlSerialize(true, $sxe->addChild('allergyIntolerance'));
         }
-        if (0 < count($this->foodPreferenceModifier)) {
-            foreach ($this->foodPreferenceModifier as $foodPreferenceModifier) {
-                $foodPreferenceModifier->xmlSerialize(true, $sxe->addChild('foodPreferenceModifier'));
-            }
+        foreach ($this->foodPreferenceModifier as $foodPreferenceModifier) {
+            $foodPreferenceModifier->xmlSerialize(true, $sxe->addChild('foodPreferenceModifier'));
         }
-        if (0 < count($this->excludeFoodModifier)) {
-            foreach ($this->excludeFoodModifier as $excludeFoodModifier) {
-                $excludeFoodModifier->xmlSerialize(true, $sxe->addChild('excludeFoodModifier'));
-            }
+        foreach ($this->excludeFoodModifier as $excludeFoodModifier) {
+            $excludeFoodModifier->xmlSerialize(true, $sxe->addChild('excludeFoodModifier'));
         }
         if (isset($this->oralDiet)) {
             $this->oralDiet->xmlSerialize(true, $sxe->addChild('oralDiet'));
         }
-        if (0 < count($this->supplement)) {
-            foreach ($this->supplement as $supplement) {
-                $supplement->xmlSerialize(true, $sxe->addChild('supplement'));
-            }
+        foreach ($this->supplement as $supplement) {
+            $supplement->xmlSerialize(true, $sxe->addChild('supplement'));
         }
         if (isset($this->enteralFormula)) {
             $this->enteralFormula->xmlSerialize(true, $sxe->addChild('enteralFormula'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
         if ($returnSXE) {
             return $sxe;

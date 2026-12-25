@@ -2,6 +2,7 @@
 
 /**
  * MedicationPatientIssueService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -66,7 +67,7 @@ class MedicationPatientIssueService extends BaseService
         QueryUtils::sqlStatementThrowException($sql, $update['bind']);
     }
 
-    private function populateListOptionValues(&$dataRecord)
+    private function populateListOptionValues(&$dataRecord): void
     {
         $listService = new ListService();
         // we save off the title information because administrators can change list option values and we need a historical record.
@@ -91,6 +92,9 @@ class MedicationPatientIssueService extends BaseService
 
     public function getRecordByIssueListId($list_id)
     {
+        if (is_int($list_id)) {
+            $list_id = (string) $list_id;
+        }
         $records = $this->search(['list_id' => new TokenSearchField('list_id', [$list_id])])->getData();
         if (!empty($records)) {
             return array_pop($records);

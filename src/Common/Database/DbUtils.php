@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Database;
 
 use InvalidArgumentException;
@@ -36,10 +38,10 @@ class DbUtils
             'dbname' => $dbname,
             'host' => $host,
             'port' => $port,
-        ], fn($v) => $v !== '');
+        ], fn($v): bool => $v !== '');
 
         return 'mysql:' . implode(';', array_map(
-            fn($k, $v) => "$k=$v",
+            fn($k, $v): string => "$k=$v",
             array_keys($parts),
             $parts
         ));

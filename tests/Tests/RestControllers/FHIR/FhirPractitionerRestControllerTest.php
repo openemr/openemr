@@ -2,24 +2,25 @@
 
 namespace OpenEMR\Tests\RestControllers\FHIR;
 
-use Monolog\Level;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitioner;
+use OpenEMR\RestControllers\FHIR\FhirPractitionerRestController;
+use OpenEMR\Tests\Fixtures\PractitionerFixtureManager;
 use OpenEMR\Tests\RestControllers\FHIR\Trait\FhirResponseAssertionTrait;
 use OpenEMR\Tests\RestControllers\FHIR\Trait\JsonResponseHandlerTrait;
 use PHPUnit\Framework\TestCase;
-use OpenEMR\RestControllers\FHIR\FhirPractitionerRestController;
-use OpenEMR\Tests\Fixtures\PractitionerFixtureManager;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirPractitionerRestControllerTest extends TestCase
+final class FhirPractitionerRestControllerTest extends TestCase
 {
     use JsonResponseHandlerTrait;
     use FhirResponseAssertionTrait;
@@ -35,7 +36,7 @@ class FhirPractitionerRestControllerTest extends TestCase
     protected function setUp(): void
     {
         $this->fhirPractitionerController = new FhirPractitionerRestController();
-        $this->fhirPractitionerController->setSystemLogger(new SystemLogger(Level::Emergency));
+        $this->fhirPractitionerController->setLogger($this->createMock(LoggerInterface::class));
         $this->fixtureManager = new PractitionerFixtureManager();
 
         $this->fhirFixture = (array) $this->fixtureManager->getSingleFhirPractitionerFixture();
@@ -65,6 +66,19 @@ class FhirPractitionerRestControllerTest extends TestCase
         $this->assertEquals(Response::HTTP_BAD_REQUEST, $actualResult->getStatusCode());
         $contents = $this->getJsonContents($actualResult);
         $this->assertGreaterThan(0, count($contents['validationErrors']));
+    }
+
+    public function testPostMissingResourceType(): void
+    {
+        // Drives the controller-level FhirValidationService::validate() failure
+        // branch (structural FHIR check), distinct from testInvalidPost above
+        // whose 400 comes from the service-layer insert.
+        unset($this->fhirFixture['resourceType']);
+
+        $actualResult = $this->fhirPractitionerController->post($this->fhirFixture);
+        $this->assertEquals(Response::HTTP_BAD_REQUEST, $actualResult->getStatusCode());
+        $contents = $this->getJsonContents($actualResult);
+        $this->assertEquals('OperationOutcome', $contents['resourceType']);
     }
 
     public function testPatch(): void

@@ -1,7 +1,7 @@
 <?php
 
 /**
- *  Daily Summary Report. (/interface/reports/daily_summary_report.php)
+ * Daily Summary Report. (/interface/reports/daily_summary_report.php)
  *
  *  This report shows date wise numbers of the Appointments Scheduled,
  *  New Patients, Visited patients, Total Charges, Total Co-pay and Balance amount for the selected facility & providers wise.
@@ -16,23 +16,24 @@
  */
 
 require_once("../globals.php");
-require_once "$srcdir/options.inc.php";
-require_once "$srcdir/appointments.inc.php";
+require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
+require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/appointments.inc.php";
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
 
 if (!AclMain::aclCheckCore('acct', 'rep_a')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep_a: Daily Summary Report", xl("Daily Summary Report"));
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 $facilityService = new FacilityService();
@@ -78,7 +79,7 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
                     <?php $datetimepicker_timepicker = false; ?>
                     <?php $datetimepicker_showseconds = false; ?>
                     <?php $datetimepicker_formatInput = true; ?>
-                    <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                    <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                     <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
                 });
             });
@@ -92,7 +93,7 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         <span class='title'><?php echo xlt('Daily Summary Report'); ?></span>
         <!-- start of search parameters -->
         <form method='post' name='report_form' id='report_form' action='' onsubmit='return top.restoreSession()'>
-            <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+            <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
             <div id="report_parameters">
                 <table class="tableonly">
                     <tr>
@@ -150,7 +151,8 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         <!-- end of search parameters -->
 
         <?php
-        $dateSet = $facilitySet = 0;
+        $dateSet = 0;
+        $facilitySet = 0;
         if (!empty($from_date) && !empty($to_date)) {
             $dateSet = 1;
         }
@@ -160,10 +162,19 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         }
 
         // define all the variables as initial blank array
-        $facilities = $totalAppointment = $totalNewPatient = $totalVisit = $totalPayment = $dailySummaryReport = $totalPaid = [];
+        $facilities = [];
+        $totalAppointment = [];
+        $totalNewPatient = [];
+        $totalVisit = [];
+        $totalPayment = [];
+        $dailySummaryReport = [];
+        $totalPaid = [];
 
         // define all the where condition variable as initial value set 1=1
-        $whereTotalVisitConditions = $whereTotalPaymentConditions = $wherePaidConditions = $whereNewPatientConditions = '1 = 1 ';
+        $whereTotalVisitConditions = '1 = 1 ';
+        $whereTotalPaymentConditions = '1 = 1 ';
+        $wherePaidConditions = '1 = 1 ';
+        $whereNewPatientConditions = '1 = 1 ';
 
         // fetch all facility from the table
         $facilityRecords = $facilityService->getAllFacility();
@@ -178,44 +189,52 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         }
 
         // define provider and facility as null
-        $providerID = $facilityID = null;
+        $providerID = null;
+        $facilityID = null;
         // define all the bindarray variables as initial blank array
-        $sqlBindArrayAppointment = $sqlBindArrayTotalVisit = $sqlBindArrayTotalPayment = $sqlBindArrayPaid = $sqlBindArrayNewPatient = [];
+        $sqlBindArrayAppointment = [];
+        $sqlBindArrayTotalVisit = [];
+        $sqlBindArrayTotalPayment = [];
+        $sqlBindArrayPaid = [];
+        $sqlBindArrayNewPatient = [];
 
         // make all condition on by default today's date
-        if ($dateSet != 1 && $facilitySet != 1) {
-            $whereNewPatientConditions .= ' AND DATE(`OPE`.`pc_eventDate`) = ? ';
-            array_push($sqlBindArrayNewPatient, date("Y-m-d"));
-            $whereTotalVisitConditions .= ' AND DATE(`fc`.`date`) = ? ';
-            array_push($sqlBindArrayTotalVisit, date("Y-m-d"));
-            $whereTotalPaymentConditions .= ' AND DATE(`b`.`date`)  = ? ';
-            array_push($sqlBindArrayTotalPayment, date("Y-m-d"));
-            $wherePaidConditions .= ' AND DATE(`p`.`dtime`)  = ? ';
-            array_push($sqlBindArrayPaid, date("Y-m-d"));
+        // Dates are compared as ranges on the bare columns, so an index on the column can serve a short period:
+        // DATE(column) makes the database read every row (MySQL, and MariaDB before 11.1). payments.dtime has no
+        // index, so its range still reads every payment. pc_eventDate is already a date.
+        if ($dateSet !== 1 && $facilitySet !== 1) {
+            $whereNewPatientConditions .= ' AND `OPE`.`pc_eventDate` = ? ';
+            $sqlBindArrayNewPatient[] = date("Y-m-d");
+            $whereTotalVisitConditions .= ' AND `fc`.`date` >= ? AND `fc`.`date` < DATE_ADD(?, INTERVAL 1 DAY) ';
+            array_push($sqlBindArrayTotalVisit, date("Y-m-d"), date("Y-m-d"));
+            $whereTotalPaymentConditions .= ' AND `b`.`date` >= ? AND `b`.`date` < DATE_ADD(?, INTERVAL 1 DAY) ';
+            array_push($sqlBindArrayTotalPayment, date("Y-m-d"), date("Y-m-d"));
+            $wherePaidConditions .= ' AND `p`.`dtime` >= ? AND `p`.`dtime` < DATE_ADD(?, INTERVAL 1 DAY) ';
+            array_push($sqlBindArrayPaid, date("Y-m-d"), date("Y-m-d"));
         }
 
         // if search based on facility then append condition for facility search
         if (1 === $facilitySet) {
             $facilityID = $selectedFacility;
             $whereNewPatientConditions .= ' AND `f`.`id` = ?';
-            array_push($sqlBindArrayNewPatient, $selectedFacility);
+            $sqlBindArrayNewPatient[] = $selectedFacility;
             $whereTotalVisitConditions .= ' AND `f`.`id` = ?';
-            array_push($sqlBindArrayTotalVisit, $selectedFacility);
+            $sqlBindArrayTotalVisit[] = $selectedFacility;
             $whereTotalPaymentConditions .= ' AND `f`.`id` = ?';
-            array_push($sqlBindArrayTotalPayment, $selectedFacility);
+            $sqlBindArrayTotalPayment[] = $selectedFacility;
             $wherePaidConditions .= ' AND `f`.`id` = ?';
-            array_push($sqlBindArrayPaid, $selectedFacility);
+            $sqlBindArrayPaid[] = $selectedFacility;
         }
 
         // if date range wise search then append condition for date search
         if (1 === $dateSet) {
-            $whereNewPatientConditions .= ' AND DATE(`OPE`.`pc_eventDate`) BETWEEN ? AND ?';
+            $whereNewPatientConditions .= ' AND `OPE`.`pc_eventDate` BETWEEN ? AND ?';
             array_push($sqlBindArrayNewPatient, $from_date, $to_date);
-            $whereTotalVisitConditions .= ' AND DATE(`fc`.`date`) BETWEEN ? AND ?';
+            $whereTotalVisitConditions .= ' AND `fc`.`date` >= ? AND `fc`.`date` < DATE_ADD(?, INTERVAL 1 DAY)';
             array_push($sqlBindArrayTotalVisit, $from_date, $to_date);
-            $whereTotalPaymentConditions .= ' AND DATE(`b`.`date`) BETWEEN ? AND ?';
+            $whereTotalPaymentConditions .= ' AND `b`.`date` >= ? AND `b`.`date` < DATE_ADD(?, INTERVAL 1 DAY)';
             array_push($sqlBindArrayTotalPayment, $from_date, $to_date);
-            $wherePaidConditions .= ' AND DATE(`p`.`dtime`) BETWEEN ? AND ?';
+            $wherePaidConditions .= ' AND `p`.`dtime` >= ? AND `p`.`dtime` < DATE_ADD(?, INTERVAL 1 DAY)';
             array_push($sqlBindArrayPaid, $from_date, $to_date);
         }
 
@@ -223,47 +242,35 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         if (isset($selectedProvider) && !empty($selectedProvider)) {
             $providerID = $selectedProvider;
             $whereNewPatientConditions .= ' AND `OPE`.`pc_aid` = ?';
-            array_push($sqlBindArrayNewPatient, $selectedProvider);
+            $sqlBindArrayNewPatient[] = $selectedProvider;
             $whereTotalVisitConditions .= ' AND `fc`.`provider_id` = ?';
-            array_push($sqlBindArrayTotalVisit, $selectedProvider);
+            $sqlBindArrayTotalVisit[] = $selectedProvider;
             $whereTotalPaymentConditions .= ' AND `fe`.`provider_id` = ?';
-            array_push($sqlBindArrayTotalPayment, $selectedProvider);
+            $sqlBindArrayTotalPayment[] = $selectedProvider;
             $wherePaidConditions .= ' AND `fe`.`provider_id` = ?';
-            array_push($sqlBindArrayPaid, $selectedProvider);
+            $sqlBindArrayPaid[] = $selectedProvider;
         }
 
         // pass last parameter as Boolean,  which is getting the facility name in the resulted array
         $totalAppointmentSql = fetchAppointments($from_date, $to_date, null, $providerID, $facilityID);
-        if (count($totalAppointmentSql) > 0) { // check if $totalAppointmentSql array has value
-            foreach ($totalAppointmentSql as $appointment) {
-                $eventDate = $appointment['pc_eventDate'];
-                $facility = $appointment['name'];
-                $providerName = $appointment['ufname'] . ' ' . $appointment['ulname'];
+        foreach ($totalAppointmentSql as $appointment) {
+            $eventDate = $appointment['pc_eventDate'];
+            $facility = $appointment['name'];
+            $providerName = $appointment['ufname'] . ' ' . $appointment['ulname'];
 
-                // initialize each level of the data structure if it doesn't already exist
-                if (!isset($totalAppointment[$eventDate])) {
-                    $totalAppointment[$eventDate] = [];
-                }
+            $totalAppointment[$eventDate] ??= [];
 
-                if (!isset($totalAppointment[$eventDate][$facility])) {
-                    $totalAppointment[$eventDate][$facility] = [];
-                }
+            $totalAppointment[$eventDate][$facility] ??= [];
 
-                if (!isset($totalAppointment[$eventDate][$facility][$providerName])) {
-                    $totalAppointment[$eventDate][$facility][$providerName] = [];
-                }
+            $totalAppointment[$eventDate][$facility][$providerName] ??= [];
 
-                // initialize the number of appointment to 0
-                if (!isset($totalAppointment[$eventDate][$facility][$providerName]['appointments'])) {
-                    $totalAppointment[$eventDate][$facility][$providerName]['appointments'] = 0;
-                }
+            $totalAppointment[$eventDate][$facility][$providerName]['appointments'] ??= 0;
 
-                // increment the number of appointments
-                $totalAppointment[$eventDate][$facility][$providerName]['appointments']++;
-            }
+            // increment the number of appointments
+            $totalAppointment[$eventDate][$facility][$providerName]['appointments']++;
         }
 
-        //Count Total New Patient
+        // Count Total New Patient
         $newPatientSql = sqlStatement("SELECT `OPE`.`pc_eventDate` , `f`.`name` AS facility_Name , count( * ) AS totalNewPatient, `PD`.`providerID`, CONCAT( `u`.`fname`, ' ', `u`.`lname` ) AS provider_name
                                         FROM `patient_data` AS PD
                                         LEFT JOIN `openemr_postcalendar_events` AS OPE ON ( `OPE`.`pc_pid` = `PD`.`pid` )
@@ -280,7 +287,7 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
             $totalNewPatient[$totalNewPatientRecord['pc_eventDate']][$totalNewPatientRecord['facility_Name']][$totalNewPatientRecord['provider_name']]['newPatient'] = $totalNewPatientRecord['totalNewPatient'];
         }
 
-        //Count Total Visit
+        // Count Total Visit
         $totalVisitSql = sqlStatement("SELECT DATE( `fc`.`date` ) AS Date,`f`.`name` AS facility_Name, count( * ) AS totalVisit, `fc`.`provider_id`, CONCAT( `u`.`fname`, ' ', `u`.`lname` ) AS provider_name
                                                                     FROM `form_encounter` AS fc
                                                                     LEFT JOIN `facility` AS f ON ( `fc`.`facility_id` = `f`.`id` )
@@ -292,7 +299,7 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
             $totalVisit[$totalVisitRecord['Date']][$totalVisitRecord['facility_Name']][$totalVisitRecord['provider_name']]['visits'] = $totalVisitRecord['totalVisit'];
         }
 
-        //Count Total Payments for only active records i.e. activity = 1
+        // Count Total Payments for only active records i.e. activity = 1
         $totalPaymetsSql = sqlStatement("SELECT DATE( `b`.`date` ) AS Date, `f`.`name` AS facilityName, SUM( `b`.`fee` ) AS totalpayment, `fe`.`provider_id`, CONCAT( `u`.`fname`, ' ', `u`.`lname` ) AS provider_name
                                                                     FROM `facility` AS f
                                                                     LEFT JOIN `form_encounter` AS fe ON ( `fe`.`facility_id` = `f`.`id` )
@@ -318,6 +325,7 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
 
 
         while ($totalPaidRecord = sqlFetchArray($totalPaidAmountSql)) {
+            $totalPaid[$totalPaidRecord['Date']][$totalPaidRecord['facilityName']][$totalPaidRecord['provider_name']]['paidAmount'] ??= 0;
             $totalPaid[$totalPaidRecord['Date']][$totalPaidRecord['facilityName']][$totalPaidRecord['provider_name']]['paidAmount'] += $totalPaidRecord['totalPaidAmount'];
         }
 
@@ -366,7 +374,7 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
                                         <td>
                                             <?php
                                             if (isset($information['payments']) || isset($information['paidAmount'])) {
-                                                $dueAmount = number_format(floatval(str_replace(",", "", $information['payments'])) - floatval(str_replace(",", "", ($information['paidAmount'] ?? null))), 2);
+                                                $dueAmount = number_format(floatval(str_replace(",", "", ($information['payments'] ?? ''))) - floatval(str_replace(",", "", ($information['paidAmount'] ?? ''))), 2);
                                             } else {
                                                 $dueAmount = number_format(0, 2);
                                             }

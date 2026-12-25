@@ -73,31 +73,31 @@ class FHIRSubstanceSpecificationIsotope extends FHIRBackboneElement implements \
      * Substance identifier for each non-natural or radioisotope.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * Substance name for each non-natural or radioisotope.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $name = null;
+    public $name;
 
     /**
      * The type of isotopic substitution present in a single substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $substitution = null;
+    public $substitution;
 
     /**
      * Half life - for a non-natural nuclide.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $halfLife = null;
+    public $halfLife;
 
     /**
      * The molecular weight or weight range (for proteins, polymers or nucleic acids).
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationMolecularWeight
      */
-    public $molecularWeight = null;
+    public $molecularWeight;
 
     /**
      * @var string
@@ -272,15 +272,13 @@ class FHIRSubstanceSpecificationIsotope extends FHIRBackboneElement implements \
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceSpecificationIsotope xmlns="http://hl7.org/fhir"></SubstanceSpecificationIsotope>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceSpecificationIsotope xmlns="http://hl7.org/fhir"></SubstanceSpecificationIsotope>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->identifier)) {
             $this->identifier->xmlSerialize(true, $sxe->addChild('identifier'));

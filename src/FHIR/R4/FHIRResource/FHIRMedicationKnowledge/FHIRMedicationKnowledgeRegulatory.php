@@ -73,7 +73,7 @@ class FHIRMedicationKnowledgeRegulatory extends FHIRBackboneElement implements \
      * The authority that is specifying the regulations.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $regulatoryAuthority = null;
+    public $regulatoryAuthority;
 
     /**
      * Specifies if changes are allowed when dispensing a medication from a regulatory perspective.
@@ -91,7 +91,7 @@ class FHIRMedicationKnowledgeRegulatory extends FHIRBackboneElement implements \
      * The maximum number of units of the medication that can be dispensed in a period.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeMaxDispense
      */
-    public $maxDispense = null;
+    public $maxDispense;
 
     /**
      * @var string
@@ -258,28 +258,22 @@ class FHIRMedicationKnowledgeRegulatory extends FHIRBackboneElement implements \
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationKnowledgeRegulatory xmlns="http://hl7.org/fhir"></MedicationKnowledgeRegulatory>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationKnowledgeRegulatory xmlns="http://hl7.org/fhir"></MedicationKnowledgeRegulatory>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->regulatoryAuthority)) {
             $this->regulatoryAuthority->xmlSerialize(true, $sxe->addChild('regulatoryAuthority'));
         }
-        if (0 < count($this->substitution)) {
-            foreach ($this->substitution as $substitution) {
-                $substitution->xmlSerialize(true, $sxe->addChild('substitution'));
-            }
+        foreach ($this->substitution as $substitution) {
+            $substitution->xmlSerialize(true, $sxe->addChild('substitution'));
         }
-        if (0 < count($this->schedule)) {
-            foreach ($this->schedule as $schedule) {
-                $schedule->xmlSerialize(true, $sxe->addChild('schedule'));
-            }
+        foreach ($this->schedule as $schedule) {
+            $schedule->xmlSerialize(true, $sxe->addChild('schedule'));
         }
         if (isset($this->maxDispense)) {
             $this->maxDispense->xmlSerialize(true, $sxe->addChild('maxDispense'));

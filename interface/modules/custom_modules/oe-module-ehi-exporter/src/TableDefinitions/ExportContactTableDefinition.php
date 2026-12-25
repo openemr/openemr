@@ -22,7 +22,7 @@ class ExportContactTableDefinition extends ExportTableDefinition
 {
     const TABLE_NAME = 'contact';
 
-    public function getRecords()
+    public function getRecords(): array
     {
         $selectQuery = $this->getSelectClause(); // make sure we only grab the clauses we allow
 
@@ -41,8 +41,6 @@ class ExportContactTableDefinition extends ExportTableDefinition
             . " WHERE cr.contact_id IN (select contact.id FROM contact WHERE foreign_table_name='patient_data' AND foreign_id IN ( "
                 . $patientIdParameters . ") ) ) ";
         $personContactIds = QueryUtils::fetchRecords($personContactIdsSql, $patientPids);
-
-        $combinedRecords = array_merge($records, $personContactIds);
-        return $combinedRecords;
+        return array_merge($records, $personContactIds);
     }
 }

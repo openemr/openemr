@@ -2,6 +2,7 @@
 
 /**
  * FhirPatientSerializer.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -9,11 +10,12 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services\FHIR\Serialization;
 
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPatient;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRAddress;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRCode;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint;
@@ -35,10 +37,8 @@ class FhirPatientSerializer
     // to become a much bigger deal to go from JSON to type safed objects especially in terms of error elimination...
     /**
      * Takes a fhir json representing an organization and returns the populated the resource
-     * @param $fhirJson
-     * @return FHIRPatient
      */
-    public static function deserialize($fhirJson)
+    public static function deserialize($fhirJson): FHIRPatient
     {
         $telecom = $fhirJson['telecom'] ?? [];
         $address = $fhirJson['address'] ?? [];

@@ -5,6 +5,7 @@ namespace OpenEMR\Validators;
 use OpenEMR\Billing\InsurancePolicyTypes;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Search\CompositeSearchField;
 use OpenEMR\Services\Search\SearchModifier;
@@ -29,6 +30,21 @@ class CoverageValidator extends BaseValidator
 {
     const DATABASE_SWAP_CONTEXT = "database-swap";
 
+    /**
+     * A policy a document import brings in (a QRDA Category I Patient Characteristic Payer): the
+     * patient, the policy type, the payer and its dates. The document has no policy number and
+     * nothing about the subscriber, so this context doesn't ask for them. Only
+     * InsuranceService::insertImported() and updateImported() use it; REST, FHIR and the
+     * screens keep the insert and update contexts.
+     */
+    const DATABASE_IMPORT_CONTEXT = "database-import";
+
+    /**
+     * The insert context's fields a document import supplies, checked with the insert
+     * context's own rules.
+     */
+    private const IMPORT_FIELDS = ['pid', 'type', 'provider', 'date', 'date_end'];
+
 
     protected function getInnerValidator(): Validator
     {
@@ -40,10 +56,10 @@ class CoverageValidator extends BaseValidator
      * The update use-case is comprised of the same fields as the insert use-case.
      * The update use-case differs from the insert use-case in that fields other than uuid & type are not required.
      */
-    protected function configureValidator()
+    protected function configureValidator(): void
     {
         parent::configureValidator();
-        array_push($this->supportedContexts, self::DATABASE_SWAP_CONTEXT);
+        array_push($this->supportedContexts, self::DATABASE_SWAP_CONTEXT, self::DATABASE_IMPORT_CONTEXT);
 
 
         // insert validations
@@ -55,8 +71,8 @@ class CoverageValidator extends BaseValidator
                 }
                 $context->required('pid')->numeric();
                 $context->required('type')->inArray(['primary', 'secondary', 'tertiary'])
-                    ->callback(function ($value) {
-                        if ($GLOBALS['insurance_only_one']) {
+                    ->callback(function ($value): bool {
+                        if (OEGlobalsBag::getInstance()->getBoolean('insurance_only_one')) {
                             if ($value !== 'primary') {
                                 throw new InvalidValueException("only primary insurance allowed with insurance_only_one global setting enabled", "INSURANCE_ONLY_ONE::INVALID_INSURANCE_TYPE");
                             }
@@ -71,7 +87,7 @@ class CoverageValidator extends BaseValidator
                 $context->optional('subscriber_mname')->lengthBetween(1, 255);
                 $context->required('subscriber_fname')->lengthBetween(1, 255);
                 $context->required('subscriber_relationship')->listOption('sub_relation')
-                    ->callback(function ($value, $values) {
+                    ->callback(function ($value, $values): bool {
                         if (
                             !empty($values['pid'])
                             && !empty($values['subscriber_lname']) && !empty($values['subscriber_fname'])
@@ -111,13 +127,19 @@ class CoverageValidator extends BaseValidator
                                     // need to search previous names, if no matches here then throw exception
                                     $previousNames = $patient['previous_names'];
                                     $found = false;
+                                    $subscriberFname = $values['subscriber_fname'];
+                                    $subscriberLname = $values['subscriber_lname'];
                                     foreach ($previousNames as $previousName) {
                                         // do a strict equality and then we can do multibyte comparison for localizations
                                         // note if we want to handle more comprehensive multibytes
                                         // we need to do some normalizations as per this stackoverflow post: https://stackoverflow.com/a/38855868
+                                        $previousFname = $previousName['previous_name_first'];
+                                        $previousLname = $previousName['previous_name_last'];
                                         if (
-                                            mb_is_string_equal_ci($previousName['previous_name_first'], $values['subscriber_fname'])
-                                            && mb_is_string_equal_ci($previousName['previous_name_last'], $values['subscriber_lname'])
+                                            is_string($subscriberFname) && is_string($subscriberLname)
+                                            && is_string($previousFname) && is_string($previousLname)
+                                            && mb_is_string_equal_ci($previousFname, $subscriberFname)
+                                            && mb_is_string_equal_ci($previousLname, $subscriberLname)
                                         ) {
                                             $found = true;
                                             break;
@@ -146,8 +168,8 @@ class CoverageValidator extends BaseValidator
                 $context->required('subscriber_street')->lengthBetween(2, 255);
                 $context->required('subscriber_postal_code')->lengthBetween(2, 255);
                 $context->required('subscriber_city')->lengthBetween(2, 255);
-                $context->required('subscriber_state')->listOption($GLOBALS['state_list']);
-                $context->optional('subscriber_country')->listOption($GLOBALS['country_list']);
+                $context->required('subscriber_state')->listOption(OEGlobalsBag::getInstance()->getString('state_list'));
+                $context->optional('subscriber_country')->listOption(OEGlobalsBag::getInstance()->getString('country_list'));
                 $context->optional('subscriber_phone')->lengthBetween(2, 255);
                 $context->required('subscriber_sex')->listOption('sex');
                 $context->required('accept_assignment')->inArray(['TRUE', 'FALSE']);
@@ -156,12 +178,12 @@ class CoverageValidator extends BaseValidator
                 $context->optional('subscriber_employer')->lengthBetween(2, 255);
                 $context->optional('subscriber_employer_street')->lengthBetween(2, 255);
                 $context->optional('subscriber_employer_postal_code')->lengthBetween(2, 255);
-                $context->optional('subscriber_employer_state')->listOption($GLOBALS['state_list']);
-                $context->optional('subscriber_employer_country')->listOption($GLOBALS['country_list']);
+                $context->optional('subscriber_employer_state')->listOption(OEGlobalsBag::getInstance()->getString('state_list'));
+                $context->optional('subscriber_employer_country')->listOption(OEGlobalsBag::getInstance()->getString('country_list'));
                 $context->optional('subscriber_employer_city')->lengthBetween(2, 255);
                 $context->optional('copay')->lengthBetween(2, 255);
                 $context->required('date')->datetime('Y-m-d')
-                    ->callback(function ($value, $values) {
+                    ->callback(function ($value, $values): bool {
                     // need to check
                         // TODO: @adunsulag need to move all these queries into the InsuranceService...
                         if (!empty($values['pid']) && !empty($values['type']) && !empty($value)) {
@@ -201,7 +223,7 @@ class CoverageValidator extends BaseValidator
                         return true;
                     });
                 $context->optional('date_end')
-                    ->required(function ($values) {
+                    ->required(function ($values): bool {
                         if (!empty($values['date'])) {
                             if (!empty($values['pid']) && !empty($values['type'])) {
                                 return true;
@@ -233,13 +255,30 @@ class CoverageValidator extends BaseValidator
             }
         );
 
+        // import validations: the insert context's rules for the fields a document supplies, and
+        // none for the policy number or the subscriber, which it doesn't carry
+        $this->validator->context(
+            self::DATABASE_IMPORT_CONTEXT,
+            function (Validator $context): void {
+                $context->copyContext(
+                    self::DATABASE_INSERT_CONTEXT,
+                    // by reference: Validator::runChainCallback() keeps the array the callback leaves
+                    function (array &$rules): void {
+                        $rules = array_intersect_key($rules, array_flip(self::IMPORT_FIELDS));
+                    }
+                );
+                // an update names the stored policy; an insert has no uuid yet
+                $context->optional("uuid", "Coverage UUID")->callback(fn($value) => $this->validateId("uuid", "insurance_data", $value, true))->uuid();
+            }
+        );
+
         $this->validator->context(
             self::DATABASE_SWAP_CONTEXT,
             function (Validator $context): void {
                 $context->required("uuid", "Coverage UUID")->callback(fn($value) => $this->validateId("uuid", "insurance_data", $value, true))->uuid();
                 $context->required("pid", "Patient ID")->numeric();
                 $context->required("type", "Coverage Type")->inArray(['primary', 'secondary', 'tertiary'])
-                    ->callback(function ($value, $values) {
+                    ->callback(function ($value, $values): bool {
                         if (empty($values['uuid']) && empty($values['pid'])) {
                             return true; // nothing to do here if we don't have a uuid or pid, so don't run the check and let other failures happen
                         }
@@ -280,7 +319,7 @@ class CoverageValidator extends BaseValidator
                                 }
                             }
                         } else {
-                            if (!(empty($targetDate) || $targetDate == $srcDate)) {
+                            if (!empty($targetDate) && $targetDate != $srcDate) {
                                 $targetTypeCanReceiveSrc = QueryUtils::fetchSingleValue(
                                     "SELECT COUNT(*) AS cnt FROM insurance_data WHERE pid = ? AND type = ? AND date IS NOT NULL AND date = ?",
                                     'cnt',

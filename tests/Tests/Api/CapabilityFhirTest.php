@@ -3,10 +3,8 @@
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\FHIR\SMART\Capability;
-use OpenEMR\RestControllers\AuthorizationController;
-use OpenEMR\RestControllers\FHIR\FhirMetaDataRestController;
-use PHPUnit\Framework\TestCase;
 use OpenEMR\Tests\Api\ApiTestClient;
+use PHPUnit\Framework\TestCase;
 
 /**
  * Capability FHIR Endpoint Test Cases.
@@ -17,34 +15,17 @@ use OpenEMR\Tests\Api\ApiTestClient;
  * @copyright Copyright (c) 2018-2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class CapabilityFhirTest extends TestCase
+final class CapabilityFhirTest extends TestCase
 {
     const CAPABILITY_FHIR_ENDPOINT = "/apis/default/fhir/metadata";
-    const CAPABILITY_OAUTH_PREFIX = "/oauth2/default";
     const CAPABILITY_FHIR_ENDPOINT_INVALID_SITE = "/apis/baddefault/fhir/metadata";
 
-    /**
-     * @var ApiTestClient
-     */
-    private $testClient;
-
-    /**
-     * @var string
-     */
-    private $baseUrl;
-
-    /**
-     * Base url endpoint for oauth2 capability uris
-     * @var string
-     */
-    private $oauthBaseUrl;
+    private ApiTestClient $testClient;
 
     protected function setUp(): void
     {
         $baseUrl = getenv("OPENEMR_BASE_URL_API", true) ?: "https://localhost";
         $this->testClient = new ApiTestClient($baseUrl, false);
-        $this->baseUrl = $baseUrl;
-        $this->oauthBaseUrl = $baseUrl . self::CAPABILITY_OAUTH_PREFIX;
     }
 
     public function tearDown(): void
@@ -69,15 +50,14 @@ class CapabilityFhirTest extends TestCase
     {
         $actualResponse = $this->testClient->get(self::CAPABILITY_FHIR_ENDPOINT);
         $this->assertEquals(200, $actualResponse->getStatusCode());
-        $body = $actualResponse->getBody();
-        $this->assertNotNull($body); // make sure we have a body here
-
+        $body = (string) $actualResponse->getBody();
+        $this->assertNotEmpty($body);
 
         $statement = json_decode($body, true);
         $this->assertCapabilityHasSMARTRequirements($statement);
     }
 
-    private function assertCapabilityHasSMARTRequirements($statement)
+    private function assertCapabilityHasSMARTRequirements($statement): void
     {
 
         $this->assertArrayHasKey('rest', $statement, "Rest capability must be defined");
@@ -115,7 +95,7 @@ class CapabilityFhirTest extends TestCase
         return $result;
     }
 
-    public function getExtensionList($capabilityStatementRestDefinition, $extensionUri)
+    public function getExtensionList($capabilityStatementRestDefinition, $extensionUri): array
     {
         $list = [];
         if (!empty($capabilityStatementRestDefinition['extension'])) {

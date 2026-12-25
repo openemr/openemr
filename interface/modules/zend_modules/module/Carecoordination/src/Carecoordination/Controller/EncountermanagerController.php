@@ -16,29 +16,41 @@
 namespace Carecoordination\Controller;
 
 use Application\Listener\Listener;
-use Carecoordination\Model\CcdaDocumentTemplateOids;
 use Carecoordination\Model\CcdaGlobalsConfiguration;
 use Carecoordination\Model\CcdaUserPreferencesTransformer;
+use Carecoordination\Model\EncounterccdadispatchTable;
 use Carecoordination\Model\EncountermanagerTable;
 use DOMDocument;
+use Laminas\Http\Response as LaminasResponse;
 use Laminas\Hydrator\Exception\RuntimeException;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\JsonModel;
 use Laminas\View\Model\ViewModel;
-use OpenEMR\Common\Logging\SystemLogger;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\RequestTerminator;
+use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Cqm\QrdaControllers\QrdaReportController;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\PractitionerService;
 use OpenEMR\Services\Qrda\QrdaReportService;
-use OpenEMR\Services\UserService;
 use OpenEMR\Validators\ProcessingResult;
-use Symfony\Component\EventDispatcher\GenericEvent;
+use Symfony\Component\HttpFoundation\Response;
 use XSLTProcessor;
 
+/**
+ * @method \Application\Plugin\CommonPlugin CommonPlugin()
+ * @method \Laminas\Http\Request getRequest()
+ */
 class EncountermanagerController extends AbstractActionController
 {
+    use CarecoordAuthzTrait;
+
     // TODO: is there a better place for this?  These are the values from the applications/sendto/sendto.phtml for
     // the document types.  We should probably extract these into a model somewhere...
     const VALID_CCDA_DOCUMENT_TYPES = ['ccd', 'referral', 'toc', 'careplan', 'unstructured'];
@@ -64,9 +76,9 @@ class EncountermanagerController extends AbstractActionController
     {
         $request = $this->getRequest();
         $fromDate = $request->getPost('form_date_from', null);
-        $fromDate = $this->CommonPlugin()->date_format($fromDate, 'yyyy-mm-dd', $GLOBALS['date_display_format']);
+        $fromDate = $this->CommonPlugin()->date_format($fromDate, 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format'));
         $toDate = $request->getPost('form_date_to', null);
-        $toDate = $this->CommonPlugin()->date_format($toDate, 'yyyy-mm-dd', $GLOBALS['date_display_format']);
+        $toDate = $this->CommonPlugin()->date_format($toDate, 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format'));
         // encounter_date
         // patient_date_created
 
@@ -78,8 +90,8 @@ class EncountermanagerController extends AbstractActionController
         $status = $request->getPost('form_status', null);
 
         if (!$pid && !$encounter && !$status) {
-            $fromDate = $request->getPost('form_date_from', null) ? $this->CommonPlugin()->date_format($request->getPost('form_date_from', null), 'yyyy-mm-dd', $GLOBALS['date_display_format']) : date('Y-m-d', strtotime("-3 months", $fromDate));
-            $toDate = $request->getPost('form_date_to', null) ? $this->CommonPlugin()->date_format($request->getPost('form_date_to', null), 'yyyy-mm-dd', $GLOBALS['date_display_format']) : date('Y-m-d');
+            $fromDate = $request->getPost('form_date_from', null) ? $this->CommonPlugin()->date_format($request->getPost('form_date_from', null), 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')) : date('Y-m-d', strtotime("-3 months", $fromDate));
+            $toDate = $request->getPost('form_date_to', null) ? $this->CommonPlugin()->date_format($request->getPost('form_date_to', null), 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')) : date('Y-m-d');
         }
 
         $results = $request->getPost('form_results', 500);
@@ -112,6 +124,8 @@ class EncountermanagerController extends AbstractActionController
             || ($downloadqrda3_consolidated == 'download_qrda3_consolidated')
         ) {
             $pids = '';
+            $combination = null;
+            $pid = null;
             if ($request->getQuery('pid_ccda')) {
                 $pid = $request->getQuery('pid_ccda');
                 if ($pid != '') {
@@ -210,8 +224,7 @@ class EncountermanagerController extends AbstractActionController
 
         $facilityService = new FacilityService();
         $billingLocations = $facilityService->getAllBillingLocations();
-
-        $index = new ViewModel([
+        return new ViewModel([
             'details' => $details,
             'form_data' => $params,
             'current_measures' => $measures,
@@ -222,15 +235,12 @@ class EncountermanagerController extends AbstractActionController
             'providers' => $practitioners,
             'billing_facilities' => $billingLocations
         ]);
-        return $index;
     }
 
     /**
      * Action handle for previewing a ccda document.  Given the id of a document in
-     *
-     * @return ViewModel
      */
-    public function previewDocumentAction()
+    public function previewDocumentAction(): ViewModel
     {
 
         $request = $this->getRequest();
@@ -238,20 +248,26 @@ class EncountermanagerController extends AbstractActionController
 
         $document = new \Document($docId);
         try {
-            $twig = new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel());
+            $twig = ServiceContainer::getTwig();
             // can_access will check session if no params are passed.
-            if (!$document->can_access()) {
-                echo $twig->getTwig()->render("templates/error/400.html.twig", ['statusCode' => 401, 'errorMessage' => 'Access Denied']);
-                exit;
+            if (!$document->can_access() || !$this->isPatientAuthorized((int) $document->get_foreign_id())) {
+                (new RequestTerminator())->respond(new Response(
+                    $twig->render("error/400.html.twig", ['statusCode' => 401, 'errorMessage' => 'Access Denied']),
+                    Response::HTTP_UNAUTHORIZED,
+                ));
             } elseif ($document->is_deleted()) {
-                echo $twig->getTwig()->render("templates/error/404.html.twig");
-                exit;
+                (new RequestTerminator())->respond(new Response(
+                    $twig->render("error/404.html.twig"),
+                    Response::HTTP_NOT_FOUND,
+                ));
             }
 
             $content = $document->get_data();
             if (empty($content)) {
-                echo $twig->getTwig()->render("templates/error/404.html.twig");
-                exit;
+                (new RequestTerminator())->respond(new Response(
+                    $twig->render("error/404.html.twig"),
+                    Response::HTTP_NOT_FOUND,
+                ));
             }
             $content = $document->get_data();
 
@@ -279,9 +295,9 @@ class EncountermanagerController extends AbstractActionController
             echo $updatedContent;
         } catch (\Throwable $exception) {
             echo "Failed to generate preview for docId " . text($docId);
-            (new SystemLogger())->errorLogCaller(
+            ServiceContainer::getLogger()->error(
                 "Failed to generate preview for ccda document",
-                ['docId' => $docId, 'message' => $exception, 'trace' => $exception->getTraceAsString()]
+                ['exception' => $exception, 'docId' => $docId]
             );
         }
         $view = new ViewModel();
@@ -290,7 +306,6 @@ class EncountermanagerController extends AbstractActionController
     }
 
     /**
-     * @param $content
      * @return false|string
      */
     public function buildCCDAHtml($content)
@@ -298,10 +313,7 @@ class EncountermanagerController extends AbstractActionController
         return $this->getEncountermanagerTable()->getCcdaAsHTML($content);
     }
 
-    /**
-     * @return ViewModel
-     */
-    public function downloadAction()
+    public function downloadAction(): ViewModel
     {
         $id = $this->getRequest()->getQuery('id');
         // Validate that id is numeric to prevent path traversal
@@ -309,6 +321,21 @@ class EncountermanagerController extends AbstractActionController
             throw new \InvalidArgumentException('Invalid document ID');
         }
         $id = (int)$id;
+
+        $ccdaDocument = new \Document($id);
+        if (!$this->isDocumentAuthorized($ccdaDocument)) {
+            AccessDeniedHelper::deny('EncountermanagerController::downloadAction: document ownership denied');
+        }
+        [$authUser, $authProvider] = $this->auditIdentity();
+        $docForeignId = (int) $ccdaDocument->get_foreign_id();
+        EventAuditLogger::getInstance()->newEvent(
+            'carecoord-ccda-download',
+            $authUser,
+            $authProvider,
+            1,
+            "doc_id=$id",
+            $docForeignId > 0 ? $docForeignId : null
+        );
 
         $dir = sys_get_temp_dir() . "/CCDA_$id/";
         $filename = "CCDA_$id.xml";
@@ -324,7 +351,6 @@ class EncountermanagerController extends AbstractActionController
         $zip_dir = sys_get_temp_dir() . "/";
         $zip_name = "CCDA_$id.zip";
 
-        $ccdaDocument = new \Document($id);
         $content = $ccdaDocument->get_data();
         $f = fopen($dir . $filename, "w");
         fwrite($f, $content);
@@ -343,7 +369,7 @@ class EncountermanagerController extends AbstractActionController
         header("Cache-Control: public");
         header("Content-Description: File Transfer");
         // Sanitize filename for Content-Disposition header
-        header("Content-Disposition: attachment; filename=\"" . $this->sanitizeFilename($zip_name) . "\"");
+        header('Content-Disposition: attachment; filename="' . $this->sanitizeFilename($zip_name) . '"');
         header("Content-Type: application/download");
         header("Content-Transfer-Encoding: binary");
         readfile($zip_dir . $zip_name);
@@ -376,7 +402,10 @@ class EncountermanagerController extends AbstractActionController
             $dir = $parent_dir . "/";
             $arr = explode('|', (string)$pids);
             foreach ($arr as $row) {
-                $pid = $row;
+                $pid = (int) $row;
+                if (!$this->isPatientAuthorized($pid)) {
+                    continue;
+                }
                 $ids = $this->getEncountermanagerTable()->getFileID($pid, 2);
                 $doc_type = $document_type;
                 foreach ($ids as $row_inner) {
@@ -385,7 +414,7 @@ class EncountermanagerController extends AbstractActionController
                     $ccdaDocuments = \Document::getDocumentsForForeignReferenceId('ccda', $id);
                     $content = !empty($ccdaDocuments) ? $ccdaDocuments[0]->get_data() : ""; // nothing here to export
                     // From header oid for an unstructured document.
-                    // used if the auto create patient document export is on in ccda service.
+                    // used if the auto create patient document export is on in the C-CDA generator.
                     // else document_type is correctly set if purposely sent as unstructured from CCM
                     if (stripos($content, '2.16.840.1.113883.10.20.22.1.10') > 0) {
                         $doc_type = 'unstructured';
@@ -436,7 +465,7 @@ class EncountermanagerController extends AbstractActionController
             header("Cache-Control: public");
             header("Content-Description: File Transfer");
             // Sanitize filename for Content-Disposition header
-            header("Content-Disposition: attachment; filename=\"" . $this->sanitizeFilename($zip_name) . "\"");
+            header('Content-Disposition: attachment; filename="' . $this->sanitizeFilename($zip_name) . '"');
             header("Content-Type: application/download");
             header("Content-Transfer-Encoding: binary");
             readfile($zip_dir . $zip_name);
@@ -448,24 +477,77 @@ class EncountermanagerController extends AbstractActionController
             $view = new ViewModel();
             $view->setTerminal(true);
             return $view;
-        } else {
-            // we return just empty Json, otherwise it triggers an error if we don't return some kind of HTTP response.
-            $view = new JsonModel();
-            $view->setTerminal(true);
-            return $view;
         }
+
+        // we return just empty Json, otherwise it triggers an error if we don't return some kind of HTTP response.
+        $view = new JsonModel();
+        $view->setTerminal(true);
+        return $view;
     }
 
     // note this gets called from the frontend javascript (see public/js/application/sendTo.js::send()
+
+    /**
+     * A patient's referrals as JSON, for the send form's choice of which one a C-CDA goes with. The
+     * list shows each referral's date, recipient and reason, so the caller needs what the Transactions
+     * screen asks for (patients/trans), on top of reaching the patient.
+     */
+    public function referralsAction(): LaminasResponse
+    {
+        $rawPid = $this->getRequest()->getQuery('pid');
+        $pid = is_string($rawPid) && ctype_digit($rawPid) ? (int)$rawPid : 0;
+        if (!$this->isPatientAuthorized($pid)) {
+            AccessDeniedHelper::deny('EncountermanagerController::referralsAction: pid not accessible by caller');
+        }
+        if (!AclMain::aclCheckCore('patients', 'trans')) {
+            AccessDeniedHelper::deny('EncountermanagerController::referralsAction: caller may not read transactions');
+        }
+        $response = new LaminasResponse();
+        $response->getHeaders()->addHeaderLine('Content-Type', 'application/json');
+        $response->setContent(Json::encode((new EncounterccdadispatchTable())->getPatientReferrals($pid), JSON_INVALID_UTF8_SUBSTITUTE));
+        return $response;
+    }
 
     /**
      * @return \Laminas\Stdlib\ResponseInterface
      */
     public function transmitCCDAction()
     {
-        $combination = $this->getRequest()->getQuery('combination');
-        $recipients = $this->getRequest()->getQuery('recipients');
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $rawCsrf = $this->getRequest()->getQuery('csrf_token') ?? '';
+        $csrfToken = is_string($rawCsrf) ? $rawCsrf : '';
+        if (!CsrfUtils::verifyCsrfToken($csrfToken, $session)) {
+            AccessDeniedHelper::deny('EncountermanagerController::transmitCCDAction: CSRF token invalid');
+        }
+
+        $rawCombination = $this->getRequest()->getQuery('combination');
+        $combination = is_string($rawCombination) ? $rawCombination : '';
+        $rawRecipients = $this->getRequest()->getQuery('recipients');
+        $recipients = is_string($rawRecipients) ? $rawRecipients : '';
         $xml_type = $this->getRequest()->getQuery('xml_type');
+
+        // Every pid encoded in `combination` must be reachable to the caller.
+        // Reject the whole call if any pid falls outside the caller's scope,
+        // not just filter — the recipient list goes to an external Direct
+        // address, so a partial-success leak would be worse than a full stop.
+        $authorizedPids = [];
+        foreach (explode('|', $combination) as $row) {
+            $pid = (int) explode('_', $row)[0];
+            if (!$this->isPatientAuthorized($pid)) {
+                AccessDeniedHelper::deny('EncountermanagerController::transmitCCDAction: pid not accessible by caller');
+            }
+            $authorizedPids[] = $pid;
+        }
+
+        [$authUser, $authProvider] = $this->auditIdentity();
+        EventAuditLogger::getInstance()->newEvent(
+            'carecoord-ccda-transmit',
+            $authUser,
+            $authProvider,
+            1,
+            'pids=' . implode(',', $authorizedPids) . ' recipients=' . $recipients
+        );
+
         $result = $this->getEncountermanagerTable()->transmitCcdToRecipients(["ccda_combination" => $combination, "recipients" => $recipients, "xml_type" => $xml_type]);
         // need to make sure we escape this since we are escaping this into html
         echo text($result);
@@ -510,7 +592,6 @@ class EncountermanagerController extends AbstractActionController
      * Recursively delete a directory and all its contents.
      *
      * @param string $dir Directory path to delete
-     * @return void
      */
     private function deleteDirectory(string $dir): void
     {
@@ -537,7 +618,6 @@ class EncountermanagerController extends AbstractActionController
      *
      * @param string $sourceDir   Directory to zip (contents included recursively)
      * @param string $zipFilePath Full path to resulting .zip file
-     * @return void
      */
     private function zipDirectory(string $sourceDir, string $zipFilePath): void
     {

@@ -16,12 +16,15 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/options.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\CodeTypesService;
 
 if (!AclMain::aclCheckCore('admin', 'super')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super: Configure Orders and Results", xl("Configure Orders and Results"));
@@ -33,11 +36,11 @@ $ordtype = $_REQUEST['addfav'] ?? '';
 $disabled = $ordtype ? "disabled" : '';
 $labid = $_GET['labid'] ?? 0;
 $info_msg = "";
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 function types_invalue(string $name): string
 {
-    $fld = formData($name, "P", true);
-    return "'$fld'";
+    return trim(is_string($_POST[$name] ?? null) ? $_POST[$name] : '');
 }
 
 function recursiveDelete($typeid): void
@@ -113,7 +116,7 @@ function recursiveDelete($typeid): void
 
     <script>
 
-        <?php require($GLOBALS['srcdir'] . "/restoreSession.php"); ?>
+        <?php require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php"); ?>
 
         // The name of the form field for find-code popup results.
         var rcvarname;
@@ -152,7 +155,7 @@ function recursiveDelete($typeid): void
             rcvarname = varname;
             let url = '../patient_file/encounter/find_code_dynamic.php';
             if (varname == 'form_diagnosis_code') {
-                url = '../patient_file/encounter/find_code_dynamic.php?codetype=' + <?php echo js_url(collect_codetypes("diagnosis", "csv")); ?>;
+                url = '../patient_file/encounter/find_code_dynamic.php?codetype=' + <?php echo js_url((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")); ?>;
             }
             dlgopen(url, '_codeslkup', 985, 800, '', <?php echo xlj("Select Default Codes"); ?>);
         }
@@ -242,43 +245,48 @@ function recursiveDelete($typeid): void
         // If we are saving, then save and close the window.
         //
         if (!empty($_POST['form_save']) || !empty($_POST['form_delete'])) {
-            if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-                CsrfUtils::csrfNotVerified();
-            }
+            CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
         }
 
         if (!empty($_POST['form_save'])) {
             $p_procedure_code = types_invalue('form_procedure_code');
 
             if ($_POST['form_procedure_type'] == 'grp') {
-                $p_procedure_code = "''";
+                $p_procedure_code = '';
             }
 
-            $sets =
-                "name = " . types_invalue('form_name') . ", " .
-                "lab_id = " . types_invalue('form_lab_id') . ", " .
-                "procedure_code = $p_procedure_code, " .
-                "procedure_type = " . types_invalue('form_procedure_type') . ", " .
-                "procedure_type_name = " . types_invalue('form_procedure_type_name') . ", " .
-                "body_site = " . types_invalue('form_body_site') . ", " .
-                "specimen = " . types_invalue('form_specimen') . ", " .
-                "route_admin = " . types_invalue('form_route_admin') . ", " .
-                "laterality = " . types_invalue('form_laterality') . ", " .
-                "description = " . types_invalue('form_description') . ", " .
-                "units = " . types_invalue('form_units') . ", " .
-                "`range` = " . types_invalue('form_range') . ", " .
-                "standard_code = " . types_invalue('form_standard_code') . ", " .
-                "related_code = " . (isset($_POST['form_diagnosis_code']) ? types_invalue('form_diagnosis_code') : types_invalue('form_related_code')) . ", " .
-                "seq = " . types_invalue('form_seq');
+            $sets = "name = ?, lab_id = ?, procedure_code = ?, procedure_type = ?, " .
+                "procedure_type_name = ?, body_site = ?, specimen = ?, route_admin = ?, " .
+                "laterality = ?, description = ?, units = ?, `range` = ?, " .
+                "standard_code = ?, related_code = ?, seq = ?";
+            $bindValues = [
+                types_invalue('form_name'),
+                types_invalue('form_lab_id'),
+                $p_procedure_code,
+                types_invalue('form_procedure_type'),
+                types_invalue('form_procedure_type_name'),
+                types_invalue('form_body_site'),
+                types_invalue('form_specimen'),
+                types_invalue('form_route_admin'),
+                types_invalue('form_laterality'),
+                types_invalue('form_description'),
+                types_invalue('form_units'),
+                types_invalue('form_range'),
+                types_invalue('form_standard_code'),
+                isset($_POST['form_diagnosis_code']) ? types_invalue('form_diagnosis_code') : types_invalue('form_related_code'),
+                types_invalue('form_seq'),
+            ];
 
             if ($typeid) {
-                sqlStatement("UPDATE procedure_type SET $sets WHERE procedure_type_id = '" . add_escape_custom($typeid) . "'");
+                $bindValues[] = $typeid;
+                sqlStatement("UPDATE procedure_type SET $sets WHERE procedure_type_id = ?", $bindValues);
                 // Get parent ID so we can refresh the tree view.
                 $row = sqlQuery("SELECT parent FROM procedure_type WHERE " .
                     "procedure_type_id = ?", [$typeid]);
                 $parent = $row['parent'];
             } else {
-                $newid = sqlInsert("INSERT INTO procedure_type SET parent = '" . add_escape_custom($parent) . "', $sets");
+                array_unshift($bindValues, $parent);
+                $newid = sqlInsert("INSERT INTO procedure_type SET parent = ?, $sets", $bindValues);
                 // $newid is not really used in this script
             }
         } elseif (!empty($_POST['form_delete'])) {
@@ -316,7 +324,7 @@ function recursiveDelete($typeid): void
                 <form method='post' name='theform' class="form-horizontal"
                     action='types_edit.php?typeid=<?php echo attr_url($typeid); ?>&parent=<?php echo attr_url($parent); ?>'
                     onsubmit='return top.restoreSession()'>
-                    <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+                    <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <fieldset>
                         <legend name="form_legend" id="form_legend"><?php echo xlt('Enter Details'); ?> <i id='enter_details' class='fa fa-info-circle oe-text-black oe-superscript enter-details-tooltip' aria-hidden='true'></i></legend>
                         <div class="row">
@@ -454,11 +462,12 @@ function recursiveDelete($typeid): void
                                     </div>
                                     <div class="col-sm-12">
                                         <?php
+                                        $title = '';
                                         if ($ordtype == 'for') {
-                                            //$title = xl('This Custom Favorite item can only be sent to the displayed lab, the one that was chosen in the Custom Favorite Group');
+                                            // $title = xl('This Custom Favorite item can only be sent to the displayed lab, the one that was chosen in the Custom Favorite Group');
                                             $ord_disabled = 'disabled';
                                         } elseif ($ordtype == 'fgp') {
-                                            //$title = xl('You cannot edit the already chosen lab, if sending to different lab delete entry and create a new one');
+                                            // $title = xl('You cannot edit the already chosen lab, if sending to different lab delete entry and create a new one');
                                             $ord_disabled = 'disabled';
                                         } else {
                                             $title = xl('The entity performing this procedure');
@@ -546,7 +555,7 @@ function recursiveDelete($typeid): void
                                     </div>
                                     <div class="col-sm-12">
                                         <input type='text' name='form_diagnosis_code' id='form_diagnosis_code'
-                                            value='<?php echo attr($row['related_code'] ?? '') //data stored in related_code field?>'
+                                            value='<?php echo attr($row['related_code'] ?? '') // data stored in related_code field?>'
                                             onclick='sel_related("form_diagnosis_code")'
                                             title='<?php echo xla('Click to select diagnosis or procedure code to default to order'); ?>'
                                             class='form-control' readonly />
@@ -720,7 +729,7 @@ function recursiveDelete($typeid): void
                             </div>
                         </div>
                     </fieldset>
-                    <?php //can change position of buttons by creating a class 'position-override' and adding rule text-alig:center or right as the case may be in individual stylesheets ?>
+                    <?php // can change position of buttons by creating a class 'position-override' and adding rule text-alig:center or right as the case may be in individual stylesheets ?>
                     <div class="form-group" id="button-container">
                         <div class="col-sm-12 text-left position-override">
                             <div class="btn-group" role="group">

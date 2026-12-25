@@ -92,52 +92,52 @@ class FHIRSupplyDelivery extends FHIRDomainResource implements \JsonSerializable
      * A code specifying the state of the dispense event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSupplyDeliveryStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A link to a resource representing the person whom the delivered item is for.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * Indicates the type of dispensing event that is performed. Examples include: Trial Fill, Completion of Trial, Partial Fill, Emergency Fill, Samples, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The item that is being delivered or has been supplied.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSupplyDelivery\FHIRSupplyDeliverySuppliedItem
      */
-    public $suppliedItem = null;
+    public $suppliedItem;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $occurrenceDateTime = null;
+    public $occurrenceDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $occurrencePeriod = null;
+    public $occurrencePeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $occurrenceTiming = null;
+    public $occurrenceTiming;
 
     /**
      * The individual responsible for dispensing the medication, supplier or device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $supplier = null;
+    public $supplier;
 
     /**
      * Identification of the facility/location where the Supply was shipped to, as part of the dispense event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $destination = null;
+    public $destination;
 
     /**
      * Identifies the person who picked up the Supply.
@@ -557,30 +557,22 @@ class FHIRSupplyDelivery extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SupplyDelivery xmlns="http://hl7.org/fhir"></SupplyDelivery>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SupplyDelivery xmlns="http://hl7.org/fhir"></SupplyDelivery>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
-        if (0 < count($this->basedOn)) {
-            foreach ($this->basedOn as $basedOn) {
-                $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
-            }
+        foreach ($this->basedOn as $basedOn) {
+            $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
         }
-        if (0 < count($this->partOf)) {
-            foreach ($this->partOf as $partOf) {
-                $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
-            }
+        foreach ($this->partOf as $partOf) {
+            $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -609,10 +601,8 @@ class FHIRSupplyDelivery extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->destination)) {
             $this->destination->xmlSerialize(true, $sxe->addChild('destination'));
         }
-        if (0 < count($this->receiver)) {
-            foreach ($this->receiver as $receiver) {
-                $receiver->xmlSerialize(true, $sxe->addChild('receiver'));
-            }
+        foreach ($this->receiver as $receiver) {
+            $receiver->xmlSerialize(true, $sxe->addChild('receiver'));
         }
         if ($returnSXE) {
             return $sxe;

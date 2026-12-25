@@ -73,7 +73,7 @@ class FHIRInsurancePlanCoverage extends FHIRBackboneElement implements \JsonSeri
      * Type of coverage  (Medical; Dental; Mental Health; Substance Abuse; Vision; Drug; Short Term; Long Term Care; Hospice; Home Health).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Reference to the network that providing the type of coverage.
@@ -226,28 +226,22 @@ class FHIRInsurancePlanCoverage extends FHIRBackboneElement implements \JsonSeri
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<InsurancePlanCoverage xmlns="http://hl7.org/fhir"></InsurancePlanCoverage>');
-        }
+        $sxe ??= new \SimpleXMLElement('<InsurancePlanCoverage xmlns="http://hl7.org/fhir"></InsurancePlanCoverage>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->network)) {
-            foreach ($this->network as $network) {
-                $network->xmlSerialize(true, $sxe->addChild('network'));
-            }
+        foreach ($this->network as $network) {
+            $network->xmlSerialize(true, $sxe->addChild('network'));
         }
-        if (0 < count($this->benefit)) {
-            foreach ($this->benefit as $benefit) {
-                $benefit->xmlSerialize(true, $sxe->addChild('benefit'));
-            }
+        foreach ($this->benefit as $benefit) {
+            $benefit->xmlSerialize(true, $sxe->addChild('benefit'));
         }
         if ($returnSXE) {
             return $sxe;

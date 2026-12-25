@@ -73,7 +73,7 @@ class FHIRImmunizationStatusCodes extends FHIRElement implements \JsonSerializab
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -138,15 +138,13 @@ class FHIRImmunizationStatusCodes extends FHIRElement implements \JsonSerializab
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImmunizationStatusCodes xmlns="http://hl7.org/fhir"></ImmunizationStatusCodes>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImmunizationStatusCodes xmlns="http://hl7.org/fhir"></ImmunizationStatusCodes>');
         $sxe->addAttribute('value', $this->value);
         if ($returnSXE) {
             return $sxe;

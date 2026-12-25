@@ -14,20 +14,18 @@
 
 namespace OpenEMR\RestControllers\FHIR;
 
-use OpenEMR\Common\Database\QueryUtils;
+use OpenApi\Attributes as OA;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Http\StatusCode;
-use OpenEMR\Common\Logging\SystemLogger;
-use Psr\Log\LoggerInterface;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
-use OpenEMR\Services\CDADocumentService;
 use OpenEMR\Services\FHIR\Document\BaseDocumentDownloader;
 use OpenEMR\Services\FHIR\Document\IDocumentDownloader;
 use OpenEMR\Services\PatientService;
-use OpenEMR\Services\Search\ReferenceSearchField;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class FhirDocumentRestController
@@ -40,7 +38,7 @@ class FhirDocumentRestController
     /**
      * @var BaseDocumentDownloader Default document downloader
      */
-    private $defaultMimeTypeHandler;
+    private readonly BaseDocumentDownloader $defaultMimeTypeHandler;
 
     private readonly LoggerInterface $logger;
 
@@ -50,15 +48,39 @@ class FhirDocumentRestController
     {
         $this->mimeTypeHandlers = [];
         $this->defaultMimeTypeHandler = new BaseDocumentDownloader();
-        $this->logger = new SystemLogger();
+        $this->logger = ServiceContainer::getLogger();
         $this->session = $request->getSession();
     }
 
     /**
      * Given a document and user, attempt to download the document to the calling agent.  Access rights and document
      * expiration are checked against the document.
+     *
      * @param $documentId  The document we are requesting to access
      */
+    #[OA\Get(
+        path: '/fhir/Binary/{id}',
+        description: "Used for downloading binary documents generated either with BULK FHIR Export or with the \$docref CCD export operation.  Documentation can be found at <a href='https://www.open-emr.org/wiki/index.php/OpenEMR_Wiki_Home_Page#API' target='_blank' rel='noopener'>https://www.open-emr.org/wiki/index.php/OpenEMR_Wiki_Home_Page#API</a>",
+        tags: ['fhir'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                in: 'path',
+                description: 'The id for the Document.',
+                required: true,
+                schema: new OA\Schema(type: 'string')
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: '200',
+                description: "The documentation for working with BULK FHIR or \$docref document exports can be found at <a href='https://www.open-emr.org/wiki/index.php/OpenEMR_Wiki_Home_Page#API' target='_blank' rel='noopener'>https://www.open-emr.org/wiki/index.php/OpenEMR_Wiki_Home_Page#API</a>"
+            ),
+            new OA\Response(response: '400', ref: '#/components/responses/badrequest'),
+            new OA\Response(response: '401', ref: '#/components/responses/unauthorized'),
+        ],
+        security: [['openemr_auth' => []]]
+    )]
     public function downloadDocument($documentId, $patientUuid = null): ResponseInterface
     {
         $document = $this->findDocumentForDocumentId($documentId);
@@ -83,7 +105,8 @@ class FhirDocumentRestController
             }
         }
 
-        if (!$document->can_access($this->session->get('authUser'))) {
+        $authUser = $this->session->get('authUser');
+        if (!$document->can_access(is_string($authUser) ? $authUser : null)) {
             return (new Psr17Factory())->createResponse(StatusCode::UNAUTHORIZED);
         }
 
@@ -102,30 +125,28 @@ class FhirDocumentRestController
             }
             // need to return the fact that the document has expired
             return (new Psr17Factory())->createResponse(StatusCode::NOT_FOUND);
-        } else {
-            // if we have registered mime type handlers we will process them here, otherwise we use the default handler.
-            foreach ($this->mimeTypeHandlers as $mimeType => $handler) {
-                if ($mimeType === $document->get_mimetype()) {
-                    return $handler->downloadDocument($document);
-                }
-            }
-            $this->logger->debug(
-                "FhirDocumentRestController->downloadDocument() Sending to default mime type handler",
-                ['document' => $documentId, 'username' => $this->session->get('authUser')]
-            );
-            $response = $this->defaultMimeTypeHandler->downloadDocument($document);
-            $this->logger->debug(
-                "FhirDocumentRestController->downloadDocument() Response returned",
-                ['document' => $documentId, 'username' => $this->session->get('authUser'), 'contentLength' => $response->getHeader("Content-Length")]
-            );
-            return $response;
         }
+
+        // if we have registered mime type handlers we will process them here, otherwise we use the default handler.
+        foreach ($this->mimeTypeHandlers as $mimeType => $handler) {
+            if ($mimeType === $document->get_mimetype()) {
+                return $handler->downloadDocument($document);
+            }
+        }
+        $this->logger->debug(
+            "FhirDocumentRestController->downloadDocument() Sending to default mime type handler",
+            ['document' => $documentId, 'username' => $this->session->get('authUser')]
+        );
+        $response = $this->defaultMimeTypeHandler->downloadDocument($document);
+        $this->logger->debug(
+            "FhirDocumentRestController->downloadDocument() Response returned",
+            ['document' => $documentId, 'username' => $this->session->get('authUser'), 'contentLength' => $response->getHeader("Content-Length")]
+        );
+        return $response;
     }
 
     /**
      * Adds a mime type handler that knows how to process and download the given mime type.
-     * @param $mimeType
-     * @param IDocumentDownloader $handler
      */
     public function addMimeTypeHandler($mimeType, IDocumentDownloader $handler)
     {
@@ -135,7 +156,7 @@ class FhirDocumentRestController
         $this->mimeTypeHandlers[$mimeType] = $handler;
     }
 
-    private function findDocumentForDocumentId(string $documentId)
+    private function findDocumentForDocumentId(string $documentId): ?\Document
     {
         if (ValidationUtils::isValidUuid($documentId)) {
             $document = \Document::getDocumentForUuid($documentId);

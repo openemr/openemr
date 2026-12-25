@@ -1,8 +1,6 @@
 <?php
 
 /**
- * SurgeryService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Shubham Pandey <shubham.pandey1706gmail.com>
@@ -15,8 +13,7 @@ namespace OpenEMR\Services;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
-use OpenEMR\Services\Search\SearchModifier;
-use OpenEMR\Services\Search\StringSearchField;
+use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Validators\BaseValidator;
 use OpenEMR\Validators\ProcessingResult;
 
@@ -26,9 +23,6 @@ class SurgeryService extends BaseService
     private const ENCOUNTER_TABLE = "form_encounter";
     private const SURGERY_LIST_PATIENT = "lists";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::SURGERY_LIST_PATIENT);
@@ -40,7 +34,7 @@ class SurgeryService extends BaseService
         return ['uuid', 'euuid', 'puuid', 'recorder_uuid'];
     }
 
-    public function search($search, $isAndCondition = true)
+    public function search(array $search, $isAndCondition = true): ProcessingResult
     {
         $sql = "SELECT
                     surgeries.id,
@@ -131,12 +125,12 @@ class SurgeryService extends BaseService
      * Search criteria is conveyed by array where key = field/column name, value = field value.
      * If no search criteria is provided, all records are returned.
      *
-     * @param  $search search array parameters
+     * @param array<string, ISearchField|string> $search search array parameters
      * @param  $isAndCondition specifies if AND condition is used for multiple criteria. Defaults to true.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.
      */
-    public function getAll($search = [], $isAndCondition = true, $puuidBind = null)
+    public function getAll(array $search = [], $isAndCondition = true, $puuidBind = null)
     {
         $sqlBindArray = [];
 
@@ -192,8 +186,8 @@ class SurgeryService extends BaseService
             }
             $whereClauses = [];
             foreach ($search as $fieldName => $fieldValue) {
-                array_push($whereClauses, $fieldName . ' = ?');
-                array_push($sqlBindArray, $fieldValue);
+                $whereClauses[] = $fieldName . ' = ?';
+                $sqlBindArray[] = $fieldValue;
             }
             $sqlCondition = ($isAndCondition == true) ? 'AND' : 'OR';
             $sql .= implode(' ' . $sqlCondition . ' ', $whereClauses);
@@ -223,11 +217,10 @@ class SurgeryService extends BaseService
 
     /**
      * Returns a single surgery record by id.
+     *
      * @param $uuid - The procedure uuid identifier in string format.
-     * @return ProcessingResult which contains validation messages, internal error messages, and the data
-     * payload.
      */
-    public function getOne($uuid, $puuidBind = null)
+    public function getOne($uuid, $puuidBind = null): ProcessingResult
     {
         $processingResult = new ProcessingResult();
 

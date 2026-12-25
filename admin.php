@@ -1,17 +1,42 @@
 <?php
 
 /**
- *
  * Multi Site Administration script.
  *
  * @package OpenEMR
  * @link    https://www.open-emr.org
  * @author Rod Roark <rod@sunsetsystems.com>
  * @author Ranganath Pathak <pathak@scrs1.org>
- * @copyright Copyright (C) 2010 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2010 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+/**
+ * DISABLED BY DEFAULT — set OPENEMR_ADMIN_PHP_ENABLED=1 as an environment
+ * variable to enable.
+ *
+ *   Apache (vhost or .htaccess):
+ *     SetEnv OPENEMR_ADMIN_PHP_ENABLED 1
+ *
+ *   PHP-FPM (pool config):
+ *     env[OPENEMR_ADMIN_PHP_ENABLED] = 1
+ *
+ *   Shell:
+ *     export OPENEMR_ADMIN_PHP_ENABLED=1
+ *
+ * When enabled, restrict access via network controls — this script performs
+ * no user authentication.
+ */
+
+// getenv() also sees Apache SetEnv and FastCGI parameters, so it covers all three ways above.
+// This script loads no autoloader, so it cannot read the Request object.
+if ((getenv('OPENEMR_ADMIN_PHP_ENABLED') ?: '') !== '1') {
+    http_response_code(403);
+    header('Content-Type: text/plain');
+    echo "admin.php is disabled by default. See the header comment in this file to enable.\n";
+    exit;
+}
 
 // Checks if the server's PHP version is compatible with OpenEMR:
 require_once(__DIR__ . "/src/Common/Compatibility/Checker.php");
@@ -31,8 +56,7 @@ $OE_SITES_BASE = "$webserver_root/sites";
 
 function adminSqlQuery($statement, $link)
 {
-    $row = mysqli_fetch_array(mysqli_query($link, $statement), MYSQLI_ASSOC);
-    return $row;
+    return mysqli_fetch_array(mysqli_query($link, $statement), MYSQLI_ASSOC);
 }
 ?>
 <html>
@@ -77,14 +101,14 @@ function adminSqlQuery($statement, $link)
                             die("Cannot read directory '$OE_SITES_BASE'.");
                         }
 
-                        $siteslist = array();
+                        $siteslist = [];
 
                         while (false !== ($sfname = readdir($dh))) {
-                            if (substr($sfname, 0, 1) == '.') {
+                            if (str_starts_with($sfname, '.')) {
                                 continue;
                             }
 
-                            if ($sfname == 'CVS') {
+                            if ($sfname === 'CVS') {
                                 continue;
                             }
 
@@ -113,6 +137,7 @@ function adminSqlQuery($statement, $link)
 
                         // Access the site's database.
                             include "$sitedir/sqlconf.php";
+                            $dbase = is_string($dbase ?? null) ? $dbase : '';
 
                             if ($config) {
                                 $dbh = mysqli_connect("$host", "$login", "$pass", $dbase, $port);
@@ -131,7 +156,7 @@ function adminSqlQuery($statement, $link)
                             } else {
                                 // Get site name for display.
                                 $row = adminSqlQuery("SELECT gl_value FROM globals WHERE gl_name = 'openemr_name' LIMIT 1", $dbh);
-                                $openemr_name = $row ? $row['gl_value'] : '';
+                                $openemr_name = is_string($row['gl_value'] ?? null) ? $row['gl_value'] : '';
 
                                 // Get version indicators from the database.
                                 $row = adminSqlQuery("SHOW TABLES LIKE 'version'", $dbh);

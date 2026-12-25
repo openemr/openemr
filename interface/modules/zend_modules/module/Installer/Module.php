@@ -14,10 +14,6 @@
 namespace Installer;
 
 // Add these import statements:
-use Installer\Model\InstModule;
-use Installer\Model\InstModuleTable;
-use Laminas\Db\ResultSet\ResultSet;
-use Laminas\Db\TableGateway\TableGateway;
 
 /**
  * Handles the initial module load.  Any configuration should in the module.config.php file
@@ -25,7 +21,7 @@ use Laminas\Db\TableGateway\TableGateway;
  */
 class Module
 {
-    public function getAutoloaderConfig()
+    public function getAutoloaderConfig(): array
     {
         return [
             // TODO: The zf3 autoloader should handle autoloading these classes by default but it's not right now

@@ -13,8 +13,6 @@
 
 namespace OpenEMR\Services\Search;
 
-use OpenEMR\Services\Search\SearchFieldType;
-
 class BasicSearchField implements ISearchField, \Stringable
 {
     private $field;
@@ -25,11 +23,8 @@ class BasicSearchField implements ISearchField, \Stringable
     private $type;
 
     /**
-     * BasicSearchField constructor.
      * @param $name The documented name of this search field.  Can be the same as field name but is not required to be.
      * @param $type The type of
-     * @param $field
-     * @param $values
      * @param ?string $modifier
      * @param bool $isAnd
      */
@@ -41,7 +36,7 @@ class BasicSearchField implements ISearchField, \Stringable
         $this->setModifier($modifier);
         $values ??= [];
         $values = is_array($values) ? $values : [$values];
-        $isAnd = count($values) > 0 ? false : true;
+        $isAnd = count($values) <= 0;
         $this->setIsAnd($isAnd);
         $this->setValues($values);
     }
@@ -123,7 +118,6 @@ class BasicSearchField implements ISearchField, \Stringable
     /**
      * Returns whether the array of values that this search field can have should be logically intersected(AND) or logically
      * unioned(OR).
-     * @return bool
      */
     public function isAnd(): bool
     {
@@ -131,7 +125,6 @@ class BasicSearchField implements ISearchField, \Stringable
     }
 
     /**
-     * @param bool $isAnd
      * @return BasicSearchField
      */
     protected function setIsAnd(bool $isAnd): ISearchField
@@ -155,7 +148,6 @@ class BasicSearchField implements ISearchField, \Stringable
 
     /**
      * Useful for debugging, you can echo the object to see its values.
-     * @return string
      */
     public function __toString(): string
     {

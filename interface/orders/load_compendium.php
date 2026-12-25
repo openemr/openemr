@@ -1,27 +1,16 @@
 <?php
 
 /**
-* Administrative loader for lab compendium data.
-*
-* Supports loading of lab order codes and related order entry questions from CSV
-* format into the procedure_order and procedure_questions tables, respectively.
-*
-* Copyright (C) 2012-2013 Rod Roark <rod@sunsetsystems.com>
-*
-* LICENSE: This program is free software; you can redistribute it and/or
-* modify it under the terms of the GNU General Public License
-* as published by the Free Software Foundation; either version 2
-* of the License, or (at your option) any later version.
-* This program is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-* GNU General Public License for more details.
-* You should have received a copy of the GNU General Public License
-* along with this program.  If not, see <http://opensource.org/licenses/gpl-license.php>.
-*
-* @package   OpenEMR
-* @author    Rod Roark <rod@sunsetsystems.com>
-*/
+ * Administrative loader for lab compendium data.
+ *
+ * Supports loading of lab order codes and related order entry questions from CSV
+ * format into the procedure_order and procedure_questions tables, respectively.
+ *
+ * @package   OpenEMR
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2012-2013 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 set_time_limit(0);
 
@@ -29,7 +18,11 @@ require_once("../globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
 // This array is an important reference for the supported labs and their NPI
 // numbers as known to this program.  The clinic must define at least one
@@ -45,9 +38,9 @@ $lab_npi = [
  * Get lab's ID from the users table given its NPI.  If none return 0.
  *
  * @param  string  $npi           The lab's NPI number as known to the system
- * @return integer                The numeric value of the lab's address book entry
+ * @return int The numeric value of the lab's address book entry
  */
-function getLabID($npi)
+function getLabID($npi): int
 {
     $lrow = sqlQuery(
         "SELECT ppid FROM procedure_providers WHERE " .
@@ -65,6 +58,11 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super: Load Compendium", xl("Load Compendium"));
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+if (CurrentRequest::get()->isMethod('POST')) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+}
+
 $form_step   = isset($_POST['form_step']) ? trim((string) $_POST['form_step']) : '0';
 $form_status = isset($_POST['form_status' ]) ? trim((string) $_POST['form_status' ]) : '';
 
@@ -76,7 +74,7 @@ if (!empty($_POST['form_import'])) {
 $auto_continue = false;
 
 // Set up main paths.
-$EXPORT_FILE = $GLOBALS['temporary_files_dir'] . "/openemr_config.sql";
+$EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/openemr_config.sql";
 ?>
 <html>
 
@@ -181,7 +179,7 @@ $EXPORT_FILE = $GLOBALS['temporary_files_dir'] . "/openemr_config.sql";
                             // Vendor = Pathgroup
                             //
                             if ($form_vendor == '1235186800') {
-                                if ($form_action == 1) { // load compendium
+                                if ($form_action === 1) { // load compendium
                                     // Mark all "ord" rows having the indicated parent as inactive.
                                     sqlStatement(
                                         "UPDATE procedure_type SET activity = 0 WHERE " .
@@ -212,6 +210,7 @@ $EXPORT_FILE = $GLOBALS['temporary_files_dir'] . "/openemr_config.sql";
                                                 "ORDER BY procedure_type_id DESC LIMIT 1",
                                                 [$form_group, $acsv[0]]
                                             );
+                                            $ptid = $trow['procedure_type_id'] ?? 0;
                                         if (empty($trow['procedure_type_id']) || $trow['activity'] == 0) {
                                             if (empty($trow['procedure_type_id'])) {
                                                 $ptid = sqlInsert(
@@ -264,7 +263,7 @@ $EXPORT_FILE = $GLOBALS['temporary_files_dir'] . "/openemr_config.sql";
                                         } // end if
                                     } // end while
                                     // end SFTP
-                                } elseif ($form_action == 2) { // load questions
+                                } elseif ($form_action === 2) { // load questions
                                     // Delete the vendor's current questions.
                                     sqlStatement(
                                         "DELETE FROM procedure_questions WHERE lab_id = ?",
@@ -347,7 +346,7 @@ $EXPORT_FILE = $GLOBALS['temporary_files_dir'] . "/openemr_config.sql";
                                         }
                                     } // end while
                                     // end load questions
-                                } elseif ($form_action == 3) { // load question options
+                                } elseif ($form_action === 3) { // load question options
                                     // What should be uploaded is the "AOE Options" spreadsheet provided
                                     // by YPMG, saved in "Text CSV" format from OpenOffice, using its
                                     // default settings.  Values for each row are:
@@ -376,18 +375,18 @@ $EXPORT_FILE = $GLOBALS['temporary_files_dir'] . "/openemr_config.sql";
                                         );
                                         if (empty($qrow['procedure_code'])) {
                                                     continue; // should not happen
-                                        } else {
-                                            if ($qrow['activity'] == '1' && $qrow['options'] !== '') {
-                                                $options = $qrow['options'] . ';' . $options;
-                                            }
-
-                                                    sqlStatement(
-                                                        "UPDATE procedure_questions SET " .
-                                                        "options = ? WHERE " .
-                                                        "lab_id = ? AND procedure_code = ? AND question_code = ?",
-                                                        [$options, $lab_id, $pcode, $qcode]
-                                                    );
                                         }
+
+                                        if ($qrow['activity'] == '1' && $qrow['options'] !== '') {
+                                            $options = $qrow['options'] . ';' . $options;
+                                        }
+
+                                                sqlStatement(
+                                                    "UPDATE procedure_questions SET " .
+                                                    "options = ? WHERE " .
+                                                    "lab_id = ? AND procedure_code = ? AND question_code = ?",
+                                                    [$options, $lab_id, $pcode, $qcode]
+                                                );
                                     } // end while
                                 } // end load questions
                             } // End Pathgroup
@@ -395,7 +394,7 @@ $EXPORT_FILE = $GLOBALS['temporary_files_dir'] . "/openemr_config.sql";
                             // Vendor = YPMG or DPMG
                             //
                             if ($form_vendor == '1598760985' || $form_vendor == '1235138868') {
-                                if ($form_action == 1) { // load compendium
+                                if ($form_action === 1) { // load compendium
                                     // Mark all "ord" rows having the indicated parent as inactive.
                                     sqlStatement(
                                         "UPDATE procedure_type SET activity = 0 WHERE " .
@@ -413,7 +412,7 @@ $EXPORT_FILE = $GLOBALS['temporary_files_dir'] . "/openemr_config.sql";
                                     while (!feof($fhcsv)) {
                                             $acsv = fgetcsv($fhcsv, 4096);
                                             $ordercode = trim((string) $acsv[0]);
-                                        if (count($acsv) < 2 || $ordercode == "Order Code") {
+                                        if (count($acsv) < 2 || $ordercode === "Order Code") {
                                             continue;
                                         }
 
@@ -442,7 +441,7 @@ $EXPORT_FILE = $GLOBALS['temporary_files_dir'] . "/openemr_config.sql";
                                                                 );
                                         }
                                     }
-                                } elseif ($form_action == 2) { // load questions
+                                } elseif ($form_action === 2) { // load questions
                                     // Mark the vendor's current questions inactive.
                                     sqlStatement(
                                         "DELETE FROM procedure_questions WHERE lab_id = ?",
@@ -471,7 +470,7 @@ $EXPORT_FILE = $GLOBALS['temporary_files_dir'] . "/openemr_config.sql";
 
                                         $pcode   = trim((string) $acsv[0]);
                                         $qcode   = trim((string) $acsv[1]);
-                                        $required = strtolower(substr($acsv[3], 0, 1)) == 't' ? 1 : 0;
+                                        $required = strtolower(substr($acsv[3], 0, 1)) === 't' ? 1 : 0;
                                         $options = trim((string) $acsv[5]);
                                         if (empty($pcode) || empty($qcode)) {
                                             continue;
@@ -550,6 +549,7 @@ $EXPORT_FILE = $GLOBALS['temporary_files_dir'] . "/openemr_config.sql";
         </table>
     <input type='hidden' name='form_step' value='<?php echo attr($form_step); ?>' />
     <input type='hidden' name='form_status' value='<?php echo attr($form_status); ?>' />
+    <input type='hidden' name='csrf_token_form' value='<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>' />
 </form>
 
 <?php

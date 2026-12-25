@@ -73,25 +73,25 @@ class FHIRPlanDefinitionGoal extends FHIRBackboneElement implements \JsonSeriali
      * Indicates a category the goal falls within.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * Human-readable and/or coded description of a specific desired objective of care, such as "control blood pressure" or "negotiate an obstacle course" or "dance with child at wedding".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $description = null;
+    public $description;
 
     /**
      * Identifies the expected level of importance associated with reaching/sustaining the defined goal.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * The event after which the goal should begin being pursued.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $start = null;
+    public $start;
 
     /**
      * Identifies problems, conditions, issues, or concerns the goal is intended to address.
@@ -363,15 +363,13 @@ class FHIRPlanDefinitionGoal extends FHIRBackboneElement implements \JsonSeriali
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<PlanDefinitionGoal xmlns="http://hl7.org/fhir"></PlanDefinitionGoal>');
-        }
+        $sxe ??= new \SimpleXMLElement('<PlanDefinitionGoal xmlns="http://hl7.org/fhir"></PlanDefinitionGoal>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->category)) {
             $this->category->xmlSerialize(true, $sxe->addChild('category'));
@@ -385,20 +383,14 @@ class FHIRPlanDefinitionGoal extends FHIRBackboneElement implements \JsonSeriali
         if (isset($this->start)) {
             $this->start->xmlSerialize(true, $sxe->addChild('start'));
         }
-        if (0 < count($this->addresses)) {
-            foreach ($this->addresses as $addresses) {
-                $addresses->xmlSerialize(true, $sxe->addChild('addresses'));
-            }
+        foreach ($this->addresses as $addresses) {
+            $addresses->xmlSerialize(true, $sxe->addChild('addresses'));
         }
-        if (0 < count($this->documentation)) {
-            foreach ($this->documentation as $documentation) {
-                $documentation->xmlSerialize(true, $sxe->addChild('documentation'));
-            }
+        foreach ($this->documentation as $documentation) {
+            $documentation->xmlSerialize(true, $sxe->addChild('documentation'));
         }
-        if (0 < count($this->target)) {
-            foreach ($this->target as $target) {
-                $target->xmlSerialize(true, $sxe->addChild('target'));
-            }
+        foreach ($this->target as $target) {
+            $target->xmlSerialize(true, $sxe->addChild('target'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -7,16 +7,12 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qdm;
 
-use GuzzleHttp\Psr7\LazyOpenStream;
-use GuzzleHttp\Psr7;
-use OpenEMR\Cqm\CqmServiceManager;
 use OpenEMR\Cqm\Qdm\Patient;
-use OpenEMR\Services\Qdm\Interfaces\QdmRequestInterface;
 
 class ResultsCalculator
 {
@@ -48,7 +44,7 @@ class ResultsCalculator
         $this->patient_sup_map[$patient_id]['PAYER'] = $patient->extract_first_code('patient_characteristic', 'payer');
     }
 
-    //https://github.com/projectcypress/cypress/blob/ef09517b96b269c60671e3af651eb52df2ff22fa/lib/ext/measure.rb#L27
+    // https://github.com/projectcypress/cypress/blob/ef09517b96b269c60671e3af651eb52df2ff22fa/lib/ext/measure.rb#L27
 
     public function prepopulate_measure_result_hash(Measure $measure)
     {
@@ -82,8 +78,6 @@ class ResultsCalculator
     }
 
     /**
-     * @param  array $measures
-     * @param  array $individual_results
      * @return mixed
      *
      * Ported from Ryby
@@ -189,9 +183,7 @@ class ResultsCalculator
 
     public function increment_sup_info($patient_sup, $pop, array &$single_measure_result_hash)
     {
-        if (!is_array($single_measure_result_hash['supplemental_data'][$pop])) {
-            $single_measure_result_hash['supplemental_data'][$pop] = ['RACE' => [], 'ETHNICITY' => [], 'SEX' => [], 'PAYER' => []];
-        }
+        $single_measure_result_hash['supplemental_data'][$pop] ??= ['RACE' => [], 'ETHNICITY' => [], 'SEX' => [], 'PAYER' => []];
         foreach ($patient_sup as $sup_type => $code) {
             $this->add_or_increment_code($pop, $sup_type, $code, $single_measure_result_hash);
         }
@@ -211,6 +203,9 @@ class ResultsCalculator
 
     public function add_or_increment_code($pop, $sup_type, $code, array &$single_measure_result_hash)
     {
+        // A patient without this characteristic counts under '', which is what
+        // a null key became implicitly before PHP 8.5 deprecated null array keys.
+        $code ??= '';
         if (!empty($single_measure_result_hash['supplemental_data'][$pop][$sup_type][$code])) {
             $single_measure_result_hash['supplemental_data'][$pop][$sup_type][$code] += 1;
         } else {
@@ -245,6 +240,9 @@ class ResultsCalculator
              */
             $pop_set = $measure->population_set_for_key($key);
             $pop_set = reset($pop_set); // grab the first item
+            if ($pop_set === false) {
+                continue;
+            }
             $observation = null;
             foreach ($pop_set->observations as $obs) {
                 if ($obs['observation_parameter']['statement_name'] == $observation_map['statement_name']) {
@@ -311,7 +309,7 @@ class ResultsCalculator
          */
     }
 
-    private function count(array $arr)
+    private function count(array $arr): int
     {
         return count($this->filter_null_values($arr));
 
@@ -375,7 +373,7 @@ class ResultsCalculator
          */
     }
 
-    private function filter_null_values(array $arr)
+    private function filter_null_values(array $arr): array
     {
         return array_filter('isset', $arr);
     }

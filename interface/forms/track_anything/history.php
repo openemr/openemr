@@ -7,30 +7,53 @@
  * @link      https://www.open-emr.org
  * @author    Joe Slam <trackanything@produnis.de>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2014 Joe Slam <trackanything@produnis.de>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(__DIR__ . "/../../globals.php");
-require_once($GLOBALS["srcdir"] . "/api.inc.php");
+declare(strict_types=1);
 
+require_once(__DIR__ . "/../../globals.php");
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+
+// Tracks are clinical measurements: patients/med, plus the form's own permission
+// since this page is also opened from the encounter form.
+if (!AclMain::aclCheckCore('patients', 'med') || !AclMain::aclCheckForm('track_anything')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med and the track_anything form: Track history", xl("Tracker"));
+}
+
+// Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
+$pid = PatientSessionUtil::getPid();
+$web_root = OEGlobalsBag::getInstance()->getWebRoot();
+$request = CurrentRequest::get();
 
 $returnurl = 'encounter_top.php';
-if (empty($formid)) {
-    $formid = $_POST['formid'] ?? null; // call from track_anything encounter
-    $fromencounter = 1;
-    if (!$formid) {
-        $formid = $_GET['formid']; // call from demographic-widget "track_anything_fragement.php"
-        $fromencounter = 0;
-    }
+// A POST comes from the encounter form's report, a GET from the dashboard's Tracks card.
+$formid = $request->request->getInt('formid');
+$fromencounter = 1;
+if ($formid <= 0) {
+    $formid = $request->query->getInt('formid');
+    $fromencounter = 0;
 }
 
-if (!empty($_POST['fromencounter'])) {
-    $fromencounter = $_POST['fromencounter'];
+$postedFromEncounter = $request->request->getInt('fromencounter');
+if ($postedFromEncounter !== 0) {
+    $fromencounter = $postedFromEncounter;
 }
+
+// The track definition is read through the form id, so it must be the session patient's own track.
+EncounterFormAccess::assertFormBelongsToSessionPatient($formid, 'track_anything', $pid);
 
 // get $_POSTed vars
 //----------------------
@@ -40,7 +63,7 @@ if (!$ASC_DESC) {
     $ASC_DESC = "DESC"; # order DESC by default
 }
 
-//---------- end $_POSTed vars
+// ---------- end $_POSTed vars
 
 
 // set up some vars
@@ -60,21 +83,24 @@ $localplot_c    = [];  # dummy counter for localplot
 $globalplot     = 0;        # flag if global plot-button is shown
 $globalplot_c   = [];  # flag if global plot-button is shown
 $track_count    = 0;        # counts tracks and generates div-ids
-//-----------end setup vars
+$row            = 0;        # cumulative data-row counter (used at $row++ inside loop)
+// -----------end setup vars
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 echo "<html><head>";
 // Javascript support and Javascript-functions
 //******* **********************************
 ?>
 
-<?php require $GLOBALS['srcdir'] . '/js/xl/dygraphs.js.php'; ?>
+<?php require OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/dygraphs.js.php'; ?>
 
 <?php Header::setupHeader('dygraphs'); ?>
 
 <title><?php echo xlt('Tracker')?></title>
 
 
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
 
 <script>
 //-------------- checkboxes checked checker --------------------
@@ -105,7 +131,7 @@ function plot_graph(checkedBoxes, theitems, thetrack, thedates, thevalues, track
                      items:  theitems,
                      track:  thetrack,
                      thecheckboxes: checkedBoxes,
-                     csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+                     csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
                    },
              dataType: "json",
              success: function(returnData){
@@ -157,14 +183,14 @@ if ($ASC_DESC != 'ASC') {
 echo " value='DESC'> " . xlt('DESC');
 echo "</td>";
 echo "<td class='menu'><input class='graph_button' type='submit' name='submit' value='" . xla('Order Tracks') . "' /></td>";
-echo "<input type='hidden' name='formid' value='" . attr($formid) . "'>";
-echo "<input type='hidden' name='fromencounter' value='" . attr($fromencounter) . "'>";
-//--------/end Choose output ASC/DESC
+echo "<input type='hidden' name='formid' value='" . attr((string) $formid) . "'>";
+echo "<input type='hidden' name='fromencounter' value='" . attr((string) $fromencounter) . "'>";
+// --------/end Choose output ASC/DESC
 
 // go to encounter or go to demographics
 //---------------------------------------------
-if ($fromencounter == 1) {
-    echo "<td>&nbsp;&nbsp;&nbsp;<a class='btn btn-primary' href='" . $GLOBALS['webroot'] . "/interface/patient_file/encounter/$returnurl' onclick='top.restoreSession()'><span>" . xlt('Back to encounter') . "</span></a></td>";
+if ($fromencounter === 1) {
+    echo "<td>&nbsp;&nbsp;&nbsp;<a class='btn btn-primary' href='" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/encounter/$returnurl' onclick='top.restoreSession()'><span>" . xlt('Back to encounter') . "</span></a></td>";
 }
 
 if ($fromencounter == 0) {
@@ -191,7 +217,7 @@ $myrow = sqlQuery($spell, [$formid]);
     $the_procedure_name = $myrow["the_name"];
 
 
-//echo "<div>";
+// echo "<div>";
 
 // print out track report
 //###########################
@@ -228,13 +254,14 @@ while ($myrow = sqlFetchArray($query)) {
     $localplot      = 0; // show graph-button?
     $col            = 0; // how many Items per row
     $row_lc         = 0; // local row counter
-    //--- end reset local arrays
+    // --- end reset local arrays
 
 
     // get every single tracks
     echo "<div id='graph" . attr($track_count) . "' class='chart-dygraphs'> </div><br />"; // here goes the graph
     echo "<small>[" . xlt('Data from') . " ";
-    echo "<a href='../../patient_file/encounter/encounter_top.php?set_encounter=" . attr_url($the_encounter) . "' target='RBot'>" . xlt('encounter') . " #" . text($the_encounter) . "</a>]";
+    $encounterQuery = http_build_query(['set_encounter' => $the_encounter, 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]);
+    echo "<a href='../../patient_file/encounter/encounter_top.php?" . attr($encounterQuery) . "' target='RBot'>" . xlt('encounter') . " #" . text($the_encounter) . "</a>]";
     echo "</small>";
     echo "<table border='1'>";
     $spell2  = "SELECT DISTINCT track_timestamp ";
@@ -257,7 +284,7 @@ while ($myrow = sqlFetchArray($query)) {
 
         // print local <table>-heads
         // ----------------------------
-        if ($shownameflag == 1) {
+        if ($shownameflag === 1) {
             echo "<tr><th class='time'>" . xlt('Time') . "</th>";
             while ($myrow3 = sqlFetchArray($query3)) {
                 echo "<th class='item'>&nbsp;" . text($myrow3['the_name']) . "&nbsp;</th>"; //
@@ -274,7 +301,7 @@ while ($myrow = sqlFetchArray($query)) {
             echo "</tr>";
         }
 
-        //-----/end print local table head
+        // -----/end print local table head
 
         // data-rows
         echo "<tr><td class='time'>&nbsp;" . text($thistime) . "</td>";
@@ -413,15 +440,15 @@ if ($ASC_DESC != 'ASC') {
 echo " value='DESC'> " . xlt('DESC');
 echo "</td>";
 echo "<td class='menu'><input class='graph_button' type='submit' name='submit' value='" . xlt('Order Tracks') . "' /></td>";
-echo "<input type='hidden' name='formid' value='" . attr($formid) . "'>";
-echo "<input type='hidden' name='fromencounter' value='" . attr($fromencounter) . "'>";
-//--------/end Choose output ASC/DESC
+echo "<input type='hidden' name='formid' value='" . attr((string) $formid) . "'>";
+echo "<input type='hidden' name='fromencounter' value='" . attr((string) $fromencounter) . "'>";
+// --------/end Choose output ASC/DESC
 
 
 // go to encounter or go to demographics
 //---------------------------------------------
-if ($fromencounter == 1) {
-    echo "<td>&nbsp;&nbsp;&nbsp;<a class='btn btn-primary' href='" . $GLOBALS['webroot'] . "/interface/patient_file/encounter/$returnurl' onclick='top.restoreSession()'><span>" . xlt('Back to encounter') . "</span></a></td>";
+if ($fromencounter === 1) {
+    echo "<td>&nbsp;&nbsp;&nbsp;<a class='btn btn-primary' href='" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/encounter/$returnurl' onclick='top.restoreSession()'><span>" . xlt('Back to encounter') . "</span></a></td>";
 }
 
 if ($fromencounter == 0) {
@@ -434,6 +461,6 @@ if ($fromencounter == 0) {
 echo "</tr></table>";
 echo "</form>";
 echo "</div>";
-//------------ that's it, bye
+// ------------ that's it, bye
 formFooter();
 ?>

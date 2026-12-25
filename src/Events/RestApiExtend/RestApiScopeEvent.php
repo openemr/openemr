@@ -2,6 +2,7 @@
 
 /**
  * RestApiScopeEvent.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -9,10 +10,12 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\RestApiExtend;
 
-use Symfony\Contracts\EventDispatcher\Event;
 use InvalidArgumentException;
+use Symfony\Contracts\EventDispatcher\Event;
 
 class RestApiScopeEvent extends Event
 {
@@ -40,10 +43,6 @@ class RestApiScopeEvent extends Event
         return $this->scopes;
     }
 
-    /**
-     * @param array $scopes
-     * @return RestApiScopeEvent
-     */
     public function setScopes(array $scopes): RestApiScopeEvent
     {
         $this->scopes = $scopes;
@@ -55,18 +54,11 @@ class RestApiScopeEvent extends Event
         $this->scopes[] = $context . '/' . $resource . '.' . $permission;
     }
 
-    /**
-     * @return string
-     */
     public function getApiType(): string
     {
         return $this->apiType;
     }
 
-    /**
-     * @param string $apiType
-     * @return RestApiScopeEvent
-     */
     public function setApiType(string $apiType): RestApiScopeEvent
     {
         if (!in_array($apiType, [self::API_TYPE_STANDARD, self::API_TYPE_FHIR])) {

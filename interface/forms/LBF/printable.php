@@ -18,17 +18,19 @@
 
 require_once(__DIR__ . "/../../globals.php");
 require_once("$srcdir/options.inc.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/encounter.inc.php");
-require_once($GLOBALS['fileroot'] . '/custom/code_types.inc.php');
 
 use Mpdf\Mpdf;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Pdf\Config_Mpdf;
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 // Font size in points for table cell data.
 $FONTSIZE = 9;
@@ -57,14 +59,14 @@ if ($formid > 0) {
         [$formid]
     );
     if ($formOwner === null || (int) $formOwner['pid'] !== $patientid || (int) $formOwner['encounter'] !== $visitid) {
-        (new SystemLogger())->warning(
+        ServiceContainer::getLogger()->warning(
             "An attempt was made to view an LBF form belonging to a different patient or encounter",
-            ['user-id' => $_SESSION['authUserID'] ?? '', 'requested-formid' => $formid, 'session-pid' => $patientid, 'session-encounter' => $visitid]
+            ['user-id' => $session->get('authUserID') ?? '', 'requested-formid' => $formid, 'session-pid' => $patientid, 'session-encounter' => $visitid]
         );
         EventAuditLogger::getInstance()->newEvent(
             "security-access",
-            $_SESSION['authUser'] ?? '',
-            $_SESSION['authProvider'] ?? '',
+            $session->get('authUser') ?? '',
+            $session->get('authProvider') ?? '',
             0,
             "Unauthorized attempt to view LBF form " . $formid . " for pid " . $patientid
         );
@@ -113,18 +115,18 @@ if (!AclMain::aclCheckCore('admin', 'super') && !empty($LBF_ACO)) {
 // Html2pdf fails to generate checked checkboxes properly, so write plain HTML
 // if we are doing a visit-specific form to be completed.
 // TODO - now use mPDF, so should test if still need this fix
-$PDF_OUTPUT = ($formid && $isblankform) ? false : true;
-//$PDF_OUTPUT = false; // debugging
+$PDF_OUTPUT = !$formid || !$isblankform;
+// $PDF_OUTPUT = false; // debugging
 
 if ($PDF_OUTPUT) {
     $config_mpdf = Config_Mpdf::getConfigMpdf();
     $config_mpdf['margin_top'] *= 1.5;
     $config_mpdf['margin_bottom'] *= 1.5;
-    $config_mpdf['margin_header'] = $GLOBALS['pdf_top_margin'];
-    $config_mpdf['margin_footer'] =  $GLOBALS['pdf_bottom_margin'];
+    $config_mpdf['margin_header'] = OEGlobalsBag::getInstance()->getInt('pdf_top_margin');
+    $config_mpdf['margin_footer'] =  OEGlobalsBag::getInstance()->getInt('pdf_bottom_margin');
     $pdf = new mPDF($config_mpdf);
     $pdf->SetDisplayMode('real');
-    if ($_SESSION['language_direction'] == 'rtl') {
+    if ($session->get('language_direction') === 'rtl') {
         $pdf->SetDirectionality('rtl');
     }
     ob_start();
@@ -284,7 +286,7 @@ for ($lcols = 1; $lcols < $CPR; ++$lcols) {
 <?php
 // Generate header with optional logo.
 $logo = '';
-$ma_logo_path = "sites/" . $_SESSION['site_id'] . "/images/ma_logo.png";
+$ma_logo_path = "sites/" . $session->get('site_id') . "/images/ma_logo.png";
 if (is_file("$webserver_root/$ma_logo_path")) {
     $logo = "$web_root/$ma_logo_path";
 }
@@ -345,9 +347,9 @@ while ($frow = sqlFetchArray($fres)) {
     $data_type    = $frow['data_type'];
     $field_id     = $frow['field_id'];
     $list_id      = $frow['list_id'];
-    $edit_options = $frow['edit_options'];
-    $jump_new_row      = isOption($edit_options, 'J');
-    $prepend_blank_row = isOption($edit_options, 'K');
+    $edit_options = is_string($frow['edit_options']) ? $frow['edit_options'] : null;
+    $jump_new_row      = LayoutsUtils::isOption($edit_options, 'J');
+    $prepend_blank_row = LayoutsUtils::isOption($edit_options, 'K');
 
     $currvalue = '';
     if ($formid || $visitid) {
@@ -367,7 +369,7 @@ while ($frow = sqlFetchArray($fres)) {
     }
 
     // Skip this field if its do-not-print option is set.
-    if (isOption($edit_options, 'X') !== false) {
+    if (LayoutsUtils::isOption($edit_options, 'X')) {
         continue;
     }
 
@@ -432,9 +434,9 @@ while ($frow = sqlFetchArray($fres)) {
         if ($prepend_blank_row) {
             echo "  <tr><td class='text' style='font-size:25%' colspan='" . attr($CPR) . "'>&nbsp;</td></tr>\n";
         }
-        if (isOption($edit_options, 'RS')) {
+        if (LayoutsUtils::isOption($edit_options, 'RS')) {
             echo " <tr class='RS'>";
-        } elseif (isOption($edit_options, 'RO')) {
+        } elseif (LayoutsUtils::isOption($edit_options, 'RO')) {
             echo " <tr class='RO'>";
         } else {
             echo " <tr>";
@@ -448,7 +450,7 @@ while ($frow = sqlFetchArray($fres)) {
     // Handle starting of a new label cell.
     if ($titlecols > 0) {
         lbf_printable_end_cell();
-        if (isOption($edit_options, 'SP')) {
+        if (LayoutsUtils::isOption($edit_options, 'SP')) {
             $datacols = 0;
             $titlecols = $CPR;
         }
@@ -477,9 +479,9 @@ while ($frow = sqlFetchArray($fres)) {
     // Handle starting of a new data cell.
     if ($datacols > 0) {
         lbf_printable_end_cell();
-        if (isOption($edit_options, 'DS')) {
+        if (LayoutsUtils::isOption($edit_options, 'DS')) {
             echo "<td colspan='" . attr($datacols) . "' class='dcols" . attr($datacols) . " stuff under RS' style='";
-        } elseif (isOption($edit_options, 'DO')) {
+        } elseif (LayoutsUtils::isOption($edit_options, 'DO')) {
             echo "<td colspan='" . attr($datacols) . "' class='dcols" . attr($datacols) . " stuff under RO' style='";
         } else {
             echo "<td colspan='" . attr($datacols) . "' class='dcols" . attr($datacols) . " stuff under' style='";

@@ -12,29 +12,31 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//validation functions
-function check_date_format($date)
+use OpenEMR\BC\Utilities;
+
+// validation functions
+function check_date_format($date): bool
 {
-    if (($date == '') || ($date == '0000-00-00')) {
+    if (Utilities::isDateEmpty($date)) {
         return true;
     }
     $ymd = explode('-', (string) $date);
-    return (count($ymd) == 3) && ($ymd[0] > 1900) && checkdate($ymd[1], $ymd[2], $ymd[0]);
+    return (count($ymd) === 3) && ($ymd[0] > 1900) && checkdate($ymd[1], $ymd[2], $ymd[0]);
 }
 
-function check_age($age)
+function check_age($age): bool
 {
     $age = trim((string) $age);
     $pat = "/^([0-9]+)$/";
     return preg_match($pat, $age) or $age == '';
 }
 
-function check_select($select, $array)
+function check_select($select, $array): bool
 {
     return array_search($select, $array) or 0 === array_search($select, $array);
 }
 
-function where_or_and($and)
+function where_or_and($and): string
 {
     if ($and == '') {
         $and = 'WHERE ';
@@ -65,6 +67,8 @@ function generate_csv($sql_result): void
     // create file header.
     // menu for fields could be added in the future
 
+    $flag_on = false;
+    $file = '';
     while ($row = sqlFetchArray($sql_result)) {
         if (!$flag_on) {
             $flag_on = true;
@@ -77,6 +81,7 @@ function generate_csv($sql_result): void
             reset($row);
         }
 
+        $line = '';
         foreach ($row as $value) {
             $line .= csvEscape($value) . ",";
         }
@@ -84,10 +89,9 @@ function generate_csv($sql_result): void
         $line = substr($line, 0, -1);
         $line .= "\n";
         $file .= $line;
-        $line = '';
     }
 
-    //download
+    // download
     $today = date('Y-m-d:H:i:s');
     $filename = "CSVdata-" . $today . ".csv";
     header('Pragma: private');

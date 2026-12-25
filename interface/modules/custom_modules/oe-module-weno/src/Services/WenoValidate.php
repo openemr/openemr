@@ -1,9 +1,21 @@
 <?php
 
+/**
+ * Verifies and resets the Weno encryption key
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2024 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Modules\WenoModule\Services;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
+use OpenEMR\Common\Utils\XmlUtils;
+use OpenEMR\Core\OEGlobalsBag;
 
 class WenoValidate extends ModuleService
 {
@@ -44,14 +56,13 @@ class WenoValidate extends ModuleService
     }
 
     /**
-     * @param $key
      * @return void
      */
     public function setNewEncryptionKey($key): void
     {
         $gbl = $this->getVendorGlobals();
         $gbl['weno_encryption_key'] = $key;
-        $GLOBALS['weno_encryption_key'] = $key;
+        OEGlobalsBag::getInstance()->set('weno_encryption_key', $key);
         // save the new key to the database.
         // save will also set the global to stay current.
         $this->saveVendorGlobals($gbl);
@@ -113,8 +124,6 @@ class WenoValidate extends ModuleService
     }
 
     /**
-     * @param        $code
-     * @param string $desc
      * @return void
      */
     private function handleValidationFailure($code, string $desc = 'invalid'): void
@@ -125,7 +134,6 @@ class WenoValidate extends ModuleService
     }
 
     /**
-     * @param $response
      * @return string|bool
      */
     private function extractValidationResult($response): string|bool
@@ -206,7 +214,6 @@ class WenoValidate extends ModuleService
     }
 
     /**
-     * @param $payload
      * @return array|false
      */
     private function sendRequest($payload): false|array|string
@@ -226,7 +233,7 @@ class WenoValidate extends ModuleService
                 $xmlContent = html_entity_decode($result);
                 $xmlContent = preg_replace('/<string[^>]*>/', '', $xmlContent);
                 $xmlContent = preg_replace('/<\/string>/', '', (string) $xmlContent);
-                $result = simplexml_load_string((string) $xmlContent, 'SimpleXMLElement', LIBXML_NOCDATA);
+                $result = XmlUtils::tryLoadString((string) $xmlContent, LIBXML_NOCDATA);
                 $result = json_decode(json_encode($result), true); // make associative array.
                 return $result ?: [];
             } else {
@@ -240,7 +247,6 @@ class WenoValidate extends ModuleService
     }
 
     /**
-     * @param $resetOnInvalid
      * @return bool
      */
     public function validateAdminCredentials($resetOnInvalid = false, $where = "Sync Report"): bool

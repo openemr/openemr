@@ -19,13 +19,17 @@ require_once("../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\OeUI\OemrUI;
 
-//ensure user has proper access
+// ensure user has proper access
 if (!AclMain::aclCheckCore('admin', 'acl')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl: Access Control List Administration", xl("Access Control List Administration"));
 }
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$canEditAcl = AclMain::aclCheckCore('admin', 'acl', '', 'write');
 ?>
 
 <html>
@@ -94,7 +98,7 @@ if (!AclMain::aclCheckCore('admin', 'acl')) {
                     url: "../../library/ajax/adminacl_ajax.php",
                     dataType: "xml",
                     data: {
-                        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>,
+                        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>,
                         control: "acl",
                         action: "add",
                         title: title,
@@ -166,7 +170,7 @@ if (!AclMain::aclCheckCore('admin', 'acl')) {
                     url: "../../library/ajax/adminacl_ajax.php",
                     dataType: "xml",
                     data: {
-                        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>,
+                        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>,
                         control: "acl",
                         action: "remove",
                         title: title,
@@ -216,7 +220,7 @@ if (!AclMain::aclCheckCore('admin', 'acl')) {
                     url: "../../library/ajax/adminacl_ajax.php",
                     dataType: "xml",
                     data: {
-                        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>,
+                        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>,
                         control: "username",
                         action: "list"
                     },
@@ -265,7 +269,7 @@ if (!AclMain::aclCheckCore('admin', 'acl')) {
                     url: "../../library/ajax/adminacl_ajax.php",
                     dataType: "xml",
                     data: {
-                        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>,
+                        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>,
                         control: "acl",
                         action: "list"
                     },
@@ -371,7 +375,7 @@ if (!AclMain::aclCheckCore('admin', 'acl')) {
                     url: "../../library/ajax/adminacl_ajax.php",
                     dataType: "xml",
                     data: {
-                        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>,
+                        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>,
                         name: identityFormatted,
                         control: control,
                         action: action,
@@ -504,12 +508,12 @@ if (!AclMain::aclCheckCore('admin', 'acl')) {
     <?php
     $arrOeUiSettings = [
         'heading_title' => xl('Access Control List Administration'),
-        'include_patient_name' => false,//include only if appropriate
+        'include_patient_name' => false,// include only if appropriate
         'expandable' => false,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "link",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => $canEditAcl ? "link" : "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "../../gacl/admin/acl_admin.php",//only for actions - reset, link or back
+        'action_href' => "../../gacl/admin/acl_admin.php",// only for actions - reset, link or back
         'show_help_icon' => true,
         'help_file_name' => "adminacl_help.php"
     ];

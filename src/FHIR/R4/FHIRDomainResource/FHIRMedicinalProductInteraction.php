@@ -80,7 +80,7 @@ class FHIRMedicinalProductInteraction extends FHIRDomainResource implements \Jso
      * The interaction described.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The specific medication, food or laboratory test that interacts.
@@ -92,25 +92,25 @@ class FHIRMedicinalProductInteraction extends FHIRDomainResource implements \Jso
      * The type of the interaction e.g. drug-drug interaction, drug-food interaction, drug-lab test interaction.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The effect of the interaction, for example "reduced gastric absorption of primary medication".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $effect = null;
+    public $effect;
 
     /**
      * The incidence of the interaction, e.g. theoretical, observed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $incidence = null;
+    public $incidence;
 
     /**
      * Actions for managing the interaction.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $management = null;
+    public $management;
 
     /**
      * @var string
@@ -356,28 +356,22 @@ class FHIRMedicinalProductInteraction extends FHIRDomainResource implements \Jso
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductInteraction xmlns="http://hl7.org/fhir"></MedicinalProductInteraction>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductInteraction xmlns="http://hl7.org/fhir"></MedicinalProductInteraction>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->subject)) {
-            foreach ($this->subject as $subject) {
-                $subject->xmlSerialize(true, $sxe->addChild('subject'));
-            }
+        foreach ($this->subject as $subject) {
+            $subject->xmlSerialize(true, $sxe->addChild('subject'));
         }
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));
         }
-        if (0 < count($this->interactant)) {
-            foreach ($this->interactant as $interactant) {
-                $interactant->xmlSerialize(true, $sxe->addChild('interactant'));
-            }
+        foreach ($this->interactant as $interactant) {
+            $interactant->xmlSerialize(true, $sxe->addChild('interactant'));
         }
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

@@ -16,10 +16,10 @@ require_once(__DIR__ . "/../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
-if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
-}
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 // Collect passed variable(s)
 //  $table is the sql table (or form name if LBF)
@@ -39,19 +39,19 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
 }
 
 // Conversion functions/constants
-function convertFtoC($a)
+function convertFtoC($a): float
 {
     return ($a - 32) * 0.5556;
 }
-function getLbstoKgMultiplier()
+function getLbstoKgMultiplier(): float
 {
     return 0.45359237;
 }
-function getIntoCmMultiplier()
+function getIntoCmMultiplier(): float
 {
     return 2.54;
 }
-function getIdealYSteps($a)
+function getIdealYSteps($a): int
 {
     if ($a > 1000) {
         return 200;
@@ -61,9 +61,9 @@ function getIdealYSteps($a)
         return 20;
     } elseif ($a > 50) {
         return 10;
-    } else {
-        return 5;
     }
+
+    return 5;
 }
 
 function graphsGetValues($name)
@@ -71,9 +71,11 @@ function graphsGetValues($name)
     global $is_lbf, $pid, $table;
     if ($is_lbf) {
         // Like below, but for LBF data.
+        // Use a fixed alias to keep user input out of the SQL structure.
+        // The result column is read via graphsGetValueKey().
         $values = sqlStatement(
             "SELECT " .
-            "ld.field_value AS " . add_escape_custom($name) . ", " .
+            "ld.field_value, " .
             // If data was entered retroactively then cannot use the data entry date.
             "IF (LEFT(f.date, 10) = LEFT(fe.date, 10), f.date, fe.date) AS date " .
             "FROM forms AS f, form_encounter AS fe, lbf_data AS ld WHERE " .
@@ -102,10 +104,10 @@ function graphsGetValues($name)
     return $values;
 }
 
-//Customizations (such as titles and conversions)
+// Customizations (such as titles and conversions)
 if ($is_lbf) {
     $titleGraph = $title;
-    if ($name == 'bp_systolic' || $name == 'bp_diastolic') {
+    if ($name === 'bp_systolic' || $name === 'bp_diastolic') {
         $titleGraph = xl("Blood Pressure") . " (" . xl("mmHg") . ")";
         $titleGraphLine1 = xl("BP Systolic");
         $titleGraphLine2 = xl("BP Diastolic");
@@ -195,23 +197,23 @@ if (sqlNumRows($values) < 2) {
 // If blood pressure, then collect the other reading to allow graphing both in same graph
 $isBP = 0;
 if ($is_lbf) {
-    if ($name == "bp_systolic" || $name == "bp_diastolic") {
+    if ($name === "bp_systolic" || $name === "bp_diastolic") {
         // Set BP flag and collect other pressure reading
         $isBP = 1;
-        $name_alt = $name == "bp_systolic" ? "bp_diastolic" : "bp_systolic";
+        $name_alt = $name === "bp_systolic" ? "bp_diastolic" : "bp_systolic";
 
         // Collect the pertinent vitals and ranges.
         $values_alt = graphsGetValues($name_alt);
     }
 } else {
-    if ($name == "bps" || $name == "bpd") {
+    if ($name === "bps" || $name === "bpd") {
         // Set BP flag and collect other pressure reading
         $isBP = 1;
-        if ($name == "bps") {
+        if ($name === "bps") {
             $name_alt = "bpd";
         }
 
-        if ($name == "bpd") {
+        if ($name === "bpd") {
             $name_alt = "bps";
         }
 
@@ -222,18 +224,19 @@ if ($is_lbf) {
 
 // Prepare data
 $data = [];
+$valueKey = $is_lbf ? 'field_value' : $name;
 while ($row = sqlFetchArray($values)) {
-    if ($row["$name"]) {
+    if ($row[$valueKey]) {
         $x = $row['date'];
         if ($multiplier ?? null) {
             // apply unit conversion multiplier
-            $y = $row["$name"] * $multiplier;
+            $y = $row[$valueKey] * $multiplier;
         } elseif ($isConvertFtoC ?? null) {
             // apply temp F to C conversion
-            $y = convertFtoC($row["$name"]);
+            $y = convertFtoC($row[$valueKey]);
         } else {
            // no conversion, so use raw value
-            $y = $row["$name"];
+            $y = $row[$valueKey];
         }
 
         $data[$x][$name] = $y;
@@ -241,19 +244,20 @@ while ($row = sqlFetchArray($values)) {
 }
 
 if ($isBP) {
-  //set up the other blood pressure line
+  // set up the other blood pressure line
+    $valueKeyAlt = $is_lbf ? 'field_value' : $name_alt;
     while ($row = sqlFetchArray($values_alt)) {
-        if ($row["$name_alt"]) {
+        if ($row[$valueKeyAlt]) {
             $x = $row['date'];
             if ($multiplier ?? null) {
                 // apply unit conversion multiplier
-                $y = $row["$name_alt"] * $multiplier;
+                $y = $row[$valueKeyAlt] * $multiplier;
             } elseif ($isConvertFtoC ?? null) {
                 // apply temp F to C conversion
-                $y = convertFtoC($row["$name_alt"]);
+                $y = convertFtoC($row[$valueKeyAlt]);
             } else {
                // no conversion, so use raw value
-                $y = $row["$name_alt"];
+                $y = $row[$valueKeyAlt];
             }
 
             $data[$x][$name_alt] = $y;
@@ -285,4 +289,5 @@ $graph_build['title'] = $titleGraph;
 // Note need to also use " when building the $data_final rather
 // than ' , or else JSON_UNESCAPED_SLASHES doesn't work and \n and
 // \t get escaped.
+header('Content-Type: application/json');
 echo json_encode($graph_build, JSON_UNESCAPED_SLASHES);

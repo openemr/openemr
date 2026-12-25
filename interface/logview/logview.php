@@ -14,22 +14,27 @@
 
 require_once("../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Crypto\CryptoGen;
+use OpenEMR\Common\Crypto\CryptoGenException;
+use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 if (!AclMain::aclCheckCore('admin', 'users')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/users: Logs Viewer", xl("Logs Viewer"));
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_GET)) {
-    if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 }
 
 ?>
@@ -106,6 +111,7 @@ if (!empty($_GET)) {
 
                         $form_patient = $_GET["form_patient"] ?? '';
                         $form_user = $_REQUEST['form_user'] ?? '';
+                        $form_client_id = InputString::of(CurrentRequest::get()->query, 'form_client_id') ?? '';
                         $form_pid = $_REQUEST['form_pid'] ?? '';
                         if (empty($form_patient)) {
                             $form_pid = '';
@@ -129,7 +135,7 @@ if (!empty($_GET)) {
                         <div class="jumbotron jumbotron-fluid bg-light p-1 m-0">
                             <h3 class="text-center"><?php echo xlt('Main Log'); ?></h3>
                             <form method="get" name="theform" id="theform">
-                                <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+                                <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                                 <input type="hidden" name="direction" id="direction" value="<?php echo !empty($direction) ? attr($direction) : 'asc'; ?>" />
                                 <input type="hidden" name="sortby" id="sortby" value="<?php echo attr($sortby); ?>" />
                                 <input type=hidden name="csum" value="" />
@@ -172,6 +178,37 @@ if (!empty($_GET)) {
                                             ?>
                                         </select>
                                     </div>
+                                    <label class="col-sm-1 col-form-label" for="form_client_id"><?php echo xlt('API Client'); ?>:</label>
+                                    <div class="col-sm-3">
+                                        <select name='form_client_id' id='form_client_id' class='form-control'>
+                                            <?php
+                                            echo " <option value=''>" . xlt('All') . "</option>\n";
+                                            $clientRows = \OpenEMR\Common\Database\QueryUtils::fetchRecords("SELECT `client_id`, `client_name` FROM `oauth_clients` ORDER BY `client_name` ASC");
+                                            $clientOptionFound = false;
+                                            foreach ($clientRows as $clientRow) {
+                                                $optionClientId = is_string($clientRow['client_id'] ?? null) ? $clientRow['client_id'] : '';
+                                                if ($optionClientId === '') {
+                                                    continue;
+                                                }
+                                                $optionClientName = is_string($clientRow['client_name'] ?? null) ? $clientRow['client_name'] : '';
+                                                echo " <option value='" . attr($optionClientId) . "'";
+                                                if ($optionClientId === $form_client_id) {
+                                                    $clientOptionFound = true;
+                                                    echo " selected";
+                                                }
+                                                echo ">" . text($optionClientName !== '' ? $optionClientName : $optionClientId) . "</option>\n";
+                                            }
+                                            // A filtered client id may no longer exist in oauth_clients
+                                            // (deleted/decommissioned integration reached via a saved URL).
+                                            // Render it as a selected option so the UI reflects the active
+                                            // filter and resubmitting the form preserves it.
+                                            if ($form_client_id !== '' && !$clientOptionFound) {
+                                                echo " <option value='" . attr($form_client_id) . "' selected>"
+                                                    . text($form_client_id) . " (" . xlt('unregistered') . ")</option>\n";
+                                            }
+                                            ?>
+                                        </select>
+                                    </div>
                                     <?php
                                     $eventname = $_GET['eventname'] ?? '';
                                     $res = sqlStatement("select distinct event from log order by event ASC");
@@ -202,7 +239,7 @@ if (!empty($_GET)) {
                                         for ($i = 1; $i < ($no - 1); $i++) {
                                             $events .= "-" . $new_event[$i];
                                         }
-                                        if ($events == "disclosure") {
+                                        if ($events === "disclosure") {
                                             $ename_list[$j] = $events;
                                         }
 
@@ -260,7 +297,7 @@ if (!empty($_GET)) {
                                     <a href="javascript:document.theform.submit();" class="btn btn-secondary btn-save"><?php echo xlt('Submit'); ?></a>
                                 </div>
                             </form>
-                            <?php if (!(!empty($_GET['show']) && ($_GET['show'] = 'show') && $start_date && $end_date && ($err_message != 1))) { ?>
+                            <?php if (!(!empty($_GET['show']) && ($_GET['show'] = 'show') && $start_date && $end_date && ($err_message !== 1))) { ?>
                                 <?php if (empty($_GET['show']) || ($_GET['show'] != 'show')) { ?>
                                     <div class="alert alert-info">
                                         <?php echo xlt("Click the Submit button to display the main log"); ?>
@@ -304,80 +341,72 @@ if (!empty($_GET)) {
                                             $gev = $getevent;
                                         }
 
-                                        if ($ret = EventAuditLogger::getInstance()->getEvents(['sdate' => $start_date, 'edate' => $end_date, 'user' => $form_user, 'patient' => $form_pid, 'sortby' => $_GET['sortby'], 'levent' => $gev, 'tevent' => $tevent, 'direction' => $_GET['direction']])) {
+                                        if ($ret = EventAuditLogger::getInstance()->getEvents(['sdate' => $start_date, 'edate' => $end_date, 'user' => $form_user, 'patient' => $form_pid, 'sortby' => $_GET['sortby'], 'levent' => $gev, 'tevent' => $tevent, 'direction' => $_GET['direction'], 'client_id' => $form_client_id])) {
                                             // Set up crypto object (object will increase performance since caches used keys)
-                                            $cryptoGen = new CryptoGen();
+                                            $cryptoGen = ServiceContainer::getCrypto();
 
                                             while ($iter = sqlFetchArray($ret)) {
                                                 if (empty($iter['id'])) {
-                                                    //skip empty log items (this means they were deleted and will show up as deleted in the audit log tamper script)
+                                                    // skip empty log items (this means they were deleted and will show up as deleted in the audit log tamper script)
                                                     continue;
                                                 }
 
-                                                //translate comments
+                                                // translate comments
                                                 $patterns = ['/^success/', '/^failure/', '/ encounter/'];
                                                 $replace = [xl('success'), xl('failure'), sprintf(' %s', xl('encounter'))];
 
+                                                // Note: new data no longer written encrypted. Kept for compatibility. See #12118+12120.
                                                 $commentEncrStatus = !empty($iter['encrypt']) ? $iter['encrypt'] : "No";
                                                 $encryptVersion = !empty($iter['version']) ? $iter['version'] : 0;
 
                                                 // Decrypt comment data if encrypted
                                                 if ($commentEncrStatus == "Yes") {
-                                                    if ($encryptVersion >= 3) {
-                                                        // Use new openssl method
-                                                        if (extension_loaded('openssl')) {
-                                                            $trans_comments = $cryptoGen->decryptStandard($iter["comments"]);
-                                                            if ($trans_comments !== false) {
-                                                                $trans_comments = preg_replace($patterns, $replace, $trans_comments);
-                                                            } else {
-                                                                $trans_comments = xl("Unable to decrypt these comments since decryption failed.");
-                                                            }
-                                                        } else {
-                                                            $trans_comments = xl("Unable to decrypt these comments since the PHP openssl module is not installed.");
-                                                        }
-                                                    } elseif ($encryptVersion == 2) {
-                                                        // Use new openssl method
-                                                        if (extension_loaded('openssl')) {
-                                                            $trans_comments = $cryptoGen->aes256DecryptTwo($iter["comments"]);
-                                                            if ($trans_comments !== false) {
-                                                                $trans_comments = preg_replace($patterns, $replace, $trans_comments);
-                                                            } else {
-                                                                $trans_comments = xl("Unable to decrypt these comments since decryption failed.");
-                                                            }
-                                                        } else {
-                                                            $trans_comments = xl("Unable to decrypt these comments since the PHP openssl module is not installed.");
-                                                        }
-                                                    } elseif ($encryptVersion == 1) {
-                                                        // Use new openssl method
-                                                        if (extension_loaded('openssl')) {
-                                                            $trans_comments = preg_replace($patterns, $replace, $cryptoGen->aes256DecryptOne($iter["comments"]));
-                                                        } else {
-                                                            $trans_comments = xl("Unable to decrypt these comments since the PHP openssl module is not installed.");
-                                                        }
-                                                    } else { //$encryptVersion == 0
+                                                    if ($encryptVersion === 0) {
                                                         // The old mcrypt method is no longer supported
                                                         $trans_comments = xl("Unable to decrypt these comments since the PHP mycrypt module is no longer available.");
+                                                    } else {
+                                                        // For v1/v2, prepend version prefix. For v3+, data already has it.
+                                                        $encryptVersionInt = is_numeric($encryptVersion) ? (int) $encryptVersion : 0;
+                                                        $iterComments = is_string($iter["comments"]) ? $iter["comments"] : '';
+                                                        $comments = $encryptVersionInt < 3
+                                                            ? KeyVersion::from($encryptVersionInt)->toPaddedString() . $iterComments
+                                                            : $iterComments;
+                                                        try {
+                                                            $trans_comments = $cryptoGen->decryptFromDatabase($comments);
+                                                            $trans_comments = preg_replace($patterns, $replace, $trans_comments);
+                                                        } catch (CryptoGenException) {
+                                                            $trans_comments = xl("Unable to decrypt these comments since decryption failed.");
+                                                        }
                                                     }
                                                 } else {
                                                     // base64 decode if applicable (note the $encryptVersion is a misnomer here, we have added in base64 encoding
                                                     //  of comments in OpenEMR 6.0.0 and greater when the comments are not encrypted since they hold binary (uuid) elements)
                                                     if ($encryptVersion >= 4) {
-                                                        $iter["comments"] = base64_decode((string) $iter["comments"]);
+                                                        $iter["comments"] = \OpenEMR\Common\Utils\LenientBase64::decode(is_string($iter["comments"]) ? $iter["comments"] : '');
                                                     }
-                                                    $trans_comments = preg_replace($patterns, $replace, (string) $iter["comments"]);
+                                                    $trans_comments = preg_replace($patterns, $replace, is_string($iter["comments"]) ? $iter["comments"] : '');
                                                 }
                                                 ?>
                                                 <tr>
                                                     <td><?php echo text(DateFormatterUtils::oeFormatDateTime($iter["date"], 'global', true)); ?></td>
-                                                    <td><?php echo text(preg_replace('/select$/', 'Query', (string) $iter["event"])); //Convert select term to Query for MU2 requirements ?></td>
+                                                    <td><?php echo text(preg_replace('/select$/', 'Query', is_string($iter["event"]) ? $iter["event"] : '')); // Convert select term to Query for MU2 requirements ?></td>
                                                     <td><?php echo text($iter["category"]); ?></td>
                                                     <td><?php echo text($iter["user"]); ?></td>
                                                     <td><?php echo text($iter["crt_user"]); ?></td>
                                                     <td><?php echo text($iter["groupname"]); ?></td>
                                                     <td><?php echo text($iter["patient_id"]); ?></td>
                                                     <td><?php echo text($iter["success"]); ?></td>
-                                                    <?php if (!empty($iter["ip_address"])) { ?>
-                                                        <td><?php echo text($iter["ip_address"]) . ", " . text($iter["method"]) . ", " . text($iter["request"]); ?></td>
+                                                    <?php if (!empty($iter["ip_address"])) {
+                                                        // prefer the registered client name; fall back to the raw client id for
+                                                        // clients registered before the client_id column existed or since deleted
+                                                        $apiClientName = $iter["client_name"] ?? null;
+                                                        $apiClientId = $iter["client_id"] ?? null;
+                                                        $apiClient = is_string($apiClientName) ? $apiClientName : '';
+                                                        if ($apiClient === '') {
+                                                            $apiClient = is_string($apiClientId) ? $apiClientId : '';
+                                                        }
+                                                        ?>
+                                                        <td><?php echo text($iter["ip_address"]) . ", " . text($iter["method"]) . ", " . text($iter["request"]) . ($apiClient !== '' ? ", " . xlt('client') . ": " . text($apiClient) : ""); ?></td>
                                                     <?php } else { ?>
                                                         <td></td>
                                                     <?php } ?>
@@ -393,7 +422,11 @@ if (!empty($_GET)) {
                                             }
                                         }
 
-                                        if (($eventname == "disclosure") || ($gev == "")) {
+                                        // Disclosures live in extended_log, which has no API client
+                                        // attribution -- they are recorded via the UI disclosure feature,
+                                        // never by an API client. When filtering by API client, skip them
+                                        // rather than mixing unfiltered rows into a filtered view.
+                                        if ((($eventname == "disclosure") || ($gev == "")) && $form_client_id === '') {
                                             $eventname = "disclosure";
                                             if ($ret = EventAuditLogger::getInstance()->getEvents(['sdate' => $start_date, 'edate' => $end_date, 'user' => $form_user, 'patient' => $form_pid, 'sortby' => $_GET['sortby'], 'event' => $eventname])) {
                                                 while ($iter = sqlFetchArray($ret)) {
@@ -521,7 +554,7 @@ if (!empty($_GET)) {
                     <?php $datetimepicker_timepicker = true; ?>
                     <?php $datetimepicker_showseconds = false; ?>
                     <?php $datetimepicker_formatInput = true; ?>
-                    <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                    <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                     <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
                 });
             });

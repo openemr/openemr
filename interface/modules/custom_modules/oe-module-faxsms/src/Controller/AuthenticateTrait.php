@@ -13,6 +13,7 @@
 namespace OpenEMR\Modules\FaxSMS\Controller;
 
 use Exception;
+use OpenEMR\Common\Crypto\CryptoGenException;
 use RingCentral\SDK\Http\ApiException;
 use RingCentral\SDK\SDK;
 
@@ -54,9 +55,6 @@ trait AuthenticateTrait
         return false;
     }
 
-    /**
-     * @return int|string
-     */
     private function authenticateRingCentral(): int|string
     {
         self::$authAttemptCount++;
@@ -71,32 +69,46 @@ trait AuthenticateTrait
 
             if ($this->platform->loggedIn()) {
                 return 1;
-            } else {
-                return $this->loginWithJWT();
             }
+
+            return $this->loginWithJWT();
         } catch (\Throwable $e) {
             return text($e->getMessage());
         }
     }
 
-    /**
-     * @param string $authBack
-     * @return array
-     */
-    private function getCachedAuth(string $authBack): array
+    private function getCachedAuth(string $file): array
     {
-        if (file_exists($authBack)) {
-            $cachedAuth = file_get_contents($authBack);
-            $cachedAuth = json_decode($this->crypto->decryptStandard($cachedAuth), true);
-
-            // Don't delete cache immediately - validate first
-            if ($this->isValidCachedAuth($cachedAuth)) {
-                return $cachedAuth;
-            }
-            // If cached auth is invalid, delete the file
-            unlink($authBack); // Only delete if invalid
+        if (!file_exists($file)) {
+            return [];
         }
-        return [];
+        try {
+            $error = false;
+
+            $contents = file_get_contents($file);
+            if ($contents === false) {
+                // exists but not readable
+                $error = true;
+                return [];
+            }
+
+            $json = $this->crypto->decryptFromFilesystem($contents);
+            $data = json_decode((string) $json, true, flags: JSON_THROW_ON_ERROR);
+
+            if (!$this->isValidCachedAuth($data)) {
+                $error = true;
+                return [];
+            }
+            return $data;
+        } catch (CryptoGenException) {
+            $error = true;
+            return [];
+        } finally {
+            // If the cache file was invalid in any way, remove the temp file
+            if ($error) {
+                unlink($file);
+            }
+        }
     }
 
     private function isValidCachedAuth(array $authData): bool
@@ -109,9 +121,6 @@ trait AuthenticateTrait
         return (time() + 300) < $authData['expire_time'];
     }
 
-    /**
-     * @return int|string
-     */
     private function loginWithJWT(): int|string
     {
         $jwt = trim($this->credentials['jwt'] ?? '');
@@ -141,19 +150,15 @@ trait AuthenticateTrait
         return js_escape(['error' => "Login with JWT failed after {$maxRetries} attempts."]);
     }
 
-    /**
-     * @param $platform
-     * @return void
-     */
     private function cacheAuthData($platform): void
     {
         $data = $platform->auth()->data();
-        $encryptedData = $this->crypto->encryptStandard(json_encode($data));
+        $jsonData = json_encode($data, flags: JSON_THROW_ON_ERROR);
+        $encryptedData = $this->crypto->encryptForFilesystem($jsonData);
         file_put_contents($this->cacheDir . DIRECTORY_SEPARATOR . 'platform.json', $encryptedData);
     }
 
     /**
-     * @return void
      * @throws Exception
      */
     private function initializeSDK(): void

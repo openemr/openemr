@@ -15,8 +15,11 @@
 
 namespace ESign;
 
-require_once $GLOBALS['srcdir'] . '/ESign/DbRow/Signable.php';
-require_once $GLOBALS['srcdir'] . '/ESign/SignableIF.php';
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Core\OEGlobalsBag;
+
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/DbRow/Signable.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignableIF.php';
 
 class Form_Signable extends DbRow_Signable implements SignableIF
 {
@@ -61,12 +64,12 @@ class Form_Signable extends DbRow_Signable implements SignableIF
     {
         // Initialize to false and check individual form
         $locked = false;
-        if ($GLOBALS['lock_esign_individual']) {
+        if (OEGlobalsBag::getInstance()->getBoolean('lock_esign_individual')) {
             $locked = parent::isLocked();
         }
 
         // Check the "parent" encounter if signing is allowed at encounter level
-        if (!$locked && $GLOBALS['lock_esign_all']) {
+        if (!$locked && OEGlobalsBag::getInstance()->getBoolean('lock_esign_all')) {
             $statement = "SELECT E.is_lock FROM esign_signatures E ";
             $statement .= "WHERE E.tid = ? AND E.table = ? AND E.is_lock = ? ";
             $statement .= "ORDER BY E.datetime DESC LIMIT 1";
@@ -86,9 +89,9 @@ class Form_Signable extends DbRow_Signable implements SignableIF
      * specific table. Then we get the row of data from the specific
      * form_* table.
      *
-     * @see \ESign\SignableIF::getData()
+     * @see SignableIF::getData()
      */
-    public function getData()
+    public function getData(): array
     {
       // Use default standards based on formdir value
       // Exceptions are specified in formdir_keys list
@@ -118,20 +121,17 @@ class Form_Signable extends DbRow_Signable implements SignableIF
             escape_table_name($tbl),
             escape_sql_column_name($id, [$tbl])
         );
+        $sqlBindArray = [ $this->_formId ];
         if ($limit <> '*') {
-            $sql .= ' LIMIT ' . escape_limit($limit);
+            $sql .= ' LIMIT ?';
+            $sqlBindArray[] = (is_numeric($limit) ? (int) $limit : 0);
         }
 
-        $rs = sqlStatement($sql, [ $this->_formId ]);
-        if (sqlNumRows($rs) == 1) { // maintain legacy hash
-            $frs = sqlFetchArray($rs);
-        } else {
-            $frs = [];
-            while ($fr = sqlFetchArray($rs)) {
-                array_push($frs, $fr);
-            }
+        $rows = QueryUtils::fetchRecords($sql, $sqlBindArray);
+        if (count($rows) === 1) { // maintain legacy hash
+            return $rows[0];
         }
 
-        return $frs;
+        return $rows;
     }
 }

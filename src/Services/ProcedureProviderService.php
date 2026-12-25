@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ProcedureProviderService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -12,21 +10,18 @@
 
 namespace OpenEMR\Services;
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Validators\ProcessingResult;
-use OpenEMR\Common\Database\QueryUtils;
 
 class ProcedureProviderService extends BaseService
 {
     private const PROVIDER_TABLE = "procedure_providers";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::PROVIDER_TABLE);
@@ -38,7 +33,7 @@ class ProcedureProviderService extends BaseService
         return ['uuid'];
     }
 
-    public function search($search, $isAndCondition = true)
+    public function search($search, $isAndCondition = true): ProcessingResult
     {
         $sqlBindArray = [];
         $sql = "SELECT  prov.ppid
@@ -69,18 +64,16 @@ class ProcedureProviderService extends BaseService
             $sql .= $whereFragment->getFragment();
             $records = QueryUtils::fetchRecords($sql, $whereFragment->getBoundValues());
 
-            if (!empty($records)) {
-                foreach ($records as $row) {
-                    $resultRecord = $this->createResultRecordFromDatabaseResult($row);
-                    $processingResult->addData($resultRecord);
-                }
+            foreach ($records as $row) {
+                $resultRecord = $this->createResultRecordFromDatabaseResult($row);
+                $processingResult->addData($resultRecord);
             }
         } catch (SqlQueryException $exception) {
             // we shouldn't hit a query exception
-            (new SystemLogger())->error($exception->getMessage(), ['trace' => $exception->getTraceAsString()]);
+            ServiceContainer::getLogger()->error($exception->getMessage(), ['trace' => $exception->getTraceAsString()]);
             $processingResult->addInternalError("Error selecting data from database");
         } catch (SearchFieldException $exception) {
-            (new SystemLogger())->error($exception->getMessage(), $exception);
+            ServiceContainer::getLogger()->error($exception->getMessage(), $exception);
             $processingResult->setValidationMessages([$exception->getField() => $exception->getMessage()]);
         }
         return $processingResult;

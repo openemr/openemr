@@ -15,11 +15,13 @@
 
 namespace ESign;
 
-require_once $GLOBALS['srcdir'] . '/ESign/VerifiableIF.php';
+use OpenEMR\Core\OEGlobalsBag;
+
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/VerifiableIF.php';
 
 interface SignableIF extends VerifiableIF
 {
     public function getSignatures();
     public function isLocked();
-    public function sign($userId, $amendment = null);
+    public function sign($userId, $lock = false, $amendment = null);
 }

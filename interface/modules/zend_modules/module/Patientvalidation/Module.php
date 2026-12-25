@@ -1,33 +1,21 @@
 <?php
 
-/* +-----------------------------------------------------------------------------+
-* Copyright 2016 matrix israel
-* LICENSE: This program is free software; you can redistribute it and/or
-* modify it under the terms of the GNU General Public License
-* as published by the Free Software Foundation; either version 3
-* of the License, or (at your option) any later version.
-* This program is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-* GNU General Public License for more details.
-* You should have received a copy of the GNU General Public License
-* along with this program. If not, see
-* http://www.gnu.org/licenses/licenses.html#GPL
-*    @author  Dror Golan <drorgo@matrix.co.il>
-* +------------------------------------------------------------------------------+
- *
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Dror Golan <drorgo@matrix.co.il>
+ * @copyright Copyright (c) 2016 matrix israel
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
 namespace Patientvalidation;
 
-use Patientvalidation\Model\PatientData;
-use Patientvalidation\Model\PatientDataTable;
-use Laminas\Db\ResultSet\ResultSet;
-use Laminas\Db\TableGateway\TableGateway;
 use Laminas\ModuleManager\ModuleManager;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
 class Module
 {
-    public function getAutoloaderConfig()
+    public function getAutoloaderConfig(): array
     {
         return [
             \Laminas\Loader\ClassMapAutoloader::class => [
@@ -49,7 +37,6 @@ class Module
 
     /**
      * load global variables foe every controllers
-     * @param ModuleManager $manager
      */
     public function init(ModuleManager $manager)
     {
@@ -61,9 +48,9 @@ class Module
             //$controller->layout()->setVariable('status', null);
             $controller->layout('layout/layout.phtml');
 
-
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
             //global variable of language direction
-            $controller->layout()->setVariable('language_direction', $_SESSION['language_direction']);
+            $controller->layout()->setVariable('language_direction', $session->get('language_direction'));
             $controller->layout()->setVariable('status', null);
             //variable that get object with all js variables from php
         }, 100);

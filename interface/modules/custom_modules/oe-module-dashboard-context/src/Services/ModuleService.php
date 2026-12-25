@@ -13,6 +13,7 @@
 namespace OpenEMR\Modules\DashboardContext\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
 /**
  * Companion to event bootstrapping
@@ -25,12 +26,8 @@ class ModuleService
 
     /**
      * Grab all Laminas Module setup or columns values.
-     *
-     * @param        $modId
-     * @param string $col
-     * @return array
      */
-    function getModuleRegistry($modId, string $col = '*'): array
+    public function getModuleRegistry($modId, string $col = '*'): array
     {
         $registry = [];
         $sql = "SELECT $col FROM modules WHERE mod_id = ? OR `mod_directory` = ?";
@@ -46,7 +43,6 @@ class ModuleService
      * @param $modId   string|int module id or directory name
      * @param $flag    string|int 1 or 0 to activate or deactivate module.
      * @param $flag_ui string|int custom flag to activate or deactivate Manager UI button states.
-     * @return array|bool|null
      */
     public static function setModuleState($modId, $flag, $flag_ui): array|bool|null
     {
@@ -63,12 +59,10 @@ class ModuleService
         return !empty($flag['mod_active']);
     }
 
-    /**
-     * @return string
-     */
     public function getProviderName(): string
     {
-        $provider_info = QueryUtils::querySingleRow("select fname, mname, lname from users where username=? ", [$_SESSION["authUser"]]);
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $provider_info = QueryUtils::querySingleRow("select fname, mname, lname from users where username=? ", [$session->get('authUser')]);
         $provider_info ??= ['fname' => '', 'mname' => '', 'lname' => ''];
         return $provider_info['fname'] . " " . $provider_info['mname'] . " " . $provider_info['lname'];
     }

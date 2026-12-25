@@ -12,18 +12,17 @@
 
 namespace Comlink\OpenEMR\Modules\TeleHealthModule\Util;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\SystemLogger;
 
 class CalendarUtils
 {
     /**
      * Checks if the given date is within the two hour safe range for a TeleHealth appointment
-     * @param \DateTime $dateTime
-     * @return bool
+     *
      * @throws \Exception
      */
-    public static function isAppointmentDateTimeInSafeRange(\DateTime $dateTime)
+    public static function isAppointmentDateTimeInSafeRange(\DateTime $dateTime): bool
     {
         $beforeTime = (new \DateTime())->sub(new \DateInterval("PT2H"));
         $afterTime = (new \DateTime())->add(new \DateInterval("PT2H"));
@@ -36,14 +35,17 @@ class CalendarUtils
         return CalendarUtils::isUserLastSeenTimeInActiveRange($dateTime);
     }
 
-    public static function isUserLastSeenTimeInActiveRange(\DateTime $dateTime)
+    public static function isUserLastSeenTimeInActiveRange(\DateTime $dateTime): bool
     {
         $currentDateTime = new \DateTime();
-        (new SystemLogger())->debug("checking time ", ['user_last_update_time' => $currentDateTime->format("Y-m-d H:i:s"), 'now' => $currentDateTime->format("Y-m-d H:i:s")]);
+        ServiceContainer::getLogger()->debug("checking time ", ['user_last_update_time' => $currentDateTime->format("Y-m-d H:i:s"), 'now' => $currentDateTime->format("Y-m-d H:i:s")]);
         return $currentDateTime < $dateTime->add(new \DateInterval("PT15S"));
     }
 
-    public static function getCalendarCategory($id)
+    /**
+     * @return array<mixed>|null
+     */
+    public static function getCalendarCategory($id): ?array
     {
         $sql = "select pc_catid,pc_constant_id,pc_catname,pc_catcolor,pc_catdesc,pc_recurrtype,pc_enddate,pc_recurrspec"
             . " ,pc_recurrfreq,pc_duration,pc_end_date_flag,pc_end_date_type,pc_end_all_day,pc_dailylimit,pc_cattype"

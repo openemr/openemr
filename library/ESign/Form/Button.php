@@ -15,12 +15,14 @@
 
 namespace ESign;
 
-require_once $GLOBALS['srcdir'] . '/ESign/ButtonIF.php';
-require_once $GLOBALS['srcdir'] . '/ESign/Viewer.php';
+use OpenEMR\Core\OEGlobalsBag;
+
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/ButtonIF.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Viewer.php';
 
 class Form_Button implements ButtonIF
 {
-    private $_viewer = null;
+    private readonly Viewer $_viewer;
 
     public function __construct($formId, $formDir, $encounterId)
     {
@@ -34,12 +36,12 @@ class Form_Button implements ButtonIF
 
     public function isViewable()
     {
-        return $GLOBALS['esign_individual'];
+        return OEGlobalsBag::getInstance()->getBoolean('esign_individual');
     }
 
-    public function getViewScript()
+    public function getViewScript(): string
     {
-        return $GLOBALS['srcdir'] . '/ESign/views/form/esign_button.php';
+        return OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/views/form/esign_button.php';
     }
 
     public function render(?SignableIF $signable = null)

@@ -1,4 +1,5 @@
 <?php
+
 //First make sure user has access
 require_once("../../interface/globals.php");
 
@@ -6,11 +7,15 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 
 //ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl: ACL Administration", xl("ACL Administration"));
+if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
 
 require_once('gacl_admin.inc.php');
+
+/** @var \OpenEMR\Gacl\GaclAdminApi $gacl_api */
+/** @var \ADOConnection $db */
+/** @var \Smarty $smarty */
 
 $getAction = $_GET['action'] ?? null;
 switch ($getAction) {
@@ -41,7 +46,7 @@ switch ($getAction) {
 											ax.section_value as axo_section_value,
 											ax.value as axo_value',
                                             $result['query']);
-        $rs = $gacl_api->db->Execute($result['query']);
+        $rs = $db->Execute($result['query']);
 
         if (is_object($rs)) {
             while ($row = $rs->FetchRow()) {

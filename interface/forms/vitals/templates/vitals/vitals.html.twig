@@ -11,7 +11,7 @@
 <head>
     <title>{{ "Vitals"|xlt }}</title>
     {{ setupHeader(["datetime-picker","reason-code-widget"]) }}
-<script src="{{ FORM_ACTION|attr }}/interface/forms/vitals/vitals.js?v={{ assetVersion|attr_url }}" type="text/javascript"></script>
+<script src="{{ (FORM_ACTION ~ '/interface/forms/vitals/vitals.js?v=' ~ assetVersion|url_encode)|safe_href }}" type="text/javascript"></script>
 <script>
     let vitalsTranslations = {
         'weight_input_usa': window.xl("Weight") + ' (' + window.xl("lbs") + ')'
@@ -22,18 +22,34 @@
         ,'bpd_input': window.xl("BP Diastolic")
         ,'validateFailed': window.xl("Please correct the value(s) before proceeding!")
         ,'invalidField': window.xl("The following field has an invalid value")
+        ,'outsideRange': window.xl("Value is outside typical clinical range")
+        ,'invalidNegative': window.xl("Value cannot be negative")
+        ,'invalidRange': window.xl("Value is outside acceptable range")
     };
     if (window.vitalsForm) {
-        window.vitalsForm.init({{ FORM_ACTION|js_url }}, vitalsTranslations);
+        window.vitalsForm.init({{ FORM_ACTION|js_escape }}, vitalsTranslations);
     } else {
         console.error("Failed to find vitalsForm object to initialize javascript vitals form");
     }
 </script>
-<link rel="stylesheet" href="{{ FORM_ACTION|attr }}/interface/forms/vitals/vitals.css?v={{ assetVersion|attr_url }}" />
+<link rel="stylesheet" href="{{ (FORM_ACTION ~ '/interface/forms/vitals/vitals.css?v=' ~ assetVersion|url_encode)|safe_href }}" />
 </head>
 <body>
 
  <div class="container mt-3">
+    {% if validationErrors is defined and validationErrors is not empty %}
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <strong>{{ "Validation errors"|xlt }}:</strong>
+        <ul class="mb-0">
+            {% for error in validationErrors %}
+                <li>{{ error|text }}</li>
+            {% endfor %}
+        </ul>
+        <button type="button" class="close" data-dismiss="alert" aria-label="{{ "Close"|xla }}">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+    {% endif %}
     <div class="row no-gutters">
         <div class="col-4">
             <h2 class="h2-responsive">
@@ -50,7 +66,7 @@
         </div>
         {% endif %}
         <div class="col-sm-12">
-            <form id="vitalsForm" name="vitals" method="post" action="{{ FORM_ACTION|attr }}/interface/forms/vitals/save.php">
+            <form id="vitalsForm" name="vitals" method="post" action="{{ (FORM_ACTION ~ '/interface/forms/vitals/save.php')|safe_href }}">
                 <input type="hidden" name="csrf_token_form" value="{{ CSRF_TOKEN_FORM|attr }}" />
                 {% if has_id %}
                 <div class="row">

@@ -11,7 +11,7 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2015 Rich Genandt <rgenandt@gmail.com>
- * @copyright Copyright (C) 2016-2024 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2016-2024 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -26,16 +26,18 @@ global $ignoreAuth_onsite_portal;
 $globalsBag = OEGlobalsBag::getInstance();
 $srcdir = $globalsBag->getString('srcdir');
 require_once('../../interface/globals.php');
-require_once("$srcdir/patient.inc.php");
 require_once("$srcdir/options.inc.php");
 require_once("$srcdir/appointments.inc.php");
-
-
-$enc_units = $total_units = 0;
-$enc_chg = $total_chg = 0;
-$enc_pmt = $total_pmt = 0;
-$enc_adj = $total_adj = 0;
-$enc_bal = $total_bal = 0;
+$enc_units = 0;
+$total_units = 0;
+$enc_chg = 0;
+$total_chg = 0;
+$enc_pmt = 0;
+$total_pmt = 0;
+$enc_adj = 0;
+$total_adj = 0;
+$enc_bal = 0;
+$total_bal = 0;
 $bgcolor = "#FFFFDD";
 $orow = 0;
 
@@ -234,7 +236,7 @@ function portal_PrintCreditDetail(array $detail, $pat, bool $unassigned = false)
         $print .= "</tr>\n";
         echo $print;
         if ($pmt['follow_up_note'] != '') {
-            $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+            $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
             $print = "<tr bgcolor='" . attr($bgcolor) . "'>";
             $print .= "<td class='detail' colspan='2'></td>";
             $print .= "<td colspan='7'>" . xlt('Follow Up Note') . ": ";
@@ -256,17 +258,11 @@ function portal_PrintCreditDetail(array $detail, $pat, bool $unassigned = false)
     $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
 }
 
-if (!isset($_REQUEST['form_from_date'])) {
-    $_REQUEST['form_from_date'] = '';
-}
+$_REQUEST['form_from_date'] ??= '';
 
-if (!isset($_REQUEST['form_to_date'])) {
-    $_REQUEST['form_to_date'] = '';
-}
+$_REQUEST['form_to_date'] ??= '';
 
-if (!isset($_REQUEST['form_refresh'])) {
-    $_REQUEST['form_refresh'] = '';
-}
+$_REQUEST['form_refresh'] ??= '';
 
 $ledger_begin_date = $globalsBag->getString('ledger_begin_date');
 if (str_starts_with($ledger_begin_date, 'Y')) {
@@ -496,8 +492,11 @@ $form_to_date = fixDate($_REQUEST['form_to_date'], date('Y-m-d'));
 
                             $hdr_printed = false;
                         }
-
-                        $enc_units = $enc_chg = $enc_pmt = $enc_adj = $enc_bal = 0;
+                        $enc_units = 0;
+                        $enc_chg = 0;
+                        $enc_pmt = 0;
+                        $enc_adj = 0;
+                        $enc_bal = 0;
                     }
 
                     if ($erow['id']) {
@@ -516,7 +515,7 @@ $form_to_date = fixDate($_REQUEST['form_to_date'], date('Y-m-d'));
                             $code_desc = substr((string) $code_desc, 0, 50) . '...';
                         }
 
-                        $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+                        $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
                         $print = "<tr bgcolor='" . attr($bgcolor) . "'>";
                         $print .= "<td class='detail'>" . text($erow['code']) . "</td>";
                         $print .= "<td class='detail' colspan='2'>" . text($code_desc) . "</td>";
@@ -570,7 +569,7 @@ $form_to_date = fixDate($_REQUEST['form_to_date'], date('Y-m-d'));
                 $uac = portal_GetAllUnapplied($pid, $from_date, $to_date);
                 if (count($uac) > 0) {
                     if ($orow) {
-                        $bgcolor = (($bgcolor == "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
+                        $bgcolor = (($bgcolor === "#FFFFDD") ? "#FFDDDD" : "#FFFFDD");
                         echo "<tr class='bg-white'><td colspan='9'></td></tr>\n";
                     }
 
@@ -593,7 +592,7 @@ $form_to_date = fixDate($_REQUEST['form_to_date'], date('Y-m-d'));
                 <td></td>
             </tr>
             <br /><br />
-                    <?php if ($globalsBag->get('print_next_appointment_on_ledger') == 1) {
+                    <?php if ($globalsBag->getBoolean('print_next_appointment_on_ledger')) {
                         $next_day = mktime(0, 0, 0, date('m'), date('d') + 1, date('Y'));
 # add one day to date so it will not get todays appointment
                         $current_date2 = date('Y-m-d', $next_day);
@@ -624,7 +623,6 @@ $form_to_date = fixDate($_REQUEST['form_to_date'], date('Y-m-d'));
             echo xlt('No matches found. Try search again.');
             echo "</span>";
             echo '<script>document.getElementById("report_results").style.display="none";</script>';
-            echo '<script>document.getElementById("controls").style.display="none";</script>';
         }
         if ($_REQUEST['form_refresh'] != 'true') { ?>
                 <div class='text'>

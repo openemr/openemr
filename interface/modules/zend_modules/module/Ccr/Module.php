@@ -2,16 +2,14 @@
 
 namespace Ccr;
 
-use Ccr\Model\Ccr;
-use Ccr\Model\CcrTable;
-use Laminas\Db\TableGateway\TableGateway;
 use Laminas\ModuleManager\ModuleManager;
-use Laminas\View\Helper\Openemr\Emr;
-use Laminas\View\Helper\Openemr\Menu;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
 class Module
 {
-    public function getAutoloaderConfig()
+    public function getAutoloaderConfig(): array
     {
         return [
             \Laminas\Loader\ClassMapAutoloader::class => [
@@ -35,6 +33,15 @@ class Module
     {
         $sharedEvents = $moduleManager->getEventManager()->getSharedManager();
         $sharedEvents->attach(__NAMESPACE__, 'dispatch', function ($e): void {
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            $userId = (string) ($session->get('authUserID') ?? '');
+            if (
+                !AclMain::zhAclCheck($userId, 'send_to_hie')
+                && !AclMain::aclCheckCore('admin', 'super')
+            ) {
+                AccessDeniedHelper::deny('CCR module access denied');
+            }
+
             $controller = $e->getTarget();
             $controller->layout('ccr/layout/layout');
                 $route = $controller->getEvent()->getRouteMatch();

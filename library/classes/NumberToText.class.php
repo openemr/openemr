@@ -31,9 +31,12 @@ define("N2T_AND", "and");
 * @package NumberToText */
 define("N2T_NEGATIVE", "negative");
 
+/**
+ * @deprecated Use NumberFormatter with the NumberFormatter::SPELLOUT style from ext-intl instead.
+ */
 class NumberToText
 {
-    function __construct(public $number, public $currency = false, public $capitalize = false, public $and = false)
+    public function __construct(public $number, public $currency = false, public $capitalize = false, public $and = false)
     {
     }
 
@@ -49,11 +52,10 @@ class NumberToText
     * @param bool $currency    True to convert as a dollar amount
     * @param bool $capitalize  True to capitalize every word (except "and")
     * @param bool $and         True to use "and"  (ie. "one hundred AND six")
-    * @return The textual description of the number, as a string.
+    * @return string The textual description of the number.
     * @package NumberToText
     */
-
-    function convert()
+    public function convert(): string
     {
         $number = $this->number;
         $currency = $this->currency;
@@ -88,11 +90,15 @@ class NumberToText
         // get the integer and decimal parts
         //$int_o = $int = floor($number); // store into two vars
         if ($pos = strpos((string) $number, ".")) {
-            $int_o = $int = substr((string) $number, 0, $pos);
-            $decimal_o = $decimal = substr((string) $number, $pos + 1);
+            $int_o = substr((string) $number, 0, $pos);
+            $int = $int_o;
+            $decimal_o = substr((string) $number, $pos + 1);
+            $decimal = $decimal_o;
         } else {
-            $int_o = $int = $number;
-            $decimal_o = $decimal = 0;
+            $int_o = $number;
+            $int = $number;
+            $decimal_o = 0;
+            $decimal = 0;
         }
 
         // $int_o and $decimal_o are for "original value"
@@ -107,7 +113,7 @@ class NumberToText
 
             if ($section > count($big) - 1) {
                 // ran out of names for numbers this big, call recursively
-                $text = NumberToText($int, false, false, $and) . " " . $big[$section - 1] . " " . $text;
+                $text = (new self($int, false, false, $and))->convert() . " " . $big[$section - 1] . " " . $text;
                 $int = 0;
             } else {
                 // we can handle it
@@ -175,7 +181,7 @@ class NumberToText
         // capitalize words
         if ($capitalize) {
             // easier to capitalize all words then un-capitalize "and"
-            $text = str_replace(ucwords(N2T_AND), N2T_AND, ucwords((string) $text));
+            $text = str_replace(ucwords(N2T_AND), N2T_AND, ucwords($text));
         }
 
         return trim((string) $text);
@@ -188,10 +194,10 @@ class NumberToText
     * @param  bool $and        True to put the "and" in the string
     * @param  bool $preceding  True if there are preceding members, puts an
     *                          explicit and in (ie 1001 => one thousand AND one)
-    * @return The textual description of the number, as a string
+    * @return string The textual description of the number.
     * @package NumberToText
     */
-    function n2t_convertthree($number, $and, $preceding)
+    public function n2t_convertthree($number, $and, $preceding): string
     {
         $small = unserialize(N2T_SMALL, ['allowed_classes' => false]);
         $medium = unserialize(N2T_MEDIUM, ['allowed_classes' => false]);
@@ -223,7 +229,7 @@ class NumberToText
         return $text;
     }
 
-    function getmicrotime()
+    public function getmicrotime(): float
     {
         [$usec, $sec] = explode(" ", microtime());
         return ((float)$usec + (float)$sec);

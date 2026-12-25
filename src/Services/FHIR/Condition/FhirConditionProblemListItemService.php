@@ -14,12 +14,11 @@ namespace OpenEMR\Services\FHIR\Condition;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
-use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCondition;
+use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
 use OpenEMR\Services\ConditionService;
 use OpenEMR\Services\FHIR\Condition\Enum\FhirConditionCategory;
 use OpenEMR\Services\FHIR\Condition\Trait\FhirConditionTrait;
-use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 use OpenEMR\Services\FHIR\FhirProvenanceService;
 use OpenEMR\Services\FHIR\FhirServiceBase;
 use OpenEMR\Services\FHIR\IPatientCompartmentResourceService;
@@ -54,7 +53,7 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
 
     const USCDI_PROFILE = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-condition-problems-health-concerns";
 
-    private $conditionService;
+    private ConditionService $conditionService;
 
     /**
      * AI Generated
@@ -77,9 +76,7 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
 
     public function supportsCategory(string $category): bool
     {
-        return in_array($category, [
-            self::CATEGORY_PROBLEM_LIST
-        ]);
+        return $category == self::CATEGORY_PROBLEM_LIST;
     }
 
     public function getPatientContextSearchField(): FhirSearchParameterDefinition
@@ -92,7 +89,7 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
         return new FhirSearchParameterDefinition('_lastUpdated', SearchFieldType::DATETIME, ['last_updated_time']);
     }
 
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return [
             'patient' => $this->getPatientContextSearchField(),
@@ -111,7 +108,6 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
      * This handles problem list items and health concerns (NOT linked to specific encounters)
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -206,9 +202,6 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
         return $results;
     }
 
-    /**
-     * Compute verification status
-     */
     private function computeVerificationStatus($dataRecord): string
     {
         if (!empty($dataRecord['verification'])) {
@@ -221,7 +214,7 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
      * Parses an OpenEMR condition record, returning the equivalent FHIR Condition Resource
      *
      * @param  array   $dataRecord The source OpenEMR data record
-     * @param  boolean $encode     Indicates if the returned resource is encoded into a string. Defaults to false.
+     * @param bool $encode Indicates if the returned resource is encoded into a string. Defaults to false.
      * @return FHIRCondition
      */
     public function parseOpenEMRRecord($dataRecord = [], $encode = false)
@@ -248,13 +241,13 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
 
         if ($encode) {
             return json_encode($conditionResource);
-        } else {
-            return $conditionResource;
         }
+
+        return $conditionResource;
     }
     // end AI Generated
 
-    public function getSupportedVersions()
+    public function getSupportedVersions(): array
     {
         return [self::PROFILE_VERSION_NONE, self::PROFILE_VERSION_3_1_1,'6.1.0', self::PROFILE_VERSION_7_0_0, self::PROFILE_VERSION_8_0_0];
     }
@@ -263,6 +256,7 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
@@ -271,23 +265,39 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
         $profileSets = [];
         $profileSets[] = $this->getProfileForVersions(self::USCGI_PROFILE_URI_3_1_1, ['', '3.1.1']);
         $profileSets[] = $this->getProfileForVersions(self::USCGI_PROFILE_PROBLEMS_HEALTH_CONCERNS_URI, $this->getSupportedVersions());
-        $profiles = array_merge(...$profileSets);
-        return $profiles;
+        return array_merge(...$profileSets);
     }
 
 
 
-    public function createProvenanceResource($dataRecord = [], $encode = false): FHIRProvenance|string
+    /**
+     * Creates the Provenance resource for the equivalent FHIR Resource
+     *
+     * @param mixed $dataRecord The FHIRCondition resource to build the Provenance for
+     * @param bool $encode Indicates if the returned resource is encoded into a string. Defaults to false.
+     * @return FHIRProvenance|string|false The FHIR Provenance resource (or its JSON encoding when $encode
+     *                                     is true), or false when no Provenance can be constructed for the
+     *                                     resource (for example when no author/organization reference can be
+     *                                     resolved). FhirServiceBase::getAll() treats a falsy return as
+     *                                     "no provenance available" and continues the export.
+     */
+    public function createProvenanceResource($dataRecord = [], $encode = false): FHIRProvenance|string|false
     {
         if (!($dataRecord instanceof FHIRCondition)) {
             throw new \BadMethodCallException("Data record should be correct instance class");
         }
-        $fhirProvenanceService = new FhirProvenanceService();
-        $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord);
-        if ($encode) {
-            return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
+        $fhirProvenance = $this->getFhirProvenanceService()->createProvenanceForDomainResource($dataRecord);
+        if ($fhirProvenance === null) {
+            return false;
         }
+        return $encode ? json_encode($fhirProvenance) : $fhirProvenance;
+    }
+
+    /**
+     * Seam so unit tests can substitute the provenance factory.
+     */
+    protected function getFhirProvenanceService(): FhirProvenanceService
+    {
+        return new FhirProvenanceService();
     }
 }

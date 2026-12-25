@@ -12,23 +12,20 @@
 
 namespace Comlink\OpenEMR\Modules\TeleHealthModule\Controller\Admin;
 
+use Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser;
+use Comlink\OpenEMR\Modules\TeleHealthModule\Repository\TeleHealthUserRepository;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Services\TelehealthRegistrationCodeService;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Services\TeleHealthRemoteRegistrationService;
 use Comlink\OpenEMR\Modules\TeleHealthModule\TelehealthGlobalConfig;
-use Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser;
-use Comlink\OpenEMR\Modules\TeleHealthModule\Repository\TeleHealthUserRepository;
 use OpenEMR\Common\Uuid\UuidRegistry;
-use OpenEMR\Services\PatientService;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use OpenEMR\Events\Patient\Summary\PortalCredentialsTemplateDataFilterEvent;
 use OpenEMR\Events\Patient\Summary\PortalCredentialsUpdatedEvent;
+use OpenEMR\Services\PatientService;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class TeleHealthPatientAdminController
 {
-    /**
-     * @var TelehealthRegistrationCodeService
-     */
-    private $registrationCodeService;
+    private readonly TelehealthRegistrationCodeService $registrationCodeService;
 
     public function __construct(private readonly TelehealthGlobalConfig $globalConfig, private readonly TeleHealthUserRepository $userRepository, private readonly TeleHealthRemoteRegistrationService $remoteRegistrationService)
     {
@@ -52,7 +49,7 @@ class TeleHealthPatientAdminController
         if (empty($user)) {
             // no credentials exist
             $this->remoteRegistrationService->createPatientRegistration($patient);
-        } else if ($this->shouldUpdateRegistrationCodeForUser($user)) {
+        } elseif ($this->shouldUpdateRegistrationCodeForUser($user)) {
             $user->setRegistrationCode($this->registrationCodeService->generateRegistrationCode());
             $request = $this->remoteRegistrationService->populateRequestFromUser($user);
             // setup our first name and last name pieces here
@@ -62,7 +59,7 @@ class TeleHealthPatientAdminController
         }
     }
 
-    private function shouldUpdateRegistrationCodeForUser(TeleHealthUser $user)
+    private function shouldUpdateRegistrationCodeForUser(TeleHealthUser $user): bool
     {
         return empty($user->getRegistrationCode()) || !empty($_POST['comlink_registration_new_code']);
     }
@@ -80,7 +77,7 @@ class TeleHealthPatientAdminController
         // if matches message.html.twig, message.text.twig
         if (str_starts_with((string) $event->getTemplateName(), 'emails/patient/portal_login/message')) {
             $data['comlink_registration_code'] = $registrationCode;
-        } else if ($event->getTemplateName() == 'patient/portal_login/print.html.twig') {
+        } elseif ($event->getTemplateName() == 'patient/portal_login/print.html.twig') {
             // inject the data needed for the user edit field
             $extFormField = $data['extensionsFormFields'] ?? [];
             $extFormField['registration-code'] = [

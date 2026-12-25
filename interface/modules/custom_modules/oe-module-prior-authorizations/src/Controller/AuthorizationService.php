@@ -1,11 +1,13 @@
 <?php
 
-/*
- *  package OpenEMR
- *  link    https://www.open-emr.org
- *  author  Sherwin Gaddis <sherwingaddis@gmail.com>
- *  Copyright (c) 2022.
- *  All Rights Reserved
+/**
+ * Stores prior authorizations and counts the units used against them.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2022 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace Juggernaut\OpenEMR\Modules\PriorAuthModule\Controller;
@@ -26,22 +28,23 @@ class AuthorizationService
 
     public function storeAuthorizationInfo(): void
     {
-        $statement = "INSERT INTO " . self::MODULE_TABLE .
-            "(`id`, `pid`, `auth_num`, `start_date`, `end_date`, `cpt`, `init_units`, `remaining_units`) " .
-            "VALUES (?,?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE " .
-            "auth_num = VALUES(auth_num), start_date = VALUES(start_date), end_date = VALUES(end_date), " .
-            "cpt = VALUES(cpt), init_units = VALUES(init_units)";
-
-        $binding = [];
-        $binding[] = $this->id;
-        $binding[] = $this->pid;
-        $binding[] = $this->auth_num;
-        $binding[] = $this->start_date;
-        $binding[] = $this->end_date;
-        $binding[] = $this->cpt;
-        $binding[] = $this->init_units;
-        $binding[] = $this->remaining_units;
-        QueryUtils::sqlInsert($statement, $binding);
+        if ($this->id !== null) {
+            $updateStatement = "UPDATE " . self::MODULE_TABLE .
+                " SET auth_num = ?, start_date = ?, end_date = ?, cpt = ?, init_units = ? " .
+                "WHERE id = ? AND pid = ?";
+            QueryUtils::sqlStatementThrowException($updateStatement, [
+                $this->auth_num, $this->start_date, $this->end_date, $this->cpt, $this->init_units,
+                $this->id, $this->pid,
+            ]);
+            return;
+        }
+        $insertStatement = "INSERT INTO " . self::MODULE_TABLE .
+            " (pid, auth_num, start_date, end_date, cpt, init_units, remaining_units) " .
+            "VALUES (?, ?, ?, ?, ?, ?, ?)";
+        QueryUtils::sqlInsert($insertStatement, [
+            $this->pid, $this->auth_num, $this->start_date, $this->end_date,
+            $this->cpt, $this->init_units, $this->remaining_units,
+        ]);
     }
 
     public static function getUnitsUsed($authnum, $pid, $cpt, $start_date, $end_date): int
@@ -94,9 +97,6 @@ class AuthorizationService
         return $this->auth_num;
     }
 
-    /**
-     * @param string $auth_num
-     */
     public function setAuthNum(string $auth_num): void
     {
         $this->auth_num = $auth_num;
@@ -110,9 +110,6 @@ class AuthorizationService
         return $this->start_date;
     }
 
-    /**
-     * @param $start_data
-     */
     public function setStartDate($start_data): void
     {
         $this->start_date = $start_data;
@@ -126,9 +123,6 @@ class AuthorizationService
         return $this->end_date;
     }
 
-    /**
-     * @param string $end_date
-     */
     public function setEndDate(string $end_date): void
     {
         $this->end_date = $end_date;
@@ -142,9 +136,6 @@ class AuthorizationService
         return $this->cpt;
     }
 
-    /**
-     * @param string $cpt
-     */
     public function setCpt(string $cpt): void
     {
         $this->cpt = $cpt;
@@ -158,9 +149,6 @@ class AuthorizationService
         return $this->init_units;
     }
 
-    /**
-     * @param int $init_units
-     */
     public function setInitUnits(int $init_units): void
     {
         $this->init_units = $init_units;
@@ -174,9 +162,6 @@ class AuthorizationService
         return $this->remaining_units;
     }
 
-    /**
-     * @param int $remaining_units
-     */
     public function setRemainingUnits(int $remaining_units): void
     {
         $this->remaining_units = $remaining_units;
@@ -191,8 +176,7 @@ class AuthorizationService
             ORDER BY pd.lname";
 
         try {
-            $result = sqlStatement($sql);
-            return $result;
+            return sqlStatement($sql);
         } catch (\Throwable $e) {
             error_log("Database error in listPatientAuths: " . $e->getMessage());
             return false;

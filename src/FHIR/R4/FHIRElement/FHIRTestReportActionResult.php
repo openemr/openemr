@@ -73,7 +73,7 @@ class FHIRTestReportActionResult extends FHIRElement implements \JsonSerializabl
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -138,15 +138,13 @@ class FHIRTestReportActionResult extends FHIRElement implements \JsonSerializabl
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TestReportActionResult xmlns="http://hl7.org/fhir"></TestReportActionResult>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TestReportActionResult xmlns="http://hl7.org/fhir"></TestReportActionResult>');
         $sxe->addAttribute('value', $this->value);
         if ($returnSXE) {
             return $sxe;

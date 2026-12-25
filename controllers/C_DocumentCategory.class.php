@@ -1,9 +1,14 @@
 <?php
 
-require_once($GLOBALS['fileroot'] . '/custom/code_types.inc.php');
+/**
+ * Controller for the document category tree
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 use OpenEMR\Common\Acl\AclExtended;
-use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\CodeTypesService;
 
@@ -14,27 +19,27 @@ class C_DocumentCategory extends Controller
     public $link;
     public $_last_node;
 
-    function __construct(public $template_mod = "general")
+    public function __construct()
     {
         parent::__construct();
         $this->document_categories = [];
-        $this->assign("FORM_ACTION", $GLOBALS['webroot'] . "/controller.php?" . ($_SERVER['QUERY_STRING'] ?? ''));
-        $this->assign("CURRENT_ACTION", $GLOBALS['webroot'] . "/controller.php?" . "practice_settings&document_category&");
-        $this->link = $GLOBALS['webroot'] . "/controller.php?" . "document_category&";
-        $this->assign("STYLE", $GLOBALS['style']);
-        $this->assign("V_JS_INCLUDES", $GLOBALS['v_js_includes']);
+        $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . ($_SERVER['QUERY_STRING'] ?? ''));
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&document_category&");
+        $this->link = OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "document_category&";
+        $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
+        $this->assign("V_JS_INCLUDES", OEGlobalsBag::getInstance()->get('v_js_includes'));
 
         $t = new CategoryTree(1);
         //print_r($t->tree);
         $this->tree = $t;
     }
 
-    function default_action()
+    public function default_action(): string
     {
         return $this->list_action();
     }
 
-    function list_action()
+    public function list_action(): string
     {
         //$this->tree->rebuild_tree(1,1);
 
@@ -50,11 +55,10 @@ class C_DocumentCategory extends Controller
         $this->assign('add_node', (($this->getTemplateVars('add_node') ?? false) == true));
         $this->assign('edit_node', (($this->getTemplateVars('edit_node') ?? false) == true));
 
-        $twig = new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel());
-        return $twig->getTwig()->render("document_categories/" . $this->template_mod . "_list.html.twig", $this->getTemplateVars());
+        return $this->twig->render("document_categories/" . $this->template_mod . "_list.html.twig", $this->getTemplateVars());
     }
 
-    function add_node_action($parent_is)
+    public function add_node_action($parent_is): string
     {
         //echo $parent_is ."<br />";
         //echo $this->tree->get_node_name($parent_is);
@@ -71,7 +75,7 @@ class C_DocumentCategory extends Controller
         return $this->list_action();
     }
 
-    function add_node_action_process()
+    public function add_node_action_process()
     {
         if ($_POST['process'] != "true") {
             return;
@@ -87,7 +91,7 @@ class C_DocumentCategory extends Controller
         return $this->list_action();
     }
 
-    function edit_node_action($parent_is)
+    public function edit_node_action($parent_is): string
     {
         $info = $this->tree->get_node_info($parent_is);
         $this->assign("parent_is", $parent_is);
@@ -108,7 +112,7 @@ class C_DocumentCategory extends Controller
         return $this->list_action();
     }
 
-    function edit_node_action_process()
+    public function edit_node_action_process()
     {
         if ($_POST['process'] != "true") {
             return;
@@ -122,7 +126,7 @@ class C_DocumentCategory extends Controller
         return $this->list_action();
     }
 
-    function delete_node_action_process($id)
+    public function delete_node_action_process($id)
     {
         if ($_POST['process'] != "true") {
             return;
@@ -151,7 +155,7 @@ class C_DocumentCategory extends Controller
         return $this->list_action();
     }
 
-    function &_array_recurse($array)
+    public function &_array_recurse($array)
     {
         if (!is_array($array)) {
             $array = [];

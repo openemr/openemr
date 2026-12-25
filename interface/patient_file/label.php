@@ -8,7 +8,6 @@
  *
  * Used the program example supplied with the Avery Label Print Class to produce this program
  *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Terry Hill <terry@lillysystems.com>
@@ -16,9 +15,13 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Core\OEGlobalsBag;
+
 require_once("../globals.php");
 
-//Get the data to place on labels
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
+// Get the data to place on labels
 //
 $patdata = sqlQuery("SELECT " .
   "p.fname, p.mname, p.lname, p.pubpid, p.DOB, " .
@@ -32,20 +35,18 @@ $patdata = sqlQuery("SELECT " .
 $today = oeFormatShortDate($date = 'today');
 $dob = oeFormatShortDate($patdata['DOB']);
 
-//get label type and number of labels on sheet
+// get label type and number of labels on sheet
 //
 
-if ($GLOBALS['chart_label_type'] == '1') {
-    $pdf = new PDF_Label('5160');
-    $last = 30;
-}
+$pdf = new PDF_Label('5160');
+$last = 30;
 
-if ($GLOBALS['chart_label_type'] == '2') {
+if (OEGlobalsBag::getInstance()->get('chart_label_type') == '2') {
     $pdf = new PDF_Label('5161');
     $last = 20;
 }
 
-if ($GLOBALS['chart_label_type'] == '3') {
+if (OEGlobalsBag::getInstance()->get('chart_label_type') == '3') {
     $pdf = new PDF_Label('5162');
     $last = 14;
 }

@@ -9,14 +9,14 @@
 
 namespace PatientFilter;
 
+use Laminas\ModuleManager\ModuleManager;
+use Laminas\Mvc\MvcEvent;
 use OpenEMR\Events\Appointments\AppointmentsFilterEvent;
 use OpenEMR\Events\PatientDemographics\UpdateEvent;
 use OpenEMR\Events\PatientDemographics\ViewEvent;
 use OpenEMR\Events\PatientFinder\PatientFinderFilterEvent;
 use OpenEMR\Services\UserService;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
-use Laminas\ModuleManager\ModuleManager;
-use Laminas\Mvc\MvcEvent;
 
 /**
  * Module for creating a blacklist on the patient finder, which can restrict certain
@@ -28,7 +28,7 @@ use Laminas\Mvc\MvcEvent;
  */
 class Module
 {
-    public function getAutoloaderConfig()
+    public function getAutoloaderConfig(): array
     {
         return [
             \Laminas\Loader\ClassMapAutoloader::class => [
@@ -50,15 +50,12 @@ class Module
 
     /**
      * load global variables foe every controllers
-     * @param ModuleManager $manager
      */
     public function init(ModuleManager $manager)
     {
     }
 
     /**
-     * @param MvcEvent $e
-     *
      * Register our event listeners here
      */
     public function onBootstrap(MvcEvent $e)
@@ -81,12 +78,9 @@ class Module
     }
 
     /**
-     * @param $username
-     * @return array
-     *
      * Load the list of patients that this user cannot access from our blacklist file
      */
-    public function getBlacklist($username)
+    public function getBlacklist($username): array
     {
         $blacklist = include __DIR__ . "/config/blacklist.php";
         $pids = [];
@@ -100,7 +94,6 @@ class Module
     }
 
     /**
-     * @param AppointmentsFilterEvent $appointmentsFilterEvent
      * @return AppointmentsFilterEvent
      *
      * Handler for the appointment fetching filter, which is used in patient tracker and other
@@ -112,24 +105,25 @@ class Module
     {
         $userService = new UserService();
         $user = $userService->getCurrentlyLoggedInUser();
-        $patientsToHide = $this->getBlacklist($user['username']);
-        if (count($patientsToHide)) {
-            $filterString = "(p.pid IS NULL OR p.pid NOT IN (";
-            foreach ($patientsToHide as $patientToHide) {
-                $filterString .= "?,";
+        if ($user !== false) {
+            $patientsToHide = $this->getBlacklist($user['username']);
+            if (count($patientsToHide)) {
+                $filterString = "(p.pid IS NULL OR p.pid NOT IN (";
+                foreach ($patientsToHide as $patientToHide) {
+                    $filterString .= "?,";
+                }
+                $filterString = rtrim($filterString, ",");
+                $filterString .= "))";
+                $boundFilter = $appointmentsFilterEvent->getBoundFilter();
+                $boundFilter->setFilterClause($filterString);
+                $boundFilter->setBoundValues($patientsToHide);
             }
-            $filterString = rtrim($filterString, ",");
-            $filterString .= "))";
-            $boundFilter = $appointmentsFilterEvent->getBoundFilter();
-            $boundFilter->setFilterClause($filterString);
-            $boundFilter->setBoundValues($patientsToHide);
         }
 
         return $appointmentsFilterEvent;
     }
 
     /**
-     * @param PatientFinderFilterEvent $event
      * @return PatientFinderFilterEvent
      *
      * Handler for the patient finder filter. This function looks at the blacklist
@@ -163,8 +157,6 @@ class Module
     }
 
     /**
-     * @param ViewEvent $event
-     *
      * Handler for the view event in patient demographics. If the patient is in the logged-in user's
      * blacklist, they will not have access.
      */
@@ -179,8 +171,6 @@ class Module
     }
 
     /**
-     * @param UpdateEvent $event
-     *
      * Handler for the update event in patient demographics. If the patient is in the logged-in user's
      * blacklist, they will not have access.
      */
