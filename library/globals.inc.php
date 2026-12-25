@@ -2919,13 +2919,12 @@ $GLOBALS_METADATA = [
         'user_php_debug' => [
             xl('User Debug PHP Reporting Options'),
             [
-                '0' => xl('Use Server Defaults (Display off)'),
-                '2' => xl('Display Errors Only'),
-                '3' => xl('Display Errors and Warnings Only'),
-                '4' => xl('Display Current Runtime Reporting'),
+                '0' => xl('Use Server Defaults'),
+                '2' => xl('Log Errors Only'),
+                '3' => xl('Log Errors and Warnings Only'),
             ],
             '0',
-            xl('Controls PHP error display/debug behavior without overriding server defaults unless explicitly selected.')
+            xl('Controls which PHP errors, warnings and notices are written to the application log. This setting does not display them on the page.')
         ],
 
         'user_debug' => [
