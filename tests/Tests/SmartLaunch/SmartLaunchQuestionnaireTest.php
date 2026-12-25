@@ -820,7 +820,7 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
             $saved['patient_id'],
             'The saved QuestionnaireResponse must be linked to the demo patient (pid=1) '
             . 'openDemoPatientChart installed into session — a different pid would mean the '
-            . 'EHR launch token\'s patient context did not flow into the bearer that signed the write',
+            . "EHR launch token's patient context did not flow into the bearer that signed the write",
             );
             self::assertIsString($saved['questionnaire_response']);
             // Exact-match on the specific FHIR path answered by the form
@@ -1568,7 +1568,7 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
             self::assertStringNotContainsString(
                 '/smart-questionnaire/home.php',
                 $currentUrl,
-                'Cross-patient replay must NOT reach the companion app\'s patient-home page — '
+                "Cross-patient replay must NOT reach the companion app's patient-home page — "
                 . 'landing there would mean the launch-token-vs-logged-in-patient gate was bypassed. '
                 . "Current URL: {$currentUrl}",
             );
@@ -1594,10 +1594,10 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
             self::assertStringContainsString(
                 'Launch context is not for the logged in patient',
                 $bodyText,
-                'callback.php should surface the builder gate\'s error_description — proof the '
+                "callback.php should surface the builder gate's error_description — proof the "
                 . 'SMARTSessionTokenContextBuilder::assertLaunchMatchesLogin() gate refused at /token time. '
                 . 'A regression that stopped checking the login-vs-launch patient alignment would land on '
-                . 'home.php with patient A\'s context (a cross-patient data-access regression) rather than '
+                . "home.php with patient A's context (a cross-patient data-access regression) rather than "
                 . 'the callback error.',
             );
         } finally {
@@ -1766,7 +1766,7 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
                 1,
                 $pendingCount,
                 'patient_review_request should carry exactly one pending fhir-write for this patient '
-                . '— proof the portal-issued bearer\'s POST reached the server-side held-for-review queue',
+                . "— proof the portal-issued bearer's POST reached the server-side held-for-review queue",
             );
         } finally {
             // The test creates patient-portal write artifacts (one
@@ -1925,7 +1925,7 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
             $this->panther->wait(10)->until(
                 static fn (WebDriver $d): bool => str_contains(
                     $d->findElement(WebDriverBy::id('sq-working'))->getText(),
-                    'answers can\'t be sent from this app right now',
+                    "answers can't be sent from this app right now",
                 ),
             );
 
@@ -2107,7 +2107,7 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
                 $this->panther->findElements(WebDriverBy::cssSelector('#smart-apps-card')),
                 'Health Apps card must not render when rest_fhir_api is off — '
                 . 'if it does, PortalSmartLaunchSubscriber::portalApps() is not reading the global or the '
-                . 'global\'s off state is not propagating into the render',
+                . "global's off state is not propagating into the render",
             );
             self::assertCount(
                 0,

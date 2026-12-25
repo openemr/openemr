@@ -39,7 +39,7 @@ final readonly class InsuranceReopenChargesRestController
      */
     #[OA\Get(
         path: '/api/patient/{puuid}/insurance/{insuranceUuid}/$reopen-charges',
-        description: 'Lists the encounters whose charges were billed before this insurance policy was on file: the policy is the one in effect at its level (primary, secondary, tertiary) on the date of service, the charges are marked billed, no claim for the encounter went to the policy\'s insurance company, every level before the policy\'s is closed, and the encounter has a balance. Requires the acct/bill/write ACL.',
+        description: "Lists the encounters whose charges were billed before this insurance policy was on file: the policy is the one in effect at its level (primary, secondary, tertiary) on the date of service, the charges are marked billed, no claim for the encounter went to the policy's insurance company, every level before the policy's is closed, and the encounter has a balance. Requires the acct/bill/write ACL.",
         tags: ['standard'],
         parameters: [
             new OA\Parameter(
@@ -84,7 +84,7 @@ final readonly class InsuranceReopenChargesRestController
      */
     #[OA\Post(
         path: '/api/patient/{puuid}/insurance/{insuranceUuid}/$reopen-charges',
-        description: 'Reopens encounters for billing to this insurance policy\'s payer. Only encounters the GET of this operation lists are reopened; any other encounter in the request is left as it is. The charges go back to unbilled and the encounter to the policy\'s level, so the Billing Manager lists it with this policy\'s payer selected. Requires the acct/bill/write ACL.',
+        description: "Reopens encounters for billing to this insurance policy's payer. Only encounters the GET of this operation lists are reopened; any other encounter in the request is left as it is. The charges go back to unbilled and the encounter to the policy's level, so the Billing Manager lists it with this policy's payer selected. Requires the acct/bill/write ACL.",
         tags: ['standard'],
         parameters: [
             new OA\Parameter(

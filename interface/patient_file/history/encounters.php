@@ -824,7 +824,7 @@ window.onload = function() {
                             $binfo[0] .= "<br /><a href='#' class='claim-status-link small' data-encounter='" .
                                 attr((string) (int) $result4['encounter']) . "' data-title='" . xla('Claim Status') .
                                 "' onclick='event.preventDefault(); event.stopPropagation(); top.restoreSession(); " .
-                                "dlgopen(\"../../billing/claim_status.php?\" + new URLSearchParams({encounter: this.dataset.encounter, " .
+                                'dlgopen("../../billing/claim_status.php?" + new URLSearchParams({encounter: this.dataset.encounter, ' .
                                 "csrf_token_form: top.csrf_token_js}), \"\", \"modal-lg\", 450, false, this.dataset.title);'>" .
                                 xlt('Claim Status') . "</a>";
                         }

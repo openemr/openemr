@@ -797,7 +797,7 @@ final class TaskManagerTest extends TestCase
     {
         return [
             'from before the day was kept, on the 31st' => ['2027-01-31', null, '2027-02-28', '31'],
-            'from before the day was kept, on February\'s last day' => ['2027-02-28', null, '2027-03-31', '31'],
+            "from before the day was kept, on February's last day" => ['2027-02-28', null, '2027-03-31', '31'],
             'moved by the API from the 30th to the 29th' => ['2027-01-29', 30, '2027-02-28', '29'],
             'on its own day' => ['2027-01-30', 30, '2027-02-28', '30'],
         ];

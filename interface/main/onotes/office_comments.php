@@ -56,7 +56,7 @@ $officeNotesTwig = ServiceContainer::getTwig();
                         // we have more active notes to print, but we've reached our display maximum (defined at top of this file)
                         $notice = '';
                         $notice .= '<div class="alert alert-info">';
-                        $notice .= '  <a href=\'office_comments_full.php?active=-1\' onclick=\'top.restoreSession()\'>' . xlt("Some office notes were not displayed. Click here to view all.") . '</a>';
+                        $notice .= "  <a href='office_comments_full.php?active=-1' onclick='top.restoreSession()'>" . xlt("Some office notes were not displayed. Click here to view all.") . '</a>';
                         $notice .= '</div>';
                         print $notice;
                         break;

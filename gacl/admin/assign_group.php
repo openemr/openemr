@@ -121,7 +121,7 @@ switch ($postAction) {
         $query = 'SELECT section_value,value,name FROM '. $table .' ORDER BY section_value,order_value,name';
         $rs = $db->SelectLimit($query, $gacl_api->_max_select_box_items);
 
-        $js_array_name = 'options[\''. $group_type .'\']';
+        $js_array_name = "options['". $group_type ."']";
     //Init the main aro js array.
         $js_array = 'var options = new Array();' . "\n";
         $js_array .= $js_array_name .' = new Array();' . "\n";

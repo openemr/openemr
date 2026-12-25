@@ -1310,7 +1310,7 @@ class FeeSheet
                         $selector
                     );
                     if (!$sale_id) {
-                        die(xlt("Insufficient inventory for product ID") . " \"" . text($drug_id) . "\".");
+                        die(xlt("Insufficient inventory for product ID") . ' "' . text($drug_id) . '".');
                     }
                 }
 

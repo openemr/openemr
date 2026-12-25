@@ -365,8 +365,8 @@ class Header
         foreach ($nodeAttributes as $k => $v) {
             $attrs .= " " . $k . '="' . attr($v) . '"';
         }
-        $script = "<script src=\"%path%\"" . $attrs . "></script>\n";
-        $link = "<link rel=\"stylesheet\" " . $attrs . " href=\"%path%\" />\n";
+        $script = '<script src="%path%"' . $attrs . "></script>\n";
+        $link = '<link rel="stylesheet" ' . $attrs . " href=\"%path%\" />\n";
 
         $template = ($type === 'script') ? $script : $link;
         if (!$alreadyBuilt) {

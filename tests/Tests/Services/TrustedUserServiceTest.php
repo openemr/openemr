@@ -151,7 +151,7 @@ final class TrustedUserServiceTest extends TestCase
         );
         $this->assertNotEmpty(
             $service->getTrustedUserByCode($secondClient),
-            'The other client\'s trusted-user row must be untouched'
+            "The other client's trusted-user row must be untouched"
         );
 
         $this->assertSame(
@@ -167,12 +167,12 @@ final class TrustedUserServiceTest extends TestCase
         $this->assertSame(
             0,
             $this->readTokenRevoked('api_refresh_token', $secondClient . '-refresh'),
-            'The other client\'s api_refresh_token must stay active'
+            "The other client's api_refresh_token must stay active"
         );
         $this->assertSame(
             0,
             $this->readTokenRevoked('api_token', $secondClient . '-access'),
-            'The other client\'s api_token must stay active'
+            "The other client's api_token must stay active"
         );
     }
 

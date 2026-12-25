@@ -1713,7 +1713,7 @@ class CdaTemplateParse
         }
         $converted = VitalsStorageUnits::convert((float)$number, $unit, $storageUnit);
         if ($converted === null) {
-            $this->logger->warning('Vital sign left out: its unit does not convert to the Vitals form\'s', ['column' => $column, 'unit' => $unit]);
+            $this->logger->warning("Vital sign left out: its unit does not convert to the Vitals form's", ['column' => $column, 'unit' => $unit]);
         }
         return $converted;
     }

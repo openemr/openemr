@@ -72,7 +72,7 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
 
   // Display the actions
     $current_targets = [];
-    echo "<div class=\"list-group list-group-flush\">";
+    echo '<div class="list-group list-group-flush">';
     foreach ($actions as $action) {
         // Deal with plan names first
         if (isset($action['is_plan']) && $action['is_plan']) {
@@ -83,7 +83,7 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
             continue;
         }
 
-        echo "<div class=\"list-group-item p-1 d-flex w-100 justify-content-between\">";
+        echo '<div class="list-group-item p-1 d-flex w-100 justify-content-between">';
 
         // Collect the Rule Title, Bibliographical citation, Rule Developer, Rule Funding Source, and Rule Release and show it when hover over the item.
         //  Show the link for Linked referential CDS (this is set via codetype:code)

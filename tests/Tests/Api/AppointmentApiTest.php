@@ -169,7 +169,7 @@ final class AppointmentApiTest extends TestCase
         $this->assertNotContains(
             $otherAppointmentEid,
             $eids,
-            'the pid-scoped route must not surface another patient\'s appointment'
+            "the pid-scoped route must not surface another patient's appointment"
         );
 
         // An appointment posted through the pid with a leading zero is stored as the plain pid, so the
@@ -241,7 +241,7 @@ final class AppointmentApiTest extends TestCase
         $this->assertEquals(
             404,
             $actualResponse->getStatusCode(),
-            'wrong-pid compartment GET must not return another patient\'s appointment'
+            "wrong-pid compartment GET must not return another patient's appointment"
         );
     }
 
