@@ -166,6 +166,27 @@ final class CcdControllerTest extends TestCase
     }
 
     #[Test]
+    public function refusesAUserWhoCannotReadTheCcdCategory(): void
+    {
+        $id = $this->storeDocument(self::CCD);
+        $source = $this->categoryId('Medical Record');
+        $sourceAco = QueryUtils::fetchSingleValue('SELECT aco_spec FROM categories WHERE id = ?', 'aco_spec', [$source]);
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $session->set('authUser', 'noaclusertest');
+        $session->set('authUserID', 999999);
+        // Anyone can read a category that names no permission, so only the CCD category refuses this user.
+        QueryUtils::sqlStatementThrowException('UPDATE categories SET aco_spec = ? WHERE id = ?', ['', $source]);
+        try {
+            $status = $this->import(['document_id' => (string) $id]);
+        } finally {
+            QueryUtils::sqlStatementThrowException('UPDATE categories SET aco_spec = ? WHERE id = ?', [$sourceAco, $source]);
+        }
+
+        self::assertSame(403, $status);
+        $this->assertUntouched($id, 'Medical Record');
+    }
+
+    #[Test]
     public function refusesADeletedDocument(): void
     {
         $id = $this->storeDocument(self::CCD);
@@ -434,10 +455,12 @@ final class CcdControllerTest extends TestCase
     #[Test]
     public function stagesAnUploadedFileInTheCcdCategory(): void
     {
+        // A document the same user stored in the same second must not be taken for the upload.
+        $other = $this->storeDocument(self::CCD);
         $file = (new Filesystem())->tempnam(sys_get_temp_dir(), 'ccd');
         (new Filesystem())->dumpFile($file, self::CCD);
         $savedFiles = $_FILES;
-        $_FILES = ['file' => ['name' => 'uploaded-ccd.xml', 'type' => 'text/xml', 'tmp_name' => $file, 'size' => strlen(self::CCD), 'error' => 0]];
+        $_FILES = ['file' => ['name' => basename($file) . '.xml', 'type' => 'text/xml', 'tmp_name' => $file, 'size' => strlen(self::CCD), 'error' => 0]];
         $controller = $this->controller();
         $controller->getRequest()->setMethod('POST');
         $controller->getRequest()->setPost(new Parameters([
@@ -450,7 +473,8 @@ final class CcdControllerTest extends TestCase
         } finally {
             $_FILES = $savedFiles;
             (new Filesystem())->remove($file);
-            $ids = QueryUtils::fetchTableColumn("SELECT id FROM documents WHERE name LIKE '%\\_uploaded-ccd.xml'", 'id');
+            // The temporary file's name is unique, so this finds only the upload above.
+            $ids = QueryUtils::fetchTableColumn('SELECT id FROM documents WHERE id > ? AND name LIKE ?', 'id', [$other, '%' . basename($file) . '.xml']);
             foreach ($ids as $id) {
                 self::assertIsNumeric($id);
                 $this->documentIds[] = (int) $id;
@@ -458,8 +482,9 @@ final class CcdControllerTest extends TestCase
         }
 
         self::assertSame([], $view->getVariable('failedIds'));
-        self::assertCount(1, $this->documentIds);
-        $row = $this->documentRow($this->documentIds[0]);
+        $this->assertUntouched($other, 'Medical Record');
+        self::assertCount(2, $this->documentIds);
+        $row = $this->documentRow($this->documentIds[1]);
         self::assertSame($this->categoryId('CCD'), $row['category_id']);
         self::assertSame(1, $row['imported']);
         self::assertGreaterThan(0, $row['audit_master_id']);

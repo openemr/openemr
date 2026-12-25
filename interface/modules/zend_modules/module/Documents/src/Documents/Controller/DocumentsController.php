@@ -18,6 +18,7 @@ use Application\Listener\Listener;
 use Document;
 use Documents\Model\DocumentsTable;
 use DOMDocument;
+use Laminas\Http\Request;
 use Laminas\Mvc\Controller\AbstractActionController;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
@@ -25,6 +26,9 @@ use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use XSLTProcessor;
 
+/**
+ * @method Request getRequest()
+ */
 class DocumentsController extends AbstractActionController
 {
     protected $documentsTable;
@@ -68,9 +72,17 @@ class DocumentsController extends AbstractActionController
     */
     public function uploadAction($request = null)
     {
-        if (!$request) {
-            $request = $this->getRequest();
-        }
+        $this->storeUploads($request instanceof Request ? $request : $this->getRequest());
+    }
+
+    /**
+     * Store the XML files a request uploads.
+     *
+     * @return list<int> the ids of the stored documents
+     */
+    public function storeUploads(Request $request): array
+    {
+        $storedIds = [];
         if ($request->isPost()) {
             $error = false;
             $files = [];
@@ -126,8 +138,13 @@ class DocumentsController extends AbstractActionController
 
                 $ob = new Document();
                 $ret = $ob->createDocument($pid, $category_id, $file_name, $file['type'], $filetext, '', 1, 0);
+                $storedId = $ob->get_id();
+                if ($ret === '' && is_numeric($storedId)) {
+                    $storedIds[] = (int) $storedId;
+                }
             }
         }
+        return $storedIds;
     }
 
     /*

@@ -16,6 +16,7 @@ namespace OpenEMR\Services\Cda;
 
 use Doctrine\DBAL\Exception as DBALException;
 use Document;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -89,11 +90,11 @@ final readonly class UnassignedDocumentImport
                 'category_id',
                 [$documentId]
             );
-            $categoryId = self::parseId(QueryUtils::fetchSingleValue(
-                'SELECT id FROM categories WHERE name = ? LOCK IN SHARE MODE',
-                'id',
+            $categories = QueryUtils::fetchRecords(
+                'SELECT id, aco_spec FROM categories WHERE name = ? LOCK IN SHARE MODE',
                 [$this->categoryName]
-            ));
+            );
+            $categoryId = self::parseId($categories[0]['id'] ?? null);
             $refusal = $this->refusal($documentId);
             if ($refusal !== null) {
                 return $refusal;
@@ -103,6 +104,9 @@ final readonly class UnassignedDocumentImport
             }
             if ($categoryId === null) {
                 return "$this->categoryName category missing";
+            }
+            if (!AclMain::aclCheckAcoSpec($categories[0]['aco_spec'] ?? null)) {
+                return "no access to the $this->categoryName category";
             }
             $stage();
             QueryUtils::sqlStatementThrowException(

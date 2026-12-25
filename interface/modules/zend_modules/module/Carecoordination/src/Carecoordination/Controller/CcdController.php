@@ -56,15 +56,10 @@ class CcdController extends AbstractActionController
         $import           = $this->documentImport();
 
         if ($upload == 1) {
-            $time_start         = date('Y-m-d H:i:s');
-            $obj_doc            = $this->documentsController;
-            $cdoc               = $obj_doc->uploadAction($request);
-            $uploaded_documents = [];
-            $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            $uploaded_documents = $this->getCarecoordinationTable()->fetch_uploaded_documents(['user' => $session->get('authUserID'), 'time_start' => $time_start, 'time_end' => date('Y-m-d H:i:s')]);
-            $uploadedId = UnassignedDocumentImport::parseId(array_column($uploaded_documents, 'id')[0] ?? null);
-            if ($uploadedId !== null && !$this->importStored($import, $uploadedId)) {
-                $failedIds[] = $uploadedId;
+            foreach ($this->documentsController->storeUploads($request) as $uploadedId) {
+                if (!$this->importStored($import, $uploadedId)) {
+                    $failedIds[] = $uploadedId;
+                }
             }
         } else {
             $result = \Documents\Plugin\Documents::fetchXmlDocuments();
