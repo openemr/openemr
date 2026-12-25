@@ -17,7 +17,7 @@ $data = json_decode(file_get_contents("php://input"), true, 512);
 if (!is_array($data)) {
     // No or malformed request body (for example the URL opened in a browser): refuse cleanly.
     require_once __DIR__ . '/../../../vendor/autoload.php';
-    (new \Symfony\Component\HttpFoundation\Response('', 400))->send();
+    (new \Symfony\Component\HttpFoundation\Response('', \Symfony\Component\HttpFoundation\Response::HTTP_BAD_REQUEST))->send();
     exit();
 }
 $req_pid = $data['pid'] ?? null;

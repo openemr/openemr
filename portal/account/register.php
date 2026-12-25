@@ -27,7 +27,7 @@ use Twig\Error\SyntaxError;
 // no translation functions. Answer with a plain 401 instead of a fatal error on the first class use.
 if (($portalRegistrationAuthorization ?? false) !== true) {
     require_once __DIR__ . '/../../vendor/autoload.php';
-    (new Response('Not Authorized', 401))->send();
+    (new Response('Not Authorized', Response::HTTP_UNAUTHORIZED))->send();
     exit;
 }
 

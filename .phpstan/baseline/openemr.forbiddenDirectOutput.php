@@ -6567,6 +6567,11 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../portal/account/register.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^header\\(\\) sends response headers directly and is forbidden\\. Set headers on a Symfony Response \\(\\$response\\-\\>headers\\-\\>set\\(\\), HeaderUtils\\:\\:makeDisposition\\(\\) for Content\\-Disposition\\)\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../portal/account/register.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Inline HTML outside a PHP block is forbidden\\. Render markup with a Twig template\\.$#',
     'count' => 181,
     'path' => __DIR__ . '/../../portal/account/verify.php',
