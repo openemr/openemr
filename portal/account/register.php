@@ -18,19 +18,20 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use Symfony\Component\HttpFoundation\Response;
 use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
 
-$globalsBag = OEGlobalsBag::getInstance();
-
-if ($portalRegistrationAuthorization !== true) {
-    ServiceContainer::getLogger()->debug("Attempted to use register.php directly, so failed");
-    SessionUtil::portalSessionCookieDestroy();
-    echo xlt("Not Authorized");
-    header('HTTP/1.1 401 Unauthorized');
-    die();
+// Opened directly (not through portal/index.php) nothing has been loaded yet: no autoloader,
+// no translation functions. Answer with a plain 401 instead of a fatal error on the first class use.
+if (($portalRegistrationAuthorization ?? false) !== true) {
+    require_once __DIR__ . '/../../vendor/autoload.php';
+    (new Response('Not Authorized', Response::HTTP_UNAUTHORIZED))->send();
+    exit;
 }
+
+$globalsBag = OEGlobalsBag::getInstance();
 
 $session = SessionWrapperFactory::getInstance()->getPortalSession();
 
