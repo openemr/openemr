@@ -940,17 +940,7 @@ class AuthUtils
                                 . ' — users.uuid resolution failed. Password update rolled back.'
                         );
                     }
-                    $userUuidStr = UuidRegistry::uuidToString($userUuidBytes);
-                    QueryUtils::sqlStatementThrowException(
-                        "UPDATE `api_refresh_token` SET `revoked` = 1 "
-                            . "WHERE `user_id` = ? AND `revoked` = 0",
-                        [$userUuidStr]
-                    );
-                    QueryUtils::sqlStatementThrowException(
-                        "UPDATE `api_token` SET `revoked` = 1 "
-                            . "WHERE `user_id` = ? AND `revoked` = 0",
-                        [$userUuidStr]
-                    );
+                    self::revokeOAuthTokensForUserUuid(UuidRegistry::uuidToString($userUuidBytes));
                 });
             } catch (\RuntimeException | \InvalidArgumentException $e) {
                 // Honour updatePassword's bool + errorMessage contract
@@ -2255,9 +2245,8 @@ class AuthUtils
     /**
      * Revoke every active OAuth2 refresh token and access token for the
      * given user. Called from account-lifecycle events — admin
-     * deactivation, admin revoke-trusted-user, and (via the inline block
-     * in `updatePassword`) password change — so that a stale refresh
-     * token cannot continue to mint new access tokens after the event.
+     * deactivation, admin revoke-trusted-user, and password change — so
+     * that a stale refresh token cannot continue to mint new access tokens after the event.
      * Silently no-ops when the user row has no UUID: the token tables
      * cannot hold rows for such a user, so there is nothing to revoke.
      */
@@ -2287,12 +2276,22 @@ class AuthUtils
         if ($userUuidStr === '') {
             return;
         }
+        // Without the index the database may scan the whole table, which locks every user's rows
+        // and can deadlock with a refresh or with ClientTokenVersionGuard::revokeAll().
         QueryUtils::sqlStatementThrowException(
-            "UPDATE `api_refresh_token` SET `revoked` = 1 WHERE `user_id` = ? AND `revoked` = 0",
+            <<<'SQL'
+            UPDATE api_refresh_token FORCE INDEX (api_refresh_token_user_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND revoked = 0
+            SQL,
             [$userUuidStr]
         );
         QueryUtils::sqlStatementThrowException(
-            "UPDATE `api_token` SET `revoked` = 1 WHERE `user_id` = ? AND `revoked` = 0",
+            <<<'SQL'
+            UPDATE api_token FORCE INDEX (api_token_user_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND revoked = 0
+            SQL,
             [$userUuidStr]
         );
     }
@@ -2311,14 +2310,21 @@ class AuthUtils
         if ($userUuidStr === '' || $clientId === '') {
             return;
         }
+        // The indexes are forced for the reason given in revokeOAuthTokensForUserUuid().
         QueryUtils::sqlStatementThrowException(
-            "UPDATE `api_refresh_token` SET `revoked` = 1 "
-                . "WHERE `user_id` = ? AND `client_id` = ? AND `revoked` = 0",
+            <<<'SQL'
+            UPDATE api_refresh_token FORCE INDEX (api_refresh_token_usr_client_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND client_id = ? AND revoked = 0
+            SQL,
             [$userUuidStr, $clientId]
         );
         QueryUtils::sqlStatementThrowException(
-            "UPDATE `api_token` SET `revoked` = 1 "
-                . "WHERE `user_id` = ? AND `client_id` = ? AND `revoked` = 0",
+            <<<'SQL'
+            UPDATE api_token FORCE INDEX (api_token_usr_client_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND client_id = ? AND revoked = 0
+            SQL,
             [$userUuidStr, $clientId]
         );
     }

@@ -59,7 +59,6 @@ final class RefreshTokenRevocationRaceTest extends TestCase
     {
         $this->setEncryptionKey(self::ENCRYPTION_KEY);
         $this->clientId = 'test-refresh-race-' . Uuid::uuid4()->toString();
-        // Sorts right after the client, so the client's new tokens go next to this one's in the indexes.
         $this->otherClientId = $this->clientId . '-other';
         $this->userUuid = Uuid::uuid4()->toString();
         $this->accessTokenId = bin2hex(random_bytes(32)) . 'f';
@@ -173,20 +172,47 @@ final class RefreshTokenRevocationRaceTest extends TestCase
     }
 
     /**
-     * If the revocation touched other clients' rows it would wait for the refresh here, and the
-     * two could deadlock.
+     * @return array<string, array{'client'|'user'|'user and client', 'api_token'|'api_refresh_token'}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
-    public function testRevokingABusyClientsTokensDoesNotWaitForAnotherClientsRefresh(): void
+    public static function busyTableProvider(): array
     {
-        $this->createClient($this->otherClientId);
-        // Enough tokens that the database would scan the whole table if it were free to choose.
-        for ($i = 0; $i < 200; $i++) {
-            $this->other->insert('api_token', ['client_id' => $this->otherClientId, 'token' => $this->otherClientId . $i]);
-        }
-        $this->other->insert('api_refresh_token', ['client_id' => $this->otherClientId, 'token' => $this->otherClientId]);
+        return [
+            'a client with many access tokens' => ['client', 'api_token'],
+            'a client with many refresh tokens' => ['client', 'api_refresh_token'],
+            'a user with many access tokens' => ['user', 'api_token'],
+            'a user with many refresh tokens' => ['user', 'api_refresh_token'],
+            'a user with many access tokens for one client' => ['user and client', 'api_token'],
+            'a user with many refresh tokens for one client' => ['user and client', 'api_refresh_token'],
+        ];
+    }
 
-        $this->refresh(beforeSave: function (): void {
-            (new RevocationProcess('client', $this->otherClientId))->finish();
+    /**
+     * If the revocation touched rows other than its own it would wait for the refresh here, and
+     * the two could deadlock.
+     *
+     * @param 'client'|'user'|'user and client' $what
+     * @param 'api_token'|'api_refresh_token' $busyTable
+     */
+    #[DataProvider('busyTableProvider')]
+    public function testARevocationDoesNotWaitForAnUnrelatedRefresh(string $what, string $busyTable): void
+    {
+        $otherUserUuid = Uuid::uuid4()->toString();
+        $this->createClient($this->otherClientId);
+        foreach (['api_token', 'api_refresh_token'] as $table) {
+            // Enough tokens that the database would scan the whole table if it were free to choose.
+            for ($i = 0; $i < ($table === $busyTable ? 200 : 1); $i++) {
+                $this->other->insert($table, [
+                    'client_id' => $this->otherClientId,
+                    'user_id' => $otherUserUuid,
+                    'token' => $this->otherClientId . $i,
+                ]);
+            }
+        }
+
+        $this->refresh(beforeSave: function () use ($what, $otherUserUuid): void {
+            (new RevocationProcess($what, $this->otherClientId, $otherUserUuid))->finish();
         });
 
         self::assertSame(0, $this->countLive('api_token', $this->otherClientId));

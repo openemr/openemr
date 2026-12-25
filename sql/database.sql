@@ -123,7 +123,8 @@ CREATE TABLE `api_token` (
   `context` TEXT COMMENT 'context values that change/govern how access token are used',
   PRIMARY KEY (`id`),
   UNIQUE KEY `token` (`token`),
-  INDEX `api_token_usr_client_idx` (`client_id`, `user_id`)
+  INDEX `api_token_usr_client_idx` (`client_id`, `user_id`),
+  INDEX `api_token_user_idx` (`user_id`)
 ) ENGINE = InnoDB;
 
 --
@@ -139,7 +140,8 @@ CREATE TABLE `api_refresh_token` (
  `revoked` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1=revoked,0=not revoked',
  PRIMARY KEY (`id`),
  UNIQUE KEY (`token`),
- INDEX `api_refresh_token_usr_client_idx` (`client_id`, `user_id`)
+ INDEX `api_refresh_token_usr_client_idx` (`client_id`, `user_id`),
+ INDEX `api_refresh_token_user_idx` (`user_id`)
 ) ENGINE = InnoDB COMMENT = 'Holds information about api refresh tokens.';
 -- --------------------------------------------------------
 

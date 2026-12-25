@@ -66,7 +66,8 @@ final class ClientTokenVersionGuard
             [$clientId]
         );
         // For a client that holds most of the tokens, the database would rather scan the whole table.
-        // That locks every client's rows, and can deadlock with another client's refresh.
+        // That locks every client's rows, and can deadlock with another client's refresh. AuthUtils
+        // forces indexes for the same reason when it revokes a user's tokens.
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             UPDATE api_refresh_token FORCE INDEX (api_refresh_token_usr_client_idx)

@@ -633,3 +633,11 @@ ALTER TABLE `oauth_clients` ADD `token_version` int(10) unsigned NOT NULL DEFAUL
 #IfNotIndex api_token api_token_usr_client_idx
 CREATE INDEX `api_token_usr_client_idx` ON `api_token` (`client_id`, `user_id`);
 #EndIf
+
+#IfNotIndex api_token api_token_user_idx
+CREATE INDEX `api_token_user_idx` ON `api_token` (`user_id`);
+#EndIf
+
+#IfNotIndex api_refresh_token api_refresh_token_user_idx
+CREATE INDEX `api_refresh_token_user_idx` ON `api_refresh_token` (`user_id`);
+#EndIf
