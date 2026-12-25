@@ -85,7 +85,6 @@ switch ($postAction) {
             [$value, $order, $name] = $row;
 
             if (!empty($value) AND !empty($order) AND !empty($name)) {
-
                 $object_section_id = $gacl_api->add_object_section($name, $value, $order, 0, $object_type);
                 $gacl_api->debug_text("Section ID: $object_section_id");
             }

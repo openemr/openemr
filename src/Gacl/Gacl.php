@@ -125,7 +125,6 @@ class Gacl {
             if (!empty(OEGlobalsBag::getInstance()->get('debug_ssl_mysql_connection'))) {
                 error_log("CHECK SSL CIPHER IN GACL ADODB: " . htmlspecialchars(print_r($this->db->Execute("SHOW STATUS LIKE 'Ssl_cipher';")->fields, true), ENT_QUOTES));
             }
-
         }
         $this->db->debug = $this->_debug;
     }
@@ -426,7 +425,6 @@ class Gacl {
              * Return ACL ID. This is the key to "hooking" extras like pricing assigned to ACLs etc... Very useful.
              */
         if (isset($row) && is_array($row)) {
-
             if ($return_all) {
                 foreach ($row as $single_row) {
                     $allow = FALSE;

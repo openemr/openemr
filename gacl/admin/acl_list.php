@@ -154,7 +154,6 @@ switch ($getAction) {
 
         //If the user is searching, and there are no results, don't run the query at all
         if ( !($getAction == 'Filter' AND $acl_ids_sql == -1) ) {
-
             // grab acl details
             $query = '
 				SELECT	a.id,x.name,a.allow,a.enabled,a.return_value,a.note,a.updated_date
