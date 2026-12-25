@@ -60,8 +60,8 @@ class LocalProviderListType implements IOptionFormType
     {
         $urow = null;
         if ($this->providerList != null) {
-            $index = array_search($this->providerList, fn($item): bool => $item['id'] == $id);
-            if ($index !== false) {
+            $index = array_find_key($this->providerList, static fn(mixed $item): bool => is_array($item) && $item['id'] == $id);
+            if ($index !== null) {
                 $urow = $this->providerList[$index];
             }
         } else {
