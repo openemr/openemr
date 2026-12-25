@@ -95,7 +95,7 @@ final class PractitionerRoleFhirApiTest extends TestCase
                 $this->practitionerFixtureManager->removePractitionerFixtures();
             }
             if (isset($this->facilityFixtureManager)) {
-                $this->facilityFixtureManager->removeInstalledFixtures();
+                $this->facilityFixtureManager->removeFixtures();
             }
         } finally {
             if (isset($this->testClient)) {

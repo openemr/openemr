@@ -177,7 +177,7 @@ class PDF_Label extends FPDF {
         $this->MultiCell($this->_Width - $this->_Padding, $this->_Line_Height, $text, 0, 'L');
     }
 
-    public function _putcatalog()
+    protected function _putcatalog()
     {
         parent::_putcatalog();
         // Disable the page scaling option in the printing dialog

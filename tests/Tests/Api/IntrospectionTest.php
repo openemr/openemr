@@ -25,7 +25,7 @@ final class IntrospectionTest extends TestCase
         $this->client = new ApiTestClient($baseUrl, false);
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         $this->client->cleanupRevokeAuth();
         $this->client->cleanupClient();

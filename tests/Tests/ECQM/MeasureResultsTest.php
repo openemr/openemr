@@ -24,7 +24,7 @@ final class MeasureResultsTest extends TestCase
     private array $measureOptions = [];
     private $measure_result_map = [];
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
 

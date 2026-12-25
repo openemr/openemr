@@ -160,7 +160,7 @@ final class TaskReferenceFixtures
             (new FixtureManager())->removePractitionerRoleFixtures();
         }
         $this->practitioners?->removePractitionerFixtures();
-        $this->facilities?->removeInstalledFixtures();
+        $this->facilities?->removeFixtures();
     }
 
     private static function uuidOf(string $sql): string

@@ -143,7 +143,7 @@ class FhirOrganizationFacilityService extends FhirServiceBase implements INonPat
      * @param  $updatedOpenEMRRecord //The "updated" OpenEMR record.
      * @return ProcessingResult
      */
-    public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
+    protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
     {
         return $this->facilityService->update($fhirResourceId, $updatedOpenEMRRecord);
     }

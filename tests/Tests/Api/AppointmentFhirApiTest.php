@@ -90,7 +90,7 @@ final class AppointmentFhirApiTest extends TestCase
                 $this->fixtureManager->removePatientFixtures();
             }
             if (isset($this->facilityFixtureManager)) {
-                $this->facilityFixtureManager->removeInstalledFixtures();
+                $this->facilityFixtureManager->removeFixtures();
             }
         } finally {
             if (isset($this->testClient)) {

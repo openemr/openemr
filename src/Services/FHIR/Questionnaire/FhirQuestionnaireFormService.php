@@ -229,7 +229,7 @@ class FhirQuestionnaireFormService extends FhirServiceBase implements
     /**
      * @param mixed $openEmrRecord
      */
-    public function insertOpenEMRRecord($openEmrRecord): ProcessingResult
+    protected function insertOpenEMRRecord($openEmrRecord): ProcessingResult
     {
         if (!is_array($openEmrRecord)) {
             throw new \InvalidArgumentException('Expected a parsed OpenEMR Questionnaire record array');
@@ -267,7 +267,7 @@ class FhirQuestionnaireFormService extends FhirServiceBase implements
     /**
      * @param array<array-key, mixed> $updatedOpenEMRRecord
      */
-    public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
+    protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
     {
         $result = new ProcessingResult();
         if (!UuidRegistry::isValidStringUUID($fhirResourceId)) {
