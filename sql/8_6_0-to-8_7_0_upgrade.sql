@@ -624,3 +624,4 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 #IfMissingColumn users_secure force_new_password
 ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'When 1, an administrator requires this user to choose a new password at next sign-in';
 #EndIf
+
