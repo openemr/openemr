@@ -81,7 +81,7 @@ class FhirGenericRestController implements IGlobalsAware {
         return $this->resourcePolicyEnforcementDecisionChecker;
     }
 
-    public function addAclRestrictions(string $section, string $subSection = '', string $aclPermission = '') : void {
+    public function addAclRestrictions(string $section, string $subSection = '', string $aclPermission = ''): void {
         $this->aclChecks[] = ['section' => $section, 'subSection' => $subSection, 'aclPermission' => $aclPermission];
     }
 

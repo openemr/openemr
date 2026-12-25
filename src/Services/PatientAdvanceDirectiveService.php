@@ -93,7 +93,7 @@ class PatientAdvanceDirectiveService extends BaseService
         return $result;
     }
 
-    public function getAdvancedDirectiveCodes() : array {
+    public function getAdvancedDirectiveCodes(): array {
         return array_map(static fn($codeMap): string => FhirCodeSystemConstants::LOINC . "|" . $codeMap['code'], self::LOINC_CODES);
 
     }
