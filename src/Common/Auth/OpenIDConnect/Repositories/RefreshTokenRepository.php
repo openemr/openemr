@@ -66,7 +66,7 @@ class RefreshTokenRepository implements RefreshTokenRepositoryInterface
     {
         // Some logic to revoke the refresh token in a database
         $this->logger()->debug(self::class . "->revokeRefreshToken() attempting to revoke refresh token ", ['tokenId' => $tokenId]);
-        $sql = "UPDATE api_refresh_token SET revoked = 1 WHERE id = ?";
+        $sql = 'UPDATE api_refresh_token SET revoked = 1 WHERE id = ?';
         QueryUtils::sqlStatementThrowException($sql, [$this->findRowId($tokenId)], true);
     }
 
@@ -94,9 +94,11 @@ class RefreshTokenRepository implements RefreshTokenRepositoryInterface
      * lock the gap before it in the token index, where another request may be saving a token, so
      * unrelated requests could deadlock.
      */
-    private function findRowId(string $tokenId): mixed
+    private function findRowId(string $tokenId): ?int
     {
-        return QueryUtils::querySingleRow('SELECT id FROM api_refresh_token WHERE token = ?', [$tokenId], false)['id'] ?? null;
+        $row = QueryUtils::querySingleRow('SELECT id FROM api_refresh_token WHERE token = ?', [$tokenId], false);
+        $id = is_array($row) ? ($row['id'] ?? null) : null;
+        return is_numeric($id) ? (int) $id : null;
     }
 
     public function isRefreshTokenRevoked($tokenId)

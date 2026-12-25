@@ -95,7 +95,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
         // Some logic to revoke the refresh token in a database
         // By primary key, for the reason given at RefreshTokenRepository::findRowId().
         $row = QueryUtils::querySingleRow('SELECT id FROM api_token WHERE token = ?', [$tokenId], false);
-        $sql = "UPDATE api_token SET revoked = 1 WHERE id = ?";
+        $sql = 'UPDATE api_token SET revoked = 1 WHERE id = ?';
         QueryUtils::sqlStatementThrowException($sql, [$row['id'] ?? null], true);
     }
 

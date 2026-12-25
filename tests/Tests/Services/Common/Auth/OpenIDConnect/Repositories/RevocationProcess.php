@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Services\Common\Auth\OpenIDConnect\Repositories;
 
 use Composer\Pcre\Preg;
 use Doctrine\DBAL\Connection;
+use OpenEMR\Tests\Support\WebUserCommand;
 use PHPUnit\Framework\Assert;
 use Symfony\Component\Process\Process;
 
@@ -28,7 +29,9 @@ final readonly class RevocationProcess
      */
     public function __construct(private string $what, string $clientId, string $userUuid = '', string $refreshTokenId = '')
     {
-        $this->process = new Process([PHP_BINARY, __DIR__ . '/fixtures/revoke-tokens.php', $what, $clientId, $userUuid, $refreshTokenId]);
+        $this->process = new Process(WebUserCommand::wrap(
+            [PHP_BINARY, __DIR__ . '/fixtures/revoke-tokens.php', $what, $clientId, $userUuid, $refreshTokenId]
+        ));
         $this->process->setTimeout(60);
         $this->process->start();
     }

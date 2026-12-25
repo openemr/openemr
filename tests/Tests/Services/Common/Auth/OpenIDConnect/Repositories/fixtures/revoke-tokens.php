@@ -18,6 +18,7 @@ use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
 use OpenEMR\Common\Database\QueryUtils;
+use Symfony\Component\Console\Output\ConsoleOutput;
 
 $arguments = $argv ?? [];
 if (PHP_SAPI !== 'cli' || count($arguments) !== 5) {
@@ -31,7 +32,7 @@ $ignoreAuth = true;
 require_once __DIR__ . '/../../../../../../../../interface/globals.php';
 
 $connectionId = QueryUtils::fetchSingleValue('SELECT CONNECTION_ID() AS id', 'id');
-fwrite(STDOUT, 'connection=' . (is_numeric($connectionId) ? (int) $connectionId : 0) . PHP_EOL);
+(new ConsoleOutput())->writeln('connection=' . (is_numeric($connectionId) ? (int) $connectionId : 0));
 
 if ($what === 'client') {
     $repository = new ClientRepository();
