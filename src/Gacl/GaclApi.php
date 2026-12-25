@@ -2471,16 +2471,16 @@ class GaclApi extends Gacl {
 
         switch (strtolower(trim((string) $object_type))) {
             case 'aro':
-                   $object_type = 'aro';
-                   $table = $this->_db_table_prefix .'aro';
-                        break;
+                $object_type = 'aro';
+                $table = $this->_db_table_prefix .'aro';
+                break;
             case 'axo':
-                      $object_type = 'axo';
-                      $table = $this->_db_table_prefix .'axo';
-                        break;
+                $object_type = 'axo';
+                $table = $this->_db_table_prefix .'axo';
+                break;
             default:
-                       $this->debug_text('get_ungrouped_objects(): Invalid Object Type: '. $object_type);
-                        return FALSE;
+                $this->debug_text('get_ungrouped_objects(): Invalid Object Type: '. $object_type);
+                return FALSE;
         }
 
            $this->debug_text("get_ungrouped_objects(): Object Type: $object_type");

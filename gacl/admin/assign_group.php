@@ -195,7 +195,7 @@ switch ($postAction) {
         $smarty->assign('group_id', $_GET['group_id']);
         $smarty->assign('group_id_escaped', attr($_GET['group_id']));
 
-    break;
+        break;
 }
 
 $smarty->assign('group_type', $group_type);
