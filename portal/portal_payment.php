@@ -1090,7 +1090,13 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
             // Don't use $encs key as index, it's an identifier not a sequential
             // value
             $idx = 0;
-            $sum_charges = $sum_ptpaid = $sum_inspaid = $sum_duept = $sum_copay = $sum_patcopay = $sum_balance = 0;
+            $sum_charges = 0;
+            $sum_ptpaid = 0;
+            $sum_inspaid = 0;
+            $sum_duept = 0;
+            $sum_copay = 0;
+            $sum_patcopay = 0;
+            $sum_balance = 0;
             foreach ($encs as $value) {
                 $idx++;
                 $enc = $value['encounter'];

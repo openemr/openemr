@@ -1293,10 +1293,11 @@ $reasonCodeStatii[ReasonStatusCodes::NONE]['description'] = xl("Select a status 
             while ($oprow = sqlFetchArray($opres)) {
                 $oparr[] = $oprow;
             }
-            $reqres = $opres = sqlStatement(
+            $reqres = sqlStatement(
                 "Select id, url, documentationOf From documents where foreign_id = ? And list_id = ? Order By id",
                 [$pid, $formid]
             );
+            $opres = $reqres;
             $req = [];
             while ($oprow = sqlFetchArray($reqres)) {
                 $doc_type = stripos((string) $oprow['url'], 'ABN') ? 'ABN' : 'REQ';

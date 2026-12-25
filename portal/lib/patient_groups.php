@@ -64,7 +64,8 @@ if ($_POST['mode'] === 'save_profile_groups') {
 
 if ($_POST['mode'] === 'save_groups') {
     $groups = json_decode(($_POST['groups'] ?? ''), true, 512, JSON_THROW_ON_ERROR);
-    $master_ids = $work_ids = [];
+    $master_ids = [];
+    $work_ids = [];
     foreach ($groups as $group) {
         if (empty($group)) {
             continue;

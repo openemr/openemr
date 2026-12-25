@@ -358,9 +358,8 @@ function postcalendar_admin_categoriesUpdate(): string
             }
         }
     }
-
-
-    $e =  $msg = '';
+    $e = '';
+    $msg = '';
     if (!pnModAPIFunc(__POSTCALENDAR__, 'admin', 'updateCategories', ['updates' => $updates])) {
         $e .= 'UPDATE FAILED';
     }

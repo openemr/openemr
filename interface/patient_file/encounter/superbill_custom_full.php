@@ -162,8 +162,11 @@ if (isset($mode) && $thisauthwrite) {
                             "?, '', ?, ?)", [$code_id, $key, $value]);
                     }
                 }
-
-                $code = $code_type = $code_text = $modifier = $superbill = "";
+                $code = "";
+                $code_type = "";
+                $code_text = "";
+                $modifier = "";
+                $superbill = "";
                 $code_id = 0;
                 $related_code = '';
                 $cyp_factor = 0;

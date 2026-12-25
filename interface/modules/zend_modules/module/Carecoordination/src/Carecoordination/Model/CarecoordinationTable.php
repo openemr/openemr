@@ -1678,11 +1678,14 @@ class CarecoordinationTable
                                     QueryUtils::sqlStatementThrowException($query5, [(null), $data['pid'], $data['lists2_exist-list_id'][$i]]);
                                 }
                             } elseif (substr((string) $key, 0, -4) === 'lists3-con') {
-                                $oid_route = $unit_option_id = $oidu_unit = '';
+                                $oid_route = '';
+                                $unit_option_id = '';
+                                $oidu_unit = '';
                                 // provider
                                 $query_sel_users = "SELECT *
                                                       FROM users
-                                                      WHERE npi=?";// abook_type='external_provider' AND
+                                                      WHERE npi=?";
+                                // abook_type='external_provider' AND
                                 $res_query_sel_users = QueryUtils::fetchRecords($query_sel_users, [$data['lists3-provider_npi-con'][$i]]);
                                 $provider_id = null;
                                 if (count($res_query_sel_users) > 0) {
@@ -1700,7 +1703,6 @@ class CarecoordinationTable
 
                                     $provider_id = $this->importService->insertImportedUser($value, true);
                                 }
-
                                 // route
                                 $q1_route = "SELECT *
                                                FROM list_options
@@ -1709,7 +1711,6 @@ class CarecoordinationTable
                                 foreach ($res_q1_route as $val1) {
                                     $oid_route = $val1['option_id'];
                                 }
-
                                 if (count($res_q1_route) == 0) {
                                     $lres = QueryUtils::fetchRecords("SELECT IFNULL(MAX(CONVERT(SUBSTRING_INDEX(option_id,'-',-1),UNSIGNED INTEGER))+1,1) AS option_id FROM list_options WHERE list_id = ?", ['drug_route']);
                                     foreach ($lres as $lrow) {
@@ -1735,7 +1736,6 @@ class CarecoordinationTable
                                     QueryUtils::sqlStatementThrowException($q_insert_route, [$oid_route, $data['lists3-route-con'][$i],
                                         $data['lists3-route_display-con'][$i]]);
                                 }
-
                                 // drug form
                                 $query_select_form = "SELECT * FROM list_options WHERE list_id = ? AND title = ?";
                                 $result = QueryUtils::fetchRecords($query_select_form, ['drug_form', $data['lists3-dose_unit-con'][$i]]);
@@ -1754,11 +1754,9 @@ class CarecoordinationTable
                                     $q_insert = "INSERT INTO list_options (list_id,option_id,title,activity) VALUES (?,?,?,?)";
                                     QueryUtils::sqlStatementThrowException($q_insert, ['drug_form', $oidu_unit, $data['lists3-dose_unit-con'][$i], 1]);
                                 }
-
                                 if (empty($data['lists3-enddate-con'][$i])) {
                                     $data['lists3-enddate-con'][$i] = (null);
                                 }
-
                                 // TODO: Note this is the only way right now to create / update prescriptions is via CCDA...
                                 $q_upd_pres = "UPDATE prescriptions
                                         SET date_added=?,

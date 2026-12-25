@@ -129,8 +129,8 @@ function echoServiceLines(): void
         $ndc_info = $li['ndc_info'] ?? '';
         $pricelevel = $li['pricelevel'];
         $justify  = $li['justify'];
-
-        $strike1 = $strike2 = "";
+        $strike1 = "";
+        $strike2 = "";
         if ($li['del']) {
             $strike1 = "<del>";
             $strike2 = "</del>";

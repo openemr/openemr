@@ -36,8 +36,6 @@ if (!empty($_POST)) {
 }
 
 $facilityService = new FacilityService();
-
-$startdate = $enddate = "";
 if (empty($_POST['start']) || empty($_POST['end'])) {
     // set some default dates
     $startdate = date('Y-m-d', (time() - 30 * 24 * 60 * 60));
