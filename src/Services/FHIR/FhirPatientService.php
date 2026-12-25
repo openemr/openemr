@@ -1001,7 +1001,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
      * @param array $openEmrRecord OpenEMR patient record
      * @return ProcessingResult
      */
-    public function insertOpenEMRRecord($openEmrRecord)
+    protected function insertOpenEMRRecord($openEmrRecord)
     {
         $openEmrRecord = $this->resolveGeneralPractitioner($openEmrRecord);
         if ($openEmrRecord instanceof ProcessingResult) {
@@ -1018,7 +1018,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
      * @param array $updatedOpenEMRRecord The "updated" OpenEMR record.
      * @return ProcessingResult
      */
-    public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
+    protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
     {
         $updatedOpenEMRRecord = $this->resolveGeneralPractitioner($updatedOpenEMRRecord);
         if ($updatedOpenEMRRecord instanceof ProcessingResult) {

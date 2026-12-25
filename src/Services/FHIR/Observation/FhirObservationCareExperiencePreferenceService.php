@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * FHIR Observation service for care experience preferences
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Services\FHIR\Observation;
 
 use InvalidArgumentException;
@@ -58,7 +68,7 @@ class FhirObservationCareExperiencePreferenceService extends FhirServiceBase imp
     private const TABLE = 'patient_care_experience_preferences';
     private const DEFAULT_STATUS = 'final';
 
-    public function loadSearchParameters(): array
+    protected function loadSearchParameters(): array
     {
         return [
             'patient' => $this->getPatientContextSearchField(),

@@ -114,7 +114,7 @@ final class BulkFhirOperationsApiTest extends TestCase
         );
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         try {
             // Delete persisted export_job rows + their output documents
