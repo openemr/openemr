@@ -16,7 +16,9 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\PortalMessagingRecipients;
 use OpenEMR\Services\PortalMessagingSender;
+use Symfony\Component\HttpFoundation\Response;
 
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -133,6 +135,20 @@ $resolvedStaffSenderName = $staffSenderName ?? null;
     is_string($postedSenderId) ? $postedSenderId : null,
     is_string($postedSenderName) ? $postedSenderName : null,
 );
+
+// Only the staff branch above sets a staff sender. Staff may write to any patient or user.
+if ($resolvedStaffSenderId === null && in_array($task, ['add', 'reply'], true)) {
+    $recipients = new PortalMessagingRecipients();
+    $postedRecipientId = is_string($rid) ? $rid : '';
+    $patientUsername = is_string($owner) ? $owner : '';
+    $rid = $task === 'reply'
+        ? $recipients->findForReply($postedRecipientId, $patientUsername)
+        : $recipients->findForNewMessage($postedRecipientId);
+    if ($rid === null) {
+        (new Response(xlt('You cannot send a message to this recipient.'), Response::HTTP_FORBIDDEN))->send();
+        exit;
+    }
+}
 
 switch ($task) {
     case "forward":
