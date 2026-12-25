@@ -15,7 +15,16 @@ For more information:
 ## Usage
 
 The DI container is **not yet fully integrated** into OpenEMR.
-Once it is, here's how things will work:
+
+**Multi-site:** site-sensitive definitions today key off process env `OPENEMR_SITE`
+(`config/env.php`, `config/database.php`, `config/services.php`). That is insufficient for
+real multi-tenant web requests and is analyzed in
+[`docs/architecture/multi-site.md`](../docs/architecture/multi-site.md) §5
+(*Dependency injection architecture and multi-site impact*). New multi-site services must
+still obey the constructor-DI rules below — do not “fix” tenancy by reading globals inside
+container-built services.
+
+Once the container is fully integrated, here's how things will work:
 
 - Application entrypoints (e.g. API endpoints and CLI tools) will be managed by the container
 - The container will inject their dependencies when fetched
