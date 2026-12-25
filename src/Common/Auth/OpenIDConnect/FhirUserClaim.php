@@ -18,7 +18,8 @@ use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Services\PractitionerService;
 use Psr\Log\LoggerAwareTrait;
 
-class FhirUserClaim {
+class FhirUserClaim
+{
     use LoggerAwareTrait;
 
     private string $fhirBaseUrl = '';

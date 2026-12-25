@@ -32,7 +32,8 @@ use OpenEMR\Validators\ProcessingResult;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-class FhirGenericRestController implements IGlobalsAware {
+class FhirGenericRestController implements IGlobalsAware
+{
     use GlobalInterfaceTrait;
 
     private FhirResourcesService $fhirResourcesService;

@@ -504,5 +504,4 @@ final class PrescriptionServiceIsolatedTest extends TestCase
             'No "record deleted" message may accompany the rejection'
         );
     }
-
 }

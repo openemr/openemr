@@ -22,7 +22,8 @@
 use OpenEMR\Core\OEGlobalsBag;
 
 /// Enable multiple timers to aid profiling of performance over sections of code
-class Profiler {
+class Profiler
+{
     public $description;
     public $startTime;
     public $endTime;

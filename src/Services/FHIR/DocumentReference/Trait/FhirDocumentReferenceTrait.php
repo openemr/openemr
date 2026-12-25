@@ -33,7 +33,8 @@ use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
 use OpenEMR\Services\FHIR\Traits\VersionedProfileTrait;
 use OpenEMR\Services\FHIR\UtilsService;
 
-trait FhirDocumentReferenceTrait {
+trait FhirDocumentReferenceTrait
+{
     use FhirServiceBaseEmptyTrait;
     use VersionedProfileTrait;
 

@@ -309,7 +309,6 @@ final class FhirServiceRequestServiceRoutingTest extends TestCase
  */
 abstract class RoutingTestStore extends FhirServiceRequestReferralService
 {
-
     public int $calls = 0;
     public ?string $lastBind = null;
     public ?string $failWith = null;

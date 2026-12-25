@@ -30,7 +30,8 @@ if ( !defined('ADODB_DIR') ) {
     define('ADODB_DIR', __DIR__.'/../vendor/adodb/adodb-php');
 }
 
-class Gacl {
+class Gacl
+{
     /*
     --- phpGACL Configuration path/file ---
     */

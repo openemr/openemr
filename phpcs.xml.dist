@@ -33,7 +33,6 @@
     <exclude name="PSR1.Classes.ClassDeclaration.MultipleClasses"/>
     <exclude name="PSR1.Methods.CamelCapsMethodName.NotCamelCaps"/>
     <exclude name="PSR12.Classes.ClosingBrace.StatementAfter"/>
-    <exclude name="PSR12.Classes.OpeningBraceSpace.Found"/>
     <exclude name="PSR12.ControlStructures.ControlStructureSpacing.CloseParenthesisLine"/>
     <exclude name="PSR12.ControlStructures.ControlStructureSpacing.FirstExpressionLine"/>
     <exclude name="PSR12.ControlStructures.ControlStructureSpacing.LineIndent"/>
@@ -41,8 +40,6 @@
     <exclude name="PSR12.ControlStructures.ControlStructureSpacing.SpacingAfterOpenBrace"/>
     <exclude name="PSR12.Operators.OperatorSpacing.NoSpaceAfter"/>
     <exclude name="PSR12.Operators.OperatorSpacing.NoSpaceBefore"/>
-    <exclude name="PSR2.Classes.ClassDeclaration.CloseBraceAfterBody"/>
-    <exclude name="PSR2.Classes.ClassDeclaration.OpenBraceNewLine"/>
     <exclude name="PSR2.Classes.PropertyDeclaration.Multiple"/>
     <exclude name="PSR2.Classes.PropertyDeclaration.ScopeMissing"/>
     <exclude name="PSR2.ControlStructures.SwitchDeclaration.TerminatingComment"/>

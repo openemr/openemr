@@ -406,7 +406,6 @@ class sasl_client_class
     </function>
 {/metadocument}
 */
-
 };
 
 /*

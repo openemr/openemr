@@ -18,8 +18,8 @@ namespace OpenEMR\Gacl;
 
 use OpenEMR\Core\OEGlobalsBag;
 
-class GaclAdminApi extends GaclApi {
-
+class GaclAdminApi extends GaclApi
+{
     /*
      * Administration interface settings
      */
@@ -62,6 +62,5 @@ class GaclAdminApi extends GaclApi {
                                 'lastpageno' => $rs->lastpageno()
                         ];
     }
-
 }
 ?>

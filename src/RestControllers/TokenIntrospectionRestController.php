@@ -48,7 +48,8 @@ use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class TokenIntrospectionRestController {
+class TokenIntrospectionRestController
+{
     use LoggerAwareTrait;
     use GlobalInterfaceTrait;
 
