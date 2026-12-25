@@ -891,7 +891,8 @@ final class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends 
     }
 
     #[Test]
-    public function testSearchParametersSupport(): void {
+    public function testSearchParametersSupport(): void
+    {
         // Verify service supports required search parameters, an exception will be thrown if the search parameters are invalid
         // US Core 8.0 requires these search parameters
 

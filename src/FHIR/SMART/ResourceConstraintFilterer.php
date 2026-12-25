@@ -28,7 +28,8 @@ class ResourceConstraintFilterer
 {
     use LoggerAwareTrait;
 
-    public function canAccessResource(FHIRDomainResource $resource, HttpRestRequest $request): bool {
+    public function canAccessResource(FHIRDomainResource $resource, HttpRestRequest $request): bool
+    {
         if (!$request->hasRequestRequiredScope()) {
             // The in-EHR local API is authorized by the user's session and ACL, not by an access
             // token, so there are no scope constraints to apply. Any other request without a
@@ -96,8 +97,7 @@ class ResourceConstraintFilterer
         mixed $resourceValue,
         array $constraintValues,
         int|string $key
-    ): bool
-    {
+    ): bool {
         if ($resourceValue === null) {
             return false;
         }

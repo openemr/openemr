@@ -60,8 +60,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     public function __construct(
         Request $request,
         private readonly LoggerInterface $logger,
-    )
-    {
+    ) {
         // Initialize properties before calling parent (like other controllers)
         $globals = OEGlobalsBag::getInstance();
         $this->crypto = ServiceContainer::getCrypto();

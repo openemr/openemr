@@ -24,7 +24,8 @@ class FhirUserClaim
 
     private string $fhirBaseUrl = '';
 
-    public function getFhirUser($fhirUserId): string {
+    public function getFhirUser($fhirUserId): string
+    {
         $uuidToUser = new UuidUserAccount($fhirUserId);
         $userRole = $uuidToUser->getUserRole();
         $fhirUserResource = "Person";

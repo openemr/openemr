@@ -57,8 +57,7 @@ class OneTimeAuth
         private $scope = 'redirect',
         private $profile = 'default',
         ?LoggerInterface $logger = null,
-    )
-    {
+    ) {
         $this->systemLogger = $logger ?? ServiceContainer::getLogger();
         $this->session = SessionWrapperFactory::getInstance()->getActiveSession();
         $this->globalsBag = OEGlobalsBag::getInstance();

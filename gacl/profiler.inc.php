@@ -64,7 +64,8 @@ class Profiler
     *   @param string $name name of the timer
     *   @param string $desc description of the timer
     */
-    public function startTimer($name, $desc = ""){
+    public function startTimer($name, $desc = "")
+    {
         $this->trace.="start   $name\n";
         $n=array_push($this->stack, $this->cur_timer);
         $this->__suspendTimer($this->stack[$n-1]);
@@ -83,7 +84,8 @@ class Profiler
     *   Restart the timer that was running before this one
     *   @param string $name name of the timer
     */
-    public function stopTimer($name){
+    public function stopTimer($name)
+    {
         $this->trace.="stop    $name\n";
         $this->endTime[$name] = $this->getMicroTime();
         if (!array_key_exists($name, $this->running)) {
@@ -99,7 +101,8 @@ class Profiler
     *   measure the elapsed time of a timer without stoping the timer if
     *   it is still running
     */
-    public function elapsedTime($name){
+    public function elapsedTime($name)
+    {
         // This shouldn't happen, but it does once.
         if (!array_key_exists($name, $this->startTime)) {
             return 0;
@@ -117,7 +120,8 @@ class Profiler
     *   Measure the elapsed time since the profile class was initialised
     *
     */
-    public function elapsedOverall(){
+    public function elapsedOverall()
+    {
         return($this->getMicroTime() - $this->initTime);
     }//end start_time
 
@@ -182,7 +186,8 @@ class Profiler
     * Get the current time as accuratly as possible
     *
     */
-    public function getMicroTime(){
+    public function getMicroTime()
+    {
         $tmp=explode(" ", microtime());
         return $tmp[0]+$tmp[1];
     }
@@ -191,7 +196,8 @@ class Profiler
     * resume  an individual timer
     *
     */
-    public function __resumeTimer($name){
+    public function __resumeTimer($name)
+    {
         $this->trace.="resume  $name\n";
         $this->startTime[$name] = $this->getMicroTime();
     }
@@ -200,7 +206,8 @@ class Profiler
     *   suspend  an individual timer
     *
     */
-    public function __suspendTimer($name){
+    public function __suspendTimer($name)
+    {
         $this->trace.="suspend $name\n";
         $this->endTime[$name] = $this->getMicroTime();
         if (!array_key_exists($name, $this->running)) {
@@ -211,13 +218,15 @@ class Profiler
     }
 }
 
-function profiler_start($name): void {
+function profiler_start($name): void
+{
     if (OEGlobalsBag::getInstance()->has("midcom_profiler")) {
         OEGlobalsBag::getInstance()->get("midcom_profiler")->startTimer($name);
     }
 }
 
-function profiler_stop($name): void {
+function profiler_stop($name): void
+{
     if (OEGlobalsBag::getInstance()->has("midcom_profiler")) {
         OEGlobalsBag::getInstance()->get("midcom_profiler")->stopTimer($name);
     }

@@ -4393,8 +4393,7 @@ class InternalToCdaConverter
         DOMElement $section,
         string $tribalCode,
         string $tribalTitle = ''
-    ): void
-    {
+    ): void {
         if ($tribalCode === '') {
             return;
         }

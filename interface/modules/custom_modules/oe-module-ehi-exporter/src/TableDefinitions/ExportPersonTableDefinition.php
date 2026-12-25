@@ -39,7 +39,8 @@ class ExportPersonTableDefinition extends ExportTableDefinition
         return QueryUtils::fetchRecords($sql, $contactIds);
     }
 
-    private function getContactIds(): array {
+    private function getContactIds(): array
+    {
         // instead of hunting down to figure where this is at, for now will just leverage
         // $this->getHashmapForKey('contact_id');
         $patientPids = $this->getHashmapForKey('pid');
