@@ -43,7 +43,7 @@
 
 
 class eFPDF extends FPDF{
-    public function TextWithRotation($x, $y, $txt, $txt_angle, $font_angle=0)
+    public function TextWithRotation($x, $y, $txt, $txt_angle, $font_angle = 0)
     {
         $font_angle+=90+$txt_angle;
         $txt_angle*=M_PI/180;
@@ -93,7 +93,7 @@ class PDF_Label extends FPDF {
     ];
 
     // Constructor
-    public function __construct($format, $unit='mm', $posX=1, $posY=1) {
+    public function __construct($format, $unit = 'mm', $posX = 1, $posY = 1) {
         if (is_array($format)) {
             // Custom format
             $Tformat = $format;

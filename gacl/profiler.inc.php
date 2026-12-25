@@ -37,7 +37,7 @@ class Profiler {
     /**
     * Initialise the timer. with the current micro time
     */
-    public function __construct($output_enabled=false, $trace_enabled=false)
+    public function __construct($output_enabled = false, $trace_enabled = false)
     {
         $this->description = [];
         $this->startTime = [];
@@ -63,7 +63,7 @@ class Profiler {
     *   @param string $name name of the timer
     *   @param string $desc description of the timer
     */
-    public function startTimer($name, $desc=""){
+    public function startTimer($name, $desc = ""){
         $this->trace.="start   $name\n";
         $n=array_push( $this->stack, $this->cur_timer );
         $this->__suspendTimer( $this->stack[$n-1] );
@@ -124,7 +124,7 @@ class Profiler {
     *   print out a log of all the timers that were registered
     *
     */
-    public function printTimers($enabled=false)
+    public function printTimers($enabled = false)
     {
         if ($this->output_enabled||$enabled) {
             $TimedTotal = 0;
@@ -166,7 +166,7 @@ class Profiler {
         }
     }
 
-    public function printTrace($enabled=false)
+    public function printTrace($enabled = false)
     {
         if ($this->trace_enabled||$enabled) {
             print("<pre>");

@@ -76,7 +76,7 @@ class FPDF
 *                               Public methods                                 *
 *******************************************************************************/
 
-    public function __construct($orientation='P', $unit='mm', $size='A4')
+    public function __construct($orientation = 'P', $unit = 'mm', $size = 'A4')
     {
     // Some checks
         $this->_dochecks();
@@ -172,7 +172,7 @@ class FPDF
         $this->PDFVersion = '1.3';
     }
 
-    public function SetMargins($left, $top, $right=null)
+    public function SetMargins($left, $top, $right = null)
     {
     // Set left, top and right margins
         $this->lMargin = $left;
@@ -202,7 +202,7 @@ class FPDF
         $this->rMargin = $margin;
     }
 
-    public function SetAutoPageBreak($auto, $margin=0)
+    public function SetAutoPageBreak($auto, $margin = 0)
     {
     // Set auto page break mode and triggering margin
         $this->AutoPageBreak = $auto;
@@ -210,7 +210,7 @@ class FPDF
         $this->PageBreakTrigger = $this->h-$margin;
     }
 
-    public function SetDisplayMode($zoom, $layout='default')
+    public function SetDisplayMode($zoom, $layout = 'default')
     {
     // Set display mode in viewer
         if (in_array($zoom, ['fullpage', 'fullwidth', 'real', 'default']) || !is_string($zoom)) {
@@ -231,37 +231,37 @@ class FPDF
         $this->compress = function_exists('gzcompress') ? $compress : false;
     }
 
-    public function SetTitle($title, $isUTF8=false)
+    public function SetTitle($title, $isUTF8 = false)
     {
     // Title of document
         $this->metadata['Title'] = $isUTF8 ? $title : mb_convert_encoding($title, 'UTF-8', 'ISO-8859-1');
     }
 
-    public function SetAuthor($author, $isUTF8=false)
+    public function SetAuthor($author, $isUTF8 = false)
     {
     // Author of document
         $this->metadata['Author'] = $isUTF8 ? $author : mb_convert_encoding($author, 'UTF-8', 'ISO-8859-1');
     }
 
-    public function SetSubject($subject, $isUTF8=false)
+    public function SetSubject($subject, $isUTF8 = false)
     {
     // Subject of document
         $this->metadata['Subject'] = $isUTF8 ? $subject : mb_convert_encoding($subject, 'UTF-8', 'ISO-8859-1');
     }
 
-    public function SetKeywords($keywords, $isUTF8=false)
+    public function SetKeywords($keywords, $isUTF8 = false)
     {
     // Keywords of document
         $this->metadata['Keywords'] = $isUTF8 ? $keywords : mb_convert_encoding($keywords, 'UTF-8', 'ISO-8859-1');
     }
 
-    public function SetCreator($creator, $isUTF8=false)
+    public function SetCreator($creator, $isUTF8 = false)
     {
     // Creator of document
         $this->metadata['Creator'] = $isUTF8 ? $creator : mb_convert_encoding($creator, 'UTF-8', 'ISO-8859-1');
     }
 
-    public function AliasNbPages($alias='{nb}')
+    public function AliasNbPages($alias = '{nb}')
     {
     // Define an alias for total number of pages
         $this->AliasNbPages = $alias;
@@ -292,7 +292,7 @@ class FPDF
         $this->_enddoc();
     }
 
-    public function AddPage($orientation='', $size='', $rotation=0)
+    public function AddPage($orientation = '', $size = '', $rotation = 0)
     {
     // Start a new page
         if ($this->state==3) {
@@ -378,7 +378,7 @@ class FPDF
         return $this->page;
     }
 
-    public function SetDrawColor($r, $g=null, $b=null)
+    public function SetDrawColor($r, $g = null, $b = null)
     {
     // Set color for all stroking operations
         if (($r==0 && $g==0 && $b==0) || $g===null) {
@@ -391,7 +391,7 @@ class FPDF
         }
     }
 
-    public function SetFillColor($r, $g=null, $b=null)
+    public function SetFillColor($r, $g = null, $b = null)
     {
     // Set color for all filling operations
         if (($r==0 && $g==0 && $b==0) || $g===null) {
@@ -405,7 +405,7 @@ class FPDF
         }
     }
 
-    public function SetTextColor($r, $g=null, $b=null)
+    public function SetTextColor($r, $g = null, $b = null)
     {
     // Set color for text
         if (($r==0 && $g==0 && $b==0) || $g===null) {
@@ -443,7 +443,7 @@ class FPDF
         $this->_out(sprintf('%.2F %.2F m %.2F %.2F l S',$x1*$this->k,($this->h-$y1)*$this->k,$x2*$this->k,($this->h-$y2)*$this->k));
     }
 
-    public function Rect($x, $y, $w, $h, $style='')
+    public function Rect($x, $y, $w, $h, $style = '')
     {
     // Draw a rectangle
         if ($style=='F') {
@@ -456,7 +456,7 @@ class FPDF
         $this->_out(sprintf('%.2F %.2F %.2F %.2F re %s',$x*$this->k,($this->h-$y)*$this->k,$w*$this->k,-$h*$this->k,$op));
     }
 
-    public function AddFont($family, $style='', $file='')
+    public function AddFont($family, $style = '', $file = '')
     {
     // Add a TrueType, OpenType or Type1 font
         $family = strtolower((string) $family);
@@ -484,7 +484,7 @@ class FPDF
         $this->fonts[$fontkey] = $info;
     }
 
-    public function SetFont($family, $style='', $size=0)
+    public function SetFont($family, $style = '', $size = 0)
     {
     // Select a font; size given in points
         $family = $family == '' ? $this->FontFamily : strtolower((string) $family);
@@ -556,7 +556,7 @@ class FPDF
         return $n;
     }
 
-    public function SetLink($link, $y=0, $page=-1)
+    public function SetLink($link, $y = 0, $page = -1)
     {
     // Set destination of internal link
         if ($y==-1) {
@@ -596,7 +596,7 @@ class FPDF
         return $this->AutoPageBreak;
     }
 
-    public function Cell($w, $h=0, $txt='', $border=0, $ln=0, $align='', $fill=false, $link='')
+    public function Cell($w, $h = 0, $txt = '', $border = 0, $ln = 0, $align = '', $fill = false, $link = '')
     {
     // Output a cell
         $k = $this->k;
@@ -683,7 +683,7 @@ class FPDF
         }
     }
 
-    public function MultiCell($w, $h, $txt, $border=0, $align='J', $fill=false)
+    public function MultiCell($w, $h, $txt, $border = 0, $align = 'J', $fill = false)
     {
     // Output text with automatic or explicit line breaks
         if (!isset($this->CurrentFont)) {
@@ -792,7 +792,7 @@ class FPDF
         $this->x = $this->lMargin;
     }
 
-    public function Write($h, $txt, $link='')
+    public function Write($h, $txt, $link = '')
     {
     // Output text in flowing mode
         if (!isset($this->CurrentFont)) {
@@ -870,7 +870,7 @@ class FPDF
         }
     }
 
-    public function Ln($h=null)
+    public function Ln($h = null)
     {
     // Line feed; default value is the last cell height
         $this->x = $this->lMargin;
@@ -881,7 +881,7 @@ class FPDF
         }
     }
 
-    public function Image($file, $x=null, $y=null, $w=0, $h=0, $type='', $link='')
+    public function Image($file, $x = null, $y = null, $w = 0, $h = 0, $type = '', $link = '')
     {
     // Put an image on the page
         if ($file=='') {
@@ -979,7 +979,7 @@ class FPDF
         return $this->y;
     }
 
-    public function SetY($y, $resetX=true)
+    public function SetY($y, $resetX = true)
     {
     // Set y position and optionally reset x
         $this->y = $y >= 0 ? $y : $this->h+$y;
@@ -995,7 +995,7 @@ class FPDF
         $this->SetY($y,false);
     }
 
-    public function Output($dest='', $name='', $isUTF8=false)
+    public function Output($dest = '', $name = '', $isUTF8 = false)
     {
     // Output PDF to some destination
         $this->Close();
@@ -1475,7 +1475,7 @@ class FPDF
         return strlen((string) $this->buffer);
     }
 
-    protected function _newobj($n=null)
+    protected function _newobj($n = null)
     {
         $n ??= ++$this->n;
         $this->offsets[$n] = $this->_getoffset();
