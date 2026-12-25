@@ -20,6 +20,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -70,9 +71,10 @@ if (!$isPortal) {
 }
 
 $srcdir = $globalsBag->getString('srcdir');
-require_once("../custom/code_types.inc.php");
 require_once("$srcdir/options.inc.php");
 require_once("$srcdir/encounter_events.inc.php");
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $twig = ServiceContainer::getTwig();
 
@@ -1088,7 +1090,13 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
             // Don't use $encs key as index, it's an identifier not a sequential
             // value
             $idx = 0;
-            $sum_charges = $sum_ptpaid = $sum_inspaid = $sum_duept = $sum_copay = $sum_patcopay = $sum_balance = 0;
+            $sum_charges = 0;
+            $sum_ptpaid = 0;
+            $sum_inspaid = 0;
+            $sum_duept = 0;
+            $sum_copay = 0;
+            $sum_patcopay = 0;
+            $sum_balance = 0;
             foreach ($encs as $value) {
                 $idx++;
                 $enc = $value['encounter'];

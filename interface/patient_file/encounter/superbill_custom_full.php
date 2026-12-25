@@ -18,11 +18,11 @@
 
 require_once("../../globals.php");
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
-require_once("../../../custom/code_types.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\FormatMoney;
@@ -49,8 +49,7 @@ function ffescape($field): string
     return trim($field);
 }
 
-/** @var array<string, array<string, mixed>> $code_types */
-$code_types = OEGlobalsBag::getInstance()->get('code_types');
+$code_types = CodeTypeRegistry::codeTypes();
 
 $alertmsg = '';
 $pagesize = 100;
@@ -163,8 +162,11 @@ if (isset($mode) && $thisauthwrite) {
                             "?, '', ?, ?)", [$code_id, $key, $value]);
                     }
                 }
-
-                $code = $code_type = $code_text = $modifier = $superbill = "";
+                $code = "";
+                $code_type = "";
+                $code_text = "";
+                $modifier = "";
+                $superbill = "";
                 $code_id = 0;
                 $related_code = '';
                 $cyp_factor = 0;

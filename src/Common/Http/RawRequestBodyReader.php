@@ -47,7 +47,10 @@ final class RawRequestBodyReader
             return $this->cache;
         }
 
-        $raw = file_get_contents($this->streamIdentifier);
+        // PHP records a warning for error_get_last() only when no error handler
+        // consumes it. ErrorHandler passes on what `@` silences, and the
+        // exception below reports the failure instead.
+        $raw = @file_get_contents($this->streamIdentifier);
         if ($raw === false) {
             $reason = error_get_last()['message'] ?? 'unknown error';
             throw new RawPostParserException(

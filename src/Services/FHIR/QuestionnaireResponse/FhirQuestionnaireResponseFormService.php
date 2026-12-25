@@ -431,7 +431,7 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
         return new FhirProvenanceService();
     }
 
-    public function insertOpenEMRRecord($openEmrRecord): ProcessingResult
+    protected function insertOpenEMRRecord($openEmrRecord): ProcessingResult
     {
         return $this->insertParsedRecord($openEmrRecord, null);
     }
@@ -532,7 +532,7 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     /**
      * @param array<array-key, mixed> $updatedOpenEMRRecord
      */
-    public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
+    protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
     {
         $processingResult = new ProcessingResult();
         if (!UuidRegistry::isValidStringUUID($fhirResourceId)) {

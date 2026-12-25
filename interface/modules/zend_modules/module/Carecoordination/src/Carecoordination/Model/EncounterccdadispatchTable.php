@@ -51,7 +51,6 @@ use OpenEMR\Validators\ProcessingResult;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-require_once(__DIR__ . "/../../../../../../../../custom/code_types.inc.php");
 require_once(__DIR__ . "/../../../../../../../forms/vitals/report.php");
 
 class EncounterccdadispatchTable
@@ -370,7 +369,8 @@ class EncounterccdadispatchTable
         if (empty($row)) {
             return '';
         }
-        $start_date = $industry_start_date = !empty($row['last_updated'] ?? null) ? date("Ymd", strtotime($row['last_updated'])) : date("Ymd");
+        $start_date = !empty($row['last_updated'] ?? null) ? date("Ymd", strtotime($row['last_updated'])) : date("Ymd");
+        $industry_start_date = $start_date;
         $occupation_code = ($row['occupation_codes'] ?? '');
         $occupation_title = ($row['occupation_title'] ?? '');
         $industry_code = ($row['industry_codes'] ?? '');
@@ -1460,7 +1460,14 @@ class EncounterccdadispatchTable
             ];
             $provenanceXml = $this->getAuthorXmlForRecord($provenanceRecord, $pid, null);
             foreach ($split_codes as $single_code) {
-                $code = $code_text = $code_rx = $code_text_rx = $code_snomed = $code_text_snomed = $reaction_text = $reaction_code = '';
+                $code = '';
+                $code_text = '';
+                $code_rx = '';
+                $code_text_rx = '';
+                $code_snomed = '';
+                $code_text_snomed = '';
+                $reaction_text = '';
+                $reaction_code = '';
                 $get_code_details = explode(':', $single_code);
 
                 if ($get_code_details[0] == 'RXNORM' || $get_code_details[0] == 'RXCUI') {
@@ -1473,8 +1480,6 @@ class EncounterccdadispatchTable
                     $code = $get_code_details[1] ?? '';
                     $code_text = lookup_code_descriptions($single_code);
                 }
-
-                $active = $status_table = '';
 
                 if ($row['enddate']) {
                     $active = 'completed';
@@ -1554,7 +1559,9 @@ class EncounterccdadispatchTable
                 , 'time' => $row['date_modified']
             ];
             $provenanceXml = $this->getAuthorXmlForRecord($provenanceRecord, $pid, null);
-            $unit = $str = $active = '';
+            $unit = '';
+            $str = '';
+            $active = '';
 
             if ($row['size'] > 0) {
                 $unit = $row['size'] . " " . Listener::z_xlt($row['unit']) . " ";
@@ -1648,8 +1655,8 @@ class EncounterccdadispatchTable
                 $age = $this->getAge($pid, $row['begdate']);
                 $start_date = str_replace('-', '', $row['begdate'] ?? '');
                 $end_date = str_replace('-', '', $row['enddate'] ?? '');
-
-                $status = $status_table = '';
+                $status = '';
+                $status_table = '';
                 $start_date = $start_date ?: '0';
                 $end_date = $end_date ?: '0';
 
@@ -1736,8 +1743,8 @@ class EncounterccdadispatchTable
 
                 $start_date = str_replace('-', '', $row['begdate']);
                 $end_date = str_replace('-', '', $row['enddate']);
-
-                $status = $status_table = '';
+                $status = '';
+                $status_table = '';
                 $start_date = $start_date ?: '';
                 $end_date = $end_date ?: '';
 
@@ -2012,7 +2019,8 @@ class EncounterccdadispatchTable
         $site_id = $this->session->get('site_id');
         $results = '<results>';
         foreach ($results_list as $row) {
-            $order_status = $order_status_table = '';
+            $order_status = '';
+            $order_status_table = '';
             if ($row['order_status'] == 'complete') {
                 $order_status = 'completed';
                 $order_status_table = 'completed';
@@ -3255,7 +3263,9 @@ class EncounterccdadispatchTable
     */
     public function fetchFields($ccda_component, $ccda_section, $user_id): array
     {
-        $form_type = $table_name = $field_names = '';
+        $form_type = '';
+        $table_name = '';
+        $field_names = '';
         $query = "select * from ccda_table_mapping
             left join ccda_field_mapping as ccf on ccf.table_id = ccda_table_mapping.id
             where ccda_component = ? and ccda_component_section = ? and user_id = ? and deleted = 0";
@@ -4325,7 +4335,7 @@ class EncounterccdadispatchTable
                 $xml .= '<question2>';
                 $xml .= '<code>88123-5</code>';
                 $xml .= '<code_system>2.16.840.1.113883.6.1</code_system>';
-                $xml .= '<display>Within past 12 months the food we bought just didn\'t last and we didn\'t have money to get more</display>';
+                $xml .= "<display>Within past 12 months the food we bought just didn't last and we didn't have money to get more</display>";
                 $xml .= '<answer_code>' . xmlEscape($sdoh['hunger_q2']) . '</answer_code>';
                 $xml .= '<answer_display>' . xmlEscape($q2_display) . '</answer_display>';
                 $xml .= '</question2>';

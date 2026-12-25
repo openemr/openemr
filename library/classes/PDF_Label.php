@@ -43,7 +43,7 @@
 
 
 class eFPDF extends FPDF{
-    public function TextWithRotation($x, $y, $txt, $txt_angle, $font_angle=0)
+    public function TextWithRotation($x, $y, $txt, $txt_angle, $font_angle = 0)
     {
         $font_angle+=90+$txt_angle;
         $txt_angle*=M_PI/180;
@@ -54,7 +54,7 @@ class eFPDF extends FPDF{
         $font_dx=cos($font_angle);
         $font_dy=sin($font_angle);
 
-        $s=sprintf('BT %.2F %.2F %.2F %.2F %.2F %.2F Tm (%s) Tj ET',$txt_dx,$txt_dy,$font_dx,$font_dy,$x*$this->k,($this->h-$y)*$this->k,$this->_escape($txt));
+        $s=sprintf('BT %.2F %.2F %.2F %.2F %.2F %.2F Tm (%s) Tj ET', $txt_dx, $txt_dy, $font_dx, $font_dy, $x*$this->k, ($this->h-$y)*$this->k, $this->_escape($txt));
         if ($this->ColorFlag) {
             $s='q '.$this->TextColor.' '.$s.' Q';
         }
@@ -93,7 +93,7 @@ class PDF_Label extends FPDF {
     ];
 
     // Constructor
-    public function __construct($format, $unit='mm', $posX=1, $posY=1) {
+    public function __construct($format, $unit = 'mm', $posX = 1, $posY = 1) {
         if (is_array($format)) {
             // Custom format
             $Tformat = $format;
@@ -109,7 +109,7 @@ class PDF_Label extends FPDF {
         $this->_Metric_Doc = $unit;
         $this->_Set_Format($Tformat);
         $this->SetFont('Arial');
-        $this->SetMargins(0,0);
+        $this->SetMargins(0, 0);
         $this->SetAutoPageBreak(false);
         $this->_COUNTX = $posX-2;
         $this->_COUNTY = $posY-1;
@@ -177,7 +177,7 @@ class PDF_Label extends FPDF {
         $this->MultiCell($this->_Width - $this->_Padding, $this->_Line_Height, $text, 0, 'L');
     }
 
-    public function _putcatalog()
+    protected function _putcatalog()
     {
         parent::_putcatalog();
         // Disable the page scaling option in the printing dialog

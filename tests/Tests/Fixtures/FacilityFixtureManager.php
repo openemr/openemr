@@ -74,7 +74,7 @@ class FacilityFixtureManager extends BaseFixtureManager
     /**
      * Removes Facility Fixtures from the OpenEMR DB.
      */
-    public function removeInstalledFixtures()
+    protected function removeInstalledFixtures()
     {
         $bindVariable = self::FIXTURE_PREFIX . "%";
 

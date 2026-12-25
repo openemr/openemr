@@ -212,7 +212,7 @@ class FhirGoalRestController
      */
     #[OA\Post(
         path: '/fhir/Goal',
-        description: 'Creates a new Goal. Stored in form_care_plan with care_plan_type=\'goal\'. Requires both a Patient subject and an encounter context (supplied via the encounter-associatedEncounter FHIR extension).',
+        description: "Creates a new Goal. Stored in form_care_plan with care_plan_type='goal'. Requires both a Patient subject and an encounter context (supplied via the encounter-associatedEncounter FHIR extension).",
         tags: ['fhir'],
         requestBody: new OA\RequestBody(
             required: true,
@@ -243,7 +243,7 @@ class FhirGoalRestController
      */
     #[OA\Put(
         path: '/fhir/Goal/{uuid}',
-        description: 'Modifies a Goal. The uuid is the surrogate key built by CarePlanService::getSurrogateKeyForRecord() -- encounter-uuid + separator + form-id, matching the GET response shape. The separator depends on when the record was created: records predating the V2 cutover use the legacy underscore, newer ones use \'-SK-\'. Use whichever form the GET returned.',
+        description: "Modifies a Goal. The uuid is the surrogate key built by CarePlanService::getSurrogateKeyForRecord() -- encounter-uuid + separator + form-id, matching the GET response shape. The separator depends on when the record was created: records predating the V2 cutover use the legacy underscore, newer ones use '-SK-'. Use whichever form the GET returned.",
         tags: ['fhir'],
         parameters: [
             new OA\Parameter(

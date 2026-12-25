@@ -258,7 +258,10 @@ class SyndromicsurveillanceTable
         $filename   = "syn_sur_" . $now . ".hl7";
 
         foreach ($result as $r) {
-            $fac_name = $race_code = $ethnicity_code = $county_code = '';
+            $fac_name = '';
+            $race_code = '';
+            $ethnicity_code = '';
+            $county_code = '';
             $o_query        = "SELECT * FROM `form_observation` WHERE `encounter` =  ? AND `pid` = ? AND `activity` = ?" ;
             $o_result       = QueryUtils::fetchRecords($o_query, [$r['encounter'], $r['patientid'], 1]);
             $fac_name       = preg_replace('/\s+/', '', (string) $r['name']);

@@ -303,7 +303,7 @@ final class CdaImportPayerTest extends TestCase
 
         // The first document again: its period, not a mix of the two.
         $this->dispose->InsertPayers([1 => $this->payer('20240115', '20241231')], self::PID, $this->table, 0);
-        $this->assertSame($first, $this->storedPolicy(), 'back to the first document\'s period');
+        $this->assertSame($first, $this->storedPolicy(), "back to the first document's period");
     }
 
     #[DataProvider('payerCodes')]

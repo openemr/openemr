@@ -729,7 +729,7 @@ class C_Document extends Controller
                 header("Content-Length: " . strlen($ciphertext));
                 echo $ciphertext;
             } else {
-                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
                 header("Content-Type: " . $d->get_mimetype());
                 header("Content-Length: " . strlen($filetext));
                 echo $filetext;
@@ -803,7 +803,7 @@ class C_Document extends Controller
             header("Pragma: public");
             header("Expires: 0");
             header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
-            header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+            header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
             header("Content-Type: image/jpeg");
             header("Content-Length: " . strlen($filetext));
             echo $filetext;
@@ -901,7 +901,7 @@ class C_Document extends Controller
                 header("Content-Length: " . strlen($ciphertext));
                 echo $ciphertext;
             } else {
-                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
                 header("Content-Type: " . $d->get_mimetype());
                 header("Content-Length: " . strlen($filetext ?? ''));
                 echo $filetext ?? '';
@@ -964,7 +964,7 @@ class C_Document extends Controller
         header("Pragma: public");
         header("Expires: 0");
         header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
-        header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+        header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
         header("Content-Type: image/jpeg");
         header("Content-Length: " . strlen($filetext));
         echo $filetext;

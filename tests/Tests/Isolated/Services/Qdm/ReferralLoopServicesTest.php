@@ -55,7 +55,7 @@ final class ReferralLoopServicesTest extends TestCase
         $json = self::json($order);
         $this->assertSame('QDM::InterventionOrder', $json['_type'] ?? null);
         $this->assertSame('referral-12', $json['id'] ?? null, 'the id a report can name');
-        $this->assertSame(AbstractQdmService::convertToObjectIdBSONFormat(10007), $json['_id'] ?? null, 'the builder\'s count stays the record\'s _id');
+        $this->assertSame(AbstractQdmService::convertToObjectIdBSONFormat(10007), $json['_id'] ?? null, "the builder's count stays the record's _id");
         $this->assertSame([['code' => '103696004', 'system' => '2.16.840.1.113883.6.96']], self::codes($json));
         $this->assertIsString($json['authorDatetime'] ?? null);
         $this->assertStringStartsWith('2026-03-02T00:00:00', $json['authorDatetime']);
@@ -165,7 +165,7 @@ final class ReferralLoopServicesTest extends TestCase
         $carePlan = array_search(InterventionOrderedService::class, $services, true);
         $this->assertIsInt($order);
         $this->assertIsInt($carePlan);
-        $this->assertGreaterThan($carePlan, $order, 'on a tie of dates CMS50\'s sort puts the later data element first');
+        $this->assertGreaterThan($carePlan, $order, "on a tie of dates CMS50's sort puts the later data element first");
     }
 
     /**

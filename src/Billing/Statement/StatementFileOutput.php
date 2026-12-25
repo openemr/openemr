@@ -74,7 +74,7 @@ final readonly class StatementFileOutput implements StatementOutput
     {
         $words = preg_split('/\s+/', trim($this->printCommand), -1, PREG_SPLIT_NO_EMPTY);
         if ($words === false || $words === []) {
-            $this->logger->error('Statements not printed: no print command is set (OPENEMR_PRINT_COMMAND in the site\'s config.php)');
+            $this->logger->error("Statements not printed: no print command is set (OPENEMR_PRINT_COMMAND in the site's config.php)");
             return false;
         }
         $process = new Process([...$words, $batchFile]);

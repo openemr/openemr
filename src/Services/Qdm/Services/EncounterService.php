@@ -4,12 +4,15 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qdm\Services;
 
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Cqm\Qdm\BaseTypes\DateTime;
 use OpenEMR\Cqm\Qdm\BaseTypes\Interval;
 use OpenEMR\Cqm\Qdm\BaseTypes\Quantity;
@@ -20,6 +23,22 @@ use OpenEMR\Services\Qdm\QdmRecord;
 
 class EncounterService extends AbstractQdmService implements QdmServiceInterface
 {
+    /**
+     * Raises the length limit of GROUP_CONCAT for this connection. MySQL cuts the joined diagnoses at
+     * 1,024 bytes by default, with no error, so a visit with many linked problems would lose some.
+     * 1 MiB is MariaDB's default, and a higher limit set on the server is kept.
+     */
+    #[\Override]
+    protected function prepareConnection(): void
+    {
+        // MySQL refuses GREATEST() here without the cast: "Incorrect argument type to variable".
+        QueryUtils::sqlStatementThrowException(
+            'SET SESSION group_concat_max_len = CAST(GREATEST(@@SESSION.group_concat_max_len, 1048576) AS UNSIGNED)',
+            [],
+            noLog: true,
+        );
+    }
+
     public function getSqlStatement(): string
     {
         // Get the encounter, and also collect the duration of the encounter using the appointment category.

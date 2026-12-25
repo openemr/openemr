@@ -248,7 +248,7 @@ final class RequisitionPageAccessTest extends TestCase
     {
         $http = $this->signInTo(self::$clinician, self::CLINICIAN_PASSWORD, self::$pid, self::$encounter);
 
-        $this->assertPrinted($this->print($http, $page, self::$order), 'the open patient\'s order');
+        $this->assertPrinted($this->print($http, $page, self::$order), "the open patient's order");
     }
 
     #[Test]
@@ -268,7 +268,7 @@ final class RequisitionPageAccessTest extends TestCase
 
         $this->assertPrinted($response, 'an order of an earlier encounter');
         $text = self::pdfText($response);
-        $this->assertStringContainsString('61.37', $text, 'the height from the order\'s encounter prints');
+        $this->assertStringContainsString('61.37', $text, "the height from the order's encounter prints");
         $this->assertStringNotContainsString('72.84', $text, 'the height from the open encounter does not print');
     }
 
@@ -301,7 +301,7 @@ final class RequisitionPageAccessTest extends TestCase
         $links = (new Crawler((string)$form->getBody()))->filterXPath('//a[contains(@href, "ereq_universal_form.php")]');
         $this->assertCount(1, $links, 'the order form links to the requisition');
 
-        $this->assertPrinted($http->get($this->baseUrl . $links->attr('href')), 'the order form\'s link');
+        $this->assertPrinted($http->get($this->baseUrl . $links->attr('href')), "the order form's link");
     }
 
     #[Test]

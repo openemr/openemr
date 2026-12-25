@@ -172,8 +172,8 @@ final class ReferralLoopServicesDatabaseTest extends TestCase
                 'a Task the recipient marked entered-in-error',
                 'a Task marked entered-in-error for a reason that differs only in case',
                 'a deleted document',
-                'a document moved to another patient\'s chart',
-                'a recipient\'s sub-Task',
+                "a document moved to another patient's chart",
+                "a recipient's sub-Task",
                 'a Task of another kind about the referral',
                 'an output naming no document',
                 'an output that is not a reference',
@@ -210,8 +210,8 @@ final class ReferralLoopServicesDatabaseTest extends TestCase
                 $this->task($referral['uuid'], self::PID, 'entered-in-error', reason: strtoupper(ReferralTaskService::REASON_REPLY_CLEARED)),
             ),
             'a deleted document' => $returned($completed(), $this->document(self::PID, $date, deleted: true)),
-            'a document moved to another patient\'s chart' => $returned($completed(), $this->document(self::OTHER_PID, $date)),
-            'a recipient\'s sub-Task' => $returned($completed(partOf: random_bytes(16))),
+            "a document moved to another patient's chart" => $returned($completed(), $this->document(self::OTHER_PID, $date)),
+            "a recipient's sub-Task" => $returned($completed(partOf: random_bytes(16))),
             'a Task of another kind about the referral' => $returned($completed('approve')),
             'an output naming no document' => $returned($completed(), random_bytes(16)),
             'an output that is not a reference' => $returned($completed(), element: 'valueString'),
@@ -314,8 +314,8 @@ final class ReferralLoopServicesDatabaseTest extends TestCase
         $ids = self::values($path, "//cda:act[cda:templateId/@root='2.16.840.1.113883.10.20.24.3.31']/cda:id/@extension");
         $this->assertCount(1, $related);
         $this->assertCount(2, $ids);
-        $this->assertStringEndsWith('-' . self::qdmId($referral), $related[0], 'the referral\'s QDM id, scoped to the document');
-        $this->assertContains($related[0], $ids, 'the report names the order\'s own entry id');
+        $this->assertStringEndsWith('-' . self::qdmId($referral), $related[0], "the referral's QDM id, scoped to the document");
+        $this->assertContains($related[0], $ids, "the report names the order's own entry id");
         $this->assertCount(2, array_unique($ids), 'each order has an id of its own');
     }
 

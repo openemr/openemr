@@ -61,7 +61,7 @@ final class PatientFinderQueryBuilder
      * A LIKE comparison with its bind placeholder. The escape character is given rather than
      * left to the server, whose default changes with the NO_BACKSLASH_ESCAPES SQL mode.
      */
-    private const LIKE = ' LIKE ? ESCAPE \'' . PatientFinderTermMatch::ESCAPE_CHARACTER . '\'';
+    private const LIKE = " LIKE ? ESCAPE '" . PatientFinderTermMatch::ESCAPE_CHARACTER . "'";
 
     /** @var callable(string, array<int, string>): string */
     private $columnEscaper;

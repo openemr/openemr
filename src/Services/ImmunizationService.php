@@ -36,7 +36,7 @@ class ImmunizationService extends BaseService
         $this->immunizationValidator = new ImmunizationValidator();
     }
 
-    public function createResultRecordFromDatabaseResult($row)
+    protected function createResultRecordFromDatabaseResult($row)
     {
         $record = parent::createResultRecordFromDatabaseResult($row);
 

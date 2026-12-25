@@ -2418,7 +2418,7 @@ class Display extends Base
                 echo '<td class="divTableCell text-center labels"><input type="checkbox" name="labels" id="labels[]" value="' . attr($recall['pid']) . '" /></td>';
             }
             echo '  <td class="divTableCell text-center msg_manual"><span class="fa fa-fw spaced_icon" >
-                        <input type="checkbox" name="msg_phone" id="msg_phone_' . attr($recall['pid']) . '" onclick="process_this(\'phone\',\'' . attr($recall['pid']) . '\',\'' . attr($recall['r_ID']) . '\')" />
+                        <input type="checkbox" name="msg_phone" id="msg_phone_' . attr($recall['pid']) . '" onclick="process_this(\'phone\',\'' . attr($recall['pid']) . "','" . attr($recall['r_ID']) . '\')" />
                 </span>';
             echo '    <span data-toggle="tooltip" data-placement="auto" title="' . xla('Scheduling') . '" class="fa fa-calendar-check-o fa-fw" onclick="newEvt(\'' . attr($recall['pid']) . '\',\'\');">
                 </span>';
@@ -2426,10 +2426,10 @@ class Display extends Base
 
             echo '  <td class="divTableCell text-left msg_resp">';
             //    if phone call made show each in progress
-            echo '<textarea onblur="process_this(\'notes\',\'' . attr($recall['pid']) . '\',\'' . attr($recall['r_ID']) . '\');" name="msg_notes" id="msg_notes_' . attr($recall['pid']) . '" style="width:90%;height:30px;">' . nl2br(text($recall['NOTES'])) . '</textarea>';
+            echo '<textarea onblur="process_this(\'notes\',\'' . attr($recall['pid']) . "','" . attr($recall['r_ID']) . '\');" name="msg_notes" id="msg_notes_' . attr($recall['pid']) . '" style="width:90%;height:30px;">' . nl2br(text($recall['NOTES'])) . '</textarea>';
             echo '</td>';
             echo '  <td class="divTableCell text-left msg_resp">
-            <i class="top_right_corner fa fa-times" onclick="delete_Recall(\'' . attr($recall['pid']) . '\',\'' . attr($recall['r_ID']) . '\')"></i> ';
+            <i class="top_right_corner fa fa-times" onclick="delete_Recall(\'' . attr($recall['pid']) . "','" . attr($recall['r_ID']) . '\')"></i> ';
             echo $show['progression'];
 
             if ($show['appt']) {

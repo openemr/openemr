@@ -203,6 +203,7 @@
             "portal/lib/appsql.class.php"
         ],
         "files": [
+            "custom/code_types.inc.php",
             "library/amc.php",
             "library/api.inc.php",
             "library/calendar.inc.php",

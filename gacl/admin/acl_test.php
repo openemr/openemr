@@ -23,7 +23,7 @@ if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
 @set_time_limit(600);
 
 require_once('../profiler.inc.php');
-$profiler = new Profiler(true,true);
+$profiler = new Profiler(true, true);
 
 require_once("gacl_admin.inc.php");
 
@@ -33,11 +33,11 @@ require_once("gacl_admin.inc.php");
 
 $smarty->assign("return_page", CurrentRequest::get()->server->getString('PHP_SELF'));
 
-$smarty->assign('current','acl_test');
+$smarty->assign('current', 'acl_test');
 $smarty->assign('page_title', 'ACL Test');
 
-$smarty->assign("phpgacl_version", $gacl_api->get_version() );
-$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version() );
+$smarty->assign("phpgacl_version", $gacl_api->get_version());
+$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version());
 
 $smarty->display('phpgacl/acl_test.tpl');
 ?>

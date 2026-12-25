@@ -176,7 +176,7 @@ switch ($_POST['action']) {
         //Grab objects for select boxes
         foreach (['aco','aro','axo'] as $type) {
             //Init the main object js array.
-            $js_array .= 'options[\''. $type .'\'] = new Array();' . "\n";
+            $js_array .= "options['". $type ."'] = new Array();" . "\n";
 
             unset($tmp_section_value);
 
@@ -198,12 +198,12 @@ switch ($_POST['action']) {
                     //Init the javascript sub-array.
                     if (!isset($tmp_section_value) OR $section_value != $tmp_section_value) {
                         $i = 0;
-                        $js_array .= 'options[\''. $type .'\'][' . js_escape($section_value) . '] = new Array();' . "\n";
+                        $js_array .= "options['". $type ."'][" . js_escape($section_value) . '] = new Array();' . "\n";
                         $tmp_section_value = $section_value;
                     }
 
                     //Add each select option for the section
-                    $js_array .= 'options[\''. $type .'\'][' . js_escape($section_value) . '][' . $i . '] = new Array(' . js_escape($value) . ', ' . js_escape($name) . ");\n";
+                    $js_array .= "options['". $type ."'][" . js_escape($section_value) . '][' . $i . '] = new Array(' . js_escape($value) . ', ' . js_escape($name) . ");\n";
                     $i++;
                 }
             }
@@ -231,11 +231,11 @@ switch ($_POST['action']) {
         $smarty->assign('js_axo_array_name', 'axo');
 
         //Grab formatted ARO Groups for select box
-        $smarty->assign('options_aro_groups', $gacl_api->format_groups($gacl_api->sort_groups('ARO')) );
+        $smarty->assign('options_aro_groups', $gacl_api->format_groups($gacl_api->sort_groups('ARO')));
         $smarty->assign('selected_aro_groups', ($selected_aro_groups ?? null));
 
         //Grab formatted AXO Groups for select box
-        $smarty->assign('options_axo_groups', $gacl_api->format_groups($gacl_api->sort_groups('AXO')) );
+        $smarty->assign('options_axo_groups', $gacl_api->format_groups($gacl_api->sort_groups('AXO')));
         $smarty->assign('selected_axo_groups', ($selected_axo_groups ?? null));
 
         $smarty->assign('allow', $allow);
@@ -264,7 +264,7 @@ switch ($_POST['action']) {
         $smarty->assign('show_axo', $show_axo);
 
         if (isset($_GET['acl_id'])) {
-            $smarty->assign('acl_id', $_GET['acl_id'] );
+            $smarty->assign('acl_id', $_GET['acl_id']);
         }
 
         break;
@@ -278,11 +278,11 @@ if (isset($_GET['action'])) {
     $smarty->assign('action', $_GET['action']);
 }
 
-$smarty->assign('current','acl_admin');
+$smarty->assign('current', 'acl_admin');
 $smarty->assign('page_title', 'ACL Admin');
 
-$smarty->assign('phpgacl_version', $gacl_api->get_version() );
-$smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version() );
+$smarty->assign('phpgacl_version', $gacl_api->get_version());
+$smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version());
 
 $smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken(session: $session));
 

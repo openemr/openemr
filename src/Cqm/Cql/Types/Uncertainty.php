@@ -27,7 +27,8 @@ final readonly class Uncertainty
     public function __construct(mixed $low, mixed $high)
     {
         if (self::isNonEnumerable($low) || self::isNonEnumerable($high)) {
-            $low = $high = null;
+            $low = null;
+            $high = null;
         }
         if ($low !== null && $high !== null && self::greater($low, $high)) {
             [$low, $high] = [$high, $low];
