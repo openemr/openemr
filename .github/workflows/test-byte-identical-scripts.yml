@@ -27,6 +27,8 @@ on:
     - 'tests/Acceptance/bin/lib/**'
     - 'tests/bats/ci-scripts/**'
     - '.github/workflows/test-byte-identical-scripts.yml'
+    # Its list of workflows is checked against coverage-status.sh.
+    - '.github/workflows/coverage-status.yml'
   workflow_dispatch:
 
 permissions:
