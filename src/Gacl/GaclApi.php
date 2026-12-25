@@ -241,15 +241,17 @@ class GaclApi extends Gacl
         } elseif ($acl_ids_count == 0) {
             $this->debug_text("add_consolidated_acl(): No existing ACLs found, create a new one.");
 
-            if (!$this->add_acl(    [ $aco_section_value => [$aco_value] ],
-                                    [ $aro_section_value => [$aro_value] ],
-                                    NULL,
-                                    NULL,
-                                    NULL,
-                                    TRUE,
-                                    TRUE,
-                                    $return_value,
-                                    NULL)
+            if (!$this->add_acl(
+                [ $aco_section_value => [$aco_value] ],
+                [ $aro_section_value => [$aro_value] ],
+                NULL,
+                NULL,
+                NULL,
+                TRUE,
+                TRUE,
+                $return_value,
+                NULL
+            )
             ) {
                 $this->debug_text("add_consolidated_acl(): Error adding new ACL for ACO Section: $aco_section_value ACO Value: $aco_value Return Value: $return_value");
                 return false;
