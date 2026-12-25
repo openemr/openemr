@@ -15,7 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth\Oidc\Session;
 
-use OpenEMR\Common\Acl\AclExtended;
+use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\Oidc\Identity\ExternalIdentityMapping;
 use OpenEMR\Common\Auth\Oidc\Identity\ExternalIdentityRepository;
 use OpenEMR\Common\Database\QueryUtils;
@@ -28,8 +28,8 @@ final readonly class LocalOidcAccountPolicy implements OidcAccountPolicyInterfac
     }
 
     /**
-     * The account checks match Google sign-in's: active, in an auth group and
-     * an access-control group, and configured for login.
+     * The link must still name the same user, and the account must pass
+     * the checks every external sign-in applies.
      */
     public function denyReason(ExternalIdentityMapping $identity): ?string
     {
@@ -46,36 +46,7 @@ final readonly class LocalOidcAccountPolicy implements OidcAccountPolicyInterfac
             [$identity->userId],
             true,
         );
-        $user = $users[0] ?? [];
-        $username = $user['username'] ?? null;
-        if (!is_string($username) || $username === '') {
-            return 'user is not in the user table';
-        }
-        if (!in_array($user['active'] ?? null, [1, '1'], true)) {
-            return 'user is not active';
-        }
-
-        $groups = QueryUtils::fetchRecords('SELECT `name` FROM `groups` WHERE BINARY `user` = ?', [$username], true);
-        $authGroup = $groups[0]['name'] ?? null;
-        if (!is_string($authGroup) || $authGroup === '') {
-            return 'user does not belong to a group';
-        }
-
-        $aclGroups = AclExtended::aclGetGroupTitles($username);
-        if (!is_array($aclGroups) || $aclGroups === []) {
-            return 'user is not in any phpGACL groups';
-        }
-
-        $secure = QueryUtils::fetchRecords(
-            'SELECT `password` FROM `users_secure` WHERE BINARY `username` = ?',
-            [$username],
-            true,
-        );
-        $hash = $secure[0]['password'] ?? null;
-        if (!is_string($hash) || $hash === '') {
-            return 'user is not configured for login';
-        }
-
-        return null;
+        $failure = AuthUtils::checkExternalAccount($users[0] ?? [])->failure;
+        return $failure === null ? null : 'user ' . $failure;
     }
 }

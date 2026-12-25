@@ -104,9 +104,9 @@ final class MfaEnrollmentGate
     }
 
     /**
-     * Hold the user, keeping how they signed in: a user who signed in with
-     * Google may have no local password for enrollment to confirm. A session
-     * with no recorded sign-in is held as a password sign-in.
+     * Hold the user, keeping how they signed in: a user who signed in through
+     * an identity provider may have no local password for enrollment to
+     * confirm. A session with no recorded sign-in is held as a password sign-in.
      */
     public static function hold(SessionInterface $session): void
     {
@@ -118,7 +118,8 @@ final class MfaEnrollmentGate
      * signed in. A Google sign-in is exempt only when the site turned the
      * Google setting off and the account belongs to the Workspace domain the
      * site names. A site that has not saved the Google setting yet, as before
-     * its upgrade runs, keeps holding Google sign-ins.
+     * its upgrade runs, keeps holding Google sign-ins. An OIDC sign-in is never
+     * exempt.
      */
     public static function enrollmentRequired(SessionInterface $session, OEGlobalsBag $globals): bool
     {
@@ -126,7 +127,7 @@ final class MfaEnrollmentGate
             return false;
         }
         return match (self::signedInWith($session)) {
-            FirstFactor::Password => true,
+            FirstFactor::Password, FirstFactor::Oidc => true,
             FirstFactor::GoogleSignIn => $globals->getBoolean(self::FORCE_MFA_GOOGLE_SIGNIN_GLOBAL, true)
                 || !self::fromExemptDomain($session, $globals),
         };

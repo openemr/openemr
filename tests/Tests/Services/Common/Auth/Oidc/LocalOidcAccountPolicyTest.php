@@ -68,7 +68,7 @@ final class LocalOidcAccountPolicyTest extends TestCase
     {
         $identity = $this->link(self::MISSING_USER_ID, 'missing');
 
-        self::assertSame('user is not in the user table', $this->policy->denyReason($identity));
+        self::assertSame('user not in user table', $this->policy->denyReason($identity));
     }
 
     public function testDeniesAnInactiveUser(): void

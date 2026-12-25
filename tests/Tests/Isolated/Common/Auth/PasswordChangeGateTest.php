@@ -20,6 +20,7 @@ use OpenEMR\Common\Auth\LoginHold;
 use OpenEMR\Common\Auth\LoginPasswordStatus;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\PasswordChangeGate;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -46,9 +47,11 @@ class PasswordChangeGateTest extends TestCase
         $this->assertTrue(PasswordChangeGate::isHeld($session));
     }
 
-    public function testAGoogleSignInIsNotHeld(): void
+    #[TestWith([FirstFactor::GoogleSignIn])]
+    #[TestWith([FirstFactor::Oidc])]
+    public function testAnExternalSignInIsNotHeld(FirstFactor $firstFactor): void
     {
-        $session = self::session(FirstFactor::GoogleSignIn);
+        $session = self::session($firstFactor);
         PasswordChangeGate::holdIfRequired($session, self::passwordStatus(true));
         $this->assertFalse(PasswordChangeGate::isHeld($session));
     }
@@ -72,9 +75,11 @@ class PasswordChangeGateTest extends TestCase
         $this->assertTrue(PasswordChangeGate::isHeld($session));
     }
 
-    public function testAGoogleSignInSkipsTheStatusRead(): void
+    #[TestWith([FirstFactor::GoogleSignIn])]
+    #[TestWith([FirstFactor::Oidc])]
+    public function testAnExternalSignInSkipsTheStatusRead(FirstFactor $firstFactor): void
     {
-        $session = self::session(FirstFactor::GoogleSignIn);
+        $session = self::session($firstFactor);
         $status = PasswordChangeGate::holdUntilDecided($session, fn(): LoginPasswordStatus => throw new \RuntimeException('read failed'));
         $this->assertFalse($status->mustChange);
         $this->assertFalse($status->expired);
@@ -89,11 +94,13 @@ class PasswordChangeGateTest extends TestCase
         $this->assertFalse(PasswordChangeGate::isHeld($session));
     }
 
-    public function testANewSignInDropsAPasswordHoldFromAnEarlierOne(): void
+    #[TestWith([FirstFactor::GoogleSignIn])]
+    #[TestWith([FirstFactor::Oidc])]
+    public function testAnExternalSignInDropsAPasswordHoldFromAnEarlierOne(FirstFactor $firstFactor): void
     {
         $session = self::session(FirstFactor::Password);
         PasswordChangeGate::holdIfRequired($session, self::passwordStatus(true));
-        MfaEnrollmentGate::recordSignIn($session, FirstFactor::GoogleSignIn);
+        MfaEnrollmentGate::recordSignIn($session, $firstFactor);
         $this->assertFalse(PasswordChangeGate::isHeld($session));
     }
 

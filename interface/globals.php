@@ -17,6 +17,7 @@ use Dotenv\Dotenv;
 use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\DeprecationMode;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Auth\PreAuthModuleGate;
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -727,30 +728,9 @@ if (($ignoreAuth_onsite_portal === true) && ($globalsBag->getInt('portal_onsite_
     $ignoreAuth = true;
 }
 
-if (!$ignoreAuth) {
-    require_once("$srcdir/auth.inc.php");
-    $globalsBag->set('incoming_site_id', $GLOBALS['incoming_site_id'] ?? null);
-}
-
 // This is the background color to apply to form fields that are searchable.
 // Currently it is applicable only to the "Search or Add Patient" form.
 $globalsBag->set('layout_search_color', '#ff9919');
-
-$encounter = EncounterSessionUtil::getEncounter();
-
-$pid = PatientSessionUtil::getPid();
-$userauthorized = PatientSessionUtil::getUserAuthorized();
-$groupname = empty($session->get('authProvider')) ? 0 : $session->get('authProvider');
-
-// This is crucial for therapy groups and patients mechanisms to work together properly
-$attendant_type = (empty($pid) && $session->has('therapy_group')) ? 'gid' : 'pid';
-$therapy_group = (empty($pid) && $session->has('therapy_group')) ? $session->get('therapy_group') : 0;
-$globalsBag->set('encounter', $encounter);
-$globalsBag->set('pid', $pid);
-$globalsBag->set('userauthorized', $userauthorized);
-$globalsBag->set('groupname', $groupname);
-$globalsBag->set('attendant_type', $attendant_type);
-$globalsBag->set('groupname', $groupname);
 
 // Use PHP's temporary directory. Set it with sys_temp_dir in php.ini or the
 // TMPDIR environment variable (TMP or TEMP on Windows).
@@ -806,15 +786,6 @@ $globalsBag->set('web_root', $web_root);
 $globalsBag->set('restRequest', $restRequest);
 $globalsBag->set('eventDispatcher', $eventDispatcher ?? null);
 
-// Skip HTTP request logging if $skipAuditLog is set (e.g., health checks)
-if (empty($skipAuditLog)) {
-    EventAuditLogger::getInstance()->logHttpRequest();
-}
-
-// Preload the language's translations when the translation_preload_cache
-// global calls for it (see xlWarmCache()).
-xlWarmCache();
-
 /**
  * Marker constant indicating globals.php has fully loaded.
  * Used by include files to guard against direct HTTP access.
@@ -824,24 +795,26 @@ const OPENEMR_GLOBALS_LOADED = true;
 // Core event subscribers: always-on behaviour, registered in src/Core/CoreEventSubscribers.php.
 (new CoreEventSubscribers())->register($globalsBag->getKernel()->getEventDispatcher());
 
-// Module configurations.
-// Runs after OPENEMR_GLOBALS_LOADED is defined so that module class files
-// with direct-access guards can be autoloaded without tripping the guard.
+// Module configurations run after OPENEMR_GLOBALS_LOADED is defined, so module classes with direct-access
+// guards autoload without tripping them, and before auth.inc.php, so modules can handle its sign-in events.
 // Upgrade fails for versions prior to 4.2.0 since no modules table.
-$checkModulesTableExists = QueryUtils::existsTable('modules');
+$skipsAuth = in_array($ignoreAuth, [true, 1], true);
+$pageHandlesLogin = ($resumesPendingMfaLogin ?? false) === true;
+$checkModulesTableExists = PreAuthModuleGate::bootstrapsModules($restRequest, $session, $globalsBag, $skipsAuth, $pageHandlesLogin)
+    && QueryUtils::existsTable('modules');
 
 if (!empty($checkModulesTableExists)) {
     $globalsBag->set('baseModDir', "interface/modules/"); // default path of modules
     $globalsBag->set('customModDir', "custom_modules"); // non zend modules
     $globalsBag->set('zendModDir', "zend_modules"); // zend modules
 
-    // Fill the $code_types and $code_external_tables globals for modules and site code that
-    // still read them. Reading them is deprecated since 8.7.0; call CodeTypeRegistry instead.
-    // These calls are scheduled for removal no earlier than 8.8.0.
-    CodeTypeRegistry::codeTypes();
-    CodeTypeRegistry::codeExternalTables();
-
     try {
+        // Fill the $code_types and $code_external_tables globals for modules and site code that
+        // still read them. Reading them is deprecated since 8.7.0; call CodeTypeRegistry instead.
+        // These calls are scheduled for removal no earlier than 8.8.0.
+        CodeTypeRegistry::codeTypes();
+        CodeTypeRegistry::codeExternalTables();
+
         // load up the modules system and bootstrap them.
         // This has to be fast, so any modules that tie into the bootstrap must be kept lightweight
         // registering event listeners, etc.
@@ -852,20 +825,49 @@ if (!empty($checkModulesTableExists)) {
             $globalsBag->getString('baseModDir'),
             $globalsBag->getString('zendModDir')
         ));
-    } catch (\OpenEMR\Common\Acl\AccessDeniedException $accessDeniedException) {
-        // this occurs when the current SCRIPT_PATH is to a module that is not currently allowed to be accessed
-        http_response_code(401);
-        $logger->warning($accessDeniedException->getMessage(), ['exception' => $accessDeniedException]);
-        exit(1);
+
+        // Fill $ct_external_options, deprecated in the same way, only now: the registry keeps the
+        // first result, and a module adds its options through ExternalCodesCreatedEvent.
+        CodeTypeRegistry::ctExternalOptions();
     } catch (\Throwable $ex) {
-        http_response_code(500);
-        $logger->error($ex->getMessage(), ['exception' => $ex]);
+        // Access is denied when the current script belongs to a module that may not be used now.
+        $denied = $ex instanceof \OpenEMR\Common\Acl\AccessDeniedException;
+        http_response_code($denied ? 401 : 500);
+        $logger->log($denied ? 'warning' : 'error', $ex->getMessage(), ['exception' => $ex]);
+        if (!$skipsAuth && PreAuthModuleGate::isSignOut($restRequest, $pageHandlesLogin)) {
+            require_once("$srcdir/auth.inc.php"); // Close the session anyway. This exits.
+        }
         exit(1);
     }
-
-    // Fill $ct_external_options, deprecated in the same way, only now: the registry keeps the
-    // first result, and a module adds its options through ExternalCodesCreatedEvent.
-    CodeTypeRegistry::ctExternalOptions();
 }
+
+if (!$ignoreAuth) {
+    require_once("$srcdir/auth.inc.php");
+    $globalsBag->set('incoming_site_id', $incoming_site_id ?? null);
+}
+
+$encounter = EncounterSessionUtil::getEncounter();
+
+$pid = PatientSessionUtil::getPid();
+$userauthorized = PatientSessionUtil::getUserAuthorized();
+$groupname = in_array($session->get('authProvider'), [null, ''], true) ? 0 : $session->get('authProvider');
+
+// This is crucial for therapy groups and patients mechanisms to work together properly
+$attendant_type = ($pid === 0 && $session->has('therapy_group')) ? 'gid' : 'pid';
+$therapy_group = ($pid === 0 && $session->has('therapy_group')) ? $session->get('therapy_group') : 0;
+$globalsBag->set('encounter', $encounter);
+$globalsBag->set('pid', $pid);
+$globalsBag->set('userauthorized', $userauthorized);
+$globalsBag->set('groupname', $groupname);
+$globalsBag->set('attendant_type', $attendant_type);
+
+// Skip HTTP request logging if $skipAuditLog is set (e.g., health checks)
+if (!in_array($skipAuditLog ?? false, [true, 1], true)) {
+    EventAuditLogger::getInstance()->logHttpRequest();
+}
+
+// Preload the language's translations when the translation_preload_cache
+// global calls for it (see xlWarmCache()).
+xlWarmCache();
 
 return $globalsBag; // if anyone wants to use the global bag they can just use the return value

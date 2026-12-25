@@ -24,8 +24,11 @@ use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\GoogleIdentity;
 use OpenEMR\Common\Auth\LoginHold;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
+use OpenEMR\Common\Auth\Oidc\Session\OidcSessionGuard;
+use OpenEMR\Common\Auth\Oidc\Session\OidcSignIn;
 use OpenEMR\Common\Auth\PendingMfaLogin;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionTracker;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -34,7 +37,8 @@ use OpenEMR\Core\OEGlobalsBag;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $incoming_site_id = '';
-$firstFactor = FirstFactor::ofLoginPost(CurrentRequest::get()->request, OEGlobalsBag::getInstance());
+$firstFactor = FirstFactor::ofLoginRequest(CurrentRequest::get(), OEGlobalsBag::getInstance());
+$oidcSessionGuard = new OidcSessionGuard();
 // Only the page that checks the second factor (main_screen.php) may start a
 // login or resume one held for it; every other page treats both as signed out.
 $pageHandlesLogin = ($resumesPendingMfaLogin ?? false) === true;
@@ -43,7 +47,7 @@ $pendingMfaLogin = $pageHandlesLogin
     : null;
 if (
     $pendingMfaLogin instanceof PendingMfaLogin
-    && !(new AuthUtils('login'))->mayResumeHeldLogin($pendingMfaLogin)
+    && !(new AuthUtils('login'))->mayResumeHeldLogin($pendingMfaLogin, $oidcSessionGuard->endReason($session))
 ) {
     // The first factor's checks would now refuse this login, so resuming must too.
     PendingMfaLogin::discard($session);
@@ -55,15 +59,7 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     // main_screen.php checks the second factor and completes the login.
     // Skip the session expiration check below since the entry in session_tracker is not ready yet
     $skipSessionExpirationCheck = true;
-} elseif (
-    // This is the conditional that ensures that the submission has the required parameters to attempt a login
-    $pageHandlesLogin
-    && isset($_GET['auth'])
-    && ($_GET['auth'] == "login")
-    && isset($_POST['new_login_session_management'])
-    // Either normal login or google sign-in
-    && $firstFactor instanceof FirstFactor
-) {
+} elseif ($pageHandlesLogin && $firstFactor instanceof FirstFactor) {
     // Attempt login. A new first factor replaces any login still waiting on its second.
     PendingMfaLogin::discard($session);
 
@@ -73,33 +69,30 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     // set language direction according to language choice. Later in globals.php we'll override main theme name if needed.
     $session->set('language_direction', getLanguageDir($session->get('language_choice')));
 
-    $passTemp = $_POST['clearPass'];
-    $googleDomain = null;
-    if ($firstFactor === FirstFactor::GoogleSignIn) {
-        // google sign-in
-        $googleToken = $_POST['google_signin_token'] ?? '';
-        $googleIdentity = AuthUtils::signInWithGoogle(is_string($googleToken) ? $googleToken : '');
-        $login_success = $googleIdentity instanceof GoogleIdentity;
-        $googleDomain = $googleIdentity?->hostedDomain;
-    } else {
-        // normal login
-        $login_success = (new AuthUtils('login'))->confirmPassword($_POST['authUser'], $passTemp);
-    }
+    $loginPost = CurrentRequest::get()->request;
+    $passTemp = InputString::of($loginPost, 'clearPass') ?? '';
+    $googleIdentity = $firstFactor === FirstFactor::GoogleSignIn
+        ? AuthUtils::signInWithGoogle(InputString::of($loginPost, 'google_signin_token') ?? '')
+        : null;
+    $login_success = match ($firstFactor) {
+        FirstFactor::Oidc => (new OidcSignIn())->attempt(CurrentRequest::get(), $session),
+        FirstFactor::GoogleSignIn => $googleIdentity instanceof GoogleIdentity,
+        FirstFactor::Password => (new AuthUtils('login'))->confirmPassword(InputString::of($loginPost, 'authUser') ?? '', $passTemp),
+    };
 
     if ($login_success !== true) {
         // login attempt failed
         $session->set('loginfailure', 1);
-        if (function_exists('sodium_memzero')) {
+        if (is_string($_POST['clearPass'] ?? null)) {
             sodium_memzero($_POST["clearPass"]);
-        } else {
-            $_POST["clearPass"] = '';
         }
         authLoginScreen();
     }
 
     // login attempt success
     $session->remove('loginfailure');
-    MfaEnrollmentGate::recordSignIn($session, $firstFactor, $googleDomain);
+    $oidcSessionGuard->loginSucceeded($session, $firstFactor);
+    MfaEnrollmentGate::recordSignIn($session, $firstFactor, $googleIdentity?->hostedDomain);
     MfaEnrollmentGate::markSignedInNow(CurrentRequest::get());
 
     // skip the session expiration check below since the entry in session_tracker is not ready yet
@@ -116,7 +109,7 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
             EventAuditLogger::getInstance()->newEvent("logout", $authUser, $authProvider, 1, "success");
         }
     }
-    authCloseSession();
+    $oidcSessionGuard->signOut($session, authCloseSession(...));
     authLoginScreen(true);
 } else {
     // Check if session is valid (already logged in user)
@@ -137,9 +130,10 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
 // Ensure user has not timed out, if applicable.
 // Skip on login since the session_tracker entry is not ready yet.
 if (empty($skipSessionExpirationCheck)) {
-    if (SessionTracker::isSessionExpired()) {
-        // User has timed out.
-        EventAuditLogger::getInstance()->newEvent("logout", $session->get('authUser'), $session->get('authProvider'), 0, "timeout, so force logout");
+    $logoutReason = SessionTracker::isSessionExpired() ? 'timeout' : $oidcSessionGuard->endReason($session);
+    if ($logoutReason !== null) {
+        // User has timed out, or the OIDC token the session rests on lapsed.
+        EventAuditLogger::getInstance()->newEvent("logout", $session->get('authUser'), $session->get('authProvider'), 0, $logoutReason . ', so force logout');
         authCloseSession();
         authLoginScreen(true);
     } elseif (empty($_REQUEST['skip_timeout_reset'])) {

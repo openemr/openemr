@@ -41,9 +41,11 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthEvent;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\ForcedPasswordChange;
+use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
+use OpenEMR\Common\Auth\Oidc\Session\OidcSessionGuard;
 use OpenEMR\Common\Auth\OpenIDConnect\ClaimExtractor;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientRegistrationJwks;
@@ -2400,7 +2402,7 @@ class AuthorizationController implements LoggerAwareInterface
     }
 
     /**
-     * @throws OAuthServerException access_denied when the signed-in user must change their password first
+     * @throws OAuthServerException access_denied when the signed-in user must enroll in MFA or change their password first
      */
     private function getLoggedInCoreUserUuid(HttpRestRequest $request, AuthorizationRequest $authRequest): ?string
     {
@@ -2427,18 +2429,27 @@ class AuthorizationController implements LoggerAwareInterface
         $sessionFactory = new HttpSessionFactory($request, $this->webroot, HttpSessionFactory::SESSION_TYPE_CORE, true);
         $coreSession = $sessionFactory->createSession();
         $userId = $coreSession->get('authUserID');
-        // Read the browser's password-change hold before closing the session. A
+        // Read the browser's sign-in holds before closing the session. A
         // session still held at Change Password, such as one left open while the
         // user changed the password in another, is not cleared for use.
+        $heldAtMfaEnrollment = MfaEnrollmentGate::isHeld($coreSession);
         $heldAtPasswordChange = PasswordChangeGate::isHeld($coreSession);
         $passwordSignIn = PasswordChangeGate::isPasswordSignIn($coreSession);
+        try {
+            $tokenLapse = (new OidcSessionGuard())->endReason($coreSession);
+        } catch (\RuntimeException $e) {
+            // Leave the core session first, so handling the error cannot end it.
+            $coreSession->save();
+            $this->restoreOAuthSession($request, $oauthSessionId);
+            throw $e;
+        }
         // Close the core session before switching back
         $coreSession->save();
 
         // if we can deserialize let's now check to see if the user is logged in
         // note this switching of sessions can slow things down a bit depending on how the php session storage is setup.
         // for now we only handle in-ehr launch for providers not patients.  We can add this later if needed.
-        if (empty($userId)) {
+        if (empty($userId) || $tokenLapse !== null) {
             $this->logger->debug("AuthorizationController->processAuthorizeFlowForLaunch() no user logged in, redirecting to login page");
             $this->restoreOAuthSession($request, $oauthSessionId);
             $this->session->invalidate(); // restart the oauth2 session
@@ -2456,6 +2467,10 @@ class AuthorizationController implements LoggerAwareInterface
         // Switch back to the OAuth session before the requirement read below, so
         // a failed read can't leave this request in the core session.
         $this->restoreOAuthSession($request, $oauthSessionId);
+        if ($heldAtMfaEnrollment) {
+            $this->logger->info('AuthorizationController->getLoggedInCoreUserUuid() refused: the user must enroll in MFA first', ['userId' => $userId]);
+            throw $this->launchRefused($authRequest, 'MFA enrollment required');
+        }
         // A user held at a required password change gets no tokens from the
         // in-EHR launch either. The launch ends with access_denied at the app,
         // which can launch again once the change is made. As in the browser, a
@@ -2466,24 +2481,24 @@ class AuthorizationController implements LoggerAwareInterface
             && ForcedPasswordChange::blocksOAuthSignIn($userId, is_string($userName) ? $userName : null);
         if ($heldAtPasswordChange || $changeRequired) {
             $this->logger->info('AuthorizationController->getLoggedInCoreUserUuid() refused: the user must change their password first', ['userId' => $userId]);
-            throw $this->launchRefusedForPasswordChange($authRequest);
+            throw $this->launchRefused($authRequest, 'Password change required');
         }
         $uuid = $user['uuid'] ?? null;
         return is_string($uuid) ? $uuid : null;
     }
 
-    private function launchRefusedForPasswordChange(AuthorizationRequest $authRequest): OAuthServerException
+    private function launchRefused(AuthorizationRequest $authRequest, string $hint): OAuthServerException
     {
         $redirectUri = $authRequest->getRedirectUri() ?? $authRequest->getClient()->getRedirectUri();
         if (is_array($redirectUri)) {
             $redirectUri = $redirectUri[0] ?? null;
         }
         if (!is_string($redirectUri) || $redirectUri === '') {
-            return OAuthServerException::accessDenied('Password change required');
+            return OAuthServerException::accessDenied($hint);
         }
         $query = ['state' => $authRequest->getState()];
         return OAuthServerException::accessDenied(
-            'Password change required',
+            $hint,
             $redirectUri . (str_contains($redirectUri, '?') ? '&' : '?') . http_build_query($query)
         );
     }
