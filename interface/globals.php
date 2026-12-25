@@ -846,18 +846,18 @@ if (!empty($checkModulesTableExists)) {
 
 if (!$ignoreAuth) {
     require_once("$srcdir/auth.inc.php");
-    $globalsBag->set('incoming_site_id', $GLOBALS['incoming_site_id'] ?? null);
+    $globalsBag->set('incoming_site_id', $incoming_site_id ?? null);
 }
 
 $encounter = EncounterSessionUtil::getEncounter();
 
 $pid = PatientSessionUtil::getPid();
 $userauthorized = PatientSessionUtil::getUserAuthorized();
-$groupname = empty($session->get('authProvider')) ? 0 : $session->get('authProvider');
+$groupname = in_array($session->get('authProvider'), [null, ''], true) ? 0 : $session->get('authProvider');
 
 // This is crucial for therapy groups and patients mechanisms to work together properly
-$attendant_type = (empty($pid) && $session->has('therapy_group')) ? 'gid' : 'pid';
-$therapy_group = (empty($pid) && $session->has('therapy_group')) ? $session->get('therapy_group') : 0;
+$attendant_type = ($pid === 0 && $session->has('therapy_group')) ? 'gid' : 'pid';
+$therapy_group = ($pid === 0 && $session->has('therapy_group')) ? $session->get('therapy_group') : 0;
 $globalsBag->set('encounter', $encounter);
 $globalsBag->set('pid', $pid);
 $globalsBag->set('userauthorized', $userauthorized);
@@ -865,7 +865,7 @@ $globalsBag->set('groupname', $groupname);
 $globalsBag->set('attendant_type', $attendant_type);
 
 // Skip HTTP request logging if $skipAuditLog is set (e.g., health checks)
-if (empty($skipAuditLog)) {
+if (!in_array($skipAuditLog ?? false, [true, 1], true)) {
     EventAuditLogger::getInstance()->logHttpRequest();
 }
 
