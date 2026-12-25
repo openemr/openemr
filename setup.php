@@ -60,9 +60,14 @@ require_once __DIR__ . "/vendor/autoload.php";
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\SecurityHeaders\LegacySecurityHeaders;
+use OpenEMR\Common\Http\SecurityHeaders\SecurityHeaderPolicy;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\RandomGenUtils;
+use OpenEMR\Core\OEEnvBag;
+
+(new LegacySecurityHeaders(SecurityHeaderPolicy::fromEnvironment(OEEnvBag::getInstance())))->register();
 
 if (!$allow_cloning_setup && !empty($_REQUEST['clone_database'])) {
     SessionUtil::setupScriptSessionStart();
