@@ -133,7 +133,7 @@ class FileUtils
      */
     public static function getExtensionFromMimeType($mimeType, ?string $fallback = null): string
     {
-        $extension = array_search(strtolower($mimeType), self::$mimeTypes);
+        $extension = array_search(strtolower($mimeType), self::$mimeTypes, true);
         if ($extension !== false) {
             return $extension;
         }

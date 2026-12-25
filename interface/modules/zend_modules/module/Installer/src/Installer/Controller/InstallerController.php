@@ -123,12 +123,12 @@ class InstallerController extends AbstractActionController
         }
         // do not show registered modules in the unregistered list
         foreach ($allModules as $modules) {
-            $key = array_search($modules->modDirectory, $inDirLaminas);
+            $key = array_search($modules->modDirectory, $inDirLaminas, true);
             if ($key !== false) {
                 unset($inDirLaminas[$key]);
                 continue;
             }
-            $key = array_search($modules->modDirectory, $inDirCustom);
+            $key = array_search($modules->modDirectory, $inDirCustom, true);
             if ($key !== false) {
                 unset($inDirCustom[$key]);
             }

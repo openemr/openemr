@@ -204,7 +204,7 @@ class ApplicationTable
         $input_date_arr = explode($seperator_input, $input_date);
 
         foreach ($output_date_arr as $key => $format) {
-            $index = array_search($format, $input_date_array);
+            $index = array_search($format, $input_date_array, true);
             $output_date_arr[$key] = $input_date_arr[$index];
         }
 

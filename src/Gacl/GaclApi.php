@@ -527,7 +527,7 @@ class GaclApi extends Gacl
 
                     // Only search if aro array contains data.
                     if ( count($acl_array['aro'][$aro_section_value]) != 0 ) {
-                        $aro_key = array_search($aro_value, $acl_array['aro'][$aro_section_value]);
+                        $aro_key = array_search($aro_value, $acl_array['aro'][$aro_section_value], true);
 
                         if ($aro_key !== FALSE) {
                             $this->debug_text("shift_acl(): Removing ARO. ($aro_key)");
@@ -546,7 +546,7 @@ class GaclApi extends Gacl
 
             foreach ($aro_group_ids as $aro_group_id) {
                 $this->debug_text("shift_acl(): ARO Group ID: $aro_group_id");
-                $aro_group_key = array_search($aro_group_id, $acl_array['aro_groups']);
+                $aro_group_key = array_search($aro_group_id, $acl_array['aro_groups'], true);
 
                 if ($aro_group_key !== FALSE) {
                     $this->debug_text("shift_acl(): Removing ARO Group. ($aro_group_key)");
@@ -564,7 +564,7 @@ class GaclApi extends Gacl
             foreach ($axo_array as $axo_section_value => $axo_value_array) {
                 foreach ($axo_value_array as $axo_value) {
                     $this->debug_text("shift_acl(): AXO Section Value: $axo_section_value AXO VALUE: $axo_value");
-                    $axo_key = array_search($axo_value, $acl_array['axo'][$axo_section_value]);
+                    $axo_key = array_search($axo_value, $acl_array['axo'][$axo_section_value], true);
 
                     if ($axo_key !== FALSE) {
                         $this->debug_text("shift_acl(): Removing AXO. ($axo_key)");
@@ -582,7 +582,7 @@ class GaclApi extends Gacl
 
             foreach ($axo_group_ids as $axo_group_id) {
                 $this->debug_text("shift_acl(): AXO Group ID: $axo_group_id");
-                $axo_group_key = array_search($axo_group_id, $acl_array['axo_groups']);
+                $axo_group_key = array_search($axo_group_id, $acl_array['axo_groups'], true);
 
                 if ($axo_group_key !== FALSE) {
                     $this->debug_text("shift_acl(): Removing AXO Group. ($axo_group_key)");
@@ -600,7 +600,7 @@ class GaclApi extends Gacl
             foreach ($aco_array as $aco_section_value => $aco_value_array) {
                 foreach ($aco_value_array as $aco_value) {
                     $this->debug_text("shift_acl(): ACO Section Value: $aco_section_value ACO VALUE: $aco_value");
-                    $aco_key = array_search($aco_value, ($acl_array['aco'][$aco_section_value] ?? []));
+                    $aco_key = array_search($aco_value, ($acl_array['aco'][$aco_section_value] ?? []), true);
 
                     if ($aco_key !== FALSE) {
                         $this->debug_text("shift_acl(): Removing ACO. ($aco_key)");

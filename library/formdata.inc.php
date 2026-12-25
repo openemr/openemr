@@ -189,13 +189,13 @@ function escape_identifier($s, $whitelist_items, $die_if_no_match = false, $case
         // Only return an item within the whitelist_items
         $ok = $whitelist_items;
         // First, search for case sensitive match
-        $key = array_search($s, $ok);
+        $key = array_search($s, $ok, true);
         if ($key === false) {
             // No match
             if (!$case_sens_match) {
                 // Attempt a case insensitive match
                 $ok_UPPER = array_map(strtoupper(...), $ok);
-                $key = array_search(strtoupper($s), $ok_UPPER);
+                $key = array_search(strtoupper($s), $ok_UPPER, true);
             }
 
             if ($key === false) {

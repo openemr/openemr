@@ -1022,7 +1022,7 @@ class X12File
                 }
 
                 if (isset($st['acct']) && count($st['acct'])) {
-                    $ky = array_search($clm01, $st['acct']);
+                    $ky = array_search($clm01, $st['acct'], true);
                     if ($ky !== false) {
                         $srch_ar[$idx]['array'] = array_slice($seg_ar, $this->toInt($st['start']), $this->toInt($st['count']), true);
                         $srch_ar[$idx]['start'] = $st['start'];

@@ -272,7 +272,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 $menuItems[$rowMenuItem['patient_portal_menu_id']] = $rowMenuItem['menu_name'];
             }
 
-            $menuItemId = array_search($menu_item, $menuItems);
+            $menuItemId = array_search($menu_item, $menuItems, true);
 
             $this->recordLogItem($success, $event, $user, $groupname, $comments, $patient_id, 'Patient Portal', $log_from, $menuItemId, $ccda_doc_id);
         } else {
