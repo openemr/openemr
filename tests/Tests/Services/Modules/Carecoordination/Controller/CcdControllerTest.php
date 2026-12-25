@@ -368,12 +368,16 @@ final class CcdControllerTest extends TestCase
         $unreadable = $this->storeDocument(str_replace('</ClinicalDocument>', '', self::CCD), category: 'Categories');
         $missing = $this->storeDocument(self::CCD, category: 'Categories');
         (new Filesystem())->remove(substr((string) (new Document($missing))->get_url(), strlen('file://')));
+        $misshapen = $this->storeDocument(
+            '<ClinicalDocument><templateId root="2.16.840.1.113883.3.88.11.32.1"/><recordTarget>text</recordTarget></ClinicalDocument>',
+            category: 'Categories',
+        );
         $good = $this->storeDocument(self::CCD, category: 'Categories');
 
         $view = $this->controller()->uploadAction();
 
-        self::assertEqualsCanonicalizing([$unmovable, $unreadable, $missing], $view->getVariable('failedIds'));
-        foreach ([$unmovable, $unreadable, $missing] as $id) {
+        self::assertEqualsCanonicalizing([$unmovable, $unreadable, $missing, $misshapen], $view->getVariable('failedIds'));
+        foreach ([$unmovable, $unreadable, $missing, $misshapen] as $id) {
             $row = $this->documentRow($id);
             self::assertSame(0, $row['imported']);
             self::assertSame(0, $row['audit_master_id']);
@@ -425,6 +429,40 @@ final class CcdControllerTest extends TestCase
         }
         self::assertSame('Stored document is missing or empty', $message);
         $this->assertUntouched($id, 'Medical Record');
+    }
+
+    #[Test]
+    public function stagesAnUploadedFileInTheCcdCategory(): void
+    {
+        $file = (new Filesystem())->tempnam(sys_get_temp_dir(), 'ccd');
+        (new Filesystem())->dumpFile($file, self::CCD);
+        $savedFiles = $_FILES;
+        $_FILES = ['file' => ['name' => 'uploaded-ccd.xml', 'type' => 'text/xml', 'tmp_name' => $file, 'size' => strlen(self::CCD), 'error' => 0]];
+        $controller = $this->controller();
+        $controller->getRequest()->setMethod('POST');
+        $controller->getRequest()->setPost(new Parameters([
+            'upload' => '1',
+            'patient_id' => '00',
+            'document_category' => $this->categoryId('Medical Record'),
+        ]));
+        try {
+            $view = $controller->uploadAction();
+        } finally {
+            $_FILES = $savedFiles;
+            (new Filesystem())->remove($file);
+            $ids = QueryUtils::fetchTableColumn("SELECT id FROM documents WHERE name LIKE '%\\_uploaded-ccd.xml'", 'id');
+            foreach ($ids as $id) {
+                self::assertIsNumeric($id);
+                $this->documentIds[] = (int) $id;
+            }
+        }
+
+        self::assertSame([], $view->getVariable('failedIds'));
+        self::assertCount(1, $this->documentIds);
+        $row = $this->documentRow($this->documentIds[0]);
+        self::assertSame($this->categoryId('CCD'), $row['category_id']);
+        self::assertSame(1, $row['imported']);
+        self::assertGreaterThan(0, $row['audit_master_id']);
     }
 
     /**

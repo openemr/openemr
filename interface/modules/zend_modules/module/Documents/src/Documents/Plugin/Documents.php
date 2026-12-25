@@ -37,9 +37,9 @@ class Documents extends AbstractPlugin
      * @param int $documentId Document ID
      * @param bool $doEncryption Download Encrypted File
      * @param  String $encryption_key Key for Document Encryption
-     * @return String File Content
+     * @return string File Content, empty when the file can't be read
      */
-    public static function getDocument($documentId, $doEncryption = false, $encryption_key = '')
+    public static function getDocument($documentId, $doEncryption = false, $encryption_key = ''): string
     {
         // Load the document's owning pid first so retrieve_action()'s
         // pid-vs-document check actually runs. An empty $patient_id string
@@ -50,7 +50,8 @@ class Documents extends AbstractPlugin
         $foreignId = (int) $d->get_foreign_id();
         $obj = new \C_Document();
         $obj->onReturnRetrieveKey();
-        return $obj->retrieve_action((string) $foreignId, $documentId, true, true, true);
+        $content = $obj->retrieve_action((string) $foreignId, $documentId, true, true, true);
+        return is_string($content) ? $content : '';
     }
 
     public static function fetchXmlDocuments(): array

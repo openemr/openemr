@@ -53,6 +53,7 @@ class CcdController extends AbstractActionController
         $upload           = $request->getPost('upload');
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCD');
         $failedIds        = [];
+        $import           = $this->documentImport();
 
         if ($upload == 1) {
             $time_start         = date('Y-m-d H:i:s');
@@ -62,12 +63,11 @@ class CcdController extends AbstractActionController
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             $uploaded_documents = $this->getCarecoordinationTable()->fetch_uploaded_documents(['user' => $session->get('authUserID'), 'time_start' => $time_start, 'time_end' => date('Y-m-d H:i:s')]);
             $uploadedId = UnassignedDocumentImport::parseId(array_column($uploaded_documents, 'id')[0] ?? null);
-            if ($uploadedId !== null) {
-                $this->readDocument($uploadedId)();
+            if ($uploadedId !== null && !$this->importStored($import, $uploadedId)) {
+                $failedIds[] = $uploadedId;
             }
         } else {
             $result = \Documents\Plugin\Documents::fetchXmlDocuments();
-            $import = $this->documentImport();
             foreach ($result as $row) {
                 $pendingId = is_array($row) ? UnassignedDocumentImport::parseId($row['doc_id'] ?? null) : null;
                 if ($pendingId === null) {
@@ -79,7 +79,7 @@ class CcdController extends AbstractActionController
                     continue;
                 }
                 // The document type is absent when the file is not a clinical document.
-                if (($row['doc_type'] ?? null) === 'CCD' && !$this->importPending($import, $pendingId)) {
+                if (($row['doc_type'] ?? null) === 'CCD' && !$this->importStored($import, $pendingId)) {
                     $failedIds[] = $pendingId;
                 }
             }
@@ -133,21 +133,21 @@ class CcdController extends AbstractActionController
         );
     }
 
-    /** @return bool false when the document was not imported and stays waiting */
-    private function importPending(UnassignedDocumentImport $import, int $documentId): bool
+    /** @return bool false when the document was not imported and is unchanged */
+    private function importStored(UnassignedDocumentImport $import, int $documentId): bool
     {
         $context = ['documentId' => $documentId];
         try {
             $refusal = $import->importDocument($documentId);
         } catch (\RuntimeException $e) {
             // One bad document must not stop the others.
-            ServiceContainer::getLogger()->error('Waiting CCD not imported', [...$context, 'exception' => $e]);
+            ServiceContainer::getLogger()->error('Stored CCD not imported', [...$context, 'exception' => $e]);
             return false;
         }
         if ($refusal === null) {
             return true;
         }
-        ServiceContainer::getLogger()->error('Waiting CCD not imported', [...$context, 'reason' => $refusal]);
+        ServiceContainer::getLogger()->error('Stored CCD not imported', [...$context, 'reason' => $refusal]);
         return false;
     }
 
@@ -171,7 +171,12 @@ class CcdController extends AbstractActionController
             throw $e;
         }
         return function () use ($xml, $documentId): void {
-            $this->getCcdTable()->import($xml, $documentId);
+            try {
+                $this->getCcdTable()->import($xml, $documentId);
+            } catch (\TypeError $e) {
+                // The file has text where a CCD has nested elements.
+                throw new \RuntimeException('Stored document does not have the structure of a CCD', 0, $e);
+            }
         };
     }
 
