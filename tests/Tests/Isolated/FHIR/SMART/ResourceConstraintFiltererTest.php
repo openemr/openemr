@@ -60,7 +60,7 @@ final class ResourceConstraintFiltererTest extends TestCase {
     }
 
     /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function observationAccessProvider() : array {
+    public static function observationAccessProvider(): array {
         return [
             ['social-history', 'user/Observation.s', true, ['social-history', 'survey']],
             ['social-history', 'user/Observation.r', true, ['social-history', 'survey']],
@@ -97,7 +97,7 @@ final class ResourceConstraintFiltererTest extends TestCase {
     }
 
     /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function conditionAccessProvider() : array {
+    public static function conditionAccessProvider(): array {
         return [
             ['encounter-diagnosis', 'user/Condition.s', true, 'encounter-diagnosis'],
             ['encounter-diagnosis', 'user/Condition.r', true, 'encounter-diagnosis'],
