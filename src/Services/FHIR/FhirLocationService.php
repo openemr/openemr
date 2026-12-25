@@ -60,6 +60,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
     private FhirOrganizationService $fhirOrganizationService;
     /**
      * The patient uuid bound in the current request
+     *
      * @var string
      */
     private $patientUuid;
@@ -92,6 +93,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
 
     /**
      * Returns an array mapping FHIR Location Resource search parameters to OpenEMR Location search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -237,6 +239,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
      * $lastResourceIdExported is provided, The service executes the same data collection query it used previously and
      * startes processing at the resource that is immediately after (ordered by date) the resource that matches the id of
      * $lastResourceIdExported.  This allows processing of the service to be resumed or paused.
+     *
      * @param ExportStreamWriter $writer Object that writes out to a stream any object that extend the FhirResource object
      * @param ExportJob $job The export job we are processing the request for.  Holds all of the context information needed for the export service.
      * @throws ExportWillShutdownException  Thrown if the export is about to be shutdown and all processing must be halted.
@@ -369,6 +372,7 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

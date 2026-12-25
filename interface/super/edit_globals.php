@@ -19,7 +19,6 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/globals.inc.php");
 
 /** @var array<string,array<string,array<int,mixed>>> $GLOBALS_METADATA */
@@ -30,6 +29,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthHash;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -41,6 +41,7 @@ use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\Globals\EncryptedGlobalValue;
 use OpenEMR\Services\Globals\GlobalSetting;
+use OpenEMR\Services\Globals\UserSettingsService;
 use Ramsey\Uuid\Uuid;
 
 // Set up crypto object
@@ -212,10 +213,10 @@ function checkBackgroundServices(): void
                             CurrentRequest::get()->request->getString(EncryptedGlobalValue::undecryptableFieldName($i))
                         );
                         if (!$keepUndecryptable) {
-                            setUserSetting($label, $fldvalue, $authUserID, false);
+                            UserSettingsService::setUserSetting($label, $fldvalue, $authUserID, false);
                         }
                         if (($_POST["toggle_$i"] ?? '') == "YES") {
-                            removeUserSetting($label);
+                            UserSettingsService::removeUserSetting($label);
                         }
 
                         ++$i;
@@ -533,7 +534,7 @@ function checkBackgroundServices(): void
                                         echo " <div class='tab w-100 h-auto" . ($i ? "" : " current") . "' style='font-size: 0.9rem'>\n";
 
                                         echo '<div class="striped">';
-                                        $addendum = $grpname == 'Appearance' ? ' (*' . xl("need to logout/login after changing these settings") . ')' : '';
+                                        $addendum = $grpname === 'Appearance' ? ' (*' . xl("need to logout/login after changing these settings") . ')' : '';
                                         // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
                                         $tabHeading = xlt($grpnameStr);
                                         $addendumHtml = text($addendum);
@@ -707,7 +708,7 @@ function checkBackgroundServices(): void
 
                                                     echo "  </select>\n";
                                                 } elseif ($fldtype == GlobalSetting::DATA_TYPE_CODE_TYPES) {
-                                                    global $code_types;
+                                                    $code_types = CodeTypeRegistry::codeTypes();
                                                     echo "  <select class='form-control' name='form_$i' id='form_$i'>\n";
                                                     foreach (array_keys($code_types) as $code_key) {
                                                         $codeLabel = is_string($code_types[$code_key]['label'] ?? null) ? $code_types[$code_key]['label'] : '';
@@ -764,6 +765,7 @@ function checkBackgroundServices(): void
                                                         ['card_abrev' => 'card_treatment_preferences', 'card_name' => 'Treatment Intervention Preferences'],
                                                         ['card_abrev' => 'card_care_plan', 'card_name' => 'Care Plan'],
                                                         ['card_abrev' => 'card_patient_flags', 'card_name' => 'Patient Flags'],
+                                                        ['card_abrev' => 'card_tasks', 'card_name' => 'Tasks'],
                                                     ];
                                                     echo "  <select multiple class='form-control' name='form_{$i}[]' id='form_{$i}[]' size='14'>\n";
                                                     foreach ($res as $row) {
@@ -833,8 +835,8 @@ function checkBackgroundServices(): void
                                                                 $patternStyle = 'style_';
                                                             }
                                                             if (
-                                                                $tfname == 'style_blue.css' ||
-                                                                $tfname == 'style_pdf.css' ||
+                                                                $tfname === 'style_blue.css' ||
+                                                                $tfname === 'style_pdf.css' ||
                                                                 !preg_match("/^" . $patternStyle . ".*\.css$/", $tfname)
                                                             ) {
                                                                 continue;
@@ -885,7 +887,7 @@ function checkBackgroundServices(): void
                                                             echo "12 AM";
                                                         } elseif ($h < 12) {
                                                             echo "$h AM";
-                                                        } elseif ($h == 12) {
+                                                        } elseif ($h === 12) {
                                                             echo "12 PM";
                                                         } else {
                                                             echo ($h - 12) . " PM";

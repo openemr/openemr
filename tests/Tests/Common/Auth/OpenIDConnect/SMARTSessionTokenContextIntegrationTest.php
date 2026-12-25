@@ -119,7 +119,7 @@ final class SMARTSessionTokenContextIntegrationTest extends TestCase
             ServiceContainer::getClock(),
         );
 
-        $this->contextBuilder->setSystemLogger($this->logger);
+        $this->contextBuilder->setLogger($this->logger);
 
         // A real CryptKey loads the key contents, which is what the response signs with.
         $this->idTokenResponse->setPrivateKey(new CryptKey(self::KEY_PATH_PRIVATE, null, false));
@@ -411,7 +411,7 @@ final class SMARTSessionTokenContextIntegrationTest extends TestCase
         $claimSetEntity->method('getClaims')->willReturn(['sub' => 'workflow-user-id']);
 
         $combinedEntity = new class implements UserEntityInterface, ClaimSetInterface {
-            public function getIdentifier()
+            public function getIdentifier(): string
             {
                 return 'workflow-user-id'; }
             public function getClaims(): array
@@ -477,7 +477,7 @@ final class SMARTSessionTokenContextIntegrationTest extends TestCase
 
         // Mock user entity for ID token creation
         $combinedEntity = new class implements UserEntityInterface, ClaimSetInterface {
-            public function getIdentifier()
+            public function getIdentifier(): string
             {
                 return 'standalone-user-id'; }
             public function getClaims(): array
@@ -587,7 +587,7 @@ final class SMARTSessionTokenContextIntegrationTest extends TestCase
             ->method('debug')
             ->with(
                 $this->stringContains('SMARTSessionTokenContextBuilder'),
-                $this->isType('array')
+                $this->isArray()
             );
 
         $scopes = [$this->createMockScope(SmartLaunchController::CLIENT_APP_REQUIRED_LAUNCH_SCOPE)];

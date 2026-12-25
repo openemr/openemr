@@ -2,6 +2,7 @@
 
 /**
  * FhirObservationSocialHistoryService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -69,7 +70,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
 
     const USCGI_PROFILE_SMOKING_STATUS = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-smokingstatus';
 
-    private SocialHistoryService $service;
+    private readonly SocialHistoryService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -115,6 +116,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */

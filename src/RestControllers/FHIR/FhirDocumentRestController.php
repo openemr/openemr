@@ -55,6 +55,7 @@ class FhirDocumentRestController
     /**
      * Given a document and user, attempt to download the document to the calling agent.  Access rights and document
      * expiration are checked against the document.
+     *
      * @param $documentId  The document we are requesting to access
      */
     #[OA\Get(
@@ -104,7 +105,8 @@ class FhirDocumentRestController
             }
         }
 
-        if (!$document->can_access($this->session->get('authUser'))) {
+        $authUser = $this->session->get('authUser');
+        if (!$document->can_access(is_string($authUser) ? $authUser : null)) {
             return (new Psr17Factory())->createResponse(StatusCode::UNAUTHORIZED);
         }
 
@@ -154,7 +156,7 @@ class FhirDocumentRestController
         $this->mimeTypeHandlers[$mimeType] = $handler;
     }
 
-    private function findDocumentForDocumentId(string $documentId)
+    private function findDocumentForDocumentId(string $documentId): ?\Document
     {
         if (ValidationUtils::isValidUuid($documentId)) {
             $document = \Document::getDocumentForUuid($documentId);

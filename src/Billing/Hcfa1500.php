@@ -8,7 +8,7 @@
  * @author Rod Roark <rod@sunsetsystems.com>
  * @author Stephen Waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (c) 2011 Rod Roark <rod@sunsetsystems.com>
- * @copyright Copyright (C) 2018 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2018 Stephen Waite <stephen.waite@cmsvt.com>
  * @link https://www.open-emr.org
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -73,7 +73,6 @@ class Hcfa1500
     /**
      * Process the diagnoses for a given claim. log any errors
      *
-     * @param Claim $claim
      * @param string $log
      */
     private function processDiagnoses0212(Claim $claim, &$log): void
@@ -118,7 +117,6 @@ class Hcfa1500
      * calculate where on the form a given diagnosis belongs and add it to the entries
      *
      * @param HCFAInfo[] $hcfa_entries
-     * @param int $number
      * @param string $diag
      */
     private function addDiagnosis(&$hcfa_entries, int $number, $diag): void
@@ -170,9 +168,6 @@ class Hcfa1500
         return $this->hcfa_data;
     }
 
-    /**
-     * @param Claim $claim
-     */
     private function genHcfa1500Page($pid, $encounter, &$log, Claim $claim): void
     {
 
@@ -224,7 +219,7 @@ class Hcfa1500
         // Box 2. Patient's Name
         $tmp = $claim->patientLastName() . ', ' . $claim->patientFirstName();
         if ($claim->patientMiddleName()) {
-            $tmp .= ', ' . substr((string) $claim->patientMiddleName(), 0, 1);
+            $tmp .= ', ' . substr($claim->patientMiddleName(), 0, 1);
         }
 
         $this->putHcfa(10, 1, 28, $tmp);
@@ -234,12 +229,12 @@ class Hcfa1500
         $this->putHcfa(10, 31, 2, substr((string) $tmp, 4, 2));
         $this->putHcfa(10, 34, 2, substr((string) $tmp, 6, 2));
         $this->putHcfa(10, 37, 4, substr((string) $tmp, 0, 4));
-        $this->putHcfa(10, $claim->patientSex() == 'M' ? 42 : 47, 1, 'X');
+        $this->putHcfa(10, $claim->patientSex() === 'M' ? 42 : 47, 1, 'X');
 
         // Box 4. Insured's Name
         $tmp = $claim->insuredLastName() . ', ' . $claim->insuredFirstName();
         if ($claim->insuredMiddleName()) {
-            $tmp .= ', ' . substr((string) $claim->insuredMiddleName(), 0, 1);
+            $tmp .= ', ' . substr($claim->insuredMiddleName(), 0, 1);
         }
 
         $this->putHcfa(10, 50, 28, $tmp);
@@ -292,7 +287,7 @@ class Hcfa1500
             if ($claim->payerCount() > 1) {
                 $tmp = $claim->insuredLastName(1) . ', ' . $claim->insuredFirstName(1);
                 if ($claim->insuredMiddleName(1)) {
-                    $tmp .= ', ' . substr((string) $claim->insuredMiddleName(1), 0, 1);
+                    $tmp .= ', ' . substr($claim->insuredMiddleName(1), 0, 1);
                 }
 
                 $this->putHcfa(18, 1, 28, $tmp);
@@ -303,7 +298,7 @@ class Hcfa1500
         if ($new_medicare_logic) {
             // If this is Medicare secondary then we need the primary's policy number
             // here, otherwise the word "NONE".
-            $tmp = $claim->payerSequence() == 'P' ? 'NONE' : $claim->policyNumber(1);
+            $tmp = $claim->payerSequence() === 'P' ? 'NONE' : $claim->policyNumber(1);
         } else {
             $tmp = $claim->groupNumber();
         }
@@ -324,8 +319,9 @@ class Hcfa1500
 
         // Box 11a. Insured's Birth Date and Sex
         if ($new_medicare_logic) {
-            $tmpdob = $tmpsex = '';
-            if ($claim->payerSequence() != 'P') {
+            $tmpdob = '';
+            $tmpsex = '';
+            if ($claim->payerSequence() !== 'P') {
                 $tmpdob = $claim->insuredDOB(1);
                 $tmpsex = $claim->insuredSex(1);
             }
@@ -341,7 +337,7 @@ class Hcfa1500
         }
 
         if ($tmpsex) {
-            $this->putHcfa(20, $tmpsex == 'M' ? 68 : 75, 1, 'X');
+            $this->putHcfa(20, $tmpsex === 'M' ? 68 : 75, 1, 'X');
         }
 
         // Box 9b. Reserved for NUCC Use in 02/12
@@ -354,7 +350,7 @@ class Hcfa1500
 
         // Box 11b. Insured's Employer/School Name
         if ($new_medicare_logic) {
-            $tmp = $claim->payerSequence() == 'P' ? '' : $claim->groupName(1);
+            $tmp = $claim->payerSequence() === 'P' ? '' : $claim->groupName(1);
         } else {
             $tmp = $claim->groupName();
         }
@@ -369,7 +365,7 @@ class Hcfa1500
         // Box 11c. Insurance Plan Name or Program Name
         if ($new_medicare_logic) {
             $tmp = '';
-            if ($claim->payerSequence() != 'P') {
+            if ($claim->payerSequence() !== 'P') {
                 $tmp = $claim->planName(1);
                 if (!$tmp) {
                     $tmp = $claim->payerName(1);
@@ -467,10 +463,10 @@ class Hcfa1500
             }
 
             // Box 17. Name of Referring Provider or Other Source
-            if (strlen((string) $claim->billingProviderLastName()) != 0) {
+            if (strlen($claim->billingProviderLastName()) != 0) {
                 $tmp2 = $claim->billingProviderLastName() . ', ' . $claim->billingProviderFirstName();
                 if ($claim->billingProviderMiddleName()) {
-                    $tmp2 .= ', ' . substr((string) $claim->billingProviderMiddleName(), 0, 1);
+                    $tmp2 .= ', ' . substr($claim->billingProviderMiddleName(), 0, 1);
                 }
 
                 $this->putHcfa(34, 1, 3, $claim->billing_options['provider_qualifier_code']);
@@ -481,7 +477,7 @@ class Hcfa1500
             } else {
                 $tmp = $claim->referrerLastName() . ', ' . $claim->referrerFirstName();
                 if ($claim->referrerMiddleName()) {
-                    $tmp .= ', ' . substr((string) $claim->referrerMiddleName(), 0, 1);
+                    $tmp .= ', ' . substr($claim->referrerMiddleName(), 0, 1);
                 }
 
                 $this->putHcfa(34, 1, 3, 'DN');
@@ -561,9 +557,9 @@ class Hcfa1500
             //
             $ndc = $claim->cptNDCID($this->hcfa_proc_index);
             if ($ndc) {
-                if (preg_match('/^(\d\d\d\d\d)-(\d\d\d\d)-(\d\d)$/', (string) $ndc, $tmp)) {
+                if (preg_match('/^(\d\d\d\d\d)-(\d\d\d\d)-(\d\d)$/', $ndc, $tmp)) {
                     $ndc = $tmp[1] . $tmp[2] . $tmp[3];
-                } elseif (preg_match('/^\d{11}$/', (string) $ndc)) {
+                } elseif (preg_match('/^\d{11}$/', $ndc)) {
                 } else {
                     $log .= "*** NDC code '$ndc' has invalid format!\n";
                 }

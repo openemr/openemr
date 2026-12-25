@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Command;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Qdm\CqmCalculator;
 use OpenEMR\Services\Qdm\IndividualResult;
@@ -47,7 +48,7 @@ final class CqmCalculateCommand extends Command
             ->addOption('measure', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Measure to calculate, e.g. CMS122v13 (repeatable; default: the active measures)')
             ->addOption('pid', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Patient to include (repeatable; default: every patient)')
             ->addOption('year', null, InputOption::VALUE_REQUIRED, 'Performance period year (default: the eCQM Performance Period global)')
-            ->addOption('by-patient', null, InputOption::VALUE_NONE, 'Print each patient\'s populations as well as the totals')
+            ->addOption('by-patient', null, InputOption::VALUE_NONE, "Print each patient's populations as well as the totals")
             ->addOption('format', null, InputOption::VALUE_REQUIRED, 'table, csv or json', 'table');
     }
 
@@ -87,7 +88,7 @@ final class CqmCalculateCommand extends Command
         $byPatient = $input->getOption('by-patient') === true;
         $totals = self::totals($rows);
         match ($format) {
-            'json' => $output->writeln(json_encode(['totals' => $totals, 'patients' => $byPatient ? $rows : []], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)),
+            'json' => $output->writeln(Json::encode(['totals' => $totals, 'patients' => $byPatient ? $rows : []], JSON_PRETTY_PRINT)),
             'csv' => self::writeCsv($output, $byPatient ? $rows : $totals),
             default => self::writeTables($io, $totals, $byPatient ? $rows : []),
         };

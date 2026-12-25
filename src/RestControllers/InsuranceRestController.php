@@ -5,8 +5,10 @@
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018 Matthew Vita <matthewvita48@gmail.com>
  * @copyright Copyright (c) 2024 Care Management Solutions, Inc. <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -102,6 +104,7 @@ class InsuranceRestController
 
     /**
      * Retrieves all insurances for a patient.
+     *
      * @param array<string, mixed> $searchParams
      */
     #[OA\Get(
@@ -187,7 +190,7 @@ class InsuranceRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function getOne($insuranceUuid, $puuid): array
+    public function getOne(string $insuranceUuid, string $puuid, HttpRestRequest $request): ResponseInterface
     {
         $searchParams = [];
         // we do this again cause we have to handle the 404 result here.
@@ -195,14 +198,16 @@ class InsuranceRestController
         $searchParams['puuid'] = new TokenSearchField('puuid', $puuid, true);
         $processingResult = $this->insuranceService->search($searchParams);
         if (!$processingResult->hasErrors() && count($processingResult->getData()) == 0) {
-            return RestControllerHelper::handleProcessingResult($processingResult, 404);
+            return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 404);
         }
 
-        return RestControllerHelper::handleProcessingResult($processingResult, 200, false);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200, false);
     }
 
     /**
      * Updates an existing patient insurance policy.
+     *
+     * @param array<mixed> $data
      */
     #[OA\Put(
         path: '/api/patient/{puuid}/insurance/{insuranceUuid}',
@@ -238,7 +243,7 @@ class InsuranceRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function put($puuid, $insuranceUuid, $data): array
+    public function put(string $puuid, string $insuranceUuid, array $data, HttpRestRequest $request): ResponseInterface
     {
         $data['uuid'] = $insuranceUuid;
         $data['type'] ??= 'primary';
@@ -247,22 +252,24 @@ class InsuranceRestController
         $validationMessages = ['puuid::INVALID_PUUID' => 'Patient uuid invalid'];
         $processingResult->setValidationMessages($validationMessages);
         if (!UuidRegistry::isValidStringUUID($puuid)) {
-            return RestControllerHelper::handleProcessingResult($processingResult, 200);
+            return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
         }
         $puuid = UuidRegistry::uuidToBytes($puuid);
         $patientService = new PatientService();
         $pid = $patientService->getPidByUuid($puuid);
         if (empty($pid)) {
-            return RestControllerHelper::handleProcessingResult($processingResult, 200);
+            return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
         }
         $data['pid'] = $pid;
 
         $updatedResults = $this->insuranceService->update($data);
-        return RestControllerHelper::handleProcessingResult($updatedResults, 200, false);
+        return RestControllerHelper::createProcessingResultResponse($request, $updatedResults, 200, false);
     }
 
     /**
      * Submits a new patient insurance.
+     *
+     * @param array<mixed> $data
      */
     #[OA\Post(
         path: '/api/patient/{puuid}/insurance',
@@ -291,7 +298,7 @@ class InsuranceRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function post($puuid, $data): array
+    public function post(string $puuid, array $data, HttpRestRequest $request): ResponseInterface
     {
         $data['type'] ??= 'primary';
 
@@ -299,32 +306,29 @@ class InsuranceRestController
         $validationMessages = ['puuid::INVALID_PUUID' => 'Patient uuid invalid'];
         $processingResult->setValidationMessages($validationMessages);
         if (!UuidRegistry::isValidStringUUID($puuid)) {
-            return RestControllerHelper::handleProcessingResult($processingResult, 200);
+            return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
         }
         $puuid = UuidRegistry::uuidToBytes($puuid);
         $patientService = new PatientService();
         $pid = $patientService->getPidByUuid($puuid);
         if (empty($pid)) {
-            return RestControllerHelper::handleProcessingResult($processingResult, 200);
+            return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
         }
         $data['pid'] = $pid;
         $insertedResult = $this->insuranceService->insert($data);
         if (!$insertedResult->isValid()) {
-            return RestControllerHelper::handleProcessingResult($insertedResult, 200, false);
+            return RestControllerHelper::createProcessingResultResponse($request, $insertedResult, 200, false);
         } elseif (empty($insertedResult->hasData())) {
             $insertedResult = new ProcessingResult();
             $insertedResult->addInternalError('Insurance Policy record not found after insert');
-            return RestControllerHelper::handleProcessingResult($insertedResult, 200);
+            return RestControllerHelper::createProcessingResultResponse($request, $insertedResult, 200);
         }
         $insertedUuid = $insertedResult->getData()[0]['uuid'];
 
         $processingResult = $this->insuranceService->getOne($insertedUuid);
-        return RestControllerHelper::handleProcessingResult($processingResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
     }
 
-    /**
-     * Swap insurance operation.
-     */
     #[OA\Get(
         path: '/api/patient/{puuid}/insurance/$swap-insurance',
         description: 'Updates the insurance for the passed in uuid to be a policy of type `type` and updates (if one exists) the current or most recent insurance for the passed in `type` for a patient to be the `type` of the insurance for the given `uuid`. Validations on the swap operation are performed to make sure the effective `date` of the src and target policies being swapped can be received in each given policy `type` as a policy `type` and `date` must together be unique per patient.',
@@ -359,21 +363,21 @@ class InsuranceRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function operationSwapInsurance(string $puuid, string $type, string $insuranceUuid): array
+    public function operationSwapInsurance(string $puuid, string $type, string $insuranceUuid, HttpRestRequest $request): ResponseInterface
     {
         $processingResult = new ProcessingResult();
         $validationMessages = ['puuid::INVALID_PUUID' => 'Patient uuid invalid'];
         $processingResult->setValidationMessages($validationMessages);
         if (!UuidRegistry::isValidStringUUID($puuid)) {
-            return RestControllerHelper::handleProcessingResult($processingResult, 200);
+            return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
         }
         $puuid = UuidRegistry::uuidToBytes($puuid);
         $patientService = new PatientService();
         $pid = $patientService->getPidByUuid($puuid);
         if (empty($pid)) {
-            return RestControllerHelper::handleProcessingResult($processingResult, 200);
+            return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
         }
         $processingResult = $this->insuranceService->swapInsurance($pid, $type, $insuranceUuid);
-        return RestControllerHelper::handleProcessingResult($processingResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
     }
 }

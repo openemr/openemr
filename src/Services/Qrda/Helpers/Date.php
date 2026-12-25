@@ -43,7 +43,7 @@ trait Date
         return $this->to_formatted_s_number($this->_performance_period_end);
     }
 
-    public function current_time(Mustache_Context $context)
+    public function current_time(Mustache_Context $context): ?string
     {
         return DateHelper::format_datetime(date('Y-m-d H:i'));
     }
@@ -176,7 +176,7 @@ trait Date
     public function medication_duration_effective_time(Mustache_Context $context): string
     {
         $relevantPeriod = $context->find('relevantPeriod') ?? ['low' => null, 'high' => null];
-        return "<effectiveTime xsi:type=\"IVL_TS\">"
+        return '<effectiveTime xsi:type="IVL_TS">'
             . "<low " . $this->value_or_null_flavor($relevantPeriod['low']) . "/>"
             . "<high " . $this->value_or_null_flavor($relevantPeriod['high']) . "/>"
             . "</effectiveTime>";

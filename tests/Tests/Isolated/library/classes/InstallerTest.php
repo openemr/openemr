@@ -16,9 +16,12 @@ declare(strict_types=1);
 // Include standard libraries/classes
 require_once __DIR__ . '/../../../../../vendor/autoload.php';
 
+use OpenEMR\Common\Installer\SiteCopySource;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class InstallerTest extends TestCase
 {
@@ -637,6 +640,24 @@ final class InstallerTest extends TestCase
         $this->assertEquals($expectedResult, $result);
     }
 
+    #[TestWith([''])]
+    #[TestWith(['1'])]
+    public function testQuickInstallRejectsMissingSiteBeforeDatabaseAccess(string $noRoot): void
+    {
+        /** @var Installer&MockObject $installer */
+        $installer = $this->createMockInstaller(['site' => 'newsite', 'no_root_db_access' => $noRoot], [
+            'root_database_connection',
+            'user_database_connection',
+        ]);
+        $installer->method('fileExists')->willReturn(false);
+        $installer->expects($this->never())->method('root_database_connection');
+        $installer->expects($this->never())->method('user_database_connection');
+        $installer->expects($this->never())->method('recurse_copy');
+
+        $this->assertFalse($installer->quick_install());
+        $this->assertStringContainsString('source site', $installer->error_message);
+    }
+
     public function testQuickInstallSuccess(): void
     {
         $mockInstaller = $this->createMockInstaller([], [
@@ -645,7 +666,6 @@ final class InstallerTest extends TestCase
             'create_database',
             'create_database_user',
             'create_dumpfiles',
-            'create_site_directory',
             'disconnect',
             'grant_privileges',
             'igroup_is_valid',
@@ -662,6 +682,7 @@ final class InstallerTest extends TestCase
             'user_password_is_valid',
             'write_configuration_file'
         ]);
+        $mockInstaller->method('fileExists')->willReturn(true);
 
         // Mock all validation methods to return true
         $mockInstaller->expects($this->once())->method('login_is_valid')->willReturn(true);
@@ -742,6 +763,7 @@ final class InstallerTest extends TestCase
             'user_password_is_valid',
             'write_configuration_file',
         ]);
+        $mockInstaller->method('fileExists')->willReturn(true);
 
         $mockInstaller->method('login_is_valid')->willReturn(true);
         $mockInstaller->method('iuser_is_valid')->willReturn(true);
@@ -847,6 +869,7 @@ final class InstallerTest extends TestCase
             'user_password_is_valid',
             'write_configuration_file'
         ]);
+        $mockInstaller->method('fileExists')->willReturn(true);
 
         // Should not call user validation methods when cloning
         $mockInstaller->expects($this->never())->method('login_is_valid');
@@ -2363,7 +2386,7 @@ final class InstallerTest extends TestCase
             ->with('/test/site/dir')
             ->willReturn(true);
 
-        // create_site_directory should not be called when directory exists (no mocking needed)
+        $mockInstaller->expects($this->never())->method('recurse_copy');
 
         // touchFile should be called
         $mockInstaller->expects($this->once())
@@ -2399,9 +2422,73 @@ final class InstallerTest extends TestCase
         fclose($mockFileHandle);
     }
 
+    #[TestWith([''])]
+    #[TestWith(['.'])]
+    #[TestWith(['..'])]
+    #[TestWith(['default/..'])]
+    #[TestWith(['default\\..'])]
+    public function testWriteConfigurationFileRejectsInvalidSource(string $source): void
+    {
+        /** @var Installer&MockObject $installer */
+        $installer = $this->createMockInstaller(['site' => 'newsite', 'source_site_id' => $source]);
+        $installer->method('fileExists')->willReturn(false);
+        $installer->expects($this->never())->method('recurse_copy');
+        $installer->expects($this->never())->method('touchFile');
+        $installer->expects($this->never())->method('openFile');
+
+        $this->assertFalse($installer->write_configuration_file());
+        $this->assertStringContainsString('source site', $installer->error_message);
+    }
+
+    public function testSourceAliasCannotSelectTheSitesDirectory(): void
+    {
+        $fs = new Filesystem();
+        $base = sys_get_temp_dir() . '/installer-' . bin2hex(random_bytes(8));
+        try {
+            $fs->mkdir($base);
+            if (!@symlink($base, $base . '/alias')) {
+                self::markTestSkipped('Creating a symbolic link is unavailable.');
+            }
+            self::assertNotNull(SiteCopySource::validationError('alias', $base));
+        } finally {
+            $fs->remove($base);
+        }
+    }
+
+    public function testNestedCopyFailureStopsConfigurationWriteAndAllowsRetry(): void
+    {
+        $fs = new Filesystem();
+        $base = sys_get_temp_dir() . '/installer-' . bin2hex(random_bytes(8));
+        $originalBase = $GLOBALS['OE_SITES_BASE'];
+        $originalSite = $GLOBALS['OE_SITE_DIR'];
+        try {
+            $fs->mkdir($base . '/default/nested');
+            if (!@symlink($base . '/missing', $base . '/default/nested/file')) {
+                self::markTestSkipped('Creating a symbolic link is unavailable.');
+            }
+            $GLOBALS['OE_SITES_BASE'] = $base;
+            $GLOBALS['OE_SITE_DIR'] = $base . '/newsite';
+            $this->installer->conffile = $base . '/newsite/sqlconf.php';
+
+            self::assertFalse($this->installer->write_configuration_file());
+            self::assertFileDoesNotExist($this->installer->conffile);
+            self::assertDirectoryDoesNotExist($base . '/newsite');
+            self::assertSame(['.', '..', 'default'], scandir($base));
+
+            $fs->remove($base . '/default/nested/file');
+            $fs->dumpFile($base . '/default/nested/file', 'repaired');
+            self::assertTrue($this->installer->create_site_directory());
+            self::assertSame('repaired', file_get_contents($base . '/newsite/nested/file'));
+        } finally {
+            $GLOBALS['OE_SITES_BASE'] = $originalBase;
+            $GLOBALS['OE_SITE_DIR'] = $originalSite;
+            $fs->remove($base);
+        }
+    }
+
     public function testWriteConfigurationFileCreatesDirectoryWhenNotExists(): void
     {
-        $mockInstaller = $this->createMockInstaller();
+        $mockInstaller = $this->createMockInstaller(['source_site_id' => 'default']);
 
         // Set up globals and conffile
         $GLOBALS['OE_SITE_DIR'] = '/test/new/site/dir';
@@ -2411,8 +2498,7 @@ final class InstallerTest extends TestCase
         $mockInstaller->method('fileExists')
             ->with('/test/new/site/dir')
             ->willReturn(false);
-
-        // create_site_directory should be called (no mocking needed - it will call the real method)
+        $mockInstaller->expects($this->once())->method('recurse_copy')->willReturn(true);
 
         // Mock successful file operations
         $mockInstaller->method('touchFile')->willReturn(true);
@@ -3284,8 +3370,8 @@ final class InstallerTest extends TestCase
         // Verify extractFileName correctly parsed the theme names
         $this->assertStringContainsString('Modern Light', $output);  // theme_modern_light.png -> Modern Light
         $this->assertStringContainsString('Bootstrap Blue Dark', $output);  // theme_bootstrap_blue_dark.png -> Bootstrap Blue Dark
-        $this->assertStringContainsString('value=\'modern_light\'', $output);
-        $this->assertStringContainsString('value=\'bootstrap_blue_dark\'', $output);
+        $this->assertStringContainsString("value='modern_light'", $output);
+        $this->assertStringContainsString("value='bootstrap_blue_dark'", $output);
     }
 
     // Test listThemes method with mocked scanDir
@@ -3353,15 +3439,15 @@ final class InstallerTest extends TestCase
         $output = ob_get_clean();
 
         // Verify the output contains expected elements from real extractFileName
-        $this->assertStringContainsString('<div class=\'row\'>', $output);
+        $this->assertStringContainsString("<div class='row'>", $output);
         $this->assertStringContainsString('Modern Light', $output);
         $this->assertStringContainsString('Classic Dark', $output);
 
         // Verify radio button structure
-        $this->assertStringContainsString('name=\'stylesheet\'', $output);
-        $this->assertStringContainsString('type=\'radio\'', $output);
-        $this->assertStringContainsString('value=\'modern_light\'', $output);
-        $this->assertStringContainsString('value=\'classic_dark\'', $output);
+        $this->assertStringContainsString("name='stylesheet'", $output);
+        $this->assertStringContainsString("type='radio'", $output);
+        $this->assertStringContainsString("value='modern_light'", $output);
+        $this->assertStringContainsString("value='classic_dark'", $output);
 
         // Verify image paths
         $this->assertStringContainsString('public/images/stylesheets/theme_modern_light.png', $output);
@@ -3405,12 +3491,12 @@ final class InstallerTest extends TestCase
         $output = ob_get_clean();
 
         // Should have one complete row that starts and ends properly
-        $this->assertStringContainsString('<div class=\'row\'>', $output);
+        $this->assertStringContainsString("<div class='row'>", $output);
         $this->assertStringContainsString('</div>', $output);
         $this->assertStringContainsString('<br />', $output);
 
         // Should have 6 radio buttons
-        $this->assertEquals(6, substr_count($output, 'type=\'radio\''));
+        $this->assertEquals(6, substr_count($output, "type='radio'"));
     }
 
     // Test displayThemesDivs with 7 themes (partial second row)
@@ -3433,11 +3519,11 @@ final class InstallerTest extends TestCase
         $output = ob_get_clean();
 
         // Should have two row starts (positions 0 and 6)
-        $this->assertEquals(2, substr_count($output, '<div class=\'row\'>'));
+        $this->assertEquals(2, substr_count($output, "<div class='row'>"));
         // Should have multiple </div> tags (one per theme div + row ending divs)
         $this->assertGreaterThan(0, substr_count($output, '</div>'));
         // Should have 7 radio buttons
-        $this->assertEquals(7, substr_count($output, 'type=\'radio\''));
+        $this->assertEquals(7, substr_count($output, "type='radio'"));
     }
 
     // Test getCurrentTheme method

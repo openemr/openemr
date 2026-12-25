@@ -34,6 +34,7 @@ use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDemographics\UpdateEvent;
+use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\PatientService;
 
 
@@ -57,7 +58,7 @@ if (!$pid) {
 }
 
 $result = getPatientData($pid, "*, DATE_FORMAT(DOB,'%Y-%m-%d') as DOB_YMD");
-$result2 = getEmployerData($pid);
+$result2 = (new EmployerService())->getMostRecentEmployerData($pid);
 // Check authorization.
 if ($pid) {
     // Create and fire the patient demographics update event

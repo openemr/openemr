@@ -23,13 +23,11 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR Medication Service
- *
  * @package            OpenEMR
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright          Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
+ * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license            https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -40,7 +38,7 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-medication';
 
-    private DrugService $medicationService;
+    private readonly DrugService $medicationService;
 
     public function __construct()
     {
@@ -357,6 +355,7 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

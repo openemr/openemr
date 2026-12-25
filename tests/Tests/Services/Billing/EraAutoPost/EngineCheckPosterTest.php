@@ -286,10 +286,10 @@ final class EngineCheckPosterTest extends TestCase
             }
         };
         // Only this test's file: whatever else is waiting in the database is left as it is.
-        $log = new class ($receivedId) implements AutoPostLog {
-            private readonly AutoPostRepository $repository;
+        $log = new readonly class ($receivedId) implements AutoPostLog {
+            private AutoPostRepository $repository;
 
-            public function __construct(private readonly int $receivedId)
+            public function __construct(private int $receivedId)
             {
                 $this->repository = new AutoPostRepository();
             }

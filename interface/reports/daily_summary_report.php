@@ -1,7 +1,7 @@
 <?php
 
 /**
- *  Daily Summary Report. (/interface/reports/daily_summary_report.php)
+ * Daily Summary Report. (/interface/reports/daily_summary_report.php)
  *
  *  This report shows date wise numbers of the Appointments Scheduled,
  *  New Patients, Visited patients, Total Charges, Total Co-pay and Balance amount for the selected facility & providers wise.
@@ -151,7 +151,8 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         <!-- end of search parameters -->
 
         <?php
-        $dateSet = $facilitySet = 0;
+        $dateSet = 0;
+        $facilitySet = 0;
         if (!empty($from_date) && !empty($to_date)) {
             $dateSet = 1;
         }
@@ -161,10 +162,19 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         }
 
         // define all the variables as initial blank array
-        $facilities = $totalAppointment = $totalNewPatient = $totalVisit = $totalPayment = $dailySummaryReport = $totalPaid = [];
+        $facilities = [];
+        $totalAppointment = [];
+        $totalNewPatient = [];
+        $totalVisit = [];
+        $totalPayment = [];
+        $dailySummaryReport = [];
+        $totalPaid = [];
 
         // define all the where condition variable as initial value set 1=1
-        $whereTotalVisitConditions = $whereTotalPaymentConditions = $wherePaidConditions = $whereNewPatientConditions = '1 = 1 ';
+        $whereTotalVisitConditions = '1 = 1 ';
+        $whereTotalPaymentConditions = '1 = 1 ';
+        $wherePaidConditions = '1 = 1 ';
+        $whereNewPatientConditions = '1 = 1 ';
 
         // fetch all facility from the table
         $facilityRecords = $facilityService->getAllFacility();
@@ -179,15 +189,20 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         }
 
         // define provider and facility as null
-        $providerID = $facilityID = null;
+        $providerID = null;
+        $facilityID = null;
         // define all the bindarray variables as initial blank array
-        $sqlBindArrayAppointment = $sqlBindArrayTotalVisit = $sqlBindArrayTotalPayment = $sqlBindArrayPaid = $sqlBindArrayNewPatient = [];
+        $sqlBindArrayAppointment = [];
+        $sqlBindArrayTotalVisit = [];
+        $sqlBindArrayTotalPayment = [];
+        $sqlBindArrayPaid = [];
+        $sqlBindArrayNewPatient = [];
 
         // make all condition on by default today's date
         // Dates are compared as ranges on the bare columns, so an index on the column can serve a short period:
         // DATE(column) makes the database read every row (MySQL, and MariaDB before 11.1). payments.dtime has no
         // index, so its range still reads every payment. pc_eventDate is already a date.
-        if ($dateSet != 1 && $facilitySet != 1) {
+        if ($dateSet !== 1 && $facilitySet !== 1) {
             $whereNewPatientConditions .= ' AND `OPE`.`pc_eventDate` = ? ';
             $sqlBindArrayNewPatient[] = date("Y-m-d");
             $whereTotalVisitConditions .= ' AND `fc`.`date` >= ? AND `fc`.`date` < DATE_ADD(?, INTERVAL 1 DAY) ';

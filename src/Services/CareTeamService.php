@@ -153,7 +153,7 @@ class CareTeamService extends BaseService
         return $this->search($newSearch, $isAndCondition);
     }
 
-    public function createResultRecordFromDatabaseResult($row): array
+    protected function createResultRecordFromDatabaseResult($row): array
     {
         $row = parent::createResultRecordFromDatabaseResult($row);
         $row['team_name'] ??= '';
@@ -676,6 +676,7 @@ class CareTeamService extends BaseService
 
     /**
      * Get existing care team members keyed by user_id
+     *
      * @return mixed[]
      */
     private function getExistingCareTeamMembers(int $careTeamId): array

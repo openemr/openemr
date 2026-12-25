@@ -109,7 +109,7 @@ final class VisitListServiceDatabaseTest extends TestCase
         return QueryUtils::sqlInsert(
             'INSERT INTO openemr_postcalendar_events (uuid, pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, pc_eventDate, pc_endDate,'
             . ' pc_duration, pc_recurrtype, pc_recurrspec, pc_startTime, pc_endTime, pc_eventstatus, pc_facility, pc_visit_list, pc_visit_seq, pc_visit_stop)'
-            . ' VALUES (UNHEX(REPLACE(UUID(), \'-\', \'\')), ?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?, ?, ?, ADDTIME(?, SEC_TO_TIME(?)), ?, 3, ?, ?, ?)',
+            . " VALUES (UNHEX(REPLACE(UUID(), '-', '')), ?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?, ?, ?, ADDTIME(?, SEC_TO_TIME(?)), ?, 3, ?, ?, ?)",
             [
                 $categoryId,
                 $options['multiple'] ?? 0,

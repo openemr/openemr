@@ -610,9 +610,11 @@ class MyResourceService extends BaseService
 namespace OpenEMR\RestControllers;
 
 use OpenApi\Attributes as OA;
+use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Services\MyResourceService;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Validators\MyResourceValidator;
+use Psr\Http\Message\ResponseInterface;
 
 class MyResourceRestController
 {
@@ -634,10 +636,10 @@ class MyResourceRestController
         ],
         security: [["openemr_auth" => []]]
     )]
-    public function getAll($search = array())
+    public function getAll(HttpRestRequest $request, array $search = []): ResponseInterface
     {
         $serviceResult = $this->myResourceService->getAll($search);
-        return RestControllerHelper::handleProcessingResult($serviceResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $serviceResult, 200, true);
     }
 
     #[OA\Get(
@@ -660,10 +662,10 @@ class MyResourceRestController
         ],
         security: [["openemr_auth" => []]]
     )]
-    public function getOne($uuid)
+    public function getOne(string $uuid, HttpRestRequest $request): ResponseInterface
     {
         $serviceResult = $this->myResourceService->getOne($uuid);
-        return RestControllerHelper::handleProcessingResult($serviceResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $serviceResult, 200);
     }
 
     #[OA\Post(
@@ -684,19 +686,19 @@ class MyResourceRestController
         ],
         security: [["openemr_auth" => []]]
     )]
-    public function post($data)
+    public function post(array $data, HttpRestRequest $request): ResponseInterface
     {
         // Validate input
         $validator = new MyResourceValidator();
         $validationResult = $validator->validate($data);
 
         if (!$validationResult->isValid()) {
-            return RestControllerHelper::validationErrorResponse($validationResult);
+            return RestControllerHelper::createProcessingResultResponse($request, $validationResult);
         }
 
         // Insert data
         $serviceResult = $this->myResourceService->insert($data);
-        return RestControllerHelper::handleProcessingResult($serviceResult, 201);
+        return RestControllerHelper::createProcessingResultResponse($request, $serviceResult, 201);
     }
 
     #[OA\Put(
@@ -726,19 +728,19 @@ class MyResourceRestController
         ],
         security: [["openemr_auth" => []]]
     )]
-    public function put($uuid, $data)
+    public function put(string $uuid, array $data, HttpRestRequest $request): ResponseInterface
     {
         // Validate input
         $validator = new MyResourceValidator();
         $validationResult = $validator->validate($data);
 
         if (!$validationResult->isValid()) {
-            return RestControllerHelper::validationErrorResponse($validationResult);
+            return RestControllerHelper::createProcessingResultResponse($request, $validationResult);
         }
 
         // Update data
         $serviceResult = $this->myResourceService->update($uuid, $data);
-        return RestControllerHelper::handleProcessingResult($serviceResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $serviceResult, 200);
     }
 }
 ```
@@ -767,32 +769,29 @@ Portal Routes are added to _rest_routes_portal.inc.php
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use OpenEMR\RestControllers\MyResourceRestController;
+use Psr\Http\Message\ResponseInterface;
 
 // Add to existing routes array
-"GET /api/myresource" => function (HttpRestRequest $request) {
+"GET /api/myresource" => function (HttpRestRequest $request): ResponseInterface {
     RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
-    $return = (new MyResourceRestController())->getAll($request->query->all());
-    return $return;
+    return (new MyResourceRestController())->getAll($request, $request->query->all());
 },
 
-"GET /api/myresource/:uuid" => function ($uuid, HttpRestRequest $request) {
+"GET /api/myresource/:uuid" => function (string $uuid, HttpRestRequest $request): ResponseInterface {
     RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
-    $return = (new MyResourceRestController())->getOne($uuid);
-    return $return;
+    return (new MyResourceRestController())->getOne($uuid, $request);
 },
 
-"POST /api/myresource" => function (HttpRestRequest $request) {
+"POST /api/myresource" => function (HttpRestRequest $request): ResponseInterface {
     RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
     $data = (array)(json_decode(file_get_contents("php://input")));
-    $return = (new MyResourceRestController())->post($data);
-    return $return;
+    return (new MyResourceRestController())->post($data, $request);
 },
 
-"PUT /api/myresource/:uuid" => function ($uuid, HttpRestRequest $request) {
+"PUT /api/myresource/:uuid" => function (string $uuid, HttpRestRequest $request): ResponseInterface {
     RestApiAclPermissionChecker::getInstance()->check($request, "admin", "users");
     $data = (array)(json_decode(file_get_contents("php://input")));
-    $return = (new MyResourceRestController())->put($uuid, $data);
-    return $return;
+    return (new MyResourceRestController())->put($uuid, $data, $request);
 }
 ```
 
@@ -1048,6 +1047,9 @@ use OpenEMR\RestControllers\FHIR\FhirMyResourceRestController;
 <?php
 namespace OpenEMR\RestControllers;
 
+use OpenEMR\Common\Http\HttpRestRequest;
+use Psr\Http\Message\ResponseInterface;
+
 class ExampleRestController
 {
     private $service;
@@ -1057,29 +1059,29 @@ class ExampleRestController
         $this->service = new ExampleService();
     }
 
-    public function getAll($search = [])
+    public function getAll(HttpRestRequest $request, array $search = []): ResponseInterface
     {
         $result = $this->service->getAll($search);
-        return RestControllerHelper::handleProcessingResult($result, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $result, 200, true);
     }
 
-    public function getOne($id)
+    public function getOne(string $id, HttpRestRequest $request): ResponseInterface
     {
         $result = $this->service->getOne($id);
-        return RestControllerHelper::handleProcessingResult($result, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $result, 200);
     }
 
-    public function post($data)
+    public function post(array $data, HttpRestRequest $request): ResponseInterface
     {
         $validator = new ExampleValidator();
         $validationResult = $validator->validate($data);
 
         if (!$validationResult->isValid()) {
-            return RestControllerHelper::validationErrorResponse($validationResult);
+            return RestControllerHelper::createProcessingResultResponse($request, $validationResult);
         }
 
         $result = $this->service->insert($data);
-        return RestControllerHelper::handleProcessingResult($result, 201);
+        return RestControllerHelper::createProcessingResultResponse($request, $result, 201);
     }
 }
 ```
@@ -1135,7 +1137,7 @@ class FhirPatientRestController
 ✅ **Use RestControllerHelper**
 ```php
 // Consistent response formatting
-return RestControllerHelper::handleProcessingResult($result, 200);
+return RestControllerHelper::createProcessingResultResponse($request, $result, 200);
 ```
 
 ✅ **Validate input**
@@ -1145,7 +1147,7 @@ $validator = new MyValidator();
 $validationResult = $validator->validate($data);
 
 if (!$validationResult->isValid()) {
-    return RestControllerHelper::validationErrorResponse($validationResult);
+    return RestControllerHelper::createProcessingResultResponse($request, $validationResult);
 }
 ```
 
@@ -1153,7 +1155,7 @@ if (!$validationResult->isValid()) {
 ```php
 try {
     $result = $this->service->process($data);
-    return RestControllerHelper::handleProcessingResult($result, 200);
+    return RestControllerHelper::createProcessingResultResponse($request, $result, 200);
 } catch (\Exception $e) {
     error_log("Error: " . $e->getMessage());
     return RestControllerHelper::responseHandler(null, ['error' => 'Processing failed'], 500);

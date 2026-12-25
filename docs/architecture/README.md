@@ -217,7 +217,9 @@ Add no new instances of these; remove them opportunistically when you touch a fi
   landed with no consumer and no plan for one (FHIR/standardized endpoints are exercised by
   tests and need no consumer). ([api.md](api.md#services-and-endpoints-must-be-exercised-the-consumer-question))
 - New call sites of an already-`@deprecated` function, or deprecating a function without
-  converting it to a service-backed facade first. ([migration.md](migration.md#deprecating-and-retiring-legacy-functions))
+  converting it to a service-backed facade first, unless no facade fits and its callers have
+  already moved. ([migration.md](migration.md#deprecating-and-retiring-legacy-functions),
+  [when a facade doesn't fit](migration.md#when-a-facade-doesnt-fit))
 - catch-`\Exception` (misses `\Error`), catch-log-continue, leaking `$e->getMessage()` to
   users.
 - Core code naming a module class (use events).

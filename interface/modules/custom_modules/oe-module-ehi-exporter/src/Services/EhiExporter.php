@@ -238,7 +238,7 @@ class EhiExporter
             }
             $job->addJobTask($jobTask);
         };
-        if ($job->getStatus() != 'failed') {
+        if ($job->getStatus() !== 'failed') {
             $job->setStatus('completed');
         }
         return $this->jobService->update($job);
@@ -486,7 +486,7 @@ class EhiExporter
         return $jobTask;
     }
 
-    private function generateZipfile(EhiExportJobTask $jobTask, $exportedResult, ExportState $exportState)
+    private function generateZipfile(EhiExportJobTask $jobTask, $exportedResult, ExportState $exportState): \Document
     {
         $zip = new \ZipArchive();
 
@@ -607,10 +607,10 @@ class EhiExporter
         if ($this->isNonUniqueKey($definition)) {
             return false;
         }
-        if ($definition->keyType == 'parent') {
+        if ($definition->keyType === 'parent') {
             return true; // we process parent keys as we want to traverse all of the data
         }
-        if ($definition->keyType == 'child') {
+        if ($definition->keyType === 'child') {
             $tableName = $definition->localTable;
             // TODO: @adunsulag need to test and make sure we get eligibility_verification AND benefit_eligibility as part of our export here.
             $parentTraversalTables = self::PARENT_FK_TABLES_TRAVERSAL;
@@ -626,11 +626,11 @@ class EhiExporter
         // are filled out from the code properly)
         // the only form that misbehaves this way is the form_clinical_notes which has no pid column and needs to be
         // handled separately, we'll grab it like we do the esignatures.
-        if ($definition->foreignKeyTable == 'forms' && $definition->foreignKeyColumn == 'form_id') {
+        if ($definition->foreignKeyTable === 'forms' && $definition->foreignKeyColumn === 'form_id') {
             return true;
         }
         // procedure_order_seq is not a unique key and we grab the records already with procedure_order_id in these cases
-        if ($definition->foreignKeyTable == 'procedure_order_code' && $definition->foreignKeyColumn == 'procedure_order_seq') {
+        if ($definition->foreignKeyTable === 'procedure_order_code' && $definition->foreignKeyColumn === 'procedure_order_seq') {
             return true;
         }
     }
@@ -845,7 +845,7 @@ class EhiExporter
             throw new \InvalidArgumentException("Invalid job id.  This should never happen and indicates there is a system error");
         }
         $task->ehiExportJob = $job;
-        if ($task->getStatus() == 'completed') {
+        if ($task->getStatus() === 'completed') {
             // if the task is already complete we are just going to return it.
             return $task;
         }

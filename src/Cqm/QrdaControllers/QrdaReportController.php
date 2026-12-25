@@ -249,12 +249,12 @@ class QrdaReportController
             if (
                 is_dir($filename_path) &&
                 (
-                !($filename == "." || $filename == "..")
+                $filename !== "." && $filename !== ".."
                 )
             ) {
                 $dir_in_dir = opendir($filename_path);
                 while ($filename_in_dir = readdir($dir_in_dir)) {
-                    if (!($filename_in_dir == "." || $filename_in_dir == "..")) {
+                    if ($filename_in_dir !== "." && $filename_in_dir !== "..") {
                         $zip->addFile($filename_path . "/" . $filename_in_dir, $filename_in_dir);
                     }
                 }
@@ -268,7 +268,7 @@ class QrdaReportController
         header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
         header("Cache-Control: private", false);
         header('Content-type: application/zip');
-        header("Content-Disposition: attachment; filename=\"" . $zip_name . "\";");
+        header('Content-Disposition: attachment; filename="' . $zip_name . '";');
         header("Content-Transfer-Encoding: binary");
         header("Content-Length: " . filesize($save_path));
         flush();
@@ -421,8 +421,6 @@ class QrdaReportController
 
     /**
      * Helper method to clean up temporary directories
-     *
-     * @param string $directory
      */
     private function cleanupDirectory(string $directory): void
     {
@@ -444,9 +442,6 @@ class QrdaReportController
 
     /**
      * Helper method to stream zip download and cleanup
-     *
-     * @param string $filename
-     * @param string $file_path
      */
     private function streamZipDownload(string $filename, string $file_path): void
     {
@@ -459,7 +454,7 @@ class QrdaReportController
         header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
         header("Cache-Control: private", false);
         header('Content-type: application/zip');
-        header("Content-Disposition: attachment; filename=\"" . $filename . "\"");
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
         header("Content-Transfer-Encoding: binary");
         header("Content-Length: " . filesize($file_path));
 
@@ -546,7 +541,7 @@ class QrdaReportController
         header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
         header("Cache-Control: private", false);
         header('Content-type: application/xml');
-        header("Content-Disposition: attachment; filename=\"" . $filename . "\"");
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
         header("Content-Transfer-Encoding: binary");
         header("Content-Length: " . strlen($content));
 

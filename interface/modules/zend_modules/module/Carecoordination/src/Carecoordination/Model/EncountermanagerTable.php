@@ -130,8 +130,7 @@ class EncountermanagerTable
     {
         $date = str_replace('/', '-', $date);
         $arr = explode('-', $date);
-        $formatted_date = $arr[2] . "-" . $arr[0] . "-" . $arr[1];
-        return $formatted_date;
+        return $arr[2] . "-" . $arr[0] . "-" . $arr[1];
     }
 
     /*
@@ -157,10 +156,8 @@ class EncountermanagerTable
         $formatted_date = $date;
         if ($format == 'm/d/y') {
             $formatted_date = $arr[1] . "/" . $arr[2] . "/" . $arr[0];
-        }
-
-        $formatted_date = $temp[1] ? $formatted_date . " " . $temp[1] : $formatted_date; // append the time, if exists, with the new formatted date
-        return $formatted_date;
+        } // append the time, if exists, with the new formatted date
+        return $temp[1] ? $formatted_date . " " . $temp[1] : $formatted_date;
     }
 
     public function getFile($id)
@@ -176,7 +173,7 @@ class EncountermanagerTable
                     $cryptoGen = ServiceContainer::getCrypto();
                     $content = $cryptoGen->decryptFromFilesystem(is_string($respData) ? $respData : '');
                 } else {
-                    $content = base64_decode(is_string($respData) ? $respData : '');
+                    $content = \OpenEMR\Common\Utils\LenientBase64::decode(is_string($respData) ? $respData : '');
                 }
             } elseif (!$row['couch_docid']) {
                 if (!filesize($row['ccda_data'])) {

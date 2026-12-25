@@ -17,56 +17,49 @@
  * //       [Save]  [Find Available]  [Delete]  [Cancel]         //
  * //------------------------------------------------------------//
  *
- *
- * Copyright (C) 2005-2013 Rod Roark <rod@sunsetsystems.com>
- * Copyright (C) 2017 Brady Miller <brady.g.miller@gmail.com>
- * Copyright (C) 2019 Jerry Padgett <sjpadgett@gmail.com>
- * Copyright (C) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author Rod Roark <rod@sunsetsystems.com>
- * @author Brady Miller <brady.g.miller@gmail.com>
- * @author Jerry Padgett <sjpadgett@gmail.com>
- * @author David Eschelbacher <psoas@tampabay.rr.com>
- * @author Michael A. Smith <michael@opencoreemr.com>
+ * @package   OpenEMR
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
- * @link https://www.open-emr.org
- * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @copyright Copyright (c) 2005-2013 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2017 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2019 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(__DIR__ . '/../../globals.php');
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php');
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/encounter_events.inc.php');
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/patient_tracker.inc.php');
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/group.inc.php');
-
 use OpenEMR\Appointment\AppointmentProviders;
+use OpenEMR\Appointment\FollowupInterval;
 use OpenEMR\Appointment\VisitList\VisitListEditor;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\DayOfWeek;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Appointments\AppointmentDialogCloseEvent;
 use OpenEMR\Events\Appointments\AppointmentRenderEvent;
 use OpenEMR\Events\Appointments\AppointmentSetEvent;
+use OpenEMR\Patient\Lookup\PatientLookupTerm;
 use OpenEMR\Services\HolidayService;
+use Symfony\Component\HttpFoundation\Response;
+
+require_once(__DIR__ . '/../../globals.php');
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php');
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/encounter_events.inc.php');
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/patient_tracker.inc.php');
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/group.inc.php');
 
  // Check access control
 if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
@@ -76,9 +69,9 @@ if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 /* Things that might be passed by our opener. */
-$eid           = filter_input(INPUT_GET, 'eid', FILTER_VALIDATE_INT) ?: 0; // only for existing events
+$eid           = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0; // only for existing events
 $date          = $_GET['date'] ?? null;        // this and below only for new events
-$userid        = filter_input(INPUT_GET, 'userid', FILTER_VALIDATE_INT) ?: 0;
+$userid        = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
 $default_catid = !empty($_GET['catid']) ? $_GET['catid'] : (!empty(OEGlobalsBag::getInstance()->getString('default_visit_category') ?? '') ? OEGlobalsBag::getInstance()->getString('default_visit_category') : '5');
 
 // form logic fails if not set to boolean
@@ -173,6 +166,11 @@ if ($group_disabled) {
 function InsertEventFull()
 {
     global $new_multiple_value,$provider,$event_date,$duration,$recurrspec,$starttime,$endtime,$locationspec;
+    // The posted follow-up, or for a Duplicate whose form has no such field, its source's.
+    $followup = FollowupInterval::kept(
+        FollowupInterval::form(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval')),
+        CurrentRequest::get()->query->getInt('eid')
+    );
     // =======================================
     // multi providers case
     // =======================================
@@ -194,6 +192,7 @@ function InsertEventFull()
             $args['starttime'] = $starttime;
             $args['endtime'] = $endtime;
             $args['locationspec'] = $locationspec;
+            $args['followup_interval'] = $followup;
             $pc_eid_temp = InsertEvent($args);
             if ($pc_eid == null) {
                 $pc_eid = $pc_eid_temp;
@@ -217,8 +216,8 @@ function InsertEventFull()
     $args['starttime'] = $starttime;
     $args['endtime'] = $endtime;
     $args['locationspec'] = $locationspec;
-    $pc_eid = InsertEvent($args);
-    return $pc_eid;
+    $args['followup_interval'] = $followup;
+    return InsertEvent($args);
 }
 
 function DOBandEncounter($pc_eid): void
@@ -306,6 +305,15 @@ function setEventDate($start_date, $recurrence)
     return $new_date;
 }
 
+// A follow-up longer than the field allows is refused before anything is saved
+// (the facility fix-up below included), not cut.
+// While Show Appointment Follow-up is off, the form has no follow-up, so saves keep the stored one.
+$followupForm = FollowupInterval::form(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'));
+if (in_array(CurrentRequest::get()->request->getString('form_action'), ['save', 'duplicate'], true) && FollowupInterval::isTooLong($followupForm)) {
+    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/refused.html.twig', ['message' => xl('The follow-up is too long.')])))->send();
+    exit();
+}
+
 // EVENTS TO FACILITIES (lemonsoftware)
 // (CHEMED) get facility name
 // edit event case - if there is no association made, then insert one with the first facility
@@ -354,8 +362,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         $tmpm = 0;
         $duration = 24 * 60;
     } else {
-        $tmph = (int) $_POST['form_hour'] + 0;
-        $tmpm = (int) $_POST['form_minute'] + 0;
+        $tmph = (int) $_POST['form_hour'];
+        $tmpm = (int) $_POST['form_minute'];
         if (!empty($_POST['form_ampm']) && ($_POST['form_ampm'] == '2' && $tmph < 12)) {
             $tmph += 12;
         }
@@ -378,10 +386,10 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         // Parse as int at the HTTP boundary: the builder has strict int
         // parameters, and "0 + $_POST[...]" would yield a float for crafted
         // decimal input, triggering TypeError before the builder can reject
-        // it. FILTER_VALIDATE_INT returns int or false/null, and the builder
+        // it. InputInt::of() returns int or null, and the builder
         // validates the 0 -> out-of-bounds case itself.
-        $my_repeat_freq = filter_input(INPUT_POST, 'form_repeat_freq', FILTER_VALIDATE_INT) ?: 0;
-        $my_repeat_type = filter_input(INPUT_POST, 'form_repeat_type', FILTER_VALIDATE_INT) ?: 0;
+        $my_repeat_freq = InputInt::of(CurrentRequest::get()->request, 'form_repeat_freq') ?: 0;
+        $my_repeat_type = InputInt::of(CurrentRequest::get()->request, 'form_repeat_type') ?: 0;
         $my_repeat_on_num  = 1;
         $my_repeat_on_day  = 0;
         $my_repeat_on_freq = 0;
@@ -441,7 +449,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         ];
 
         //
-        if ($my_recurrtype == 2) { // Added by epsdky 2016 (details in commit)
+        if ($my_recurrtype === 2) { // Added by epsdky 2016 (details in commit)
             if ($_POST['old_repeats'] == 2) {
                 if ($_POST['rt2_flag2']) {
                     $recurrspec['rt2_pf_flag'] = "1";
@@ -492,6 +500,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
 
             // get the new list of providers from the submitted form
             $providers_new = $_POST['form_provider'];
+            // read before the series rows change; the Provider tab has no interval field
+            $keptFollowup = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'));
 
             // ===== Only current event of repeating series =====
             if ($_POST['recurr_affect'] == 'current') {
@@ -538,6 +548,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     $args['starttime'] = $starttime;
                     $args['endtime'] = $endtime;
                     $args['locationspec'] = $locationspec;
+                    $args['followup_interval'] = $keptFollowup;
                     InsertEvent($args);
                 }
             } elseif ($_POST['recurr_affect'] == 'future') { // ===== Future Recurring events of a repeating series =====
@@ -578,6 +589,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     $args['starttime'] = $starttime;
                     $args['endtime'] = $endtime;
                     $args['locationspec'] = $locationspec;
+                    $args['followup_interval'] = $keptFollowup;
                     InsertEvent($args);
                 }
             } else {
@@ -603,7 +615,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 // oct-08 JRM
                 if ($_POST['form_date'] == $_POST['selected_date']) {
                     // user has NOT changed the start date of the event (and not recurrtype 3)
-                    if ($my_recurrtype != 3) {
+                    if ($my_recurrtype !== 3) {
                         $event_date = $_POST['event_start_date'];
                     }
                 }
@@ -623,6 +635,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         $args['starttime'] = $starttime;
                         $args['endtime'] = $endtime;
                         $args['locationspec'] = $locationspec;
+                        $args['followup_interval'] = $keptFollowup;
                         $new_eid = InsertEvent($args);
                     }
                 }
@@ -638,6 +651,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 foreach ($_POST['form_provider'] as $provider) {
                     QueryUtils::sqlStatementThrowException(
                         "UPDATE openemr_postcalendar_events SET
+                        pc_followup_interval = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_followup_interval, '')), ''),
                         pc_catid = ?,
                         pc_pid = ?,
                         pc_title = ?,
@@ -659,6 +673,10 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         pc_billing_location = ?
                         WHERE pc_aid = ? AND pc_multiple = ?",
                         [
+                            // Before pc_pid changes: assignments run in order. Without the field,
+                            // the row's own follow-up stays while the patient does.
+                            FollowupInterval::posted($followupForm),
+                            FollowupInterval::postedPatientId($followupForm),
                             $_POST['form_category'],
                             \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                             $_POST['form_title'],
@@ -725,6 +743,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $args['starttime'] = $starttime;
                 $args['endtime'] = $endtime;
                 $args['locationspec'] = $locationspec;
+                $args['followup_interval'] = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'));
                 InsertEvent($args);
             } elseif ($_POST['recurr_affect'] == 'future') {
                 // mod original event to stop recurring on this date-1
@@ -743,6 +762,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $args['starttime'] = $starttime;
                 $args['endtime'] = $endtime;
                 $args['locationspec'] = $locationspec;
+                $args['followup_interval'] = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'));
                 InsertEvent($args);
             } else {
         // perform a check to see if user changed event date
@@ -750,7 +770,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
         // oct-08 JRM
                 if ($_POST['form_date'] == $_POST['selected_date']) {
                     // user has NOT changed the start date of the event (and not recurrtype 3)
-                    if ($my_recurrtype != 3) {
+                    if ($my_recurrtype !== 3) {
                         $event_date = $_POST['event_start_date'];
                     }
                 }
@@ -759,6 +779,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 // simple provider case
                 QueryUtils::sqlStatementThrowException(
                     "UPDATE openemr_postcalendar_events SET
+                    pc_followup_interval = NULLIF(COALESCE(?, IF(CAST(COALESCE(NULLIF(pc_pid, ''), '0') AS SIGNED) = ?, pc_followup_interval, '')), ''),
                     pc_catid = ?,
                     pc_aid = ?,
                     pc_pid = ?,
@@ -781,6 +802,10 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     pc_billing_location = ?
                     WHERE pc_eid = ?",
                     [
+                        // Before pc_pid changes: assignments run in order. Without the field, the
+                        // row's own follow-up stays while the patient does.
+                        FollowupInterval::posted($followupForm),
+                        FollowupInterval::postedPatientId($followupForm),
                         $_POST['form_category'],
                         $prov,
                         \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
@@ -988,10 +1013,12 @@ if ($eid) {
     }
 }
 
+ // A whole-number patient ID, or 0: 12.7 names no patient rather than patient 12.
+$patientPid = is_numeric($patientid) && (float) $patientid === (float) intval($patientid) ? intval($patientid) : 0;
  // If we have a patient ID, get the name and phone numbers to display.
 if ($patientid) {
     $prow = sqlQuery("SELECT lname, fname, phone_home, phone_biz, DOB " .
-     "FROM patient_data WHERE pid = ?", [$patientid]);
+     "FROM patient_data WHERE pid = ?", [$patientPid]);
     $patientname = $prow['lname'] . ", " . $prow['fname'];
     if ($prow['phone_home']) {
         $patienttitle['phone_home'] = xl("Home Phone") . ": " . $prow['phone_home'];
@@ -1174,13 +1201,13 @@ $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEv
         $normal = " active";
     }
 
-        $eid     = filter_input(INPUT_GET, 'eid', FILTER_VALIDATE_INT) ?: 0;
-        $startm  = filter_input(INPUT_GET, 'startampm', FILTER_VALIDATE_INT) ?: 0;
-        $starth  = filter_input(INPUT_GET, 'starttimeh', FILTER_VALIDATE_INT) ?: 0;
-        $uid     = filter_input(INPUT_GET, 'userid', FILTER_VALIDATE_INT) ?: 0;
-        $starttm = filter_input(INPUT_GET, 'starttimem', FILTER_VALIDATE_INT) ?: 0;
-        $dt      = filter_input(INPUT_GET, 'date') ?: '';
-        $cid     = filter_input(INPUT_GET, 'catid', FILTER_VALIDATE_INT) ?: 0;
+        $eid     = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0;
+        $startm  = InputInt::of(CurrentRequest::get()->query, 'startampm') ?: 0;
+        $starth  = InputInt::of(CurrentRequest::get()->query, 'starttimeh') ?: 0;
+        $uid     = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
+        $starttm = InputInt::of(CurrentRequest::get()->query, 'starttimem') ?: 0;
+        $dt      = InputString::of(CurrentRequest::get()->query, 'date') ?: '';
+        $cid     = InputInt::of(CurrentRequest::get()->query, 'catid') ?: 0;
 
         $tabParams = array_filter([
             'eid'        => $eid,
@@ -1286,9 +1313,16 @@ $classpati = '';
 if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
     <div class="jumbotron jumbotron-fluid px-2 py-2 my-2" id="patient_details">
         <div class="form-group">
-            <label for="form_patient"><?php echo xlt('Patient'); ?>:</label>
-            <input class='form-control' type='text' name='form_patient' id="form_patient" style='cursor:pointer;' placeholder='<?php echo xla('Click to select'); ?>' value='<?php echo is_null($patientname) ? '' : attr($patientname); ?>' onclick='sel_patient()' title='<?php echo xla('Click to select patient'); ?>' />
-            <input type='hidden' name='form_pid' value='<?php echo attr($patientid) ?>' />
+            <?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/patient_field.html.twig', [
+                'liveSearch' => OEGlobalsBag::getInstance()->getBoolean('gbl_live_patient_search'),
+                'patientName' => $patientname ?? '',
+                'patientId' => $patientPid,
+                'canAddPatient' => AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
+                'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
+                'csrfToken' => CsrfUtils::collectCsrfToken($session),
+                'minLength' => PatientLookupTerm::minLength(OEGlobalsBag::getInstance()->getInt('gbl_live_patient_search_min_chars', PatientLookupTerm::MIN_LENGTH)),
+                'assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'),
+            ]); ?>
 
             <!-- Patient phone numbers -->
             <div>
@@ -1317,7 +1351,7 @@ if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
     // in case the patient-select popup is used.
     $patient_dob = trim($prow['DOB'] ?? '');
     $is_group = $groupname;
-    $dobstyle = (!empty($prow) && (!$patient_dob || substr($patient_dob, 5) == '00-00') && !$is_group) ?
+    $dobstyle = (!empty($prow) && (!$patient_dob || substr($patient_dob, 5) === '00-00') && !$is_group) ?
         '' : 'none';
     ?>
     <div class="form-row mx-2" id='dob_row' style='display: <?php echo $dobstyle ?>'>
@@ -1606,12 +1640,15 @@ if (empty($_GET['prov'])) { ?>
     </div>
     <?php } ?>
 </div><!-- status row -->
-<div class="form-row mx-2">
-    <div class="col-sm form-group">
-        <label><?php echo xlt('Comments'); ?>:</label>
-        <input class='form-control' type='text' name='form_comments' value='<?php echo attr($hometext); ?>' title='<?php echo xla('Optional information about this event'); ?>' />
-    </div>
-</div>
+<?php
+echo ServiceContainer::getTwig()->render('calendar/add_edit_event/comments_fields.html.twig', [
+    'comments' => $hometext,
+    'showFollowupInterval' => $cattype === 0 && OEGlobalsBag::getInstance()->getBoolean('gbl_appt_followup_interval'),
+    'followupInterval' => $row['pc_followup_interval'] ?? null,
+    'followupIntervalMaxLength' => FollowupInterval::MAX_LENGTH,
+    'followupChoices' => FollowupInterval::choices(),
+]);
+?>
 <?php
     // This invokes render below patient listener.
     $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEvent::RENDER_BEFORE_ACTION_BAR);

@@ -113,7 +113,7 @@ function recursive_remove_directory($directory, $empty = false): bool
     } elseif (is_readable($directory)) {
         $handle = opendir($directory);
         while (false !== ($item = readdir($handle))) {
-            if ($item != '.' && $item != '..') {
+            if ($item !== '.' && $item !== '..') {
                 $path = $directory . '/' . $item;
                 if (is_dir($path)) {
                     recursive_remove_directory($path);

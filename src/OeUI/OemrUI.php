@@ -220,8 +220,10 @@ class OemrUI
             'title' => $title,
             'href' => "#",
             'iconClass' => "fa fa-fw fa-lg $icon",
+            // The link is the control screen readers announce; its icon is decoration.
             'attributes' => [
-                'aria-hidden' => 'true',
+                'role' => 'button',
+                'aria-label' => $title,
             ],
             'anchorClasses' => [
                 $anchor_class,
@@ -242,8 +244,7 @@ class OemrUI
      */
     public function oeContainer(): string
     {
-        $container = ($this->current_state) ? 'container-fluid' : 'container';
-        return $container;
+        return ($this->current_state) ? 'container-fluid' : 'container';
     }
 
     /**
@@ -471,6 +472,16 @@ class OemrUI
         });
 
         $(function () {
+            // The link is announced as a button, so Space works it as Enter does, without scrolling the page.
+            $('.expand_contract').on('keydown', function (e) {
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    // Held down, Space repeats: toggle once per press.
+                    if (!e.originalEvent || !e.originalEvent.repeat) {
+                        $(this).trigger('click');
+                    }
+                }
+            });
             $('.expand_contract').click(function () {
                 var elementTitle;
                 var expandTitle = {$expandTitle};
@@ -511,7 +522,7 @@ class OemrUI
                         });
                     }
                 }
-                $(this).prop('title', elementTitle);
+                $(this).prop('title', elementTitle).attr('aria-label', elementTitle);
             });
         });
         </script>

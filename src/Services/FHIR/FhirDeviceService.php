@@ -2,6 +2,7 @@
 
 /**
  * FhirDeviceService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -43,7 +44,7 @@ class FhirDeviceService extends FhirServiceBase implements IResourceUSCIGProfile
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    private DeviceService $deviceService;
+    private readonly DeviceService $deviceService;
 
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-implantable-device';
@@ -145,6 +146,7 @@ class FhirDeviceService extends FhirServiceBase implements IResourceUSCIGProfile
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -377,6 +379,7 @@ class FhirDeviceService extends FhirServiceBase implements IResourceUSCIGProfile
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

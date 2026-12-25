@@ -33,7 +33,6 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\EraAutoPost\EngineCheckPoster;
 use OpenEMR\Billing\EraAutoPost\RemittancePayer;
 use OpenEMR\Billing\EraAutoPost\RemittanceReader;
-use OpenEMR\Billing\EraFilenameValidator;
 use OpenEMR\Billing\EraWorklist\WorklistRepository;
 use OpenEMR\Billing\Invoice\InvoiceCategory;
 use OpenEMR\Billing\Invoice\InvoiceList;
@@ -41,6 +40,7 @@ use OpenEMR\Billing\Invoice\InvoiceSearchCriteria;
 use OpenEMR\Billing\InvoiceServiceDates;
 use OpenEMR\Billing\ParseERA;
 use OpenEMR\Billing\SLEOB;
+use OpenEMR\Billing\UploadedEraStore;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -51,6 +51,8 @@ use OpenEMR\Common\Zip\ZipExtractionGuard;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\Storage\Location;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 require_once("../globals.php");
@@ -69,7 +71,7 @@ $eraEncounters = [];
 $eraname = '';
 $eracount = 0;
 $g_posting_adj_disable = OEGlobalsBag::getInstance()->getBoolean('posting_adj_disable') ? 'checked' : '';
-$posting_adj_disable = prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
+$posting_adj_disable = UserSettingsService::prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -347,7 +349,7 @@ if ($searchRequest->getString('form_search') === 'Search') {
                         <div class="form-row p-2">
                             <div class="form-group col-lg">
                                 <label class="control-label" for="form_name"><?php echo xlt('Name'); ?>:</label>
-                                <input type='text' name='form_name' id='form_name' class='form-control' value='<?php echo attr($searchRequest->getString('form_name')); ?>' title='<?php echo xla("Any part of the patient name, or \"last,first\", or \"X-Y\""); ?>' placeholder='<?php echo xla('Last name, First name'); ?>' />
+                                <input type='text' name='form_name' id='form_name' class='form-control' value='<?php echo attr($searchRequest->getString('form_name')); ?>' title='<?php echo xla('Any part of the patient name, or "last,first", or "X-Y"'); ?>' placeholder='<?php echo xla('Last name, First name'); ?>' />
                             </div>
                             <div class="form-group col-lg">
                                 <label class="control-label" for="form_pid"><?php echo xlt('Chart ID'); ?>:</label>
@@ -474,32 +476,23 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                     $parseResult = ParseERA::parseERA($tmp_name, $eraCallback);
                                     if ($parseResult !== '') {
                                         $alertmsg .= $parseResult;
+                                        $shouldParseEra = false;
+                                        $eracount = 0;
+                                        $eraname = '';
+                                        $eraEncounters = [];
                                     }
                                 }
                                 echo "-->\n";
-                                $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
-                                $eraDir = $siteDir . '/documents/era';
-                                $historyDir = $siteDir . '/documents/edi/history/f835';
-                                $erafullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.edi');
-                                $edihname = is_dir($historyDir)
-                                    ? EraFilenameValidator::resolveWithinDirectory($historyDir, $eraname, '.835')
-                                    : null;
-                                $htmlfullname = EraFilenameValidator::resolveWithinDirectory($eraDir, $eraname, '.html');
-                                if ($erafullname === null || $htmlfullname === null) {
-                                    $alertmsg .= xl("Invalid ERA file name.") . " ";
-                                    $eraname = '';
-                                } else {
-                                    if (is_file($erafullname)) {
-                                        $alertmsg .= "Warning: Set $eraname was already uploaded ";
-                                        if (is_file($htmlfullname)) {
-                                            $alertmsg .= "and processed. ";
-                                        } else {
-                                            $alertmsg .= "but not yet processed. ";
-                                        }
-                                    }
-                                    rename($tmp_name, $erafullname);
-                                    if ($edihname !== null) {
-                                        copy($erafullname, $edihname);
+                                // Save only an ERA that was extracted and parsed without error.
+                                if ($shouldParseEra) {
+                                    $eraStore = new UploadedEraStore(
+                                        ServiceContainer::getStorageManager()->getStorage(Location::Documents),
+                                        ServiceContainer::getLogger()
+                                    );
+                                    $eraOutcome = $eraStore->store($eraname, $eraFile->getContent());
+                                    $alertmsg .= $eraOutcome->message;
+                                    if (!$eraOutcome->stored) {
+                                        $eraname = '';
                                     }
                                 }
                             } // End 835 upload

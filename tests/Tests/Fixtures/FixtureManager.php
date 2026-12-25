@@ -111,8 +111,7 @@ class FixtureManager
     {
         $pidQuery = "SELECT IFNULL(MAX(pid), 0) + 1 FROM patient_data";
         $pidResult = sqlQueryNoLog($pidQuery);
-        $pidValue = intval(array_values($pidResult)[0]);
-        return $pidValue;
+        return intval(array_values($pidResult)[0]);
     }
 
     /**
@@ -133,7 +132,7 @@ class FixtureManager
 
             foreach ($fixture as $field => $fieldValue) {
                 // not sure I like table specific comparisons here...
-                if ($tableName == 'lists' && $field == 'pid') {
+                if ($tableName === 'lists' && $field == 'pid') {
                     $sqlColumnValues .= "pid = (SELECT pid FROM patient_data WHERE pubpid=? LIMIT 1) ,";
                 } else {
                     $sqlColumnValues .= $field . " = ?, ";
@@ -144,7 +143,7 @@ class FixtureManager
                 $sqlBinds[] = $fieldValue;
             }
 
-            if ($tableName == "patient_data") {
+            if ($tableName === "patient_data") {
                 // add pid
                 $sqlColumnValues .= 'pid = ? ,';
                 $nextPidValue = $this->getNextPid();
@@ -967,6 +966,7 @@ class FixtureManager
 
     /**
      * Installs a single Patient Fixtures into the OpenEMR DB.
+     *
      * @param $patientFixture - The fixture to install.
      * @return int the number of records inserted.
      */
@@ -1053,6 +1053,7 @@ class FixtureManager
 
     /**
      * Returns an unregistered/unlogged UUID for use in testing fixtures
+     *
      * @return string a uuid4 string value
      */
     public function getUnregisteredUuid(): string

@@ -2,6 +2,7 @@
 
 /**
  * FhirGoalService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -45,7 +46,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    private CarePlanService $service;
+    private readonly CarePlanService $service;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-goal';
 
@@ -58,6 +59,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -672,14 +674,13 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
         return str_contains($stored, ':') ? $stored : null;
     }
 
-    public function createProvenanceResource($dataRecord, $encode = false)
+    public function createProvenanceResource($dataRecord, $encode = false): ?\OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance
     {
         if (!($dataRecord instanceof FHIRGoal)) {
             throw new \BadMethodCallException("Data record should be correct instance class");
         }
         $provenanceService = new FhirProvenanceService();
-        $provenance = $provenanceService->createProvenanceForDomainResource($dataRecord, $dataRecord->getExpressedBy());
-        return $provenance;
+        return $provenanceService->createProvenanceForDomainResource($dataRecord, $dataRecord->getExpressedBy());
     }
 
     public function getProfileURIs(): array

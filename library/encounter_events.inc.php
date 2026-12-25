@@ -2,6 +2,7 @@
 
 /**
  * Holds library functions used by events
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Z&H Consultancy Services Private Limited <sam@zhservices.com>
@@ -10,7 +11,7 @@
  * @author    Ian Jardine ( github.com/epsdky ) ( Modified calendar_arrived )
  * @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ */
 
 require_once(__DIR__ . '/patient_tracker.inc.php');
 
@@ -21,6 +22,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Encounter\ArrivalEncounterCreator;
+use OpenEMR\Services\FormService;
 
 //===============================================================================
 // This section handles the events of payment screen.
@@ -108,9 +110,11 @@ function todaysTherapyGroupEncounterCheck($group_id, $enc_date = '', $reason = '
         $visit_provider = (int)$provider[0];
         $counselors = implode(',', $provider);
     } elseif ($provider) {
-        $visit_provider = $counselors = (int)$provider;
+        $visit_provider = (int)$provider;
+        $counselors = $visit_provider;
     } else {
-        $visit_provider = $counselors = null;
+        $visit_provider = null;
+        $counselors = null;
     }
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -123,7 +127,7 @@ function todaysTherapyGroupEncounterCheck($group_id, $enc_date = '', $reason = '
     $billing_facility = $billing_fac ? (int)$billing_fac : $tmprow['facility_id'];
     $visit_cat = $cat ?: '(NULL)';
     $encounter = QueryUtils::generateId();
-    addForm(
+    (new FormService())->addForm(
         $encounter,
         "New Therapy Group Encounter",
         sqlInsert(
@@ -204,7 +208,7 @@ function todaysEncounter($patient_id, $reason = '')
     $facility_id = $tmprow['facility_id'];
     $encounter = QueryUtils::generateId();
     $provider_id = $userauthorized ? $authUserID : 0;
-    addForm(
+    (new FormService())->addForm(
         $encounter,
         "New Patient Encounter",
         sqlInsert(
@@ -278,6 +282,7 @@ function update_event($eid, \DateTimeImmutable $day): void
         $args['form_prefcat'] = $origEvent['pc_prefcatid'];
         $args['facility'] = $origEvent['pc_facility'];
         $args['billing_facility'] = $origEvent['pc_billing_location'];
+        $args['followup_interval'] = is_array($origEvent) ? $origEvent['pc_followup_interval'] : null;
         InsertEvent($args, 'payment');
 }
 //===============================================================================
@@ -310,6 +315,9 @@ function check_event_exist($eid)
 //===============================================================================
 // insert an event
 // $args is mainly filled with content from the POST http var
+/**
+ * @param array<mixed> $args
+ */
 function InsertEvent($args, $from = 'general')
 {
     $pc_recurrtype = '0';
@@ -332,13 +340,13 @@ function InsertEvent($args, $from = 'general')
             "pc_catid, pc_multiple, pc_aid, pc_pid, pc_gid, pc_title, pc_time, pc_hometext, " .
             "pc_informant, pc_eventDate, pc_endDate, pc_duration, pc_recurrtype, " .
             "pc_recurrspec, pc_startTime, pc_endTime, pc_alldayevent, " .
-            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location,pc_room " .
-            ") VALUES (?,?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,1,1,?,?,?)",
+            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location,pc_room,pc_followup_interval " .
+            ") VALUES (?,?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,1,1,?,?,?,NULLIF(?, ''))",
             [$args['form_category'],($args['new_multiple_value'] ?? ''),$args['form_provider'],$form_pid,$form_gid,
             $args['form_title'],$args['form_comments'],$session->get('authUserID'),$args['event_date'],
             fixDate(is_string($args['form_enddate']) ? $args['form_enddate'] : null, null),$args['duration'],$pc_recurrtype,serialize($args['recurrspec']),
             $args['starttime'],$args['endtime'],$args['form_allday'],$args['form_apptstatus'],$args['form_prefcat'],
-            $args['locationspec'],(int)$args['facility'],(int)$args['billing_facility'],$form_room]
+            $args['locationspec'],(int)$args['facility'],(int)$args['billing_facility'],$form_room,$args['followup_interval'] ?? null]
         );
 
             // Manage tracker status.
@@ -355,25 +363,27 @@ function InsertEvent($args, $from = 'general')
             "pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, " .
             "pc_eventDate, pc_endDate, pc_duration, pc_recurrtype, " .
             "pc_recurrspec, pc_startTime, pc_endTime, pc_alldayevent, " .
-            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location " .
-            ") VALUES (?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility,pc_billing_location,pc_followup_interval " .
+            ") VALUES (?,?,?,?,?,NOW(),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             [$args['form_category'],$args['new_multiple_value'],$args['form_provider'],$form_pid,$args['form_title'],
                 $args['event_date'],fixDate(is_string($args['form_enddate']) ? $args['form_enddate'] : null, null),$args['duration'],$pc_recurrtype,serialize($args['recurrspec']),
                 $args['starttime'],$args['endtime'],$args['form_allday'],$args['form_apptstatus'],$args['form_prefcat'], $args['locationspec'],
             1,
             1,
             (int)$args['facility'],
-            (int)$args['billing_facility']]
+            (int)$args['billing_facility'],
+            $args['followup_interval'] ?? null]
         );
     }
 }
 //================================================================================================================
 /**
- *  __increment()
- *  returns the next valid date for an event based on the
- *  current day,month,year,freq and type
- *  @private
- *  @returns string YYYY-MM-DD
+ * __increment()
+ * returns the next valid date for an event based on the
+ * current day,month,year,freq and type
+ *
+ * @private
+ * @returns string YYYY-MM-DD
  */
 function &__increment($d, $m, $y, $f, $t)
 {
@@ -436,9 +446,7 @@ function getTheNextAppointment($appointment_date, $freq)
         $date = date('Y-m-d', strtotime("next " . $day, strtotime((string) $appointment_date)));
         $date_arr[] = $date;
     }
-
-    $next_appointment = getEarliestDate($date_arr);
-    return $next_appointment;
+    return getEarliestDate($date_arr);
 }
 
 function getDayName($day_num)

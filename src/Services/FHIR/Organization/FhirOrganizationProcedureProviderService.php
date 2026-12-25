@@ -2,6 +2,7 @@
 
 /**
  * FhirOrganizationProcedureProviderService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -36,7 +37,7 @@ class FhirOrganizationProcedureProviderService extends FhirServiceBase implement
     use FhirServiceBaseEmptyTrait;
 
 
-    private ProcedureProviderService $service;
+    private readonly ProcedureProviderService $service;
 
     public function __construct($fhirApiURL = null)
     {

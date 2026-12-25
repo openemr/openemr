@@ -17,11 +17,18 @@
  */
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\DimPupils;
+use OpenEMR\Services\CodeTypesService;
+use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
+use OpenEMR\Services\InsuranceService;
 
 require_once(__DIR__ . "/../../globals.php");
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/FeeSheetHtml.class.php");
@@ -54,15 +61,15 @@ while ($prefs = sqlFetchArray($result)) {
 // Could do ALL preferences this way instead of the modified extract above...
 // mdsupport - user_settings prefix
 $uspfx = "EyeFormSettings_";
-$setting_tabs_left  = prevSetting($uspfx, 'setting_tabs_left', 'setting_tabs_left', '0');
-$setting_HPI        = prevSetting($uspfx, 'setting_HPI', 'setting_HPI', '1');
-$setting_PMH        = prevSetting($uspfx, 'setting_PMH', 'setting_PMH', '1');
-$setting_EXT        = prevSetting($uspfx, 'setting_EXT', 'setting_EXT', '1');
-$setting_ANTSEG     = prevSetting($uspfx, 'setting_ANTSEG', 'setting_ANTSEG', '1');
-$setting_RETINA     = prevSetting($uspfx, 'setting_RETINA', 'setting_RETINA', '1');
-$setting_SDRETINA   = prevSetting($uspfx, 'setting_SDRETINA', 'setting_SDRETINA', '1');
-$setting_NEURO      = prevSetting($uspfx, 'setting_NEURO', 'setting_NEURO', '1');
-$setting_IMPPLAN    = prevSetting($uspfx, 'setting_IMPPLAN', 'setting_IMPPLAN', '1');
+$setting_tabs_left  = UserSettingsService::prevSetting($uspfx, 'setting_tabs_left', 'setting_tabs_left', '0');
+$setting_HPI        = UserSettingsService::prevSetting($uspfx, 'setting_HPI', 'setting_HPI', '1');
+$setting_PMH        = UserSettingsService::prevSetting($uspfx, 'setting_PMH', 'setting_PMH', '1');
+$setting_EXT        = UserSettingsService::prevSetting($uspfx, 'setting_EXT', 'setting_EXT', '1');
+$setting_ANTSEG     = UserSettingsService::prevSetting($uspfx, 'setting_ANTSEG', 'setting_ANTSEG', '1');
+$setting_RETINA     = UserSettingsService::prevSetting($uspfx, 'setting_RETINA', 'setting_RETINA', '1');
+$setting_SDRETINA   = UserSettingsService::prevSetting($uspfx, 'setting_SDRETINA', 'setting_SDRETINA', '1');
+$setting_NEURO      = UserSettingsService::prevSetting($uspfx, 'setting_NEURO', 'setting_NEURO', '1');
+$setting_IMPPLAN    = UserSettingsService::prevSetting($uspfx, 'setting_IMPPLAN', 'setting_IMPPLAN', '1');
 
 // Verify the requested form exists and belongs to the session's active patient and encounter.
 if ($id > 0) {
@@ -212,12 +219,11 @@ $prov_data      = sqlQuery($query, [$provider_id]);
 $query = "SELECT * FROM users WHERE id=?";
 $pcp_data =  sqlQuery($query, [$pat_data['providerID']]);
 $ref_data =  sqlQuery($query, [$pat_data['ref_providerID']]);
-$insurance_info[1] = getInsuranceData($pid, "primary");
-$insurance_info[2] = getInsuranceData($pid, "secondary");
-$insurance_info[3] = getInsuranceData($pid, "tertiary");
-$ins_coA = $insurance_info[1]['provider_name'];
-$ins_coB = $insurance_info[2]['provider_name'];
-$ins_coC = $insurance_info[3]['provider_name'];
+// The policies in force on the visit date.
+$policies = PoliciesOnDay::read(new InsuranceService(), $pid, $encounter_data['encounter_date'] ?? null);
+$ins_coA = $policies->companyName(InsuranceLevel::Primary);
+$ins_coB = $policies->companyName(InsuranceLevel::Secondary);
+$ins_coC = $policies->companyName(InsuranceLevel::Tertiary);
 // build $PMSFH array
 global $priors;
 global $earlier;
@@ -427,8 +433,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                 <div class="loading" id="HPI_sections_loading" name="HPI_sections_loading"><i class="fa fa-spinner fa-spin"></i>
                 </div>
                 <!-- end      HPI spinner -->
-                <?php (($CLINICAL ?? null) == '1') ? ($display_Add = "size100") : ($display_Add = "size50"); ?>
-                <?php (($CLINICAL ?? null) == '0') ? ($display_Visibility = "display") : ($display_Visibility = "nodisplay"); ?>
+                <?php $display_Add = (($CLINICAL ?? null) == '1') ? ("size100") : ("size50"); ?>
+                <?php $display_Visibility = (($CLINICAL ?? null) == '0') ? ("display") : ("nodisplay"); ?>
                 <!-- start    HPI_PMH row -->
                 <div id="HPIPMH_sections" class="nodisplay">
                   <!-- start    HPI_section -->
@@ -468,7 +474,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                 <table border="0" width="100%" cellspacing="0" cellpadding="0">
                                   <tr>
                                     <td class="pad10" colspan="2">
-                                      <div class="kb kb_left">CC</div><b><span title="<?php echo xla('In the patient\'s words'); ?>"><?php echo xlt('Chief Complaint'); ?> 1:
+                                      <div class="kb kb_left">CC</div><b><span title="<?php echo xla("In the patient's words"); ?>"><?php echo xlt('Chief Complaint'); ?> 1:
                                       </span>  </b>
                                       <br />
                                       <textarea name="CC1" id="CC1" class="HPI_text" tabindex="10"><?php echo text($CC1); ?></textarea>
@@ -507,7 +513,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                   <table class="CC_table" border="0" width="100%" cellspacing="0" cellpadding="0">
                                     <tr>
                                       <td class="top pad10" colspan="2">
-                                        <b><span title="<?php echo xla('In the patient\'s words'); ?>"><?php echo xlt('Chief Complaint'); ?> 2:
+                                        <b><span title="<?php echo xla("In the patient's words"); ?>"><?php echo xlt('Chief Complaint'); ?> 2:
                                         </span>  </b>
                                         <br />
                                         <textarea name="CC2" id="CC2" class="HPI_text CC_Box" tabindex="10"><?php echo text($CC2); ?></textarea>
@@ -528,7 +534,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                   <table class="CC_table" border="0" width="100%" cellspacing="0" cellpadding="0">
                                     <tr>
                                       <td class="top pad10" colspan="2">
-                                        <b><span title="<?php echo xla('In the patient\'s words'); ?>"><?php echo xlt('Chief Complaint'); ?> 3:
+                                        <b><span title="<?php echo xla("In the patient's words"); ?>"><?php echo xlt('Chief Complaint'); ?> 3:
                                         </span>  </b>
                                         <br />
                                         <textarea name="CC3" id="CC3" class="HPI_text CC_Box" tabindex="10"><?php echo text($CC3); ?></textarea>
@@ -548,8 +554,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                             </div>
                           </div>
 
-                        <?php (($HPI_VIEW ?? null) != 2) ? ($display_HPI_view = "wide_textarea") : ($display_HPI_view = "narrow_textarea");?>
-                        <?php ($display_HPI_view == "wide_textarea") ? ($marker = "fa-minus-square") : ($marker = "fa-plus-square");?>
+                        <?php $display_HPI_view = (($HPI_VIEW ?? null) != 2) ? ("wide_textarea") : ("narrow_textarea");?>
+                        <?php $marker = ($display_HPI_view === "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
                       </div>
                     </div>
                     <!-- end    HPI Left -->
@@ -827,8 +833,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                         <i class="closeButton_5 fa fa-user-md" name="Shorthand_kb" title="<?php echo xla("Open/Close the Shorthand Window and display Shorthand Codes"); ?>"></i>
                           <i class="closeButton fa fa-minus-circle" title="<?php echo xla('Minimize this panel'); ?>" id="BUTTON_TAB_PMH" name="BUTTON_TAB_PMH"></i>
 
-                        <?php (($PMH_VIEW ?? null) != 2) ? ($display_PMH_view = "wide_textarea") : ($display_PMH_view = "narrow_textarea");?>
-                        <?php ($display_PMH_view == "wide_textarea") ? ($marker = "fa-minus-square") : ($marker = "fa-plus-square");?>
+                        <?php $display_PMH_view = (($PMH_VIEW ?? null) != 2) ? ("wide_textarea") : ("narrow_textarea");?>
+                        <?php $marker = ($display_PMH_view === "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
                         <div id="PMSFH_sections" name="PMSFH_sections">
                           <div id="Enter_PMH" name="Enter_PMH" class="PMH_class">
                               <iframe id="iframe" name="iframe"
@@ -1279,7 +1285,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                 <br />
 
                 <!-- start of slide down pupils_panel -->
-                <?php (($DIMODPUPILSIZE ?? '') != '') ? ($display_dim_pupils_panel = "display") : ($display_dim_pupils_panel = "nodisplay"); ?>
+                <?php $display_dim_pupils_panel = DimPupils::anyMeasured($DIMODPUPILSIZE1, $DIMODPUPILSIZE2, $DIMOSPUPILSIZE1, $DIMOSPUPILSIZE2) ? "display" : "nodisplay"; ?>
                 <div id="dim_pupils_panel" name="dim_pupils_panel" class="vitals <?php echo attr($display_dim_pupils_panel); ?>">
                   <span class="top_left"><b id="pupils_DIM"><?php echo xlt('Pupils') ?>: <?php echo xlt('Dim'); ?></b> </span>
                   <div id="Lyr71">
@@ -1324,7 +1330,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                 <!-- end Visual Acuity chart section -->
 
                 <!-- start IOP chart section -->
-                <?php (($IOP ?? null) == 1) ? ($display_IOP = "") : ($display_IOP = "nodisplay"); ?>
+                <?php $display_IOP = (($IOP ?? null) == 1) ? ("") : ("nodisplay"); ?>
                 <div id="LayerVision_IOP" class="borderShadow <?php echo $display_IOP; ?>">
                     <?php echo display_GlaucomaFlowSheet($pid); ?>
                 </div>
@@ -1335,7 +1341,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
               <div class="loading" id="EXAM_sections_loading" name="REFRACTION_sections_loading"><i class="fa fa-spinner fa-spin"></i></div>
               <div id="REFRACTION_sections" name="REFRACTION_sections" class="row nodisplay clear_both">
                 <div id="LayerVision2">
-                    <?php (($RXHX ?? null) == 1) ? ($display_Add = "") : ($display_Add = "nodisplay"); ?>
+                    <?php $display_Add = (($RXHX ?? null) == 1) ? ("") : ("nodisplay"); ?>
                     <div id="LayerVision_RXHX" class="refraction borderShadow old_refractions ui-draggable ui-draggable-handle <?php echo $display_Add; ?>">
                         <span title="<?php echo attr('Close this panel and make this a Preference to stay closed'); ?>" class="closeButton fa  fa-times" id="Close_RXHX" name="Close_RXHX"></span>
                         <table class="GFS_table">
@@ -1369,8 +1375,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
 
                     </div>
                     <?php
-                    (($W ?? null) == 1) ? ($display_W = "") : ($display_W = "nodisplay");
-                    (($W_width ?? null) == '1') ? ($display_W_width = "refraction_wide") : ($display_W_width = "");
+                    $display_W = (($W ?? null) == 1) ? ("") : ("nodisplay");
+                    $display_W_width = (($W_width ?? null) == '1') ? ("refraction_wide") : ("");
                     ?>
                   <div id="LayerVision_W" class="<?php echo $display_W; ?> ">
                     <input type="hidden" id="W_1" name="W_1" value="1">
@@ -1523,7 +1529,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                     ?>
                   </div>
 
-                    <?php (($MR ?? null) == 1) ? ($display_AR = "") : ($display_AR = "nodisplay");?>
+                    <?php $display_AR = (($MR ?? null) == 1) ? ("") : ("nodisplay");?>
                   <div id="LayerVision_MR" class="refraction manifest borderShadow <?php echo $display_AR; ?>">
                     <i onclick="top.restoreSession();  dispensed('<?php echo attr($pid); ?>');return false;"
                      title="<?php echo xla("List of previously dispensed Spectacle and Contact Lens Rxs"); ?>" class="closeButton_3 fa fa-list-ul"></i>
@@ -1628,7 +1634,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                     </table>
                   </div>
 
-                    <?php (($CR ?? null) == 1)  ? ($display_Cyclo = "") : ($display_Cyclo = "nodisplay"); ?>
+                    <?php $display_Cyclo = (($CR ?? null) == 1)  ? ("") : ("nodisplay"); ?>
                   <div id="LayerVision_CR" class="refraction autoref borderShadow <?php echo $display_Cyclo; ?>">
                     <i title="<?php echo xla('Dispense this Rx'); ?>" class="closeButton_2 fa fa-print" onclick="top.restoreSession();doscript('AR',<?php echo attr($pid); ?>,<?php echo attr($encounter); ?>);return false;"></i>
                     <span title="<?php echo xla('Close this panel and make this a Preference to stay closed'); ?>" class="closeButton fa  fa-times" id="Close_CR" name="Close_CR"></span>
@@ -1674,7 +1680,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                     </table>
                   </div>
 
-                    <?php (($CTL ?? null) == 1) ? ($display_CTL = "") : ($display_CTL = "nodisplay"); ?>
+                    <?php $display_CTL = (($CTL ?? null) == 1) ? ("") : ("nodisplay"); ?>
                   <div id="LayerVision_CTL" class="refraction CTL borderShadow <?php echo $display_CTL; ?>">
                       <i onclick="top.restoreSession();  dispensed('<?php echo attr($pid); ?>');return false;"
                          title="<?php echo xla("List of previously dispensed Spectacle and Contact Lens Rxs"); ?>" class="closeButton_3 fa fa-list-ul"></i>
@@ -1915,7 +1921,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                     </table>
                   </div>
 
-                    <?php (($ADDITIONAL ?? null) == 1) ? ($display_Add = "") : ($display_Add = "nodisplay"); ?>
+                    <?php $display_Add = (($ADDITIONAL ?? null) == 1) ? ("") : ("nodisplay"); ?>
                   <div id="LayerVision_ADDITIONAL" class="refraction borderShadow <?php echo $display_Add; ?>">
                     <span title="<?php echo xla('Close and make this a Preference to stay closed'); ?>" class="closeButton fa  fa-times" id="Close_ADDITIONAL" name="Close_ADDITIONAL"></span>
 
@@ -1982,7 +1988,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                     </table>
                   </div>
 
-                    <?php (($VAX ?? null) == 1) ? ($display_Add = "") : ($display_Add = "nodisplay"); ?>
+                    <?php $display_Add = (($VAX ?? null) == 1) ? ("") : ("nodisplay"); ?>
                   <div id="LayerVision_VAX" class="refraction borderShadow <?php echo $display_Add; ?>">
                     <span title="<?php echo attr('Close this panel and make this a Preference to stay closed'); ?>" class="closeButton fa  fa-times" id="Close_VAX" name="Close_VAX"></span>
                     <table id="Additional_VA">
@@ -2191,8 +2197,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                             </table>
                           </div>
 
-                            <?php (($EXT_VIEW ?? null) == 1) ? ($display_EXT_view = "wide_textarea") : ($display_EXT_view = "narrow_textarea");?>
-                            <?php ($display_EXT_view == "wide_textarea") ? ($marker = "fa-minus-square") : ($marker = "fa-plus-square");?>
+                            <?php $display_EXT_view = (($EXT_VIEW ?? null) == 1) ? ("wide_textarea") : ("narrow_textarea");?>
+                            <?php $marker = ($display_EXT_view === "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
                           <div id="EXT_text_list" name="EXT_text_list" class="borderShadow  <?php echo attr($display_EXT_view); ?>">
                               <span class="top_right far <?php echo attr($marker); ?>" name="EXT_text_view" id="EXT_text_view"></span>
                               <table cellspacing="0" cellpadding="0">
@@ -2461,8 +2467,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                         </table>
                       </div>
 
-                        <?php (($ANTSEG_VIEW ?? null) == '1') ? ($display_ANTSEG_view = "wide_textarea") : ($display_ANTSEG_view = "narrow_textarea");?>
-                        <?php ($display_ANTSEG_view == "wide_textarea") ? ($marker = "fa-minus-square") : ($marker = "fa-plus-square");?>
+                        <?php $display_ANTSEG_view = (($ANTSEG_VIEW ?? null) == '1') ? ("wide_textarea") : ("narrow_textarea");?>
+                        <?php $marker = ($display_ANTSEG_view === "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
                       <div id="ANTSEG_text_list" name="ANTSEG_text_list" class="borderShadow <?php echo attr($display_ANTSEG_view); ?>" >
                               <span class="top_right far <?php echo attr($marker); ?>" name="ANTSEG_text_view" id="ANTSEG_text_view"></span>
                               <table cellspacing="0" cellpadding="0">
@@ -2682,8 +2688,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                             </table>
                         </div>
 
-                        <?php (($RETINA_VIEW ?? null) == 1) ? ($display_RETINA_view = "wide_textarea") : ($display_RETINA_view = "narrow_textarea");?>
-                        <?php ($display_RETINA_view == "wide_textarea") ? ($marker = "fa-minus-square") : ($marker = "fa-plus-square");?>
+                        <?php $display_RETINA_view = (($RETINA_VIEW ?? null) == 1) ? ("wide_textarea") : ("narrow_textarea");?>
+                        <?php $marker = ($display_RETINA_view === "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
                       <div>
                         <div id="RETINA_text_list" name="RETINA_text_list" class="borderShadow  <?php echo attr($display_RETINA_view); ?>">
                               <span class="top_right far <?php echo attr($marker); ?>" name="RETINA_text_view" id="RETINA_text_view"></span>
@@ -3676,7 +3682,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                   echo '<li>' . xlt('Manually type into the New DX box above.') . '<br />' . xlt('The *Tab* key creates each entry.') . '</li>';
                                   echo '<span class"bold" style="margin-left:-5px;">' . xlt('or utilize the Impression/Plan Builder') . '</span>';
                                   echo '<li>' . xlt('Drag a DX over by its handle') . ':&nbsp;<i class="fas fa-arrows-alt"></i></li>';
-                                  echo '<li>' . xlt('Double click on a DX\'s handle') . ':&nbsp;<i class="fas fa-arrows-alt"></i></li>';
+                                  echo '<li>' . xlt("Double click on a DX's handle") . ':&nbsp;<i class="fas fa-arrows-alt"></i></li>';
                                   echo '<li>' . xlt('Multi-select desired DX(s) and click the') . ' <i class="fa fa-reply"></i> ' . xlt('icon') . '</li>';
                                   echo '</ol>';
                                 ?>
@@ -3810,6 +3816,10 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                    *  We can carry forward past codes.
                                    */
                                 ?>
+                              <?php
+                                // The registry replaces an unusable default_search_code_type, so load it before the read below.
+                                $code_types = CodeTypeRegistry::codeTypes();
+                                ?>
                               <script>
                                   var default_search_type = '<?php echo text(OEGlobalsBag::getInstance()->getString('default_search_code_type')); ?>';
                               </script>
@@ -3880,7 +3890,6 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                                 $pres = sqlStatement("SELECT option_id, title FROM list_options " .
                                                                   "WHERE list_id = 'superbill' ORDER BY seq");
                                                                 while ($prow = sqlFetchArray($pres)) {
-                                                                    global $code_types;
                                                                     echo "    <option value=''> " . text($prow['title']) . "\n";
                                                                     $res = sqlStatement("SELECT code_type, code, code_text,modifier FROM codes " .
                                                                       "WHERE superbill = ? AND active = 1 " .
@@ -3921,7 +3930,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                               <td style="padding-top:10px;" colspan="3">
                                                   <b><u><?php echo xlt('Tests Performed'); ?>:</u></b>&nbsp;
                                                   <a href="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/super/edit_list.php?list_id=Eye_todo_done_<?php echo attr($provider_id); ?>" target="RTop"
-                                                     title="<?php echo xla('Click here to Edit this Doctor\'s Plan options') . ". \n" . xlt('Only entries with a Code are billable') . ". "; ?>"
+                                                     title="<?php echo xla("Click here to Edit this Doctor's Plan options") . ". \n" . xlt('Only entries with a Code are billable') . ". "; ?>"
                                                      name="provider_testing_codes" style="color:black;font-weight:600;"><i class="fa fa-pencil-alt fa-fw"></i> </a>
                                               </td>
                                           </tr>
@@ -3958,16 +3967,16 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                                     $class2 = 'nodisplay';
                                                                 }
                                                                 /**
-                                                                   *  This will link to a report generator for billable procedures/tests.
-                                                                   *  They items need to be read/interpreted/dictated/documented to be billable.
-                                                                   *  The reading may already be documented within the scanned item itself.
-                                                                   *  Thus this will be optional.
-                                                                   *  If needed, these reports should be categoriezed and filed ala the document engine.
-                                                                   *  If a procedure/test has a document category and there is a document uploaded for today's encounter
-                                                                   *  an icon should be displayed linked to the test/interpretation.
-                                                                   *  Procedures/surgeries performed will need an op-note like format.
-                                                                   *  This will be another series of forms then.
-                                                                   *  echo "<i class='far fa-file-word'></i>";
+                                                                   * This will link to a report generator for billable procedures/tests.
+                                                                   * They items need to be read/interpreted/dictated/documented to be billable.
+                                                                   * The reading may already be documented within the scanned item itself.
+                                                                   * Thus this will be optional.
+                                                                   * If needed, these reports should be categoriezed and filed ala the document engine.
+                                                                   * If a procedure/test has a document category and there is a document uploaded for today's encounter
+                                                                   * an icon should be displayed linked to the test/interpretation.
+                                                                   * Procedures/surgeries performed will need an op-note like format.
+                                                                   * This will be another series of forms then.
+                                                                   * echo "<i class='far fa-file-word'></i>";
                                                                    */
                                                                 echo '<td class="' . $class1 . ' ">';
                                                                 echo "<input type='checkbox' class='TESTS indent20' id='TEST_$counter' data-codetext='" . attr($codetext) . "' data-title='" . attr($codetext) . "' name='TEST[]' $checked value='" . attr($row['codes']) . "'> ";
@@ -4068,7 +4077,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                               <dt class="borderShadow">
                                   <span><?php echo xlt('Next Visit Orders'); ?></span>
                                   <a href="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/super/edit_list.php?list_id=Eye_todo_done_<?php echo attr($provider_id); ?>" target="RTop"
-                                     title="<?php echo xla('Click here to Edit this Doctor\'s Plan options'); ?>"
+                                     title="<?php echo xla("Click here to Edit this Doctor's Plan options"); ?>"
                                      name="provider_todo" style="color:black;font-weight:600;"><i class="fa fa-pencil-alt fa-fw"></i> </a>
                               </dt>
                               <dd>
@@ -4211,15 +4220,11 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                               <td class="bold top"><?php echo xlt('Phone'); ?>:</td>
                                               <td>
                                                   <span id="pcp_phone"><?php echo text($pcp_data['phonew1'] ?? ''); ?></span>
-                                                  <span id="pcp_phonew2"><?php if ($pcp_data['phonew2'] ?? '') {
-                                                        echo "<br />" . text($pcp_data['phonew2']);} ?>
-                                                  </span>
+                                                  <span id="pcp_phonew2" class="d-block"><?php echo text($pcp_data['phonew2'] ?? ''); ?></span>
                                               </td>
                                               <td>
                                                   <span id="ref_phone"><?php echo text($ref_data['phonew1'] ?? ''); ?></span>
-                                                  <span id="ref_phonew2"><?php if ($pcp_data['phonew2'] ?? null) {
-                                                        echo "<br />" . text($pcp_data['phonew2']);} ?>
-                                                  </span>
+                                                  <span id="ref_phonew2" class="d-block"><?php echo text($ref_data['phonew2'] ?? ''); ?></span>
                                               </td>
                                           </tr>
                                           <tr>
@@ -4514,7 +4519,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
             // AI-generated code (GitHub Copilot) - Refactored to use URLSearchParams
             const searchParams = new URLSearchParams({
                 search_term: term,
-                codetype: <?php echo js_escape(collect_codetypes("medical_problem", "csv")); ?>
+                codetype: <?php echo js_escape((new CodeTypesService())->collectCodeTypes("medical_problem", "csv")); ?>
             });
             dlgopen('<?php echo OEGlobalsBag::getInstance()->get('rootdir') ?>/patient_file/encounter/find_code_popup.php?' + searchParams.toString(), '_blank', 600, 400,'', <?php echo xlj('Code Search'); ?>);
                             <?php
@@ -4523,7 +4528,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                         // AI-generated code (GitHub Copilot) - Refactored to use URLSearchParams
                         const searchParams = new URLSearchParams({
                             search_term: term,
-                            codetype: <?php echo js_escape(collect_codetypes("diagnosis", "csv")); ?>
+                            codetype: <?php echo js_escape((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")); ?>
                         });
                         dlgopen('<?php echo OEGlobalsBag::getInstance()->get('rootdir') ?>/patient_file/encounter/find_code_popup.php?' + searchParams.toString(), '_blank', 600, 400, '', <?php echo xlj('Code Search'); ?>);
                             <?php

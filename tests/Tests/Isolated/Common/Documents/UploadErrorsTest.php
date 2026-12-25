@@ -98,6 +98,13 @@ final class UploadErrorsTest extends TestCase
         $this->assertSame('', $e->text());
     }
 
+    public function testDecryptionFailedNamesTheFile(): void
+    {
+        $e = $this->errors();
+        $e->decryptionFailed('secret.pdf');
+        $this->assertSame('Unable to decrypt the file with the given passphrase, so did not upload secret.pdf.' . chr(10), $e->text());
+    }
+
     public function testTheTranslationFunctionIsUsed(): void
     {
         $e = new UploadErrors(static fn(string $s): string => strtoupper($s));

@@ -182,7 +182,7 @@ class RouteController
         ];
     }
 
-    private function saveAction(Request $request)
+    private function saveAction(Request $request): Response
     {
         // TODO: @adunsulag need to handle CSRF token in save action
         ['subAction' => $serviceId] = $this->parseRequest($request);
@@ -218,7 +218,6 @@ class RouteController
         }
 
         $saveResponseUrl = $this->actionUrlBuilder->buildUrl([self::EXTERNAL_CDR_ACTION, 'edit', $service->getId()], ['queryParams' => ['status' => $status]]);
-        $response = new Response("", Response::HTTP_FOUND, ['Location' => $saveResponseUrl]);
-        return $response;
+        return new Response("", Response::HTTP_FOUND, ['Location' => $saveResponseUrl]);
     }
 }

@@ -139,13 +139,13 @@ final class PortalCustomReportFormScopeTest extends TestCase
         $this->assertStringNotContainsString(
             "class='text encounter'",
             $body,
-            'another patient\'s encounter form must not render in the portal custom report'
+            "another patient's encounter form must not render in the portal custom report"
         );
         foreach ($this->dateVariants(self::OTHER_DATE) as $variant) {
             $this->assertStringNotContainsString(
                 $variant,
                 $body,
-                'another patient\'s encounter date must not appear in the portal custom report'
+                "another patient's encounter date must not appear in the portal custom report"
             );
         }
     }
@@ -162,13 +162,13 @@ final class PortalCustomReportFormScopeTest extends TestCase
         $this->assertStringContainsString(
             "class='text encounter'",
             $body,
-            'the logged-in patient\'s own encounter form must render'
+            "the logged-in patient's own encounter form must render"
         );
         $found = false;
         foreach ($this->dateVariants(self::OWN_DATE) as $variant) {
             $found = $found || str_contains($body, $variant);
         }
-        $this->assertTrue($found, 'the logged-in patient\'s own encounter date must render');
+        $this->assertTrue($found, "the logged-in patient's own encounter date must render");
     }
 
     /**

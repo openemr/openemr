@@ -2,6 +2,7 @@
 
 /**
  * QueryPagination is used for tracking and handling the pagination of a search query.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
@@ -22,9 +23,9 @@ class QueryPagination implements \JsonSerializable
     const MAX_LIMIT = 200;
 
     private int $firstOffsetId;
-    private int $nextOffsetId;
+    private readonly int $nextOffsetId;
 
-    private int $previousOffsetId;
+    private readonly int $previousOffsetId;
 
     private int $limit;
 
@@ -63,8 +64,7 @@ class QueryPagination implements \JsonSerializable
 
     public function copy(): QueryPagination
     {
-        $copy = clone $this;
-        return $copy;
+        return clone $this;
     }
 
     public function setTotalCount(?int $totalCount): void
@@ -132,6 +132,7 @@ class QueryPagination implements \JsonSerializable
 
     /**
      * Returns the fhir pagination for this query pagination result.
+     *
      * @return FHIRBundleLink[]
      */
     public function getFhirLinks(): array

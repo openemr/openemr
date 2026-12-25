@@ -7,7 +7,7 @@
  * @subpackage ediHistory
  * @link       https://www.open-emr.org
  * @author     Kevin McCormick
- * @copyright  Copyright (c) 2017 Kevin McCormick
+ * @copyright Copyright (c) 2017 Kevin McCormick
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -296,7 +296,7 @@ function edih_upload_files()
     $html_str = '';
     //
     // from php manual ling 03-Nov-2010 08:35
-    if (empty($_FILES) && empty($_POST) && isset($_SERVER['REQUEST_METHOD']) && strtolower((string) $_SERVER['REQUEST_METHOD']) == 'post') {
+    if (empty($_FILES) && empty($_POST) && isset($_SERVER['REQUEST_METHOD']) && strtolower((string) $_SERVER['REQUEST_METHOD']) === 'post') {
         $pmax = ini_get('post_max_size');
         //
         csv_edihist_log('edih_upload_files: Error: upload too large, max size is ' . $pmax);
@@ -319,7 +319,7 @@ function edih_upload_files()
     }
 
     //
-    if ($uplkey != "fileUplMulti") {
+    if ($uplkey !== "fileUplMulti") {
         // Undefined | Multiple Files | $_FILES Corruption Attack
         // If this request falls under any of them, treat it invalid.
         if (!isset($_FILES[$uplkey]['error']) || is_array($_FILES[$uplkey]['error'])) {
@@ -345,7 +345,7 @@ function edih_upload_files()
     // here send the $_FILES array to edih_upload_reindex for "fileUplMulti"
     // instead of $_FILES[$uplkey] ["name"][$i] ["tmp_name"][$i] ["type"][$i] ["error"][$i] ["size"][$i]
     // we will have $files[$uplkey][$i] ["name"]["tmp_name"]["type"]["error"]["size"]
-    if ($uplkey == "fileUplMulti") {
+    if ($uplkey === "fileUplMulti") {
         $files = edih_upload_reindex($_FILES);
     } else {
         $files[$uplkey][] = $_FILES[$uplkey];

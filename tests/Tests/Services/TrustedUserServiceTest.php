@@ -2,6 +2,7 @@
 
 /**
  * TrustedUserServiceTest.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -25,11 +26,11 @@ final class TrustedUserServiceTest extends TestCase
     /** @var list<string> uuid strings of users this test created */
     private array $createdUserUuids = [];
 
-    public function setUp(): void
+    protected function setUp(): void
     {
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         // clean up any database records we made
         sqlQueryNoLog("DELETE FROM `oauth_trusted_user` WHERE `code` LIKE '%"
@@ -150,7 +151,7 @@ final class TrustedUserServiceTest extends TestCase
         );
         $this->assertNotEmpty(
             $service->getTrustedUserByCode($secondClient),
-            'The other client\'s trusted-user row must be untouched'
+            "The other client's trusted-user row must be untouched"
         );
 
         $this->assertSame(
@@ -166,12 +167,12 @@ final class TrustedUserServiceTest extends TestCase
         $this->assertSame(
             0,
             $this->readTokenRevoked('api_refresh_token', $secondClient . '-refresh'),
-            'The other client\'s api_refresh_token must stay active'
+            "The other client's api_refresh_token must stay active"
         );
         $this->assertSame(
             0,
             $this->readTokenRevoked('api_token', $secondClient . '-access'),
-            'The other client\'s api_token must stay active'
+            "The other client's api_token must stay active"
         );
     }
 

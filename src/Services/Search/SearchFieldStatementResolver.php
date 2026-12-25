@@ -28,6 +28,7 @@ class SearchFieldStatementResolver
      * Given a search field that implements the ISearchField interface, convert the field based upon its type to a full
      * SQL Where Query fragment with its corresponding bound parameterized values.  This is a recursive method as it will
      * traverse any composite search fields up to a hierarchical depth of the class constant MAX_NESTED_LEVEL levels.
+     *
      * @param ISearchField $field  The field to convert to a SQL SearchQueryFragment
      * @param int $count The current nested count
      */
@@ -170,6 +171,7 @@ class SearchFieldStatementResolver
     /**
      * Given a composite search field resolve each child field and aggregate into a union or intersection depending on
      * the composite's isAnd setting.
+     *
      * @param CompositeSearchField $field The composite field to aggregate.
      */
     public static function resolveCompositeSearchField(CompositeSearchField $field, $depthCount): SearchQueryFragment
@@ -304,6 +306,7 @@ class SearchFieldStatementResolver
     /**
      * A FHIR request sends :missing as the string 'true' or 'false', and internal callers pass a boolean or null.
      * Search values are not typed, so the match narrows the value here.
+     *
      * @throws SearchFieldException for any other value
      */
     public static function isMissingRequested(string $field, mixed $value): bool
@@ -408,11 +411,12 @@ class SearchFieldStatementResolver
     /**
      * Given a datetimeinterface attempt to adjust the timezone component from what was given in the search request
      * to the local timezone that the server is set for so we can make sure we are retrieving the correct data.
+     *
      * @return \DateTimeInterface
      */
     private static function adjustTimezoneToLocalTime(\DateTimeInterface $dateTime)
     {
-        if ($dateTime instanceof \DateTimeImmutable || $dateTime instanceof \DateTime) {
+        if ($dateTime instanceof \DateTime) {
             $dateTime->setTimezone(new \DateTimeZone(date_default_timezone_get()));
         }
 

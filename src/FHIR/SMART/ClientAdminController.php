@@ -2,6 +2,7 @@
 
 /**
  * ClientAdminController is both the controller and presentation class for the OAUTH2 clients in the OpenEMR system.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -34,7 +35,7 @@ use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Logging\EventAuditLogger;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\OEGlobalsBag;
@@ -47,6 +48,7 @@ use OpenEMR\Services\ReferralService;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerAwareTrait;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -55,7 +57,7 @@ use Twig\Environment;
 
 class ClientAdminController
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     const REVOKE_TRUSTED_USER = 'revoke-trusted-user';
     const REVOKE_ACCESS_TOKEN = 'revoke-access-token';
@@ -139,6 +141,7 @@ class ClientAdminController
 
     /**
      * Validates the given request for CSRF attacks as well as ACL permissions.
+     *
      * @param Request $request The request, which carries the token to check
      * @param string $action The action that is being requested
      * @throws CsrfInvalidException If the CSRF token is required but invalid for the given action request
@@ -158,6 +161,7 @@ class ClientAdminController
     /**
      * Given an action and request array dispatch the action to the different request routes this
      * controller handles.
+     *
      * @throws AccessDeniedException
      */
     public function dispatch(Request $request): Response
@@ -285,8 +289,7 @@ class ClientAdminController
 
     /**
      * Action handler that displays the details/edit view of a client represented by the OAUTH2 $clientId
-     * @param $clientId
-     * @param $request
+     *
      * @return Response
      */
     public function editAction(string $clientId, Request $request): Response
@@ -347,7 +350,7 @@ class ClientAdminController
             try {
                 /** @var string $scope */
                 $scope = $token['scope'] ?? '';
-                $token['scope'] = json_decode($scope, true, 512, JSON_THROW_ON_ERROR);
+                $token['scope'] = Json::decode($scope);
                 $result[] = $token;
             } catch (JsonException $exception) {
                 $this->logger?->error("Failed to json_decode api_token scope column. "
@@ -428,7 +431,7 @@ class ClientAdminController
                     $this->session->get('authUser', ''),
                     $this->session->get('authProvider', ''),
                     1,
-                    json_encode([
+                    Json::encode([
                         'action' => $isEnabled ? 'enable_fhir_write_client' : 'disable_fhir_write_client',
                         'client_id' => $client->getIdentifier(),
                         'client_name' => $client->getName(),
@@ -436,7 +439,7 @@ class ClientAdminController
                         'previously_enabled' => $wasEnabled,
                         'enabled' => $isEnabled,
                         'fhir_write_scopes' => $writeScopes,
-                    ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)
+                    ], JSON_INVALID_UTF8_SUBSTITUTE)
                 );
             }
             $url = $this->getActionUrl(['edit', $client->getIdentifier()], ["queryParams" => ['message' => $successMessage]]);
@@ -643,6 +646,7 @@ class ClientAdminController
     /**
      * Checks to see if the request needs a CSRF check.  Which everything but
      * the list action (default page) does.
+     *
      * @return bool True if CSRF is required, false otherwise.
      */
     private function shouldCheckCSRFTokenForRequest(string $action): bool
@@ -677,11 +681,7 @@ class ClientAdminController
      * Returns a URL string representing an action request to this controller.  You can pass in a single action
      * or pass in an array with each element representing a segment of the action.  Additional query params to pass
      * to the actions can be specified in the options array.
-     * @param $action
-     * @param array $options
-     * @return string
-     */
-    /**
+     *
      * @param string|array<int, mixed> $action
      * @param array<string, mixed> $options
      */
@@ -913,11 +913,6 @@ class ClientAdminController
     }
 
     /**
-     * @param $rawToken
-     * @return array
-     * @throws OAuth2KeyException if the token is not valid or cannot be parsed
-     */
-    /**
      * @return array<string, mixed>
      * @throws OAuth2KeyException if the token is not valid or cannot be parsed
      */
@@ -1015,14 +1010,14 @@ class ClientAdminController
                 $this->session->get('authUser', ''),
                 $this->session->get('authProvider', ''),
                 1,
-                json_encode([
+                Json::encode([
                     'action' => 'limit_client_to_address_book_entry',
                     'client_id' => $client->getIdentifier(),
                     'client_name' => $client->getName(),
                     'admin_user_id' => $this->session->get('authUserID', 0),
                     'previous_address_book_uuid' => $before,
                     'address_book_uuid' => $uuid,
-                ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)
+                ], JSON_INVALID_UTF8_SUBSTITUTE)
             );
             $message = ($uuid === null ? xl('Removed the address book limit from') : xl('Limited to an address book entry:')) . ' ' . $client->getName();
         }
@@ -1068,7 +1063,7 @@ class ClientAdminController
             $this->session->get('authUser', ''),
             $this->session->get('authProvider', ''),
             1,
-            json_encode([
+            Json::encode([
                 'action' => 'update_client_scopes',
                 'client_id' => $client->getIdentifier(),
                 'client_name' => $client->getName(),
@@ -1078,7 +1073,7 @@ class ClientAdminController
                 'added_scopes' => $change->added,
                 'removed_scopes' => $change->removed,
                 'tokens_revoked' => $change->requiresTokenRevocation(),
-            ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)
+            ], JSON_INVALID_UTF8_SUBSTITUTE)
         );
         $message = $change->requiresTokenRevocation()
             ? xl('Saved the scopes and revoked the tokens of') . ' ' . $client->getName() . '. ' . xl('Its users must authorize it again.')

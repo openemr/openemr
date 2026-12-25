@@ -4,18 +4,23 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\RestControllers;
 
 use OpenApi\Attributes as OA;
+use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\ConditionService;
 use OpenEMR\Services\PatientService;
+use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Validators\ProcessingResult;
+use Psr\Http\Message\ResponseInterface;
 
 #[OA\Schema(
     schema: 'api_medical_problem_request',
@@ -31,7 +36,7 @@ use OpenEMR\Validators\ProcessingResult;
 )]
 class ConditionRestController
 {
-    private $conditionService;
+    private readonly ConditionService $conditionService;
 
     /**
      * White list of search/insert fields
@@ -50,7 +55,6 @@ class ConditionRestController
 
     /**
      * Fetches a single condition resource by id.
-     * @param $uuid - The condition uuid identifier in string format.
      */
     #[OA\Get(
         path: '/api/medical_problem/{muuid}',
@@ -72,19 +76,21 @@ class ConditionRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function getOne($uuid)
+    public function getOne(string $uuid, HttpRestRequest $request): ResponseInterface
     {
         $processingResult = $this->conditionService->getOne($uuid);
 
         if (!$processingResult->hasErrors() && count($processingResult->getData()) == 0) {
-            return RestControllerHelper::handleProcessingResult($processingResult, 404);
+            return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 404);
         }
 
-        return RestControllerHelper::handleProcessingResult($processingResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
     }
 
     /**
      * Returns condition resources which match an optional search criteria.
+     *
+     * @param array<string, ISearchField|string> $search
      */
     #[OA\Get(
         path: '/api/medical_problem',
@@ -188,12 +194,15 @@ class ConditionRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function getAll($search = [])
+    public function getAll(HttpRestRequest $request, array $search = []): ResponseInterface
     {
         $processingResult = $this->conditionService->getAll($search);
-        return RestControllerHelper::handleProcessingResult($processingResult, 200, true);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200, true);
     }
 
+    /**
+     * @param array<mixed> $data
+     */
     #[OA\Post(
         path: '/api/patient/{puuid}/medical_problem',
         description: 'Submits a new medical problem',
@@ -223,14 +232,17 @@ class ConditionRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function post($puuid, $data)
+    public function post(string $puuid, array $data, HttpRestRequest $request): ResponseInterface
     {
         $filteredData = $this->conditionService->filterData($data, self::WHITELISTED_FIELDS);
         $filteredData['puuid'] = $puuid;
         $processingResult = $this->conditionService->insert($filteredData);
-        return RestControllerHelper::handleProcessingResult($processingResult, 201);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 201);
     }
 
+    /**
+     * @param array<mixed> $data
+     */
     #[OA\Put(
         path: '/api/patient/{puuid}/medical_problem/{muuid}',
         description: 'Edit a medical problem',
@@ -267,7 +279,7 @@ class ConditionRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function put($puuid, $uuid, $data)
+    public function put(string $puuid, string $uuid, array $data, HttpRestRequest $request): ResponseInterface
     {
         $filteredData = $this->conditionService->filterData($data, self::WHITELISTED_FIELDS);
         // Resolve the path puuid to a pid and pass it as $expectedPatientId so the
@@ -275,7 +287,7 @@ class ConditionRestController
         // one patient's path must not update a row belonging to another patient.
         // Mirrors how AppointmentRestController::getOneScopedByPatient scopes by pid.
         $expectedPatientId = null;
-        if (is_string($puuid) && UuidRegistry::isValidStringUUID($puuid)) {
+        if (UuidRegistry::isValidStringUUID($puuid)) {
             $puuidBytes = UuidRegistry::uuidToBytes($puuid);
             $resolvedPid = (new PatientService())->getPidByUuid($puuidBytes);
             if (is_numeric($resolvedPid)) {
@@ -294,7 +306,7 @@ class ConditionRestController
         } else {
             $processingResult = $this->conditionService->update($uuid, $filteredData, $expectedPatientId);
         }
-        return RestControllerHelper::handleProcessingResult($processingResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
     }
 
     #[OA\Delete(
@@ -324,9 +336,9 @@ class ConditionRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function delete($puuid, $uuid)
+    public function delete(string $puuid, string $uuid, HttpRestRequest $request): ResponseInterface
     {
         $processingResult = $this->conditionService->delete($puuid, $uuid);
-        return RestControllerHelper::handleProcessingResult($processingResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
     }
 }

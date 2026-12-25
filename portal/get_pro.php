@@ -43,7 +43,7 @@ if (!empty($records)) { ?>
             echo "<td>" . text($row['deadline']) . "</td>";
             echo "<td id='asst_status_" . attr($row['assessment_oid']) . "'>" . text($row['status']) . "</td>";
             if ($row['status'] == 'ordered') {
-                echo "<td id='asst_" . attr($row['assessment_oid']) . "'><button class='btn btn-sm btn-primary' onclick=\"startAssessment(this," . attr_js($row['assessment_oid']) . ")\">" . xlt('Start Assessment') . "</button></td>";
+                echo "<td id='asst_" . attr($row['assessment_oid']) . "'><button class='btn btn-sm btn-primary' onclick=\"startAssessment(this," . attr_js($row['assessment_oid']) . ')">' . xlt('Start Assessment') . "</button></td>";
             } elseif ($row['status'] == 'in-progress') {
                 echo "<td>" . xlt('Continue Assessment') . "</td>";
             } elseif ($row['status'] == 'completed') {

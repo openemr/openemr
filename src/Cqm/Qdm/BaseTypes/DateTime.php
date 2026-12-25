@@ -20,7 +20,6 @@ class DateTime extends AbstractType implements \JsonSerializable
 
     public function jsonSerialize(): mixed
     {
-        $formatted = DateHelper::format_datetime_cqm($this->date);
-        return $formatted;
+        return DateHelper::format_datetime_cqm($this->date);
     }
 }

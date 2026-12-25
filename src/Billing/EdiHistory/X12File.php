@@ -21,32 +21,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\EdiHistory;
 
-/*
- * edih_x12file_class.php
- *
- * Copyright 2014 Kevin McCormick Longview, Texas
- *
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; version 3 or later.  You should have
- * received a copy of the GNU General Public License along with this program;
- * if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
- *  <http://opensource.org/licenses/gpl-license.php>
- *
- *
- * @link       https://www.open-emr.org
- * @author     Kevin McCormick
- * @package    OpenEMR
- * @subpackage ediHistory
- */
-
 /* ********* project notes =================
  * determine GET and POST array elements
  * process new files -- type and csv data values
@@ -516,22 +490,22 @@ class X12File
             if ($isa_str[$i] == $de) {
                 // element count incremented at end of loop
                 // repetition separator in version 5010
-                if ($delim_ct == 11) {
+                if ($delim_ct === 11) {
                     $dr = substr($s, 1, 1);
                 }
 
-                if ($delim_ct == 12) {
+                if ($delim_ct === 12) {
                     if (!str_contains($s, '501')) {
                         $dr = '';
                     }
                 }
 
-                if ($delim_ct == 15) {
+                if ($delim_ct === 15) {
                     $ds = substr($isa_str, $i + 1, 1);
                     $dt = substr($isa_str, $i + 2, 1);
                 }
 
-                if ($delim_ct == 16) {
+                if ($delim_ct === 16) {
                     break;
                 }
 
@@ -548,9 +522,7 @@ class X12File
             $this->message[] = "edih_x12_delimiters: too few elements in ISA string";
             return $delim_ar;
         }
-
-        $delim_ar = ['t' => $dt, 'e' => $de, 's' => $ds, 'r' => $dr];
-        return $delim_ar;
+        return ['t' => $dt, 'e' => $de, 's' => $ds, 'r' => $dr];
     }
 
     /**
@@ -823,7 +795,7 @@ class X12File
                 $env_ar['ST'][$st_ct]['count'] = (int) $seg_ar[1];
                 // 999 case: expect TA1 before ST, so capture batch icn here
                 if ($st_type == '999' || $st_type == '997') {
-                    if (isset($ta1_icn) && strlen($ta1_icn)) {
+                    if (strlen($ta1_icn)) {
                         $env_ar['ST'][$st_ct]['trace'] = $ta1_icn;
                         $ta1_icn = '';
                     }
@@ -1133,7 +1105,7 @@ class X12File
                     }
                 }
 
-                if ($type == 'HP' || $type == '835') {
+                if ($type === 'HP' || $type == '835') {
                     if (strncmp($seg, 'CLP' . $de, 4) === 0) {
                         if (strncmp($seg, $idval, $idlen) === 0) {
                             if ($is_found && isset($slice[$sl_idx]['start'])) {
@@ -1256,7 +1228,7 @@ class X12File
                 return $ret_ar;
             }
 
-            $segsrch = ($segid == 'ISA') ? $segid . $de : $dt . $segid . $de;
+            $segsrch = ($segid === 'ISA') ? $segid . $de : $dt . $segid . $de;
             $seg_pos = 1;
             $see_pos = 2;
             while ($seg_pos) {
@@ -1312,6 +1284,7 @@ class X12File
      * The return value will be an array of one or more segments.
      * The 'search' parameter results in one or more segments containing
      * the search string.  The
+     *
      * @param array $arg_array note: all element values except 'keys' are strings
      */
     public function edih_x12_slice($arg_array, $file_text = ''): array
@@ -1328,7 +1301,7 @@ class X12File
         if ($file_text) {
             // need to validate file edih_file_text($file_text, $type=false, $delimiters=false, $segments=false)
             $vars = $this->edih_file_text($file_text, true, true, false);
-            if (is_array($vars) && count($vars)) {
+            if (count($vars)) {
                 $f_str = $file_text;
                 $dt = $vars['delimiters']['t'] ?? '';
                 $de = $vars['delimiters']['e'] ?? '';
@@ -1496,7 +1469,7 @@ class X12File
                     break;
                 }
             }
-        } elseif ($icn && !($stn || $gsn)) {
+        } elseif ($icn && (!$stn && !$gsn)) {
             if (isset($env_ar['ISA'][$icn])) {
                 $ret_ar = array_slice($seg_ar, $this->toInt($env_ar['ISA'][$icn]['start']), $this->toInt($env_ar['ISA'][$icn]['count']), $prskeys);
             }

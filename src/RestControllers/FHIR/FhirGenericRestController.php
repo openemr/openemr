@@ -33,8 +33,8 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class FhirGenericRestController implements IGlobalsAware {
-
     use GlobalInterfaceTrait;
+
     private FhirResourcesService $fhirResourcesService;
 
     /**
@@ -81,7 +81,7 @@ class FhirGenericRestController implements IGlobalsAware {
         return $this->resourcePolicyEnforcementDecisionChecker;
     }
 
-    public function addAclRestrictions(string $section, string $subSection = '', string $aclPermission = '') : void {
+    public function addAclRestrictions(string $section, string $subSection = '', string $aclPermission = ''): void {
         $this->aclChecks[] = ['section' => $section, 'subSection' => $subSection, 'aclPermission' => $aclPermission];
     }
 
@@ -156,6 +156,7 @@ class FhirGenericRestController implements IGlobalsAware {
 
     /**
      * Queries for a single FHIR condition resource by FHIR id
+     *
      * @param string $fhirId The FHIR condition resource id (uuid)
      * @returns Response 200 if the operation completes successfully
      */
@@ -200,6 +201,7 @@ class FhirGenericRestController implements IGlobalsAware {
 
     /**
      * Queries for FHIR condition resources using various search parameters.
+     *
      * @param array<string, mixed>|null $searchParams
      * @return JsonResponse|Response FHIR bundle with query results, if found
      */
@@ -228,8 +230,7 @@ class FhirGenericRestController implements IGlobalsAware {
             $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->getFhirResourcesService()->createBundle($resourceName, $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
     public function canAccessResource(FHIRDomainResource $resource): bool {
@@ -238,6 +239,7 @@ class FhirGenericRestController implements IGlobalsAware {
 
     /**
      * Creates a new FHIR resource
+     *
      * @param array<string, mixed> $fhirJson The FHIR resource as a JSON-decoded array
      * @return Response 201 if the resource is created, 400 if invalid
      */
@@ -304,6 +306,7 @@ class FhirGenericRestController implements IGlobalsAware {
 
     /**
      * Updates an existing FHIR resource
+     *
      * @param string $fhirId The FHIR resource id (uuid)
      * @param array<string, mixed> $fhirJson The updated FHIR resource (complete resource)
      * @return Response 200 if the resource is updated, 400 if invalid

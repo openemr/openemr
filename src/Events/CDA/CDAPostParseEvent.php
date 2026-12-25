@@ -6,8 +6,8 @@
  * @package     OpenEMR
  * @subpackage  CareCoordination
  * @author      Robert Down <robertdown@live.com>
- * @copyright   2023 Robert Down <robertdown@live.com>
- * @copyright   2023 Providence Healthtech
+ * @copyright Copyright (c) 2023 Robert Down <robertdown@live.com>
+ * @copyright Copyright (c) 2023 Providence Healthtech
  * @license     https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -91,9 +91,6 @@ final class CDAPostParseEvent extends Event
         $this->templateData = $templateData;
     }
 
-    /**
-     * Set the OID
-     */
     public function setOid(string $oid): void
     {
         $this->oid = $oid;

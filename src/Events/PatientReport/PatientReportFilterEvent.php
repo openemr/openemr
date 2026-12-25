@@ -5,11 +5,12 @@
  *
  * The class hides the implementation details of the underlying data allowing the event to change implementations
  * as needed.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  *
  * @author    Stephen Nielson <snielson@discoverandchange.com>
- * @copyright Copyright (C) 2024 Open Plan IT Ltd. <support@openplanit.com>
+ * @copyright Copyright (c) 2024 Open Plan IT Ltd. <support@openplanit.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -64,6 +65,7 @@ class PatientReportFilterEvent extends Event
 
     /**
      * Removes a data element from the filtered data.
+     *
      * @return void
      */
     public function removeDataElement(int|string $key)
@@ -73,6 +75,7 @@ class PatientReportFilterEvent extends Event
 
     /**
      * Removes the data elements from the filtered data.
+     *
      * @return void
      */
     public function clearData()

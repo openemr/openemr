@@ -183,7 +183,7 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
             $this->client->request('GET', '/interface/patient_file/encounter/forms.php?review_id=' . $this->unlockedEncounter);
             $this->client->waitFor('#navbarEncounterTitle');
             $reviewed = $this->menuForms();
-            $this->assertNotContains('misc_billing_options', $reviewed, 'Reviewing another encounter should not offer the session encounter\'s Misc Billing Options');
+            $this->assertNotContains('misc_billing_options', $reviewed, "Reviewing another encounter should not offer the session encounter's Misc Billing Options");
             $this->assertContains('fee_sheet', $reviewed);
         } finally {
             try {

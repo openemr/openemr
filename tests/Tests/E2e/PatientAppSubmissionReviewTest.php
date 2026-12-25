@@ -38,6 +38,7 @@ use OpenEMR\Services\QuestionnaireService;
 use OpenEMR\Tests\E2e\Base\BaseTrait;
 use OpenEMR\Tests\E2e\Login\LoginTestData;
 use OpenEMR\Tests\E2e\Login\LoginTrait;
+use ParagonIE\ConstantTime\Base64;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Panther\PantherTestCase;
@@ -270,8 +271,15 @@ class PatientAppSubmissionReviewTest extends PantherTestCase
         $suffix = ' for QuestionnaireResponse via API client ' . self::CLIENT_ID;
         $trail = [];
         foreach ($rows as $row) {
-            $comment = is_string($row['comments']) ? base64_decode($row['comments'], true) : false;
-            if ($comment === false || !str_starts_with($comment, $prefix)) {
+            if (!is_string($row['comments'])) {
+                continue;
+            }
+            try {
+                $comment = Base64::decode($row['comments'], true);
+            } catch (\RangeException) {
+                continue;
+            }
+            if (!str_starts_with($comment, $prefix)) {
                 continue;
             }
             // An approval's completed entry goes on to name the chart record written.

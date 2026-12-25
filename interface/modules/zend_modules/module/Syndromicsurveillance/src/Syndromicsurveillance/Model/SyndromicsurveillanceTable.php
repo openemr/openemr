@@ -258,7 +258,10 @@ class SyndromicsurveillanceTable
         $filename   = "syn_sur_" . $now . ".hl7";
 
         foreach ($result as $r) {
-            $fac_name = $race_code = $ethnicity_code = $county_code = '';
+            $fac_name = '';
+            $race_code = '';
+            $ethnicity_code = '';
+            $county_code = '';
             $o_query        = "SELECT * FROM `form_observation` WHERE `encounter` =  ? AND `pid` = ? AND `activity` = ?" ;
             $o_result       = QueryUtils::fetchRecords($o_query, [$r['encounter'], $r['patientid'], 1]);
             $fac_name       = preg_replace('/\s+/', '', (string) $r['name']);
@@ -499,8 +502,7 @@ class SyndromicsurveillanceTable
     {
         $date   = str_replace('/', '-', $date);
         $arr    = explode('-', $date);
-        $formatted_date = $arr[2] . "-" . $arr[0] . "-" . $arr[1];
-        return $formatted_date;
+        return $arr[2] . "-" . $arr[0] . "-" . $arr[1];
     }
 
     /*
@@ -526,10 +528,8 @@ class SyndromicsurveillanceTable
         $formatted_date = $date;
         if ($format == 'm/d/y') {
             $formatted_date = $arr[1] . "/" . $arr[2] . "/" . $arr[0];
-        }
-
-        $formatted_date = $temp[1] ? $formatted_date . " " . $temp[1] : $formatted_date; // append the time, if exists, with the new formatted date
-        return $formatted_date;
+        } // append the time, if exists, with the new formatted date
+        return $temp[1] ? $formatted_date . " " . $temp[1] : $formatted_date;
     }
 
     /*

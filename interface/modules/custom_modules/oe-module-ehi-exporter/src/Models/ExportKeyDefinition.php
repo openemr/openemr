@@ -30,6 +30,7 @@ class ExportKeyDefinition
     /**
      * Allows a local column value to be overridden for tables such as list_options to make sure
      * we grab the entire list.
+     *
      * @var string|null
      */
     public ?string $localValueOverride = null;

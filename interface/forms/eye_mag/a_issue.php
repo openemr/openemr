@@ -27,6 +27,7 @@ TODO: Code cleanup */
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\SmokingStatusCodes;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\PatientSessionUtil;
@@ -35,13 +36,13 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\IssueQuickPick;
+use OpenEMR\Services\CodeTypesService;
 
 $form_folder = "eye_mag";
 require_once('../../globals.php');
 
 
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php');
-require_once(OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php');
 require_once("../../forms/" . $form_folder . "/php/" . $form_folder . "_functions.php");
 
 
@@ -447,11 +448,11 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
             <?php
             if ((($irow['type'] ?? '') == 'PMH') || (($irow['type'] ?? '') == 'POH')) {
                 ?>
-            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr(collect_codetypes("medical_problem", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
+            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr((new CodeTypesService())->collectCodeTypes("medical_problem", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
                 <?php
             } else {
                 ?>
-            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr(collect_codetypes("diagnosis", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
+            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
                 <?php
             }
             ?>
@@ -516,7 +517,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
             //Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
             if (rbutton != "") {
                 if (code_options_js[rbutton] != "")
-                    $("#smoke_code").html(" ( " + code_options_js[rbutton] + " )");
+                    $("#smoke_code").text(" ( " + code_options_js[rbutton] + " )");
                 else
                     $("#smoke_code").html("");
             } else
@@ -550,14 +551,8 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
             }
         }
         //Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
-        var code_options_js = Array();
-
         <?php
-        $smoke_codes = getSmokeCodes();
-
-        foreach ($smoke_codes as $val => $code) {
-            echo "code_options_js" . "['" . attr($val) . "']='" . attr($code) . "';\n";
-        }
+        echo 'var code_options_js = ' . SmokingStatusCodes::scriptLiteral(SmokingStatusCodes::fetch()) . ';' . PHP_EOL;
         ?>
 
     </script>

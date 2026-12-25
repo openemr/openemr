@@ -65,9 +65,9 @@ class Cat1 extends \Mustache_Engine
 
     public function renderCat1Xml()
     {
-        $xml = $this->render($this->template, $this); // we pass in ourselves as the context so mustache can see all of our methods, and helper methods
+        // we pass in ourselves as the context so mustache can see all of our methods, and helper methods
 
-        return $xml;
+        return $this->render($this->template, $this);
     }
 
     public function patient_characteristic_payer()
@@ -77,14 +77,12 @@ class Cat1 extends \Mustache_Engine
 
     public function patient_characteristic_birthdate()
     {
-        $elements = json_decode(json_encode($this->patient->get_data_elements('patient_characteristic', 'birthdate')), true);
-        return $elements;
+        return json_decode(json_encode($this->patient->get_data_elements('patient_characteristic', 'birthdate')), true);
     }
 
     public function patient_characteristic_sex()
     {
-        $value = json_decode(json_encode($this->patient->get_data_elements('patient_characteristic', 'gender')), true);
-        return $value;
+        return json_decode(json_encode($this->patient->get_data_elements('patient_characteristic', 'gender')), true);
     }
 
     public function patient_characteristic_race()

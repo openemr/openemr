@@ -20,11 +20,12 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\Invoice\InvoiceLevelClosed;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Billing\SLEOB;
+use OpenEMR\Billing\Statement\InvoiceStatementHistory;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -32,6 +33,9 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\PaymentProcessing\LinePosting;
+use OpenEMR\PaymentProcessing\Recorder;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 if (!AclMain::aclCheckCore('acct', 'eob', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/eob: EOB Posting - Invoice", xl("EOB Posting - Invoice"));
@@ -44,7 +48,7 @@ $save_stay = !empty($_REQUEST['form_save']) && ($_REQUEST['form_save'] == '1');
 $from_posting = (0 + ($_REQUEST['isPosting'] ?? null)) ? 1 : 0;
 $g_posting_adj_disable = OEGlobalsBag::getInstance()->getBoolean('posting_adj_disable') ? 'checked' : '';
 if ($from_posting) {
-    $posting_adj_disable = prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
+    $posting_adj_disable = UserSettingsService::prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
 } else {
     $posting_adj_disable = $g_posting_adj_disable;
 }
@@ -281,8 +285,13 @@ $ferow = sqlQuery("SELECT e.*, p.fname, p.mname, p.lname FROM form_encounter AS 
 if (empty($ferow)) {
     die("There is no encounter with form_encounter.id = '" . text($trans_id) . "'.");
 }
-$patient_id = (int) $ferow['pid'];
-$encounter_id = (int) $ferow['encounter'];
+$patient_id = is_numeric($ferow['pid'] ?? null) ? intval($ferow['pid']) : 0;
+$encounter_id = is_numeric($ferow['encounter'] ?? null) ? intval($ferow['encounter']) : 0;
+$statementHistory = InvoiceStatementHistory::forVisit(
+    $patient_id,
+    $encounter_id,
+    is_numeric($ferow['stmt_count'] ?? null) ? intval($ferow['stmt_count']) : 0
+);
 $svcdate = substr((string) $ferow['date'], 0, 10);
 $form_payer_id = (!empty($_POST['form_payer_id'])) ? (0 + $_POST['form_payer_id']) : 0;
 $form_reference = $_POST['form_reference'] ?? null;
@@ -305,6 +314,10 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
         }
 
         $session_id = SLEOB::arGetSession($form_payer_id, $form_reference, $form_check_date, $form_deposit_date, $form_pay_total);
+        $postUser = $session->get('authUserID');
+        if ((!is_int($session_id) && !is_string($session_id)) || (!is_int($postUser) && !is_string($postUser))) {
+            throw new \UnexpectedValueException('EOB posting needs a posting session id and a signed-in user id');
+        }
 // The sl_eob_search page needs its invoice links modified to invoke
 // javascript to load form parms for all the above and submit.
 // At the same time that page would be modified to work off the
@@ -330,6 +343,9 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
 
         $paytotal = 0;
         foreach ($_POST['form_line'] as $code => $cdata) {
+            if (!is_int($code) && !is_string($code)) {
+                throw new \UnexpectedValueException('An EOB line key must be an int or a string');
+            }
             $thispay = trim((string) $cdata['pay']);
             $thisadj = trim((string) $cdata['adj']);
             $thisins = trim((string) $cdata['ins']);
@@ -363,7 +379,7 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
             }
 
             if (0.0 + $thispay) {
-                SLEOB::arPostPayment($patient_id, $encounter_id, $session_id, $thispay, $code, $payer_type, '', $thiscodetype);
+                (new Recorder())->recordActivity(LinePosting::payment($patient_id, $encounter_id, $session_id, $thispay, $code, $payer_type, '', $thiscodetype, $postUser));
                 $paytotal += $thispay;
             }
 
@@ -396,7 +412,12 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
                         $reason .= ' ' . $_POST['form_insurance'];
                     }
                 }
-                SLEOB::arPostAdjustment($patient_id, $encounter_id, $session_id, $thisadj, $code, $payer_type, $reason, $thiscodetype);
+                // Store an absent reason as an empty memo, as arPostAdjustment() did.
+                $reason ??= '';
+                if (!is_string($reason)) {
+                    throw new \UnexpectedValueException('An EOB adjustment reason must be a string');
+                }
+                (new Recorder())->recordActivity(LinePosting::adjustment($patient_id, $encounter_id, $session_id, $thisadj, $code, $payer_type, $reason, $thiscodetype, $postUser));
             }
         }
 
@@ -529,10 +550,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                     </div>
                 </div>
                 <div class="form-row">
-                    <div class="form-group col-lg">
-                        <label class="col-form-label" for="form_stmt_count"><?php echo xlt('Statements Sent'); ?>:</label>
-                        <input type='text' id='form_stmt_count' class="form-control" value='<?php echo attr((0 + $ferow['stmt_count'])); ?>' disabled />
-                    </div>
+                    <?php echo ServiceContainer::getTwig()->render('billing/invoice_statement_count.html.twig', ['history' => $statementHistory]); ?>
                     <div class="form-group col-lg">
                         <label class="col-form-label" for="form_last_bill"><?php echo xlt('Last Bill Date'); ?>:</label>
                         <input type='text' name="form_last_bill" id='form_last_bill' class="form-control"
@@ -556,6 +574,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                         <input type='hidden' name='form_pay_total' value='' />
                     </div>
                 </div>
+                <?php echo ServiceContainer::getTwig()->render('billing/invoice_statement_history.html.twig', ['history' => $statementHistory, 'pid' => $patient_id]); ?>
                 <div class="form-row">
                     <div class="form-group col-lg">
                         <label class="col-form-label" for="type_code"><?php echo xlt('Now posting for'); ?>:</label>
@@ -654,7 +673,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                             $dispcode = $code;
 
                             // remember the index of the first entry whose code is not "CO-PAY", i.e. it's a legitimate proc code
-                            if ($firstProcCodeIndex == -1 && strcmp((string) $code, "CO-PAY") != 0) {
+                            if ($firstProcCodeIndex === -1 && strcmp((string) $code, "CO-PAY") != 0) {
                                 $firstProcCodeIndex = $encount;
                             }
 

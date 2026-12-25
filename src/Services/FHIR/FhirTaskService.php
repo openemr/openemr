@@ -674,7 +674,7 @@ class FhirTaskService extends FhirServiceBase implements IPatientCompartmentReso
     private static function isUser(string $uuid): bool
     {
         return UuidRegistry::isValidStringUUID($uuid) && QueryUtils::fetchSingleValue(
-            'SELECT id FROM users WHERE uuid = ? AND COALESCE(abook_type, \'\') <> ?',
+            "SELECT id FROM users WHERE uuid = ? AND COALESCE(abook_type, '') <> ?",
             'id',
             [UuidRegistry::uuidToBytes($uuid), AddressBookOrganizationService::ABOOK_TYPE]
         ) !== null;

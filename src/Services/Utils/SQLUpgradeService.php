@@ -11,7 +11,7 @@
  * @author    Teny <teny@zhservices.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Nielson <stephen@nielson.org>
- * @copyright Copyright (C) 2008-2012 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2008-2012 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -517,7 +517,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                     $this->echo("<p class='text-success'>$skip_msg $line</p>\n");
                 }
             } elseif (str_starts_with($line, '#IfNotWenoRx')) {
-                if ($this->tableHasRow('erx_weno_drugs', "drug_id", '1008') == true) {
+                if ($this->tableHasRow('erx_weno_drugs', "drug_id", '1008')) {
                     $skipping = true;
                 } else {
                     // import drug data
@@ -1109,8 +1109,8 @@ class SQLUpgradeService implements ISQLUpgradeService
 
 
     /**
-     *  Function to create list Occupation.
-     *  Note this function is only run once in the sql upgrade script  if the list Occupation does not exist
+     * Function to create list Occupation.
+     * Note this function is only run once in the sql upgrade script  if the list Occupation does not exist
      */
     private function CreateOccupationList(): void
     {
@@ -1132,8 +1132,8 @@ class SQLUpgradeService implements ISQLUpgradeService
 
 
     /**
-     *  Function to create list reaction.
-     *  Note this function is only run once in the sql upgrade script  if the list reaction does not exist
+     * Function to create list reaction.
+     * Note this function is only run once in the sql upgrade script  if the list reaction does not exist
      */
     private function CreateReactionList(): void
     {
@@ -1239,7 +1239,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      */
     private function MigrateTableEngine($table, string $engine): bool
     {
-        if ($engine != "InnoDB") {
+        if ($engine !== "InnoDB") {
             return false;
         }
 
@@ -1283,17 +1283,17 @@ class SQLUpgradeService implements ISQLUpgradeService
                 if (empty($props['mapping'])) {
                     $props['mapping'] = 'Transactions';
                 }
-            } elseif ($form_id == 'DEM') {
+            } elseif ($form_id === 'DEM') {
                 $props['title'] = 'Demographics';
-            } elseif ($form_id == 'HIS') {
+            } elseif ($form_id === 'HIS') {
                 $props['title'] = 'History';
-            } elseif ($form_id == 'FACUSR') {
+            } elseif ($form_id === 'FACUSR') {
                 $props['title'] = 'Facility Specific User Information';
-            } elseif ($form_id == 'CON') {
+            } elseif ($form_id === 'CON') {
                 $props['title'] = 'Contraception Issues';
-            } elseif ($form_id == 'GCA') {
+            } elseif ($form_id === 'GCA') {
                 $props['title'] = 'Abortion Issues';
-            } elseif ($form_id == 'SRH') {
+            } elseif ($form_id === 'SRH') {
                 $props['title'] = 'IPPF SRH Data';
             }
 

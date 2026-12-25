@@ -28,7 +28,7 @@ class SpreadSheetService extends Spreadsheet
     private array $header;
     private array $row;
 
-    public function __construct(private array $arrayData, private array $fields, private readonly string $fileName = 'report')
+    public function __construct(private readonly array $arrayData, private array $fields, private readonly string $fileName = 'report')
     {
         if ($this->isCli()) {
             throw new \RuntimeException(self::class . ' should only be run from a Web browser');
@@ -36,9 +36,6 @@ class SpreadSheetService extends Spreadsheet
         parent::__construct();
     }
 
-    /**
-     * Build the spreadsheet
-     */
     public function buildSpreadsheet(): bool
     {
         if (empty($this->arrayData)) {
@@ -70,9 +67,6 @@ class SpreadSheetService extends Spreadsheet
         return true;
     }
 
-    /**
-     * Download the spreadsheet
-     */
     public function downloadSpreadsheet(string $format = 'Csv'): void
     {
         $sheet = $this->getActiveSheet();

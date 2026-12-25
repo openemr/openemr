@@ -8,7 +8,7 @@
  * @link      https://www.open-emr.org
  *
  * @author    Stephen Nielson <snielson@discoverandchange.com>
- * @copyright Copyright (C) 2024 Open Plan IT Ltd. <support@openplanit.com>
+ * @copyright Copyright (c) 2024 Open Plan IT Ltd. <support@openplanit.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -216,7 +216,6 @@ class PortalPatientReportController
                 ];
             }
         }
-        $encounters = array_map(fn($encounterId): array => $encountersByEncounter[$encounterId], $encountersByDate);
-        return $encounters;
+        return array_map(fn($encounterId): array => $encountersByEncounter[$encounterId], $encountersByDate);
     }
 }

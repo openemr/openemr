@@ -17,13 +17,14 @@
 
 require_once("../globals.php");
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\PhoneNumberService;
 
 if (!AclMain::aclCheckCore('patients', 'med')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Immunization Registry", xl("Immunization Registry"));
@@ -57,6 +58,20 @@ function format_ethnicity($ethnicity): string
         default => "U^Unknown^HL70189",
     };
 }
+
+// Format a phone for HL7 the way the removed PhoneNumberService::toHL7Phone() did: a possible
+// number uses toHL7(), any other 7-digit value keeps its digits, and anything else is all zeros.
+$formatHl7Phone = static function (mixed $phone): string {
+    if (!is_string($phone)) {
+        return '000^0000000';
+    }
+    $parsed = PhoneNumber::tryParse($phone);
+    if ($parsed?->isPossible()) {
+        return $parsed->toHL7();
+    }
+    $digits = Preg::replace('/\D/', '', $phone);
+    return strlen($digits) === 7 ? '000^' . $digits : '000^0000000';
+};
 
 $sqlBindArray = [];
 $query =
@@ -188,8 +203,8 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
             "2106-3^" . $r['race'] . "^HL70005" . "|" . // 10. Race // Ram change
             $r['address'] . "^^M" . "|" . // 11. Address. Default to address type  Mailing Address(M)
             "|" . // 12. county code
-            "^PRN^^^^" . PhoneNumberService::toHL7Phone($r['phone_home']) . "|" . // 13. Phone Home. Default to Primary Home Number(PRN)
-            "^WPN^^^^" . PhoneNumberService::toHL7Phone($r['phone_biz']) . "|" . // 14. Phone Work.
+            "^PRN^^^^" . $formatHl7Phone($r['phone_home']) . "|" . // 13. Phone Home. Default to Primary Home Number(PRN)
+            "^WPN^^^^" . $formatHl7Phone($r['phone_biz']) . "|" . // 14. Phone Work.
             "|" . // 15. Primary language
             $r['status'] . "|" . // 16. Marital status
             "|" . // 17. Religion

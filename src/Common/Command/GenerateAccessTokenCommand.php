@@ -81,7 +81,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     /**
      * Execute the command and spit any output to STDOUT and errors to STDERR
      */
-    public function execute(InputInterface $input, OutputInterface $output): int
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // going to hit the github api endpoint for the milestone given in the api
         $clientId = $input->getOption('client-id');
@@ -291,9 +291,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
                 throw new \InvalidArgumentException("Cannot use launch/patient or launch scope without specifying a patient context via the --patient argument");
             }
         }
-
-        $scopes = array_map(ScopeEntity::createFromString(...), $scopeIdentifiers);
-        return $scopes;
+        return array_map(ScopeEntity::createFromString(...), $scopeIdentifiers);
     }
 
     private function saveTrustedUser(SessionInterface $session, AccessTokenEntity $token, ClientEntity $client, array $scopeIdentifiers): void

@@ -101,7 +101,8 @@ function getPortalPatientDeleted($owner = '', $limit = '', $offset = 0, $search 
 	ORDER BY `date` desc
 	$limitSql
 	";
-    $all = $row = [];
+    $all = [];
+    $row = [];
     $data = [$owner,$owner];
     if ($search) {
         $data = [$owner,$owner,$owner];
@@ -148,7 +149,8 @@ function getPortalPatientNotes($owner = '', $limit = '', $offset = 0, $search = 
 	ORDER BY `date` desc
 	$limitSql
 	";
-    $all = $row = [];
+    $all = [];
+    $row = [];
     $data = [$owner,$owner];
     if ($search) {
         $data = [$owner,$owner,$owner];
@@ -307,18 +309,14 @@ function getMails($owner, $dotype, $nsrch, $nfsrch)
 
             return $result;
         } elseif ($dotype == "sent") {
-            $result_sent_notes = $nsrch ? getPortalPatientSentNotes($owner, '', '0', $nsrch) : getPortalPatientSentNotes($owner);
-
-            return $result_sent_notes;
+            return $nsrch ? getPortalPatientSentNotes($owner, '', '0', $nsrch) : getPortalPatientSentNotes($owner);
         } elseif ($dotype == "all") {
             $result = [];
             $result_notes = getPortalPatientNotes($owner, '', '0', "OR (p.deleted != 1 AND (p.owner = ?)) ");
             $result_notifications = getPortalPatientNotifications($owner);
-            $result = array_merge($result_notes, $result_notifications);
-            return $result;
+            return array_merge($result_notes, $result_notifications);
         } elseif ($dotype == "deleted") {
-            $result = getPortalPatientDeleted($owner, '', '0', "OR (p.deleted = 1 AND (p.owner = ?)) ");
-            return $result;
+            return getPortalPatientDeleted($owner, '', '0', "OR (p.deleted = 1 AND (p.owner = ?)) ");
         }
     } else {
         return 'failed';

@@ -1,18 +1,18 @@
 <?php
 
 /**
-* forms.php
-*
-* @package   OpenEMR
-* @link      https://www.open-emr.org
-* @author    Brady Miller <brady.g.miller@gmail.com>
-* @author    Jerry Padgett <sjpadgett@gmail.com>
-* @author    Michael A. Smith <michael@opencoreemr.com>
-* @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
-* @copyright Copyright (c) 2018-2021 Jerry Padgett <sjpadgett@gmail.com>
-* @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
-* @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ * forms.php
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2018-2021 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once(__DIR__ . "/../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
@@ -47,6 +47,7 @@ use OpenEMR\Events\Encounter\EncounterFormsListRenderEvent;
 use OpenEMR\Events\Encounter\EncounterMenuEvent;
 use OpenEMR\Forms\LockedEncounterBillingForms;
 use OpenEMR\Services\EncounterService;
+use OpenEMR\Services\FormService;
 use OpenEMR\Services\Questionnaire\AvailabilityContext;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
@@ -119,7 +120,7 @@ if (!empty($_GET['attachid'])) {
                 "procedure_order_id = ? AND patient_id = ? AND encounter_id = 0 AND activity = 1",
                 [$encounter, $aid, $pid]
             );
-            addForm($encounter, "Procedure Order", $aid, "procedure_order", $pid, $userauthorized);
+            (new FormService())->addForm($encounter, "Procedure Order", $aid, "procedure_order", $pid, $userauthorized);
         }
     }
 }
@@ -895,7 +896,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             // already doesn't exist document for therapy groups
             $docs_list = [];
         }
-        if (!empty($docs_list) && count($docs_list) > 0) {
+        if ($docs_list !== null && $docs_list !== []) {
             ?>
             <div class='enc_docs'>
                 <span class="font-weight-bold"><?php echo xlt("Document(s)"); ?>:</span>
@@ -927,7 +928,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
         <?php
         if (
             $pass_sens_squad &&
-            ($result = getFormByEncounter(
+            ($result = (new FormService())->getFormByEncounter(
                 $attendant_id,
                 $encounter,
                 "id, date, form_id, form_name, formdir, user, deleted",
@@ -975,7 +976,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                 }
 
                 // $form_info = getFormInfoById($iter['id']);
-                $form_class_list = (strtolower(substr((string) $iter['form_name'], 0, 5)) == 'camos') ? "" : "text onerow";
+                $form_class_list = (strtolower(substr((string) $iter['form_name'], 0, 5)) === 'camos') ? "" : "text onerow";
                 echo '<div id="' . attr($formdir) . '~' . attr($iter['form_id']) . '" title="' . xla("Edit Form") . '" class="form-holder ' . $form_class_list . '">';
 
                 $acl_groups = AclMain::aclCheckCore("groups", "glog", false, 'write');
@@ -1034,8 +1035,8 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                             "id='form-edit-button-" . attr($formdir) . "-" . attr($iter['id']) . "' " .
                             "href='#' " .
                             "title='" . xla('Edit this form') . "' " .
-                            "onclick=\"return openEncounterForm(" . attr_js($formdir) . ", " .
-                            attr_js($form_name) . ", " . attr_js($iter['form_id']) . ")\">";
+                            'onclick="return openEncounterForm(' . attr_js($formdir) . ", " .
+                            attr_js($form_name) . ", " . attr_js($iter['form_id']) . ')">';
                         echo "" . xlt('Edit') . "</a>";
                     }
                 }

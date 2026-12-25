@@ -143,7 +143,7 @@ EOF;
             return $output->GetOutput($body);
         }
         $tmp = $color[$i];
-        if (strlen((string) $tmp) != 7 || $tmp[0] != "#") {
+        if (strlen((string) $tmp) !== 7 || $tmp[0] != "#") {
             $e = $tmp . " size " . strlen((string) $tmp) . " at 0 " . $tmp[0];
             $body .= $output->generateText(postcalendar_admin_categories($msg, "You entered an invalid color(USE Pick) $e!"));
             return $output->GetOutput($body);
@@ -175,20 +175,8 @@ EOF;
         }
     }
     $new_duration = ($new_durationh * (60 * 60)) + ($new_durationm * 60);
-    $event_recurrspec = serialize(compact(
-        'event_repeat_freq',
-        'event_repeat_freq_type',
-        'event_repeat_on_num',
-        'event_repeat_on_day',
-        'event_repeat_on_freq'
-    ));
-    $new_event_recurrspec = serialize(compact(
-        'new_event_repeat_freq',
-        'new_event_repeat_freq_type',
-        'new_event_repeat_on_num',
-        'new_event_repeat_on_day',
-        'new_event_repeat_on_freq'
-    ));
+    $event_recurrspec = serialize(['event_repeat_freq' => $event_repeat_freq, 'event_repeat_freq_type' => $event_repeat_freq_type, 'event_repeat_on_num' => $event_repeat_on_num, 'event_repeat_on_day' => $event_repeat_on_day, 'event_repeat_on_freq' => $event_repeat_on_freq]);
+    $new_event_recurrspec = serialize(['new_event_repeat_freq' => $new_event_repeat_freq, 'new_event_repeat_freq_type' => $new_event_repeat_freq_type, 'new_event_repeat_on_num' => $new_event_repeat_on_num, 'new_event_repeat_on_day' => $new_event_repeat_on_day, 'new_event_repeat_on_freq' => $new_event_repeat_on_freq]);
     if (is_array($del)) {
         $dels = implode(',', $del);
         $delText = _PC_DELETE_CATS . $dels . '.';
@@ -342,13 +330,7 @@ function postcalendar_admin_categoriesUpdate(): string
                 $event_repeat_on_day = $event_recurrspec_array['event_repeat_on_day'][$i];
                 $event_repeat_on_freq = $event_recurrspec_array['event_repeat_on_freq'][$i];
 
-                $recurrspec = serialize(compact(
-                    'event_repeat_freq',
-                    'event_repeat_freq_type',
-                    'event_repeat_on_num',
-                    'event_repeat_on_day',
-                    'event_repeat_on_freq'
-                ));
+                $recurrspec = serialize(['event_repeat_freq' => $event_repeat_freq, 'event_repeat_freq_type' => $event_repeat_freq_type, 'event_repeat_on_num' => $event_repeat_on_num, 'event_repeat_on_day' => $event_repeat_on_day, 'event_repeat_on_freq' => $event_repeat_on_freq]);
 
                 $dur = ( ($durationh[$i] * (60 * 60)) + ($durationm[$i] * 60));
 
@@ -376,9 +358,8 @@ function postcalendar_admin_categoriesUpdate(): string
             }
         }
     }
-
-
-    $e =  $msg = '';
+    $e = '';
+    $msg = '';
     if (!pnModAPIFunc(__POSTCALENDAR__, 'admin', 'updateCategories', ['updates' => $updates])) {
         $e .= 'UPDATE FAILED';
     }
@@ -543,7 +524,7 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $tpl->assign('SelectedNoRepeat', (int) ($event_repeat ?? null) == 0 ? 'checked' : '');
     $tpl->assign('InputRepeat', 'event_repeat');
     $tpl->assign('ValueRepeat', '1');
-    $tpl->assign('SelectedRepeat', (int) ($event_repeat ?? null) == 1 ? 'checked' : '');
+    $tpl->assign('SelectedRepeat', (int) ($event_repeat ?? null) === 1 ? 'checked' : '');
 
 
     unset($in);
@@ -577,7 +558,7 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
 
     $tpl->assign('InputRepeatOn', 'event_repeat');
     $tpl->assign('ValueRepeatOn', '2');
-    $tpl->assign('SelectedRepeatOn', (int) ($event_repeat ?? null) == 2 ? 'checked' : '');
+    $tpl->assign('SelectedRepeatOn', (int) ($event_repeat ?? null) === 2 ? 'checked' : '');
 
     // All Day START
     $tpl->assign('InputAllDay', 'end_all_day');
@@ -675,9 +656,9 @@ function postcalendar_admin_categories($msg = '', $e = '', $args = []): string
     $tpl->assign('ACO_List', $acoList);
 
     if (isset($data_loaded)) {
-        $form_hidden = "<input type=\"hidden\" name=\"is_update\" value=\"" . attr($is_update ?? '') . "\" />";
-        $form_hidden .= "<input type=\"hidden\" name=\"pc_event_id\" value=\"" . attr($pc_event_id ?? '') . "\" />";
-        $form_hidden .= "<input type=\"hidden\" name=\"data_loaded\" value=\"" . attr($data_loaded) . "\" />";
+        $form_hidden = '<input type="hidden" name="is_update" value="' . attr($is_update ?? '') . '" />';
+        $form_hidden .= '<input type="hidden" name="pc_event_id" value="' . attr($pc_event_id ?? '') . '" />';
+        $form_hidden .= '<input type="hidden" name="data_loaded" value="' . attr($data_loaded) . '" />';
         $tpl->assign('FormHidden', $form_hidden);
     }
 

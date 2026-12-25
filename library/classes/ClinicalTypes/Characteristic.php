@@ -3,11 +3,6 @@
 /**
  * Patient characteristic checks, such as tobacco use, for clinical rules.
  *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
@@ -40,9 +35,9 @@ class Characteristic extends ClinicalType
             if (isset($tobaccoHistory['tobacco'])) {
                 $tmp = explode('|', $tobaccoHistory['tobacco']);
                 $tobaccoStatus = $tmp[1];
-                if ($tobaccoStatus == 'currenttobacco') {
+                if ($tobaccoStatus === 'currenttobacco') {
                     $return = true;
-                } elseif ($tobaccoStatus == 'quittobacco') {
+                } elseif ($tobaccoStatus === 'quittobacco') {
                     $quitDate = $tmp[2];
                     if (strtotime($quitDate) > strtotime((string) $beginDate)) {
                         $return = true;
@@ -54,12 +49,12 @@ class Characteristic extends ClinicalType
             if (isset($tobaccoHistory['tobacco'])) {
                 $tmp = explode('|', $tobaccoHistory['tobacco']);
                 $tobaccoStatus = $tmp[1];
-                if ($tobaccoStatus == 'quittobacco') {
+                if ($tobaccoStatus === 'quittobacco') {
                     $quitDate = $tmp[2];
                     if (strtotime($quitDate) < strtotime((string) $beginDate)) {
                         $return = true;
                     }
-                } elseif ($tobaccoStatus == 'nevertobacco') {
+                } elseif ($tobaccoStatus === 'nevertobacco') {
                     $return = true;
                 }
             }

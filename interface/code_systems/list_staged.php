@@ -14,7 +14,6 @@
  * When the staged files are the same as the instance installed then
  * an appropriate message is rendered
  *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    (Mac) Kevin McAloon <mcaloon@patienthealthcareanalytics.com>
@@ -445,7 +444,7 @@ if ($supported_file === 1) {
             }
         }
 
-        if (strlen($action) > 0) {
+        if ($action !== '') {
             $rf = "rf1";
             if (!empty($rf2)) {
                 $rf = "rf2";

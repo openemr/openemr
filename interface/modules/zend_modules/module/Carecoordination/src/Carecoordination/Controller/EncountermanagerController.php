@@ -33,6 +33,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Cqm\QrdaControllers\QrdaReportController;
 use OpenEMR\Services\FacilityService;
@@ -223,8 +224,7 @@ class EncountermanagerController extends AbstractActionController
 
         $facilityService = new FacilityService();
         $billingLocations = $facilityService->getAllBillingLocations();
-
-        $index = new ViewModel([
+        return new ViewModel([
             'details' => $details,
             'form_data' => $params,
             'current_measures' => $measures,
@@ -235,7 +235,6 @@ class EncountermanagerController extends AbstractActionController
             'providers' => $practitioners,
             'billing_facilities' => $billingLocations
         ]);
-        return $index;
     }
 
     /**
@@ -370,7 +369,7 @@ class EncountermanagerController extends AbstractActionController
         header("Cache-Control: public");
         header("Content-Description: File Transfer");
         // Sanitize filename for Content-Disposition header
-        header("Content-Disposition: attachment; filename=\"" . $this->sanitizeFilename($zip_name) . "\"");
+        header('Content-Disposition: attachment; filename="' . $this->sanitizeFilename($zip_name) . '"');
         header("Content-Type: application/download");
         header("Content-Transfer-Encoding: binary");
         readfile($zip_dir . $zip_name);
@@ -466,7 +465,7 @@ class EncountermanagerController extends AbstractActionController
             header("Cache-Control: public");
             header("Content-Description: File Transfer");
             // Sanitize filename for Content-Disposition header
-            header("Content-Disposition: attachment; filename=\"" . $this->sanitizeFilename($zip_name) . "\"");
+            header('Content-Disposition: attachment; filename="' . $this->sanitizeFilename($zip_name) . '"');
             header("Content-Type: application/download");
             header("Content-Transfer-Encoding: binary");
             readfile($zip_dir . $zip_name);
@@ -505,7 +504,7 @@ class EncountermanagerController extends AbstractActionController
         }
         $response = new LaminasResponse();
         $response->getHeaders()->addHeaderLine('Content-Type', 'application/json');
-        $response->setContent(json_encode((new EncounterccdadispatchTable())->getPatientReferrals($pid), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
+        $response->setContent(Json::encode((new EncounterccdadispatchTable())->getPatientReferrals($pid), JSON_INVALID_UTF8_SUBSTITUTE));
         return $response;
     }
 

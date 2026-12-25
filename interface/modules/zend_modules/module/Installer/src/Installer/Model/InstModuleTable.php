@@ -79,7 +79,7 @@ class InstModuleTable
         return false;
     }
 
-    private function getInstallScript($dir)
+    private function getInstallScript($dir): ?string
     {
         if (file_exists($dir . "/sql")) {
             $fulldir = $dir . "/sql";
@@ -100,7 +100,7 @@ class InstModuleTable
         return null;
     }
 
-    private function installSQLWithLineSplitter($installScript): bool
+    private function installSQLWithLineSplitter(string $installScript): bool
     {
         if (file_exists($installScript)) {
             if ($sqlarray = @file($installScript)) {
@@ -150,14 +150,14 @@ class InstModuleTable
         return false;
     }
 
-    private function installSQLWithUpgradeService($installScript): bool
+    private function installSQLWithUpgradeService(string $installScript): bool
     {
         if (file_exists($installScript)) {
             try {
                 // TODO: do we want to display any kind of message of the statements that were executed like we do in
                 // sql_upgrade.php ??
-                $fileName = basename((string) $installScript);
-                $dir = dirname((string) $installScript);
+                $fileName = basename($installScript);
+                $dir = dirname($installScript);
                 $sqlUpgradeService = new SQLUpgradeService();
                 $sqlUpgradeService->setThrowExceptionOnError(true);
                 $sqlUpgradeService->setRenderOutputToScreen(false); // we don't really want to display anything here
@@ -441,7 +441,6 @@ class InstModuleTable
     }
 
     /**
-     * Function to get Oemr User Group
      * @return InstModule[]
      */
     public function getOemrUserGroup(): array
@@ -465,6 +464,7 @@ class InstModuleTable
 
     /**
      * Function to get Oemr User Group and Aro Map
+     *
      * @return non-empty-array<mixed>[]
      */
     public function getOemrUserGroupAroMap(): array
@@ -488,9 +488,6 @@ class InstModuleTable
         return $all;
     }
 
-    /**
-     * Function to get Active Users
-     */
     public function getActiveUsers(): array
     {
         $all = [];
@@ -524,7 +521,7 @@ class InstModuleTable
     }
 
     /**
-     *Function To Get Active ACL for this Module
+     * Function To Get Active ACL for this Module
      */
     public function getActiveACL($mod_id): array
     {
@@ -557,7 +554,8 @@ class InstModuleTable
     }
 
     /**
-     *Function To Get Saved Hooks For this Module
+     * Function To Get Saved Hooks For this Module
+     *
      * @return InstModule[]
      */
     public function getActiveHooks($mod_id): array
@@ -576,9 +574,6 @@ class InstModuleTable
         return $all;
     }
 
-    /**
-     * Function to get Status of a Hook
-     */
     public function getHookStatus($modId, $hookId, $hangerId)
     {
         if ($modId && $hookId && $hangerId) {
@@ -624,9 +619,6 @@ class InstModuleTable
         QueryUtils::sqlStatementThrowException($sql, $params);
     }
 
-    /**
-     * Function to Delete Hooks
-     */
     public function DeleteHooks($post)
     {
         if ($post['hooksID']) {
@@ -634,9 +626,6 @@ class InstModuleTable
         }
     }
 
-    /**
-     * Function to Delete Module Hooks
-     */
     public function deleteModuleHooks($modId)
     {
         if ($modId) {
@@ -657,7 +646,7 @@ class InstModuleTable
                 foreach ($depModules as $depModule) {
                     if ($depModule <> "") {
                         $res = $this->getModuleStatusByDirectoryName($depModule);
-                        if ($res <> "Enabled") {
+                        if ($res !== "Enabled") {
                             $requiredModules[] = $depModule;
                         }
                     }
@@ -927,9 +916,6 @@ class InstModuleTable
         return $retArr;
     }
 
-    /**
-     * Function to Save Module Hooks
-     */
     public function saveModuleHooks($modId, $hookId, $hookTitle, $hookPath)
     {
         if ($modId) {
@@ -1057,7 +1043,7 @@ class InstModuleTable
      * @param  $moduleDirectory The directory path of the module.
      * @return string|null The filepath of the directory for the config file or null if there is none found
      */
-    private function getModuleConfigFilePathForDirectory($moduleDirectory)
+    private function getModuleConfigFilePathForDirectory($moduleDirectory): ?string
     {
         // could add the custom here, but it doesn't use the ModuleConfig syntax..
         $searchDirectories = [

@@ -21,9 +21,9 @@ use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
-use OpenEMR\Services\PhoneNumberService;
 
 class TransmitProperties
 {
@@ -97,7 +97,7 @@ class TransmitProperties
     public function parseExternalId($external_id): mixed
     {
         $match = explode(":", (string) $external_id);
-        if (is_countable($match) && count($match) > 1) {
+        if (count($match) > 1) {
             $external_id = $match;
         }
         return $external_id;
@@ -192,7 +192,7 @@ class TransmitProperties
         $mode = $testing ? 'Y' : 'N';
         $gender = $this->patient['sex'];
         $heightDate = explode(" ", $this->vitals['date'] ?? '');
-        $phonePrimary = PhoneNumberService::toNationalDigits($this->patient['phone_cell'] ?? '') ?? '';
+        $phonePrimary = self::nationalDigits($this->patient['phone_cell'] ?? '');
         $age = self::getAge($this->patient['dob']);
         // create json array
         $wenObj = [];
@@ -236,7 +236,7 @@ class TransmitProperties
             $wenObj['ResponsiblePartyState'] = $this->responsibleParty['ResponsiblePartyState'];
             $wenObj['ResponsiblePartyPostalCode'] = $this->responsibleParty['ResponsiblePartyPostalCode'];
             $wenObj['ResponsiblePartyCountryCode'] = 'US';
-            $wenObj['ResponsiblePartyPrimaryPhone'] = PhoneNumberService::toNationalDigits($this->responsibleParty['ResponsiblePartyPrimaryPhone'] ?? '') ?? '';
+            $wenObj['ResponsiblePartyPrimaryPhone'] = self::nationalDigits($this->responsibleParty['ResponsiblePartyPrimaryPhone'] ?? '');
         }
         $wenObj['PatientLocation'] = "Home";
 
@@ -292,6 +292,16 @@ class TransmitProperties
         }
 
         return $relation;
+    }
+
+    /**
+     * The 10-digit national number Weno expects, or '' when the phone does
+     * not parse as a possible number. The query rows hold strings or null.
+     */
+    private static function nationalDigits(mixed $phone): string
+    {
+        $parsed = is_string($phone) ? PhoneNumber::tryParse($phone) : null;
+        return $parsed?->isPossible() ? ($parsed->getNationalDigits() ?? '') : '';
     }
 
     public static function getAge($dob, $as_of = ''): string

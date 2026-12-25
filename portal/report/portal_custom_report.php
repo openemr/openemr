@@ -24,6 +24,7 @@ use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Services\EmployerService;
 
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -53,7 +54,6 @@ $srcdir = $globalsBag->getString('srcdir');
 require_once('../../interface/globals.php');
 require_once("$srcdir/options.inc.php");
 require_once("$srcdir/report.inc.php");
-require_once(__DIR__ . "/../../custom/code_types.inc.php");
 require_once("$srcdir/ESign/Api.php");
 require_once("{$globalsBag->getIncludeRoot()}/orders/single_order_results.inc.php");
 require_once("{$globalsBag->getString('fileroot')}/controllers/C_Document.class.php");
@@ -477,7 +477,7 @@ foreach ($ar as $key => $val) {
             print "<h1>" . xlt('Patient Data') . ":</h1>";
             // printRecDataOne($patient_data_array, getRecPatientData ($pid), $N);
             $result1 = getPatientData($pid);
-            $result2 = getEmployerData($pid);
+            $result2 = (new EmployerService())->getMostRecentEmployerData($pid);
             echo "   <table>\n";
             display_layout_rows('DEM', $result1, $result2);
             echo "   </table>\n";
@@ -554,7 +554,6 @@ foreach ($ar as $key => $val) {
             echo "</div>\n"; // end of billing DIV
 
     /****
-
         } elseif ($val == "allergies") {
 
             print "<span class='font-weight-bold'>Patient Allergies:</span><br />";
@@ -569,7 +568,6 @@ foreach ($ar as $key => $val) {
 
             print "<span class='font-weight-bold'>Patient Medical Problems:</span><br />";
             printListData($pid, "medical_problem", "1");
-
     ****/
         } elseif ($val == "immunizations") {
             // if (AclMain::aclCheckCore('patients', 'med')) {
@@ -823,7 +821,7 @@ if ($PDF_OUTPUT) {
         die(text($exception));
     }
 
-    if ($PDF_OUTPUT == 1) {
+    if ($PDF_OUTPUT === 1) {
         try {
             $pdf->Output($fn, $globalsBag->get('pdf_output')); // D = Download, I = Inline
         } catch (\Throwable $exception) {

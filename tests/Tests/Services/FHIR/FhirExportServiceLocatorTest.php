@@ -2,6 +2,7 @@
 
 /**
  * FhirExportServiceLocatorTest tests that the export services locator actually finds the correct classes.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -23,11 +24,11 @@ final class FhirExportServiceLocatorTest extends TestCase
      */
     private $object;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
     }
 

@@ -94,7 +94,10 @@ if (array_intersect(['pc_reschedule', 'pc_change', 'pc_move'], CurrentRequest::g
         new AppointmentChange($rescheduleStore, $changeChoices, $scheduleCheck, $appointmentSet, $requestClock),
         new AppointmentMove($rescheduleStore, $scheduleCheck, $appointmentSet, $changeChoices, $requestClock),
         static fn(string $token): bool => CsrfUtils::verifyCsrfToken($token, $session),
-        AclMain::aclCheckCore('patients', 'appt', '', 'write')
+        AclMain::aclCheckCore('patients', 'appt', '', 'write'),
+        $globals->getBoolean('gbl_appt_followup_interval'),
+        $globals->getBoolean('gbl_calendar_hover_box'),
+        $globals->getBoolean('gbl_calendar_drag_drop')
     ))->respond(CurrentRequest::get())->send();
     exit();
 }

@@ -107,8 +107,7 @@ class ImportPharmacies
                 ++$i;
             }
         }
-        $response = $i;
-        return $response;
+        return $i;
     }
 
     /**

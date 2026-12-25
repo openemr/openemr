@@ -26,6 +26,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
 // Flow-board output is scheduling data (appointment check-in/out timings +
 // provider); gate on patients/appt to match the sibling appointments report.
@@ -312,35 +313,35 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
     <thead class='thead-light'>
     <?php if (!$chk_show_drug_screens && !$chk_show_completed_drug_screens) { # the first part of this block is for the Patient Flow Board report ?>
         <th><a href="nojs.php" onclick="return dosort('doctor')"
-        <?php echo ($form_orderby == "doctor") ? " style=\"color: var(--success)\"" : ""; ?>><?php  echo xlt('Provider'); ?>
+        <?php echo ($form_orderby == "doctor") ? ' style="color: var(--success)"' : ""; ?>><?php  echo xlt('Provider'); ?>
         </a></th>
 
-        <th><a href="nojs.php" onclick="return dosort('date')" <?php echo ($form_orderby == "date") ? " style=\"color: var(--success)\"" : ""; ?>><?php echo xlt('Date'); ?></a>
+        <th><a href="nojs.php" onclick="return dosort('date')" <?php echo ($form_orderby == "date") ? ' style="color: var(--success)"' : ""; ?>><?php echo xlt('Date'); ?></a>
         </th>
 
         <th><a href="nojs.php" onclick="return dosort('time')"
-        <?php echo ($form_orderby == "time") ? " style=\"color: var(--success)\"" : ""; ?>><?php  echo xlt('Time'); ?></a>
+        <?php echo ($form_orderby == "time") ? ' style="color: var(--success)"' : ""; ?>><?php  echo xlt('Time'); ?></a>
         </th>
 
         <th><a href="nojs.php" onclick="return dosort('patient')"
-        <?php echo ($form_orderby == "patient") ? " style=\"color: var(--success)\"" : ""; ?>>&nbsp;&nbsp;&nbsp;<?php  echo xlt('Patient'); ?></a>
+        <?php echo ($form_orderby == "patient") ? ' style="color: var(--success)"' : ""; ?>>&nbsp;&nbsp;&nbsp;<?php  echo xlt('Patient'); ?></a>
         </th>
 
         <th><a href="nojs.php" onclick="return dosort('pubpid')"
-        <?php echo ($form_orderby == "pubpid") ? " style=\"color: var(--success)\"" : ""; ?>>&nbsp;<?php  echo xlt('ID'); ?></a>
+        <?php echo ($form_orderby == "pubpid") ? ' style="color: var(--success)"' : ""; ?>>&nbsp;<?php  echo xlt('ID'); ?></a>
         </th>
 
         <th><a href="nojs.php" onclick="return dosort('type')"
-        <?php echo ($form_orderby == "type") ? " style=\"color: var(--success)\"" : ""; ?>><?php  echo xlt('Type'); ?></a>
+        <?php echo ($form_orderby == "type") ? ' style="color: var(--success)"' : ""; ?>><?php  echo xlt('Type'); ?></a>
         </th>
 
         <?php if ($chk_show_details) { ?>
         <th><a href="nojs.php" onclick="return dosort('trackerstatus')"
-            <?php echo ($form_orderby == "trackerstatus") ? " style=\"color: var(--success)\"" : ""; ?>><?php  echo xlt('Status'); ?></a>
+            <?php echo ($form_orderby == "trackerstatus") ? ' style="color: var(--success)"' : ""; ?>><?php  echo xlt('Status'); ?></a>
         </th>
         <?php } else { ?>
         <th><a href="nojs.php" onclick="return dosort('trackerstatus')"
-            <?php echo ($form_orderby == "trackerstatus") ? " style=\"color: var(--success)\"" : ""; ?>><?php  echo xlt('Final Status'); ?></a>
+            <?php echo ($form_orderby == "trackerstatus") ? ' style="color: var(--success)"' : ""; ?>><?php  echo xlt('Final Status'); ?></a>
         </th>
         <?php } ?>
 
@@ -363,23 +364,23 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
 
     <?php } else { # this section is for the drug screen report ?>
         <th><a href="nojs.php" onclick="return dosort('doctor')"
-        <?php echo ($form_orderby == "doctor") ? " style=\"color: var(--success)\"" : ""; ?>><?php  echo xlt('Provider'); ?>
+        <?php echo ($form_orderby == "doctor") ? ' style="color: var(--success)"' : ""; ?>><?php  echo xlt('Provider'); ?>
         </a></th>
 
         <th><a href="nojs.php" onclick="return dosort('date')"
-        <?php echo ($form_orderby == "date") ? " style=\"color: var(--success)\"" : ""; ?>><?php  echo xlt('Date'); ?></a>
+        <?php echo ($form_orderby == "date") ? ' style="color: var(--success)"' : ""; ?>><?php  echo xlt('Date'); ?></a>
         </th>
 
         <th><a href="nojs.php" onclick="return dosort('time')"
-        <?php echo ($form_orderby == "time") ? " style=\"color: var(--success)\"" : ""; ?>><?php  echo xlt('Time'); ?></a>
+        <?php echo ($form_orderby == "time") ? ' style="color: var(--success)"' : ""; ?>><?php  echo xlt('Time'); ?></a>
         </th>
 
         <th><a href="nojs.php" onclick="return dosort('patient')"
-        <?php echo ($form_orderby == "patient") ? " style=\"color: var(--success)\"" : ""; ?>>&nbsp;&nbsp;&nbsp;&nbsp;<?php  echo xlt('Patient'); ?></a>
+        <?php echo ($form_orderby == "patient") ? ' style="color: var(--success)"' : ""; ?>>&nbsp;&nbsp;&nbsp;&nbsp;<?php  echo xlt('Patient'); ?></a>
         </th>
 
         <th><a href="nojs.php" onclick="return dosort('pubpid')"
-            <?php echo ($form_orderby == "pubpid") ? " style=\"color: var(--success)\"" : ""; ?>>&nbsp;<?php  echo xlt('ID'); ?></a>
+            <?php echo ($form_orderby == "pubpid") ? ' style="color: var(--success)"' : ""; ?>>&nbsp;<?php  echo xlt('ID'); ?></a>
         </th>
 
         <th><?php echo xlt('Drug Screen'); # not sure if Sorting by Drug Screen is useful ?></th>
@@ -388,7 +389,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
          <th>&nbsp;</th>
         <?php } else { ?>
          <th><a href="nojs.php" onclick="return dosort('completed')"
-            <?php echo ($form_orderby == "completed") ? " style=\"color: var(--success)\"" : ""; ?>><?php  echo xlt('Completed'); ?></a>
+            <?php echo ($form_orderby == "completed") ? ' style="color: var(--success)"' : ""; ?>><?php  echo xlt('Completed'); ?></a>
          </th>
         <?php } ?>
 
@@ -478,7 +479,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         <td class="detail"><?php echo text(oeFormatShortDate($appointment['pc_eventDate'])) ?>
         </td>
 
-        <td class="detail"><?php echo text(oeFormatTime($appointment['pc_startTime'])) ?>
+        <td class="detail"><?php echo text(DateFormatterUtils::oeFormatTime($appointment['pc_startTime'])) ?>
         </td>
 
         <td class="detail">&nbsp;<?php echo text($appointment['fname'] . " " . $appointment['lname']) ?>
@@ -494,7 +495,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
             <?php
                 // Appointment Status
             if ($chk_show_details) {
-                if ($no_visit != 1) {
+                if ($no_visit !== 1) {
                     echo xlt('Complete Visit Time');
                 }
             } else {
@@ -511,7 +512,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         <td class="detail">&nbsp;<?php echo text(substr((string) $newend, 11)) ?>
         </td>
 
-            <?php if ($no_visit != 1) { ?>
+            <?php if ($no_visit !== 1) { ?>
         <td class="detail">&nbsp;<?php echo text($timecheck2) ?></td>
         <?php } else { ?>
         <td class="detail">&nbsp;</td>
@@ -605,7 +606,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         <td class="detail"><?php echo text(oeFormatShortDate($appointment['pc_eventDate'])) ?>
         </td>
 
-        <td class="detail"><?php echo text(oeFormatTime($appointment['pc_startTime'])) ?>
+        <td class="detail"><?php echo text(DateFormatterUtils::oeFormatTime($appointment['pc_startTime'])) ?>
         </td>
 
         <td class="detail">&nbsp;<?php echo text($appointment['fname'] . " " . $appointment['lname']) ?>

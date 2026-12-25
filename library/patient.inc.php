@@ -18,6 +18,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\BC\Utilities;
 use OpenEMR\Billing\PatientBalance\PatientBalanceLoader;
@@ -26,7 +27,6 @@ use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\Insurance\CoverageDay;
 use OpenEMR\Services\Insurance\EffectiveInsuranceRule;
@@ -38,6 +38,8 @@ use OpenEMR\Services\PatientService;
 use OpenEMR\Services\SocialHistoryService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
+// To prevent sql injection on this function, if a variable is used for $given parameter, then
+// it needs to be escaped via whitelisting prior to using this function.
 /**
  * Get a patient's demographic data.
  *
@@ -48,8 +50,6 @@ use OpenEMR\Services\Utils\DateFormatterUtils;
  *               If no subsection was given, returns everything, with the
  *               date of birth as the last field.
  */
-// To prevent sql injection on this function, if a variable is used for $given parameter, then
-// it needs to be escaped via whitelisting prior to using this function.
 function getPatientData($pid, $given = "*, DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS")
 {
     $sql = "select $given from patient_data where pid=? order by date DESC limit 0,1";
@@ -213,13 +213,13 @@ function genFacilityTitle($repname = '', $facid = 0, $logo = ""): string
 }
 
 /**
-
-returns all facilities or just the id for the first one
-(FACILITY FILTERING (lemonsoftware))
-
-@param string $first if 'first' return first facility ordered by id
-@return array | int for 'first' case
-*/
+ *
+ * returns all facilities or just the id for the first one
+ * (FACILITY FILTERING (lemonsoftware))
+ *
+ * @param string $first if 'first' return first facility ordered by id
+ * @return array | int for 'first' case
+ */
 function getFacilities($first = '')
 {
     $fres = (new FacilityService())->getAllFacility();
@@ -232,7 +232,10 @@ function getFacilities($first = '')
 }
 
 // (CHEMED) facility filter
-function getProviderInfo($providerID = "%", $providers_only = true, $facility = '')
+/**
+ * @return array<int, array<mixed>>|null
+ */
+function getProviderInfo($providerID = "%", $providers_only = true, $facility = ''): ?array
 {
     $param1 = "";
     if ($providers_only === 'any') {
@@ -279,16 +282,16 @@ function getProviderInfo($providerID = "%", $providers_only = true, $facility = 
 function getProviderName($providerID, $provider_only = 'any'): string
 {
     $pi = getProviderInfo($providerID, $provider_only);
-    if (!empty($pi[0]["lname"]) && (strlen((string) $pi[0]["lname"]) > 0)) {
-        if (!empty($pi[0]["mname"]) && (strlen((string) $pi[0]["mname"]) > 0)) {
+    if (!empty($pi[0]["lname"])) {
+        if (!empty($pi[0]["mname"])) {
             $pi[0]["fname"] .= " " . $pi[0]["mname"];
         }
 
-        if (!empty($pi[0]["suffix"]) && (strlen((string) $pi[0]["suffix"]) > 0)) {
+        if (!empty($pi[0]["suffix"])) {
             $pi[0]["lname"] .= ", " . $pi[0]["suffix"];
         }
 
-        if (!empty($pi[0]["valedictory"]) && (strlen((string) $pi[0]["valedictory"]) > 0)) {
+        if (!empty($pi[0]["valedictory"])) {
             $pi[0]["lname"] .= ", " . $pi[0]["valedictory"];
         }
 
@@ -332,19 +335,35 @@ function getHistoryData($pid, $given = "*", $dateStart = '', $dateEnd = '')
     return $res;
 }
 
-// function getInsuranceData($pid, $type = "primary", $given = "insd.*, DATE_FORMAT(subscriber_DOB,'%m/%d/%Y') as subscriber_DOB, ic.name as provider_name")
-// To prevent sql injection on this function, if a variable is used for $given parameter, then
-// it needs to be escaped via whitelisting prior to using this function.
+/**
+ * The policy at a level with the latest effective date, in force or not.
+ *
+ * To prevent sql injection on this function, if a variable is used for $given parameter, then
+ * it needs to be escaped via whitelisting prior to using this function.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\Insurance\PoliciesOnDay::read() for the policy in
+ *             force on a day, or InsuranceService::getNewestPolicy() for this same row. A service
+ *             can't take the raw SQL column list in $given. Nothing in OpenEMR calls it. Scheduled
+ *             for removal no earlier than 8.8.0.
+ */
 function getInsuranceData($pid, $type = "primary", $given = "insd.*, ic.name as provider_name")
 {
+    Deprecation::emit('getInsuranceData() is deprecated; use OpenEMR\Services\Insurance\PoliciesOnDay::read() or InsuranceService::getNewestPolicy().');
     $sql = "select $given from insurance_data as insd " .
     "left join insurance_companies as ic on ic.id = insd.provider " .
     "where pid = ? and type = ? order by date DESC limit 1";
     return sqlQuery($sql, [$pid, $type]);
 }
 
+/**
+ * Every policy a patient has at a level, newest first.
+ *
+ * @deprecated since 8.7.0; use InsuranceService::getPoliciesOrganizedByTypeForPatientPid(). Nothing in
+ *             OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
+ */
 function getInsuranceDataNew($pid, $type = "primary", $given = "insd.*, ic.name as provider_name")
 {
+    Deprecation::emit('getInsuranceDataNew() is deprecated; use InsuranceService::getPoliciesOrganizedByTypeForPatientPid().');
     $sql = "select $given from insurance_data as insd " .
     "left join insurance_companies as ic on ic.id = insd.provider " .
     "where pid = ? and type = ? order by date DESC";
@@ -356,14 +375,25 @@ function getInsuranceDataNew($pid, $type = "primary", $given = "insd.*, ic.name 
     return $insarr;
 }
 
-// To prevent sql injection on this function, if a variable is used for $given parameter, then
-// it needs to be escaped via whitelisting prior to using this function.
+/**
+ * The policy at a level that started most recently on or before a date and hasn't ended by it.
+ *
+ * To prevent sql injection on this function, if a variable is used for $given parameter, then
+ * it needs to be escaped via whitelisting prior to using this function.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\Insurance\PoliciesOnDay::read(), which chooses
+ *             the policy in force as the Billing Manager does (EffectiveInsuranceRule). This query
+ *             reads a 0000-00-00 end as ended, takes whichever undated row the database returns
+ *             first, and counts a company that isn't a number. Scheduled for removal no earlier
+ *             than 8.8.0.
+ */
 function getInsuranceDataByDate(
     $pid,
     $date,
     $type,
     $given = "insd.*, DATE_FORMAT(subscriber_DOB,'%m/%d/%Y') as subscriber_DOB, ic.name as provider_name"
 ) {
+    Deprecation::emit('getInsuranceDataByDate() is deprecated; use OpenEMR\Services\Insurance\PoliciesOnDay::read().');
   /*
    This must take the date in the following manner: YYYY-MM-DD.
    This function recalls the insurance value that was most recently entered from the
@@ -415,18 +445,6 @@ function getInsuranceNameByDate(
     return $row['provider_name'];
 }
 
-/**
- * To prevent sql injection on this function, if a variable is used for $given parameter, then
- * it needs to be escaped via whitelisting prior to using this function.
- * @deprecated use EmployerService->getMostRecentEmployerData()
- * @return array|false
- */
-function getEmployerData($pid, $given = "*")
-{
-    $employerService = new EmployerService();
-    return $employerService->getMostRecentEmployerData($pid, $given);
-}
-
 // Generate a consistent header and footer, used for printed patient reports
 function genPatientHeaderFooter($pid, $DOS = null): string
 {
@@ -466,6 +484,8 @@ function _set_patient_inc_count($limit, $count, $where, $whereBindArray = []): v
     }
 }
 
+// To prevent sql injection on this function, if a variable is used for $given OR $orderby parameter, then
+// it needs to be escaped via whitelisting prior to using this function.
 /**
  * Allow the last name to be followed by a comma and some part of a first name(can
  *   also place middle name after the first name with a space separating them)
@@ -478,14 +498,13 @@ function _set_patient_inc_count($limit, $count, $where, $whereBindArray = []): v
  *   searches for the substring anywhere in the name. This applies to either
  *   last name, first name, and middle name.
  * Also allows first name followed by middle and/or last name when separated by spaces.
+ *
  * @param string $term
  * @param string $given
  * @param string $orderby
- * @param string $limit
- * @param string $start
+ * @param int|string $limit row count, or "all" for no limit
+ * @param int|string $start row offset
  */
-// To prevent sql injection on this function, if a variable is used for $given OR $orderby parameter, then
-// it needs to be escaped via whitelisting prior to using this function.
 function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, providerID, DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS", $orderby = "lname ASC, fname ASC", $limit = "all", $start = "0"): array
 {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -571,6 +590,7 @@ function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, p
  * then split up the string if a comma or space exists. Return an array having
  * from 1 to 3 elements, named first, middle, and last.
  * See above getPatientLnames() function for details on how the splitting occurs.
+ *
  * @param string $term
  * @return array
  */
@@ -587,9 +607,9 @@ function getPatientNameSplit($term)
         }
     } elseif (str_contains($term, ' ')) {
         $names = explode(' ', $term);
-        if (count($names) == 1) {
+        if (count($names) === 1) {
             $n['last'] = $names[0];
-        } elseif (count($names) == 3) {
+        } elseif (count($names) === 3) {
             $n['first'] = $names[0];
             $n['middle'] = $names[1];
             $n['last'] = $names[2];
@@ -722,7 +742,7 @@ function getByPatientDemographicsFilter(
             $where .= " or ";
         }
 
-        if ($val == 'pid') {
+        if ($val === 'pid') {
             $where .= " " . escape_sql_column_name($val, ['patient_data']) . " = ? ";
                 $sqlBindArray[] = $searchTerm;
         } else {
@@ -898,9 +918,7 @@ function getPatientNameFirstLast($pid): string
     if (empty($patientData[0]['lname'])) {
         return "";
     }
-
-    $patientName =  $patientData[0]['fname'] . " " . $patientData[0]['lname'];
-    return $patientName;
+    return $patientData[0]['fname'] . " " . $patientData[0]['lname'];
 }
 
 /* find patient data by DOB */
@@ -1189,17 +1207,6 @@ function newEmployerData(
     );
 }
 
-/**
- * Create or update employer data from an array.
- *
- * @deprecated Use EmployerService->updateEmployerData() instead.
- */
-function updateEmployerData($pid, $new, $create = false, ?array $patientData = null): void
-{
-    $employerService = new EmployerService();
-    $employerService->updateEmployerData($pid, $new, $create, $patientData);
-}
-
 // This updates or adds the given insurance data info, while retaining any
 // previously added insurance_data rows that should be preserved.
 // This does not directly support the maintenance of non-current insurance.
@@ -1440,10 +1447,9 @@ function getPatientAgeInDays($dobYMD, $nowYMD = null)
     // do the date math
     $dobtime = strtotime($dobYear . "-" . $dobMonth . "-" . $dobDay);
     $nowtime = strtotime($nowYear . "-" . $nowMonth . "-" . $nowDay);
-    $timediff = $nowtime - $dobtime;
-    $age = $timediff / 86400; // 24 hours * 3600 seconds/hour  = 86400 seconds
+    $timediff = $nowtime - $dobtime; // 24 hours * 3600 seconds/hour  = 86400 seconds
 
-    return $age;
+    return $timediff / 86400;
 }
 /**
  * Returns a string to be used to display a patient's age
@@ -1452,15 +1458,14 @@ function getPatientAgeInDays($dobYMD, $nowYMD = null)
  * @param ?string $asOfYMD
  * @return string suitable for displaying patient's age based on preferences
  */
-function getPatientAgeDisplay($dobYMD, $asOfYMD = null)
+function getPatientAgeDisplay($dobYMD, $asOfYMD = null): string
 {
     $service = new PatientService();
     return $service->getPatientAgeDisplay($dobYMD, $asOfYMD);
 }
 function dateToDB($date): string
 {
-    $date = substr((string) $date, 6, 4) . "-" . substr((string) $date, 3, 2) . "-" . substr((string) $date, 0, 2);
-    return $date;
+    return substr((string) $date, 6, 4) . "-" . substr((string) $date, 3, 2) . "-" . substr((string) $date, 0, 2);
 }
 
 /**

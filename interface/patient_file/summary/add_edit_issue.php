@@ -17,7 +17,6 @@
 require_once '../../globals.php';
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 require_once $srcdir . '/options.inc.php';
-require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php';
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -163,7 +162,7 @@ function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2): void
         }
     }
 
-    if ($codeList2) {
+    if ($codeList2 !== []) {
         $codeList2 = array_unique($codeList2);
         sort($codeList2);
     }
@@ -173,10 +172,11 @@ function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2): void
     $memberCodes[1] = [];
     $memberCodes[2] = [];
 
+    $codeTypesService = new CodeTypesService();
     $allowedCodes2 = [];
-    $allowedCodes2[0] = collect_codetypes("medical_problem");
-    $allowedCodes2[1] = collect_codetypes("diagnosis");
-    $allowedCodes2[2] = collect_codetypes("drug");
+    $allowedCodes2[0] = $codeTypesService->collectCodeTypes("medical_problem");
+    $allowedCodes2[1] = $codeTypesService->collectCodeTypes("diagnosis");
+    $allowedCodes2[2] = $codeTypesService->collectCodeTypes("drug");
 
     // Test membership of codes to each code type set
     foreach ($allowedCodes2 as $akey1 => $allowCodes2) {
@@ -612,11 +612,11 @@ function getCodeText($code)
         <?php
         $url = '../encounter/select_codes.php?codetype=';
         if (!empty($irow['type']) && ($irow['type'] == 'medical_problem')) {
-            $url .= urlencode((string) collect_codetypes("medical_problem", "csv"));
+            $url .= urlencode((string) $codeTypesService->collectCodeTypes("medical_problem", "csv"));
         } else {
-            $url .= urlencode((string) collect_codetypes("diagnosis", "csv"));
-            $tmp_csv = collect_codetypes("drug", "csv");
-            $tmp_csv .= "," . collect_codetypes("clinical_term", "csv");
+            $url .= urlencode((string) $codeTypesService->collectCodeTypes("diagnosis", "csv"));
+            $tmp_csv = $codeTypesService->collectCodeTypes("drug", "csv");
+            $tmp_csv .= "," . $codeTypesService->collectCodeTypes("clinical_term", "csv");
             $tmp = explode(",", $tmp_csv);
             if (!empty($irow['type']) && ($irow['type'] == 'allergy')) {
                 foreach ($tmp as $item) {

@@ -17,7 +17,6 @@ namespace OpenEMR\Billing;
 use OpenEMR\Billing\EraPosting\LineControlNumbers;
 use OpenEMR\Billing\EraPosting\UnseparatedClaimId;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\PaymentProcessing\Recorder;
 
 class SLEOB
 {
@@ -35,16 +34,16 @@ class SLEOB
         $pid = 0;
         $encounter = 0;
         $ambiguous = false;
-        if ($partCount == 2) {
+        if ($partCount === 2) {
             $pid = $atmp[0];
             $encounter = $atmp[1];
-        } elseif ($partCount == 3) {
+        } elseif ($partCount === 3) {
             $pid = $atmp[0];
             $brow = sqlQuery("SELECT encounter FROM billing WHERE " .
                 "pid = ? AND encounter = ? AND activity = 1", [$pid, $atmp[1]]);
 
             $encounter = $brow['encounter'];
-        } elseif ($partCount == 1) {
+        } elseif ($partCount === 1) {
             // No separator: "223" is patient 2 encounter 23 as well as patient 22 encounter 3.
             $lname = $out['patient_lname'] ?? '';
             $fname = $out['patient_fname'] ?? '';
@@ -112,63 +111,8 @@ class SLEOB
             echo text($query) . "<br />\n";
         } else {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            $sessionId = sqlInsert($query, [$payer_id, $session->get('authUserID'), 'ePay - ' . $check_number, $check_date, $pay_total, $post_to_date, $deposit_date]);
-            return $sessionId;
+            return sqlInsert($query, [$payer_id, $session->get('authUserID'), 'ePay - ' . $check_number, $check_date, $pay_total, $post_to_date, $deposit_date]);
         }
-    }
-
-    /**
-     * Post a payment, new style.
-     *
-     * @param string $patient_id
-     * @param string $encounter_id
-     * @param string $session_id
-     * @param string $amount
-     * @param string $code
-     * @param string $payer_type
-     * @param string $memo,
-     * @param string $codetype
-     * @param ?string $date,
-     * @param ?string $payer_claim_number
-     * @deprecated Use \OpenEMR\PaymentProcessing\Recorder::recordActivity directly
-     */
-    public static function arPostPayment(
-        $patient_id,
-        $encounter_id,
-        $session_id,
-        $amount,
-        $code,
-        $payer_type,
-        $memo,
-        $codetype = '',
-        $date = null,
-        $payer_claim_number = null
-    ): void {
-        $codeonly = $code;
-        $modifier = '';
-        $tmp = strpos((string) $code, ':');
-        if ($tmp) {
-            $codeonly = substr((string) $code, 0, $tmp);
-            $modifier = substr((string) $code, $tmp + 1);
-        }
-
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $recorder = new Recorder();
-        $recorder->recordActivity([
-            'patientId' => $patient_id,
-            'encounterId' => $encounter_id,
-            'codeType' => $codetype,
-            'code' => $codeonly,
-            'modifier' => $modifier,
-            'payerType' => $payer_type,
-            'postDate' => $date,
-            'postUser' => $session->get('authUserID'),
-            'sessionId' => $session_id,
-            'memo' => $memo,
-            'payAmount' => $amount,
-            'adjustmentAmount' => '0.0',
-            'payerClaimNumber' => $payer_claim_number,
-        ]);
     }
 
     // Post a charge.  This is called only from sl_eob_process.php where
@@ -218,48 +162,6 @@ class SLEOB
             '',
             ''
         );
-    }
-
-    /**
-     * Post an adjustment, new style.
-     *
-     * @param string $patient_id
-     * @param string $encounter_id
-     * @param string $session_id
-     * @param string $amount
-     * @param string $code
-     * @param string $payer_type
-     * @param string $reason
-     * @param string $codetype
-     * @param ?string $payer_claim_number
-     * @deprecated Use \OpenEMR\PaymentProcessing\Recorder::recordActivity directly
-     */
-    public static function arPostAdjustment($patient_id, $encounter_id, $session_id, $amount, $code, $payer_type, $reason, $codetype = '', $payer_claim_number = null)
-    {
-        $codeonly = $code;
-        $modifier = '';
-        $tmp = strpos((string) $code, ':');
-        if ($tmp) {
-            $codeonly = substr((string) $code, 0, $tmp);
-            $modifier = substr((string) $code, $tmp + 1);
-        }
-
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $recorder = new Recorder();
-        $recorder->recordActivity([
-            'patientId' => $patient_id,
-            'encounterId' => $encounter_id,
-            'codeType' => $codetype,
-            'code' => $codeonly,
-            'modifier' => $modifier,
-            'payerType' => $payer_type,
-            'postUser' => $session->get('authUserID'),
-            'sessionId' => $session_id,
-            'payAmount' => '0.0',
-            'adjustmentAmount' => $amount,
-            'memo' => $reason,
-            'payerClaimNumber' => $payer_claim_number,
-        ]);
     }
 
     public static function arGetPayerID($patient_id, $date_of_service, $payer_type)

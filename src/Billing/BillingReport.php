@@ -301,7 +301,7 @@ class BillingReport
         self::generateTheQueryPart();
         global $query_part, $billstring, $auth;
 
-        $sql = "SELECT distinct billing.*, concat(patient_data.fname, ' ', patient_data.lname) as name from billing "
+        return "SELECT distinct billing.*, concat(patient_data.fname, ' ', patient_data.lname) as name from billing "
             . "join patient_data on patient_data.pid = billing.pid "
             . "join form_encounter on "
             . "billing.encounter = form_encounter.encounter AND "
@@ -312,12 +312,11 @@ class BillingReport
             . "$auth "
             . "$billstring  $query_part  "
             . "order by billing.pid,billing.encounter";
-
-        return $sql;
     }
 
     /**
      * Parses the database value and prepares for display.
+     *
      * @return string[]
      */
     public static function buildArrayForReport($Query): array
@@ -350,8 +349,8 @@ class BillingReport
             'title="' . xla("Type Id or Name.3 characters minimum (including spaces).") . '"' .
             'onfocus="hide_frame_to_hide();appendOptionTextCriteria(' . attr_js($TPSCriteriaDisplay[$TPSCriteriaIndex]) . ',' .
             '' . attr_js($TPSCriteriaKey[$TPSCriteriaIndex]) . ',' .
-            'document.getElementById(\'type_code\').value,document.getElementById(\'div_insurance_or_patient\').innerHTML,' .
-            '\' = \',' .
+            "document.getElementById('type_code').value,document.getElementById('div_insurance_or_patient').innerHTML," .
+            "' = '," .
             '\'text\')" onblur="show_frame_to_hide()" onKeyDown="PreventIt(event)" value="' . attr($_POST['type_code'] ?? '') . '"  autocomplete="off" /><br />' .
             '<div id="ajax_div_insurance_section">' .
             '<div id="ajax_div_insurance_error"></div>' .

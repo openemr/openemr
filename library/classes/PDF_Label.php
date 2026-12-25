@@ -37,12 +37,13 @@
  * @package PDF_Label
  * @author Laurent PASSEBECQ
  * @copyright 2003 Laurent PASSEBECQ
+ * @license http://www.fpdf.org/en/FAQ.php FPDF License
 **/
 
 
 
 class eFPDF extends FPDF{
-    public function TextWithRotation($x, $y, $txt, $txt_angle, $font_angle=0)
+    public function TextWithRotation($x, $y, $txt, $txt_angle, $font_angle = 0)
     {
         $font_angle+=90+$txt_angle;
         $txt_angle*=M_PI/180;
@@ -54,8 +55,9 @@ class eFPDF extends FPDF{
         $font_dy=sin($font_angle);
 
         $s=sprintf('BT %.2F %.2F %.2F %.2F %.2F %.2F Tm (%s) Tj ET',$txt_dx,$txt_dy,$font_dx,$font_dy,$x*$this->k,($this->h-$y)*$this->k,$this->_escape($txt));
-        if ($this->ColorFlag)
+        if ($this->ColorFlag) {
             $s='q '.$this->TextColor.' '.$s.' Q';
+        }
         $this->_out($s);
     }
 }
@@ -91,14 +93,15 @@ class PDF_Label extends FPDF {
     ];
 
     // Constructor
-    public function __construct($format, $unit='mm', $posX=1, $posY=1) {
+    public function __construct($format, $unit = 'mm', $posX = 1, $posY = 1) {
         if (is_array($format)) {
             // Custom format
             $Tformat = $format;
         } else {
             // Built-in format
-            if (!isset($this->_Avery_Labels[$format]))
+            if (!isset($this->_Avery_Labels[$format])) {
                 $this->Error('Unknown label format: '.$format);
+            }
             $Tformat = $this->_Avery_Labels[$format];
         }
 
@@ -141,8 +144,9 @@ class PDF_Label extends FPDF {
     // Give the line height for a given font size
     public function _Get_Height_Chars($pt) {
         $a = [6=>2, 7=>2.5, 8=>3, 9=>4, 10=>5, 11=>6, 12=>7, 13=>8, 14=>9, 15=>10];
-        if (!isset($a[$pt]))
+        if (!isset($a[$pt])) {
             $this->Error('Invalid font size: '.$pt);
+        }
         return $this->_Convert_Metric($a[$pt], 'mm');
     }
 
@@ -173,7 +177,7 @@ class PDF_Label extends FPDF {
         $this->MultiCell($this->_Width - $this->_Padding, $this->_Line_Height, $text, 0, 'L');
     }
 
-    public function _putcatalog()
+    protected function _putcatalog()
     {
         parent::_putcatalog();
         // Disable the page scaling option in the printing dialog

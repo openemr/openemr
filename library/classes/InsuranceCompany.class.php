@@ -24,10 +24,6 @@ use OpenEMR\Services\InsuranceCompanyService;
 use OpenEMR\Services\PhoneNumberService;
 use OpenEMR\Services\PhoneType;
 
-/**
- * class Insurance Company
- */
-
 class InsuranceCompany extends ORDataObject
 {
     public $name;

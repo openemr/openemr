@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Release;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Release\VendoredDriftIssue;
 use OpenEMR\Release\VendoredFileChecker;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -78,18 +79,15 @@ final class VendoredFileCheckerTest extends TestCase
     public function testJsonReorderedKeysAreEquivalent(): void
     {
         $this->writeCanonicalFixtures($this->consumerDir);
-        $reordered = json_encode(
-            [
-                'properties' => [
-                    'data' => ['type' => 'object'],
-                    'event' => ['type' => 'string'],
-                ],
-                'required' => ['event', 'data'],
-                'title' => 'test schema',
-                '$schema' => 'https://example.test/schema',
+        $reordered = Json::encode([
+            'properties' => [
+                'data' => ['type' => 'object'],
+                'event' => ['type' => 'string'],
             ],
-            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
-        );
+            'required' => ['event', 'data'],
+            'title' => 'test schema',
+            '$schema' => 'https://example.test/schema',
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         file_put_contents($this->consumerDir . '/contracts/dispatch.schema.json', $reordered);
 
         $issues = (new VendoredFileChecker($this->canonicalRoot, $this->consumerDir))->check();
@@ -100,10 +98,7 @@ final class VendoredFileCheckerTest extends TestCase
     public function testJsonReformattedWhitespaceIsEquivalent(): void
     {
         $this->writeCanonicalFixtures($this->consumerDir);
-        $minified = json_encode(
-            json_decode(self::CANONICAL_JSON, true, flags: JSON_THROW_ON_ERROR),
-            JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
-        );
+        $minified = Json::encode(json_decode(self::CANONICAL_JSON, true, flags: JSON_THROW_ON_ERROR), JSON_UNESCAPED_SLASHES);
         file_put_contents($this->consumerDir . '/contracts/dispatch.schema.json', $minified);
 
         $issues = (new VendoredFileChecker($this->canonicalRoot, $this->consumerDir))->check();
@@ -114,18 +109,15 @@ final class VendoredFileCheckerTest extends TestCase
     public function testJsonListReorderingIsFlagged(): void
     {
         $this->writeCanonicalFixtures($this->consumerDir);
-        $reorderedList = json_encode(
-            [
-                '$schema' => 'https://example.test/schema',
-                'title' => 'test schema',
-                'required' => ['data', 'event'],
-                'properties' => [
-                    'event' => ['type' => 'string'],
-                    'data' => ['type' => 'object'],
-                ],
+        $reorderedList = Json::encode([
+            '$schema' => 'https://example.test/schema',
+            'title' => 'test schema',
+            'required' => ['data', 'event'],
+            'properties' => [
+                'event' => ['type' => 'string'],
+                'data' => ['type' => 'object'],
             ],
-            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
-        );
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         file_put_contents($this->consumerDir . '/contracts/dispatch.schema.json', $reorderedList);
 
         $issues = (new VendoredFileChecker($this->canonicalRoot, $this->consumerDir))->check();
@@ -205,7 +197,7 @@ final class VendoredFileCheckerTest extends TestCase
         $this->writeFile(
             $this->consumerDir,
             'contracts/dispatch.schema.json',
-            json_encode(['unrelated' => 'value'], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR),
+            Json::encode(['unrelated' => 'value'], JSON_PRETTY_PRINT),
         );
 
         $issues = (new VendoredFileChecker($this->canonicalRoot, $this->consumerDir))->check();

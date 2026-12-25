@@ -64,11 +64,11 @@ final class FhirConditionService8_0_0Test extends TestCase
         parent::setUp();
         $this->fhirConditionService = new FhirConditionService();
         $this->encounterDiagnosisService = new FhirConditionEncounterDiagnosisService();
-        $this->encounterDiagnosisService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->encounterDiagnosisService->setLogger($this->createMock(LoggerInterface::class));
         $this->problemsService = new FhirConditionProblemListItemService();
-        $this->problemsService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->problemsService->setLogger($this->createMock(LoggerInterface::class));
         $this->healthConcernsService = new FhirConditionHealthConcernService();
-        $this->healthConcernsService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->healthConcernsService->setLogger($this->createMock(LoggerInterface::class));
         $this->fixtureManager = new ConditionFixtureManager();
     }
 

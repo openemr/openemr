@@ -67,7 +67,7 @@ class C_EncounterVisitForm
     public function __construct(
         $templatePath,
         Kernel $kernel,
-        private array $issueTypes,
+        private readonly array $issueTypes,
     ) {
         // Initialize Twig
         $twig = new TwigContainer($templatePath . '/templates/', OEGlobalsBag::getInstance()->getKernel());
@@ -95,7 +95,7 @@ class C_EncounterVisitForm
         echo RenderFormFieldHelper::shouldDisplayFormField(OEGlobalsBag::getInstance()->get($field), $displayMode) ? '' : 'd-none';
     }
 
-    public function getCareTeamFacilityForPatient($pid)
+    public function getCareTeamFacilityForPatient($pid): ?string
     {
         // TODO: We should put helper methods into CareTeamService for this.
         $care_team_facility = sqlQuery("SELECT `care_team_facility` FROM `patient_data` WHERE `pid` = ?", [$pid]);
@@ -109,7 +109,7 @@ class C_EncounterVisitForm
     }
 
 
-/**
+    /**
      * Providers with more than one taxonomy code: provider id => [code, name] pairs, primary first.
      *
      * @return array<int, list<array{code: string, name: string}>>
@@ -205,13 +205,12 @@ class C_EncounterVisitForm
         $facilities = $facilityService->getAllServiceLocations();
 
         $facilities = array_map(function ($facility) use ($default_fac_override): array {
-            $item = [
+            return [
                 'id' => $facility['id'],
                 'name' => $facility['name'],
                 'pos_code' => $facility['pos_code'],
                 'selected' => $default_fac_override == $facility['id']
             ];
-            return $item;
         }, $facilities);
         // Without it the form shows no facility for the visit, and changing the field
         // could not put the visit's own facility back.

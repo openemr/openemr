@@ -22,6 +22,7 @@ use OpenEMR\Common\Command\Trait\CommandLineDebugStylerTrait;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\CodeTypesService;
+use OpenEMR\Services\FormService;
 use OpenEMR\Services\InsuranceCompanyService;
 use OpenEMR\Services\InsuranceService;
 use OpenEMR\Services\ListService;
@@ -549,7 +550,7 @@ class CdaTemplateImportDispose
             QueryUtils::sqlStatementThrowException($query_insert_poc, [$po_id, 1, $code, $value['code_text'], '', $value['procedure_type'], $value['procedure_type'], $end_date, $value['reason_code'], $value['reason_description'], $low_date, $high_date, $value['reason_status'] ?? null]);
 
             $pro_name_enc = $pro_name . '-' . $value['procedure_type'];
-            addForm($encounter_for_billing, $pro_name_enc, $po_id, 'procedure_order', $pid, $this->userauthorized);
+            (new FormService())->addForm($encounter_for_billing, $pro_name_enc, $po_id, 'procedure_order', $pid, $this->userauthorized);
         }
     }
 
@@ -1080,8 +1081,9 @@ class CdaTemplateImportDispose
         if (empty($pres_array)) {
             return;
         }
-
-        $oid_route = $unit_option_id = $oidu_unit = '';
+        $oid_route = '';
+        $unit_option_id = '';
+        $oidu_unit = '';
         foreach ($pres_array as $value) {
             $provider_id = null;
             $res_query_sel_users = [];
@@ -1213,8 +1215,8 @@ class CdaTemplateImportDispose
                 $q_insert = "INSERT INTO list_options (list_id,option_id,title,activity) VALUES (?,?,?,?)";
                 QueryUtils::sqlStatementThrowException($q_insert, ['drug_form', $oidu_unit, $value['dose_unit'], 1]);
             }
-
-            $res_q_sel_pres_cnt = $res_q_sel_pres_r_cnt = null; // to avoid php8 warnings
+            $res_q_sel_pres_cnt = null;
+            $res_q_sel_pres_r_cnt = null; // to avoid php8 warnings
             if (!empty($value['extension'])) {
                 $q_sel_pres = "SELECT *
                          FROM prescriptions
@@ -1632,7 +1634,7 @@ class CdaTemplateImportDispose
             $query_insert_poc = 'INSERT INTO procedure_order_code(procedure_order_id,procedure_order_seq,procedure_code,procedure_name,diagnoses,procedure_order_title,procedure_type) VALUES (?,?,?,?,?,?,?)';
 
             QueryUtils::sqlStatementThrowException($query_insert_poc, [$po_id, 1, $value['proc_code'] ?? '', $value['proc_text'], '', 'laboratory_test', 'laboratory_test']);
-            addForm($enc_id, $pro_name . '-' . $po_id, $po_id, 'procedure_order', $pid, $this->userauthorized);
+            (new FormService())->addForm($enc_id, $pro_name . '-' . $po_id, $po_id, 'procedure_order', $pid, $this->userauthorized);
 
             // procedure_report
             $query_insert_pr = 'INSERT INTO procedure_report(procedure_order_id,date_collected,date_report,report_status,review_status) VALUES (?,?,?,?,?)';
@@ -2187,7 +2189,7 @@ class CdaTemplateImportDispose
         $stored = $insuranceData->search(['type' => 'primary', 'pid' => $pid])->getData()[0] ?? null;
         if (is_array($stored) && self::hasEnteredDetails($stored)) {
             // Someone entered or completed this policy: the document's payer doesn't replace theirs.
-            ServiceContainer::getLogger()->info('QRDA import: the patient\'s primary policy was entered in OpenEMR, so it is kept', ['pid' => $pid]);
+            ServiceContainer::getLogger()->info("QRDA import: the patient's primary policy was entered in OpenEMR, so it is kept", ['pid' => $pid]);
             return;
         }
 
@@ -2267,6 +2269,7 @@ class CdaTemplateImportDispose
      * Find the closest encounter (by date) for a given item date and patient ID.
      * The original code was refactored by ChatGPT to improve readability and maintainability.
      *  The refactor request was to expand the encounter search to separate both before and after the item date.
+     *
      * @param string $item_date The form item's date (any format parsable by strtotime).
      * @param int    $item_pid  The patient ID.
      * @return int              The encounter id (or 0 if none found).
@@ -2363,7 +2366,7 @@ class CdaTemplateImportDispose
                 error_log(xlt("Skipping import. Document exists already. File Name") . ': ' . text($value['file_name']) . ' Hash: ' . text($value['hash']));
                 continue;
             }
-            $content = gzuncompress(base64_decode((string) $value['content']));
+            $content = gzuncompress(\OpenEMR\Common\Utils\LenientBase64::decode((string) $value['content']));
             $len = strlen($content);
             $categoryId = QueryUtils::fetchSingleValue(
                 'Select `id` FROM categories WHERE name=?',

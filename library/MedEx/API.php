@@ -376,7 +376,7 @@ class Events extends Base
             if (($event['E_language'] > '') && ($event['E_language'] != "all")) {
                 $langs = explode("|", (string) $event['E_language']);
                 foreach ($langs as $lang) {
-                    if ($lang == 'No preference') {
+                    if ($lang === 'No preference') {
                         $build_langs .= "pat.language = '' OR ";
                     } else {
                         $build_langs .= "pat.language=? OR ";
@@ -416,10 +416,10 @@ class Events extends Base
 
                 $timing = (int)$event['E_fire_time'] - 1;
                 $today = date("l");
-                if (($today == "Sunday") || ($today == "Saturday")) {
+                if (($today === "Sunday") || ($today === "Saturday")) {
                     continue;
                 }
-                $timing2 = $today == "Friday" ? ($timing + 3) . ":0:1" : ($timing + 1) . ":1:1";
+                $timing2 = $today === "Friday" ? ($timing + 3) . ":0:1" : ($timing + 1) . ":1:1";
 
                 if (!empty($prefs['ME_facilities'])) {
                     $facilityIds = array_filter(
@@ -464,7 +464,7 @@ class Events extends Base
                         if ($results == false) {
                             continue;
                         }
-                        if (($appt['pc_recurrtype'] != '0') && ($interval == "+")) {
+                        if (($appt['pc_recurrtype'] != '0') && ($interval === "+")) {
                             $recurrents = $this->addRecurrent($appt, $interval, $timing, $timing2, "REMINDER");
                             $count_recurrents += $recurrents;
                             continue;
@@ -1066,14 +1066,15 @@ class Events extends Base
         return $responses;
     }
 
-/**
- * This function will check recurring appt entries in calendar.
- * @return int Number of occurrences split out into standalone appointments
- */
+    /**
+     * This function will check recurring appt entries in calendar.
+     *
+     * @return int Number of occurrences split out into standalone appointments
+     */
     private function addRecurrent($appt, string $interval, $timing, $timing2, string $M_group = "REMINDER"): int
     {
         // get dates in this request
-        if ($M_group == "REMINDER") {
+        if ($M_group === "REMINDER") {
             $start = explode(':', (string) $timing);
             $end = explode(':', (string) $timing2);
             $start_date = date('Y-m-d', strtotime($interval . $start[0] . ' day'));
@@ -1166,12 +1167,13 @@ class Events extends Base
         return false;
     }
 
-/**
- *  This function deletes Recalls from MedEx when they are completed and no further processing is
- *   needed. They are in an array = $data.
- * @param array<mixed> $data
- * @return bool
- */
+    /**
+     * This function deletes Recalls from MedEx when they are completed and no further processing is
+     *  needed. They are in an array = $data.
+     *
+     * @param array<mixed> $data
+     * @return bool
+     */
     private function process_deletes($token, array $data)
     {
         $this->curl->setUrl($this->MedEx->getUrl('custom/remRecalls&token=' . $token));
@@ -1187,11 +1189,12 @@ class Events extends Base
         return false;
     }
 
-/**
- *  This function processes appointments/recalls that meet the timimg requirements for a MedEx Campaign Event
- * @param list<array<string, mixed>> $appts
- * @return bool
- */
+    /**
+     * This function processes appointments/recalls that meet the timimg requirements for a MedEx Campaign Event
+     *
+     * @param list<array<string, mixed>> $appts
+     * @return bool
+     */
     private function process($token, array $appts)
     {
         if (empty($appts)) {
@@ -1520,15 +1523,21 @@ class Events extends Base
 }
 
 /**
- *  Process updates and message replies received from MedEx.
- *  Lets MedEx know if we did anything manually to a queued event.
+ * Process updates and message replies received from MedEx.
+ * Lets MedEx know if we did anything manually to a queued event.
  */
 class Callback extends Base
 {
+    /** None, Reminder done, and the statuses MedEx itself sets. */
+    private const REPLACEABLE_APPT_STATUSES = ['-', '*', 'SMS', 'AVM', 'EMAIL', 'CALL'];
+
     public function receive($data = '')
     {
         if ($data == '') {
             $data = $_POST;
+        }
+        if (!is_array($data)) {
+            return ['success' => 'completed'];
         }
         if (empty($data['campaign_uid'])) {
           //  throw new InvalidDataException("There must be a Campaign to update...");
@@ -1552,10 +1561,10 @@ class Callback extends Base
             sqlQuery($sqlINSERT, [$data['pc_eid'],$data['patient_id'], $data['campaign_uid'], $data['M_type'],$data['msg_reply'],$data['msg_extra'],$data['msg_uid']]);
 
             if ($data['msg_reply'] == "CONFIRMED") {
-                $sqlUPDATE = "UPDATE openemr_postcalendar_events SET pc_apptstatus = ? WHERE pc_eid=?";
-                sqlStatement($sqlUPDATE, [$data['msg_type'],$data['pc_eid']]);
+                $statusChanged = $this->replyMaySetStatus($data['pc_eid'], $data['msg_type']);
                 $query = "SELECT * FROM patient_tracker WHERE eid=?";
-                $tracker = sqlFetchArray(sqlStatement($query, [$data['pc_eid']]));
+                // no Flow Board entry when the office's status was kept
+                $tracker = $statusChanged ? QueryUtils::querySingleRow($query, [$data['pc_eid']]) : false;
                 if (!empty($tracker['id'])) {
                     sqlStatement(
                         "UPDATE `patient_tracker` SET  `lastseq` = ? WHERE eid=?",
@@ -1570,8 +1579,7 @@ class Callback extends Base
                     );
                 }
             } elseif ($data['msg_reply'] == "CALL") {
-                $sqlUPDATE = "UPDATE openemr_postcalendar_events SET pc_apptstatus = 'CALL' WHERE pc_eid=?";
-                sqlQuery($sqlUPDATE, [$data['pc_eid']]);
+                $this->replyMaySetStatus($data['pc_eid'], 'CALL');
                 // this requires attention.  Send up the FLAG!
                 // $this->MedEx->logging->new_message($data);
             } elseif (($data['msg_type'] == "AVM") && ($data['msg_reply'] == "STOP")) {
@@ -1595,6 +1603,36 @@ class Callback extends Base
             $response['success']    = "completed";
         }
         return $response;
+    }
+
+    /**
+     * Sets the appointment status from a patient's reply, unless the office has already
+     * moved the appointment on. Replies can arrive late, in a batch, after the patient has
+     * arrived or canceled; only None, Reminder done and MedEx's own statuses are replaced.
+     *
+     * @return bool whether the status changed
+     */
+    private function replyMaySetStatus(mixed $eid, mixed $status): bool
+    {
+        if (!is_numeric($eid) || !is_string($status) || $status === '') {
+            return false;
+        }
+        // the row stays locked from the read to the update, so staff can't change it in between
+        return QueryUtils::inTransaction(function () use ($eid, $status): bool {
+            $current = QueryUtils::fetchSingleValue(
+                'SELECT pc_apptstatus FROM openemr_postcalendar_events WHERE pc_eid = ? FOR UPDATE',
+                'pc_apptstatus',
+                [$eid]
+            );
+            if (!is_string($current) || $current === $status || !in_array($current, self::REPLACEABLE_APPT_STATUSES, true)) {
+                return false;
+            }
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE openemr_postcalendar_events SET pc_apptstatus = ? WHERE pc_eid = ?',
+                [$status, $eid]
+            );
+            return true;
+        });
     }
 }
 
@@ -2380,7 +2418,7 @@ class Display extends Base
                 echo '<td class="divTableCell text-center labels"><input type="checkbox" name="labels" id="labels[]" value="' . attr($recall['pid']) . '" /></td>';
             }
             echo '  <td class="divTableCell text-center msg_manual"><span class="fa fa-fw spaced_icon" >
-                        <input type="checkbox" name="msg_phone" id="msg_phone_' . attr($recall['pid']) . '" onclick="process_this(\'phone\',\'' . attr($recall['pid']) . '\',\'' . attr($recall['r_ID']) . '\')" />
+                        <input type="checkbox" name="msg_phone" id="msg_phone_' . attr($recall['pid']) . '" onclick="process_this(\'phone\',\'' . attr($recall['pid']) . "','" . attr($recall['r_ID']) . '\')" />
                 </span>';
             echo '    <span data-toggle="tooltip" data-placement="auto" title="' . xla('Scheduling') . '" class="fa fa-calendar-check-o fa-fw" onclick="newEvt(\'' . attr($recall['pid']) . '\',\'\');">
                 </span>';
@@ -2388,10 +2426,10 @@ class Display extends Base
 
             echo '  <td class="divTableCell text-left msg_resp">';
             //    if phone call made show each in progress
-            echo '<textarea onblur="process_this(\'notes\',\'' . attr($recall['pid']) . '\',\'' . attr($recall['r_ID']) . '\');" name="msg_notes" id="msg_notes_' . attr($recall['pid']) . '" style="width:90%;height:30px;">' . nl2br(text($recall['NOTES'])) . '</textarea>';
+            echo '<textarea onblur="process_this(\'notes\',\'' . attr($recall['pid']) . "','" . attr($recall['r_ID']) . '\');" name="msg_notes" id="msg_notes_' . attr($recall['pid']) . '" style="width:90%;height:30px;">' . nl2br(text($recall['NOTES'])) . '</textarea>';
             echo '</td>';
             echo '  <td class="divTableCell text-left msg_resp">
-            <i class="top_right_corner fa fa-times" onclick="delete_Recall(\'' . attr($recall['pid']) . '\',\'' . attr($recall['r_ID']) . '\')"></i> ';
+            <i class="top_right_corner fa fa-times" onclick="delete_Recall(\'' . attr($recall['pid']) . "','" . attr($recall['r_ID']) . '\')"></i> ';
             echo $show['progression'];
 
             if ($show['appt']) {
@@ -2405,12 +2443,13 @@ class Display extends Base
         return $process;
     }
 
-/**
- *  This function looks at a single recall and assesses its status.
- * @param string $events
- * @return mixed
- * @internal param string $possibleModalities
- */
+    /**
+     * This function looks at a single recall and assesses its status.
+     *
+     * @param string $events
+     * @return mixed
+     * @internal param string $possibleModalities
+     */
     public function show_progress_recall($recall, $events = '')
     {
         global $logged_in;
@@ -2541,7 +2580,7 @@ class Display extends Base
                     continue;   // but something has happened since it was scheduled.
                 }
 
-                ($event['E_timing'] < '3') ? ($interval = '-') : ($interval = '+');// this is only scheduled, 3 and 4 are for past appointments...
+                $interval = ($event['E_timing'] < '3') ? ('-') : ('+');// this is only scheduled, 3 and 4 are for past appointments...
                 $show['campaign'][$event['C_UID']] = $event;
                 $show['campaign'][$event['C_UID']]['icon'] = $this->get_icon($event['M_type'], "SCHEDULED");
 
@@ -3045,9 +3084,9 @@ class Display extends Base
             <?php
     }
 
-/**
- *  This function displays a bootstrap responsive pop-up window containing an image of a phone with a record of our messaging activity.
- */
+    /**
+     * This function displays a bootstrap responsive pop-up window containing an image of a phone with a record of our messaging activity.
+     */
 
     public function SMS_bot($logged_in): bool
     {
@@ -3099,10 +3138,11 @@ class Display extends Base
         return $response;
     }
 
-/**
- * This function synchronizes a patient demographic data with MedEx
- * @return mixed
- */
+    /**
+     * This function synchronizes a patient demographic data with MedEx
+     *
+     * @return mixed
+     */
     public function syncPat($pid, $logged_in)
     {
         if ($pid == 'pat_list') {

@@ -2,6 +2,7 @@
 
 /**
  * ClientAdminControllerTest - Unit tests for the ClientAdminController class
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Claude AI
@@ -444,10 +445,10 @@ final class ClientAdminControllerTest extends TestCase
     public static function acceptedTokenProvider(): array
     {
         return [
-            'disabling with this screen\'s token' => ['edit/a-client/disable', 'screen'],
-            'an external CDR screen with this screen\'s token' => [RouteController::EXTERNAL_CDR_ACTION . '/edit/1', 'screen'],
-            'the SMART launch card\'s info link' => [RouteController::EXTERNAL_CDR_ACTION . '/cdr-info', 'general'],
-            'the SMART launch card\'s edit link' => [RouteController::EXTERNAL_CDR_ACTION . '/edit/1', 'general'],
+            "disabling with this screen's token" => ['edit/a-client/disable', 'screen'],
+            "an external CDR screen with this screen's token" => [RouteController::EXTERNAL_CDR_ACTION . '/edit/1', 'screen'],
+            "the SMART launch card's info link" => [RouteController::EXTERNAL_CDR_ACTION . '/cdr-info', 'general'],
+            "the SMART launch card's edit link" => [RouteController::EXTERNAL_CDR_ACTION . '/edit/1', 'general'],
             'the default page, from the menu' => ['list/', null],
         ];
     }

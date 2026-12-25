@@ -15,6 +15,8 @@ require_once "../../globals.php";
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -58,8 +60,8 @@ if ($_REQUEST['go'] == 'Preferences') {
 			`LABELS_local`=?,`LABELS_choice`=?,
 			`combine_time`=?, postcard_top=?";
 
-        $facilities = implode("|", filter_input(INPUT_POST, 'facilities', FILTER_VALIDATE_INT, FILTER_REQUIRE_ARRAY) ?: []);
-        $providers = implode("|", filter_input(INPUT_POST, 'providers', FILTER_VALIDATE_INT, FILTER_REQUIRE_ARRAY) ?: []);
+        $facilities = implode("|", InputInt::listOf(CurrentRequest::get()->request, 'facilities'));
+        $providers = implode("|", InputInt::listOf(CurrentRequest::get()->request, 'providers'));
         $HIPAA = ($_REQUEST['ME_hipaa_default_override'] ?: '');
         $country_code = ($_REQUEST['PHONE_country_code'] ?: '1');
 
@@ -170,8 +172,8 @@ if ($_REQUEST['action'] == "new_recall") {
         http_response_code(403);
         exit;
     }
-    $targetPidInput = filter_input(INPUT_POST, 'pid', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    if (!is_int($targetPidInput)) {
+    $targetPidInput = InputInt::of(CurrentRequest::get()->request, 'pid');
+    if ($targetPidInput === null || $targetPidInput < 1) {
         http_response_code(400);
         exit;
     }
@@ -182,14 +184,14 @@ if ($_REQUEST['action'] == "new_recall") {
     unset($result['uuid']);
 
     /**
-     *  Did the clinician create a PLAN at the last visit?
-     *  To do an in office test, and get paid for it,
-     *  we must have an order (and a report of the findings).
-     *  If the practice is using the eye form then uncomment the 5 lines below.
-     *  It provides the PLAN and orders for next visit.
-     *  As forms mature, there should be a uniform way to find the PLAN?
-     *  And when that day comes we'll put it here...
-     *  The other option is to use Visit Categories here.  Maybe both?  Consensus?
+     * Did the clinician create a PLAN at the last visit?
+     * To do an in office test, and get paid for it,
+     * we must have an order (and a report of the findings).
+     * If the practice is using the eye form then uncomment the 5 lines below.
+     * It provides the PLAN and orders for next visit.
+     * As forms mature, there should be a uniform way to find the PLAN?
+     * And when that day comes we'll put it here...
+     * The other option is to use Visit Categories here.  Maybe both?  Consensus?
      */
     $query = "SELECT ORDER_DETAILS FROM form_eye_mag_orders WHERE pid=? AND ORDER_DATE_PLACED < NOW() ORDER BY ORDER_DATE_PLACED DESC LIMIT 1";
     $result2 = sqlQuery($query, [$targetPidInput]);
@@ -226,8 +228,8 @@ if (($_REQUEST['action'] == 'addRecall') || ($_REQUEST['add_new'])) {
         http_response_code(403);
         exit;
     }
-    $targetPidInput = filter_input(INPUT_POST, 'new_pid', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    if (!is_int($targetPidInput)) {
+    $targetPidInput = InputInt::of(CurrentRequest::get()->request, 'new_pid');
+    if ($targetPidInput === null || $targetPidInput < 1) {
         http_response_code(400);
         exit;
     }
@@ -242,8 +244,8 @@ if ($_REQUEST['action'] == 'delete_Recall') {
         http_response_code(403);
         exit;
     }
-    $recallIdInput = filter_input(INPUT_POST, 'r_ID', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    if (!is_int($recallIdInput)) {
+    $recallIdInput = InputInt::of(CurrentRequest::get()->request, 'r_ID');
+    if ($recallIdInput === null || $recallIdInput < 1) {
         http_response_code(400);
         exit;
     }

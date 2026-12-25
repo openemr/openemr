@@ -4,7 +4,6 @@
  * Encounter list.
  *  rm: print button to print page & generate pdf; include patients name, id and dob on the page. issue #7270
  *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Roberto Vasquez <robertogagliotta@gmail.com>
@@ -20,7 +19,6 @@
 
 require_once(__DIR__ . "/../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
-require_once(__DIR__ . "/../../../custom/code_types.inc.php");
 if (\OpenEMR\Core\OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy')) {
     require_once($srcdir . "/group.inc.php");
 }
@@ -40,6 +38,10 @@ use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
+use OpenEMR\Services\InsuranceService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
@@ -105,7 +107,7 @@ function getDocListByEncID($encounter, $raw_encounter_date, $pid): void
     $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
     $documents = getDocumentsByEncounter($pid, $encounter);
-    if (!empty($documents) && count($documents) > 0) {
+    if ($documents !== null && $documents !== []) {
         foreach ($documents as $documentrow) {
             if ($auth_med) {
                 $irow = sqlQuery("SELECT type, title, begdate FROM lists WHERE id = ? LIMIT 1", [$documentrow['list_id']]);
@@ -493,6 +495,8 @@ window.onload = function() {
 
 
             $res4 = sqlStatement($query, $sqlBindArray);
+            // Reads each visit's policies in force; one service for the whole list.
+            $insuranceService = new InsuranceService();
 
 
             while ($result4 = sqlFetchArray($res4)) {
@@ -541,7 +545,7 @@ window.onload = function() {
                         ($auth_notes_a || ($auth_notes && $result4['user'] == $session->get('authUser')))
                 ) {
                     $attendant_id = $attendant_type == 'pid' ? $pid : $therapy_group;
-                    $encarr = getFormByEncounter($attendant_id, $result4['encounter'], "formdir, user, form_name, form_id, deleted");
+                    $encarr = (new FormService())->getFormByEncounter($attendant_id, $result4['encounter'], "formdir, user, form_name, form_id, deleted");
                     $encounter_rows = count($encarr);
                 }
 
@@ -819,7 +823,7 @@ window.onload = function() {
                             $binfo[0] .= "<br /><a href='#' class='claim-status-link small' data-encounter='" .
                                 attr((string) (int) $result4['encounter']) . "' data-title='" . xla('Claim Status') .
                                 "' onclick='event.preventDefault(); event.stopPropagation(); top.restoreSession(); " .
-                                "dlgopen(\"../../billing/claim_status.php?\" + new URLSearchParams({encounter: this.dataset.encounter, " .
+                                'dlgopen("../../billing/claim_status.php?" + new URLSearchParams({encounter: this.dataset.encounter, ' .
                                 "csrf_token_form: top.csrf_token_js}), \"\", \"modal-lg\", 450, false, this.dataset.title);'>" .
                                 xlt('Claim Status') . "</a>";
                         }
@@ -841,25 +845,27 @@ window.onload = function() {
                         if ($arid) {
                                 $responsible = InvoiceSummary::arResponsibleParty($pid, $result4['encounter']);
                         }
-                        $subresult5 = getInsuranceDataByDate($pid, $raw_encounter_date, "primary");
-                        if (!empty($subresult5["provider_name"])) {
+                        // The policies in force on the visit date.
+                        $policies = PoliciesOnDay::read($insuranceService, $pid, $raw_encounter_date);
+                        $primaryName = $policies->companyName(InsuranceLevel::Primary);
+                        if ($primaryName !== '') {
                             $style = $responsible == 1 ? " style='color: var(--danger)'" : "";
                             $insured = "<span class='text'$style>&nbsp;" . xlt('Primary') . ": " .
-                                text($subresult5["provider_name"]) . "</span><br />\n";
+                                text($primaryName) . "</span><br />\n";
                         } else {
                             $insured = "<span class='text'>&nbsp;" . xlt('Primary') . ": </span><br />\n";
                         }
-                        $subresult6 = getInsuranceDataByDate($pid, $raw_encounter_date, "secondary");
-                        if (!empty($subresult6["provider_name"])) {
+                        $secondaryName = $policies->companyName(InsuranceLevel::Secondary);
+                        if ($secondaryName !== '') {
                             $style = $responsible == 2 ? " style='color: var(--danger)'" : "";
                             $insured .= "<span class='text'$style>&nbsp;" . xlt('Secondary') . ": " .
-                                text($subresult6["provider_name"]) . "</span><br />\n";
+                                text($secondaryName) . "</span><br />\n";
                         }
-                        $subresult7 = getInsuranceDataByDate($pid, $raw_encounter_date, "tertiary");
-                        if ($subresult6 && !empty($subresult7["provider_name"])) {
+                        $tertiaryName = $policies->companyName(InsuranceLevel::Tertiary);
+                        if ($policies->has(InsuranceLevel::Secondary) && $tertiaryName !== '') {
                             $style = $responsible == 3 ? " style='color: var(--danger)'" : "";
                             $insured .= "<span class='text'$style>&nbsp;" . xlt('Tertiary') . ": " .
-                                text($subresult7["provider_name"]) . "</span><br />\n";
+                                text($tertiaryName) . "</span><br />\n";
                         }
                         if ($responsible == 0) {
                             $insured .= "<span class='text' style='color: var(--danger)'>&nbsp;" . xlt('Patient') .

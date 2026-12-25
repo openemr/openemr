@@ -20,7 +20,6 @@ $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActi
 $pid = $session->get('pid', 0);
 require_once($srcdir . "/options.inc.php");
 require_once($srcdir . "/report.inc.php");
-require_once(__DIR__ . "/../../../custom/code_types.inc.php");
 require_once $srcdir . '/ESign/Api.php';
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get("include_root") . "/orders/single_order_results.inc.php");
 require_once($srcdir . "/appointments.inc.php");
@@ -32,11 +31,13 @@ use Mpdf\MpdfException;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Forms\FormReportRenderer;
+use OpenEMR\Common\Forms\PatientReportFormTitles;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\MedicalDevice\MedicalDevice;
 use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -177,6 +178,7 @@ function getContent()
         <div id="report_custom w-100">  <!-- large outer DIV -->
             <?php
             $ar = count($_GET) > 0 ? $_GET : $_POST;
+            $formTitles = PatientReportFormTitles::fromRegistry();
 
             if ($printable) {
                 if ($session->get('pc_facility')) {
@@ -233,7 +235,6 @@ function getContent()
                             $form_id_arr = [];
                             $form_dir_arr = [];
                             $last_key = '';
-                            // ksort($ar);
                             foreach ($ar as $key_search => $val_search) {
                                 if ($key_search == 'pdf' || $key_search == '') {
                                     continue;
@@ -246,13 +247,14 @@ function getContent()
                                 }
                             }
 
-                            // echo json_encode(json_encode($array_key_id));
                             if (count($form_id_arr) > 0) {
                                 $query = "SELECT DISTINCT(form_name),formdir FROM forms WHERE form_id IN ( '" . implode("','", $form_id_arr) . "') AND formdir IN ( '" . implode("','", $form_dir_arr) . "')";
                                 $arr = sqlStatement($query);
                                 echo "<select multiple size='4' class='form-control' id='forms_to_search' onchange='clear_last_visit();remove_mark_all();find_all();' >";
                                 while ($res_forms_ids = sqlFetchArray($arr)) {
-                                    echo "<option value='" . attr($res_forms_ids['formdir']) . "' selected>" . text($res_forms_ids['form_name']) . "</option>";
+                                    $directory = is_string($res_forms_ids['formdir'] ?? null) ? $res_forms_ids['formdir'] : '';
+                                    $storedName = is_string($res_forms_ids['form_name'] ?? null) ? $res_forms_ids['form_name'] : null;
+                                    echo "<option value='" . attr($directory) . "' selected>" . text($formTitles->title($directory, $storedName)) . "</option>";
                                 }
                                 echo "</select>";
                             }
@@ -346,7 +348,7 @@ function getContent()
                         print "<h4>" . xlt('Patient Data') . ":</h4>";
                         // printRecDataOne($patient_data_array, getRecPatientData ($pid), $N);
                         $result1 = getPatientData($pid);
-                        $result2 = getEmployerData($pid);
+                        $result2 = (new EmployerService())->getMostRecentEmployerData($pid);
                         echo "   <div class='table-responsive'><table class='table'>\n";
                         display_layout_rows('DEM', $result1, $result2);
                         echo "   </table></div>\n";
@@ -501,7 +503,7 @@ function getContent()
                             // -There is an exception. Need to manually see if it a pdf since
                             //  the image_type_to_extension() is not working to identify pdf.
                             $extension = strtolower(substr($fname, strrpos($fname, ".")));
-                            if ($extension != '.pdf') { // Will print pdf header within pdf import
+                            if ($extension !== '.pdf') { // Will print pdf header within pdf import
                                 echo "<h5>" . xlt('Document') . " '" . text($fname) . "-" . text($d->get_id()) . "'</h5>";
                             }
 
@@ -728,13 +730,11 @@ function getContent()
                             $dateres = getEncounterDateByEncounter($form_encounter);
                             $formId = getFormIdByFormdirAndFormid($res[1], $form_id);
 
-                            if ($res[1] == 'newpatient') {
-                                echo "<div class='text encounter'>\n";
-                                echo "<h4>" . xlt($formres["form_name"]) . "</h4>";
-                            } else {
-                                echo "<div class='text encounter_form'>";
-                                echo "<h4>" . text(xl_form_title($formres["form_name"])) . "</h4>";
-                            }
+                            echo $res[1] == 'newpatient'
+                                ? "<div class='text encounter'>\n"
+                                : "<div class='text encounter_form'>";
+                            $storedName = $formres['form_name'] ?? null;
+                            echo "<h4>" . text($formTitles->title($res[1], is_string($storedName) ? $storedName : null)) . "</h4>";
                             if (!empty($dateres['date'])) {
                             // show the encounter's date
                                 echo "(" . text(oeFormatSDFT(strtotime((string) $dateres["date"]))) . ") ";

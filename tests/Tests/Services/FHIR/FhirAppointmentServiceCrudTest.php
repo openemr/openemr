@@ -15,8 +15,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Appointment Service CRUD Tests
- *
  * @package   OpenEMR
  * @link      http://www.open-emr.org
  * @author    Chris Dickman <chrisd@opencoreemr.com>
@@ -89,7 +87,7 @@ final class FhirAppointmentServiceCrudTest extends TestCase
             "DELETE FROM openemr_postcalendar_events WHERE pc_hometext LIKE 'test-fixture%'"
         );
         $this->fixtureManager->removePatientFixtures();
-        $this->facilityFixtureManager->removeInstalledFixtures();
+        $this->facilityFixtureManager->removeFixtures();
     }
 
     #[Test]

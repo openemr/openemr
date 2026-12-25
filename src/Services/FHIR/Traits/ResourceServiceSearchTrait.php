@@ -58,7 +58,7 @@ trait ResourceServiceSearchTrait
             try {
                 if (isset($specialColumns[$fhirSearchField])) {
                     $config = $oeSearchParameters['_config'] ?? [];
-                    if ($fhirSearchField == '_sort') {
+                    if ($fhirSearchField === '_sort') {
                         $hasSort = true;
                     }
                     $config[$fhirSearchField] = $searchValue;

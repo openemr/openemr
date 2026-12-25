@@ -43,7 +43,7 @@ enum RescheduleResult
     /** A value the box doesn't offer (an inactive provider, say). */
     case UnknownChoice;
 
-    /** A typed value longer than the box allows (AppointmentChange::MAX_COMMENT). */
+    /** A typed value longer than the box allows (ChangeField::maxLength()). */
     case TooLong;
 
     /** The new date is a holiday or closed date (ScheduleWarning): saved only when asked again anyway. */
@@ -55,8 +55,11 @@ enum RescheduleResult
     /** The time is booked already (ScheduleWarning): saved only when asked again anyway. */
     case SlotTaken;
 
-    /** Checked in or out, or on the Flow Board, on its date: the dialog moves it. */
+    /** Checked in or out on its date, or a block with a patient seen on it: the dialog moves it. */
     case Seen;
+
+    /** Its check-in was taken back, but it has an encounter on its date: the dialog moves it. */
+    case HasEncounter;
 
     /**
      * A Visit List block on a date that has passed, moved to another date: its patients stay

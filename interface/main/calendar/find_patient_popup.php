@@ -2,21 +2,36 @@
 
 /**
  * Patient finder popup, called when adding/editing a calendar event and from other patient pickers.
+ * It also answers the live patient search (PatientLookupEndpoint) of the popup and the
+ * appointment dialog's Patient box. With Live Patient Search off (gbl_live_patient_search), it
+ * is the Search by form and results table it was before.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
  * @copyright Copyright (c) 2005-2007 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once('../../globals.php');
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Patient\Lookup\PatientLookup;
+use OpenEMR\Patient\Lookup\PatientLookupEndpoint;
+use OpenEMR\Patient\Lookup\PatientLookupRestriction;
+use OpenEMR\Patient\Lookup\PatientLookupTerm;
+use OpenEMR\Services\PatientFinder\PatientFinderQueryBuilder;
+use Symfony\Component\HttpFoundation\Response;
 
 // The search returns patient demographics, so it takes the demographics permission.
 if (!AclMain::aclCheckCore('patients', 'demo')) {
@@ -24,6 +39,50 @@ if (!AclMain::aclCheckCore('patients', 'demo')) {
 }
 
 $request = CurrentRequest::get();
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$globals = OEGlobalsBag::getInstance();
+$minLength = PatientLookupTerm::minLength($globals->getInt('gbl_live_patient_search_min_chars', PatientLookupTerm::MIN_LENGTH));
+
+if ($request->request->has(PatientLookupEndpoint::FIELD)) {
+    $authUser = $session->get('authUser');
+    (new PatientLookupEndpoint(
+        new PatientLookup(
+            $globals->getKernel()->getEventDispatcher(),
+            new PatientFinderQueryBuilder(),
+            PatientLookupRestriction::fromSettings(
+                $globals->getString('pt_restrict_field'),
+                $globals->getBoolean('pt_restrict_admin'),
+                $globals->getBoolean('pt_restrict_by_id'),
+                is_string($authUser) ? $authUser : '',
+                static fn(string $field): string => escape_sql_column_name($field, ['patient_data'], false, true),
+            ),
+            QueryUtils::fetchRecords(...),
+        ),
+        static fn(string $token): bool => CsrfUtils::verifyCsrfToken($token, $session),
+        static function (string $date): string {
+            $shown = oeFormatShortDate($date);
+            return is_string($shown) ? $shown : $date;
+        },
+        $minLength,
+    ))->respond($request)->send();
+    exit();
+}
+
+if ($globals->getBoolean('gbl_live_patient_search')) {
+    (new Response(ServiceContainer::getTwig()->render('patient/find_patient_popup.html.twig', [
+        'webroot' => $globals->getWebRoot(),
+        'csrfToken' => CsrfUtils::collectCsrfToken($session),
+        'minLength' => $minLength,
+        'assetVersion' => $globals->getString('v_js_includes'),
+        // ViSolve: the "add a new patient" link asks the opener to add one (res=noresult).
+        'noResult' => $request->query->has('res'),
+        // VicarePlus: pflag hides the link.
+        'canAddPatient' => !$request->query->has('pflag') && AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
+    ])))->send();
+    exit();
+}
+
+// Live Patient Search is off: the Search by form and results table.
 $isSearch = $request->request->has('searchparm');
 $searchby = $request->request->getString('searchby');
 $searchparm = trim($request->request->getString('searchparm'));
@@ -36,15 +95,15 @@ $info_msg = "";
 $result = "";
 if ($searchby !== '' && $searchparm !== '') {
 
-    if ($searchby == "Last") {
+    if ($searchby === "Last") {
         $result = getPatientLnames("$searchparm", "*");
-    } elseif ($searchby == "Phone") {                  // (CHEMED) Search by phone number
+    } elseif ($searchby === "Phone") {                  // (CHEMED) Search by phone number
         $result = getPatientPhone("$searchparm", "*");
-    } elseif ($searchby == "ID") {
+    } elseif ($searchby === "ID") {
         $result = getPatientId("$searchparm", "*");
-    } elseif ($searchby == "DOB") {
+    } elseif ($searchby === "DOB") {
         $result = getPatientDOB(DateToYYYYMMDD($searchparm), "*");
-    } elseif ($searchby == "SSN") {
+    } elseif ($searchby === "SSN") {
         $result = getPatientSSN("$searchparm", "*");
     }
 }
@@ -138,16 +197,16 @@ if ($searchby !== '' && $searchparm !== '') {
                     <select name='searchby' id='searchby' class="form-control form-control-sm col">
                         <option value="Last"><?php echo xlt('Name'); ?></option>
                         <!-- (CHEMED) Search by phone number -->
-                        <option value="Phone"<?php if (!empty($searchby) && ($searchby == 'Phone')) {
+                        <option value="Phone"<?php if (!empty($searchby) && ($searchby === 'Phone')) {
                             echo ' selected';
                                              } ?>><?php echo xlt('Phone'); ?></option>
-                        <option value="ID"<?php if (!empty($searchby) && ($searchby == 'ID')) {
+                        <option value="ID"<?php if (!empty($searchby) && ($searchby === 'ID')) {
                             echo ' selected';
                                           } ?>><?php echo xlt('ID'); ?></option>
-                        <option value="SSN"<?php if (!empty($searchby) && ($searchby == 'SSN')) {
+                        <option value="SSN"<?php if (!empty($searchby) && ($searchby === 'SSN')) {
                             echo ' selected';
                                            } ?>><?php echo xlt('SSN'); ?></option>
-                        <option value="DOB"<?php if (!empty($searchby) && ($searchby == 'DOB')) {
+                        <option value="DOB"<?php if (!empty($searchby) && ($searchby === 'DOB')) {
                             echo ' selected';
                                            } ?>><?php echo xlt('DOB'); ?></option>
                     </select>

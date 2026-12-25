@@ -10,7 +10,7 @@
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @author    Terry Hill <terry@lillysystems.com>
- * @copyright Copyright (C) 2015 Terry Hill <terry@lillysystems.com>
+ * @copyright Copyright (c) 2015 Terry Hill <terry@lillysystems.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -138,6 +138,7 @@ class PatientTrackerService extends BaseService
      * This function will return false for both below scenarios:
      * 1. The tracker item does not exist
      * 2. If the tracker item does exist, but the encounter has not been set
+     *
      * @return int
      */
     public static function is_tracker_encounter_exist($apptdate, $appttime, $pid, $eid)
@@ -155,6 +156,7 @@ class PatientTrackerService extends BaseService
     /**
      * this function will return the tracker id that is managed
      * or will return false if no tracker id was managed (in the case of a recurrent appointment)
+     *
      * @param string $status
      * @param string $room
      * @param string $enc_id
@@ -318,6 +320,7 @@ class PatientTrackerService extends BaseService
 
     /**
      * used to determine check in time
+     *
      * @return bool
      */
     public static function collect_checkin($trackerid)
@@ -341,6 +344,7 @@ class PatientTrackerService extends BaseService
 
     /**
      * used to determine check out time
+     *
      * @return bool
      */
     public static function collect_checkout($trackerid)

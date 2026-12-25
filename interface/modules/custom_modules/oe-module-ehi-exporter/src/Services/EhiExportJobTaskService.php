@@ -101,7 +101,7 @@ class EhiExportJobTaskService extends BaseService
         } else {
             $sql .= ",export_document_id= NULL ";
         }
-        if ($task->getStatus() == "completed") {
+        if ($task->getStatus() === "completed") {
             $sql .= ",completion_date= NOW() ";
         }
         if (isset($task->error_message)) {

@@ -2,6 +2,7 @@
 
 /**
  * FhirPatientDocumentReferenceService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -54,7 +55,7 @@ class FhirPatientDocumentReferenceService extends FhirServiceBase implements IPa
     /**
      * @var DocumentService
      */
-    private DocumentService $service;
+    private readonly DocumentService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -201,7 +202,9 @@ class FhirPatientDocumentReferenceService extends FhirServiceBase implements IPa
 
         $fhirOrganizationService = new FhirOrganizationService();
         $orgReference = $fhirOrganizationService->getPrimaryBusinessEntityReference();
-        $docReference->setCustodian($orgReference);
+        if ($orgReference !== null) {
+            $docReference->setCustodian($orgReference);
+        }
 
         // if we don't have a practitioner reference then it is the business owner that will be the author on
         // the clinical notes

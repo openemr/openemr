@@ -930,7 +930,7 @@ class TeleconferenceRoomController
             }
             $jsonSettings = json_encode([
                 'username' => $settings->getUsername()
-                , 'isPatient' => $this->isPatient == true
+                , 'isPatient' => $this->isPatient
                 , 'dbRecordId' => $settings->getId()
             ]);
             $this->logger->debug("check registration finished ", ['settings' => $jsonSettings]);
@@ -1244,7 +1244,7 @@ class TeleconferenceRoomController
     /**
      * @return array|null
      */
-    private function initalizeTelehealthSession($pc_eid, $user_id, $encounter, $pid)
+    private function initalizeTelehealthSession($pc_eid, $user_id, $encounter, $pid): ?array
     {
         $telehealthSession = $this->sessionRepository->getSessionByAppointmentId($pc_eid);
         if (empty($telehealthSession)) {
@@ -1348,8 +1348,7 @@ class TeleconferenceRoomController
         if (!empty($session['pid_related'])) {
             $thirdPartyPatient = $this->getPatientForPid($session['pid_related']);
         }
-
-        $data = [
+        return [
             'calleeName' => $patientResult['fname'] . ' ' . $patientResult['lname']
             , 'calleeUuid' => $patientTelehealthSettings->getUsername()
             , 'apiKey' => $this->getApiKeyForPassword($providerTelehealthSettings->getAuthToken())
@@ -1370,7 +1369,6 @@ class TeleconferenceRoomController
             , 'sessionId' => $session['id']
             , 'thirdPartyPatient' => $thirdPartyPatient
         ];
-        return $data;
     }
 
 
@@ -1423,8 +1421,7 @@ class TeleconferenceRoomController
 
         $patientTelehealthSettings = $this->getOrCreateTelehealthPatient($patientResult);
         $providerTelehealthSettings = $this->getOrCreateTelehealthProvider($user);
-
-        $data = [
+        return [
             'calleeName' => $user['fname'] . ' ' . $user['lname']
             , 'calleeUuid' => $providerTelehealthSettings->getUsername()
             , 'apiKey' => $this->getApiKeyForPassword($patientTelehealthSettings->getAuthToken())
@@ -1441,7 +1438,6 @@ class TeleconferenceRoomController
             , 'participantList' => $this->getParticipantListForAppointment($user, $session)
             , 'serviceUrl' => OEGlobalsBag::getInstance()->get(Bootstrap::COMLINK_VIDEO_TELEHEALTH_API)
         ];
-        return $data;
     }
 
     /**
@@ -1470,7 +1466,7 @@ class TeleconferenceRoomController
      * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
-    private function getOrCreateTelehealthProvider($user)
+    private function getOrCreateTelehealthProvider($user): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         return $this->provisioningService->getOrCreateTelehealthProvider($user);
     }
@@ -1479,7 +1475,7 @@ class TeleconferenceRoomController
      * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
-    private function getOrCreateTelehealthPatient($patient)
+    private function getOrCreateTelehealthPatient($patient): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         return $this->provisioningService->getOrCreateTelehealthPatient($patient);
     }

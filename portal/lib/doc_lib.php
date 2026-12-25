@@ -137,7 +137,7 @@ try {
             $content = substr((string) $htmlin, $len + 1);
             $content = str_replace("type='application/pdf' width='100%' height='450'></object>", '', $content);
 
-            $pdf = base64_decode($content);
+            $pdf = \OpenEMR\Common\Utils\LenientBase64::decode($content);
             header('Content-Description: File Transfer');
             header('Content-Type: application/pdf');
             header('Content-Disposition: attachment; filename=' . $form_filename);

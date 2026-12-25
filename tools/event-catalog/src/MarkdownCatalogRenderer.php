@@ -252,7 +252,7 @@ final readonly class MarkdownCatalogRenderer
         $md = [
             '## Event names with no constant',
             '',
-            'Dispatched under a string that no event class declares as a constant, often with a Symfony `GenericEvent`; listen by the string. Rows whose name is code, not a string, pass the name in at run time (Twig\'s `fireEvent()` is one), so see the call site for the names it gets.',
+            "Dispatched under a string that no event class declares as a constant, often with a Symfony `GenericEvent`; listen by the string. Rows whose name is code, not a string, pass the name in at run time (Twig's `fireEvent()` is one), so see the call site for the names it gets.",
             '',
             '| Event name | Event object | Dispatched in |',
             '|---|---|---|',

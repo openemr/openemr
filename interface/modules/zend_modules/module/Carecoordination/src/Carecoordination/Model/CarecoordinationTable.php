@@ -970,9 +970,8 @@ class CarecoordinationTable
         $day = substr((string) $unformatted_date, 6, 2);
         $month = substr((string) $unformatted_date, 4, 2);
         $year = substr((string) $unformatted_date, 0, 4);
-        $formatted_date = $ymd == 1 ? $year . "/" . $month . "/" . $day : $day . "/" . $month . "/" . $year;
 
-        return $formatted_date;
+        return $ymd == 1 ? $year . "/" . $month . "/" . $day : $day . "/" . $month . "/" . $year;
     }
 
     /*
@@ -1327,7 +1326,7 @@ class CarecoordinationTable
                 if (is_array($val)) {
                     for ($i = 0, $iMax = count($val); $i < $iMax; $i++) {
                         if ($val[$i] == 'insert') {
-                            if (substr((string) $key, 0, -4) == 'immunization') {
+                            if (substr((string) $key, 0, -4) === 'immunization') {
                                 $arr_immunization['immunization'][$a]['extension'] = $data['immunization-extension'][$i];
                                 $arr_immunization['immunization'][$a]['root'] = $data['immunization-root'][$i];
                                 $arr_immunization['immunization'][$a]['administered_date'] = $data['immunization-administered_date'][$i];
@@ -1352,7 +1351,7 @@ class CarecoordinationTable
                                 $arr_immunization['immunization'][$a]['represented_organization'] = $data['immunization-represented_organization'][$i];
                                 $arr_immunization['immunization'][$a]['represented_organization_tele'] = $data['immunization-represented_organization_tele'][$i];
                                 $a++;
-                            } elseif (substr((string) $key, 0, -4) == 'lists3') {
+                            } elseif (substr((string) $key, 0, -4) === 'lists3') {
                                 $arr_prescriptions['lists3'][$b]['extension'] = $data['lists3-extension'][$i];
                                 $arr_prescriptions['lists3'][$b]['root'] = $data['lists3-root'][$i];
                                 $arr_prescriptions['lists3'][$b]['begdate'] = $data['lists3-date_added'][$i];
@@ -1380,7 +1379,7 @@ class CarecoordinationTable
                                 $arr_prescriptions['lists3'][$b]['provider_state'] = $data['lists3-provider_state'][$i];
                                 $arr_prescriptions['lists3'][$b]['provider_root'] = $data['lists3-provider_root'][$i];
                                 $b++;
-                            } elseif (substr((string) $key, 0, -4) == 'lists2') {
+                            } elseif (substr((string) $key, 0, -4) === 'lists2') {
                                 $arr_allergies['lists2'][$c]['extension'] = $data['lists2-extension'][$i];
                                 $arr_allergies['lists2'][$c]['begdate'] = $data['lists2-begdate'][$i];
                                 $arr_allergies['lists2'][$c]['enddate'] = $data['lists2-enddate'][$i];
@@ -1394,7 +1393,7 @@ class CarecoordinationTable
                                 $arr_allergies['lists2'][$c]['outcome'] = $data['lists2-outcome'][$i];
                                 $arr_allergies['lists2'][$c]['resolved'] = $a3_arr[$i];
                                 $c++;
-                            } elseif (substr((string) $key, 0, -4) == 'lists1') {
+                            } elseif (substr((string) $key, 0, -4) === 'lists1') {
                                 $arr_med_pblm['lists1'][$d]['extension'] = $data['lists1-extension'][$i];
                                 $arr_med_pblm['lists1'][$d]['root'] = $data['lists1-root'][$i];
                                 $arr_med_pblm['lists1'][$d]['begdate'] = $data['lists1-begdate'][$i];
@@ -1406,7 +1405,7 @@ class CarecoordinationTable
                                 $arr_med_pblm['lists1'][$d]['observation'] = $data['lists1-observation'][$i];
                                 $arr_med_pblm['lists1'][$d]['resolved'] = $p3_arr[$i];
                                 $d++;
-                            } elseif (substr((string) $key, 0, -4) == 'vital_sign') {
+                            } elseif (substr((string) $key, 0, -4) === 'vital_sign') {
                                 $arr_vitals['vitals'][$q]['extension'] = $data['vital_sign-extension'][$i];
                                 $arr_vitals['vitals'][$q]['date'] = $data['vital_sign-date'][$i];
                                 $arr_vitals['vitals'][$q]['temperature'] = $data['vital_sign-temp'][$i];
@@ -1419,7 +1418,7 @@ class CarecoordinationTable
                                 $arr_vitals['vitals'][$q]['respiration'] = $data['vital_sign-resp'][$i];
                                 $arr_vitals['vitals'][$q]['weight'] = $data['vital_sign-weight'][$i];
                                 $q++;
-                            } elseif (substr((string) $key, 0, -4) == 'social_history') {
+                            } elseif (substr((string) $key, 0, -4) === 'social_history') {
                                 // Only what the document carries; CdaSocialHistoryWriter keeps the rest of the patient's history.
                                 // The screen has no tobacco note field, and a status radio with none checked posts nothing.
                                 $changes = CdaSocialHistoryWriter::reviewedChanges([
@@ -1435,7 +1434,7 @@ class CarecoordinationTable
                                 if ($changes !== []) {
                                     $this->getSocialHistoryWriter()->write($data['pid'], $changes);
                                 }
-                            } elseif (substr((string) $key, 0, -4) == 'encounter') {
+                            } elseif (substr((string) $key, 0, -4) === 'encounter') {
                                 $arr_encounter['encounter'][$k]['extension'] = $data['encounter-extension'][$i];
                                 $arr_encounter['encounter'][$k]['root'] = $data['encounter-root'][$i];
                                 $arr_encounter['encounter'][$k]['date'] = $data['encounter-date'][$i];
@@ -1461,7 +1460,7 @@ class CarecoordinationTable
                                 $arr_encounter['encounter'][$k]['encounter_diagnosis_issue'] = $data['encounter-encounter_diagnosis_issue'][$i];
                                 $arr_encounter['encounter'][$k]['encounter_discharge_code'] = $data['encounter-encounter_discharge_code'][$i] ?? '';
                                 $k++;
-                            } elseif (substr((string) $key, 0, -4) == 'procedure_result') {
+                            } elseif (substr((string) $key, 0, -4) === 'procedure_result') {
                                 $arr_procedure_res['procedure_result'][$j]['proc_text'] = $data['procedure_result-proc_text'][$i];
                                 $arr_procedure_res['procedure_result'][$j]['proc_code'] = $data['procedure_result-proc_code'][$i];
                                 $arr_procedure_res['procedure_result'][$j]['extension'] = $data['procedure_result-extension'][$i];
@@ -1474,7 +1473,7 @@ class CarecoordinationTable
                                 $arr_procedure_res['procedure_result'][$j]['results_date'] = $data['procedure_result-result_date'][$i];
                                 $arr_procedure_res['procedure_result'][$j]['results_unit'] = $data['procedure_result-result_unit'][$i];
                                 $j++;
-                            } elseif (substr((string) $key, 0, -4) == 'procedure') {
+                            } elseif (substr((string) $key, 0, -4) === 'procedure') {
                                 $arr_procedures['procedure'][$y]['extension'] = $data['procedures-extension'][$i];
                                 $arr_procedures['procedure'][$y]['root'] = $data['procedures-root'][$i];
                                 $arr_procedures['procedure'][$y]['codeSystemName'] = $data['procedures-codeSystemName'][$i];
@@ -1497,7 +1496,7 @@ class CarecoordinationTable
                                 $arr_procedures['procedure'][$y]['represented_organization_postalcode2'] = $data['procedures-represented_organization_postalcode2'][$i];
                                 $arr_procedures['procedure'][$y]['represented_organization_country2'] = $data['procedures-represented_organization_country2'][$i];
                                 $y++;
-                            } elseif (substr((string) $key, 0, -4) == 'care_plan') {
+                            } elseif (substr((string) $key, 0, -4) === 'care_plan') {
                                 $arr_care_plan['care_plan'][$e]['extension'] = $data['care_plan-extension'][$i];
                                 $arr_care_plan['care_plan'][$e]['root'] = $data['care_plan-root'][$i];
                                 $arr_care_plan['care_plan'][$e]['text'] = $data['care_plan-text'][$i];
@@ -1505,7 +1504,7 @@ class CarecoordinationTable
                                 $arr_care_plan['care_plan'][$e]['description'] = $data['care_plan-description'][$i];
                                 $arr_care_plan['care_plan'][$e]['plan_type'] = $data['care_plan']['plan_type'][$i];
                                 $e++;
-                            } elseif (substr((string) $key, 0, -4) == 'functional_cognitive_status') {
+                            } elseif (substr((string) $key, 0, -4) === 'functional_cognitive_status') {
                                 $arr_functional_cognitive_status['functional_cognitive_status'][$f]['extension'] = $data['functional_cognitive_status-extension'][$i];
                                 $arr_functional_cognitive_status['functional_cognitive_status'][$f]['root'] = $data['functional_cognitive_status-root'][$i];
                                 $arr_functional_cognitive_status['functional_cognitive_status'][$f]['text'] = $data['functional_cognitive_status-text'][$i];
@@ -1513,13 +1512,13 @@ class CarecoordinationTable
                                 $arr_functional_cognitive_status['functional_cognitive_status'][$f]['date'] = $data['functional_cognitive_status-date'][$i];
                                 $arr_functional_cognitive_status['functional_cognitive_status'][$f]['description'] = $data['functional_cognitive_status-description'][$i];
                                 $f++;
-                            } elseif (substr((string) $key, 0, -4) == 'referral') {
+                            } elseif (substr((string) $key, 0, -4) === 'referral') {
                                 $arr_referral['referral'][$g]['body'] = $data['referral-body'][$i];
                                 $arr_referral['referral'][$g]['root'] = $data['referral-root'][$i];
                                 $g++;
                             }
                         } elseif ($val[$i] == 'update') {
-                            if (substr((string) $key, 0, -4) == 'lists1-con') {
+                            if (substr((string) $key, 0, -4) === 'lists1-con') {
                                 if ($data['lists1-activity-con'][$i] == 'Active') {
                                     $activity = 1;
                                 } elseif ($data['lists1-activity-con'][$i] == 'Inactive') {
@@ -1569,7 +1568,7 @@ class CarecoordinationTable
                                 }
                             }
 
-                            if (substr((string) $key, 0, -4) == 'lists1_exist') {
+                            if (substr((string) $key, 0, -4) === 'lists1_exist') {
                                 if ($p2_arr[$i] == 1) {
                                     $query4 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
                                     QueryUtils::sqlStatementThrowException($query4, [date('Y-m-d'), $data['pid'], $data['lists1_exist-list_id'][$i]]);
@@ -1577,7 +1576,7 @@ class CarecoordinationTable
                                     $query4 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
                                     QueryUtils::sqlStatementThrowException($query4, [(null), $data['pid'], $data['lists1_exist-list_id'][$i]]);
                                 }
-                            } elseif (substr((string) $key, 0, -4) == 'lists2-con') {
+                            } elseif (substr((string) $key, 0, -4) === 'lists2-con') {
                                 $allergy_begdate_value = null;
                                 if (!empty($data['lists2-begdate-con'][$i])) {
                                     $allergy_begdate_value = ApplicationTable::fixDate($data['lists2-begdate-con'][$i], 'yyyy-mm-dd', 'dd/mm/yyyy');
@@ -1670,7 +1669,7 @@ class CarecoordinationTable
                                 }
                             }
 
-                            if (substr((string) $key, 0, -4) == 'lists2_exist') {
+                            if (substr((string) $key, 0, -4) === 'lists2_exist') {
                                 if ($a2_arr[$i] == 1) {
                                     $query5 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
                                     QueryUtils::sqlStatementThrowException($query5, [date('Y-m-d'), $data['pid'], $data['lists2_exist-list_id'][$i]]);
@@ -1678,12 +1677,15 @@ class CarecoordinationTable
                                     $query5 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
                                     QueryUtils::sqlStatementThrowException($query5, [(null), $data['pid'], $data['lists2_exist-list_id'][$i]]);
                                 }
-                            } elseif (substr((string) $key, 0, -4) == 'lists3-con') {
-                                $oid_route = $unit_option_id = $oidu_unit = '';
+                            } elseif (substr((string) $key, 0, -4) === 'lists3-con') {
+                                $oid_route = '';
+                                $unit_option_id = '';
+                                $oidu_unit = '';
                                 // provider
                                 $query_sel_users = "SELECT *
                                                       FROM users
-                                                      WHERE npi=?";// abook_type='external_provider' AND
+                                                      WHERE npi=?";
+                                // abook_type='external_provider' AND
                                 $res_query_sel_users = QueryUtils::fetchRecords($query_sel_users, [$data['lists3-provider_npi-con'][$i]]);
                                 $provider_id = null;
                                 if (count($res_query_sel_users) > 0) {
@@ -1701,7 +1703,6 @@ class CarecoordinationTable
 
                                     $provider_id = $this->importService->insertImportedUser($value, true);
                                 }
-
                                 // route
                                 $q1_route = "SELECT *
                                                FROM list_options
@@ -1710,7 +1711,6 @@ class CarecoordinationTable
                                 foreach ($res_q1_route as $val1) {
                                     $oid_route = $val1['option_id'];
                                 }
-
                                 if (count($res_q1_route) == 0) {
                                     $lres = QueryUtils::fetchRecords("SELECT IFNULL(MAX(CONVERT(SUBSTRING_INDEX(option_id,'-',-1),UNSIGNED INTEGER))+1,1) AS option_id FROM list_options WHERE list_id = ?", ['drug_route']);
                                     foreach ($lres as $lrow) {
@@ -1736,7 +1736,6 @@ class CarecoordinationTable
                                     QueryUtils::sqlStatementThrowException($q_insert_route, [$oid_route, $data['lists3-route-con'][$i],
                                         $data['lists3-route_display-con'][$i]]);
                                 }
-
                                 // drug form
                                 $query_select_form = "SELECT * FROM list_options WHERE list_id = ? AND title = ?";
                                 $result = QueryUtils::fetchRecords($query_select_form, ['drug_form', $data['lists3-dose_unit-con'][$i]]);
@@ -1755,11 +1754,9 @@ class CarecoordinationTable
                                     $q_insert = "INSERT INTO list_options (list_id,option_id,title,activity) VALUES (?,?,?,?)";
                                     QueryUtils::sqlStatementThrowException($q_insert, ['drug_form', $oidu_unit, $data['lists3-dose_unit-con'][$i], 1]);
                                 }
-
                                 if (empty($data['lists3-enddate-con'][$i])) {
                                     $data['lists3-enddate-con'][$i] = (null);
                                 }
-
                                 // TODO: Note this is the only way right now to create / update prescriptions is via CCDA...
                                 $q_upd_pres = "UPDATE prescriptions
                                         SET date_added=?,
@@ -1799,7 +1796,7 @@ class CarecoordinationTable
                                 }
                             }
 
-                            if (substr((string) $key, 0, -4) == 'lists3_exist') {
+                            if (substr((string) $key, 0, -4) === 'lists3_exist') {
                                 if ($m2_arr[$i] == 1) {
                                     $query6 = "UPDATE prescriptions SET end_date = ?,active = ? WHERE patient_id = ? AND id = ?";
                                     QueryUtils::sqlStatementThrowException($query6, [date('Y-m-d'), '-1', $data['pid'], $data['lists3_exist-id'][$i]]);

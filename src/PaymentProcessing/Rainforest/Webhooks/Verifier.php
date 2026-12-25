@@ -56,7 +56,7 @@ readonly class Verifier
             throw new UnexpectedValueException('Invalid secret');
         }
         [$prefix, $data] = explode('_', $webhookSecret, 2);
-        $this->secretBytes = base64_decode($data);
+        $this->secretBytes = \OpenEMR\Common\Utils\LenientBase64::decode($data);
     }
 
     /**

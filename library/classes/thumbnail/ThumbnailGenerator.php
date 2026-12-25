@@ -3,17 +3,6 @@
 /**
  * Adding thumbnails to all files
  *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
  * @package OpenEMR
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
@@ -59,6 +48,7 @@ class ThumbnailGenerator
 
     /**
      * Generating all files with match format that still isn't generated
+     *
      * @return array $result (count failed/success)
      */
     public function generate_all(): array
@@ -103,6 +93,7 @@ class ThumbnailGenerator
 
     /**
      * Generate new file and store it in hard disk
+     *
      * @return bool|string
      */
     private function generate_HD_file($url, $path_depth)
@@ -154,6 +145,7 @@ class ThumbnailGenerator
 
     /**
      * Generate new file and store it in CouchDB
+     *
      * @return bool|string
      */
     private function generate_couch_file($doc_id, $file_name)
@@ -166,7 +158,7 @@ class ThumbnailGenerator
             return false;
         }
 
-        $resource = $this->thumb_obj->create_thumbnail(null, base64_decode((string) $resp->data));
+        $resource = $this->thumb_obj->create_thumbnail(null, \OpenEMR\Common\Utils\LenientBase64::decode((string) $resp->data));
         if (!$resource) {
             return false;
         }
@@ -182,9 +174,7 @@ class ThumbnailGenerator
         $couch_row['th_data'] = json_encode(base64_encode($new_file_content));
         $array_update = array_values($couch_row);
         $update_couch = $this->couch_obj->update_doc($array_update);
-
-        $thumb_name = $this->get_thumb_name($file_name);
-        return $thumb_name;
+        return $this->get_thumb_name($file_name);
     }
 
     /**

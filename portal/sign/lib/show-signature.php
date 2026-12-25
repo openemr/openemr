@@ -118,7 +118,7 @@ if (($row['status'] ?? null) == 'filed') {
         exit();
     }
     echo js_escape($row['sig_image']);
-} elseif (($row['status'] ?? null) == 'waiting' || $status == 'waiting') {
+} elseif (($row['status'] ?? null) == 'waiting' || $status === 'waiting') {
     $info_query['message'] = 'waiting';
     echo js_escape($info_query);
 }

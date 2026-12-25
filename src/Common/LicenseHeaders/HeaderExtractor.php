@@ -34,24 +34,37 @@ final class HeaderExtractor
      */
     public function extract(FileType $type, string $source): array
     {
-        $byteOrderMark = pack('H*', self::BYTE_ORDER_MARK_HEX);
-        if (str_starts_with($source, $byteOrderMark)) {
-            $source = substr($source, strlen($byteOrderMark));
-        }
-        $comments = match ($type) {
-            FileType::Php => $this->phpComments($source),
-            FileType::CStyle => $this->delimitedComments($source, self::C_STYLE_DELIMITERS),
-            FileType::Twig => $this->delimitedComments($source, self::TWIG_DELIMITERS),
-        };
         $tags = [];
-        foreach ($comments as [$text, $line]) {
+        foreach ($this->comments($type, $source) as [$text, $line]) {
             array_push($tags, ...$this->parseTags($text, $line));
         }
         return $tags;
     }
 
     /**
-     * @return list<array{string, int}> comment text and its first line
+     * @return list<array{string, int, int}> each header comment's text, its first line, and its byte offset in `$source`
+     */
+    public function comments(FileType $type, string $source): array
+    {
+        $byteOrderMark = pack('H*', self::BYTE_ORDER_MARK_HEX);
+        $skipped = 0;
+        if (str_starts_with($source, $byteOrderMark)) {
+            $skipped = strlen($byteOrderMark);
+            $source = substr($source, $skipped);
+        }
+        $comments = match ($type) {
+            FileType::Php => $this->phpComments($source),
+            FileType::CStyle => $this->delimitedComments($source, self::C_STYLE_DELIMITERS),
+            FileType::Twig => $this->delimitedComments($source, self::TWIG_DELIMITERS),
+        };
+        return array_map(
+            static fn(array $comment): array => [$comment[0], $comment[1], $comment[2] + $skipped],
+            $comments,
+        );
+    }
+
+    /**
+     * @return list<array{string, int, int}> comment text, its first line, and its byte offset
      */
     private function phpComments(string $source): array
     {
@@ -67,7 +80,7 @@ final class HeaderExtractor
                 continue;
             }
             if ($token->is([T_COMMENT, T_DOC_COMMENT])) {
-                $comments[] = [$token->text, $token->line];
+                $comments[] = [$token->text, $token->line, $token->pos];
                 continue;
             }
             if ($token->is(T_USE)) {
@@ -104,7 +117,7 @@ final class HeaderExtractor
 
     /**
      * @param list<array{non-empty-string, non-empty-string}> $delimiters opener and closer pairs
-     * @return list<array{string, int}> comment text and its first line
+     * @return list<array{string, int, int}> comment text, its first line, and its byte offset
      */
     private function delimitedComments(string $source, array $delimiters): array
     {
@@ -122,7 +135,7 @@ final class HeaderExtractor
             }
             $parts = explode($closer, $rest, 2);
             $text = count($parts) === 2 ? $parts[0] . $closer : $rest;
-            $comments[] = [$text, substr_count(substr($source, 0, $offset), "\n") + 1];
+            $comments[] = [$text, substr_count(substr($source, 0, $offset), "\n") + 1, $offset];
             $offset += strlen($text);
             if (count($parts) === 1) {
                 break;
@@ -176,7 +189,10 @@ final class HeaderExtractor
         return $tags;
     }
 
-    private function stripDecoration(string $line): string
+    /**
+     * The text of one comment line without its opener, closer, or leading `*` or `#`.
+     */
+    public function stripDecoration(string $line): string
     {
         $text = trim($line);
         foreach (self::OPENERS as $opener) {

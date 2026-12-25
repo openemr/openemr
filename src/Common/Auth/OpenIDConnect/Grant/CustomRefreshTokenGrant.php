@@ -4,6 +4,7 @@
  * CustomRefreshTokenGrant Handles the custom nature of some of our scope api requests to differentiate between the
  * standard api and the regular api.  Since we don't have access to the old refresh token scopes when we are creating
  * our scope repository, we initialize them here so we can use them in our scope repo.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -19,16 +20,19 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Grant\RefreshTokenGrant;
 use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
 use League\OAuth2\Server\ResponseTypes\ResponseTypeInterface;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\OEIdTokenResponse;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 
 class CustomRefreshTokenGrant extends RefreshTokenGrant
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
     use ClientGrantTypeGuardTrait;
 
 
@@ -71,7 +75,7 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
     ) {
         $client = $this->validateClient($request);
         $oldRefreshToken = $this->validateOldRefreshToken($request, $client->getIdentifier());
-        $this->getSystemLogger()->debug("CustomRefreshTokenGrant->respondToAccessTokenRequest() scope info", [
+        $this->logger()->debug("CustomRefreshTokenGrant->respondToAccessTokenRequest() scope info", [
             "oldRefreshToken['scopes']" => $oldRefreshToken['scopes'],
             "requestParameter['scopes']" => $this->getRequestParameter('scope', $request, null),
             "_REQUEST['scope']" => $_REQUEST['scope'] ?? ""
@@ -83,7 +87,7 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
             $context = $oldToken['context'] ?? '{}';
             if (!empty($context)) {
                 try {
-                    $decodedContext = \json_decode((string) $context, true, 512, JSON_THROW_ON_ERROR);
+                    $decodedContext = Json::decode((string) $context);
                     if (is_array($decodedContext)) {
                         $this->accessTokenRepository->setContextForNewTokens($decodedContext);
                         if ($responseType instanceof OEIdTokenResponse) {
@@ -91,7 +95,7 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
                         }
                     }
                 } catch (\JsonException $exception) {
-                    $this->getSystemLogger()->error("OpenEMR Error: failed to decode token context json", ['exception' => $exception, 'tokenId' => $oldRefreshToken['access_token_id']]);
+                    $this->logger()->error("OpenEMR Error: failed to decode token context json", ['exception' => $exception, 'tokenId' => $oldRefreshToken['access_token_id']]);
                 }
             }
         }
@@ -112,7 +116,7 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
     {
         // TODO: @adunsulag I'm not sure this function is needed anymore since we now validate against the
         // entire server supported scopes.
-        $this->getSystemLogger()->debug("CustomRefreshTokenGrant->validateScopes() Attempting to validateScopes", ["scopes" => $scopes]);
+        $this->logger()->debug("CustomRefreshTokenGrant->validateScopes() Attempting to validateScopes", ["scopes" => $scopes]);
         $scopeRepo = $this->scopeRepository;
         if (\is_array($scopes)) {
             $scopes = $this->convertScopesArrayToQueryString($scopes);
@@ -127,7 +131,7 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
         // has patient/Patient.rs will fail.  This is because the scopes are validated against the old refresh token scopes.
         // if people want this behavior we need to rewrite this method or they can grab a new refresh token with the correct scopes.
         $validScopes = parent::validateScopes($scopes, $redirectUri);
-        $this->getSystemLogger()->debug("CustomRefreshTokenGrant->validateScopes() scopes validated", ["scopes" => json_encode($validScopes)]);
+        $this->logger()->debug("CustomRefreshTokenGrant->validateScopes() scopes validated", ["scopes" => json_encode($validScopes)]);
         return $validScopes;
     }
 
@@ -141,12 +145,13 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
 
     /**
      * Override to support JWT client assertions, otherwise fall back to traditional client secret authentication.
+     *
      * @return array
      * @throws OAuthServerException
      */
     protected function getClientCredentials(ServerRequestInterface $request)
     {
-        $logger = $this->getSystemLogger();
+        $logger = $this->logger();
         // Check if JWT authentication service is available and request has JWT assertion
         if (isset($this->jwtAuthService) && $this->jwtAuthService->hasJWTClientAssertion($request)) {
             $logger->debug('CustomRefreshTokenGrant::getClientCredentials: Detected JWT client assertion, using asymmetric authentication');
@@ -203,7 +208,7 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
                 // $client may be false / null / a non-ClientEntity, so
                 // don't dereference it here. Log the client_id from the
                 // request if we can get it.
-                $this->getSystemLogger()->error(
+                $this->logger()->error(
                     "Client returned was not a valid ClientEntity",
                     ['client' => $this->getRequestParameter('client_id', $request, null)]
                 );
@@ -211,11 +216,16 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
             }
         }
         if (!$client->isEnabled()) {
-            $this->getSystemLogger()->error("Client {client} returned was not enabled", ['client' => $client->getIdentifier()]);
+            $this->logger()->error("Client {client} returned was not enabled", ['client' => $client->getIdentifier()]);
             throw OAuthServerException::invalidClient($request);
         }
         $this->assertClientMayUseGrant($client, $this->getIdentifier(), $this->logger);
         $this->validateClientMemo[$requestKey] = $client;
         return $client;
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

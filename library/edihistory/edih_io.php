@@ -12,6 +12,9 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+
 /**
  * Get some values from php ini functions for interface
  *
@@ -25,9 +28,8 @@ function edih_php_inivals()
     $ival['maxfuploads'] = ini_get('max_file_uploads');
     $ival['postmaxsize'] = ini_get('post_max_size');
     $ival['tmpdir'] = $td;
-    $json = json_encode($ival);
     //
-    return $json;
+    return json_encode($ival);
 }
 
 /**
@@ -37,13 +39,8 @@ function edih_php_inivals()
  */
 function edih_disp_log(): string
 {
-    $lfn = '';
-    if (isset($_GET['log_select'])) {
-        $lfn = filter_input(INPUT_GET, 'log_select', FILTER_UNSAFE_RAW);
-    }
-
-    $str_html = csv_log_html($lfn);
-    return $str_html;
+    $lfn = InputString::of(CurrentRequest::get()->query, 'log_select') ?? '';
+    return csv_log_html($lfn);
 }
 
 function edih_disp_logfiles()
@@ -52,11 +49,11 @@ function edih_disp_logfiles()
     $lst = true;
     if (isset($_GET['loglist'])) {
         // loglist: 'yes'
-        $lval = filter_input(INPUT_GET, 'loglist', FILTER_UNSAFE_RAW);
+        $lval = InputString::of(CurrentRequest::get()->query, 'loglist');
         $lst = $lval == 'yes';
     } elseif (isset($_GET['archivelog'])) {
         // archivelog: 'yes'
-        $lval = filter_input(INPUT_GET, 'archivelog', FILTER_UNSAFE_RAW);
+        $lval = InputString::of(CurrentRequest::get()->query, 'archivelog');
         $lst = $lval != 'yes';
     } else {
         csv_edihist_log('edih_disp_logfiles: input parameter error');
@@ -77,12 +74,12 @@ function edih_user_notes(): string
     //
     $str_html = '';
     if (isset($_GET['getnotes'])) {
-        $getnt = filter_input(INPUT_GET, 'getnotes', FILTER_UNSAFE_RAW);
+        $getnt = InputString::of(CurrentRequest::get()->query, 'getnotes');
         if ($getnt == 'yes') {
             $str_html = csv_notes_file();
         }
     } elseif (isset($_POST['notes_hidden']) && isset($_POST['txtnotes'])) {
-        $putnt = filter_input(INPUT_POST, 'putnotes', FILTER_UNSAFE_RAW);
+        $putnt = InputString::of(CurrentRequest::get()->request, 'putnotes');
         if ($putnt == 'yes') {
             $notetext = trim((string) $_POST['txtnotes']);
             $filtered = filter_var($notetext, FILTER_UNSAFE_RAW);
@@ -106,8 +103,7 @@ function edih_user_notes(): string
 function edih_disp_archive_restore(): string
 {
     // name="archrestore_sel" { archrestore: 'yes', archfile: archf };
-    $fn = (isset($_POST['archrestore_sel'])) ? filter_input(INPUT_POST, 'archrestore_sel', FILTER_UNSAFE_RAW) : '';
-    $fn = is_string($fn) ? basename($fn) : '';
+    $fn = basename(InputString::of(CurrentRequest::get()->request, 'archrestore_sel') ?? '');
     if (strlen($fn)) {
         $str_html = edih_archive_restore($fn);
     } else {
@@ -126,8 +122,8 @@ function edih_disp_archive_report(): string
 {
     //
     $str_html = '';
-    $la = filter_input(INPUT_GET, 'archivereport', FILTER_UNSAFE_RAW);
-    $pd = (isset($_GET['period'])) ? filter_input(INPUT_GET, 'period', FILTER_UNSAFE_RAW) : '';
+    $la = InputString::of(CurrentRequest::get()->query, 'archivereport');
+    $pd = InputString::of(CurrentRequest::get()->query, 'period') ?? '';
     //
     csv_edihist_log("GET archivereport:  archivereport $la period $pd");
     //
@@ -146,7 +142,7 @@ function edih_disp_archive_report(): string
 function edih_disp_archive(): string
 {
     //
-    $pd = (isset($_POST['archive_sel'])) ? filter_input(INPUT_POST, 'archive_sel', FILTER_UNSAFE_RAW) : '';
+    $pd = InputString::of(CurrentRequest::get()->request, 'archive_sel') ?? '';
     //
     $str_html = $pd ? edih_archive_main($pd) : "<p>Invalid aging period for archive function</p>" . PHP_EOL;
 
@@ -170,32 +166,28 @@ function edih_disp_archive(): string
 function edih_disp_file_process(): string
 {
     // debug
-    if (isset($_GET)) {
-        $dbg_str = 'GET vars ';
-        foreach ($_GET as $k => $v) {
-            $dbg_str .= $k . ' ' . $v . '  ';
-        }
-
-        csv_edihist_log("edih_disp_file_process $dbg_str");
+    $dbg_str = 'GET vars ';
+    foreach ($_GET as $k => $v) {
+        $dbg_str .= $k . ' ' . $v . '  ';
     }
-
+    csv_edihist_log("edih_disp_file_process $dbg_str");
     //
     if (!isset($_GET['ProcessFiles'])) {
         // should only be called with this value existing
         $str_html = "Error: invalid value for Process New <br />" . PHP_EOL;
         return $str_html;
     }
-
-    $htm = $er = false;
+    $htm = false;
+    $er = false;
     if (isset($_GET['process_html'])) {
         // show tables for process results
-        $htmval = filter_input(INPUT_GET, 'process_html', FILTER_UNSAFE_RAW);
+        $htmval = InputString::of(CurrentRequest::get()->query, 'process_html');
         $htm = $htmval == 'htm';
     }
 
     if (isset($_GET['process_err'])) {
         // show only claims with errors (denied, rejected, etc)
-        $errval = filter_input(INPUT_GET, 'process_err', FILTER_UNSAFE_RAW);
+        $errval = InputString::of(CurrentRequest::get()->query, 'process_err');
         $er = $errval == 'err';
     }
 
@@ -293,9 +285,9 @@ function edih_disp_file_upload(): string
 function edih_disp_denied_claims(): string
 {
     //
-    $fn = isset($_GET['fname']) ? filter_input(INPUT_GET, 'fname', FILTER_UNSAFE_RAW) : '';
-    $ft = isset($_GET['ftype']) ? filter_input(INPUT_GET, 'ftype', FILTER_UNSAFE_RAW) : '';
-    $trace = isset($_GET['trace']) ? filter_input(INPUT_GET, 'trace', FILTER_UNSAFE_RAW) : '';
+    $fn = InputString::of(CurrentRequest::get()->query, 'fname') ?? '';
+    $ft = InputString::of(CurrentRequest::get()->query, 'ftype') ?? '';
+    $trace = InputString::of(CurrentRequest::get()->query, 'trace') ?? '';
     //
     $str_html = edih_list_denied_claims($ft, $fn, $trace);
     //
@@ -336,7 +328,7 @@ function edih_disp_x12trans(): string
     //                  $fn & $ft $ pid                                     $trace & $rsptype
     //
     $str_htm = '';
-    $qs = isset($_GET['gtbl']) ? filter_input(INPUT_GET, 'gtbl', FILTER_UNSAFE_RAW) : '';
+    $qs = InputString::of(CurrentRequest::get()->query, 'gtbl') ?? '';
 
     if (!$qs) {
         $str_htm .= '<p>edih_disp_x12 error: missing parameter</p>';
@@ -345,18 +337,18 @@ function edih_disp_x12trans(): string
     }
 
     //
-    $fmt = isset($_GET['fmt']) ? filter_input(INPUT_GET, 'fmt', FILTER_UNSAFE_RAW) : '';
+    $fmt = InputString::of(CurrentRequest::get()->query, 'fmt') ?? '';
     //
-    $fn = isset($_GET['fname']) ? filter_input(INPUT_GET, 'fname', FILTER_UNSAFE_RAW) : '';
-    $ft = isset($_GET['ftype']) ? filter_input(INPUT_GET, 'ftype', FILTER_UNSAFE_RAW) : '';
-    $icn = isset($_GET['icn']) ? filter_input(INPUT_GET, 'icn', FILTER_UNSAFE_RAW) : '';
-    $rsptype = isset($_GET['rsptype']) ? filter_input(INPUT_GET, 'rsptype', FILTER_UNSAFE_RAW) : '';
+    $fn = InputString::of(CurrentRequest::get()->query, 'fname') ?? '';
+    $ft = InputString::of(CurrentRequest::get()->query, 'ftype') ?? '';
+    $icn = InputString::of(CurrentRequest::get()->query, 'icn') ?? '';
+    $rsptype = InputString::of(CurrentRequest::get()->query, 'rsptype') ?? '';
     //
-    $clm01 = isset($_GET['pid']) ? filter_input(INPUT_GET, 'pid', FILTER_UNSAFE_RAW) : '';
-    $trace = isset($_GET['trace']) ? filter_input(INPUT_GET, 'trace', FILTER_UNSAFE_RAW) : '';
-    $bht03 = isset($_GET['bht03']) ? filter_input(INPUT_GET, 'bht03', FILTER_UNSAFE_RAW) : '';
-    $err = isset($_GET['err']) ? filter_input(INPUT_GET, 'err', FILTER_UNSAFE_RAW) : '';
-    $summary = isset($_GET['summary']) ? filter_input(INPUT_GET, 'summary', FILTER_UNSAFE_RAW) : false;
+    $clm01 = InputString::of(CurrentRequest::get()->query, 'pid') ?? '';
+    $trace = InputString::of(CurrentRequest::get()->query, 'trace') ?? '';
+    $bht03 = InputString::of(CurrentRequest::get()->query, 'bht03') ?? '';
+    $err = InputString::of(CurrentRequest::get()->query, 'err') ?? '';
+    $summary = InputString::of(CurrentRequest::get()->query, 'summary') ?? false;
     //
     // debug
     // $str_htm .= "<p>edih_disp_x12trans values: <br />".PHP_EOL;
@@ -367,8 +359,8 @@ function edih_disp_x12trans(): string
     }
 
     //
-    if ($qs == 'claim') {
-        if ($ft == 'f997') {
+    if ($qs === 'claim') {
+        if ($ft === 'f997') {
             if ($trace && $rsptype) {
                 $fname = csv_file_by_trace($trace, $ft, $rsptype);
                 if ($fname) {
@@ -387,11 +379,11 @@ function edih_disp_x12trans(): string
                     // $str_htm .= "<p>Did not find $trace in the $rsptype claims table.</p>";
                 // }
             }
-        } elseif ($ft == 'f837') {
+        } elseif ($ft === 'f837') {
             // either transaction or file
             $str_htm .= edih_display_text($fn, $ft, $clm01);
-        } elseif ($ft == 'f835') {
-            if ($fmt == 'seg') {
+        } elseif ($ft === 'f835') {
+            if ($fmt === 'seg') {
                 // either transaction or file
                 $str_htm .= edih_display_text($fn, $ft, $clm01);
             } elseif ($trace) {
@@ -401,8 +393,8 @@ function edih_disp_x12trans(): string
                 // this claim payment
                 $str_htm .= edih_835_html($fn, '', $clm01, $summary);
             }
-        } elseif (strpos('|f270|f271|f276|f277|f278', (string) $ft)) {
-            if ($fmt == 'seg') {
+        } elseif (strpos('|f270|f271|f276|f277|f278', $ft)) {
+            if ($fmt === 'seg') {
                 if ($trace && $rsptype) {
                     // 270|276|278|837 claim or request segments
                     // here the 'trace' is from trace or clm01
@@ -425,11 +417,11 @@ function edih_disp_x12trans(): string
                 }
             } else {
                 // html format
-                if ($ft == 'f277') {
+                if ($ft === 'f277') {
                     $str_htm .= edih_277_html($fn, $bht03);
-                } elseif ($ft == 'f271') {
+                } elseif ($ft === 'f271') {
                     $str_htm .= edih_271_html($fn, $bht03);
-                } elseif ($ft == 'f278') {
+                } elseif ($ft === 'f278') {
                     $str_htm .= edih_278_html($fn, $bht03);
                 } else {
                     // html display not available, use segments
@@ -437,14 +429,14 @@ function edih_disp_x12trans(): string
                 }
             }
         }
-    } elseif ($qs == 'hist') {
-        if ($fn && $ft == 'f837') {
+    } elseif ($qs === 'hist') {
+        if ($fn && $ft === 'f837') {
             if ($clm01) {
                 $str_htm .= edih_display_text($fn, $ft, $clm01);
             } else {
                 $str_htm .= edih_display_text($fn, $ft);
             }
-        } elseif ($fn && $ft == 'f997') {
+        } elseif ($fn && $ft === 'f997') {
             if ($trace && $rsptype && $err) {
                 $str_htm .= edih_display_text($fn, $rsptype, $trace, true, $err);
             } elseif ($trace && $rsptype) {
@@ -452,7 +444,7 @@ function edih_disp_x12trans(): string
             } else {
                 $str_htm .= edih_display_text($fn, $ft);
             }
-        } elseif ($fn && $ft == 'f277') {
+        } elseif ($fn && $ft === 'f277') {
             if ($trace && $rsptype) {
                 $fname = csv_file_by_trace($trace, $ft, $rsptype);
                 if ($fname) {
@@ -468,7 +460,7 @@ function edih_disp_x12trans(): string
             } else {
                 $str_htm .= edih_display_text($fn, $ft);
             }
-        } elseif ($fn && $ft == 'f835') {
+        } elseif ($fn && $ft === 'f835') {
             if ($clm01) {
                 if ($summary == 'yes') {
                     $str_htm .= edih_835_html($fn, '', $clm01, true);
@@ -501,10 +493,14 @@ function edih_disp_x12file(): string
 {
     //
     $str_htm = '';
-    $fn = $ft = $icn = $trace = $rsptype = $format = '';
+    $fn = '';
+    $ft = '';
+    $icn = '';
+    $trace = '';
+    $rsptype = '';
     //
     if (isset($_POST['x12_html'])) {
-        $htmval = filter_input(INPUT_POST, 'x12_html', FILTER_UNSAFE_RAW);
+        $htmval = InputString::of(CurrentRequest::get()->request, 'x12_html');
         $format = ($htmval == 'html') ? 'htm' : 'seg';
         $upldir = csv_edih_tmpdir();
     } else {
@@ -550,12 +546,12 @@ function edih_disp_x12file(): string
     } elseif (isset($_GET['gtbl']) && $_GET['gtbl'] == 'file') {
         // this is a GET request from csv files table
         // assemble variables
-        $fn = isset($_GET['fname']) ? filter_input(INPUT_GET, 'fname', FILTER_UNSAFE_RAW) : '';
-        $ft = isset($_GET['ftype']) ? filter_input(INPUT_GET, 'ftype', FILTER_UNSAFE_RAW) : '';
-        $icn = isset($_GET['icn']) ? filter_input(INPUT_GET, 'icn', FILTER_UNSAFE_RAW) : '';
-        $trace = isset($_GET['trace']) ? filter_input(INPUT_GET, 'trace', FILTER_UNSAFE_RAW) : '';
-        $rsptype = isset($_GET['rsptype']) ? filter_input(INPUT_GET, 'rsptype', FILTER_UNSAFE_RAW) : '';
-        $format = isset($_GET['fmt']) ? filter_input(INPUT_GET, 'fmt', FILTER_UNSAFE_RAW) : '';
+        $fn = InputString::of(CurrentRequest::get()->query, 'fname') ?? '';
+        $ft = InputString::of(CurrentRequest::get()->query, 'ftype') ?? '';
+        $icn = InputString::of(CurrentRequest::get()->query, 'icn') ?? '';
+        $trace = InputString::of(CurrentRequest::get()->query, 'trace') ?? '';
+        $rsptype = InputString::of(CurrentRequest::get()->query, 'rsptype') ?? '';
+        $format = InputString::of(CurrentRequest::get()->query, 'fmt') ?? '';
         //
     } else {
         $str_htm .= "<p>Error: No request received by server</p>" . PHP_EOL;
@@ -596,7 +592,7 @@ function edih_disp_x12file(): string
     }
 
     //
-    if ($format == 'seg') {
+    if ($format === 'seg') {
         if ($ft == 'f835' && $trace) {
             $str_htm .= edih_display_text($fn, $ft, $trace, true);
         } elseif ($icn) {
@@ -649,16 +645,16 @@ function edih_disp_csvtable()
 {
     //
     $str_html = '';
-    $prd = (isset($_GET['csv_period'])) ? filter_input(INPUT_GET, 'csv_period', FILTER_UNSAFE_RAW) : '';
-    $dts = (isset($_GET['csv_date_start'])) ? filter_input(INPUT_GET, 'csv_date_start', FILTER_SANITIZE_NUMBER_INT) : '';
-    $dte = (isset($_GET['csv_date_end'])) ? filter_input(INPUT_GET, 'csv_date_end', FILTER_SANITIZE_NUMBER_INT) : '';
-    $csvfile = (isset($_GET['csvtables'])) ? filter_input(INPUT_GET, 'csvtables', FILTER_UNSAFE_RAW) : '';
+    $prd = InputString::of(CurrentRequest::get()->query, 'csv_period') ?? '';
+    $dts = InputString::numberCharsOf(CurrentRequest::get()->query, 'csv_date_start') ?? '';
+    $dte = InputString::numberCharsOf(CurrentRequest::get()->query, 'csv_date_end') ?? '';
+    $csvfile = InputString::of(CurrentRequest::get()->query, 'csvtables') ?? '';
     //
     // debug
     csv_edihist_log("edih_disp_csvtable: $csvfile period $prd datestart $dts dateend $dte");
     //
     if ($dts && strpos($dts, '-') != 4) {
-        if (strlen((string) $_GET['csv_date_start']) == 10 && strpos((string) $_GET['csv_date_start'], '/') == 4) {
+        if (strlen((string) $_GET['csv_date_start']) === 10 && strpos((string) $_GET['csv_date_start'], '/') == 4) {
             $dts = str_replace('/', '-', $dts);
         } else {
             $str_html = "<p>Date " . text($dts) . " must be in YYYY-MM-DD format, no / or . please</p>" . PHP_EOL;
@@ -668,7 +664,7 @@ function edih_disp_csvtable()
     }
 
     if ($dte && strpos($dte, '-') != 4) {
-        if (strlen((string) $_GET['csv_date_end']) == 10 && strpos((string) $_GET['csv_date_end'], '/') == 4) {
+        if (strlen((string) $_GET['csv_date_end']) === 10 && strpos((string) $_GET['csv_date_end'], '/') == 4) {
             $dte = str_replace('/', '-', $dte);
         } else {
             $dte = '';
@@ -687,10 +683,8 @@ function edih_disp_csvtable()
     if (ctype_digit($f_type)) {
         $f_type = 'f' . $f_type;
     }
-
-    $str_html = edih_csv_to_html($f_type, $tbl_type, $prd, $dts, $dte);
     //
-    return $str_html;
+    return edih_csv_to_html($f_type, $tbl_type, $prd, $dts, $dte);
 }
 
 
@@ -698,7 +692,7 @@ function edih_disp_clmhist(): string
 {
     //
     if (isset($_GET['hist_enctr'])) {
-        $enctr = filter_input(INPUT_GET, 'hist_enctr', FILTER_UNSAFE_RAW);
+        $enctr = InputString::of(CurrentRequest::get()->query, 'hist_enctr');
         $str_html = $enctr ? edih_claim_history($enctr) : "Invalid or unknown encounter number" . PHP_EOL;
     } else {
         $str_html = "Invalid or unknown encounter number" . PHP_EOL;
@@ -717,7 +711,7 @@ function edih_disp_era_processed(): string
 {
     //
     $str_html = '';
-    $ckno = filter_input(INPUT_GET, 'tracecheck', FILTER_UNSAFE_RAW);
+    $ckno = InputString::of(CurrentRequest::get()->query, 'tracecheck');
     if ($ckno) {
         $srchval = 'ePay - ' . $ckno;
         // reference like '%".$srchval."%'"

@@ -25,7 +25,7 @@ final class IntrospectionTest extends TestCase
         $this->client = new ApiTestClient($baseUrl, false);
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         $this->client->cleanupRevokeAuth();
         $this->client->cleanupClient();
@@ -33,7 +33,7 @@ final class IntrospectionTest extends TestCase
 
     private function setUpClient(string $type): void
     {
-        if ($type == 'private') {
+        if ($type === 'private') {
             // set up private client
             $actualValue = $this->client->setAuthToken(ApiTestClient::OPENEMR_AUTH_ENDPOINT);
         } else {
@@ -43,7 +43,7 @@ final class IntrospectionTest extends TestCase
         $this->assertEquals(200, $actualValue->getStatusCode(), "Client authorization returned the wrong status code");
         $this->assertGreaterThan(10, strlen((string) $this->client->getIdToken()), "ID token was not sent via client authorization");
         $this->assertGreaterThan(10, strlen((string) $this->client->getAccessToken()), "Access token was not sent via client authorization");
-        if ($type == 'private') {
+        if ($type === 'private') {
             $this->assertGreaterThan(10, strlen((string) $this->client->getRefreshToken()), "Refresh token was not sent via client authorization for private client");
         }
         $actualHeaders = $this->client->getHeaders();
@@ -61,7 +61,7 @@ final class IntrospectionTest extends TestCase
         );
         // ensure client_id and client_secret are set
         $this->assertGreaterThan(10, strlen((string) $this->client->getClientId()));
-        if ($type == 'private') {
+        if ($type === 'private') {
             $this->assertGreaterThan(10, strlen((string) $this->client->getClientSecret()));
         }
     }

@@ -3,6 +3,7 @@
 /**
  * HttpRestParsedRouteTest verifies all of our route parsing logic works correctly for regular routes as well as FHIR
  * operations.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

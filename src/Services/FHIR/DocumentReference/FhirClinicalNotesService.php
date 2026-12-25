@@ -2,6 +2,7 @@
 
 /**
  * FhirClinicalNotesService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -46,7 +47,7 @@ class FhirClinicalNotesService extends FhirServiceBase implements IPatientCompar
     use PatientSearchTrait;
     use FhirDocumentReferenceTrait;
 
-    private ClinicalNotesService $service;
+    private readonly ClinicalNotesService $service;
 
     const CATEGORY = 'clinical-note';
 
@@ -151,12 +152,14 @@ class FhirClinicalNotesService extends FhirServiceBase implements IPatientCompar
 
         $fhirOrganizationService = new FhirOrganizationService();
         $orgReference = $fhirOrganizationService->getPrimaryBusinessEntityReference();
-        $docReference->setCustodian($orgReference);
+        if ($orgReference !== null) {
+            $docReference->setCustodian($orgReference);
+        }
 
         if (!empty($dataRecord['user_uuid'])) {
             if (!empty($dataRecord['npi'])) {
                 $docReference->addAuthor(UtilsService::createRelativeReference('Practitioner', $dataRecord['user_uuid']));
-            } else {
+            } elseif ($orgReference !== null) {
                 // if we don't have a practitioner reference then it is the business owner that will be the author on
                 // the clinical notes
                 $docReference->addAuthor($orgReference);
@@ -187,6 +190,7 @@ class FhirClinicalNotesService extends FhirServiceBase implements IPatientCompar
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
