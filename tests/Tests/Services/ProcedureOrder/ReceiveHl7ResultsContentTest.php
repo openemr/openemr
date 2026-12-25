@@ -108,6 +108,33 @@ final class ReceiveHl7ResultsContentTest extends TestCase
             $byLastName
         );
         // A results-only message for an unknown patient also creates the rows below.
+        $uuids = QueryUtils::fetchTableColumn(
+            <<<'SQL'
+            SELECT uuid FROM patient_data
+            WHERE lname = ? AND uuid IS NOT NULL
+            UNION
+            SELECT ed.uuid FROM employer_data AS ed
+            JOIN patient_data AS pd ON ed.pid = pd.pid
+            WHERE pd.lname = ? AND ed.uuid IS NOT NULL
+            UNION
+            SELECT hd.uuid FROM history_data AS hd
+            JOIN patient_data AS pd ON hd.pid = pd.pid
+            WHERE pd.lname = ? AND hd.uuid IS NOT NULL
+            SQL,
+            'uuid',
+            [self::LAST_NAME, self::LAST_NAME, self::LAST_NAME]
+        );
+        foreach ($uuids as $uuid) {
+            QueryUtils::sqlStatementThrowException(
+                <<<'SQL'
+                DELETE ur, um FROM uuid_registry AS ur
+                JOIN uuid_mapping AS um ON ur.uuid = um.uuid
+                WHERE um.target_uuid = ?
+                SQL,
+                [$uuid]
+            );
+            QueryUtils::sqlStatementThrowException('DELETE FROM uuid_registry WHERE uuid = ?', [$uuid]);
+        }
         QueryUtils::sqlStatementThrowException(
             'DELETE f FROM forms AS f JOIN patient_data AS pd ON f.pid = pd.pid WHERE pd.lname = ?',
             $byLastName
@@ -277,7 +304,7 @@ final class ReceiveHl7ResultsContentTest extends TestCase
 
         $this->assertSame([''], $this->resultColumn($orderId, 'result'), 'The three segments should make one result');
         $this->assertSame(
-            [implode(PHP_EOL, ['Line one of text', 'Line two of text', 'Line three of text'])],
+            [implode("\n", ['Line one of text', 'Line two of text', 'Line three of text'])],
             array_map(trim(...), $this->resultColumn($orderId, 'comments'))
         );
     }
@@ -297,7 +324,7 @@ final class ReceiveHl7ResultsContentTest extends TestCase
         ]);
 
         $this->assertSame(
-            [implode(PHP_EOL, ['Test Lab', 'Dr. Pat Example Q III', '123 Main St', '', 'Anytown, CA 90210', 'USA'])],
+            [implode("\n", ['Test Lab', 'Dr. Pat Example Q III', '123 Main St', '', 'Anytown, CA 90210', 'USA'])],
             array_map(trim(...), $this->resultColumn($orderId, 'facility'))
         );
     }
@@ -322,7 +349,7 @@ final class ReceiveHl7ResultsContentTest extends TestCase
         ]);
 
         $this->assertSame(
-            [implode(PHP_EOL, ['Test Laboratory', '123 Lab St', 'Anytown CA 90210', '555-0100', 'Example Pat, MD'])],
+            [implode("\n", ['Test Laboratory', '123 Lab St', 'Anytown CA 90210', '555-0100', 'Example Pat, MD'])],
             array_map(trim(...), $this->resultColumn($orderId, 'facility'))
         );
     }
