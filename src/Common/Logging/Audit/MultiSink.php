@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Logging\Audit;
 
-readonly class MultiSink implements SinkInterface
+readonly class MultiSink implements BatchSink
 {
     /**
      * @param SinkInterface[] $sinks
@@ -28,6 +28,27 @@ readonly class MultiSink implements SinkInterface
     {
         foreach ($this->sinks as $sink) {
             $sink->record($event);
+        }
+    }
+
+    public function flush(): void
+    {
+        foreach ($this->sinks as $sink) {
+            if ($sink instanceof BatchSink) {
+                $sink->flush();
+            }
+        }
+    }
+
+    /**
+     * Forwards a failed flush to each sink.
+     */
+    public function reportUnwrittenCommitted(\Throwable $failure): void
+    {
+        foreach ($this->sinks as $sink) {
+            if ($sink instanceof BatchSink) {
+                $sink->reportUnwrittenCommitted($failure);
+            }
         }
     }
 }

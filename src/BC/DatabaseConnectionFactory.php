@@ -160,6 +160,9 @@ class DatabaseConnectionFactory
         ParameterBag $globals,
         SessionInterface $session,
     ): bool {
+        if (!self::persistenceAllowedForSapi(PHP_SAPI)) {
+            return false;
+        }
         if ($globals->getBoolean('connection_pooling_off')) {
             return false;
         }
@@ -174,6 +177,9 @@ class DatabaseConnectionFactory
      */
     public static function detectConnectionPersistenceFromGlobalState(): bool
     {
+        if (!self::persistenceAllowedForSapi(PHP_SAPI)) {
+            return false;
+        }
         // If connection pooling is explicitly disabled, return false
         if (!empty(OEGlobalsBag::getInstance()->get('connection_pooling_off'))) {
             return false;
@@ -185,6 +191,16 @@ class DatabaseConnectionFactory
         }
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         return $session->get('enable_database_connection_pooling') === true;
+    }
+
+    /**
+     * A web worker lives across requests. A persistent database connection
+     * then stays open until that worker exits. Idle workers do not release
+     * it, and the worker pool can grow past the database connection limit.
+     */
+    public static function persistenceAllowedForSapi(string $sapi): bool
+    {
+        return !in_array($sapi, ['fpm-fcgi', 'apache2handler', 'cgi-fcgi', 'litespeed'], true);
     }
 
     private static function loadAdodbClasses(): void

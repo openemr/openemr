@@ -645,6 +645,20 @@ header('Content-type: text/html; charset=utf-8');
 
                         echo "<p class='text-success'>" . $line . "...</p><br />\n";
                         $versionService->update($desiredVersion);
+                        try {
+                            $chainedRow = \OpenEMR\Common\Database\QueryUtils::querySingleRow(
+                                "SELECT 1 AS found FROM log_comment_encrypt WHERE version >= 5 AND chain IS NOT NULL AND chain <> '' LIMIT 1",
+                                [],
+                                false,
+                            );
+                            $siteDir = $GLOBALS['OE_SITE_DIR'] ?? '';
+                            \OpenEMR\Common\Logging\Audit\AuditChainKey::provisionOpenLedger(
+                                is_string($siteDir) ? $siteDir : '',
+                                is_array($chainedRow),
+                            );
+                        } catch (\OpenEMR\Common\Database\SqlQueryException) {
+                            // The chain table is not readable. Do not mint a key over an unknown ledger.
+                        }
 
                         $outcome = $aclStillBehind
                             ? '<p class="text-danger">' . xlt('The database upgrade finished, but the access controls are still behind. Fix the errors shown above, then run the upgrade again.') . '</p>'

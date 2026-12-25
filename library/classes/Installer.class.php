@@ -717,11 +717,15 @@ class Installer implements InstallerInterface
                 $this->error_message = "unable to copy directory: '$source_directory' to '$destination_directory'. " . $this->error_message;
                 return false;
             }
-            // the new site will create it's own keys so okay to delete these copied from the source site
+            // An independent site must not keep the source site's secrets.
             if (!$this->clone_database) {
                 $files = $this->globPattern($destination_directory . "/documents/logs_and_misc/methods/*");
                 if ($files !== false) {
                     array_map($this->unlinkFile(...), $files);
+                }
+                $chainKey = $destination_directory . "/documents/logs_and_misc/audit-chain.key";
+                if ($this->fileExists($chainKey)) {
+                    $this->unlinkFile($chainKey);
                 }
             }
         }
@@ -816,6 +820,10 @@ $config = ' . $configMarker . '; /////////////
             opcache_invalidate($this->conffile, true);
         }
         // @codeCoverageIgnoreEnd
+
+        // Gacl and the audit logger keep the first read of this file.
+        // The rewrite above is invisible to them until that read is dropped.
+        DatabaseConnectionOptions::forgetSite(dirname($this->conffile));
 
         return true;
     }
@@ -1621,7 +1629,46 @@ $config = ' . $configMarker . '; /////////////
         // admin row — manifesting as a flaky AclMain::aclCheckCore()
         // failure in Kubernetes CI.
         $this->logger->debug('Committing configuration file ($config = 1)');
-        return $this->write_configuration_file(configured: true);
+        if (! $this->write_configuration_file(configured: true)) {
+            return false;
+        }
+
+        $this->installAuditChainKey();
+
+        return true;
+    }
+
+    /**
+     * A new ledger gets a chain key. A copied ledger that already has
+     * links does not, so a missing key is not replaced.
+     */
+    public function installAuditChainKey(): void
+    {
+        $this->provisionAuditChainKey();
+    }
+
+    private function provisionAuditChainKey(): void
+    {
+        if (!$this->dbh instanceof \mysqli) {
+            return;
+        }
+        $siteDir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+        if ($siteDir === '') {
+            return;
+        }
+        $alreadyChained = false;
+        try {
+            $result = $this->dbh->query(
+                "SELECT 1 FROM log_comment_encrypt WHERE version >= 5 AND chain IS NOT NULL AND chain <> '' LIMIT 1"
+            );
+            $alreadyChained = $result instanceof \mysqli_result && $result->fetch_row() !== null;
+            if ($result instanceof \mysqli_result) {
+                $result->free();
+            }
+        } catch (\mysqli_sql_exception) {
+            return;
+        }
+        \OpenEMR\Common\Logging\Audit\AuditChainKey::provisionOpenLedger($siteDir, $alreadyChained);
     }
 
     /**
