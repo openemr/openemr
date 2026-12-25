@@ -14,9 +14,13 @@ permissions:
   contents: read
   pull-requests: read
 
+# Run one at a time and let every run finish. Description edits fire `edited`
+# too, so canceling on a quick second edit left a canceled check on the commit
+# that shows as a failure. queue: max keeps every waiting run instead of
+# replacing it. GitHub does not guarantee that queued runs start in edit order.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.event.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  queue: max
 
 jobs:
 
