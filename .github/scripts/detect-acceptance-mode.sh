@@ -85,6 +85,7 @@
 # assigned" check can't see the workflow-side origin.
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 # Sql-side enumeration of from-version candidates is shared with the
 # docker side (acceptance-docker.yml upgrade cell) via a lib so the
