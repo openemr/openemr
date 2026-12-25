@@ -82,7 +82,10 @@ final class InternalToCdaConverterTest extends TestCase
         self::assertSame(1, $selfCareObs->length, 'Self Care Activities (4.128) must be its own component');
 
         // OpenEMR records no level of self care, so the required value states none.
-        $level = $xpath->query('hl7:value[@nullFlavor="NI" and not(@code)]', $selfCareObs->item(0));
+        $level = $xpath->query(
+            "hl7:component/hl7:observation[hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.128']]/hl7:value[@nullFlavor='NI' and not(@code)]",
+            $organizer
+        );
         self::assertNotFalse($level, 'Self-care value query must be valid');
         self::assertSame(1, $level->length, 'Self Care Activities (4.128) must not claim a level');
 
@@ -195,13 +198,33 @@ final class InternalToCdaConverterTest extends TestCase
             'weekly' => ['WK', 'Weekly', '1', '1', 'wk', 'true'],
             'monthly' => ['MO', 'Monthly', '1', '1', 'mo', 'true'],
             'translated title' => ['BID', 'dos veces al día', '1', '12', 'h', 'true'],
-            'title only' => ['', 'b.i.d.', '1', '12', 'h', 'true'],
             'site-defined interval' => ['', 'with snacks', '1', null, null, null],
         ];
     }
 
+    /**
+     * The same intervals on a list whose entries have no codes.
+     *
+     * @return array<string, array{string, string, string, ?string, ?string, ?string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function uncodedDosingIntervalProvider(): array
+    {
+        $cases = [];
+        foreach (self::dosingIntervalProvider() as $name => $case) {
+            $case[0] = '';
+            $cases["$name, uncoded"] = $case;
+        }
+        // Without a code, nothing identifies a translated title.
+        $cases['translated title, uncoded'] = ['', 'dos veces al día', '1', null, null, null];
+
+        return $cases;
+    }
+
     /** The dosage says how much to take, so it never sets how often. */
     #[DataProvider('dosingIntervalProvider')]
+    #[DataProvider('uncodedDosingIntervalProvider')]
     public function testMedicationPeriodComesFromTheInterval(
         string $code,
         string $title,
