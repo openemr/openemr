@@ -90,12 +90,15 @@ final class CodeTypeRegistry
     }
 
     /**
+     * Includes the tables that modules and site code add to, or replace in, the
+     * global with define_external_table().
+     *
      * @return array<int, array<string, mixed>>
      */
     public static function codeExternalTables(): array
     {
         if (self::$codeExternalTables !== null) {
-            return self::$codeExternalTables;
+            return self::externalTablesInGlobal() + self::$codeExternalTables;
         }
 
         $sctConceptJoin = fn(string $filter): array => [
@@ -190,6 +193,26 @@ final class CodeTypeRegistry
         $bag->remove('code_types');
         $bag->remove('code_external_tables');
         $bag->remove('ct_external_options');
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private static function externalTablesInGlobal(): array
+    {
+        $global = OEGlobalsBag::getInstance()->get('code_external_tables');
+        if (!is_array($global)) {
+            return [];
+        }
+
+        $tables = [];
+        foreach ($global as $index => $table) {
+            if (is_int($index) && is_array($table)) {
+                $tables[$index] = array_filter($table, is_string(...), ARRAY_FILTER_USE_KEY);
+            }
+        }
+
+        return $tables;
     }
 
     /**

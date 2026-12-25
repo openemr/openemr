@@ -61,6 +61,17 @@ final class CodeTypeRegistryTest extends TestCase
         $this->assertSame($tables, OEGlobalsBag::getInstance()->get('code_external_tables'));
     }
 
+    public function testCodeExternalTablesIncludesATableAddedToTheGlobal(): void
+    {
+        $global = CodeTypeRegistry::codeExternalTables();
+        define_external_table($global, 9999, 'module_codes', 'code', 'long_name', 'short_name');
+        OEGlobalsBag::getInstance()->set('code_external_tables', $global);
+
+        $tables = CodeTypeRegistry::codeExternalTables();
+        $this->assertSame('module_codes', $tables[9999][EXT_TABLE_NAME] ?? null);
+        $this->assertSame('codes', $tables[0][EXT_TABLE_NAME] ?? null);
+    }
+
     public function testCtExternalOptionsIncludesWhatAListenerAdds(): void
     {
         $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
