@@ -799,6 +799,8 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
                 } elseif (is_string($clm01Raw)) {
                     $ref = $clm01Raw;
                 }
+                // Match the reference the lookup normalized: the reader trims each element.
+                $ref = trim($ref);
                 $sum = $summaries[\OpenEMR\Billing\EdiHistory\ClaimStatusSummary::key($fn, $ref)] ?? [];
                 $csv_html .= "<td>" . text($sum['source'] ?? '') . "</td>" . PHP_EOL;
                 $csv_html .= "<td>" . text($sum['received'] ?? '') . "</td>" . PHP_EOL;

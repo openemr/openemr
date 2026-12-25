@@ -76,7 +76,13 @@ final readonly class ClaimStatusIndexer
         if (!is_dir($directory)) {
             return $summary;
         }
-        $indexedNames = array_flip($this->store->indexedFileNames());
+        // A failing preload must not stop the sweep: fall back to reading every file,
+        // so each one reaches indexText() and its own per-file failure handling.
+        try {
+            $indexedNames = array_flip($this->store->indexedFileNames());
+        } catch (RuntimeException) {
+            $indexedNames = [];
+        }
         $names = scandir($directory) ?: [];
         foreach ($names as $name) {
             if ($name === '.' || $name === '..') {

@@ -109,7 +109,7 @@ final class ClaimStatusIndexRepositoryTest extends TestCase
         }
         QueryUtils::sqlStatementThrowException("DELETE FROM `x12_claim_ack_277` WHERE file_name = ?", [self::FILE_NAME]);
     }
-    public function testNewerSourceWinsForTheSameFileAndClaim(): void
+    public function testEveryReceiptIsListedNewestFirst(): void
     {
         $indexer = new ClaimStatusIndexer(new ClaimStatusIndexRepository());
         self::assertTrue($indexer->indexText(self::twoClaims(), self::FILE_NAME));
@@ -124,7 +124,11 @@ final class ClaimStatusIndexRepositoryTest extends TestCase
         $rows = ClaimStatusLookup::forCsvRows([
             ["FileName" => self::FILE_NAME, "Trace" => "100-200"],
         ]);
-        self::assertSame("2026-02-05", $rows[self::FILE_NAME . "\0" . "100-200"]["received"]);
+        self::assertSame("2026-02-05; 2026-01-28", $rows[self::FILE_NAME . "\0" . "100-200"]["received"]);
+        self::assertSame(
+            "EXAMPLE HEALTH PLAN (Payer); EXAMPLE HEALTH PLAN (Payer)",
+            $rows[self::FILE_NAME . "\0" . "100-200"]["source"]
+        );
     }
 
     private static function newerClaims(): string
@@ -136,5 +140,20 @@ final class ClaimStatusIndexRepositoryTest extends TestCase
             . "TRN*2*100-201~STC*A7:562:85*20260205*U*220~REF*1K*SECOND~",
             "20260205"
         ));
+    }
+
+    public function testPaddedCsvReferenceStillFindsTheClaim(): void
+    {
+        $indexer = new ClaimStatusIndexer(new ClaimStatusIndexRepository());
+        self::assertTrue($indexer->indexText(self::twoClaims(), self::FILE_NAME));
+
+        $rows = ClaimStatusLookup::forCsvRows([
+            ["FileName" => self::FILE_NAME, "Trace" => "100-200  "],
+        ]);
+
+        self::assertSame(
+            "EXAMPLE HEALTH PLAN (Payer)",
+            $rows[self::FILE_NAME . "\0" . "100-200"]["source"]
+        );
     }
 }

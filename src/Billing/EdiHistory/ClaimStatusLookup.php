@@ -41,6 +41,9 @@ final class ClaimStatusLookup
                 $clm01Raw = $row['CLM01'] ?? '';
                 $reference = is_string($clm01Raw) ? $clm01Raw : '';
             }
+            // The reader trims every element before indexing, but the CSV parser keeps
+            // the padding a segment carried, so match on the same normalized reference.
+            $reference = trim($reference);
             if ($fileName === '' || $reference === '') {
                 continue;
             }
