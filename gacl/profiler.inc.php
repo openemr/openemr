@@ -70,7 +70,7 @@ class Profiler {
         $this->startTime[$name] = $this->getMicroTime();
         $this->cur_timer=$name;
         $this->description[$name] = $desc;
-        if (!array_key_exists($name,$this->count)) {
+        if (!array_key_exists($name, $this->count)) {
             $this->count[$name] = 1;
         } else {
             $this->count[$name]++;
@@ -100,11 +100,11 @@ class Profiler {
     */
     public function elapsedTime($name){
         // This shouldn't happen, but it does once.
-        if (!array_key_exists($name,$this->startTime)) {
+        if (!array_key_exists($name, $this->startTime)) {
             return 0;
         }
 
-        if (array_key_exists($name,$this->endTime)) {
+        if (array_key_exists($name, $this->endTime)) {
             return ($this->endTime[$name] - $this->startTime[$name]);
         } else {
             $now=$this->getMicroTime();
@@ -154,11 +154,11 @@ class Profiler {
             $perc = ($missed/$oaTime)*100;
             $tot_perc+=$perc;
             // $perc=sprintf("%3.2f", $perc );
-            printf("       %3.4f ms (%3.2f %%)  %s\n", $missed*1000,$perc, "Missed");
+            printf("       %3.4f ms (%3.2f %%)  %s\n", $missed*1000, $perc, "Missed");
 
             echo"============================================================================\n";
 
-            printf("       %3.4f ms (%3.2f %%)  %s\n", $oaTime*1000,$tot_perc, "OVERALL TIME");
+            printf("       %3.4f ms (%3.2f %%)  %s\n", $oaTime*1000, $tot_perc, "OVERALL TIME");
 
             echo"============================================================================\n";
 
@@ -182,7 +182,7 @@ class Profiler {
     *
     */
     public function getMicroTime(){
-        $tmp=explode(" ",microtime());
+        $tmp=explode(" ", microtime());
         return $tmp[0]+$tmp[1];
     }
 

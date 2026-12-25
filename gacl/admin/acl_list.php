@@ -267,7 +267,7 @@ switch ($getAction) {
                 }
             }
 
-            $smarty->assign('options_filter_'. $type . '_sections',  $options);
+            $smarty->assign('options_filter_'. $type . '_sections', $options);
 
             if (!isset($_GET['filter_' . $type . '_section']) OR $_GET['filter_' . $type . '_section'] == '') {
                 $_GET['filter_' . $type . '_section'] = '-1';
@@ -299,7 +299,7 @@ $smarty->assign('action_escaped', attr($getAction));
 
 $smarty->assign('return_page', $_SERVER['PHP_SELF']);
 
-$smarty->assign('current','acl_list');
+$smarty->assign('current', 'acl_list');
 $smarty->assign('page_title', 'ACL List');
 
 $smarty->assign('phpgacl_version', $gacl_api->get_version());

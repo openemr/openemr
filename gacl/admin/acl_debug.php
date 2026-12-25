@@ -57,7 +57,7 @@ switch ($getAction) {
                     'allow' => $allow,
                     'return_value' => $return_value,
                     'note' => $note,
-                    'updated_date' => date('d-M-y H:m:i',$updated_date),
+                    'updated_date' => date('d-M-y H:m:i', $updated_date),
 
                     'aco_section_value' => $aco_section_value,
                     'aco_value' => $aco_value,
@@ -98,7 +98,7 @@ switch ($getAction) {
 
 $smarty->assign('return_page', $_SERVER['PHP_SELF']);
 
-$smarty->assign('current','acl_debug');
+$smarty->assign('current', 'acl_debug');
 $smarty->assign('page_title', 'ACL Debug');
 
 $smarty->assign('phpgacl_version', $gacl_api->get_version());
