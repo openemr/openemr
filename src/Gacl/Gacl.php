@@ -237,7 +237,6 @@ class Gacl {
         }
 
         return $retarr;
-
     }
 
     /**

@@ -2383,7 +2383,6 @@ class GaclApi extends Gacl {
         $this->db->CommitTrans();
 
         return true;
-
     }
 
 
