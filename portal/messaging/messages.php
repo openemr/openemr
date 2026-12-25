@@ -20,6 +20,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Messaging\SendSmsEvent;
 use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\PortalMessagingRecipients;
 
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -99,14 +100,7 @@ function getAuthPortalUsers(): array
 
         $resultpd = array_merge($resultusers, $resultpatients);
     } else { // patient gets only portal users
-        $resultpd = [];
-        $authusers = sqlStatement("SELECT users.username as userid, CONCAT(users.fname,' ',users.lname) as username FROM users WHERE active = 1 AND portal_user = 1");
-        while ($row = sqlFetchArray($authusers)) {
-            $resultpd[] = $row;
-        }
-        if (count($resultpd ?? []) === 0) {
-            $resultpd[] = sqlQuery("SELECT users.username as userid, CONCAT(users.fname,' ',users.lname) as username FROM users WHERE id = 1");
-        }
+        $resultpd = (new PortalMessagingRecipients())->offeredStaff();
     }
 
     return $resultpd;

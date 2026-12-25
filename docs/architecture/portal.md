@@ -190,7 +190,8 @@ stands.
 **(b) Direct procedural queries + selective `src/` services.** The `get_*.php` endpoints
 mostly issue `sqlQuery`/`sqlStatement` directly, but newer features reuse services: secure
 messaging via `src/Services/PortalMessagingSender.php` (resolves sender identity, prevents
-impersonation) from `portal/messaging/handle_note.php`; C-CDA/document exchange via
+impersonation) and `src/Services/PortalMessagingRecipients.php` (limits which staff a patient
+may write to) from `portal/messaging/handle_note.php`; C-CDA/document exchange via
 `src/Services/CDADocumentService.php`; appointment requests reuse core
 `add_edit_event_user.php` / `find_appt_popup_user.php` + `library/appointments.inc.php`.
 
@@ -340,6 +341,7 @@ priorities, in rough order:
 | Review queue (patient-submitted data) | `src/Services/PatientReview/ReviewQueueService.php` | Modern |
 | Patient-scope guards | `src/Common/Session/PortalPatientAccessGuard.php`, `PortalSessionPidGuard.php`; `src/Common/Csrf/PortalApiCsrfGuard.php` | Modern |
 | Secure messaging sender | `src/Services/PortalMessagingSender.php` | Modern |
+| Secure messaging recipients | `src/Services/PortalMessagingRecipients.php` | Modern |
 | Dashboard presentation | `portal/home.php` + `templates/portal/*.html.twig` | Mixed |
 | Legacy AJAX data endpoints (to migrate) | `portal/get_*.php` | Legacy |
 
