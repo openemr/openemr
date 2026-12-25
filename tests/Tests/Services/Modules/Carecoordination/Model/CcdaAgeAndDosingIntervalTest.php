@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Tests the ages and dosing intervals extracted for a C-CDA.
+ * Tests the ages, dosing intervals and clinicians extracted for a C-CDA.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -24,11 +24,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * DB-backed test of the extraction queries behind the age at onset and the
- * dosing interval.
+ * DB-backed test of the extraction queries behind the age at onset, the
+ * dosing interval, the primary care provider and the author's specialty.
  */
 final class CcdaAgeAndDosingIntervalTest extends TestCase
 {
+    private const CLINICIAN_USERNAME = 'ccda-clinician-fixture';
+
     private FunctionalStatusFixtureManager $fixtures;
 
     /** The fixture patient, born 1950-07-23. */
@@ -53,6 +55,16 @@ final class CcdaAgeAndDosingIntervalTest extends TestCase
         QueryUtils::sqlStatementThrowException($deleteUuids, [$this->pid]);
         QueryUtils::sqlStatementThrowException('DELETE FROM lists WHERE pid = ?', [$this->pid]);
         QueryUtils::sqlStatementThrowException('DELETE FROM prescriptions WHERE patient_id = ?', [$this->pid]);
+        $deleteMembers = <<<'SQL'
+        DELETE FROM care_team_member
+        WHERE care_team_id IN (
+            SELECT id FROM care_teams
+            WHERE pid = ?
+        )
+        SQL;
+        QueryUtils::sqlStatementThrowException($deleteMembers, [$this->pid]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM care_teams WHERE pid = ?', [$this->pid]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE username = ?', [self::CLINICIAN_USERNAME]);
         $this->fixtures->removeFixtures();
         parent::tearDown();
     }
@@ -151,6 +163,62 @@ final class CcdaAgeAndDosingIntervalTest extends TestCase
 
         self::assertSame($code, $this->valueOf($xml, '/medications/medication/interval_code'));
         self::assertSame($title, $this->valueOf($xml, '/medications/medication/interval_title'));
+    }
+
+    public function testPrimaryCareProviderIsNamedAlongsideACareTeam(): void
+    {
+        $clinicianId = $this->createClinician();
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE patient_data SET providerID = ? WHERE pid = ?',
+            [$clinicianId, $this->pid]
+        );
+        $teamId = QueryUtils::sqlInsert(
+            "INSERT INTO care_teams (pid, team_name, status) VALUES (?, 'Test team', 'active')",
+            [$this->pid]
+        );
+        QueryUtils::sqlInsert(
+            "INSERT INTO care_team_member (care_team_id, user_id, role, status) VALUES (?, ?, 'nurse', 'active')",
+            [$teamId, $clinicianId]
+        );
+
+        $xml = (new EncounterccdadispatchTable())->getPatientCareTeam($this->pid, null);
+        $xml = "<CCDA>$xml</CCDA>";
+
+        self::assertStringContainsString('<care_team>', $xml);
+        self::assertSame('Clinician', $this->valueOf($xml, '/CCDA/primary_care_provider/provider/lname'));
+        self::assertSame('1111111112', $this->valueOf($xml, '/CCDA/primary_care_provider/provider/npi'));
+    }
+
+    public function testAuthorSpecialtyCarriesItsSnomedCodeAndTitle(): void
+    {
+        $xml = (new EncounterccdadispatchTable())->getAuthorXmlForRecord(
+            ['author_id' => $this->createClinician(), 'time' => '2001-03-01 08:30:00'],
+            $this->pid,
+            null
+        );
+
+        self::assertSame('405279007', $this->valueOf($xml, '/author/physician_type_code'));
+        self::assertSame('Attending physician', $this->valueOf($xml, '/author/physician_type'));
+        self::assertSame('2.16.840.1.113883.6.96', $this->valueOf($xml, '/author/physician_type_system'));
+    }
+
+    /** Create a clinician with a SNOMED CT specialty and no taxonomy code. */
+    private function createClinician(): int
+    {
+        $sql = <<<'SQL'
+        INSERT INTO users (uuid, username, fname, lname, npi, physician_type, taxonomy)
+        VALUES (
+            UNHEX(REPLACE(UUID(), '-', '')),
+            ?,
+            'Test',
+            'Clinician',
+            '1111111112',
+            'attending_physician',
+            ''
+        )
+        SQL;
+
+        return QueryUtils::sqlInsert($sql, [self::CLINICIAN_USERNAME]);
     }
 
     /** The text of the one element at $path. */

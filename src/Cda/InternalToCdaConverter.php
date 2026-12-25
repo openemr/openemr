@@ -22,6 +22,7 @@ use DOMElement;
 use DOMNodeList;
 use DOMXPath;
 use OpenEMR\Cqm\Cql\Ucum\Ucum;
+use OpenEMR\Services\CodeTypesService;
 use Ramsey\Uuid\Uuid;
 
 class InternalToCdaConverter
@@ -931,8 +932,14 @@ class InternalToCdaConverter
             $authorUuid = $this->xpathValue('/CCDA/author/id');
             $familyName = $this->xpathValue('/CCDA/author/lname');
             $givenName = $this->xpathValue('/CCDA/author/fname');
-            $taxonomy = $this->xpathValue('/CCDA/author/physician_type_code');
-            $taxonomyDesc = $this->xpathValue('/CCDA/author/physician_type');
+            // The author's specialty can also be a SNOMED CT code, which is not a taxonomy code.
+            $isTaxonomy = in_array(
+                $this->xpathValue('/CCDA/author/physician_type_system'),
+                [CodeTypesService::CODE_TYPE_OID_HEALTHCARE_PROVIDER_TAXONOMY, '2.16.840.1.113883.6.101'],
+                true
+            );
+            $taxonomy = $isTaxonomy ? $this->xpathValue('/CCDA/author/physician_type_code') : '';
+            $taxonomyDesc = $isTaxonomy ? $this->xpathValue('/CCDA/author/physician_type') : '';
         }
 
         $id = $this->createElement('id');
@@ -2023,12 +2030,12 @@ class InternalToCdaConverter
         $title = $this->xpathValue('interval_title', $med);
         $title = $title !== '' ? $title : $this->xpathValue('interval', $med);
 
-        if ($code === 'Q1H' || $title === 'h') {
+        if ($code === 'Q1H' || ($code === '' && $title === 'h')) {
             // The list has no "every N hours" entry for most N, so users enter N as
             // the dosage: 24 with "h" means every 24 hours. A dosage that is not one
             // number, such as "2-4" or "1/2", gives no N.
             $dosage = $this->xpathValue('dosage', $med);
-            $value = is_numeric($dosage) ? (float) $dosage : 0;
+            $value = is_numeric($dosage) && is_finite((float) $dosage) ? (float) $dosage : 0;
             $unit = 'h';
             $institutionSpecified = false;
         } else {

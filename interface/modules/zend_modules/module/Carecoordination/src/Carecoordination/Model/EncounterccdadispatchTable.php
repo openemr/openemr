@@ -921,9 +921,9 @@ class EncounterccdadispatchTable
             $type_system = CodeTypesService::CODE_TYPE_OID_HEALTHCARE_PROVIDER_TAXONOMY;
             $type_system_name = "ValueSet Healthcare Provider Taxonomy (HIPAA)"; // this appears to be a subset of NUCC
         } else {
-            $type_code = $details['physician_type'] ?? '';
-            $type_title = $details['physician_type_code'] ?? '';
-            $type_system = "SNOMED CT";
+            $type_code = $details['physician_type_code'] ?? '';
+            $type_title = $details['physician_type'] ?? '';
+            $type_system = '2.16.840.1.113883.6.96';
             $type_system_name = "SNOMED CT";
         }
 
@@ -1003,9 +1003,9 @@ class EncounterccdadispatchTable
             $type_system = CodeTypesService::CODE_TYPE_OID_HEALTHCARE_PROVIDER_TAXONOMY;
             $type_system_name = "ValueSet Healthcare Provider Taxonomy (HIPAA)"; // this appears to be a subset of NUCC
         } else {
-            $type_code = $this->scalarToString($details['physician_type'] ?? '');
-            $type_title = $this->scalarToString($details['physician_type_code'] ?? '');
-            $type_system = "SNOMED CT";
+            $type_code = $this->scalarToString($details['physician_type_code'] ?? '');
+            $type_title = $this->scalarToString($details['physician_type'] ?? '');
+            $type_system = '2.16.840.1.113883.6.96';
             $type_system_name = "SNOMED CT";
         }
 
@@ -1351,8 +1351,9 @@ class EncounterccdadispatchTable
         if (empty($team_count)) {
             $careTeamStatus = 'inactive';
         }
-        // Primary Care Provider fallback (unchanged)
-        if (!empty($details) && $team_count === 0) {
+        // Name the primary care provider even when there is a care team, because the
+        // document's performer comes from it and not from the team.
+        if (!empty($details)) {
             $primary_care_provider =
                 " <primary_care_provider>
                 <provider>" . $provenanceXml . "

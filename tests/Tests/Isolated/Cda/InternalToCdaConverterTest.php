@@ -158,11 +158,26 @@ final class InternalToCdaConverterTest extends TestCase
         );
     }
 
+    /** A SNOMED CT specialty must not pass for a taxonomy code. */
+    public function testPerformerOmitsAnAuthorSpecialtyOutsideTheTaxonomy(): void
+    {
+        $performer = $this->performerFacts(
+            '<primary_care_provider></primary_care_provider>',
+            specialtySystem: '2.16.840.1.113883.6.96'
+        );
+
+        self::assertSame('', $performer['code']);
+        self::assertSame('UNK', $performer['nullFlavor']);
+    }
+
     /**
      * @return array{root: string, id: string, family: string, given: string, code: string, nullFlavor: string}
      */
-    private function performerFacts(string $primaryCareProvider, string $authorIdentifiers = ''): array
-    {
+    private function performerFacts(
+        string $primaryCareProvider,
+        string $authorIdentifiers = '',
+        string $specialtySystem = '2.16.840.1.114222.4.11.1066'
+    ): array {
         $input = <<<XML
             <CCDA>
                 <author>
@@ -171,6 +186,7 @@ final class InternalToCdaConverterTest extends TestCase
                     <lname>Author</lname>
                     <physician_type>Family Medicine</physician_type>
                     <physician_type_code>207Q00000X</physician_type_code>
+                    <physician_type_system>{$specialtySystem}</physician_type_system>
                 </author>
                 {$primaryCareProvider}
             </CCDA>
@@ -223,6 +239,8 @@ final class InternalToCdaConverterTest extends TestCase
             'before' => ['', 'ante', '1', null, null, null],
             'every N hours, with N as the dosage' => ['Q1H', 'h', '24', '24', 'h', 'false'],
             'every N hours, without N' => ['Q1H', 'h', '', null, null, null],
+            'every hour, with a dosage too large to be a number' => ['Q1H', 'h', '1e999', null, null, null],
+            'a code whose title is h' => ['Q4H', 'h', '2', '4', 'h', 'false'],
             'every hour, with a dosage range' => ['Q1H', 'h', '2-4', null, null, null],
             'every hour, with a fractional dosage' => ['Q1H', 'h', '1/2', null, null, null],
             'bedtime' => ['HS', 'h.s.', '1', '1', 'd', 'true'],
@@ -251,6 +269,8 @@ final class InternalToCdaConverterTest extends TestCase
         }
         // Without a code, nothing identifies a translated title.
         $cases['translated title, uncoded'] = ['', 'dos veces al día', '1', null, null, null];
+        // Without a code, the title "h" means every N hours.
+        $cases['a code whose title is h, uncoded'] = ['', 'h', '2', '2', 'h', 'false'];
 
         return $cases;
     }
