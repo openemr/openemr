@@ -67,8 +67,7 @@ class EhiExportJobTaskService extends BaseService
             $task->ehi_export_job_id
             , $task->getStatus()
         ];
-        QueryUtils::startTransaction();
-        try {
+        return QueryUtils::inTransaction(function () use ($task, $sql, $bind): EhiExportJobTask {
             $insertId = QueryUtils::sqlInsert($sql, $bind);
             $task->setId($insertId);
 
@@ -79,14 +78,9 @@ class EhiExportJobTaskService extends BaseService
                     . str_repeat("?, ", count($patientIds) - 1) . "? ) ) pids WHERE ehi_task_id = ? ";
                 $joinBind = array_merge($patientIds, [$insertId]);
                 QueryUtils::sqlInsert($patientJoinSql, $joinBind);
-                QueryUtils::commitTransaction();
             }
-        } catch (\Throwable $exception) {
-            QueryUtils::rollbackTransaction();
-            // roll it up
-            throw $exception;
-        }
-        return $task;
+            return $task;
+        });
     }
 
     public function update(EhiExportJobTask $task)
@@ -120,15 +114,7 @@ class EhiExportJobTaskService extends BaseService
         $sql .= " WHERE ehi_task_id = ? ";
         $bind[] = $task->getId();
 
-        QueryUtils::startTransaction();
-        try {
-            QueryUtils::sqlStatementThrowException($sql, $bind);
-            QueryUtils::commitTransaction();
-        } catch (\Throwable $exception) {
-            QueryUtils::rollbackTransaction();
-            // roll it up
-            throw $exception;
-        }
+        QueryUtils::inTransaction(fn() => QueryUtils::sqlStatementThrowException($sql, $bind));
         return $task;
     }
 

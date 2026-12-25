@@ -207,12 +207,18 @@ class EhiExporter
         $job->include_patient_documents = $includePatientDocuments;
         $job->addPatientIdList($patientPids);
         $job->setDocumentLimitSize($defaultZipSize * 1024 * 1024); // set our max size in bytes
+        if (!$job->hasPatientIds()) {
+            $job->setStatus("failed"); // no patients means no tasks, so save the job as failed from the start
+            $this->jobService->insert($job); // sets the job's id
+            return $job;
+        }
         $updatedJob = $this->jobService->insert($job);
 
         // now create the job tasks
         $jobTasks = $this->createExportTasksFromJob($job);
         if (empty($jobTasks)) {
             $job->setStatus("failed"); // no tasks to process, we mark as failed.
+            $this->jobService->update($job);
         } else {
             foreach ($jobTasks as $jobTask) {
                 $job->addJobTask($jobTask);
@@ -259,6 +265,9 @@ class EhiExporter
         $task->ehiExportJob = $job;
         $jobPatientIds = $job->getPatientIds();
         $jobPatientIdsCount = count($jobPatientIds);
+        if ($jobPatientIdsCount === 0) {
+            return []; // no patients, no tasks; the caller marks the job failed
+        }
 
         if (!$job->include_patient_documents) {
             return $this->createExportTasksFromJobWithoutDocuments($job, $jobPatientIds, $jobPatientIdsCount);

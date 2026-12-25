@@ -92,6 +92,11 @@
             </div>
         </div>
     {% endfor %}
+    {% if job.getStatus() == 'failed' and job.getJobTasks() is empty %}
+        <div class="alert alert-danger">
+            {{ "Export failed: no patients were found to export."|xlt }}
+        </div>
+    {% endif %}
     <script>
         window.document.addEventListener("DOMContentLoaded", function() {
             if (window.oeExporter && window.oeExporter.startTaskExports) {
