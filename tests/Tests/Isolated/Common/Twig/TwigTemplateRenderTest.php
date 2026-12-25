@@ -19,6 +19,7 @@
 
 namespace OpenEMR\Tests\Isolated\Common\Twig;
 
+use OpenEMR\Appointment\VisitList\VisitListForm;
 use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Billing\EraWorklist\InsuranceCompanyOption;
 use OpenEMR\Billing\PayerClaimNumber;
@@ -504,6 +505,185 @@ final class TwigTemplateRenderTest extends TestCase
             ];
         }
 
+        // The classic dialog (UI/UX Enhancements > New Appointment Dialog off) keeps the previous
+        // Notes fields; remove these cases with that switch.
+        foreach (['patient' => true, 'provider' => false] as $tab => $show) {
+            yield "classic appointment editor comments, $tab" => [
+                'calendar/add_edit_event/classic/comments_fields.html.twig',
+                [
+                    'comments' => 'Bring "all" meds',
+                    'showFollowupInterval' => $show,
+                    'followupInterval' => 'r/s "2 wks" of 5',
+                    'followupIntervalMaxLength' => 64,
+                    'followupChoices' => ['2 wk', 'r/s "4 wk"'],
+                ],
+                $fixtureDir . "/appointment-classic-comments-fields-$tab.html",
+            ];
+        }
+
+        $schedule = [
+            'date' => '2026-03-16',
+            'allDay' => false,
+            'startHour' => 9,
+            'startMinute' => '30',
+            'twelveHour' => true,
+            'pm' => false,
+            'duration' => 15,
+            'hiddenClass' => '',
+            'visitListForm' => VisitListForm::inactive(),
+            'showFindAvailable' => true,
+            'repeatsRegularly' => false,
+            'repeatsOnDays' => false,
+            'frequencies' => [1 => 'every', 2 => '2nd'],
+            'frequency' => null,
+            'repeatTypes' => [0 => 'day', 1 => 'week', 5 => '?', 6 => '?'],
+            'repeatType' => null,
+            'endDate' => '',
+            'excludedDates' => '',
+            'excludedDatesTitle' => '',
+            'weekdays' => [1 => 'Su', 2 => 'Mo', 3 => 'Tu'],
+            'checkedDays' => [],
+        ];
+        yield 'appointment editor schedule, new' => [
+            'calendar/add_edit_event/schedule_fields.html.twig',
+            $schedule,
+            $fixtureDir . '/appointment-schedule-fields-new.html',
+        ];
+        yield 'appointment editor schedule, repeats weekly with an excluded date' => [
+            'calendar/add_edit_event/schedule_fields.html.twig',
+            array_merge($schedule, [
+                'repeatsRegularly' => true,
+                'frequency' => '2',
+                'repeatType' => '1',
+                'endDate' => '2026-06-01',
+                'excludedDates' => '20260323',
+                'excludedDatesTitle' => "Excluded:\n23 Mar 2026\n",
+            ]),
+            $fixtureDir . '/appointment-schedule-fields-weekly.html',
+        ];
+        yield 'appointment editor schedule, days of week' => [
+            'calendar/add_edit_event/schedule_fields.html.twig',
+            array_merge($schedule, [
+                'allDay' => true,
+                'twelveHour' => false,
+                'repeatsOnDays' => true,
+                'endDate' => '2026-06-01',
+                'checkedDays' => ['2', '3'],
+            ]),
+            $fixtureDir . '/appointment-schedule-fields-days.html',
+        ];
+        yield 'appointment editor schedule, Visit List patient' => [
+            'calendar/add_edit_event/schedule_fields.html.twig',
+            array_merge($schedule, [
+                'hiddenClass' => ' d-none',
+                'visitListForm' => new VisitListForm(true, '3', ''),
+                'showFindAvailable' => false,
+                'duration' => 0,
+            ]),
+            $fixtureDir . '/appointment-schedule-fields-visit-list.html',
+        ];
+        $details = [
+            'kind' => 'patient',
+            'categoryOptions' => '<option value="5" selected>Office Visit</option>',
+            'prefcatOptions' => '<option value="0">None</option>',
+            'statusField' => '<select name="form_apptstatus" id="form_apptstatus"><option value="-">None</option></select>',
+            'roomList' => '<select name="form_room" id="form_room"><option value="">Room Number</option></select>',
+            'billingFacility' => '<select name="billing_facility" id="billing_facility"><option value="3">Main</option></select>',
+            'belowPatient' => '',
+            'title' => 'Office "Visit"',
+            'facilities' => [['id' => 3, 'name' => 'Main'], ['id' => 4, 'name' => 'East & West']],
+            'facilityId' => 4,
+            'patientField' => [
+                'liveSearch' => true,
+                'patientName' => 'Doe, Jane',
+                'patientId' => 7,
+                'canAddPatient' => true,
+                'webroot' => '',
+                'csrfToken' => 'token',
+                'minLength' => 2,
+                'assetVersion' => '1',
+            ],
+            'patientTitle' => ['Home: 555-0100', 'Mobile: 555-0101'],
+            'patientRow' => ['DOB' => '0000-00-00'],
+            'groupName' => null,
+            'groupId' => null,
+            'showGroup' => false,
+            'multiProviders' => false,
+            'providers' => [
+                ['id' => 1, 'fname' => 'Alice', 'lname' => 'Smith', 'active' => 1],
+                ['id' => 2, 'fname' => '', 'lname' => 'Jones', 'active' => 0],
+            ],
+            'chosenProviders' => [],
+            'userId' => 0,
+            'defaultProvider' => 2,
+        ];
+        yield 'appointment editor details, patient with no DOB' => [
+            'calendar/add_edit_event/details_fields.html.twig',
+            $details,
+            $fixtureDir . '/appointment-details-fields-patient.html',
+        ];
+        yield 'appointment editor details, provider' => [
+            'calendar/add_edit_event/details_fields.html.twig',
+            array_merge($details, ['kind' => 'provider', 'roomList' => '', 'patientRow' => null]),
+            $fixtureDir . '/appointment-details-fields-provider.html',
+        ];
+        yield 'appointment editor details, group with several providers' => [
+            'calendar/add_edit_event/details_fields.html.twig',
+            array_merge($details, [
+                'kind' => 'group',
+                'patientRow' => null,
+                'groupName' => 'Tuesday Group',
+                'groupId' => 12,
+                'showGroup' => true,
+                'patientTitle' => [],
+                'multiProviders' => true,
+                'chosenProviders' => [2],
+                'userId' => 1,
+            ]),
+            $fixtureDir . '/appointment-details-fields-group.html',
+        ];
+        foreach (['new' => false, 'saved' => true] as $state => $saved) {
+            yield "appointment editor action bar, $state" => [
+                'calendar/add_edit_event/action_bar.html.twig',
+                [
+                    'saved' => $saved,
+                    'askAll' => $saved,
+                ],
+                $fixtureDir . "/appointment-action-bar-$state.html",
+            ];
+            yield "appointment editor header, $state" => [
+                'calendar/add_edit_event/header.html.twig',
+                [
+                    'saved' => $saved,
+                    'informant' => $saved ? 'Alice "Al" Smith' : '',
+                    'changedAt' => $saved ? '2026-03-16 09:12:00' : '',
+                    'kinds' => [
+                        ['label' => 'Patient', 'href' => 'add_edit_event.php?eid=7&date=2026-03-16', 'active' => !$saved],
+                        ['label' => 'Provider', 'href' => 'add_edit_event.php?prov=true&eid=7&date=2026-03-16', 'active' => $saved],
+                        ['label' => 'Group', 'href' => 'add_edit_event.php?group=true&eid=7&date=2026-03-16', 'active' => false],
+                    ],
+                ],
+                $fixtureDir . "/appointment-header-$state.html",
+            ];
+        }
+        foreach (['new' => true, 'previous' => false] as $dialog => $newDialog) {
+            yield "appointment dialog opener, $dialog dialog" => [
+                'calendar/add_edit_event/opener_js.html.twig',
+                ['newDialog' => $newDialog],
+                $fixtureDir . "/appointment-opener-js-$dialog.html",
+            ];
+        }
+        yield 'appointment editor header, saved by someone not on file' => [
+            'calendar/add_edit_event/header.html.twig',
+            [
+                'saved' => true,
+                'informant' => '',
+                'changedAt' => '2026-03-16 09:12:00',
+                'kinds' => [['label' => 'Patient', 'href' => 'add_edit_event.php?eid=7&date=2026-03-16', 'active' => true]],
+            ],
+            $fixtureDir . '/appointment-header-no-informant.html',
+        ];
+
         foreach (['live' => true, 'popup' => false] as $search => $live) {
             yield "appointment editor patient box, $search search" => [
                 'calendar/add_edit_event/patient_field.html.twig',
@@ -641,6 +821,23 @@ final class TwigTemplateRenderTest extends TestCase
                 'providers'       => [],
             ]),
             $fixtureDir . '/calendar-day-screen-empty.html',
+        ];
+
+        // With the classic appointment dialog, the calendar opens it at its old heights.
+        yield 'calendar day-screen empty, classic dialog' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge($screenCommon, [
+                'viewtype'        => 'day',
+                'Date'            => '20260315',
+                'dayHeaderLabel'  => 'Sunday March 15 2026',
+                'PREV_DAY_URL'    => '?prev',
+                'NEXT_DAY_URL'    => '?next',
+                'timeRows'        => [],
+                'timeslotCss'     => '20px',
+                'providers'       => [],
+                'newAppointmentDialog' => false,
+            ]),
+            $fixtureDir . '/calendar-day-screen-classic-dialog.html',
         ];
 
         yield 'calendar day-screen without the hover box or drag and drop (the default)' => [

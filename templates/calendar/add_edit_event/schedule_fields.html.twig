@@ -1,0 +1,127 @@
+{# The appointment editor's When card: the date, the start time or all day, the duration, Find
+   Available, and the repeat choices. Repeats and Days Of Week are toggles; their choices show only
+   once one is on (set_repeat() and set_days_every_week() in add_edit_event.js show and hide them).
+
+   A field whose grandparent is hidden is emptied before the form is checked (submitme() in
+   library/validation/validation_script.js), so each field sits at least two levels inside anything
+   that can be hidden.
+
+   Input: date (as displayed), allDay (bool), startHour, startMinute, twelveHour (bool), pm (bool),
+   duration (minutes), hiddenClass (' d-none' hides the time, duration and repeat fields of a Visit
+   List patient), visitListForm (OpenEMR\Appointment\VisitList\VisitListForm), showFindAvailable
+   (bool), repeatsRegularly (bool), repeatsOnDays (bool), frequencies (map of value to label),
+   frequency (selected value or null), repeatTypes (map of value to label), repeatType (selected value
+   or null), endDate (as displayed), excludedDates (stored list), excludedDatesTitle (string, '' for
+   none), weekdays (map of day number to label), checkedDays (list of day numbers)
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+<section class="appointment-card appointment-when" aria-labelledby="appointment_when_title">
+    <div class="appointment-card-header">
+        <h2 class="appointment-card-title" id="appointment_when_title"><i class="fa fa-clock" aria-hidden="true"></i>{{ 'When'|xlt }}</h2>
+        <div class="{{ hiddenClass|trim|attr }}">
+            <div>
+                <div class="appointment-segmented" role="radiogroup" aria-labelledby="appointment_when_title">
+                    <input class="appointment-toggle" type="radio" name="form_allday" onclick="set_allday()" value="0" id="rballday2"{% if not allDay %} checked{% endif %} />
+                    <label for="rballday2" id="tdallday2">{{ 'Time'|xlt }}</label>
+                    <input class="appointment-toggle" type="radio" name="form_allday" onclick="set_allday()" value="1" id="rballday1"{% if allDay %} checked{% endif %} />
+                    <label for="rballday1" id="tdallday1">{{ 'All day event'|xlt }}</label>
+                </div>
+            </div>
+        </div>
+    </div>
+    <input type="hidden" name="form_repeat_exdate" id="form_repeat_exdate" value="{{ excludedDates|attr }}" />
+    <div class="appointment-field">
+        <label for="form_date">{{ 'Date'|xlt }}</label>
+        <div>
+            <input class="form-control datepicker appointment-input-date" type="text" size="10" name="form_date" id="form_date" value="{{ date|attr }}" title="{{ 'event date or starting date'|xla }}" onchange="dateChanged()" />
+        </div>
+    </div>
+    <div class="appointment-field{{ hiddenClass|attr }}">
+        <label for="form_hour">{{ 'Start'|xlt }}</label>
+        <div>
+            <div class="appointment-time">
+                <input class="form-control" type="text" size="2" name="form_hour" id="form_hour" value="{{ startHour|attr }}" title="{{ 'Event start time'|xla }}" aria-label="{{ 'Hour'|xla }}" />
+                <span aria-hidden="true">:</span>
+                <input class="form-control" type="text" size="2" name="form_minute" value="{{ startMinute|attr }}" title="{{ 'Event start time'|xla }}" aria-label="{{ 'Minute'|xla }}" />
+                {% if twelveHour %}
+                    <select class="form-control appointment-time-ampm" name="form_ampm" title="{{ 'Note: 12:00 noon is PM, not AM'|xla }}" aria-label="{{ 'AM'|xla }}/{{ 'PM'|xla }}">
+                        <option value="1">{{ 'AM'|xlt }}</option>
+                        <option value="2"{% if pm %} selected{% endif %}>{{ 'PM'|xlt }}</option>
+                    </select>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="appointment-field{{ hiddenClass|attr }}">
+        <label id="tdallday4" for="tdallday5">{{ 'Duration'|xlt }}</label>
+        <div>
+            <div class="appointment-inline">
+                <input class="form-control appointment-input-number" id="tdallday5" type="text" size="4" name="form_duration" value="{{ duration|attr }}" title="{{ 'Event duration in minutes'|xla }}" />
+                <span class="text-muted">{{ 'min'|xlt }}</span>
+            </div>
+        </div>
+    </div>
+    {% if showFindAvailable %}
+        <div class="appointment-field">
+            <span></span>
+            <div>
+                <button class="btn btn-outline-primary btn-sm" type="button" id="find_available"><i class="fa fa-search" aria-hidden="true"></i>{{ 'Find Available{{Provider}}'|xlt }}</button>
+            </div>
+        </div>
+    {% endif %}
+    {% include 'calendar/add_edit_event/visit_list_fields.html.twig' with {form: visitListForm} only %}
+    <div class="appointment-repeat{{ hiddenClass|attr }}">
+        <div>
+            <div class="appointment-chips">
+                <input class="appointment-toggle" type="checkbox" name="form_repeat" id="form_repeat" onclick="set_repeat(this)" value="1"{% if repeatsRegularly %} checked{% endif %} />
+                <label class="appointment-chip" for="form_repeat" id="tdrepeat1"><i class="fa fa-redo" aria-hidden="true"></i>{{ 'Repeats'|xlt }}</label>
+                <span id="days_every_week_row">
+                    <input class="appointment-toggle" type="checkbox" id="days_every_week" name="days_every_week" onclick="set_days_every_week()"{% if repeatsOnDays %} checked{% endif %} />
+                    <label class="appointment-chip" for="days_every_week" id="days_label"><i class="fa fa-calendar-week" aria-hidden="true"></i>{{ 'Days Of Week'|xlt }}</label>
+                </span>
+            </div>
+        </div>
+        <div class="{{ repeatsRegularly ? '' : 'd-none' }}" id="repeat_options">
+            <div>
+                <div class="appointment-inline">
+                    <select class="form-control appointment-input-auto" name="form_repeat_freq" title="{{ 'Every, every other, every 3rd, etc.'|xla }}">
+                        {% for value, label in frequencies %}
+                            <option value="{{ value|attr }}"{% if frequency is not null and value == frequency %} selected{% endif %}>{{ label|text }}</option>
+                        {% endfor %}
+                    </select>
+                    {# Values 5 and 6 (nth and last weekday of the month) are labeled by dateChanged() from the date. #}
+                    <select class="form-control appointment-input-auto" name="form_repeat_type" aria-label="{{ 'Repeats'|xla }}">
+                        {% for value, label in repeatTypes %}
+                            <option value="{{ value|attr }}"{% if repeatType is not null and value == repeatType %} selected{% endif %}>{{ label|text }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="{{ repeatsOnDays ? '' : 'd-none' }}" id="days">
+            <div class="appointment-days">
+                {% for day, label in weekdays %}
+                    <span class="appointment-day">
+                        <input class="appointment-toggle" type="checkbox" name="day_{{ day|attr }}" id="day_{{ day|attr }}"{% if day in checkedDays %} checked{% endif %} />
+                        <label class="appointment-day-label" for="day_{{ day|attr }}">{{ label|text }}</label>
+                    </span>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="{{ repeatsRegularly or repeatsOnDays ? '' : 'd-none' }}" id="repeat_until">
+            <div>
+                <div class="appointment-inline">
+                    <label for="form_enddate" id="tdrepeat2">{{ 'until date'|xlt }}</label>
+                    <input class="form-control datepicker appointment-input-date" type="text" size="10" name="form_enddate" id="form_enddate" value="{{ endDate|attr }}" title="{{ 'last date of this event'|xla }}" />
+                    {% if excludedDatesTitle != '' %}
+                        <i class="fa fa-exclamation-triangle text-warning" title="{{ excludedDatesTitle|attr }}" aria-label="{{ excludedDatesTitle|attr }}" role="img"></i>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,13 @@
+{# Tells a page's script which appointment dialog add_edit_event.php will show, so it opens it at
+   that dialog's size (UI/UX Enhancements > New Appointment Dialog).
+
+   Input: newDialog (bool)
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+<script>
+    const newAppointmentDialog = {% if newDialog %}true{% else %}false{% endif %};
+</script>

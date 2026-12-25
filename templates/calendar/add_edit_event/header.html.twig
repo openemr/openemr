@@ -1,0 +1,28 @@
+{# The appointment editor's header: its title, who last changed a saved appointment, and the
+   switch between a patient, provider or group appointment.
+
+   Input: saved (bool: the appointment exists), informant (who last changed it, '' when not known),
+   changedAt (when, '' for a new one), kinds (list of {label, href, active}: the switch's choices)
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+<header class="appointment-header">
+    <div>
+        <h1 class="appointment-heading">{{ saved ? 'Edit Appointment'|xlt : 'New Appointment'|xlt }}</h1>
+        {% if informant != '' %}
+            <p class="appointment-informant">{{ 'Last update by'|xlt }} {{ informant|text }} {{ 'on'|xlt }} {{ changedAt|text }}</p>
+        {% elseif changedAt != '' %}
+            <p class="appointment-informant">{{ 'Last update'|xlt }} {{ changedAt|text }}</p>
+        {% endif %}
+    </div>
+    <ul class="nav nav-pills appointment-kind" aria-label="{{ 'Appointment for'|xla }}">
+        {% for kind in kinds %}
+            <li class="nav-item">
+                <a class="nav-link{{ kind.active ? ' active' : '' }}" href="{{ kind.href|safe_href }}"{% if kind.active %} aria-current="page"{% endif %}>{{ kind.label|text }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+</header>

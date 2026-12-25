@@ -3,7 +3,11 @@
    ranging from trivial $GLOBALS echoes to a 62-line block that did per-row
    DB lookups for provider info. That work moves to the consumer (Phase 9):
    the template now expects search_results as a pre-decorated flat list
-   of event dicts and datepicker_xl as a pre-built JS-config string. #}
+   of event dicts and datepicker_xl as a pre-built JS-config string.
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
 {% include 'calendar/default/views/header.html.twig' %}
 
 {# include our stylesheet for this view #}
@@ -200,7 +204,7 @@ $(function () {
 const EditEvent = function (eObj) {
     objID = eObj.id;
     const parts = objID.split("~");
-    dlgopen('add_edit_event.php?date=' + encodeURIComponent(parts[1]) + '&eid=' + encodeURIComponent(parts[0]), '_blank', 780, 675);
+    dlgopen('add_edit_event.php?date=' + encodeURIComponent(parts[1]) + '&eid=' + encodeURIComponent(parts[0]), '_blank', {{ (newAppointmentDialog ?? true) ? "'min(75%, 1000px)'" : 780 }}, {{ (newAppointmentDialog ?? true) ? 561 : 675 }});
 }
 
 // show the 'searching...' status and submit the form

@@ -470,6 +470,8 @@ if (typeof dlgclose !== "function") {
 * @param {url} string Content location.
 * @param {String} winname If set becomes modal id and/or iframes name. Or, one is created/assigned(iframes).
 * @param {Number| String} width|modalSize(modal-xl) For sizing: an number will be converted to a percentage of view port width.
+*        A string such as '80%' is used as that percentage of the view port width, and
+*        'min(75%, 1200px)' as that percentage, no wider than that many pixels.
 * @param {Number} height Initial minimum height. For iframe auto resize starts at this height.
 * @param {boolean} forceNewWindow Force using a native window.
 * @param {String} title If exist then header with title is created otherwise no header and content only.
@@ -589,7 +591,10 @@ function dlgopen(url, winname, width, height, forceNewWindow, title, opts) {
     }
     // Convert dialog size to percentages and/or css class.
     const sizeChoices = ['modal-sm', 'modal-md', 'modal-mlg', 'modal-lg', 'modal-xl', 'modal-full'];
-    if (Math.abs(width) > 0) {
+    if (typeof width === 'string' && /^(\d+(\.\d+)?%|min\(\d+(\.\d+)?%, ?\d+px\))$/.test(width)) {
+        mWidth = width;
+        msSize = '<style>.modal-custom-' + winname + ' {max-width:' + mWidth + ' !important;}</style>';
+    } else if (Math.abs(width) > 0) {
         width = Math.abs(width);
         mWidth = (width / where.innerWidth * 100).toFixed(1) + '%';
         msSize = '<style>.modal-custom-' + winname + ' {max-width:' + mWidth + ' !important;}</style>';
@@ -927,20 +932,41 @@ function dlgopen(url, winname, width, height, forceNewWindow, title, opts) {
     // sizing for modals with iframes
     function SizeModaliFrame(e, minSize) {
         let viewPortHt = where.window.innerHeight || document.documentElement.clientHeight || document.body.clientHeight;
+        const modalContent = jQuery(e.currentTarget).parents('div.modal-content');
+        const toVh = function (px) {
+            // Round up, so the page is never a fraction of a pixel too tall for its frame.
+            return (Math.ceil(px / viewPortHt * 1000) / 10).toFixed(1) + 'vh';
+        };
+        let pageHt = 0;
         let frameContentHt = 0;
         let idoc = null;
         try {
             idoc = e.currentTarget.contentDocument ? e.currentTarget.contentDocument : e.currentTarget.contentWindow.document;
-            jQuery(e.currentTarget).parents('div.modal-content').css({'height': 0});
-            frameContentHt = Math.max(jQuery(idoc).height(), idoc.body.offsetHeight) + 60;
+            modalContent.css({'height': 0});
+            // The body's own height keeps its fraction of a pixel, rounded up, so the frame is
+            // never that fraction too short (which shows a scrollbar).
+            pageHt = Math.max(jQuery(idoc).height(), idoc.body.offsetHeight, Math.ceil(idoc.body.getBoundingClientRect().height));
+            frameContentHt = pageHt + 60;
         } catch (err) {
             frameContentHt = minSize + 60;
         }
         frameContentHt = frameContentHt <= minSize ? minSize : frameContentHt;
         frameContentHt = frameContentHt >= viewPortHt ? viewPortHt : frameContentHt;
-        size = (frameContentHt / viewPortHt * 100).toFixed(1);
-        size = size + 'vh';
-        jQuery(e.currentTarget).parents('div.modal-content').css({'height': size});
+        size = toVh(frameContentHt);
+        modalContent.css({'height': size});
+
+        // The 60 above is a guess at the dialog's own parts (title bar, buttons, padding). Measure
+        // the frame the page actually got and correct by the difference, so it fits exactly.
+        if (pageHt > 0) {
+            const gotHt = e.currentTarget.getBoundingClientRect().height;
+            if (gotHt > 0 && (gotHt < pageHt || gotHt - pageHt >= 1)) {
+                let fitted = frameContentHt + pageHt - gotHt;
+                fitted = fitted <= minSize ? minSize : fitted;
+                fitted = fitted >= viewPortHt ? viewPortHt : fitted;
+                size = toVh(fitted);
+                modalContent.css({'height': size});
+            }
+        }
 
         return size;
     }

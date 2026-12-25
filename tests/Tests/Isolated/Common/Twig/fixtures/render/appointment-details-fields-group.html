@@ -1,0 +1,70 @@
+<section class="appointment-card" aria-labelledby="appointment_details_title">
+<h2 class="appointment-card-title" id="appointment_details_title"><i class="fa fa-user-md" aria-hidden="true"></i>Details</h2>
+    <div class="appointment-field" id="group_details">
+        <label for='form_group'>Group</label>
+        <div>
+            <input class='form-control appointment-pick' type='text' size='10' name='form_group' id="form_group" placeholder='Click to select' value='Tuesday Group' onclick='sel_group()' title='Click to select group' readonly />
+            <input type='hidden' name='form_gid' value='12' />
+            <span class="infobox small">
+                            </span>
+        </div>
+    </div>
+<div class="appointment-field">
+    <label for="provd">Coordinating Counselors</label>
+    <div>
+            <select class='form-control' name='form_provider[]' id='provd' multiple='multiple' size='5' >
+                    <option value='1' selected>Smith, Alice</option>
+                    <option value='2' selected>Jones (Inactive)</option>
+                </select>
+        </div>
+</div>
+<div class="appointment-field">
+    <label for='form_category'>Category</label>
+    <div>
+        <select class='form-control' name='form_category' id='form_category' onchange='set_category()'>
+            <option value="5" selected>Office Visit</option>
+        </select>
+    </div>
+</div>
+<div class="appointment-field">
+    <label for='form_title'>Title</label>
+    <div>
+        <input class="form-control" type='text' size='10' name='form_title' id='form_title' value='Office &quot;Visit&quot;' title='Event title' />
+    </div>
+</div>
+<div class="appointment-field">
+    <label for="facility">Facility</label>
+    <div>
+        <select class="form-control" name="facility" id="facility">
+                            <option value='3'>Main</option>
+                            <option value='4' selected="selected">East &amp; West</option>
+                    </select>
+    </div>
+</div>
+<div class="appointment-field">
+    <label for="billing_facility">Billing Facility</label>
+    <div>
+        <select name="billing_facility" id="billing_facility"><option value="3">Main</option></select>
+    </div>
+</div>
+<div class="appointment-field appointment-field-divided">
+    <div class="appointment-field-labels">
+        <label id='title_apptstatus' for='form_apptstatus'>Status</label>
+        <label id='title_prefcat' class='d-none' for='form_prefcat' title='(If selected, you will only be shown as available for this category)'>Exclusive Category</label>
+    </div>
+    <div>
+        <select name="form_apptstatus" id="form_apptstatus"><option value="-">None</option></select>
+        <!-- The following list will be invisible unless this is an In Office
+         event, in which case form_apptstatus (above) is to be invisible. -->
+        <select class='form-control d-none' name='form_prefcat' id='form_prefcat' title='Preferred Event Category'>
+            <option value="0">None</option>
+        </select>
+    </div>
+</div>
+<div class="appointment-field">
+    <label for='form_room'>Room</label>
+    <div>
+        <select name="form_room" id="form_room"><option value="">Room Number</option></select>
+    </div>
+</div>
+</section>

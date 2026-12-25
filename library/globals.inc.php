@@ -1130,8 +1130,8 @@ $GLOBALS_METADATA = [
 
     // UI/UX Enhancements Tab
     //
-    // Switches for screen features a practice may turn off, such as changes that have not had
-    // clinical safety review yet. Each says whether it is on or off by default.
+    // Switches for screen features a practice may turn on or off, such as changes that have not
+    // had clinical safety review yet. Each says whether it is on or off by default.
     'UI/UX Enhancements' => [
 
         'gbl_pt_open_new_window' => [
@@ -1174,6 +1174,13 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '0',                              // default = false
             xl("Search patients as you type in the appointment dialog's Patient box and in the Patient Finder popup. Leave off to use the popup with a Search by menu and Search button instead.")
+        ],
+
+        'gbl_appt_dialog_redesign' => [
+            xl('New Appointment Dialog'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Use the redesigned appointment dialog: Details, When and Notes cards, with Save and Cancel always in view. Leave off to use the previous dialog. Both save appointments the same way.')
         ],
 
     ],
