@@ -516,9 +516,7 @@ class EventAuditLogger implements AuditLoggerInterface
         $comments = $statement;
 
         if (is_array($binds) && $binds !== []) {
-            // Include the bound variable elements in the logging
-            $quoted = array_map(self::quoteBind(...), $binds);
-            $comments .= " (" . implode(",", $quoted) . ")";
+            $comments = AuditBindRedactor::comment($statement, array_values($binds));
         }
 
         /* Determine the audit event based on the database tables */
@@ -582,17 +580,6 @@ class EventAuditLogger implements AuditLoggerInterface
         $group = $this->session->get('authProvider') ?? "";
         $success = (int)($outcome !== false);
         $this->recordLogItem($success, $event, $user, $group, $comments, $pid, $category);
-    }
-
-    /**
-     * Quote a bound value for the audit comment. A value with no string form shows its type.
-     */
-    private static function quoteBind(mixed $value): string
-    {
-        $text = is_scalar($value) || $value === null || $value instanceof \Stringable
-            ? (string) $value
-            : get_debug_type($value);
-        return "'" . $text . "'";
     }
 
     /**
