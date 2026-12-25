@@ -28,6 +28,17 @@ final class LocalProviderListTypeTest extends TestCase
         self::assertSame('SELECT id FROM users', $type->getProviderListQuery());
     }
 
+    public function testBuildPlaintextViewFindsTheProviderInASetList(): void
+    {
+        $type = new LocalProviderListType();
+        $type->setProviderList([
+            ['id' => '1', 'fname' => 'ada', 'lname' => 'lovelace'],
+            ['id' => '2', 'fname' => 'grace', 'lname' => 'hopper'],
+        ]);
+
+        self::assertSame('Grace Hopper', $type->buildPlaintextView([], '2'));
+    }
+
     public function testGetProviderListQueryDefaultsToTheActiveProviderQuery(): void
     {
         self::assertSame(
