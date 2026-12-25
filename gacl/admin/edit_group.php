@@ -60,7 +60,6 @@ switch ($postAction) {
             foreach ($retry as $group_id) {
                 $gacl_api->del_group($group_id, TRUE, $group_type);
             }
-
         }
 
         //Return page.

@@ -174,7 +174,6 @@ $slotsperday = (int)(60 * 60 * 24 / $slotsecs);
 //
 $providerid = $_REQUEST['providerid'] ?? '';
 if ($providerid) {
-
     // Create and initialize the slot array. Values are bit-mapped:
     //   bit 0 = in-office occurs here
     //   bit 1 = out-of-office occurs here

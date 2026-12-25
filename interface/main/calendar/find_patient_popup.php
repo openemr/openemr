@@ -94,7 +94,6 @@ $info_msg = "";
 // first set $result to empty
 $result = "";
 if ($searchby !== '' && $searchparm !== '') {
-
     if ($searchby === "Last") {
         $result = getPatientLnames("$searchparm", "*");
     } elseif ($searchby === "Phone") {                  // (CHEMED) Search by phone number

@@ -168,7 +168,6 @@ class GaclApi extends Gacl {
 
                     $acl_ids[] = $current_acl_id;
                 }
-
             }
         }
 
@@ -210,11 +209,9 @@ class GaclApi extends Gacl {
                 // showarray($new_acl_array);
                 $this->debug_text("add_consolidated_acl(): New Count: ".$this->count_all($new_acl_array['aco'])."");
                 if ( $this->count_all($new_acl_array['aco']) == 1) {
-
                     $this->debug_text("add_consolidated_acl(): ACL ID: $new_acl_id has 1 ACO, append should be able to take place.");
                     $acl_ids[] = $new_acl_id;
                 }
-
             }
         }
 
@@ -435,7 +432,6 @@ class GaclApi extends Gacl {
                     } else {
                         $this->debug_text("append_acl(): Duplicate AXO, ignoring... ");
                     }
-
                 }
             }
         }
@@ -531,7 +527,6 @@ class GaclApi extends Gacl {
                             $this->debug_text("shift_acl(): ARO doesn't exist, can't remove it.");
                         }
                     }
-
                 }
             }
         }
@@ -685,7 +680,6 @@ class GaclApi extends Gacl {
             $this->debug_text("Section Value: $section_value Value: $value Section: $section ACO: $aco");
 
             $retarr['aco'][$section_value][] = $value;
-
         }
         // showarray($aco);
 
@@ -701,7 +695,6 @@ class GaclApi extends Gacl {
             $this->debug_text("Section Value: $section_value Value: $value Section: $section ARO: $aro");
 
             $retarr['aro'][$section_value][] = $value;
-
         }
         // showarray($options_aro);
 
@@ -717,7 +710,6 @@ class GaclApi extends Gacl {
             $this->debug_text("Section Value: $section_value Value: $value Section: $section AXO: $axo");
 
             $retarr['axo'][$section_value][] = $value;
-
         }
         // showarray($options_aro);
 
@@ -2373,7 +2365,6 @@ class GaclApi extends Gacl {
 
         // if the delete failed, rollback the trans and return false
         if (!$success) {
-
             $this->debug_db('del_group');
             $this->db->RollbackTrans();
             return false;
@@ -3173,7 +3164,6 @@ class GaclApi extends Gacl {
 							AND		c.group_id IS NULL
 							AND		a.id in ('. $sql_acl_ids .')';
                     $orphan_acl_ids = $this->db->GetCol($query);
-
                 } // End of else section of "if ($object_type == "aco")"
 
                 if (is_array($orphan_acl_ids) && !empty($orphan_acl_ids)) {
@@ -3183,7 +3173,6 @@ class GaclApi extends Gacl {
                         $this->del_acl($acl);
                     }
                 }
-
             } // End of if ($acl_ids)
 
             // Finally delete the Object itself
@@ -3198,7 +3187,6 @@ class GaclApi extends Gacl {
 
             $this->db->CommitTrans();
             return true;
-
         } // End of "if ($erase)"
 
         $groups_ids = FALSE;
@@ -3600,7 +3588,6 @@ class GaclApi extends Gacl {
             $this->debug_text("del_object_section(): Could not delete the section ($section_value) as it is not empty.");
 
             return false;
-
         }
 
         // The section is empty (or emptied by this method)
