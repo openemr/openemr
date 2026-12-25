@@ -61,6 +61,15 @@ function sel_group() {
     dlgopen('find_group_popup.php', '_blank', 650, 300, '', title);
 }
 
+// Every post of the dialog's form carries the session's CSRF token.
+$(function () {
+    const token = document.createElement('input');
+    token.type = 'hidden';
+    token.name = 'csrf_token_form';
+    token.value = addEditEventConfig.csrfToken;
+    document.forms[0].appendChild(token);
+});
+
 // Do whatever is needed when a new event category is selected.
 // For now this means changing the event title and duration.
 function set_display() {

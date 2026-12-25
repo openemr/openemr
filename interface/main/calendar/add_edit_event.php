@@ -67,6 +67,9 @@ if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+if (CurrentRequest::get()->isMethod('POST')) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, $session, dieOnFail: true);
+}
 
 /* Things that might be passed by our opener. */
 $eid           = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0; // only for existing events
@@ -1138,6 +1141,7 @@ $addEditEventConfig = [
     'webRoot' => OEGlobalsBag::getInstance()->getWebRoot(),
     'eid' => $eid,
     'userId' => $userid,
+    'csrfToken' => CsrfUtils::collectCsrfToken($session),
     'visitList' => $visitListMode,
     'visitListBlock' => $visitListForm->blockWarning,
     'visitListPastBlock' => $visitListForm->pastBlock,
