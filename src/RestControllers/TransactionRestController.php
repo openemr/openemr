@@ -115,8 +115,8 @@ class TransactionRestController
         $controllerValidationResult = RestControllerHelper::validationHandler($serviceValidation);
         if (is_array($controllerValidationResult)) {
             $processingResult->setValidationMessages($controllerValidationResult);
+            return RestControllerHelper::createProcessingResultResponse($request, $processingResult);
         }
-
 
         $serviceResult = $this->patientTransactionService->insert($pid, $data);
         $processingResult->addData($serviceResult);

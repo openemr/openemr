@@ -154,6 +154,41 @@ final class PatientTransactionApiTest extends TestCase
     }
 
     #[Test]
+    public function testPostInvalidTransactionIsNotStored(): void
+    {
+        // The body limit is 150 characters. Pre-fix, the POST answered 400
+        // with the validation error but inserted the transaction anyway.
+        $body = str_pad(self::FIXTURE_BODY_PREFIX . "-" . uniqid() . "-", 151, "x");
+        $countSql = "SELECT COUNT(*) AS cnt FROM `transactions` WHERE pid = ?";
+        $before = QueryUtils::fetchSingleValue($countSql, 'cnt', [self::DEMO_PATIENT_PID]);
+
+        $response = $this->testClient->post($this->listEndpoint(), [
+            'type' => 'LBTref',
+            'referralDate' => '2026-01-01',
+            'body' => $body,
+            'groupname' => 'Default',
+            'referByNpi' => '0000000000',
+            'referToNpi' => '0000000000',
+            'referDiagnosis' => '',
+            'riskLevel' => 'low',
+            'includeVitals' => '',
+            'authorization' => '',
+            'visits' => '',
+            'validFrom' => '',
+            'validThrough' => '',
+        ]);
+        $raw = (string) $response->getBody();
+        $this->assertSame(400, $response->getStatusCode(), 'POST should 400. Body: ' . $raw);
+        $payload = json_decode($raw, true);
+        $this->assertIsArray($payload);
+        $this->assertIsArray($payload['validationErrors']);
+        $this->assertArrayHasKey('body', $payload['validationErrors']);
+
+        $after = QueryUtils::fetchSingleValue($countSql, 'cnt', [self::DEMO_PATIENT_PID]);
+        $this->assertSame($before, $after, 'a rejected transaction must not be stored');
+    }
+
+    #[Test]
     public function testGetAll(): void
     {
         $created = $this->postFixtureTransaction();
