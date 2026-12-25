@@ -337,11 +337,7 @@ class CarecoordinationController extends AbstractActionController
         $documentType = ClinicalDocumentType::tryFromContent($content);
         $imported = false;
         if ($documentType?->isImportable() === false) {
-            if (ClinicalDocumentType::isValidXml($content)) {
-                $this->unimportedDocuments->file($queryId, $documentType);
-            } else {
-                $this->unimportedDocuments->reportUnreadable($queryId);
-            }
+            $this->unimportedDocuments->setAside($queryId, $documentType, $content);
         } else {
             try {
                 $this->importDocument($queryId);
@@ -1203,14 +1199,11 @@ class CarecoordinationController extends AbstractActionController
                 $contents = $z->getFromIndex($i);
                 if (stripos($file_name, '.xml') !== false) {
                     $documentType = ClinicalDocumentType::tryFromContent((string) $contents);
-                    $isImported = $documentType?->isImportable() !== false;
-                    $isValidXml = $isImported || ClinicalDocumentType::isValidXml((string) $contents);
+                    $isOlderType = $documentType?->isImportable() === false;
                     // Saved in its final category from the start, so an interrupted upload can't leave it unlisted.
-                    $saveCategoryId = match (true) {
-                        $isImported => $catId,
-                        $isValidXml => $this->unimportedDocuments->categoryIdFor($documentType),
-                        default => UnimportedClinicalDocumentService::ROOT_CATEGORY_ID,
-                    };
+                    $saveCategoryId = $isOlderType && ClinicalDocumentType::isValidXml((string) $contents)
+                        ? $this->unimportedDocuments->categoryIdFor($documentType)
+                        : $catId;
                     $ret = $ob->createDocument($pid, $saveCategoryId, $file_name, 'text/xml', $contents);
                     if (!empty($ret)) {
                         throw new \RuntimeException("Failed to create document from zip file " . $file_name . " error returned was " . $ret);
@@ -1220,13 +1213,9 @@ class CarecoordinationController extends AbstractActionController
                     if (!is_numeric($documentId)) {
                         throw new \RuntimeException('A document saved from the zip file has no id');
                     }
-                    if (!$isImported) {
+                    if ($isOlderType) {
                         // Already in its category. This logs it, and lists it on this visit too.
-                        if ($isValidXml) {
-                            $this->unimportedDocuments->file((int) $documentId, $documentType);
-                        } else {
-                            $this->unimportedDocuments->reportUnreadable((int) $documentId);
-                        }
+                        $this->unimportedDocuments->setAside((int) $documentId, $documentType, (string) $contents);
                         continue;
                     }
 

@@ -199,10 +199,14 @@ class CarecoordinationTable
             throw new Exception($e->getMessage());
         }
         // Document various sectional components
-        $components = $xml['component']['structuredBody']['component'];
+        $components = $xml['component']['structuredBody']['component'] ?? null;
         $qrda_log['message'] = $validation_log = null;
         // test if a QRDA QDM CAT I document type from header OIDs
         $template_oid = $xml['templateId'][2]['root'] ?? null;
+        if (!is_array($components) && $template_oid !== '2.16.840.1.113883.10.20.22.1.10') {
+            // Only an unstructured document can do without. The parser fails on any other.
+            throw new XmlParseException('The document has no structured body');
+        }
         // is it QRDA document?
         if ($template_oid === '2.16.840.1.113883.10.20.24.1.2') {
             $this->is_qrda_import = 1;

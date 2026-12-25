@@ -17,6 +17,7 @@ use Laminas\Mvc\Controller\Plugin\AbstractPlugin;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cda\ClinicalDocumentType;
+use OpenEMR\Services\Cda\UnimportedClinicalDocumentService;
 
 require_once(OEGlobalsBag::getInstance()->getProjectDir() . "/controllers/C_Document.class.php");
 
@@ -58,6 +59,8 @@ class Documents extends AbstractPlugin
     /**
      * Unassigned XML documents that wait in the root category, and what kind of document each is.
      *
+     * Uploads are saved in the CCDA category. One that can't be read stays there, so those are included too.
+     *
      * @return list<array{doc_id: int, doc_type: ?ClinicalDocumentType, is_readable: bool}>
      */
     public static function fetchXmlDocuments(): array
@@ -68,7 +71,7 @@ class Documents extends AbstractPlugin
         // unassigned-document precondition at the source so an
         // already-assigned XML can never be re-imported and reclassified by
         // a later batch pass.
-        $query = "SELECT doc.id, doc.mimetype
+        $query = "SELECT doc.id, doc.mimetype, cat_doc.category_id
 	    FROM categories_to_documents AS cat_doc
 	    JOIN documents AS doc
 	        ON doc.imported = 0
@@ -76,8 +79,12 @@ class Documents extends AbstractPlugin
 	        AND doc.id = cat_doc.document_id
 	        AND doc.mimetype IN ('text/xml', 'application/xml')
 	        AND (doc.foreign_id = 0 OR doc.foreign_id IS NULL)
-	    WHERE cat_doc.category_id = 1";
-        $result = QueryUtils::fetchRecords($query);
+	    JOIN categories AS cat
+	        ON cat.id = cat_doc.category_id
+	    WHERE cat.id = ? OR cat.name = ?
+	    ORDER BY doc.id";
+        $rootId = UnimportedClinicalDocumentService::ROOT_CATEGORY_ID;
+        $result = QueryUtils::fetchRecords($query, [$rootId, ClinicalDocumentType::Ccda->value]);
         $module = [];
         foreach ($result as $row) {
             $documentId = is_numeric($row['id']) ? (int) $row['id'] : 0;
@@ -87,12 +94,14 @@ class Documents extends AbstractPlugin
             }
             $content = self::getDocument($documentId);
             $type = ClinicalDocumentType::tryFromContent($content);
-            if ($row['mimetype'] === 'application/xml' && $type?->isImportable() !== false) {
-                // Scanned only to file an older CCD or CCR that waits here for its category.
+            $isInRoot = is_numeric($row['category_id']) && (int) $row['category_id'] === $rootId;
+            $isImportedHere = $isInRoot && $row['mimetype'] === 'text/xml';
+            // The C-CDA import repairs some markup before it parses a document, so it decides for itself.
+            $isReadable = ($isImportedHere && $type?->isImportable() === true) || ClinicalDocumentType::isValidXml($content);
+            if ($isReadable && !$isImportedHere && (!$isInRoot || $type?->isImportable() !== false)) {
+                // Not for this screen to import. An older CCD or CCR in the root category waits for its own category.
                 continue;
             }
-            // The C-CDA import repairs some markup before it parses a document, so it decides for itself.
-            $isReadable = $type?->isImportable() === true || ClinicalDocumentType::isValidXml($content);
             $module[] = [
                 'doc_id' => $documentId,
                 'doc_type' => $isReadable ? $type : null,

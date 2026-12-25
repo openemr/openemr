@@ -50,7 +50,9 @@ final class CarecoordinationImportTypeTest extends TestCase
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         foreach (self::SESSION_KEYS as $key) {
-            $this->savedSession[$key] = $session->get($key);
+            if ($session->has($key)) {
+                $this->savedSession[$key] = $session->get($key);
+            }
         }
         $session->set('authUser', 'admin');
         $session->set('authUserID', 1);
@@ -78,6 +80,10 @@ final class CarecoordinationImportTypeTest extends TestCase
             }
         }
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        foreach (self::SESSION_KEYS as $key) {
+            // An empty value isn't the same as none: later tests check whether there is a CSRF key.
+            $session->remove($key);
+        }
         foreach ($this->savedSession as $key => $value) {
             $session->set($key, $value);
         }
@@ -193,20 +199,49 @@ final class CarecoordinationImportTypeTest extends TestCase
         $this->assertContains($id, $this->listedIds());
     }
 
-    /** One broken file must not take the import screen down with it on every visit. */
+    /**
+     * One broken file must not take the import screen down with it on every visit. It stays in its category, since
+     * another one could let more people open it.
+     */
     #[Test]
-    public function reportsADocumentThatIsNotValidXml(): void
+    #[DataProvider('brokenCcdaProvider')]
+    public function reportsACcdaItCannotRead(string $content, string $mimeType, int $categoryId, bool $isFoundAgain): void
     {
-        $id = $this->storeDocument('<ClinicalDocument xmlns="urn:hl7-org:v3"><templateId root="2.16.840.1.113883.10.20.22.1.2"/><component>');
+        $id = $this->storeDocument($content, $mimeType);
+        if ($categoryId !== 0) {
+            QueryUtils::sqlStatementThrowException('UPDATE categories_to_documents SET category_id = ? WHERE document_id = ?', [$categoryId, $id]);
+        }
+        $categoryBefore = $this->categoryId($id);
 
         $service = new UnimportedClinicalDocumentService(new NullLogger());
         $this->assertNotContains($id, $this->listedIds($service));
         $this->assertFalse($this->import($id));
-        $this->assertSame(1, $this->categoryId($id));
-        $service->reportUnreadable($id);
-
-        $this->assertContains($id, $this->listedIds($service));
         $this->assertSame(0, $this->documentState($id)['imported']);
+        $this->assertSame($categoryBefore, $this->categoryId($id));
+
+        $service->reportUnreadable($id);
+        $this->assertContains($id, $this->listedIds($service));
+        if ($isFoundAgain) {
+            $this->assertContains(['doc_id' => $id, 'doc_type' => null, 'is_readable' => false], Documents::fetchXmlDocuments());
+        }
+    }
+
+    /**
+     * @return array<string, array{string, string, int, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function brokenCcdaProvider(): array
+    {
+        $start = '<ClinicalDocument xmlns="urn:hl7-org:v3"><templateId root="2.16.840.1.113883.10.20.22.1.2"/>';
+        return [
+            'an upload' => [$start . '<component>', 'text/xml', 0, true],
+            'an upload as application/xml' => [$start . '<component>', 'application/xml', 0, true],
+            'application/xml in the root category' => [$start . '<component>', 'application/xml', 1, true],
+            // The scan leaves this one to the import, which reports it each time.
+            'no body' => [$start . '</ClinicalDocument>', 'text/xml', 1, false],
+            'no body, and claims C32 too' => [$start . self::C32_TEMPLATE . '</ClinicalDocument>', 'text/xml', 1, false],
+        ];
     }
 
     /** The type is recognized from the first elements, so a file can be broken further down and still have one. */
@@ -220,7 +255,7 @@ final class CarecoordinationImportTypeTest extends TestCase
         $this->assertFalse($this->import($id));
 
         $this->assertSame(0, $this->documentState($id)['imported']);
-        $this->assertSame(1, $this->categoryId($id));
+        $this->assertSame('CCDA', $this->documentState($id)['category']);
         $this->assertContains(['doc_id' => $id, 'doc_type' => null, 'is_readable' => false], Documents::fetchXmlDocuments());
         $service = new UnimportedClinicalDocumentService(new NullLogger());
         $service->reportUnreadable($id);
