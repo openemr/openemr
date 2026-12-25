@@ -250,6 +250,24 @@ final class CarecoordinationImportTypeTest extends TestCase
         ];
     }
 
+    /** The import screen lists the document instead of failing when its file is gone from the disk. */
+    #[Test]
+    public function scanReportsADocumentWhoseFileIsMissing(): void
+    {
+        $id = $this->storeDocument('<ContinuityOfCareRecord/>');
+        QueryUtils::sqlStatementThrowException('UPDATE categories_to_documents SET category_id = 1 WHERE document_id = ?', [$id]);
+        $path = substr((new Document($id))->get_url() ?? '', strlen('file://'));
+        $this->assertFileExists($path);
+        unlink($path);
+
+        $this->assertSame('', Documents::getDocument($id));
+        $this->assertContains(['doc_id' => $id, 'doc_type' => null, 'is_readable' => false], Documents::fetchXmlDocuments());
+
+        $service = new UnimportedClinicalDocumentService(new NullLogger());
+        $service->reportUnreadable($id);
+        $this->assertContains($id, $this->listedIds($service));
+    }
+
     /** Reading a document the user may not open ends the request, so the scan has to pass over it. */
     #[Test]
     public function scanSkipsDeletedDocumentsAndThoseTheUserMayNotOpen(): void
