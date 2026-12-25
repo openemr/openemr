@@ -105,8 +105,11 @@ class ResourceScopeEntityList extends ArrayObject
         if ($candidate->hasConstraints() && ($wanted->create || $wanted->update || $wanted->delete)) {
             return false;
         }
-
-        $create = $read = $update = $delete = $search = false;
+        $create = false;
+        $read = false;
+        $update = false;
+        $delete = false;
+        $search = false;
         foreach ($this as $item) {
             /**
              * @var ScopeEntity $item

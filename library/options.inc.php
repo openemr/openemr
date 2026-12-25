@@ -1372,11 +1372,14 @@ function generate_form_field($frow, $currvalue): void
                 break;
             case "1":
                 $resnote = $tmp[0];
-                $resdate = $restype = "";
+                $resdate = "";
+                $restype = "";
                 $reslist = '';
                 break;
             default:
-                $restype = $resdate = $resnote = "";
+                $restype = "";
+                $resdate = "";
+                $resnote = "";
                 $reslist = '';
                 break;
         }
@@ -2138,11 +2141,14 @@ function generate_print_field($frow, $currvalue, $value_allowed = true): void
                 break;
             case "1":
                 $resnote = $tmp[0];
-                $resdate = $restype = "";
+                $resdate = "";
+                $restype = "";
                 $reslist = '';
                 break;
             default:
-                $restype = $resdate = $resnote = "";
+                $restype = "";
+                $resdate = "";
+                $resnote = "";
                 $reslist = '';
                 break;
         }
@@ -2660,11 +2666,14 @@ function generate_display_field($frow, $currvalue): string
                 break;
             case "1":
                 $resnote = $tmp[0];
-                $resdate = $restype = "";
+                $resdate = "";
+                $restype = "";
                 $reslist = '';
                 break;
             default:
-                $restype = $resdate = $resnote = "";
+                $restype = "";
+                $resdate = "";
+                $resnote = "";
                 $reslist = '';
                 break;
         }

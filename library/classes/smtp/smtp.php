@@ -334,7 +334,8 @@ class smtp_class
             return(0);
         }
         $this->disconnected_error=0;
-        $this->error=$error="";
+        $this->error = "";
+        $error = "";
         $this->esmtp_host="";
         $this->esmtp_extensions=[];
         $hosts=[];
@@ -342,7 +343,9 @@ class smtp_class
             if (strlen((string) $domain)==0) {
                 return(1);
             }
-            $hosts=$weights=$mxhosts=[];
+            $hosts = [];
+            $weights = [];
+            $mxhosts = [];
             $getmxrr=$this->getmxrr;
             if (function_exists($getmxrr)
             && $getmxrr($domain,$hosts,$weights)) {

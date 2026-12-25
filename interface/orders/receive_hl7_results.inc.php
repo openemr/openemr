@@ -640,8 +640,8 @@ function match_provider($arr)
     if (empty($arr)) {
         return false;
     }
-
-    $op_lname = $op_fname = '';
+    $op_lname = '';
+    $op_fname = '';
     $op_npi = preg_replace('/[^0-9]/', '', (string) $arr[0]);
     if (!empty($arr[1])) {
         $op_lname = $arr[1];

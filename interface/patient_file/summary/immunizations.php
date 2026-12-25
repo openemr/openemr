@@ -120,8 +120,16 @@ if (isset($_GET['mode'])) {
         $newid = sqlInsert($sql, $sqlBindArray);
         $administered_date = date('Y-m-d H:i');
         $education_date = date('Y-m-d');
-        $immunization_id = $cvx_code = $manufacturer = $lot_number = $administered_by_id = $note = $id = $ordered_by_id = "";
-        $administered_by = $vis_date = "";
+        $immunization_id = "";
+        $cvx_code = "";
+        $manufacturer = "";
+        $lot_number = "";
+        $administered_by_id = "";
+        $note = "";
+        $id = "";
+        $ordered_by_id = "";
+        $administered_by = "";
+        $vis_date = "";
         $newid = $_GET['id'] ?: $newid;
         if (OEGlobalsBag::getInstance()->getBoolean('observation_results_immunization')) {
             saveImmunizationObservationResults($newid, $_GET);

@@ -228,9 +228,12 @@ class Prescription extends ORDataObject
         $this->start_date = date("Y-m-d");
         $this->date_added = date("Y-m-d H:i:s");
         $this->date_modified = date("Y-m-d H:i:s");
-        $this->created_by = $this->updated_by = (is_numeric($authUserID)
+        $this->created_by = is_numeric($authUserID)
             ? (int) $authUserID
-            : null);
+            : null;
+        $this->updated_by = is_numeric($authUserID)
+            ? (int) $authUserID
+            : null;
         $this->per_refill = 0;
         $encounter = $session->get('encounter');
         $this->encounter = is_numeric($encounter) ? (int) $encounter : null;
