@@ -1378,7 +1378,7 @@ class AuthUtils
      */
     public function mayResumeHeldLogin(PendingMfaLogin $pending, ?string $lapsed = null): bool
     {
-        if ($this->isLoginIpBlocked($pending->username)) {
+        if ($this->isLoginIpBlocked($pending)) {
             return false;
         }
         $reason = $lapsed ?? $this->heldLoginRefusal($pending);
@@ -1393,9 +1393,10 @@ class AuthUtils
     /**
      * Whether logins from the caller's IP address are blocked, by hand or by
      * its failed-login count, as confirmPassword() checks. Logs a refusal as a
-     * failed login for $username.
+     * failed login, and counts it as one unless the first factor was OIDC, as
+     * isExternalLoginAllowed() does.
      */
-    private function isLoginIpBlocked(string $username): bool
+    private function isLoginIpBlocked(PendingMfaLogin $pending): bool
     {
         $ip = collectIpAddresses();
         $this->setupIpLoginFailedCounter($ip['ip']);
@@ -1403,11 +1404,13 @@ class AuthUtils
         if ($result['pass']) {
             return false;
         }
-        $this->incrementIpLoginFailedCounter($ip['ip']);
+        if ($pending->firstFactor !== FirstFactor::Oidc) {
+            $this->incrementIpLoginFailedCounter($ip['ip']);
+        }
         $reason = $result['force_block']
             ? 'IP address has been manually blocked'
             : 'IP address exceeded maximum number of failed logins';
-        EventAuditLogger::getInstance()->newEvent('login', $username, '', 0, 'failure: ' . $ip['ip_string'] . '. ' . $reason);
+        EventAuditLogger::getInstance()->newEvent('login', $pending->username, '', 0, 'failure: ' . $ip['ip_string'] . '. ' . $reason);
         if ($result['email_notification']) {
             $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
         }
@@ -2305,7 +2308,8 @@ class AuthUtils
 
         $group = QueryUtils::querySingleRow('SELECT `name` FROM `groups` WHERE BINARY `user` = ?', [$username], log: false);
         $authGroup = is_array($group) ? ($group['name'] ?? null) : null;
-        if (!is_string($authGroup) || $authGroup === '') {
+        // Password logins treat a group named '0' as no group, and resuming a held login does too.
+        if (!is_string($authGroup) || in_array($authGroup, ['', '0'], true)) {
             return ExternalAccountStatus::denied('does not belong to a group', $username);
         }
 

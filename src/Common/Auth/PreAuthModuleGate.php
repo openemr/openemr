@@ -15,6 +15,8 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Auth;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Auth\Oidc\Session\OidcSessionHelper;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Core\OEGlobalsBag;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,12 +25,12 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 final class PreAuthModuleGate
 {
     /**
-     * Modules bootstrap before auth.inc.php, so a module can handle the
-     * sign-in events it dispatches. Bootstrapping is expensive, so a request
-     * auth.inc.php will only send to the login screen skips it. Modules load
-     * for pages that skip authentication, for a session with a signed-in
-     * user, and, on the page that handles the login, for a login post that
-     * carries a first factor or answers the MFA challenge of a held login.
+     * Modules bootstrap before auth.inc.php, so they can handle its sign-in
+     * events, unless it will only send the request to the login screen. They
+     * load for pages that skip authentication, for a signed-in session, and,
+     * on the page that handles the login, for a post that carries a first
+     * factor or answers the MFA challenge of a held login.
+     * A sign-out loads them only to end an OIDC session at its provider.
      *
      * @param bool $ignoreAuth the page does not run auth.inc.php
      * @param bool $pageHandlesLogin the page may start a login or resume one held for its second factor
@@ -47,7 +49,9 @@ final class PreAuthModuleGate
         }
         $authUser = $session->get('authUser');
         if (is_string($authUser) && $authUser !== '') {
-            return true;
+            return $pageHandlesLogin
+                || InputString::of($request->query, 'auth') !== 'logout'
+                || (new OidcSessionHelper($session))->isOidcSession();
         }
         if (!$pageHandlesLogin) {
             return false;

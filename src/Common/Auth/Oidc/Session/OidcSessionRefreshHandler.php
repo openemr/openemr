@@ -143,6 +143,13 @@ final readonly class OidcSessionRefreshHandler
             return OidcSessionRefreshResult::error(401, 'refresh_rejected');
         }
 
+        // The checks above can take seconds. Look again, or a revocation
+        // recorded meanwhile would be lost with the old revocation key.
+        if ($oidcSession->isTokenRevoked($this->revocationChecker)) {
+            $this->auditLogger->refreshRejected($username, 'session token revoked');
+            return OidcSessionRefreshResult::error(401, 'token_revoked');
+        }
+
         // Audit first: if the audit write fails, the session stays as it was
         // rather than extending with no record of the refresh.
         $this->auditLogger->refreshSucceeded($username);

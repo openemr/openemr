@@ -20,6 +20,7 @@ use OpenEMR\Common\Auth\Oidc\Session\OidcSessionGuard;
 use OpenEMR\Common\Auth\Oidc\Session\OidcSessionHelper;
 use OpenEMR\Common\Auth\Oidc\Token\TokenRevocationCheckerInterface;
 use OpenEMR\Common\Auth\Oidc\Token\ValidatedToken;
+use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -122,12 +123,32 @@ final class OidcSessionGuardIsolatedTest extends TestCase
             throw new \LogicException('listener bug');
         });
 
+        $surfaced = null;
         try {
             $this->signOut();
-            self::fail('A listener bug must still surface');
         } catch (\LogicException $e) {
-            self::assertSame('listener bug', $e->getMessage());
+            $surfaced = $e->getMessage();
         }
+
+        self::assertSame('listener bug', $surfaced);
+        self::assertTrue($this->closed);
+    }
+
+    #[Test]
+    public function signOutOfAnExpiredSessionNeedsNoKernel(): void
+    {
+        $kernel = OEGlobalsBag::getInstance()->get('kernel');
+        OEGlobalsBag::getInstance()->remove('kernel');
+        try {
+            $guard = new OidcSessionGuard();
+            self::assertNull($guard->endReason($this->session));
+            $guard->signOut($this->session, function (): void {
+                $this->closed = true;
+            });
+        } finally {
+            OEGlobalsBag::getInstance()->set('kernel', $kernel);
+        }
+
         self::assertTrue($this->closed);
     }
 

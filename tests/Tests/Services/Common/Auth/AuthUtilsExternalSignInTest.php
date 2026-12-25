@@ -24,6 +24,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use ParagonIE\ConstantTime\Base64;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -109,6 +110,9 @@ final class AuthUtilsExternalSignInTest extends TestCase
         $status = AuthUtils::checkExternalAccount(['username' => self::TEST_USERNAME, 'active' => 1]);
         self::assertSame('is not in any phpGACL groups', $status->failure);
         self::assertSame('Default', $status->authGroup);
+
+        QueryUtils::sqlStatementThrowException('UPDATE `groups` SET `name` = ? WHERE `user` = ?', ['0', self::TEST_USERNAME], true);
+        self::assertSame('does not belong to a group', AuthUtils::checkExternalAccount(['username' => self::TEST_USERNAME, 'active' => 1])->failure);
     }
 
     public function testCheckExternalAccountAllowsTheAdministrator(): void
@@ -151,6 +155,27 @@ final class AuthUtilsExternalSignInTest extends TestCase
 
         self::assertSame(2, $this->failCount());
         self::assertSame(1, $this->auditRows('OIDC failure: ' . self::TEST_IP . '. IP address exceeded maximum number of failed logins'));
+    }
+
+    #[TestWith([FirstFactor::Oidc, 2])]
+    #[TestWith([FirstFactor::Password, 3])]
+    public function testRefusingAHeldOidcLoginDoesNotExtendTheBlock(FirstFactor $firstFactor, int $expectedCount): void
+    {
+        $this->setGlobal('ip_max_failed_logins', 2);
+        $this->setGlobal('ip_time_reset_password_max_failed_logins', 0);
+        $authUtils = new AuthUtils('login');
+        self::assertTrue($authUtils->startOidcSession(new ExternalIdentityMapping(self::adminId(), self::ISSUER, 'admin-subject')));
+        $held = PendingMfaLogin::hold($this->session, '', $firstFactor, new FrozenClock(new \DateTimeImmutable('@1000')));
+        $authUtils->isExternalLoginAllowed('OIDC failure');
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `ip_tracking` SET `ip_login_fail_counter` = 2, `ip_auto_block_emailed` = 1 WHERE `ip_string` = ?',
+            [self::TEST_IP],
+        );
+
+        self::assertFalse($authUtils->mayResumeHeldLogin($held));
+
+        self::assertSame($expectedCount, $this->failCount());
+        self::assertSame(1, $this->auditRows('failure: ' . self::TEST_IP . '. IP address exceeded maximum number of failed logins'));
     }
 
     public function testStartOidcSessionClearsTheFailedLoginCountOnlyWhenAllowed(): void

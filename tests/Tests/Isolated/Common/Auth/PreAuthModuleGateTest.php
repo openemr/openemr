@@ -15,6 +15,9 @@ namespace OpenEMR\Tests\Isolated\Common\Auth;
 use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\Oidc\Event\OidcLoginRequestEvent;
+use OpenEMR\Common\Auth\Oidc\Identity\NormalizedIdentity;
+use OpenEMR\Common\Auth\Oidc\Session\OidcSessionHelper;
+use OpenEMR\Common\Auth\Oidc\Token\ValidatedToken;
 use OpenEMR\Common\Auth\PendingMfaLogin;
 use OpenEMR\Common\Auth\PreAuthModuleGate;
 use OpenEMR\Core\OEGlobalsBag;
@@ -42,6 +45,22 @@ final class PreAuthModuleGateTest extends TestCase
         $session->set('authUser', 'admin');
 
         $this->assertTrue($this->bootstrapsModules(Request::create('/interface/main/tabs/main.php'), $session));
+    }
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testSigningOutLoadsModulesOnlyForAnOidcSession(bool $oidcSession): void
+    {
+        $session = $this->session();
+        $session->set('authUser', 'admin');
+        if ($oidcSession) {
+            (new OidcSessionHelper($session))->setTokenMetadata(
+                new ValidatedToken(new NormalizedIdentity('subject', 'https://idp.example'), [], new \DateTimeImmutable('@2000'), null, 'key'),
+                'client',
+            );
+        }
+
+        $this->assertSame($oidcSession, $this->bootstrapsModules(Request::create('/interface/logout.php?auth=logout'), $session));
     }
 
     /**

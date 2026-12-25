@@ -31,27 +31,17 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final readonly class OidcSessionGuard
 {
-    private EventDispatcherInterface $dispatcher;
-
-    private TokenRevocationCheckerInterface $revocations;
-
-    private ClockInterface $clock;
-
-    private LoggerInterface $logger;
-
     /**
-     * Collaborators left null come from the kernel and the service container.
+     * Collaborators left null come from the kernel and the service container,
+     * and only for a session an OIDC sign-in started: signing out of an
+     * expired session runs before the kernel and the database are up.
      */
     public function __construct(
-        ?EventDispatcherInterface $dispatcher = null,
-        ?TokenRevocationCheckerInterface $revocations = null,
-        ?ClockInterface $clock = null,
-        ?LoggerInterface $logger = null,
+        private ?EventDispatcherInterface $dispatcher = null,
+        private ?TokenRevocationCheckerInterface $revocations = null,
+        private ?ClockInterface $clock = null,
+        private ?LoggerInterface $logger = null,
     ) {
-        $this->dispatcher = $dispatcher ?? OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
-        $this->revocations = $revocations ?? new TokenRevocationService(EventAuditLogger::getInstance());
-        $this->clock = $clock ?? ServiceContainer::getClock();
-        $this->logger = $logger ?? ServiceContainer::getLogger();
     }
 
     /**
@@ -67,11 +57,11 @@ final readonly class OidcSessionGuard
         if (!$helper->isOidcSession()) {
             return null;
         }
-        if ($helper->isTokenRevoked($this->revocations)) {
+        if ($helper->isTokenRevoked($this->revocations ?? new TokenRevocationService(EventAuditLogger::getInstance()))) {
             return 'OIDC token revoked';
         }
         $expiry = $helper->getTokenExpiry();
-        if ($expiry === null || $expiry <= $this->clock->now()->getTimestamp()) {
+        if ($expiry === null || $expiry <= ($this->clock ?? ServiceContainer::getClock())->now()->getTimestamp()) {
             return 'OIDC token expired';
         }
         return null;
@@ -116,8 +106,8 @@ final readonly class OidcSessionGuard
         }
         $username = $session->get('authUser');
         FailOpenEventDispatch::dispatch(
-            $this->dispatcher,
-            $this->logger,
+            $this->dispatcher ?? OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
+            $this->logger ?? ServiceContainer::getLogger(),
             new OidcLogoutEvent($issuer, $subject, is_string($username) ? $username : '', $helper->getRevocationKey()),
             OidcLogoutEvent::EVENT_NAME,
         );
