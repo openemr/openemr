@@ -18,6 +18,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use Symfony\Component\HttpFoundation\Response;
 use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
@@ -25,8 +26,8 @@ use Twig\Error\SyntaxError;
 // Opened directly (not through portal/index.php) nothing has been loaded yet: no autoloader,
 // no translation functions. Answer with a plain 401 instead of a fatal error on the first class use.
 if (($portalRegistrationAuthorization ?? false) !== true) {
-    http_response_code(401);
-    echo 'Not Authorized';
+    require_once __DIR__ . '/../../vendor/autoload.php';
+    (new Response('Not Authorized', 401))->send();
     exit;
 }
 
