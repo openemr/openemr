@@ -7,6 +7,7 @@
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR <https://opencoreemr.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -80,6 +81,11 @@ final class InternalToCdaConverterTest extends TestCase
         self::assertNotFalse($selfCareObs, 'Self Care Activities query must be valid');
         self::assertSame(1, $selfCareObs->length, 'Self Care Activities (4.128) must be its own component');
 
+        // OpenEMR records no level of self care, so the required value states none.
+        $level = $xpath->query('hl7:value[@nullFlavor="NI" and not(@code)]', $selfCareObs->item(0));
+        self::assertNotFalse($level, 'Self-care value query must be valid');
+        self::assertSame(1, $level->length, 'Self Care Activities (4.128) must not claim a level');
+
         $misplaced = $xpath->query(
             "hl7:component/hl7:observation[hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.67']]"
             . "/hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.128']",
@@ -87,6 +93,147 @@ final class InternalToCdaConverterTest extends TestCase
         );
         self::assertNotFalse($misplaced, 'Misplaced-templateId query must be valid');
         self::assertSame(0, $misplaced->length, 'Self Care Activities templateId must not be nested in the Functional Status Observation');
+    }
+
+    /** The service event's performer is the primary care provider, not the document's author. */
+    public function testPerformerDescribesThePrimaryCareProvider(): void
+    {
+        $performer = $this->performerFacts(<<<'XML'
+            <primary_care_provider>
+                <provider>
+                    <fname>Tracy</fname>
+                    <lname>Provider</lname>
+                    <table_id>provider-6</table_id>
+                    <npi>1111111112</npi>
+                    <taxonomy></taxonomy>
+                    <taxonomy_description></taxonomy_description>
+                </provider>
+            </primary_care_provider>
+            XML);
+
+        self::assertSame(
+            ['id' => '1111111112', 'family' => 'Provider', 'given' => 'Tracy', 'code' => '', 'nullFlavor' => 'UNK'],
+            $performer
+        );
+    }
+
+    /** With no primary care provider, the author stands in, without an identifier. */
+    public function testPerformerFallsBackToTheAuthor(): void
+    {
+        self::assertSame(
+            ['id' => 'NI', 'family' => 'Author', 'given' => 'Albert', 'code' => '207Q00000X', 'nullFlavor' => ''],
+            $this->performerFacts('<primary_care_provider></primary_care_provider>')
+        );
+    }
+
+    /**
+     * @return array{id: string, family: string, given: string, code: string, nullFlavor: string}
+     */
+    private function performerFacts(string $primaryCareProvider): array
+    {
+        $input = <<<XML
+            <CCDA>
+                <author>
+                    <fname>Albert</fname>
+                    <lname>Author</lname>
+                    <physician_type>Family Medicine</physician_type>
+                    <physician_type_code>207Q00000X</physician_type_code>
+                </author>
+                {$primaryCareProvider}
+            </CCDA>
+            XML;
+        $xpath = new DOMXPath($this->loadDom((new InternalToCdaConverter())->convert($input)));
+        $xpath->registerNamespace('hl7', 'urn:hl7-org:v3');
+        $entity = '//hl7:serviceEvent/hl7:performer/hl7:assignedEntity';
+
+        return [
+            'id' => $this->evaluateString($xpath, "$entity/hl7:id/@extension"),
+            'family' => $this->evaluateString($xpath, "$entity//hl7:family"),
+            'given' => $this->evaluateString($xpath, "$entity//hl7:given"),
+            'code' => $this->evaluateString($xpath, "$entity/hl7:code/@code"),
+            'nullFlavor' => $this->evaluateString($xpath, "$entity/hl7:code/@nullFlavor"),
+        ];
+    }
+
+    private function evaluateString(DOMXPath $xpath, string $expression): string
+    {
+        $value = $xpath->evaluate("string($expression)");
+        self::assertIsString($value, "$expression must be a valid expression");
+        return $value;
+    }
+
+    /**
+     * Each interval on the drug_interval list, by its code and title.
+     *
+     * @return array<string, array{string, string, string, ?string, ?string, ?string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function dosingIntervalProvider(): array
+    {
+        return [
+            'no interval' => ['', '', '1', null, null, null],
+            'twice daily' => ['BID', 'b.i.d.', '1', '12', 'h', 'true'],
+            'three times daily' => ['TID', 't.i.d.', '2', '8', 'h', 'true'],
+            'four times daily' => ['QID', 'q.i.d.', '1', '6', 'h', 'true'],
+            'every 3 hours' => ['Q3H', 'q.3h', '1', '3', 'h', 'false'],
+            'every 4 hours' => ['Q4H', 'q.4h', '1', '4', 'h', 'false'],
+            'every 5 hours, which has no code' => ['', 'q.5h', '1', '5', 'h', 'false'],
+            'every 6 hours' => ['Q6H', 'q.6h', '2', '6', 'h', 'false'],
+            'every 8 hours' => ['Q8H', 'q.8h', '1', '8', 'h', 'false'],
+            'daily' => ['QD', 'Daily', '2', '1', 'd', 'true'],
+            'before meals' => ['', 'a.c.', '1', null, null, null],
+            'after meals' => ['', 'p.c.', '1', null, null, null],
+            'morning' => ['AM', 'a.m.', '1', '1', 'd', 'true'],
+            'evening' => ['PM', 'p.m.', '1', '1', 'd', 'true'],
+            'before' => ['', 'ante', '1', null, null, null],
+            'every N hours, with N as the dosage' => ['Q1H', 'h', '24', '24', 'h', 'false'],
+            'every N hours, without N' => ['Q1H', 'h', '', null, null, null],
+            'bedtime' => ['HS', 'h.s.', '1', '1', 'd', 'true'],
+            'as needed' => ['', 'p.r.n.', '1', null, null, null],
+            'immediately' => ['', 'stat', '1', null, null, null],
+            'weekly' => ['WK', 'Weekly', '1', '1', 'wk', 'true'],
+            'monthly' => ['MO', 'Monthly', '1', '1', 'mo', 'true'],
+            'translated title' => ['BID', 'dos veces al día', '1', '12', 'h', 'true'],
+            'title only' => ['', 'b.i.d.', '1', '12', 'h', 'true'],
+            'site-defined interval' => ['', 'with snacks', '1', null, null, null],
+        ];
+    }
+
+    /** The dosage says how much to take, so it never sets how often. */
+    #[DataProvider('dosingIntervalProvider')]
+    public function testMedicationPeriodComesFromTheInterval(
+        string $code,
+        string $title,
+        string $dosage,
+        ?string $value,
+        ?string $unit,
+        ?string $institutionSpecified
+    ): void {
+        $xpath = new DOMXPath($this->loadDom((new InternalToCdaConverter())->convert(<<<XML
+            <CCDA>
+                <medications>
+                    <medication>
+                        <extension>MED-1</extension>
+                        <drug>Test drug</drug>
+                        <direction>as directed</direction>
+                        <dosage>{$dosage}</dosage>
+                        <interval>{$title}</interval>
+                        <interval_code>{$code}</interval_code>
+                        <rxnorm>197361</rxnorm>
+                    </medication>
+                </medications>
+            </CCDA>
+            XML)));
+        $xpath->registerNamespace('hl7', 'urn:hl7-org:v3');
+        $administration = "//hl7:substanceAdministration[hl7:text='as directed']";
+        self::assertSame('as directed', $this->evaluateString($xpath, "$administration/hl7:text"));
+
+        $period = "$administration/hl7:effectiveTime[hl7:period]";
+        self::assertSame($value ?? '', $this->evaluateString($xpath, "$period/hl7:period/@value"));
+        self::assertSame($unit ?? '', $this->evaluateString($xpath, "$period/hl7:period/@unit"));
+        self::assertSame($institutionSpecified ?? '', $this->evaluateString($xpath, "$period/@institutionSpecified"));
+        self::assertSame($value === null ? '' : 'PIVL_TS', $this->evaluateString($xpath, "$period/@*[local-name()='type']"));
     }
 
     /**

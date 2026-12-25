@@ -2851,7 +2851,7 @@
         <code>6525002</code>
         <code_type>SNOMED CT</code_type>
         <code_text></code_text>
-        <age>16</age>
+        <age>15</age>
         <start_date_table>2002-12-23 21:30:39</start_date_table>
         <start_date>20021223 21:30:39</start_date>
         <end_date>0</end_date>
@@ -3497,7 +3497,7 @@
         <code>1149222004</code>
         <code_type>SNOMED CT</code_type>
         <code_text></code_text>
-        <age>37</age>
+        <age>36</age>
         <start_date_table>2023-12-27 14:45:52</start_date_table>
         <start_date>20231227 14:45:52</start_date>
         <end_date>20231227 21:45:52</end_date>

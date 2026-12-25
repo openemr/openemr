@@ -9,9 +9,11 @@
  * @author     Riju K P <rijukp@zhservices.com>
  * @author     Stephen Nielson <snielson@discoverandchange.com>
  * @author     Jerry Padgett <sjpadgett@gmail.com>
+ * @author     Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2014 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @copyright Copyright (c) 2017-2025 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2022 Discover and Change <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -1536,7 +1538,7 @@ class EncounterccdadispatchTable
     {
         $medications = '';
         $query = "select l.id, l.date_added, l.start_date, l.drug, l.dosage, l.quantity, l.size, l.substitute, l.drug_info_erx, l.active, SUBSTRING(l3.codes, LOCATE(':',l3.codes)+1, LENGTH(l3.codes)) AS route_code,
-                       l.rxnorm_drugcode, l1.title as unit, l1.codes as unit_code,l2.title as form,SUBSTRING(l2.codes, LOCATE(':',l2.codes)+1, LENGTH(l2.codes)) AS form_code, l3.title as route, l4.title as `interval`,
+                       l.rxnorm_drugcode, l1.title as unit, l1.codes as unit_code,l2.title as form,SUBSTRING(l2.codes, LOCATE(':',l2.codes)+1, LENGTH(l2.codes)) AS form_code, l3.title as route, l4.title as `interval`, SUBSTRING(l4.codes, LOCATE(':',l4.codes)+1, LENGTH(l4.codes)) AS interval_code,
                        u.title, u.fname, u.lname, u.mname, u.npi, u.street, u.streetb, u.city, u.state, u.zip, u.phonew1, l.note
                        ,u.id AS provider_id, l.date_modified, l.updated_by AS provenance_updated_by
                        from prescriptions as l
@@ -1604,6 +1606,7 @@ class EncounterccdadispatchTable
     <route_code>" . xmlEscape($row['route_code'] ?: $row['route']) . "</route_code>
     <route>" . xmlEscape($row['route']) . "</route>
     <interval>" . xmlEscape(Listener::z_xlt($row['interval'])) . "</interval>
+    <interval_code>" . xmlEscape($this->scalarToString($row['interval_code'])) . "</interval_code>
     <start_date>" . xmlEscape($start_date) . "</start_date>
     <start_date_formatted>" . xmlEscape($row['start_date']) . "</start_date_formatted>
     <end_date>" . xmlEscape('') . "</end_date>
@@ -1652,7 +1655,8 @@ class EncounterccdadispatchTable
                 $code = $get_code_details[1];
                 $code_text = lookup_code_descriptions($single_code);
 
-                $age = $this->getAge($pid, $row['begdate']);
+                // Without an onset date the age at onset is unknown, not today's age.
+                $age = $row['begdate'] ? $this->getAge($pid, $row['begdate']) : null;
                 $start_date = str_replace('-', '', $row['begdate'] ?? '');
                 $end_date = str_replace('-', '', $row['enddate'] ?? '');
                 $status = '';
@@ -1682,7 +1686,7 @@ class EncounterccdadispatchTable
                 <code>" . ($code ? xmlEscape($code) : '') . "</code>
                 <code_type>" . ($code ? xmlEscape($code_type) : '') . "</code_type>
                 <code_text>" . xmlEscape(($code_text ?: '')) . "</code_text>
-                <age>" . xmlEscape($age) . "</age>
+                <age>" . xmlEscape($this->scalarToString($age)) . "</age>
                 <start_date_table>" . xmlEscape($row['begdate']) . "</start_date_table>
                 <start_date>" . xmlEscape($start_date) . "</start_date>
                 <end_date>" . xmlEscape($end_date) . "</end_date>
@@ -2380,7 +2384,7 @@ class EncounterccdadispatchTable
         $result = $this->fetchFormValues($pid, $encounter, $formTables_details);
 
         $complications .= "<complications>";
-        $complications .= "<age>" . xmlEscape($this->getAge($pid)) . "</age><item>";
+        $complications .= "<age>" . xmlEscape($this->scalarToString($this->getAge($pid))) . "</age><item>";
         if (!empty($result)) {
             foreach ($result as $row) {
                 $complications .= xmlEscape(implode(' ', $row));
@@ -2406,7 +2410,7 @@ class EncounterccdadispatchTable
         $result = $this->fetchFormValues($pid, $encounter, $formTables_details);
 
         $procedure_diag .= '<procedure_diagnosis>';
-        $procedure_diag .= "<age>" . xmlEscape($this->getAge($pid)) . "</age><item>";
+        $procedure_diag .= "<age>" . xmlEscape($this->scalarToString($this->getAge($pid))) . "</age><item>";
         if (!empty($result)) {
             foreach ($result as $row) {
                 $procedure_diag .= xmlEscape(implode(' ', $row));
@@ -2587,7 +2591,7 @@ class EncounterccdadispatchTable
             }
         }
 
-        $procedure_findings .= "</item><age>" . xmlEscape($this->getAge($pid)) . "</age></procedure_findings>";
+        $procedure_findings .= "</item><age>" . xmlEscape($this->scalarToString($this->getAge($pid))) . "</age></procedure_findings>";
         return $procedure_findings;
     }
 
@@ -3215,27 +3219,23 @@ class EncounterccdadispatchTable
         return null;
     }
 
-    /*
-    Get the Age of a patient
-    * @param    int     $pid    Patient Internal Identifier.
-    * return    int     $age    Age of a patient will be returned
-    */
     /**
-     * @return int
+     * Get a patient's age in completed years on a date, or today without one.
+     *
+     * Returns null when the age is unknown: no such patient, no usable birth
+     * date or date, or a date before birth.
      */
-    public function getAge($pid, $date = null)
+    public function getAge(mixed $pid, mixed $date = null): ?int
     {
-        $date = $date ?: date('Y-m-d H:i:s');
+        $sql = <<<'SQL'
+        SELECT TIMESTAMPDIFF(YEAR, DOB, ?) AS age
+        FROM patient_data
+        WHERE pid = ? AND DOB <= ?
+        SQL;
+        $date = is_string($date) && $date !== '' ? $date : date('Y-m-d H:i:s');
+        $age = QueryUtils::fetchSingleValue($sql, 'age', [$date, $pid, $date]);
 
-        $age = 0;
-        $query = "select ROUND(DATEDIFF('$date',DOB)/365.25) AS age from patient_data where pid= ? ";
-        $res = QueryUtils::fetchRecords($query, [$pid]);
-
-        foreach ($res as $row) {
-            $age = $row['age'];
-        }
-
-        return $age;
+        return is_numeric($age) ? (int)$age : null;
     }
 
     /**
@@ -4397,7 +4397,7 @@ class EncounterccdadispatchTable
     <date>' . xmlEscape($row['date']) . '</date>
     <date_formatted>' . xmlEscape(str_replace("-", '', $row['date'])) . '</date_formatted>
     <status>' . xmlEscape('completed') . '</status>
-    <age>' . xmlEscape($this->getAge($pid)) . '</age>
+    <age>' . xmlEscape($this->scalarToString($this->getAge($pid))) . '</age>
     </item>';
             } else {
                 $functional_status .= '<item>
@@ -4408,7 +4408,7 @@ class EncounterccdadispatchTable
     <date>' . xmlEscape($row['date']) . '</date>
     <date_formatted>' . xmlEscape(str_replace("-", '', $row['date'])) . '</date_formatted>
     <status>' . xmlEscape('completed') . '</status>
-    <age>' . xmlEscape($this->getAge($pid)) . '</age>
+    <age>' . xmlEscape($this->scalarToString($this->getAge($pid))) . '</age>
     </item>';
             }
         }
