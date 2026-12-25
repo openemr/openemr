@@ -33,7 +33,6 @@ if (!AclMain::aclCheckCore('encounters', 'coding_a')) {
     }
 }
 
-/** @var array<string, array<string, mixed>> $code_types */
 $code_types = CodeTypeRegistry::codeTypes();
 $tback = '';
 $tmore = '';

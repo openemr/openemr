@@ -19,7 +19,6 @@ use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
-/** @var array<string, array<string, mixed>> $code_types */
 $code_types = CodeTypeRegistry::codeTypes();
 
 ?>

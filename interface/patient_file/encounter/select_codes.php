@@ -21,7 +21,6 @@ use OpenEMR\Core\Header;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-/** @var array<string, array<string, mixed>> $code_types */
 $code_types = CodeTypeRegistry::codeTypes();
 
 $codetype = empty($_GET['codetype']) ? '' : $_GET['codetype'];

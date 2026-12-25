@@ -17,21 +17,17 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Codes\ExternalCodesCreatedEvent;
 
 /**
- * Lazy loader for the three code-type lookup tables that legacy code reads as
- * top-level globals ($code_types, $code_external_tables, $ct_external_options).
- * Each getter memoizes its result and copies it into OEGlobalsBag, and so into
- * $GLOBALS, on its first call. A read of the global before that call finds
- * nothing, so code in this repository calls the getters instead. For modules
- * and site code that still read the globals, interface/globals.php calls all
- * three getters on every request; that is deprecated since 8.7.0 and scheduled
- * for removal no earlier than 8.8.0.
+ * Lazy loader for the lookup tables that legacy code reads as the globals
+ * $code_types, $code_external_tables and $ct_external_options. Each getter
+ * keeps its result and copies it to its global on the first call.
  *
- * The static memoization means tests that want to inject fixture data have to
- * poke the private properties via ReflectionProperty and call reset() to clear
- * between cases (see FeeSheetClassesTest). Rework this class to take its
- * database dependency via constructor injection when the migration off
- * `global $code_types;` is complete — that will replace both the static memo
- * and the reflection dance with a plain mock instance.
+ * For modules and site code that still read the globals, interface/globals.php
+ * calls all three getters on every request; that is deprecated since 8.7.0 and
+ * scheduled for removal no earlier than 8.8.0.
+ *
+ * Tests set the private properties by reflection and call reset() between
+ * cases (see FeeSheetClassesTest). Once nothing reads the globals, inject the
+ * database dependency through a constructor instead.
  */
 final class CodeTypeRegistry
 {

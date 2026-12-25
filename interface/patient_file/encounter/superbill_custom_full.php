@@ -49,7 +49,6 @@ function ffescape($field): string
     return trim($field);
 }
 
-/** @var array<string, array<string, mixed>> $code_types */
 $code_types = CodeTypeRegistry::codeTypes();
 
 $alertmsg = '';
