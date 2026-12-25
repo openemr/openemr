@@ -5,8 +5,6 @@
  *
  * @link      https://www.open-emr.org
  *
- * @author    OpenEMR contributors
- * @copyright Copyright (c) 2026 OpenEMR contributors
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -157,6 +155,15 @@ namespace OpenEMR\Tests\Isolated\Core {
             $this->assertTrue(ModulesApplication::isZendModuleResolvable('ExistingModule', $modulePaths));
             $this->assertTrue(ModulesApplication::isZendModuleResolvable('Vendor\\NamespacedModule', $modulePaths));
             $this->assertFalse(ModulesApplication::isZendModuleResolvable('Multipledb', $modulePaths));
+
+            mkdir($coreModulePath . '/EmptyModuleDir', 0777, true);
+            $this->assertFalse(ModulesApplication::isZendModuleResolvable('EmptyModuleDir', $modulePaths));
+
+            $autoloadedModule = 'OpenEMRTestAutoloadedModule';
+            if (!class_exists($autoloadedModule . '\\Module', false)) {
+                eval('namespace ' . $autoloadedModule . ' { class Module {} }');
+            }
+            $this->assertTrue(ModulesApplication::isZendModuleResolvable($autoloadedModule, []));
         }
 
         public function testMissingZendModuleIsDisabledLoggedOmittedAndReported(): void

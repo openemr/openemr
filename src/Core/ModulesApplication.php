@@ -203,8 +203,8 @@ class ModulesApplication
     }
 
     /**
-     * Checks whether a module name resolves to an existing directory in one of
-     * the configured module paths.
+     * Checks whether a module name resolves to a loadable Laminas Module
+     * class or a Module.php file in one of the configured module paths.
      *
      * @param string[] $modulePaths
      */
@@ -214,6 +214,10 @@ class ModulesApplication
             return false;
         }
 
+        if (class_exists($moduleName . '\\Module')) {
+            return true;
+        }
+
         $moduleClassPath = str_replace('\\', DIRECTORY_SEPARATOR, $moduleName);
         foreach ($modulePaths as $modulePath) {
             if ($modulePath === '') {
@@ -221,7 +225,7 @@ class ModulesApplication
             }
 
             $moduleDirectory = rtrim($modulePath, '/\\') . DIRECTORY_SEPARATOR . $moduleClassPath;
-            if (is_dir($moduleDirectory)) {
+            if (is_file($moduleDirectory . DIRECTORY_SEPARATOR . 'Module.php')) {
                 return true;
             }
         }
