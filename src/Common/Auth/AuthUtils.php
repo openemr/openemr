@@ -2244,9 +2244,9 @@ class AuthUtils
 
     /**
      * Revoke every active OAuth2 refresh token and access token for the
-     * given user. Called from account-lifecycle events — admin
-     * deactivation, admin revoke-trusted-user, and password change — so
-     * that a stale refresh token cannot continue to mint new access tokens after the event.
+     * given user. Called from account-lifecycle events, such as admin
+     * deactivation, so that a stale refresh token cannot continue to
+     * mint new access tokens after the event.
      * Silently no-ops when the user row has no UUID: the token tables
      * cannot hold rows for such a user, so there is nothing to revoke.
      */
