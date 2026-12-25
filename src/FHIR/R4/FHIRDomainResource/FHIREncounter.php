@@ -80,7 +80,7 @@ class FHIREncounter extends FHIRDomainResource implements \JsonSerializable
      * planned | arrived | triaged | in-progress | onleave | finished | cancelled +.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIREncounterStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The status history permits the encounter resource to contain the status history without needing to read through the historical versions of the resource, or even have the server store them.
@@ -92,7 +92,7 @@ class FHIREncounter extends FHIRDomainResource implements \JsonSerializable
      * Concepts representing classification of patient encounter such as ambulatory (outpatient), inpatient, emergency, home health or others due to local variations.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $class = null;
+    public $class;
 
     /**
      * The class history permits the tracking of the encounters transitions without needing to go  through the resource history.  This would be used for a case where an admission starts of as an emergency encounter, then transitions into an inpatient scenario. Doing this and not restarting a new encounter ensures that any lab/diagnostic results can more easily follow the patient and not require re-processing and not get lost or cancelled during a kind of discharge from emergency to inpatient.
@@ -110,19 +110,19 @@ class FHIREncounter extends FHIRDomainResource implements \JsonSerializable
      * Broad categorization of the service that is to be provided (e.g. cardiology).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $serviceType = null;
+    public $serviceType;
 
     /**
      * Indicates the urgency of the encounter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * The patient or group present at the encounter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * Where a specific encounter should be classified as a part of a specific episode(s) of care this field should be used. This association can facilitate grouping of related encounters together for a specific purpose, such as government reporting, issue tracking, association via a common problem.  The association is recorded on the encounter as these are typically created after the episode of care and grouped on entry rather than editing the episode of care to append another encounter to it (the episode of care could span years).
@@ -152,13 +152,13 @@ class FHIREncounter extends FHIRDomainResource implements \JsonSerializable
      * The start and end time of the encounter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Quantity of time the encounter lasted. This excludes the time during leaves of absence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $length = null;
+    public $length;
 
     /**
      * Reason the encounter takes place, expressed as a code. For admissions, this can be used for a coded admission diagnosis.
@@ -188,7 +188,7 @@ class FHIREncounter extends FHIRDomainResource implements \JsonSerializable
      * Details about the admission to a healthcare service.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIREncounter\FHIREncounterHospitalization
      */
-    public $hospitalization = null;
+    public $hospitalization;
 
     /**
      * List of locations where  the patient has been during this encounter.
@@ -200,13 +200,13 @@ class FHIREncounter extends FHIRDomainResource implements \JsonSerializable
      * The organization that is primarily responsible for this Encounter's services. This MAY be the same as the organization on the Patient record, however it could be different, such as if the actor performing the services was from an external organization (which may be billed separately) for an external consultation.  Refer to the example bundle showing an abbreviated set of Encounters for a colonoscopy.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $serviceProvider = null;
+    public $serviceProvider;
 
     /**
      * Another Encounter of which this encounter is a part of (administratively or in time).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $partOf = null;
+    public $partOf;
 
     /**
      * @var string
@@ -973,35 +973,25 @@ class FHIREncounter extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Encounter xmlns="http://hl7.org/fhir"></Encounter>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Encounter xmlns="http://hl7.org/fhir"></Encounter>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
         }
-        if (0 < count($this->statusHistory)) {
-            foreach ($this->statusHistory as $statusHistory) {
-                $statusHistory->xmlSerialize(true, $sxe->addChild('statusHistory'));
-            }
+        foreach ($this->statusHistory as $statusHistory) {
+            $statusHistory->xmlSerialize(true, $sxe->addChild('statusHistory'));
         }
         if (isset($this->class)) {
             $this->class->xmlSerialize(true, $sxe->addChild('class'));
         }
-        if (0 < count($this->classHistory)) {
-            foreach ($this->classHistory as $classHistory) {
-                $classHistory->xmlSerialize(true, $sxe->addChild('classHistory'));
-            }
+        foreach ($this->classHistory as $classHistory) {
+            $classHistory->xmlSerialize(true, $sxe->addChild('classHistory'));
         }
-        if (0 < count($this->type)) {
-            foreach ($this->type as $type) {
-                $type->xmlSerialize(true, $sxe->addChild('type'));
-            }
+        foreach ($this->type as $type) {
+            $type->xmlSerialize(true, $sxe->addChild('type'));
         }
         if (isset($this->serviceType)) {
             $this->serviceType->xmlSerialize(true, $sxe->addChild('serviceType'));
@@ -1012,25 +1002,17 @@ class FHIREncounter extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->subject)) {
             $this->subject->xmlSerialize(true, $sxe->addChild('subject'));
         }
-        if (0 < count($this->episodeOfCare)) {
-            foreach ($this->episodeOfCare as $episodeOfCare) {
-                $episodeOfCare->xmlSerialize(true, $sxe->addChild('episodeOfCare'));
-            }
+        foreach ($this->episodeOfCare as $episodeOfCare) {
+            $episodeOfCare->xmlSerialize(true, $sxe->addChild('episodeOfCare'));
         }
-        if (0 < count($this->basedOn)) {
-            foreach ($this->basedOn as $basedOn) {
-                $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
-            }
+        foreach ($this->basedOn as $basedOn) {
+            $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
         }
-        if (0 < count($this->participant)) {
-            foreach ($this->participant as $participant) {
-                $participant->xmlSerialize(true, $sxe->addChild('participant'));
-            }
+        foreach ($this->participant as $participant) {
+            $participant->xmlSerialize(true, $sxe->addChild('participant'));
         }
-        if (0 < count($this->appointment)) {
-            foreach ($this->appointment as $appointment) {
-                $appointment->xmlSerialize(true, $sxe->addChild('appointment'));
-            }
+        foreach ($this->appointment as $appointment) {
+            $appointment->xmlSerialize(true, $sxe->addChild('appointment'));
         }
         if (isset($this->period)) {
             $this->period->xmlSerialize(true, $sxe->addChild('period'));
@@ -1038,33 +1020,23 @@ class FHIREncounter extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->length)) {
             $this->length->xmlSerialize(true, $sxe->addChild('length'));
         }
-        if (0 < count($this->reasonCode)) {
-            foreach ($this->reasonCode as $reasonCode) {
-                $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
-            }
+        foreach ($this->reasonCode as $reasonCode) {
+            $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
         }
-        if (0 < count($this->reasonReference)) {
-            foreach ($this->reasonReference as $reasonReference) {
-                $reasonReference->xmlSerialize(true, $sxe->addChild('reasonReference'));
-            }
+        foreach ($this->reasonReference as $reasonReference) {
+            $reasonReference->xmlSerialize(true, $sxe->addChild('reasonReference'));
         }
-        if (0 < count($this->diagnosis)) {
-            foreach ($this->diagnosis as $diagnosis) {
-                $diagnosis->xmlSerialize(true, $sxe->addChild('diagnosis'));
-            }
+        foreach ($this->diagnosis as $diagnosis) {
+            $diagnosis->xmlSerialize(true, $sxe->addChild('diagnosis'));
         }
-        if (0 < count($this->account)) {
-            foreach ($this->account as $account) {
-                $account->xmlSerialize(true, $sxe->addChild('account'));
-            }
+        foreach ($this->account as $account) {
+            $account->xmlSerialize(true, $sxe->addChild('account'));
         }
         if (isset($this->hospitalization)) {
             $this->hospitalization->xmlSerialize(true, $sxe->addChild('hospitalization'));
         }
-        if (0 < count($this->location)) {
-            foreach ($this->location as $location) {
-                $location->xmlSerialize(true, $sxe->addChild('location'));
-            }
+        foreach ($this->location as $location) {
+            $location->xmlSerialize(true, $sxe->addChild('location'));
         }
         if (isset($this->serviceProvider)) {
             $this->serviceProvider->xmlSerialize(true, $sxe->addChild('serviceProvider'));

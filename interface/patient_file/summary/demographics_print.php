@@ -33,12 +33,12 @@ if (
 }
 
 require_once($srcdir . "/options.inc.php");
-require_once($srcdir . "/patient.inc.php");
 
 use Mpdf\Mpdf;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Services\EmployerService;
 
 
 $patientid = empty($_REQUEST['patientid']) ? 0 : 0 + $_REQUEST['patientid'];
@@ -49,7 +49,7 @@ if ($patientid < 0) {
 // True if to display as a form to complete, false to display as information.
 $isform = empty($_REQUEST['isform']) ? 0 : 1;
 
-$PDF_OUTPUT = ($patientid && $isform) ? false : true;
+$PDF_OUTPUT = !$patientid || !$isform;
 
 if ($PDF_OUTPUT) {
     $config_mpdf = Config_Mpdf::getConfigMpdf();
@@ -68,14 +68,11 @@ $irow = [];
 
 if ($patientid) {
     $prow = getPatientData($pid, "*, DATE_FORMAT(DOB,'%Y-%m-%d') as DOB_YMD");
-    $erow = getEmployerData($pid);
+    $erow = (new EmployerService())->getMostRecentEmployerData($pid);
   // Check authorization.
     $thisauth = AclMain::aclCheckCore('patients', 'demo');
     if (!$thisauth) {
         AccessDeniedHelper::deny('Demographics access not authorized');
-    }
-    if ($prow['squad'] && ! AclMain::aclCheckCore('squads', $prow['squad'])) {
-        AccessDeniedHelper::deny('Unauthorized access to patient squad');
     }
   // $irow = getInsuranceProviders(); // needed?
 }
@@ -229,7 +226,7 @@ function demographics_end_row(): void
 function demographics_end_group(): void
 {
     global $last_group;
-    if (strlen((string) $last_group) > 0) {
+    if ((string) $last_group !== '') {
         demographics_end_row();
         echo " </table>\n";
         echo "</div>\n";
@@ -270,7 +267,7 @@ while ($frow = sqlFetchArray($fres)) {
         // nasty html2pdf bug. When a table overflows to the next page, vertical
         // positioning for whatever follows it is off and can cause overlap.
         // TODO - now use mPDF, so should test if still need this fix
-        if (strlen((string) $last_group) > 0) {
+        if ((string) $last_group !== '') {
             echo "</nobreak><br /><div><table><tr><td>&nbsp;</td></tr></table></div><br />\n";
         }
 
@@ -355,7 +352,7 @@ demographics_end_group();
 
 // Ending the last nobreak section for html2pdf.
 // TODO - now use mPDF, so should test if still need this fix
-if (strlen((string) $last_group) > 0) {
+if ((string) $last_group !== '') {
     echo "</nobreak>\n";
 }
 ?>

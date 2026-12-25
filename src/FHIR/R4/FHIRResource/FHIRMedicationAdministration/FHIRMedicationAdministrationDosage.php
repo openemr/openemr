@@ -75,41 +75,41 @@ class FHIRMedicationAdministrationDosage extends FHIRBackboneElement implements 
 The dosage instructions should reflect the dosage of the medication that was administered.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * A coded specification of the anatomic site where the medication first entered the body.  For example, "left arm".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $site = null;
+    public $site;
 
     /**
      * A code specifying the route or physiological path of administration of a therapeutic agent into or onto the patient.  For example, topical, intravenous, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $route = null;
+    public $route;
 
     /**
      * A coded value indicating the method by which the medication is intended to be or was introduced into or on the body.  This attribute will most often NOT be populated.  It is most commonly used for injections.  For example, Slow Push, Deep IV.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $method = null;
+    public $method;
 
     /**
      * The amount of the medication given at one administration event.   Use this value when the administration is essentially an instantaneous event such as a swallowing a tablet or giving an injection.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $dose = null;
+    public $dose;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $rateRatio = null;
+    public $rateRatio;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $rateQuantity = null;
+    public $rateQuantity;
 
     /**
      * @var string
@@ -342,9 +342,7 @@ The dosage instructions should reflect the dosage of the medication that was adm
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationAdministrationDosage xmlns="http://hl7.org/fhir"></MedicationAdministrationDosage>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationAdministrationDosage xmlns="http://hl7.org/fhir"></MedicationAdministrationDosage>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->text)) {
             $this->text->xmlSerialize(true, $sxe->addChild('text'));

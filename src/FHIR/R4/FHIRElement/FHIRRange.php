@@ -74,13 +74,13 @@ class FHIRRange extends FHIRElement implements \JsonSerializable
      * The low limit. The boundary is inclusive.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $low = null;
+    public $low;
 
     /**
      * The high limit. The boundary is inclusive.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $high = null;
+    public $high;
 
     /**
      * @var string
@@ -183,9 +183,7 @@ class FHIRRange extends FHIRElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Range xmlns="http://hl7.org/fhir"></Range>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Range xmlns="http://hl7.org/fhir"></Range>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->low)) {
             $this->low->xmlSerialize(true, $sxe->addChild('low'));

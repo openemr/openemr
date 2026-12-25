@@ -73,13 +73,13 @@ class FHIRPlanDefinitionCondition extends FHIRBackboneElement implements \JsonSe
      * The kind of condition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRActionConditionKind
      */
-    public $kind = null;
+    public $kind;
 
     /**
      * An expression that returns true or false, indicating whether the condition is satisfied.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression
      */
-    public $expression = null;
+    public $expression;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRPlanDefinitionCondition extends FHIRBackboneElement implements \JsonSe
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<PlanDefinitionCondition xmlns="http://hl7.org/fhir"></PlanDefinitionCondition>');
-        }
+        $sxe ??= new \SimpleXMLElement('<PlanDefinitionCondition xmlns="http://hl7.org/fhir"></PlanDefinitionCondition>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->kind)) {
             $this->kind->xmlSerialize(true, $sxe->addChild('kind'));

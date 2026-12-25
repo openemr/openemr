@@ -20,7 +20,7 @@ use OpenEMR\Validators\PatientValidator;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
-class PatientValidatorTest extends TestCase
+final class PatientValidatorTest extends TestCase
 {
     private PatientValidatorStub $validator;
 
@@ -424,7 +424,7 @@ class PatientValidatorStub extends PatientValidator
     /**
      * Override validateId to avoid database calls
      */
-    public static function validateId($field, $table, $lookupId, $isUuid = false)
+    public static function validateId($field, $table, $lookupId, $isUuid = false): bool
     {
         // For testing purposes, assume all IDs are valid
         return true;
@@ -433,7 +433,7 @@ class PatientValidatorStub extends PatientValidator
     /**
      * Override isExistingUuid to avoid database calls
      */
-    public function isExistingUuid($uuid)
+    public function isExistingUuid($uuid): bool
     {
         // For testing purposes, assume all UUIDs exist
         return true;
@@ -448,7 +448,7 @@ class PatientValidatorTestStub extends PatientValidator
     /**
      * Override validateId to avoid database calls
      */
-    public static function validateId($field, $table, $lookupId, $isUuid = false)
+    public static function validateId($field, $table, $lookupId, $isUuid = false): bool
     {
         // For testing purposes, assume all IDs are valid
         return true;
@@ -457,7 +457,7 @@ class PatientValidatorTestStub extends PatientValidator
     /**
      * Override isExistingUuid to test different scenarios
      */
-    public function isExistingUuid($uuid)
+    public function isExistingUuid($uuid): bool
     {
         // Simulate validation logic without database
 
@@ -465,13 +465,8 @@ class PatientValidatorTestStub extends PatientValidator
         if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', (string) $uuid)) {
             return false;
         }
-
         // Return false for specific "non-existent" UUID
-        if ($uuid === '999e4567-e89b-12d3-a456-426614179999') {
-            return false;
-        }
-
         // Return true for all other valid UUIDs
-        return true;
+        return $uuid !== '999e4567-e89b-12d3-a456-426614179999';
     }
 }

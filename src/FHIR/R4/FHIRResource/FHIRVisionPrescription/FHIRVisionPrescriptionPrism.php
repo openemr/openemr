@@ -73,13 +73,13 @@ class FHIRVisionPrescriptionPrism extends FHIRBackboneElement implements \JsonSe
      * Amount of prism to compensate for eye alignment in fractional units.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * The relative base, or reference lens edge, for the prism.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRVisionBase
      */
-    public $base = null;
+    public $base;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRVisionPrescriptionPrism extends FHIRBackboneElement implements \JsonSe
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<VisionPrescriptionPrism xmlns="http://hl7.org/fhir"></VisionPrescriptionPrism>');
-        }
+        $sxe ??= new \SimpleXMLElement('<VisionPrescriptionPrism xmlns="http://hl7.org/fhir"></VisionPrescriptionPrism>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->amount)) {
             $this->amount->xmlSerialize(true, $sxe->addChild('amount'));

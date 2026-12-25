@@ -73,13 +73,13 @@ class FHIRSubstanceReferenceInformationGene extends FHIRBackboneElement implemen
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $geneSequenceOrigin = null;
+    public $geneSequenceOrigin;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $gene = null;
+    public $gene;
 
     /**
      * Todo.
@@ -223,9 +223,7 @@ class FHIRSubstanceReferenceInformationGene extends FHIRBackboneElement implemen
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceReferenceInformationGene xmlns="http://hl7.org/fhir"></SubstanceReferenceInformationGene>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceReferenceInformationGene xmlns="http://hl7.org/fhir"></SubstanceReferenceInformationGene>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->geneSequenceOrigin)) {
             $this->geneSequenceOrigin->xmlSerialize(true, $sxe->addChild('geneSequenceOrigin'));
@@ -233,10 +231,8 @@ class FHIRSubstanceReferenceInformationGene extends FHIRBackboneElement implemen
         if (isset($this->gene)) {
             $this->gene->xmlSerialize(true, $sxe->addChild('gene'));
         }
-        if (0 < count($this->source)) {
-            foreach ($this->source as $source) {
-                $source->xmlSerialize(true, $sxe->addChild('source'));
-            }
+        foreach ($this->source as $source) {
+            $source->xmlSerialize(true, $sxe->addChild('source'));
         }
         if ($returnSXE) {
             return $sxe;

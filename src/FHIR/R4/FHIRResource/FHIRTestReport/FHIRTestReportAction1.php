@@ -73,13 +73,13 @@ class FHIRTestReportAction1 extends FHIRBackboneElement implements \JsonSerializ
      * An operation would involve a REST request to a server.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTestReport\FHIRTestReportOperation
      */
-    public $operation = null;
+    public $operation;
 
     /**
      * The results of the assertion performed on the previous operations.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTestReport\FHIRTestReportAssert
      */
-    public $assert = null;
+    public $assert;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRTestReportAction1 extends FHIRBackboneElement implements \JsonSerializ
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TestReportAction1 xmlns="http://hl7.org/fhir"></TestReportAction1>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TestReportAction1 xmlns="http://hl7.org/fhir"></TestReportAction1>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->operation)) {
             $this->operation->xmlSerialize(true, $sxe->addChild('operation'));

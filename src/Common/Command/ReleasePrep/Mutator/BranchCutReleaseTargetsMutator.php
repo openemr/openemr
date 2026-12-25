@@ -40,6 +40,7 @@ use OpenEMR\Common\Command\ReleasePrep\MutatorInterface;
 use OpenEMR\Common\Command\ReleasePrep\MutatorResult;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use Webmozart\Assert\Assert;
 
 /**
  * @phpstan-type RowIndex array{
@@ -64,11 +65,7 @@ final readonly class BranchCutReleaseTargetsMutator implements MutatorInterface
     public function apply(MutatorContext $context): MutatorResult
     {
         $relBranch = $context->relBranch;
-        if ($relBranch === null) {
-            throw new \RuntimeException(
-                self::class . ' requires --rel-branch to be supplied via MutatorContext',
-            );
-        }
+        Assert::notNull($relBranch, self::class . ' requires --rel-branch to be supplied via MutatorContext');
 
         $path = $context->projectDir . '/' . self::RELATIVE_PATH;
         $original = file_get_contents($path);
@@ -345,6 +342,11 @@ final readonly class BranchCutReleaseTargetsMutator implements MutatorInterface
 
     /**
      * Render the row's lines. Tag list at cut time: `<X.Y.0>,next`.
+     * `gate_with_acceptance: true` because every freshly-cut rel branch
+     * carries the acceptance surface (added by Phase 12 / #13332); this
+     * field was introduced after the mutator shipped and needs to be
+     * back-patched here so future cuts don't drop it (as happened on
+     * rel-830 in openemr/openemr#13484).
      *
      * @return list<string>
      */
@@ -355,6 +357,7 @@ final readonly class BranchCutReleaseTargetsMutator implements MutatorInterface
             '- branch: ' . $relBranch,
             '  docker_tags: ' . $versionTag . ',next',
             '  openemr_version_ref: ' . $relBranch,
+            '  gate_with_acceptance: true',
         ];
     }
 

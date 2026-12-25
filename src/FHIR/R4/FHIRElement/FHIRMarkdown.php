@@ -74,7 +74,7 @@ class FHIRMarkdown extends FHIRElement implements \JsonSerializable
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -142,9 +142,7 @@ class FHIRMarkdown extends FHIRElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<markdown xmlns="http://hl7.org/fhir"></markdown>');
-        }
+        $sxe ??= new \SimpleXMLElement('<markdown xmlns="http://hl7.org/fhir"></markdown>');
         $sxe->addAttribute('value', $this->value);
         if ($returnSXE) {
             return $sxe;

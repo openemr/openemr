@@ -25,7 +25,7 @@ use Psr\Log\NullLogger;
 use ReflectionClass;
 
 #[Group('isolated')]
-class CodeTypeMappingUpdaterTest extends TestCase
+final class CodeTypeMappingUpdaterTest extends TestCase
 {
     private EntityManagerInterface&MockObject $em;
     /** @var EntityRepository<CodeType>&\PHPUnit\Framework\MockObject\MockObject */
@@ -43,7 +43,7 @@ class CodeTypeMappingUpdaterTest extends TestCase
         $this->listOptionRepo = $this->createMock(EntityRepository::class);
 
         $this->em->method('getRepository')
-            ->willReturnCallback(fn (string $class) => match ($class) {
+            ->willReturnCallback(fn (string $class): MockObject => match ($class) {
                 CodeType::class => $this->codeTypeRepo,
                 Code::class => $this->codeRepo,
                 ListOption::class => $this->listOptionRepo,

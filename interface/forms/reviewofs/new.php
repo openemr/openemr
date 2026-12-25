@@ -1,18 +1,18 @@
 <?php
 
 /**
-* Review of Systems Checks form
-*
-* @package   OpenEMR
-* @link      https://www.open-emr.org
-* @author    sunsetsystems <sunsetsystems>
-* @author    cfapress <cfapress>
-* @author    Brady Miller <brady.g.miller@gmail.com>
-* @copyright Copyright (c) 2009 sunsetsystems <sunsetsystems>
-* @copyright Copyright (c) 2008 cfapress <cfapress>
-* @copyright Copyright (c) 2016-2019 Brady Miller <brady.g.miller@gmail.com>
-* @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ * Review of Systems Checks form
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    sunsetsystems <sunsetsystems>
+ * @author    cfapress <cfapress>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2009 sunsetsystems <sunsetsystems>
+ * @copyright Copyright (c) 2008 cfapress <cfapress>
+ * @copyright Copyright (c) 2016-2019 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once(__DIR__ . "/../../globals.php");
 
@@ -24,8 +24,6 @@ use OpenEMR\Core\OEGlobalsBag;
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
-
-require_once("$srcdir/api.inc.php");
 
 $returnurl = 'encounter_top.php';
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -378,7 +376,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                                             </div>
                                             <div class="form-check">
                                                 <input type="checkbox" class="form-check-input" id="crohns_disease" name='crohns_disease' />
-                                                <label class="form-check-label" for="crohns_disease"><?php echo xlt('Crohn\'s Disease');?></label>
+                                                <label class="form-check-label" for="crohns_disease"><?php echo xlt("Crohn's Disease");?></label>
                                             </div>
                                         </div>
                                         <div class="form-group">

@@ -15,9 +15,11 @@
  */
 
 use OpenEMR\BC\Utilities;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
+use OpenEMR\Services\PatientReview\ReviewQueueFactory;
 
 /*
  * We really need to set up a separate service for this stuff i.e. Node server.
@@ -25,12 +27,16 @@ use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
  *
  * */
 
-/**
- * @return array
- */
 function GetServiceOtherCounts(): array
 {
     $counts['faxCnt'] = $counts['smsCnt'] = 0;
+    // The fax/SMS enable flags can outlive the module: when it is disabled or
+    // removed its classes are not autoloadable, and calling AppDispatch would
+    // fail this request on every poll. Report no counts instead.
+    if (!class_exists(AppDispatch::class)) {
+        $counts['serviceTotal'] = 0;
+        return $counts;
+    }
     // unless main.php is reloaded Globals is most accurate.
     if (!empty(OEGlobalsBag::getInstance()->get('oefax_enable_fax') ?? null)) {
         $client = AppDispatch::getApiService('fax');
@@ -48,7 +54,7 @@ function GetServiceOtherCounts(): array
 /**
  * Get Portal Alerts function
  *
- * @returns array of alerts count
+ * @return array<string, mixed> alert counts
  */
 function GetPortalAlertCounts(): array
 {
@@ -61,36 +67,36 @@ function GetPortalAlertCounts(): array
     $qrtn = sqlQueryNoLog($query, [$s_user, $s_user, '%new%']);
     $counts['mailCnt'] = $qrtn['count_mail'] ?: "0";
 
-    $query = "SELECT Count(`m`.status) AS count_audits FROM onsite_portal_activity `m` " .
-        "WHERE `m`.status LIKE ?";
-    $qrtn = sqlQueryNoLog($query, ['%waiting%']);
-    $counts['auditCnt'] = $qrtn['count_audits'] ?: "0";
+    // Patient-submitted requests waiting for staff review (profile changes, payments, documents).
+    $reviewCounts = ReviewQueueFactory::portalWorkflows()->alertCounts();
+    $counts['auditCnt'] = (string) $reviewCounts['audits'];
 
     $query = "SELECT Count(`m`.id) AS count_chats FROM onsite_messages `m` " .
         "WHERE `m`.recip_id LIKE ? AND `m`.date > (CURRENT_DATE()-2) AND `m`.date < (CURRENT_DATE()+1)";
     $qrtn = sqlQueryNoLog($query, [$s_user]);
     $counts['chatCnt'] = $qrtn['count_chats'] ?: "0";
 
-    $query = "SELECT Count(`m`.status) AS count_payments FROM onsite_portal_activity `m` " .
-        "WHERE `m`.status LIKE ? AND `m`.activity = ?";
-    $qrtn = sqlQueryNoLog($query, ['%waiting%', 'payment']);
-    $counts['paymentCnt'] = $qrtn['count_payments'] ?: "0";
+    $counts['paymentCnt'] = (string) $reviewCounts['payments'];
 
-    $counts['total'] = $counts['mailCnt'] + $counts['auditCnt'] + $counts['chatCnt'] + $counts['paymentCnt'];
+    // Payments are already included in auditCnt, so do not add them twice.
+    $counts['total'] = (is_numeric($counts['mailCnt']) ? intval($counts['mailCnt']) : 0)
+        + $reviewCounts['audits']
+        + (is_numeric($counts['chatCnt']) ? intval($counts['chatCnt']) : 0);
 
     return $counts;
 }
 
 /**
- * RemindersArray function
- *
- * @returns array reminders for specified user, defaults to current user if none specified
+ * @param int      $today  Unix timestamp for the start of today.
+ * @param int|null $userID Defaults to the authenticated user when null.
+ * @return array<int, array<string, mixed>> reminders for specified user
  */
-function RemindersArray($days_to_show, $today, $alerts_to_show, $userID = null)
+function RemindersArray(int $days_to_show, int $today, int $alerts_to_show, ?int $userID = null): array
 {
     if (!$userID) {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $userID = $session->get('authUserID');
+        $sessionUserID = $session->get('authUserID');
+        $userID = is_numeric($sessionUserID) ? (int) $sessionUserID : null;
     }
 
     global $hasAlerts;
@@ -103,8 +109,8 @@ function RemindersArray($days_to_show, $today, $alerts_to_show, $userID = null)
             JOIN `users` u ON dr.dr_from_ID = u.id
             JOIN `dated_reminders_link` drl ON dr.dr_id = drl.dr_id
             WHERE drl.to_id = ? AND dr.`message_processed` = 0
-            AND dr.`dr_message_due_date` < ADDDATE(NOW(), INTERVAL " . escape_limit($days_to_show) . " DAY)
-            ORDER BY `dr_message_due_date` ASC , `message_priority` ASC LIMIT 0," . escape_limit($alerts_to_show), [$userID]);
+            AND dr.`dr_message_due_date` < ADDDATE(NOW(), INTERVAL " . $days_to_show . " DAY)
+            ORDER BY `dr_message_due_date` ASC , `message_priority` ASC LIMIT ?", [$userID, $alerts_to_show]);
 
 // --------- loop through the results
     for ($i = 0; $drRow = sqlFetchArray($drSQL); $i++) {
@@ -147,16 +153,16 @@ function RemindersArray($days_to_show, $today, $alerts_to_show, $userID = null)
  * This function is used to get a count of the number of reminders due for a specified
  * user.
  *
- * @param $days_to_show
- * @param $today
- * @param $userID
- * @returns int with number of due reminders for specified user
+ * @param int      $today  Unix timestamp for the start of today. Unused, kept for call compatibility.
+ * @param int|null $userID Defaults to the authenticated user when null.
+ * @return int number of due reminders for specified user
  */
-function GetDueReminderCount($days_to_show, $today, $userID = false)
+function GetDueReminderCount(int $days_to_show, int $today, ?int $userID = null): int
 {
     if (!$userID) {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $userID = $session->get('authUserID');
+        $sessionUserID = $session->get('authUserID');
+        $userID = is_numeric($sessionUserID) ? (int) $sessionUserID : null;
     }
 
 // ----- sql statement for getting uncompleted reminders (sorts by date, then by priority)
@@ -167,12 +173,16 @@ function GetDueReminderCount($days_to_show, $today, $userID = false)
                             JOIN `dated_reminders_link` drl ON dr.dr_id = drl.dr_id
                             WHERE drl.to_id = ?
                             AND dr.`message_processed` = 0
-                            AND dr.`dr_message_due_date` < ADDDATE(NOW(), INTERVAL " . escape_limit($days_to_show) . " DAY)",
+                            AND dr.`dr_message_due_date` < ADDDATE(NOW(), INTERVAL " . $days_to_show . " DAY)",
         [$userID]
     );
 
     $drRow = sqlFetchArray($drSQL);
-    return $drRow['c'];
+    if (!is_array($drRow) || !is_numeric($drRow['c'] ?? null)) {
+        return 0;
+    }
+
+    return (int) $drRow['c'];
 }
 
 // ------------------------------------------------
@@ -184,7 +194,6 @@ function GetDueReminderCount($days_to_show, $today, $userID = false)
 // @ returns int with number of unprocessed reminders for specified user, defaults to current user if none specified
 // ------------------------------------------------
 /**
- * @param $userID
  * @return mixed
  */
 function GetAllReminderCount($userID = false)
@@ -217,11 +226,6 @@ function GetAllReminderCount($userID = false)
 // @ getRemindersHTML(array $reminders)
 // @ returns HTML as a string, for printing
 // ------------------------------------------------
-/**
- * @param $today
- * @param $reminders
- * @return string
- */
 function getRemindersHTML($today, $reminders = []): string
 {
     global $hasAlerts;
@@ -236,15 +240,15 @@ function getRemindersHTML($today, $reminders = []): string
 
 // --------- check if reminder is  overdue
         if (strtotime((string) $r['dueDate']) < $today) {
-            $warning = '<i class=\'fa fa-exclamation-triangle fa-lg text-danger\' aria-hidden=\'true\'></i> ' . xlt('OVERDUE');
-            //$class = 'bold alert dr';
+            $warning = "<i class='fa fa-exclamation-triangle fa-lg text-danger' aria-hidden='true'></i> " . xlt('OVERDUE');
+            // $class = 'bold alert dr';
             $class = '';
         } elseif (strtotime((string) $r['dueDate']) == $today) {
             // --------- check if reminder is due
-            $warning = '<i class=\'fa fa-exclamation-circle fa-lg\' style=\'color: var(--orange)\' aria-hidden=\'true\'></i> ' . xlt('TODAY');
+            $warning = "<i class='fa fa-exclamation-circle fa-lg' style='color: var(--orange)' aria-hidden='true'></i> " . xlt('TODAY');
             $class = '';
         } elseif (strtotime((string) $r['dueDate']) > $today) {
-            $warning = '<i class=\'fa fa-exclamation-circle fa-lg text-success\' aria-hidden=\'true\'></i> ' . xlt('UPCOMING');
+            $warning = "<i class='fa fa-exclamation-circle fa-lg text-success' aria-hidden='true'></i> " . xlt('UPCOMING');
             $class = '';
         }
 
@@ -265,7 +269,7 @@ function getRemindersHTML($today, $reminders = []): string
             </p>';
     }
 
-    return ($pdHTML == '' ? '<i class=\'fa fa-exclamation-circle fa-lg\' aria-hidden=\'true\'></i> ' . xlt('No Reminders') : $pdHTML);
+    return ($pdHTML == '' ? "<i class='fa fa-exclamation-circle fa-lg' aria-hidden='true'></i> " . xlt('No Reminders') : $pdHTML);
 }
 
 // ------------------------------------------------
@@ -277,11 +281,6 @@ function getRemindersHTML($today, $reminders = []): string
 // @ setReminderAsProccessed(int $rID)
 // @ marks reminder as processed
 // ------------------------------------------------
-/**
- * @param $rID
- * @param $userID
- * @return void
- */
 function setReminderAsProcessed($rID, $userID = false): void
 {
     if (!$userID) {
@@ -312,11 +311,6 @@ function setReminderAsProcessed($rID, $userID = false): void
 // @ getReminderById(int $mID)
 // @ returns an array with message details for forwarding
 // ------------------------------------------------
-/**
- * @param $mID
- * @param $userID
- * @return bool|array
- */
 function getReminderById($mID, $userID = false): bool|array
 {
     if (!$userID) {
@@ -351,15 +345,6 @@ function getReminderById($mID, $userID = false): bool|array
 //                   )
 // @ returns an array with message details for forwarding
 // ------------------------------------------------
-/**
- * @param $sendTo
- * @param $fromID
- * @param $message
- * @param $dueDate
- * @param $patID
- * @param $priority
- * @return bool
- */
 function sendReminder($sendTo, $fromID, $message, $dueDate, $patID, $priority): bool
 {
     if (
@@ -371,13 +356,31 @@ function sendReminder($sendTo, $fromID, $message, $dueDate, $patID, $priority): 
 // ------- check priority, only allow 1-3
         intval($priority) <= 3 and
 // ------- check message, only up to 255 characters
-        strlen((string) $message) <= 255 and strlen((string) $message) > 0 and
+        strlen((string) $message) <= 255 and (string) $message !== '' and
 // ------- check if PatientID is set and in numeric
         is_numeric($patID)
     ) {
 // ------- check for valid recipient
-        $cRow = sqlFetchArray(sqlStatement('SELECT count(id) FROM  `users` WHERE  `id` = ?', [$sendDMTo ?? '']));
-        if ($cRow == 0) {
+        // Normalize $sendTo to a list of scalar recipient IDs; callers pass
+        // arrays from the multi-select sendTo[] form field, and
+        // dated_reminders_add.php wraps single IDs as [$st] before dispatch.
+        $rawRecipients = is_array($sendTo) ? $sendTo : [$sendTo];
+        $recipientIds = array_values(array_filter($rawRecipients, is_numeric(...)));
+        // Reject the whole batch on any non-numeric entry — otherwise a mixed
+        // request like [validId, 'bad-id'] would insert only the valid recipient
+        // and return true, giving the caller silent partial fulfillment.
+        if ($recipientIds === [] || count($recipientIds) !== count($rawRecipients)) {
+            return false;
+        }
+        $placeholders = implode(',', array_fill(0, count($recipientIds), '?'));
+        $cRow = QueryUtils::querySingleRow(
+            "SELECT COUNT(id) AS cnt FROM `users` WHERE `id` IN ($placeholders)",
+            $recipientIds
+        );
+        $matchedCount = is_array($cRow) && is_numeric($cRow['cnt'] ?? null) ? (int) $cRow['cnt'] : 0;
+        // Any missing recipient rejects the whole batch — same fail-closed
+        // intent as the original single-id check, now actually enforced.
+        if ($matchedCount !== count($recipientIds)) {
             return false;
         }
 
@@ -390,7 +393,7 @@ function sendReminder($sendTo, $fromID, $message, $dueDate, $patID, $priority): 
             [$fromID, $message, $dueDate, $patID, $priority]
         );
 
-        foreach ($sendTo as $st) {
+        foreach ($recipientIds as $st) {
             sqlStatement(
                 "INSERT INTO `dated_reminders_link`
                             (`dr_id` ,`to_id`)
@@ -399,16 +402,12 @@ function sendReminder($sendTo, $fromID, $message, $dueDate, $patID, $priority): 
             );
         };
         return true;
-    } //---- end of if block
+    } // ---- end of if block
     return false;
 }
 
 // ------- get current patient name
 // ---- returns string, blank if no current patient
-/**
- * @param $patientID
- * @return string
- */
 function getPatName($patientID): string
 {
     $patientID = intval($patientID);
@@ -418,9 +417,6 @@ function getPatName($patientID): string
 }
 
 // -- log reminders array function uses $_GET to filter
-/**
- * @return array
- */
 function logRemindersArray(): array
 {
 
@@ -445,7 +441,7 @@ function logRemindersArray(): array
 
 //------------------------------------------
 // ----- HANDLE SENT TO FILTER
-    if (!empty($sentTo)) {
+    if (is_array($sentTo) && $sentTo !== []) {
         $where = ($where == '' ? '' : $where . ' AND ');
         $stCount = 0;
         foreach ($sentTo as $st) {
@@ -480,7 +476,7 @@ function logRemindersArray(): array
 //------------------------------------------
 
 
-//-------- add the "WHERE" the string if string is not blank, avoid sql errors for blannk WHERE statements
+// -------- add the "WHERE" the string if string is not blank, avoid sql errors for blannk WHERE statements
     $where = ($where == '' ? '' : 'WHERE ' . $where);
 
 // ----- define a blank reminders array
@@ -505,8 +501,10 @@ function logRemindersArray(): array
         $pSQL = sqlStatement("SELECT pd.title ptitle, pd.fname pfname, pd.mname pmname, pd.lname plname FROM `patient_data` pd WHERE pd.pid = ?", [$drRow['pid']]);
         $pRow = sqlFetchArray($pSQL);
 
-        $prSQL = sqlStatement("SELECT u.fname pfname, u.mname pmname, u.lname plname FROM `users` u WHERE u.id = ?", [$drRow['dr_processed_by']]);
-        $prRow = sqlFetchArray($prSQL);
+        $prRow = QueryUtils::querySingleRow(
+            "SELECT u.fname pfname, u.mname pmname, u.lname plname FROM `users` u WHERE u.id = ?",
+            [$drRow['dr_processed_by']]
+        );
 
 // --------- fill the $reminders array
         $reminders[$i]['messageID'] = $drRow['dr_id'];

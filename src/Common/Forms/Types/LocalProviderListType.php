@@ -20,7 +20,7 @@ class LocalProviderListType implements IOptionFormType
 {
     const OPTIONS_TYPE_INDEX = 11;
 
-    private string $providerListQuery = "";
+    private string $providerListQuery;
 
     private ?array $providerList;
 
@@ -34,12 +34,15 @@ class LocalProviderListType implements IOptionFormType
     }
 
 
-    public function getProviderListQuery()
+    public function getProviderListQuery(): string
     {
-        return $this->providerList;
+        return $this->providerListQuery;
     }
 
-    public function getProviderList()
+    /**
+     * @return array<mixed>|null
+     */
+    public function getProviderList(): ?array
     {
         return $this->providerList;
     }
@@ -82,17 +85,15 @@ class LocalProviderListType implements IOptionFormType
         echo $tmp;
     }
 
-    public function buildPlaintextView($frow, $currvalue)
+    public function buildPlaintextView($frow, $currvalue): string
     {
         $urow = $this->getProviderFromId($currvalue);
-        $s = ucwords($urow['fname'] . " " . $urow['lname']);
-        return $s;
+        return ucwords($urow['fname'] . " " . $urow['lname']);
     }
     public function buildDisplayView($frow, $currvalue): string
     {
         $urow = $this->getProviderFromId($currvalue);
-        $s = text(ucwords(($urow['fname'] ?? '') . " " . ($urow['lname'] ?? '')));
-        return $s;
+        return text(ucwords(($urow['fname'] ?? '') . " " . ($urow['lname'] ?? '')));
     }
 
     public function buildFormView($frow, $currvalue): string
@@ -101,6 +102,7 @@ class LocalProviderListType implements IOptionFormType
         $field_id = $frow['field_id'];
         $list_id = $frow['list_id'] ?? null;
         $edit_options = $frow['edit_options'] ?? null;
+        $edit_options = is_string($edit_options) ? $edit_options : null;
         $form_id = $frow['form_id'] ?? null;
 
         // 'smallform' can be 'true' if we want a smaller form field, otherwise

@@ -1,5 +1,19 @@
 <?php
 
+/**
+ * API-tier coverage for `/fhir/Group/{id}/$export`.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\Common\Database\QueryUtils;
@@ -11,7 +25,7 @@ use OpenEMR\Tests\RestControllers\FHIR\Trait\JsonResponseHandlerTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class GroupExportFhirApiTest extends TestCase
+final class GroupExportFhirApiTest extends TestCase
 {
     use JsonResponseHandlerTrait;
 
@@ -45,7 +59,7 @@ class GroupExportFhirApiTest extends TestCase
         QueryUtils::sqlStatementThrowException("UPDATE globals SET gl_value = ? WHERE gl_name = 'site_addr_oath'", [$baseUrl]);
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         // try/finally so the site_addr_oath restore always runs even if a
         // cleanup HTTP call throws (Guzzle can raise on connection errors).
@@ -90,5 +104,4 @@ class GroupExportFhirApiTest extends TestCase
         $bulkStatusData = json_decode((string) $bulkStatusResponse->getBody()->getContents(), true);
         $this->assertNotEmpty($bulkStatusData, "Bulk status data should not be empty");
     }
-    // TODO: @adunsulag need to fix a bulkdata-status test where there is no job id.  Should not throw a 500 error.
 }

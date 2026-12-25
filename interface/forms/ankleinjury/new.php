@@ -28,8 +28,6 @@ use OpenEMR\Core\OEGlobalsBag;
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 
-require_once("$srcdir/api.inc.php");
-
 formHeader("Form: ankleinjury");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -48,7 +46,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 <a href="javascript:top.restoreSession();document.my_form.submit();" class="link_submit">[<?php echo xlt('Save'); ?>]</a>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 <a href="<?php echo FormActionBarSettings::EXIT_URL; ?>" class="link" style="color: #483D8B"
- onclick="top.restoreSession()">[<?php echo xlt('Don\'t Save'); ?>]</a>
+ onclick="top.restoreSession()">[<?php echo xlt("Don't Save"); ?>]</a>
 <br /><br />
 
 <span class="text" ><?php echo xlt('Date of Injury'); ?>: </span><input type="text" name="ankle_date_of_injuary" value=""></input>
@@ -238,7 +236,7 @@ wrap="virtual name"><?php echo xlt('1.Rest
 
 <a href="javascript:top.restoreSession();document.my_form.submit();" class="link_submit">[Save]</a>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 <a href="<?php echo FormActionBarSettings::EXIT_URL; ?>" class="link" style="color: #483D8B"
- onclick="top.restoreSession()">[<?php echo xlt('Don\'t Save'); ?>]</a>
+ onclick="top.restoreSession()">[<?php echo xlt("Don't Save"); ?>]</a>
 </form>
 <?php
 formFooter();

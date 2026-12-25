@@ -73,13 +73,13 @@ class FHIRMedicationKnowledgeMaxDispense extends FHIRBackboneElement implements 
      * The maximum number of units of the medication that can be dispensed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * The period that applies to the maximum number of units.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRMedicationKnowledgeMaxDispense extends FHIRBackboneElement implements 
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationKnowledgeMaxDispense xmlns="http://hl7.org/fhir"></MedicationKnowledgeMaxDispense>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationKnowledgeMaxDispense xmlns="http://hl7.org/fhir"></MedicationKnowledgeMaxDispense>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->quantity)) {
             $this->quantity->xmlSerialize(true, $sxe->addChild('quantity'));

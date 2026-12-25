@@ -2,7 +2,7 @@
 
 namespace OpenEMR\Services\FHIR;
 
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
@@ -14,6 +14,8 @@ use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchQueryConfig;
 use OpenEMR\Services\SessionAwareInterface;
 use OpenEMR\Validators\ProcessingResult;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 /**
@@ -27,6 +29,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
  * - updateOpenEMRRecord
  * - getOne
  * - searchForOpenEMRRecords
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Dixon Whitmire <dixonwh@gmail.com>
@@ -42,16 +45,18 @@ abstract class FhirServiceBase implements
     IGlobalsAware
 {
     use ResourceServiceSearchTrait;
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     /**
      * Maps FHIR Resource search parameters to OpenEMR parameters
+     *
      * @var array<string, FhirSearchParameterDefinition> Hashmap of FHIR Resource search parameters to OpenEMR search parameters
      */
     protected array $resourceSearchParameters = [];
 
     /**
      * Url to the base fhir api location
+     *
      * @var string
      */
     private ?string $fhirApiURL;
@@ -93,7 +98,6 @@ abstract class FhirServiceBase implements
     }
 
     /**
-     * @param string|null $fhirApiURL
      * @return void
      */
     public function setFhirApiUrl(?string $fhirApiURL)
@@ -118,6 +122,7 @@ abstract class FhirServiceBase implements
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array<string, FhirSearchParameterDefinition> Hashmap of FHIR Resource search parameters to OpenEMR search parameters
      */
     abstract protected function loadSearchParameters();
@@ -125,6 +130,7 @@ abstract class FhirServiceBase implements
     /**
      * Returns only the supported search parameters that the service supports from the passed in parameters array.  If
      * the search parameters include any search modifiers they are retained in the return array if the value is supported
+     *
      * @param $paramsToFilter hashmap of search terms to search values
      * @return array Hashmap of supported search terms to the search values
      */
@@ -166,6 +172,7 @@ abstract class FhirServiceBase implements
 
     /**
      * Inserts a FHIR resource into the system.
+     *
      * @param FHIRDomainResource $fhirResource The FHIR resource
      * @return ProcessingResult The OpenEMR Service Result
      */
@@ -177,12 +184,14 @@ abstract class FhirServiceBase implements
 
     /**
      * Inserts an OpenEMR record into the system.
+     *
      * @return ProcessingResult The OpenEMR processing result.
      */
     abstract protected function insertOpenEMRRecord($openEmrRecord);
 
     /**
      * Inserts a FHIR resource into the system.
+     *
      * @param string $fhirResourceId The FHIR Resource ID used to lookup the existing FHIR resource/OpenEMR record
      * @param FHIRDomainResource $fhirResource The FHIR resource.
      * @return ProcessingResult The OpenEMR Service Result
@@ -209,6 +218,7 @@ abstract class FhirServiceBase implements
 
     /**
      * Updates an existing OpenEMR record.
+     *
      * @param string $fhirResourceId  The OpenEMR record's FHIR Resource ID.
      * @param array $updatedOpenEMRRecord The "updated" OpenEMR record.
      * @return mixed The OpenEMR Service Result
@@ -217,6 +227,7 @@ abstract class FhirServiceBase implements
 
     /**
      * Performs a FHIR Resource lookup by FHIR Resource ID
+     *
      * @param $fhirResourceId string The OpenEMR record's FHIR Resource ID.
      * @param $puuidBind string|null Optional variable to only allow visibility of the patient with this puuid.
      */
@@ -224,23 +235,84 @@ abstract class FhirServiceBase implements
     {
         // every FHIR resource must support the _id search parameter so we will just piggy bag on
         $searchParam = ['_id' => $fhirResourceId];
-        if (isset($puuidBind) && $this instanceof IPatientCompartmentResourceService) {
-            $searchField = $this->getPatientContextSearchField();
-            $searchParam[$searchField->getName()] = $puuidBind;
+        if (isset($puuidBind)) {
+            // Patient-compartment enforcement: a patient-scoped request that
+            // reaches a service without an IPatientCompartmentResourceService
+            // implementation is treated as an unrecognized shape rather than
+            // a design opt-out: return an empty ProcessingResult so another
+            // patient's data cannot be returned. Resources that legitimately
+            // have no patient compartment must opt out explicitly via
+            // INonPatientCompartmentResourceService.
+            if (!$this->assertPatientCompartmentBind(is_string($puuidBind) ? $puuidBind : null)) {
+                return $this->buildDeniedPatientCompartmentResult();
+            }
+            if ($this instanceof IPatientCompartmentResourceService) {
+                $searchField = $this->getPatientContextSearchField();
+                $searchParam[$searchField->getName()] = $puuidBind;
+            }
         }
         return $this->getAll($searchParam, $puuidBind);
     }
 
     /**
+     * Returns true when it is safe to apply the given patient-context bind to
+     * this service, false when the request must be denied. A service must
+     * either implement {@see IPatientCompartmentResourceService} (patient-data
+     * services) or {@see INonPatientCompartmentResourceService} (resources
+     * outside any patient compartment per FHIR spec — conformance resources
+     * plus practitioners/organizations/locations/etc.). Anything else is a
+     * bug — we log and deny.
+     */
+    protected function assertPatientCompartmentBind(?string $puuidBind): bool
+    {
+        if ($this instanceof IPatientCompartmentResourceService) {
+            return true;
+        }
+        if ($this instanceof INonPatientCompartmentResourceService) {
+            // Non-patient-compartment resources legitimately don't accept a
+            // patient scope, but the caller shouldn't have supplied one either.
+            // Rather than returning data unfiltered, we drop the bind and let
+            // the request proceed as an unscoped read (which is what patient
+            // tokens would already receive from a non-patient-compartment
+            // endpoint per FHIR spec).
+            return true;
+        }
+        ($this->logger ?? ServiceContainer::getLogger())->error(
+            'FhirServiceBase: patient-scoped request rejected — service does not implement IPatientCompartmentResourceService',
+            ['service' => static::class, 'puuidBindPresent' => $puuidBind !== null]
+        );
+        return false;
+    }
+
+    /**
+     * Builds the {@see ProcessingResult} returned when a patient-scoped request
+     * hits a service that hasn't declared a compartment implementation. Both
+     * internalErrors and validationMessages are populated so downstream
+     * consumers using either isValid() or hasErrors() will recognise the
+     * denial.
+     */
+    protected function buildDeniedPatientCompartmentResult(): ProcessingResult
+    {
+        $denied = new ProcessingResult();
+        $denied->setInternalErrors([
+            'Patient-scoped access to this resource is not permitted.',
+        ]);
+        $denied->setValidationMessages([
+            'patient' => 'Patient-scoped access to this resource is not permitted.',
+        ]);
+        return $denied;
+    }
+
+    /**
      * Executes a FHIR Resource search given a set of parameters.
+     *
      * @param array $fhirSearchParameters The FHIR resource search parameters
      * @param string|null $puuidBind Optional variable to only allow visibility of the patient with this puuid.
-     * @return ProcessingResult
      */
     public function getAll($fhirSearchParameters, $puuidBind = null): ProcessingResult
     {
         $provenanceRequest = false;
-        //Checking for provenance request
+        // Checking for provenance request
         if (isset($fhirSearchParameters['_revinclude'])) {
             if ($fhirSearchParameters['_revinclude'] == 'Provenance:target') {
                 $provenanceRequest = true;
@@ -253,7 +325,7 @@ abstract class FhirServiceBase implements
         try {
             $oeSearchParameters = $this->createOpenEMRSearchParameters($fhirSearchParameters, $puuidBind);
 
-            $this->getSystemLogger()->debug("FhirServiceBase->getAll() Created search parameters ", ['searchParameters' => array_keys($oeSearchParameters)]);
+            $this->getLogger()->debug("FhirServiceBase->getAll() Created search parameters ", ['searchParameters' => array_keys($oeSearchParameters)]);
             // gives a ton of information but this can be helpful in debugging this stuff.
 //            array_walk($oeSearchParameters, function ($v) {
 //                echo $v;
@@ -280,23 +352,24 @@ abstract class FhirServiceBase implements
                         if ($provenanceResource) {
                             $fhirSearchResult->addData($provenanceResource);
                         } else {
-                            $this->getSystemLogger()->debug(static::class . ":getAll() did not return a provenance record when requested");
+                            $this->getLogger()->debug(static::class . ":getAll() did not return a provenance record when requested");
                         }
                     }
                 }
             }
         } catch (SearchFieldException $exception) {
-            $systemLogger = $this->getSystemLogger();
+            $systemLogger = $this->getLogger();
             $systemLogger->error(static::class . "->getAll() exception thrown", ['message' => $exception->getMessage(),
                 'field' => $exception->getField(), 'trace' => $exception->getTraceAsString()]);
             // put our exception information here
-            $fhirSearchResult->setValidationMessages([$exception->getField() => $exception->getMessage()]);
+            FhirSearchSyntaxError::record($fhirSearchResult, $exception);
         }
         return $fhirSearchResult;
     }
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -306,6 +379,7 @@ abstract class FhirServiceBase implements
      * Searches for OpenEMR records using OpenEMR search parameters and the search configuration.  We would make this
      * abstract but to preserve backwards compatibility with existing installations we leave it as is.  Services that
      * wish to leverage the search query config can implement this method.
+     *
      * @param array $openEMRSearchParameters OpenEMR search fields
      * @param SearchQueryConfig $searchConfig The search configuration (sort order, pagination, etc)
      * @return ProcessingResult OpenEMR records
@@ -333,5 +407,10 @@ abstract class FhirServiceBase implements
     public function getSearchParams()
     {
         return $this->loadSearchParameters();
+    }
+
+    protected function getLogger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

@@ -74,19 +74,19 @@ class FHIRBinary extends FHIRResource implements \JsonSerializable
      * MimeType of the binary content represented as a standard MimeType (BCP 13).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $contentType = null;
+    public $contentType;
 
     /**
      * This element identifies another resource that can be used as a proxy of the security sensitivity to use when deciding and enforcing access control rules for the Binary resource. Given that the Binary resource contains very few elements that can be used to determine the sensitivity of the data and relationships to individuals, the referenced resource stands in as a proxy equivalent for this purpose. This referenced resource may be related to the Binary (e.g. Media, DocumentReference), or may be some non-related Resource purely as a security proxy. E.g. to identify that the binary resource relates to a patient, and access should only be granted to applications that have access to the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $securityContext = null;
+    public $securityContext;
 
     /**
      * The actual content, base64 encoded.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary
      */
-    public $data = null;
+    public $data;
 
     /**
      * @var string
@@ -216,9 +216,7 @@ class FHIRBinary extends FHIRResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Binary xmlns="http://hl7.org/fhir"></Binary>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Binary xmlns="http://hl7.org/fhir"></Binary>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->contentType)) {
             $this->contentType->xmlSerialize(true, $sxe->addChild('contentType'));

@@ -73,19 +73,19 @@ class FHIRCapabilityStatementDocument extends FHIRBackboneElement implements \Js
      * Mode of this document declaration - whether an application is a producer or consumer.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDocumentMode
      */
-    public $mode = null;
+    public $mode;
 
     /**
      * A description of how the application supports or uses the specified document profile.  For example, when documents are created, what action is taken with consumed documents, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * A profile on the document Bundle that constrains which resources are present, and their contents.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $profile = null;
+    public $profile;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRCapabilityStatementDocument extends FHIRBackboneElement implements \Js
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CapabilityStatementDocument xmlns="http://hl7.org/fhir"></CapabilityStatementDocument>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CapabilityStatementDocument xmlns="http://hl7.org/fhir"></CapabilityStatementDocument>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->mode)) {
             $this->mode->xmlSerialize(true, $sxe->addChild('mode'));

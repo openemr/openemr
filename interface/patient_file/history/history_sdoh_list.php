@@ -6,12 +6,15 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 /**
- *
  * Renders the SDOH assessment list.
  *
  *  This file has been enhanced with assistance from ChatGPT to ensure code quality and maintainability.
@@ -24,15 +27,26 @@ require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
-$pid = (int)($_GET['pid'] ?? 0);
-if (!$pid) {
-    die(xlt("Missing patient id.")); }
+$pid = CurrentRequest::get()->query->getInt('pid');
+if ($pid <= 0) {
+    die(xlt("Missing patient id."));
+}
 
 if (!AclMain::aclCheckCore('patients', 'med')) {
     AccessDeniedHelper::deny('Unauthorized access to SDOH list');
+}
+
+// Deep-linked page: align session pid with the URL patient so the wrapping
+// chart header and menu render for the same patient (local $pid drives the
+// list query below). Early die above already rejects $pid <= 0.
+if ($pid !== PatientSessionUtil::getPid()) {
+    PatientSessionUtil::requireCsrfForLinkSwitch(CurrentRequest::get(), $pid);
+    setpid($pid);
 }
 
 // Pull rows newest first

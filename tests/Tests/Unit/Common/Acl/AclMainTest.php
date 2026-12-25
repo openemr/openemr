@@ -2,6 +2,7 @@
 
 /**
  * AclMainTest.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -25,16 +26,13 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
 
-class AclMainTest extends TestCase
+final class AclMainTest extends TestCase
 {
     /**
      * Unit test to explore the ACLs and verify the checks are working properly.
      */
     public function testAclCheckCore(): void
     {
-        // make sure we've cleared all GACL caches here...
-        AclMain::clearGaclCache();
-
         // we assume in our unit tests that our admin user will have access to certain parts of the database
         $adminUsername = getenv("OE_USER", true) ?: "admin";
         $userService = new UserService();

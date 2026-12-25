@@ -73,7 +73,7 @@ class FHIRSupplyDeliveryStatus extends FHIRElement implements \JsonSerializable
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -144,9 +144,7 @@ class FHIRSupplyDeliveryStatus extends FHIRElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SupplyDeliveryStatus xmlns="http://hl7.org/fhir"></SupplyDeliveryStatus>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SupplyDeliveryStatus xmlns="http://hl7.org/fhir"></SupplyDeliveryStatus>');
         $sxe->addAttribute('value', $this->value);
         if ($returnSXE) {
             return $sxe;

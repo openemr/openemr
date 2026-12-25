@@ -24,7 +24,6 @@ use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
-require_once(OEGlobalsBag::getInstance()->getSrcDir() . '/patient.inc.php');
 
 if (!AclMain::aclCheckCore('acct', 'rep_a')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep_a: Indigent Patients Report", xl("Indigent Patients Report"));
@@ -189,12 +188,12 @@ if (!empty($_POST['form_refresh'])) {
 
     if ($form_start_date) {
         $where .= " AND e.date >= ?";
-        array_push($sqlBindArray, $form_start_date);
+        $sqlBindArray[] = $form_start_date;
     }
 
     if ($form_end_date) {
         $where .= " AND e.date <= ?";
-        array_push($sqlBindArray, $form_end_date);
+        $sqlBindArray[] = $form_end_date;
     }
 
     $rez = sqlStatement("SELECT " .

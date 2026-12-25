@@ -13,13 +13,14 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 
-require_once("$srcdir/api.inc.php");
 require_once "C_FormVitals.class.php";
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -31,7 +32,7 @@ $c->default_action_process();
 $validationErrors = $session->get('vitals_validation_errors');
 if ($validationErrors !== null && $validationErrors !== []) {
     $formUrl = OEGlobalsBag::getInstance()->getWebRoot()
-        . '/interface/forms/vitals/new.php?id=' . (int) filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+        . '/interface/forms/vitals/new.php?id=' . (InputInt::of(CurrentRequest::get()->request, 'id') ?? 0);
     formJump($formUrl);
 } else {
     formJump();

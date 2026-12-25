@@ -16,17 +16,15 @@
 
 
 require_once("../globals.php");
-require_once("../../library/patient.inc.php");
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/clinical_rules.php";
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\ClinicalDecisionRules\AMC\CertificationReportTypes;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Twig\TwigContainer;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PractitionerService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
@@ -83,7 +81,7 @@ if (!empty($report_id)) {
     $is_amc_report = CertificationReportTypes::isAMCReportType($type_report);
     $is_cqm_report = in_array($type_report, ["cqm", "cqm_2011", "cqm_2014"]);
 
-    if (($type_report == "cqm_2011") || ($type_report == "cqm_2014")) {
+    if (($type_report === "cqm_2011") || ($type_report === "cqm_2014")) {
         $type_report = "cqm";
     }
 
@@ -117,8 +115,7 @@ if ($type_report == "standard") {
     $help_file_name = "cqm_amc_help.php";
 }
 
-$twigContainer = new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel());
-$twig = $twigContainer->getTwig();
+$twig = ServiceContainer::getTwig();
 
 $formData = [
     'type_report' => $type_report
@@ -130,10 +127,10 @@ $formData = [
         'heading_title' => xl('Add/Edit Patient Transaction'),
         'include_patient_name' => false,
         'expandable' => false,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "conceal",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "conceal",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "cqm.php",//only for actions - reset, link and back
+        'action_href' => "cqm.php",// only for actions - reset, link and back
         'show_help_icon' => $show_help,
         'help_file_name' => $help_file_name
     ]
@@ -161,9 +158,9 @@ $formData = [
     ,'display_submit' => empty($report_id)
     ,'display_pqri_btns' => $type_report == 'cqm' && !empty($report_id)
     ,'display_amc_details' => !empty($report_id) && $is_amc_report
-    ,'display_back_link' => $back_link == 'list'
+    ,'display_back_link' => $back_link === 'list'
     ,'display_qrda_btns' => !empty($report_id) && $type_report == 'cqm_2014'
-    ,'display_new_report_btn' => !empty($report_id) && $back_link != 'list'
+    ,'display_new_report_btn' => !empty($report_id) && $back_link !== 'list'
     , 'collate_outer' => $provider == 'collate_outer'
     , 'datasheet' => $dataSheet
 ];

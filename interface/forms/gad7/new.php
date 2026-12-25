@@ -11,12 +11,13 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once("gad7.inc.php"); //common strings, require_once(globals.php), other includes  etc
+require_once("gad7.inc.php"); // common strings, require_once(globals.php), other includes  etc
 
 use OpenEMR\Common\Csrf\CsrfUtils;    // security module
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
@@ -34,7 +35,7 @@ var changes_made = false;
 </script>
 
 <SCRIPT
-  src="<?php echo $rootdir;?>/forms/gad7/gad7_javasrc.js">
+  src="<?php echo $rootdir;?>/forms/gad7/gad7_javasrc.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
  </script>
 
  <script>
@@ -129,7 +130,7 @@ function create_q8(question, menu){
 <table>
   <tr>
 <td>
-<span class="text"><?php echo xlt('Being so restless that it\'s hard to sit still'); ?></span>
+<span class="text"><?php echo xlt("Being so restless that it's hard to sit still"); ?></span>
 <select name="restless_score" onchange="update_score(4, my_form.restless_score.value);">
  <option selected value="undef" ><?php echo text($str_default); ?></option>
     <option value="0"><?php echo text($str_not); ?></option>

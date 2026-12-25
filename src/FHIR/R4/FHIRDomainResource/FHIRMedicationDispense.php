@@ -86,45 +86,45 @@ class FHIRMedicationDispense extends FHIRDomainResource implements \JsonSerializ
      * A code specifying the state of the set of dispense events.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $status = null;
+    public $status;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $statusReasonCodeableConcept = null;
+    public $statusReasonCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $statusReasonReference = null;
+    public $statusReasonReference;
 
     /**
      * Indicates the type of medication dispense (for example, where the medication is expected to be consumed or administered (i.e. inpatient or outpatient)).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $medicationCodeableConcept = null;
+    public $medicationCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $medicationReference = null;
+    public $medicationReference;
 
     /**
      * A link to a resource representing the person or the group to whom the medication will be given.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The encounter or episode of care that establishes the context for this event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $context = null;
+    public $context;
 
     /**
      * Additional information that supports the medication being dispensed.
@@ -142,7 +142,7 @@ class FHIRMedicationDispense extends FHIRDomainResource implements \JsonSerializ
      * The principal physical location where the dispense was performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $location = null;
+    public $location;
 
     /**
      * Indicates the medication order that is being dispensed against.
@@ -154,37 +154,37 @@ class FHIRMedicationDispense extends FHIRDomainResource implements \JsonSerializ
      * Indicates the type of dispensing event that is performed. For example, Trial Fill, Completion of Trial, Partial Fill, Emergency Fill, Samples, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The amount of medication that has been dispensed. Includes unit of measure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * The amount of medication expressed as a timing amount.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $daysSupply = null;
+    public $daysSupply;
 
     /**
      * The time when the dispensed product was packaged and reviewed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $whenPrepared = null;
+    public $whenPrepared;
 
     /**
      * The time the dispensed product was provided to the patient or their representative.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $whenHandedOver = null;
+    public $whenHandedOver;
 
     /**
      * Identification of the facility/location where the medication was shipped to, as part of the dispense event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $destination = null;
+    public $destination;
 
     /**
      * Identifies the person who picked up the medication.  This will usually be a patient or their caregiver, but some cases exist where it can be a healthcare professional.
@@ -208,7 +208,7 @@ class FHIRMedicationDispense extends FHIRDomainResource implements \JsonSerializ
      * Indicates whether or not substitution was made as part of the dispense.  In some cases, substitution will be expected but does not happen, in other cases substitution is not expected but does happen.  This block explains what substitution did or did not happen and why.  If nothing is specified, substitution was not done.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationDispense\FHIRMedicationDispenseSubstitution
      */
-    public $substitution = null;
+    public $substitution;
 
     /**
      * Indicates an actual or potential clinical issue with or between one or more active or proposed clinical actions for a patient; e.g. drug-drug interaction, duplicate therapy, dosage alert etc.
@@ -1030,19 +1030,13 @@ class FHIRMedicationDispense extends FHIRDomainResource implements \JsonSerializ
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationDispense xmlns="http://hl7.org/fhir"></MedicationDispense>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationDispense xmlns="http://hl7.org/fhir"></MedicationDispense>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
-        if (0 < count($this->partOf)) {
-            foreach ($this->partOf as $partOf) {
-                $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
-            }
+        foreach ($this->partOf as $partOf) {
+            $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -1068,23 +1062,17 @@ class FHIRMedicationDispense extends FHIRDomainResource implements \JsonSerializ
         if (isset($this->context)) {
             $this->context->xmlSerialize(true, $sxe->addChild('context'));
         }
-        if (0 < count($this->supportingInformation)) {
-            foreach ($this->supportingInformation as $supportingInformation) {
-                $supportingInformation->xmlSerialize(true, $sxe->addChild('supportingInformation'));
-            }
+        foreach ($this->supportingInformation as $supportingInformation) {
+            $supportingInformation->xmlSerialize(true, $sxe->addChild('supportingInformation'));
         }
-        if (0 < count($this->performer)) {
-            foreach ($this->performer as $performer) {
-                $performer->xmlSerialize(true, $sxe->addChild('performer'));
-            }
+        foreach ($this->performer as $performer) {
+            $performer->xmlSerialize(true, $sxe->addChild('performer'));
         }
         if (isset($this->location)) {
             $this->location->xmlSerialize(true, $sxe->addChild('location'));
         }
-        if (0 < count($this->authorizingPrescription)) {
-            foreach ($this->authorizingPrescription as $authorizingPrescription) {
-                $authorizingPrescription->xmlSerialize(true, $sxe->addChild('authorizingPrescription'));
-            }
+        foreach ($this->authorizingPrescription as $authorizingPrescription) {
+            $authorizingPrescription->xmlSerialize(true, $sxe->addChild('authorizingPrescription'));
         }
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
@@ -1104,33 +1092,23 @@ class FHIRMedicationDispense extends FHIRDomainResource implements \JsonSerializ
         if (isset($this->destination)) {
             $this->destination->xmlSerialize(true, $sxe->addChild('destination'));
         }
-        if (0 < count($this->receiver)) {
-            foreach ($this->receiver as $receiver) {
-                $receiver->xmlSerialize(true, $sxe->addChild('receiver'));
-            }
+        foreach ($this->receiver as $receiver) {
+            $receiver->xmlSerialize(true, $sxe->addChild('receiver'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
-        if (0 < count($this->dosageInstruction)) {
-            foreach ($this->dosageInstruction as $dosageInstruction) {
-                $dosageInstruction->xmlSerialize(true, $sxe->addChild('dosageInstruction'));
-            }
+        foreach ($this->dosageInstruction as $dosageInstruction) {
+            $dosageInstruction->xmlSerialize(true, $sxe->addChild('dosageInstruction'));
         }
         if (isset($this->substitution)) {
             $this->substitution->xmlSerialize(true, $sxe->addChild('substitution'));
         }
-        if (0 < count($this->detectedIssue)) {
-            foreach ($this->detectedIssue as $detectedIssue) {
-                $detectedIssue->xmlSerialize(true, $sxe->addChild('detectedIssue'));
-            }
+        foreach ($this->detectedIssue as $detectedIssue) {
+            $detectedIssue->xmlSerialize(true, $sxe->addChild('detectedIssue'));
         }
-        if (0 < count($this->eventHistory)) {
-            foreach ($this->eventHistory as $eventHistory) {
-                $eventHistory->xmlSerialize(true, $sxe->addChild('eventHistory'));
-            }
+        foreach ($this->eventHistory as $eventHistory) {
+            $eventHistory->xmlSerialize(true, $sxe->addChild('eventHistory'));
         }
         if ($returnSXE) {
             return $sxe;

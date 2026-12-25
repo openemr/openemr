@@ -77,7 +77,7 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
      * @var array The column mappings for SDOH and pregnancy codes (populated in getColumnMappings)
      */
     private array $columnMappings;
-    private HistorySdohService $sdohHistoryService;
+    private readonly HistorySdohService $sdohHistoryService;
 
     public function __construct($fhirApiURL = null)
     {
@@ -98,6 +98,7 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array<string, FhirSearchParameterDefinition>
      */
     protected function loadSearchParameters(): array
@@ -121,6 +122,7 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -132,7 +134,7 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
             $observationCodesToReturn = [];
             $supportedCodes = $this->getSupportedCodes();
             $supportedCodes = array_combine($supportedCodes, $supportedCodes);
-            $noCodes = !(isset($openEMRSearchParameters['category']) || isset($openEMRSearchParameters['code']));
+            $noCodes = !isset($openEMRSearchParameters['category']) && !isset($openEMRSearchParameters['code']);
             // if we have categories AND codes we need to make sure we only return codes that match both constraints
 
             // once we've reached here (via calls to supportCategory and supportCode) we know that any category or code
@@ -143,7 +145,7 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
                     if ($category === self::CATEGORY_SOCIAL_HISTORY) {
                         $observationCodesToReturn[self::PREGNANCY_INTENT_LOINC_CODE] = self::PREGNANCY_INTENT_LOINC_CODE;
                         $observationCodesToReturn[self::PREGNANCY_STATUS_LOINC_CODE] = self::PREGNANCY_STATUS_LOINC_CODE;
-                    } else if ($category === 'survey') { // base category for SDOH is 'survey' but supplemental category is 'sdoh'
+                    } elseif ($category === 'survey') { // base category for SDOH is 'survey' but supplemental category is 'sdoh'
                         // grab everything, but social-history codes are handled by the social-history category
                         $codes = $this->getSupportedCodes();
                         $codes = array_diff($codes, [self::PREGNANCY_INTENT_LOINC_CODE, self::PREGNANCY_STATUS_LOINC_CODE]);
@@ -281,16 +283,14 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
         // TODO: @adunsulag this creates the 1:N database fetch problem. We need to optimize this., same problem exists in vitals service
         $mappedRecords = UuidMapping::getMappedRecordsForTableUUID($uuid);
         $codeMappings = [];
-        if (!empty($mappedRecords)) {
-            foreach ($mappedRecords as $record) {
-                $resourcePath = $record['resource_path'] ?? '';
-                $code = $this->getCodeFromResourcePath($resourcePath);
-                if (empty($code)) {
-                    // TODO: @adunsulag handle this exception
-                    continue;
-                }
-                $codeMappings[$code] = $record['uuid'];
+        foreach ($mappedRecords as $record) {
+            $resourcePath = $record['resource_path'] ?? '';
+            $code = $this->getCodeFromResourcePath($resourcePath);
+            if (empty($code)) {
+                // TODO: @adunsulag handle this exception
+                continue;
             }
+            $codeMappings[$code] = $record['uuid'];
         }
         return $codeMappings;
     }
@@ -303,7 +303,7 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
         return $query_vars['code'] ?? null;
     }
 
-    private function getColumnsForCode($code)
+    private function getColumnsForCode($code): array
     {
         $codeMapping = self::COLUMN_MAPPINGS[$code] ?? null;
         if (isset($codeMapping)) {

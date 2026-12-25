@@ -1,9 +1,21 @@
 <?php
 
+/**
+ * EHI Exporter module page: lists export tasks and starts or polls an export.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2023 OpenEMR Foundation, Inc
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Modules\EhiExporter;
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -57,8 +69,8 @@ if (isset($_POST['submit'])) {
                 ]
             );
         // TODO: @adunsulag we really should move all of this into a controller to be cleaner, but we are time crunched here.
-        } else if ($_POST['action'] == 'startExport') {
-            $taskId = filter_input(INPUT_POST, 'taskId', FILTER_VALIDATE_INT) ?: 0;
+        } elseif ($_POST['action'] == 'startExport') {
+            $taskId = InputInt::of(CurrentRequest::get()->request, 'taskId') ?: 0;
             try {
                 $task = $exporter->runExportTask($taskId);
                 echo json_encode($task->getJSON());
@@ -68,8 +80,8 @@ if (isset($_POST['submit'])) {
                 echo json_encode(['status' => 'failed', 'error_message' => $errorMessage, 'taskId' => $taskId]);
             }
             exit;
-        } else if ($_POST['action'] == 'statusUpdate') {
-            $taskId = filter_input(INPUT_POST, 'taskId', FILTER_VALIDATE_INT) ?: 0;
+        } elseif ($_POST['action'] == 'statusUpdate') {
+            $taskId = InputInt::of(CurrentRequest::get()->request, 'taskId') ?: 0;
             try {
                 $task = $exporter->getExportTaskForStatusUpdate($taskId);
                 // will already have the encoded progress results in the task
@@ -86,7 +98,7 @@ if (isset($_POST['submit'])) {
         $bootstrap->getLogger()->error($errorMessage, ['exception' => $exception]);
     }
 } else {
-    $exportSizeSettings = $exporter->getExportSizeSettings($defaultZipSize);
+    $exportSizeSettings = $exporter->getExportSizeSettings();
 
     echo $twig->render(
         Bootstrap::MODULE_NAME . DIRECTORY_SEPARATOR . 'ehi-exporter.html.twig',

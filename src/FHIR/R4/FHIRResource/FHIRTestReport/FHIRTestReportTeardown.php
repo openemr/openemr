@@ -159,14 +159,10 @@ class FHIRTestReportTeardown extends FHIRBackboneElement implements \JsonSeriali
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TestReportTeardown xmlns="http://hl7.org/fhir"></TestReportTeardown>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TestReportTeardown xmlns="http://hl7.org/fhir"></TestReportTeardown>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->action)) {
-            foreach ($this->action as $action) {
-                $action->xmlSerialize(true, $sxe->addChild('action'));
-            }
+        foreach ($this->action as $action) {
+            $action->xmlSerialize(true, $sxe->addChild('action'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -73,19 +73,19 @@ class FHIRSubstanceInstance extends FHIRBackboneElement implements \JsonSerializ
      * Identifier associated with the package/container (usually a label affixed directly).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * When the substance is no longer valid to use. For some substances, a single arbitrary date is used for expiry.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $expiry = null;
+    public $expiry;
 
     /**
      * The amount of the substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRSubstanceInstance extends FHIRBackboneElement implements \JsonSerializ
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceInstance xmlns="http://hl7.org/fhir"></SubstanceInstance>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceInstance xmlns="http://hl7.org/fhir"></SubstanceInstance>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->identifier)) {
             $this->identifier->xmlSerialize(true, $sxe->addChild('identifier'));

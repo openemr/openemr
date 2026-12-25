@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Modified from interface/main/calendar/add_edit_event.php for
  * the patient portal.
  *
@@ -10,8 +9,8 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2005-2006 Rod Roark <rod@sunsetsystems.com>
- * @copyright Copyright (C) 2016-2021 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2005-2006 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2016-2021 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -19,9 +18,13 @@
 use OpenEMR\Common\Calendar\RecurrenceStartDateAdjuster;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\AppointmentService;
 
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -29,13 +32,15 @@ require_once(__DIR__ . "/../vendor/autoload.php");
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $globalsBag = OEGlobalsBag::getInstance();
 
-//landing page definition -- where to go if something goes wrong
+// landing page definition -- where to go if something goes wrong
 $landingpage = "index.php?site=" . urlencode((string) $session->get('site_id'));
 //
 
 // kick out if patient not authenticated
 if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_two'))) {
     $pid = $session->get('pid');
+    // The event's pc_pid, as the calendar's text lookups match it.
+    $calendarPid = \OpenEMR\Services\AppointmentService::calendarPidOrNull($pid);
 } else {
     SessionWrapperFactory::getInstance()->destroyPortalSession();
     header('Location: ' . $landingpage . '&w');
@@ -46,19 +51,15 @@ $ignoreAuth_onsite_portal = true;
 global $ignoreAuth_onsite_portal;
 $srcdir = $globalsBag->getString('srcdir');
 require_once("../interface/globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/forms.inc.php");
 require_once("$srcdir/appointments.inc.php");
-
-use OpenEMR\Services\AppointmentService;
 
 // Things that might be passed by our opener.
 //
-$eid = filter_input(INPUT_GET, 'eid', FILTER_VALIDATE_INT) ?: 0; // only for existing events
-$date = filter_input(INPUT_GET, 'date') ?: '';
-$userid = filter_input(INPUT_GET, 'userid', FILTER_VALIDATE_INT) ?: 0;
-$default_catid = filter_input(INPUT_GET, 'catid', FILTER_VALIDATE_INT) ?: 5;
-$patientid = filter_input(INPUT_GET, 'patid', FILTER_VALIDATE_INT) ?: 0;
+$eid = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0; // only for existing events
+$date = InputString::of(CurrentRequest::get()->query, 'date') ?: '';
+$userid = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
+$default_catid = InputInt::of(CurrentRequest::get()->query, 'catid') ?: 5;
+$patientid = InputInt::of(CurrentRequest::get()->query, 'patid') ?: 0;
 //
 
 // did someone tamper with eid?
@@ -71,11 +72,11 @@ if ($eid !== 0 && $checkEidInAppt === false) {
     exit();
 }
 
-$form_action = filter_input(INPUT_POST, 'form_action') ?: '';
-$facility = filter_input(INPUT_POST, 'facility', FILTER_VALIDATE_INT) ?: 0;
-$form_provider_ae = filter_input(INPUT_POST, 'form_provider_ae', FILTER_VALIDATE_INT) ?: 0;
-$form_repeat_type = filter_input(INPUT_POST, 'form_repeat_type', FILTER_VALIDATE_INT) ?: 0;
-$form_repeat_freq = filter_input(INPUT_POST, 'form_repeat_freq', FILTER_VALIDATE_INT) ?: 0;
+$form_action = InputString::of(CurrentRequest::get()->request, 'form_action') ?: '';
+$facility = InputInt::of(CurrentRequest::get()->request, 'facility') ?: 0;
+$form_provider_ae = InputInt::of(CurrentRequest::get()->request, 'form_provider_ae') ?: 0;
+$form_repeat_type = InputInt::of(CurrentRequest::get()->request, 'form_repeat_type') ?: 0;
+$form_repeat_freq = InputInt::of(CurrentRequest::get()->request, 'form_repeat_freq') ?: 0;
 
 if (!empty($_POST['form_pid'])) {
     if ($_POST['form_pid'] != $pid) {
@@ -95,7 +96,7 @@ if (!empty($_POST['form_pid'])) {
     }
 }
 
-$date = $date ? substr((string) $date, 0, 4) . '-' . substr((string) $date, 4, 2) . '-' . substr((string) $date, 6) : date("Y-m-d");
+$date = $date ? substr($date, 0, 4) . '-' . substr($date, 4, 2) . '-' . substr($date, 6) : date("Y-m-d");
 // internationalize the date
 $date = oeFormatShortDate($date);
 
@@ -122,7 +123,7 @@ $startampm = '';
 $info_msg = "";
 
 // EVENTS TO FACILITIES (lemonsoftware)
-//(CHEMED) get facility name
+// (CHEMED) get facility name
 // edit event case - if there is no association made, then insert one with the first facility
 if ($eid !== 0) {
     $selfacil = '';
@@ -271,7 +272,7 @@ if ($form_action === "save") {
                             $_POST['form_category'],
                             $row['pc_multiple'],
                             $to_be_inserted,
-                            $pid,
+                            $calendarPid,
                             $_POST['form_title'],
                             $_POST['form_comments'],
                             $session->get('providerId'),
@@ -290,7 +291,7 @@ if ($form_action === "save") {
                         ]
                     );
                 } // foreach
-            } //if count
+            } // if count
 
 
             // after the two diffs above, we must update for remaining providers
@@ -306,7 +307,7 @@ if ($form_action === "save") {
                         WHERE pc_aid = ? AND pc_multiple = ?",
                     [
                         $_POST['form_category'],
-                        $pid,
+                        $calendarPid,
                         $_POST['form_title'],
                         $_POST['form_comments'],
                         $session->get('providerId'),
@@ -345,7 +346,7 @@ if ($form_action === "save") {
                 [
                     $_POST['form_category'],
                     $prov,
-                    $pid,
+                    $calendarPid,
                     $_POST['form_title'],
                     $_POST['form_comments'],
                     $session->get('providerId'),
@@ -400,7 +401,7 @@ if ($form_action === "save") {
                         $_POST['form_category'],
                         $new_multiple_value,
                         $provider,
-                        $pid,
+                        $calendarPid,
                         $_POST['form_title'],
                         $_POST['form_comments'],
                         $session->get('providerId'),
@@ -433,7 +434,7 @@ if ($form_action === "save") {
                 [
                     $_POST['form_category'],
                     $form_provider_ae,
-                    $pid,
+                    $calendarPid,
                     $_POST['form_title'],
                     $_POST['form_comments'],
                     $session->get('providerId'),
@@ -446,7 +447,7 @@ if ($form_action === "save") {
                     $endtime,
                     ($_POST['form_allday'] ?? ''),
                     $_POST['form_apptstatus'],
-                    ($_POST['form_prefcat'] ?? null),
+                    ($_POST['form_prefcat'] ?? 0),
                     $locationspec,
                     $facility,
                 ]
@@ -560,7 +561,7 @@ if ($patientid) {
 $ures = sqlStatement("SELECT `id`, `username`, `fname`, `lname`, `mname` FROM `users` WHERE " .
     "`authorized` != 0 AND `active` = 1 AND `username` > '' ORDER BY `lname`, `fname`");
 
-//Set default facility for a new event based on the given 'userid'
+// Set default facility for a new event based on the given 'userid'
 if ($userid) {
     $pref_facility = sqlFetchArray(sqlStatement("SELECT facility_id, facility FROM users WHERE id = ?", [$userid]));
     $e2f = $pref_facility['facility_id'];

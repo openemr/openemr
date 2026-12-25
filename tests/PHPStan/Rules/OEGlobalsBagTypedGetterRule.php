@@ -66,7 +66,7 @@ class OEGlobalsBagTypedGetterRule implements Rule
      *
      * @var array<string, array{string, string}>
      */
-    private array $settingGetterMap;
+    private readonly array $settingGetterMap;
 
     public function __construct()
     {
@@ -122,7 +122,7 @@ class OEGlobalsBagTypedGetterRule implements Rule
                 )
             )
                 ->identifier('openemr.untypedGlobalGet')
-                ->tip(sprintf('OEGlobalsBag extends ParameterBag which provides typed getters: getBoolean(), getInt(), getString()'))
+                ->tip('OEGlobalsBag extends ParameterBag which provides typed getters: getBoolean(), getInt(), getString()')
                 ->build(),
         ];
     }

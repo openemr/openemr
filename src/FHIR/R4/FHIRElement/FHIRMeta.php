@@ -74,19 +74,19 @@ class FHIRMeta extends FHIRElement implements \JsonSerializable
      * The version specific identifier, as it appears in the version portion of the URL. This value changes when the resource is created, updated, or deleted.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $versionId = null;
+    public $versionId;
 
     /**
      * When the resource last changed - e.g. when the version changed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $lastUpdated = null;
+    public $lastUpdated;
 
     /**
      * A uri that identifies the source system of the resource. This provides a minimal amount of [[[Provenance]]] information that can be used to track or differentiate the source of information in the resource. The source may identify another FHIR server, document, message, database, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $source = null;
+    public $source;
 
     /**
      * A list of profiles (references to [[[StructureDefinition]]] resources) that this resource claims to conform to. The URL is a reference to [[[StructureDefinition.url]]].
@@ -338,9 +338,7 @@ class FHIRMeta extends FHIRElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Meta xmlns="http://hl7.org/fhir"></Meta>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Meta xmlns="http://hl7.org/fhir"></Meta>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->versionId)) {
             $this->versionId->xmlSerialize(true, $sxe->addChild('versionId'));
@@ -351,20 +349,14 @@ class FHIRMeta extends FHIRElement implements \JsonSerializable
         if (isset($this->source)) {
             $this->source->xmlSerialize(true, $sxe->addChild('source'));
         }
-        if (0 < count($this->profile)) {
-            foreach ($this->profile as $profile) {
-                $profile->xmlSerialize(true, $sxe->addChild('profile'));
-            }
+        foreach ($this->profile as $profile) {
+            $profile->xmlSerialize(true, $sxe->addChild('profile'));
         }
-        if (0 < count($this->security)) {
-            foreach ($this->security as $security) {
-                $security->xmlSerialize(true, $sxe->addChild('security'));
-            }
+        foreach ($this->security as $security) {
+            $security->xmlSerialize(true, $sxe->addChild('security'));
         }
-        if (0 < count($this->tag)) {
-            foreach ($this->tag as $tag) {
-                $tag->xmlSerialize(true, $sxe->addChild('tag'));
-            }
+        foreach ($this->tag as $tag) {
+            $tag->xmlSerialize(true, $sxe->addChild('tag'));
         }
         if ($returnSXE) {
             return $sxe;

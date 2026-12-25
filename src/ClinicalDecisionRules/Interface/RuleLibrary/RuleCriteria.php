@@ -1,11 +1,16 @@
 <?php
 
-// Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * Base class for clinical decision rule criteria
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Aron Racho <aron@mi-squared.com>
+ * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
 
 namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
@@ -16,8 +21,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\TimeUnit;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleTemplateExtension;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria
- *
  * @author aron
  */
 abstract class RuleCriteria
@@ -54,14 +57,13 @@ abstract class RuleCriteria
     public $guid;
 
     /**
-     *
      * @var RuleCriteriaType
      */
     public $criteriaType;
 
     public $groupId;
 
-    function getCharacteristics()
+    public function getCharacteristics()
     {
         // HR: reverse this to match logic behavior
         $characteristics = $this->optional ? xl("Required") : xl("Optional");
@@ -71,13 +73,13 @@ abstract class RuleCriteria
         return $characteristics;
     }
 
-    abstract function getRequirements();
+    abstract public function getRequirements();
 
-    abstract function getTitle();
+    abstract public function getTitle();
 
-    abstract function getView();
+    abstract public function getView();
 
-    function getInterval()
+    public function getInterval()
     {
         if (is_null($this->interval) || is_null($this->intervalType)) {
             return null;
@@ -112,7 +114,7 @@ abstract class RuleCriteria
     /**
      * @return RuleCriteriaDbView
      */
-    function getDbView()
+    public function getDbView()
     {
         $dbView = new RuleCriteriaDbView();
         $dbView->inclusion = $this->inclusion;
@@ -123,7 +125,7 @@ abstract class RuleCriteria
         return $dbView;
     }
 
-    function updateFromRequest()
+    public function updateFromRequest()
     {
         $inclusion = "yes" === Common::postString("fld_inclusion");
         $optional = "yes" === Common::postString("fld_optional");

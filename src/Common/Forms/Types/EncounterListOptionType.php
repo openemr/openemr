@@ -24,14 +24,9 @@ class EncounterListOptionType implements IOptionFormType
     {
     }
 
-    /**
-     * @return EncounterService
-     */
     public function getEncounterService(): EncounterService
     {
-        if (!isset($this->encounterService)) {
-            $this->encounterService = new EncounterService();
-        }
+        $this->encounterService ??= new EncounterService();
         return $this->encounterService;
     }
 
@@ -51,13 +46,14 @@ class EncounterListOptionType implements IOptionFormType
     }
     public function buildDisplayView($frow, $currvalue): string
     {
-        return $this->buildPlaintextView($frow, $currvalue);
+        return $this->buildPlaintextView($frow, $currvalue) ?? '';
     }
 
     public function buildFormView($frow, $currvalue): string
     {
         $field_id = $frow['field_id'];
         $edit_options = $frow['edit_options'] ?? null;
+        $edit_options = is_string($edit_options) ? $edit_options : null;
         $title = $frow['title'] ?? null;
 
         // 'smallform' can be 'true' if we want a smaller form field, otherwise
@@ -101,14 +97,14 @@ class EncounterListOptionType implements IOptionFormType
             }
         }
         $html = [];
-        $html[] = "<select class=\"form-control " . attr($smallform) . "\" name=\"" . attr($field_id)
-            . "\" id=\"" . attr($field_id) . "\" title=\"" . attr($title) . "\" " . $disabled . ">";
+        $html[] = '<select class="form-control ' . attr($smallform) . '" name="' . attr($field_id)
+            . '" id="' . attr($field_id) . '" title="' . attr($title) . '" ' . $disabled . ">";
         if (!empty($frow['empty_name'])) {
-            $html[] = "<option value=\"\">" . text($frow['empty_name']) . "</option>";
+            $html[] = '<option value="">' . text($frow['empty_name']) . "</option>";
         }
         foreach ($optionsList as $value => $text) {
             $selected = ($value == $currvalue) ? ' selected' : '';
-            $html[] = "<option value=\"" . attr($value) . "\"" . $selected . ">" . text($text) . "</option>";
+            $html[] = '<option value="' . attr($value) . '"' . $selected . ">" . text($text) . "</option>";
         }
         $html[] = "</select>";
         return implode("", $html);

@@ -73,13 +73,13 @@ class FHIRInvoiceParticipant extends FHIRBackboneElement implements \JsonSeriali
      * Describes the type of involvement (e.g. transcriptionist, creator etc.). If the invoice has been created automatically, the Participant may be a billing engine or another kind of device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $role = null;
+    public $role;
 
     /**
      * The device, practitioner, etc. who performed or participated in the service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $actor = null;
+    public $actor;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRInvoiceParticipant extends FHIRBackboneElement implements \JsonSeriali
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<InvoiceParticipant xmlns="http://hl7.org/fhir"></InvoiceParticipant>');
-        }
+        $sxe ??= new \SimpleXMLElement('<InvoiceParticipant xmlns="http://hl7.org/fhir"></InvoiceParticipant>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->role)) {
             $this->role->xmlSerialize(true, $sxe->addChild('role'));

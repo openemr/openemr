@@ -17,10 +17,20 @@ require_once("../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 require_once($srcdir . "/options.inc.php");
-require_once($srcdir . "/patient.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
+use OpenEMR\Services\InsuranceService;
 
+// Match the sibling record_request.php gate on the transaction directory —
+// this script reads form_vitals and insurance data through the submitted
+// patient_id, so the patients/med ACL must clear before any lookup runs.
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Print Referral", xl("Print Referral"));
+}
 
 $template_file = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/referral_template.html";
 
@@ -41,7 +51,7 @@ $TEMPLATE_LABELS = [
   'label_ref_reason'            => xlt('Reference Reason'),
   'label_diagnosis'             => xlt('Diagnosis'),
   'label_ref_class'             => xlt('Reference classification (risk level)'),
-  'label_dr_name_sig'           => xlt('Doctor\'s name and signature'),
+  'label_dr_name_sig'           => xlt("Doctor's name and signature"),
   'label_refer_to'              => xlt('Referred to'),
   'label_clinic'                => xlt('Health centre/clinic'),
   'label_history_summary'       => xlt('Client medical history summary'),
@@ -94,7 +104,8 @@ if ($transid) {
 if ($patient_id) {
     $patdata = getPatientData($patient_id);
     $patient_age = getPatientAge(str_replace('-', '', $patdata['DOB']));
-    $insurancedata = getInsuranceData($patient_id);
+    // The primary policy in force on the referral date.
+    $insurancedata = PoliciesOnDay::read(new InsuranceService(), $patient_id, $refer_date)->row(InsuranceLevel::Primary);
 } else {
     $patdata = ['DOB' => ''];
     $patient_age = '';

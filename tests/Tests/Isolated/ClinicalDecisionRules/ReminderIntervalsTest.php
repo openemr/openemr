@@ -21,7 +21,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class ReminderIntervalsTest extends TestCase
+final class ReminderIntervalsTest extends TestCase
 {
     private ReminderIntervals $intervals;
 

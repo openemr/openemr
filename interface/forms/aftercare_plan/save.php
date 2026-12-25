@@ -15,19 +15,18 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 $pid = PatientSessionUtil::getPid();
 $encounter = EncounterSessionUtil::getEncounter();
 $userauthorized = PatientSessionUtil::getUserAuthorized();
-
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/forms.inc.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -38,6 +37,7 @@ if (! $encounter) { // comes from globals.php
 }
 
 $id = (int) ($_GET['id'] ?? '');
+EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'aftercare_plan');
 
 $sets = "pid = ?,
     groupname = ?,
@@ -80,7 +80,7 @@ if (empty($id)) {
         ]
     );
 
-    addForm($encounter, "Aftercare Plan", $newid, "aftercare_plan", $pid, $userauthorized);
+    (new FormService())->addForm($encounter, "Aftercare Plan", $newid, "aftercare_plan", $pid, $userauthorized);
 } else {
     sqlStatement(
         "UPDATE form_aftercare_plan SET $sets WHERE id = ?;",

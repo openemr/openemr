@@ -73,19 +73,19 @@ class FHIRMeasureComponent extends FHIRBackboneElement implements \JsonSerializa
      * Indicates a meaning for the stratifier component. This can be as simple as a unique identifier, or it can establish meaning in a broader context by drawing from a terminology, allowing stratifiers to be correlated across measures.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The human readable description of this stratifier criteria component.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * An expression that specifies the criteria for this component of the stratifier. This is typically the name of an expression defined within a referenced library, but it may also be a path to a stratifier element.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression
      */
-    public $criteria = null;
+    public $criteria;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRMeasureComponent extends FHIRBackboneElement implements \JsonSerializa
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MeasureComponent xmlns="http://hl7.org/fhir"></MeasureComponent>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MeasureComponent xmlns="http://hl7.org/fhir"></MeasureComponent>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

@@ -97,7 +97,7 @@ class FHIRExplanationOfBenefitAddItem extends FHIRBackboneElement implements \Js
      * When the value is a group code then this item collects a set of related claim details, otherwise this contains the product, service, drug or other billing code for the item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $productOrService = null;
+    public $productOrService;
 
     /**
      * Item typification or modifiers codes to convey additional context for the product or service.
@@ -114,57 +114,57 @@ class FHIRExplanationOfBenefitAddItem extends FHIRBackboneElement implements \Js
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $servicedDate = null;
+    public $servicedDate;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $servicedPeriod = null;
+    public $servicedPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $locationCodeableConcept = null;
+    public $locationCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress
      */
-    public $locationAddress = null;
+    public $locationAddress;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $locationReference = null;
+    public $locationReference;
 
     /**
      * The number of repetitions of a service or product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * If the item is not a group then this is the fee for the product or service, otherwise this is the total of the fees for the details of the group.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $unitPrice = null;
+    public $unitPrice;
 
     /**
      * A real number that represents a multiplier used in determining the overall value of services delivered and/or goods received. The concept of a Factor allows for a discount or surcharge multiplier to be applied to a monetary amount.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $factor = null;
+    public $factor;
 
     /**
      * The quantity times the unit price for an additional service or product or charge.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $net = null;
+    public $net;
 
     /**
      * Physical service site on the patient (limb, tooth, etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $bodySite = null;
+    public $bodySite;
 
     /**
      * A region or surface of the bodySite, e.g. limb region or tooth surface(s).
@@ -865,42 +865,28 @@ class FHIRExplanationOfBenefitAddItem extends FHIRBackboneElement implements \Js
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ExplanationOfBenefitAddItem xmlns="http://hl7.org/fhir"></ExplanationOfBenefitAddItem>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ExplanationOfBenefitAddItem xmlns="http://hl7.org/fhir"></ExplanationOfBenefitAddItem>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->itemSequence)) {
-            foreach ($this->itemSequence as $itemSequence) {
-                $itemSequence->xmlSerialize(true, $sxe->addChild('itemSequence'));
-            }
+        foreach ($this->itemSequence as $itemSequence) {
+            $itemSequence->xmlSerialize(true, $sxe->addChild('itemSequence'));
         }
-        if (0 < count($this->detailSequence)) {
-            foreach ($this->detailSequence as $detailSequence) {
-                $detailSequence->xmlSerialize(true, $sxe->addChild('detailSequence'));
-            }
+        foreach ($this->detailSequence as $detailSequence) {
+            $detailSequence->xmlSerialize(true, $sxe->addChild('detailSequence'));
         }
-        if (0 < count($this->subDetailSequence)) {
-            foreach ($this->subDetailSequence as $subDetailSequence) {
-                $subDetailSequence->xmlSerialize(true, $sxe->addChild('subDetailSequence'));
-            }
+        foreach ($this->subDetailSequence as $subDetailSequence) {
+            $subDetailSequence->xmlSerialize(true, $sxe->addChild('subDetailSequence'));
         }
-        if (0 < count($this->provider)) {
-            foreach ($this->provider as $provider) {
-                $provider->xmlSerialize(true, $sxe->addChild('provider'));
-            }
+        foreach ($this->provider as $provider) {
+            $provider->xmlSerialize(true, $sxe->addChild('provider'));
         }
         if (isset($this->productOrService)) {
             $this->productOrService->xmlSerialize(true, $sxe->addChild('productOrService'));
         }
-        if (0 < count($this->modifier)) {
-            foreach ($this->modifier as $modifier) {
-                $modifier->xmlSerialize(true, $sxe->addChild('modifier'));
-            }
+        foreach ($this->modifier as $modifier) {
+            $modifier->xmlSerialize(true, $sxe->addChild('modifier'));
         }
-        if (0 < count($this->programCode)) {
-            foreach ($this->programCode as $programCode) {
-                $programCode->xmlSerialize(true, $sxe->addChild('programCode'));
-            }
+        foreach ($this->programCode as $programCode) {
+            $programCode->xmlSerialize(true, $sxe->addChild('programCode'));
         }
         if (isset($this->servicedDate)) {
             $this->servicedDate->xmlSerialize(true, $sxe->addChild('servicedDate'));
@@ -932,25 +918,17 @@ class FHIRExplanationOfBenefitAddItem extends FHIRBackboneElement implements \Js
         if (isset($this->bodySite)) {
             $this->bodySite->xmlSerialize(true, $sxe->addChild('bodySite'));
         }
-        if (0 < count($this->subSite)) {
-            foreach ($this->subSite as $subSite) {
-                $subSite->xmlSerialize(true, $sxe->addChild('subSite'));
-            }
+        foreach ($this->subSite as $subSite) {
+            $subSite->xmlSerialize(true, $sxe->addChild('subSite'));
         }
-        if (0 < count($this->noteNumber)) {
-            foreach ($this->noteNumber as $noteNumber) {
-                $noteNumber->xmlSerialize(true, $sxe->addChild('noteNumber'));
-            }
+        foreach ($this->noteNumber as $noteNumber) {
+            $noteNumber->xmlSerialize(true, $sxe->addChild('noteNumber'));
         }
-        if (0 < count($this->adjudication)) {
-            foreach ($this->adjudication as $adjudication) {
-                $adjudication->xmlSerialize(true, $sxe->addChild('adjudication'));
-            }
+        foreach ($this->adjudication as $adjudication) {
+            $adjudication->xmlSerialize(true, $sxe->addChild('adjudication'));
         }
-        if (0 < count($this->detail)) {
-            foreach ($this->detail as $detail) {
-                $detail->xmlSerialize(true, $sxe->addChild('detail'));
-            }
+        foreach ($this->detail as $detail) {
+            $detail->xmlSerialize(true, $sxe->addChild('detail'));
         }
         if ($returnSXE) {
             return $sxe;

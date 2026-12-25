@@ -1,10 +1,13 @@
+# Ports publish on 127.0.0.1 only, so other machines on your network can't
+# reach this stack and its admin / pass login. To reach it from another
+# machine, start it with HOST_BIND_ADDRESS=0.0.0.0.
 services:
   mysql:
     restart: always
-    image: mariadb:11.8.8@sha256:efb4959ef2c835cd735dbc388eb9ad6aab0c78dd64febcd51bc17481111890c4
+    image: mariadb:12.3.4@sha256:b34e1f2b9d369e43e98f3345357ad009bbbe05ccba97c83f1ee616b6f614d021
     command: ['mariadbd', '--character-set-server=utf8mb4', '--ssl-ca=/etc/ssl/ca.pem', '--ssl_cert=/etc/ssl/server-cert.pem', '--ssl_key=/etc/ssl/server-key.pem']
     ports:
-    - "${WT_MYSQL_PORT:-8320}:3306"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_MYSQL_PORT:-8320}:3306"
     volumes:
     - ../library/sql-ssl-certs-keys/easy/ca.pem:/etc/ssl/ca.pem:ro
     - ../library/sql-ssl-certs-keys/easy/server-cert.pem:/etc/ssl/server-cert.pem:ro
@@ -26,10 +29,10 @@ services:
       retries: 3
   openemr:
     restart: always
-    image: openemr/openemr:flex@sha256:5a9f1ce09a313206f675cb397fea58f5f4780ed4c1256deb395b2e4395061122
+    image: openemr/openemr:flex@sha256:5099efc021a759fd06c57178419d350c8b847be23ecce716ccd328f5d9d94534
     ports:
-    - "${WT_HTTP_PORT:-8300}:80"
-    - "${WT_HTTPS_PORT:-9300}:443"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_HTTP_PORT:-8300}:80"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_HTTPS_PORT:-9300}:443"
     volumes:
     - ${OPENEMR_DIR:-../..}:/openemr:ro
     - ${OPENEMR_DIR:-../..}:/var/www/localhost/htdocs/openemr:rw
@@ -40,8 +43,6 @@ services:
     - vendordir:/var/www/localhost/htdocs/openemr/vendor:rw
     - phpstanvolume:/var/www/localhost/htdocs/openemr/tmp-phpstan:rw
     - webpackcachevolume:/var/www/localhost/htdocs/openemr/.webpack-cache:rw
-    - ccdanodemodules:/var/www/localhost/htdocs/openemr/ccdaservice/node_modules:rw
-    - ccdanodemodules2:/var/www/localhost/htdocs/openemr/ccdaservice/packages/oe-cqm-service/node_modules:rw
     - logvolume:/var/log
     - couchdbvolume:/couchdb/data
     environment:
@@ -76,6 +77,9 @@ services:
       GITHUB_COMPOSER_TOKEN_ENCODED: Z2hwX0NpbnJ4aXlNd0NzcGZXWG1UWFUwcXhGa040elFKSDJoZGJXVw==
       GITHUB_COMPOSER_TOKEN_ENCODED_ALTERNATE: '103 104 112 95 57 54 108 115 88 116 87 72 51 75 81 105 69 88 88 119 97 79 80 78 109 69 66 115 85 97 106 78 112 71 49 81 90 102 74 121'
       OPENEMR_DOCKER_ENV_TAG: easy-dev-docker
+      # for v_js_includes in version.php
+      OPENEMR__ENVIRONMENT: "dev"
+      OPENEMR_ENABLE_DEMO_SEED: 1
       OPENEMR_SETTING_site_addr_oath: 'https://localhost:${WT_HTTPS_PORT:-9300}'
       OPENEMR_SETTING_oauth_password_grant: 3
       OPENEMR_SETTING_rest_system_scopes_api: 1
@@ -104,9 +108,9 @@ services:
       retries: 3
   phpmyadmin:
     restart: always
-    image: phpmyadmin:5.2.3@sha256:b68f318c5fd85541795ed8eb4ced28ea6908a89910871783b3e479cc6c6d1e1b
+    image: phpmyadmin:5.2.3@sha256:f56eda31dc741a8e2e785ca74afc825e368f1f6dc4ee2f85e70e69c47de5f0c1
     ports:
-    - "${WT_PMA_PORT:-8310}:80"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_PMA_PORT:-8310}:80"
     environment:
       PMA_HOSTS: mysql
     depends_on:
@@ -121,7 +125,5 @@ volumes:
   vendordir: {}
   phpstanvolume: {}
   webpackcachevolume: {}
-  ccdanodemodules: {}
-  ccdanodemodules2: {}
   logvolume: {}
   couchdbvolume: {}

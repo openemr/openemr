@@ -73,13 +73,13 @@ class FHIREncounterClassHistory extends FHIRBackboneElement implements \JsonSeri
      * inpatient | outpatient | ambulatory | emergency +.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $class = null;
+    public $class;
 
     /**
      * The time that the episode was in the specified class.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIREncounterClassHistory extends FHIRBackboneElement implements \JsonSeri
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<EncounterClassHistory xmlns="http://hl7.org/fhir"></EncounterClassHistory>');
-        }
+        $sxe ??= new \SimpleXMLElement('<EncounterClassHistory xmlns="http://hl7.org/fhir"></EncounterClassHistory>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->class)) {
             $this->class->xmlSerialize(true, $sxe->addChild('class'));

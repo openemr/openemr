@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.openemr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -15,12 +17,13 @@ namespace OpenEMR\Patient\Cards;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\CardModel;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
 use OpenEMR\Services\CareExperiencePreferenceService;
+use OpenEMR\Services\Globals\UserSettingsService;
+use Symfony\Component\HttpFoundation\Request;
 
 class CareExperiencePreferenceViewCard extends CardModel
 {
@@ -28,16 +31,15 @@ class CareExperiencePreferenceViewCard extends CardModel
     private const CARD_ID_EXPAND = 'carepref_ps_expand';
     private const CARD_ID = 'card_care_experience';
 
-    /** @var CareExperiencePreferenceService */
-    private $service;
+    private readonly CareExperiencePreferenceService $service;
 
     /** @var string|null */
-    private $flashMessage = null;
+    private $flashMessage;
 
     /**
      * @param int $pid
      */
-    public function __construct(private $pid, array $opts = [])
+    public function __construct(private $pid, private readonly Request $request, array $opts = [])
     {
         $opts = $this->setupOpts($opts);
         parent::__construct($opts);
@@ -49,7 +51,7 @@ class CareExperiencePreferenceViewCard extends CardModel
         $initiallyCollapsed = $this->getUserCardSetting(self::CARD_ID_EXPAND) == 0;
         $authCheck = AclMain::aclCheckCore('patients', 'demo', '', 'write');
 
-        $newOpts = [
+        return [
             'auth' => ['patients', 'demo'],
             'initiallyCollapsed' => $initiallyCollapsed,
             'add' => true,
@@ -62,19 +64,23 @@ class CareExperiencePreferenceViewCard extends CardModel
                 'title' => xl('Care Experience Preferences'),
                 'id' => self::CARD_ID_EXPAND,
                 'btnLabel' => "Edit",
-                'btnLink' => "javascript:toggleEditMode(true);",
-                'linkMethod' => 'html',
+                // card_base emits this as an inline `onclick`; a `javascript:`
+                // href would be stripped by |safe_href. The click itself is
+                // handled by the delegated `.js-card-toggle-edit` listener in
+                // the card template, which already calls preventDefault() —
+                // this only keeps the `#` href from jumping the page if that
+                // listener stops running.
+                'btnLink' => 'event.preventDefault();',
+                'linkMethod' => 'javascript',
                 'initiallyCollapsed' => $initiallyCollapsed,
                 'auth' => $authCheck
             ]
         ];
-
-        return $newOpts;
     }
 
-    private function getUserCardSetting($settingName)
+    private function getUserCardSetting(string $settingName)
     {
-        return \getUserSetting($settingName);
+        return UserSettingsService::getUserSetting($settingName);
     }
 
     public function getTemplateFile(): string
@@ -90,7 +96,7 @@ class CareExperiencePreferenceViewCard extends CardModel
         $dispatchResult = $this->getEventDispatcher()->dispatch(new RenderEvent(self::CARD_ID), RenderEvent::EVENT_HANDLE);
         $this->handlePost();
 
-        //$preferences = $this->service->getPreferencesByPatient($this->pid) ?? [];
+        // $preferences = $this->service->getPreferencesByPatient($this->pid) ?? [];
         $loincCodes  = $this->service->getAvailableLoincCodes();
         $result = $this->service->getPreferencesByPatient($this->pid);
 
@@ -142,9 +148,8 @@ class CareExperiencePreferenceViewCard extends CardModel
             'current_datetime' => date('Y-m-d\TH:i'),
             'message'          => $this->flashMessage,
         ];
-        $templateVars = array_merge($templateVars, $pref);
 
-        return $templateVars;
+        return array_merge($templateVars, $pref);
     }
 
     /**
@@ -170,7 +175,7 @@ class CareExperiencePreferenceViewCard extends CardModel
     public function canEdit(): bool
     {
         return true; }
-    //public function canCollapse(): bool { return true; }
+    // public function canCollapse(): bool { return true; }
     public function getTitle(): string
     {
         return xl('Care Experience Preferences'); }
@@ -179,7 +184,7 @@ class CareExperiencePreferenceViewCard extends CardModel
         return 'card_care_experience'; }
     public function isInitiallyCollapsed(): bool
     {
-        return (getUserSetting('card_care_experience') == 0); }
+        return (UserSettingsService::getUserSetting('card_care_experience') == 0); }
     public function getBackgroundColorClass(): string
     {
         return ''; }
@@ -189,7 +194,7 @@ class CareExperiencePreferenceViewCard extends CardModel
 
     private function handlePost(): void
     {
-        $request = HttpRestRequest::createFromGlobals();
+        $request = $this->request;
 
         if ($request->getMethod() !== 'POST') {
             return;

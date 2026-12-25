@@ -19,7 +19,7 @@ use OpenEMR\Validators\BaseValidator;
 use OpenEMR\Validators\FacilityValidator;
 use PHPUnit\Framework\TestCase;
 
-class FacilityValidatorTest extends TestCase
+final class FacilityValidatorTest extends TestCase
 {
     private FacilityValidatorStub $validator;
 
@@ -259,7 +259,7 @@ class FacilityValidatorStub extends FacilityValidator
     /**
      * Override validateId to avoid database calls
      */
-    public static function validateId($field, $table, $lookupId, $isUuid = false)
+    public static function validateId($field, $table, $lookupId, $isUuid = false): bool
     {
         // For testing purposes, assume all IDs are valid
         return true;

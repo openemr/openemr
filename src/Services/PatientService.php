@@ -8,14 +8,17 @@
  * @author    Victor Kofia <victor.kofia@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2017 Victor Kofia <victor.kofia@gmail.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryPagination;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\TableTypes;
@@ -27,6 +30,7 @@ use OpenEMR\Events\Patient\BeforePatientCreatedEvent;
 use OpenEMR\Events\Patient\BeforePatientUpdatedEvent;
 use OpenEMR\Events\Patient\PatientCreatedEvent;
 use OpenEMR\Events\Patient\PatientUpdatedEvent;
+use OpenEMR\Services\Patient\PatientActiveStatus;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Services\Search\SearchConfigClauseBuilder;
@@ -74,31 +78,22 @@ class PatientService extends BaseService
         'last_updated',
     ];
 
-    /**
-     * In the case where a patient doesn't have a picture uploaded,
-     * this value will be returned so that the document controller
-     * can return an empty response.
-     */
-    private $patient_picture_fallback_id = -1;
+    private readonly PatientValidator $patientValidator;
 
-    /**
-     * @var PatientValidator
-     */
-    private $patientValidator;
+    private readonly PatientActiveStatus $activeStatus;
 
     /**
      * Key of translated suffix values that can be in a patient's name.
+     *
      * @var array|null
      */
-    private $patientSuffixKeys = null;
+    private $patientSuffixKeys;
 
-    /**
-     * Default constructor.
-     */
-    public function __construct($base_table = null)
+    public function __construct($base_table = null, ?PatientActiveStatus $activeStatus = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);
         $this->patientValidator = new PatientValidator();
+        $this->activeStatus = $activeStatus ?? new PatientActiveStatus(ServiceContainer::getClock());
     }
 
     /**
@@ -148,7 +143,7 @@ class PatientService extends BaseService
         return sqlStatement($sql);
     }
 
-    public function getFreshPid()
+    public function getFreshPid(): int
     {
         $pid = sqlQuery("SELECT MAX(pid)+1 AS pid FROM patient_data");
         /** @var int|string|null $pidValue */
@@ -162,7 +157,6 @@ class PatientService extends BaseService
      * returns the newly-created patient data array, or false in the case of
      * an error with the sql insert
      *
-     * @param $data
      * @return false|int
      */
     public function databaseInsert($data)
@@ -182,6 +176,9 @@ class PatientService extends BaseService
         $data['updated_by'] = $createdBy; // for an insert this is the same
         if (empty($data['pubpid'])) {
             $data['pubpid'] = $freshPid;
+        }
+        if (is_array($data)) {
+            $data = $this->activeStatus->apply($data, []);
         }
 
         // Before a patient is inserted, fire the "before patient created" event so listeners can do extra processing
@@ -204,9 +201,9 @@ class PatientService extends BaseService
         // otherwise return false
         if ($results) {
             return $data;
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     /**
@@ -242,13 +239,13 @@ class PatientService extends BaseService
      * Do a database update using the pid from the input
      * array
      *
-     * Return the data that was updated into the database,
-     * or false if there was an error with the update
+     * Return the data that was updated into the database. A failed save
+     * throws instead.
      *
-     * @param array $data
-     * @return mixed
+     * @param array<mixed> $data
+     * @return array<mixed>
      */
-    public function databaseUpdate($data)
+    public function databaseUpdate(array $data): array
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         // Get the data before update to send to the event listener
@@ -262,6 +259,7 @@ class PatientService extends BaseService
         $updatedBy = $session->get('authUserID'); // we don't let anyone else but the current user be the updatedBy
         $data['updated_by'] = $updatedBy; // for an insert this is the same
         $table = PatientService::TABLE_NAME;
+        $data = $this->activeStatus->apply($data, $dataBeforeUpdate);
 
         // Fire the "before patient updated" event so listeners can do extra processing before data is updated
         $beforePatientUpdatedEvent = new BeforePatientUpdatedEvent($data);
@@ -273,38 +271,52 @@ class PatientService extends BaseService
         $sql .= $query['set'];
         $sql .= " WHERE `pid` = ?";
 
-        array_push($query['bind'], $data['pid']);
-        $sqlResult = sqlStatement($sql, $query['bind']);
+        $binds = $query['bind'];
+        $binds[] = $data['pid'];
 
-        if ($sqlResult) {
-            // If portal access is enabled, ensure the portal login username exists
-            if (is_array($data) && ($data['allow_patient_portal'] ?? '') === 'YES') {
-                $portalSql = "SELECT portal_login_username, portal_username FROM patient_access_onsite WHERE pid = ?";
-                $names = QueryUtils::querySingleRow($portalSql, [$data['pid']]);
-                if ($names !== false && ($names['portal_login_username'] ?? '') === '') {
-                    $updateSql = "UPDATE patient_access_onsite SET portal_login_username = ? WHERE pid = ?";
-                    QueryUtils::sqlStatementThrowException($updateSql, [$names['portal_username'], $data['pid']]);
-                }
-            }
-            // Tell subscribers that a new patient has been updated
-            $patientUpdatedEvent = new PatientUpdatedEvent($dataBeforeUpdate, $data);
-            OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($patientUpdatedEvent, PatientUpdatedEvent::EVENT_HANDLE);
+        // Save the patient row and the portal fix-up together, so a failed
+        // fix-up can't leave a saved patient change that listeners never hear about.
+        QueryUtils::inTransaction(function () use ($sql, $binds, $data): void {
+            QueryUtils::sqlStatementThrowException($sql, $binds);
+            $this->backfillPortalLoginUsername($data);
+        });
 
-            return $data;
-        } else {
-            return false;
+        // Tell subscribers that a new patient has been updated
+        $patientUpdatedEvent = new PatientUpdatedEvent($dataBeforeUpdate, $data);
+        OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($patientUpdatedEvent, PatientUpdatedEvent::EVENT_HANDLE);
+
+        return $data;
+    }
+
+    /**
+     * If portal access is enabled, make sure the portal login username is
+     * filled in. Runs inside databaseUpdate()'s transaction, so a failure
+     * here rolls back the patient row too.
+     *
+     * @param array<mixed> $data the patient data being saved
+     */
+    protected function backfillPortalLoginUsername(array $data): void
+    {
+        if (($data['allow_patient_portal'] ?? '') !== 'YES') {
+            return;
+        }
+        $portalSql = "SELECT portal_login_username, portal_username FROM patient_access_onsite WHERE pid = ?";
+        $names = QueryUtils::querySingleRow($portalSql, [$data['pid']]);
+        if ($names !== false && ($names['portal_login_username'] ?? '') === '') {
+            $updateSql = "UPDATE patient_access_onsite SET portal_login_username = ? WHERE pid = ?";
+            QueryUtils::sqlStatementThrowException($updateSql, [$names['portal_username'], $data['pid']]);
         }
     }
 
     /**
      * Updates an existing patient record.
      *
-     * @param $puuidString - The patient uuid identifier in string format used for update.
-     * @param $data - The updated patient data fields
+     * @param string $puuidString The patient uuid identifier in string format used for update.
+     * @param array<mixed> $data The updated patient data fields
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.
      */
-    public function update($puuidString, $data)
+    public function update(string $puuidString, array $data): ProcessingResult
     {
         $data["uuid"] = $puuidString;
         $processingResult = $this->patientValidator->validate($data, PatientValidator::DATABASE_UPDATE_CONTEXT);
@@ -312,48 +324,22 @@ class PatientService extends BaseService
             return $processingResult;
         }
 
-        // Get the data before update to send to the event listener
-        $dataBeforeUpdate = $this->getOne($puuidString);
-
-        // The `date` column is treated as an updated_date
-        $data['date'] = date("Y-m-d H:i:s");
-
-        // Fire the "before patient updated" event so listeners can do extra processing before data is updated
-        $beforePatientUpdatedEvent = new BeforePatientUpdatedEvent($data);
-        OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($beforePatientUpdatedEvent, BeforePatientUpdatedEvent::EVENT_HANDLE);
-        $data = $beforePatientUpdatedEvent->getPatientData();
-
-        $query = $this->buildUpdateColumns($data);
-        $sql = " UPDATE patient_data SET ";
-        $sql .= $query['set'];
-        $sql .= " WHERE `uuid` = ?";
-
-        $puuidBinary = UuidRegistry::uuidToBytes($puuidString);
-        array_push($query['bind'], $puuidBinary);
-        $sqlResult = sqlStatement($sql, $query['bind']);
-
-        if (!$sqlResult) {
+        // The validator has confirmed the uuid exists. Save by pid through
+        // databaseUpdate(), the same path the demographics form uses, so every
+        // patient update records updated_by, backfills the portal login
+        // username and sends the same PatientUpdatedEvent payload.
+        $pid = $this->getPidByUuid(UuidRegistry::uuidToBytes($puuidString));
+        if ($pid === false) {
             $processingResult->addInternalError("error processing SQL Update");
-        } else {
-            $processingResult = $this->getOne($puuidString);
-            // Tell subscribers that a new patient has been updated
-            // We have to do this here and in the databaseUpdate() because this lookup is
-            // by uuid where the databseUpdate updates by pid.
-
-
-            $originalData = [];
-            if ($dataBeforeUpdate->hasData()) {
-                $originalData = $dataBeforeUpdate->getData()[0]; // so weird the findOne returns an array
-            }
-            // in order to be consistent and backwards compatible with the other PatientUpdatedEvent event
-            // we need the uuid to be the same binary format as the other event firing.
-            if (!empty($originalData['uuid'])) {
-                $originalData['uuid'] = UuidRegistry::uuidToBytes($originalData['uuid']);
-            }
-            $patientUpdatedEvent = new PatientUpdatedEvent($originalData, $processingResult->getData());
-            OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($patientUpdatedEvent, PatientUpdatedEvent::EVENT_HANDLE);
+            return $processingResult;
         }
-        return $processingResult;
+        unset($data['uuid']);
+        // Always the pid the uuid resolved to; a pid in the request body is ignored.
+        $data['pid'] = $pid;
+
+        $this->databaseUpdate($data);
+
+        return $this->getOne($puuidString);
     }
 
     /**
@@ -415,7 +401,7 @@ class PatientService extends BaseService
         return $this->search($querySearch, $isAndCondition, $config);
     }
 
-    public function search(array $search, $isAndCondition = true, ?SearchQueryConfig $config = null)
+    public function search(array $search, $isAndCondition = true, ?SearchQueryConfig $config = null): ProcessingResult
     {
         // we run two queries in this search.  The first query is to grab all of the uuids of the patients that match
         // the search.  Because we are joining several tables with a 1:m relationship on several tables (previous name,
@@ -460,6 +446,8 @@ class PatientService extends BaseService
                         id AS provider_id
                         ,uuid AS provider_uuid
                     FROM users
+                    WHERE
+                        npi IS NOT NULL AND npi != ''
                 ) provider ON patient_data.providerID = provider.provider_id
                 LEFT JOIN (
                     SELECT
@@ -517,12 +505,12 @@ class PatientService extends BaseService
             $processingResult = $this->hydrateSearchResultsFromQueryResource($statementResults, $pagination);
             $processingResult->getPagination()->setTotalCount($uuidCount);
             return $processingResult;
-        } else {
-            return new ProcessingResult();
         }
+
+        return new ProcessingResult();
     }
 
-    private function hydrateSearchResultsFromQueryResource($queryResource, ?QueryPagination $pagination = null)
+    private function hydrateSearchResultsFromQueryResource($queryResource, ?QueryPagination $pagination = null): ProcessingResult
     {
         $processingResult = new ProcessingResult();
         if (!empty($pagination)) {
@@ -541,6 +529,9 @@ class PatientService extends BaseService
             $patientUuid = $record['uuid'];
             if (!isset($patientsByUuid[$patientUuid])) {
                 $patient = array_intersect_key($record, $patientFields);
+                // provider_uuid comes from the users join, not from patient_data, and FHIR needs it for Patient.generalPractitioner.
+                // The join only matches providers with an NPI, as in EncounterService, because a FHIR Practitioner needs one.
+                $patient['provider_uuid'] = $record['provider_uuid'] ?? null;
                 $patient['suffix'] = $this->parseSuffixForPatientRecord($patient);
                 $patient['previous_names'] = [];
                 $patientOrderedList[] = $patientUuid;
@@ -578,9 +569,12 @@ class PatientService extends BaseService
         return $processingResult;
     }
 
-    private function hydratePatientAdditionalAddressInformation(&$record)
+    /**
+     * @param array<string, mixed> $record
+     */
+    private function hydratePatientAdditionalAddressInformation(array &$record): array
     {
-        $address = [
+        return [
             'id' => $record['contact_address_address_id'] ?? null
             ,'contact_id' => $record['contact_address_contact_id'] ?? null
             ,'contact_address_id' => $record['contact_address_id'] ?? null
@@ -597,10 +591,9 @@ class PatientService extends BaseService
             ,'postal_code' => $record['contact_address_postal_code'] ?? ''
             ,'country_code' => $record['contact_address_country'] ?? ''
         ];
-        return $address;
     }
 
-    private function hydratedPatientInitialAddressInformation(&$patient)
+    private function hydratedPatientInitialAddressInformation(&$patient): array
     {
         // we need to setup our initial address from the patient records if we have one
         $address = [
@@ -625,6 +618,7 @@ class PatientService extends BaseService
 
     /**
      * Returns a single patient record by patient id.
+     *
      * @param $puuidString - The patient uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.
@@ -666,9 +660,24 @@ class PatientService extends BaseService
     }
 
     /**
-     * @return number
+     * The patient's public ID, the chart number staff see, or null when no
+     * patient has this pid.
      */
-    public function getPatientPictureDocumentId($pid)
+    public function getPubpid(int $pid): ?string
+    {
+        $pubpid = QueryUtils::fetchSingleValue('SELECT pubpid FROM patient_data WHERE pid = ? LIMIT 1', 'pubpid', [$pid]);
+        return is_string($pubpid) ? $pubpid : null;
+    }
+
+    public function hasPictureForPid(mixed $pid): bool
+    {
+        if (!is_numeric($pid)) {
+            return false;
+        }
+        return $this->getPatientPictureDocumentId((string) $pid) !== null;
+    }
+
+    public function getPatientPictureDocumentId(string $pid): ?int
     {
         $sql = "SELECT doc.id AS id
                  FROM documents doc
@@ -680,11 +689,76 @@ class PatientService extends BaseService
 
         $result = sqlQuery($sql, [OEGlobalsBag::getInstance()->getString('patient_photo_category_name'), $pid]);
 
-        if (empty($result) || empty($result['id'])) {
-            return $this->patient_picture_fallback_id;
+        if (!is_array($result) || !array_key_exists('id', $result)) {
+            return null;
         }
 
-        return $result['id'];
+        $id = $result['id'];
+        if (!is_numeric($id)) {
+            return null;
+        }
+
+        return (int) $id;
+    }
+
+    /**
+     * Annotate each event with a `patient_has_picture` bool using one
+     * batched query. The event's patient id is read from `$pidKey`.
+     *
+     * @param  array<int|string, array<string, mixed>> $events
+     * @return array<int|string, array<string, mixed>>
+     */
+    public static function annotateEventsWithPatientHasPicture(array $events, string $pidKey = 'pid'): array
+    {
+        $pids = [];
+        foreach ($events as $event) {
+            $pid = $event[$pidKey] ?? null;
+            if (is_numeric($pid) && (int) $pid > 0) {
+                $pids[(int) $pid] = (int) $pid;
+            }
+        }
+        $withPhoto = $pids === []
+            ? []
+            : array_flip((new self())->getPatientsWithPictures(array_values($pids)));
+        foreach ($events as $index => $event) {
+            $pid = $event[$pidKey] ?? null;
+            $events[$index]['patient_has_picture'] = is_numeric($pid) && isset($withPhoto[(int) $pid]);
+        }
+        return $events;
+    }
+
+    /**
+     * @param  list<int> $pids
+     * @return list<int> subset of $pids that have a photo document
+     */
+    public function getPatientsWithPictures(array $pids): array
+    {
+        if ($pids === []) {
+            return [];
+        }
+        $placeholders = implode(',', array_fill(0, count($pids), '?'));
+        $sql = "SELECT DISTINCT doc.foreign_id AS pid
+                 FROM documents doc
+                 JOIN categories_to_documents cate_to_doc
+                   ON doc.id = cate_to_doc.document_id
+                 JOIN categories cate
+                   ON cate.id = cate_to_doc.category_id
+                WHERE cate.name LIKE ? AND doc.foreign_id IN ($placeholders)";
+
+        $params = array_merge(
+            [OEGlobalsBag::getInstance()->getString('patient_photo_category_name')],
+            $pids,
+        );
+
+        $rows = QueryUtils::fetchRecords($sql, $params);
+        $result = [];
+        foreach ($rows as $row) {
+            $pid = $row['pid'] ?? null;
+            if (is_numeric($pid)) {
+                $result[] = (int) $pid;
+            }
+        }
+        return $result;
     }
 
     /**
@@ -703,7 +777,7 @@ class PatientService extends BaseService
         return self::getIdByUuid($uuid, self::TABLE_NAME, 'pid');
     }
 
-    public function formatPreviousName($item)
+    public function formatPreviousName($item): string
     {
         return PatientNameHistoryService::formatPreviousName($item);
     }
@@ -715,18 +789,29 @@ class PatientService extends BaseService
      * @param ?string $asOfYMD
      * @return string suitable for displaying patient's age based on preferences
      */
-    public function getPatientAgeDisplay($dobYMD, $asOfYMD = null)
+    public function getPatientAgeDisplay($dobYMD, $asOfYMD = null): string
     {
         if (OEGlobalsBag::getInstance()->get('age_display_format') == '1') {
             $ageYMD = $this->getPatientAgeYMD($dobYMD, $asOfYMD);
             if (OEGlobalsBag::getInstance()->has('age_display_limit') && $ageYMD['age'] <= OEGlobalsBag::getInstance()->getInt('age_display_limit')) {
-                return $ageYMD['ageinYMD'];
-            } else {
-                return $this->getPatientAge($dobYMD, $asOfYMD);
+                return self::ageText($ageYMD['ageinYMD']);
             }
-        } else {
-            return $this->getPatientAge($dobYMD, $asOfYMD);
+
+            return self::ageText($this->getPatientAge($dobYMD, $asOfYMD));
         }
+
+        return self::ageText($this->getPatientAge($dobYMD, $asOfYMD));
+    }
+
+    /**
+     * getPatientAge() returns whole years as an int; display callers need text.
+     */
+    private static function ageText(mixed $age): string
+    {
+        if (is_int($age)) {
+            return (string) $age;
+        }
+        return is_string($age) ? $age : '';
     }
 
     // Returns Age
@@ -788,7 +873,7 @@ class PatientService extends BaseService
      *      age_in_months - decimal age in months
      *      ageinYMD - formatted string #y #m #d
      */
-    public function getPatientAgeYMD(string $dob, ?string $date = null)
+    public function getPatientAgeYMD(string $dob, ?string $date = null): array
     {
         if ($date === null) {
             $daynow = date("d");
@@ -809,29 +894,18 @@ class PatientService extends BaseService
         $dobday = substr($dob, 6, 2);
         $dob = $dobyear . $dobmonth . $dobday;
 
-        //to compensate for 30, 31, 28, 29 days/month
-        $mo = $monthnow; //to avoid confusion with later calculation
+        // nd = number of days in the month before the as-of month
+        $nd = (int) (new \DateTimeImmutable(sprintf('%04d-%02d-01', $yearnow, $monthnow)))->modify('-1 day')->format('j');
 
-        if ($mo == 05 or $mo == 07 or $mo == 10 or $mo == 12) {  // determined by monthnow-1
-            $nd = 30; // nd = number of days in a month, if monthnow is 5, 7, 9, 12 then
-        } elseif ($mo == 03) { // look at April, June, September, November for calculation.  These months only have 30 days.
-            // for march, look to the month of February for calculation, check for leap year
-            $check_leap_Y = $yearnow / 4; // To check if this is a leap year.
-            if (is_int($check_leap_Y)) { // If it true then this is the leap year
-                $nd = 29;
-            } else { // otherwise, it is not a leap year.
-                $nd = 28;
-            }
-        } else { // other months have 31 days
-            $nd = 31;
-        }
-
-        $bdthisyear = $yearnow . $dobmonth . $dobday; //Date current year's birthday falls on
+        $dobDayOfMonth = (int) $dobday;
+        $dayOfMonthNow = (int) $daynow;
+        $bdthisyear = $yearnow . $dobmonth . $dobday; // Date current year's birthday falls on
         if ($datenow < $bdthisyear) { // if patient hasn't had birthday yet this year
             $age_year = $yearnow - $dobyear - 1;
             if ($daynow < $dobday) {
                 $months_since_birthday = 12 - $dobmonth + $monthnow - 1;
-                $days_since_dobday = $nd - $dobday + $daynow; //did not take into account for month with 31 days
+                // A birthday past the end of the previous month counts from that month's last day.
+                $days_since_dobday = $nd - min($dobDayOfMonth, $nd) + $dayOfMonthNow;
             } else {
                 $months_since_birthday = 12 - $dobmonth + $monthnow;
                 $days_since_dobday = $daynow - $dobday;
@@ -841,7 +915,7 @@ class PatientService extends BaseService
             $age_year = (int) $yearnow - (int) $dobyear;
             if ($daynow < $dobday) {
                 $months_since_birthday = $monthnow - $dobmonth - 1;
-                $days_since_dobday = $nd - $dobday + $daynow;
+                $days_since_dobday = $nd - min($dobDayOfMonth, $nd) + $dayOfMonthNow;
             } else {
                 $months_since_birthday = $monthnow - $dobmonth;
                 $days_since_dobday = $daynow - $dobday;
@@ -854,15 +928,15 @@ class PatientService extends BaseService
         $age_float = $age_year + $month_as_year_decimal;
 
         $age_in_months = $age_year * 12 + $months_since_birthday_float;
-        $age_in_months = round($age_in_months, 2);  //round the months to xx.xx 2 floating points
+        $age_in_months = round($age_in_months, 2);  // round the months to xx.xx 2 floating points
         $age = round($age_float, 2);
 
         // round the years to 2 floating points
         $ageinYMD = $age_year . "y " . $months_since_birthday . "m " . $days_since_dobday . "d";
-        return compact('age', 'age_in_months', 'ageinYMD');
+        return ['age' => $age, 'age_in_months' => $age_in_months, 'ageinYMD' => $ageinYMD];
     }
 
-    public function getProviderIDsForPatientPids(array $patientPids)
+    public function getProviderIDsForPatientPids(array $patientPids): array
     {
         // get integer only filtered pids for sql safety
         $pids = array_map(intval(...), $patientPids);
@@ -872,15 +946,13 @@ class PatientService extends BaseService
         . " AND providerID IS NOT NULL AND providerID != 0 ORDER BY pid";
         $providerIds = QueryUtils::fetchRecords($sql, []);
         $mappedPids = [];
-        if (!empty($providerIds)) {
-            foreach ($providerIds as $record) {
-                $mappedPids[$record['pid']] = $record['providerID'];
-            }
+        foreach ($providerIds as $record) {
+            $mappedPids[$record['pid']] = $record['providerID'];
         }
         return $mappedPids;
     }
 
-    public function getProviderIDsForPatientUuids(array $patientUuids)
+    public function getProviderIDsForPatientUuids(array $patientUuids): array
     {
         // get integer only filtered pids for sql safety
         $bindString = rtrim(str_repeat("?,", count($patientUuids) - 1)) . "?";
@@ -890,16 +962,17 @@ class PatientService extends BaseService
             . " AND providerID IS NOT NULL AND providerID != 0 ORDER BY uuid";
         $providerIds = QueryUtils::fetchRecords($sql, $patientUuids);
         $mappedUuids = [];
-        if (!empty($providerIds)) {
-            foreach ($providerIds as $record) {
-                $uuid = UuidRegistry::uuidToString($record['uuid']);
-                $mappedUuids[$uuid] = $record['providerID'];
-            }
+        foreach ($providerIds as $record) {
+            $uuid = UuidRegistry::uuidToString($record['uuid']);
+            $mappedUuids[$uuid] = $record['providerID'];
         }
         return $mappedUuids;
     }
 
-    private function parseSuffixForPatientRecord($patientRecord)
+    /**
+     * @param array<string, mixed> $patientRecord
+     */
+    private function parseSuffixForPatientRecord(array $patientRecord)
     {
         // if we have a suffix populated (that wasn't entered into last name) let's use that.
         if (!empty($patientRecord['suffix'])) {
@@ -920,9 +993,7 @@ class PatientService extends BaseService
 
     private function getPatientSuffixKeys()
     {
-        if (!isset($this->patientSuffixKeys)) {
-            $this->patientSuffixKeys = [xl('Jr.'), ' ' . xl('Jr'), xl('Sr.'), ' ' . xl('Sr'), xl('II{{patient suffix}}'), xl('III{{patient suffix}}'), xl('IV{{patient suffix}}')];
-        }
+        $this->patientSuffixKeys ??= [xl('Jr.'), ' ' . xl('Jr'), xl('Sr.'), ' ' . xl('Sr'), xl('II{{patient suffix}}'), xl('III{{patient suffix}}'), xl('IV{{patient suffix}}')];
         return $this->patientSuffixKeys;
     }
 
@@ -932,9 +1003,6 @@ class PatientService extends BaseService
      * If the patient already exists in the list, the old row gets dropped and
      * the patient is added to the front of the array to provide a first in,
      * first out list.
-     *
-     * @param Array $patient
-     * @return void
      */
     public function touchRecentPatientList(array $patient): void
     {
@@ -975,6 +1043,42 @@ class PatientService extends BaseService
     }
 
     /**
+     * Names of the patient_data columns typed date or datetime.
+     *
+     * @return array{date: list<string>, datetime: list<string>}
+     */
+    public function getDateColumns(): array
+    {
+        // Alias the columns: MySQL 8 returns information_schema names in
+        // uppercase (COLUMN_NAME, DATA_TYPE) unless the query names them.
+        $rows = QueryUtils::fetchRecords(
+            <<<'SQL'
+                SELECT
+                    column_name AS column_name,
+                    data_type AS data_type
+                FROM information_schema.columns
+                WHERE
+                    table_schema = DATABASE()
+                    AND table_name = 'patient_data'
+                    AND data_type IN ('date', 'datetime')
+                SQL
+        );
+        $columns = ['date' => [], 'datetime' => []];
+        foreach ($rows as $row) {
+            $name = $row['column_name'];
+            if (!is_string($name)) {
+                continue;
+            }
+            match ($row['data_type']) {
+                'date' => $columns['date'][] = $name,
+                'datetime' => $columns['datetime'][] = $name,
+                default => null,
+            };
+        }
+        return $columns;
+    }
+
+    /**
      * Get an array of recent patients based for a given user
      *
      * Control the columns returned by modifying the
@@ -983,7 +1087,6 @@ class PatientService extends BaseService
      * Admin > Config > Appearance.
      *
      * @param int $user_id The id of a given user, defaults to the currently logged in user
-     * @return array
      */
     public function getRecentPatientList(int $user_id = 0): array
     {

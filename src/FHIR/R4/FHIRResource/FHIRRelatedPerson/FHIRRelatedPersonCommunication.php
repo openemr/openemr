@@ -73,13 +73,13 @@ class FHIRRelatedPersonCommunication extends FHIRBackboneElement implements \Jso
      * The ISO-639-1 alpha 2 code in lower case for the language, optionally followed by a hyphen and the ISO-3166-1 alpha 2 code for the region in upper case; e.g. "en" for English, or "en-US" for American English versus "en-EN" for England English.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $language = null;
+    public $language;
 
     /**
      * Indicates whether or not the patient prefers this language (over other languages he masters up a certain level).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $preferred = null;
+    public $preferred;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRRelatedPersonCommunication extends FHIRBackboneElement implements \Jso
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<RelatedPersonCommunication xmlns="http://hl7.org/fhir"></RelatedPersonCommunication>');
-        }
+        $sxe ??= new \SimpleXMLElement('<RelatedPersonCommunication xmlns="http://hl7.org/fhir"></RelatedPersonCommunication>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->language)) {
             $this->language->xmlSerialize(true, $sxe->addChild('language'));

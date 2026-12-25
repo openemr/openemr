@@ -20,7 +20,7 @@ use OpenEMR\Common\Utils\StringUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class StringUtilsTest extends TestCase
+final class StringUtilsTest extends TestCase
 {
     #[DataProvider('trimExcessWhitespaceProvider')]
     public function testTrimExcessWhitespace(mixed $input, string $expected): void

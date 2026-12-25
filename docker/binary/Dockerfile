@@ -18,15 +18,19 @@
 # BASE IMAGE CONFIGURATION
 # ============================================================================
 # Alpine Linux version - centralized setting for easy updates
-ARG ALPINE_VERSION=3.22
+ARG ALPINE_VERSION=3.25
 FROM alpine:${ALPINE_VERSION} AS base
 
 # OpenEMR version and binary release information
-ARG OPENEMR_VERSION=7_0_4
-ARG BINARY_RELEASE_DATE=12292025
-ARG PHP_VERSION=8.5
+ARG OPENEMR_VERSION=8_6_0
+ARG BINARY_RELEASE_DATE=12092026
+ARG PHP_VERSION=8.6
+# Forge tags use an abbreviated PHP version (e.g. "8.5" -> "php85"). Derived
+# once here rather than per-RUN, the same way docker/flex/Dockerfile does it.
+ARG PHP_VERSION_ABBR=${PHP_VERSION//./}
 ENV OPENEMR_VERSION=${OPENEMR_VERSION}
 ENV PHP_VERSION=${PHP_VERSION}
+ENV PHP_VERSION_ABBR=${PHP_VERSION_ABBR}
 
 # Architecture detection - Docker automatically provides TARGETARCH
 # TARGETARCH values: amd64, arm64
@@ -45,7 +49,7 @@ RUN apk --no-cache upgrade
 # apache2-utils (utilities), bash (shell), certbot (Let's Encrypt), curl (HTTP client),
 # dcron (scheduled tasks), imagemagick (image processing),
 # mariadb-client (database client), mariadb-connector-c (DB connector), ncurses (terminal),
-# nodejs/npm (JavaScript runtime for CQM service), openssl/openssl-dev (cryptography), perl (interpreter),
+# openssl/openssl-dev (cryptography), perl (interpreter),
 # rsync (file sync), shadow (user management), su-exec (lightweight privilege-drop
 # tool used by run_php_as_apache to invoke OpenEMR CLI scripts as the apache user
 # without an intermediate shell — busybox `su` rescans options across the whole
@@ -63,8 +67,6 @@ RUN apk add --no-cache \
     mariadb-client \
     mariadb-connector-c \
     ncurses \
-    nodejs \
-    npm \
     openssl \
     openssl-dev \
     perl \
@@ -97,10 +99,10 @@ RUN usermod -u 1000 apache
 # Architecture naming: amd64 and arm64 are used directly in release URLs and filenames
 RUN ARCH_SUFFIX="${TARGETARCH}" \
     && cd /tmp \
-    && curl -fSL "https://github.com/Jmevorach/openemr-static-binary-forge/releases/download/linux_${ARCH_SUFFIX}-php85-openemr-v${OPENEMR_VERSION}-${ARCH_SUFFIX}-${BINARY_RELEASE_DATE}/php-fpm-v${OPENEMR_VERSION}-linux-${ARCH_SUFFIX}" -o php-fpm \
+    && curl -fSL "https://github.com/Jmevorach/openemr-static-binary-forge/releases/download/linux_${ARCH_SUFFIX}-php${PHP_VERSION_ABBR}-openemr-v${OPENEMR_VERSION}-${ARCH_SUFFIX}-${BINARY_RELEASE_DATE}/php-fpm-v${OPENEMR_VERSION}-linux-${ARCH_SUFFIX}" -o php-fpm \
     && test -s php-fpm || (echo "ERROR: php-fpm download failed - file is empty or missing" && exit 1) \
     && test "$(stat -f%z php-fpm 2>/dev/null || stat -c%s php-fpm 2>/dev/null || echo 0)" -gt 1000000 || (echo "ERROR: php-fpm download appears invalid (file too small)" && exit 1) \
-    && curl -fSL "https://github.com/Jmevorach/openemr-static-binary-forge/releases/download/linux_${ARCH_SUFFIX}-php85-openemr-v${OPENEMR_VERSION}-${ARCH_SUFFIX}-${BINARY_RELEASE_DATE}/php-cli-v${OPENEMR_VERSION}-linux-${ARCH_SUFFIX}" -o php-cli \
+    && curl -fSL "https://github.com/Jmevorach/openemr-static-binary-forge/releases/download/linux_${ARCH_SUFFIX}-php${PHP_VERSION_ABBR}-openemr-v${OPENEMR_VERSION}-${ARCH_SUFFIX}-${BINARY_RELEASE_DATE}/php-cli-v${OPENEMR_VERSION}-linux-${ARCH_SUFFIX}" -o php-cli \
     && test -s php-cli || (echo "ERROR: php-cli download failed - file is empty or missing" && exit 1) \
     && test "$(stat -f%z php-cli 2>/dev/null || stat -c%s php-cli 2>/dev/null || echo 0)" -gt 1000000 || (echo "ERROR: php-cli download appears invalid (file too small)" && exit 1) \
     && chmod +x php-fpm php-cli \
@@ -123,24 +125,12 @@ RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/bin -
 # Architecture naming: amd64 and arm64 are used directly in release URLs
 RUN ARCH_SUFFIX="${TARGETARCH}" \
     && cd /tmp \
-    && curl -fSL "https://github.com/Jmevorach/openemr-static-binary-forge/releases/download/linux_${ARCH_SUFFIX}-php85-openemr-v${OPENEMR_VERSION}-${ARCH_SUFFIX}-${BINARY_RELEASE_DATE}/openemr.phar" -o openemr.phar \
+    && curl -fSL "https://github.com/Jmevorach/openemr-static-binary-forge/releases/download/linux_${ARCH_SUFFIX}-php${PHP_VERSION_ABBR}-openemr-v${OPENEMR_VERSION}-${ARCH_SUFFIX}-${BINARY_RELEASE_DATE}/openemr.phar" -o openemr.phar \
     && test -s openemr.phar || (echo "ERROR: openemr.phar download failed - file is empty or missing" && exit 1) \
     && test "$(stat -f%z openemr.phar 2>/dev/null || stat -c%s openemr.phar 2>/dev/null || echo 0)" -gt 10000000 || (echo "ERROR: openemr.phar download appears invalid (file too small, expected >10MB)" && exit 1) \
     && mkdir -p /tmp/openemr \
     && /usr/local/bin/php -d memory_limit=512M -r "try { \$phar = new Phar('openemr.phar'); \$phar->extractTo('/tmp/openemr'); } catch (Exception \$e) { echo 'Error: ' . \$e->getMessage() . PHP_EOL; exit(1); }" \
     && rm openemr.phar
-
-# Download tests directory from GitHub to match the PHAR version
-# GitHub tag format is v7_0_4 (with v prefix and underscores)
-# Note: GitHub archives strip the 'v' prefix, so openemr-v7_0_4 becomes openemr-7_0_4
-RUN OPENEMR_TAG="v${OPENEMR_VERSION}" \
-    && cd /tmp \
-    && curl -fSL "https://github.com/openemr/openemr/archive/refs/tags/${OPENEMR_TAG}.tar.gz" -o openemr-source.tar.gz \
-    && OPENEMR_DIR="openemr-${OPENEMR_VERSION}" \
-    && tar -xzf openemr-source.tar.gz \
-    && test -d "${OPENEMR_DIR}/tests" || (echo "ERROR: tests directory not found in ${OPENEMR_DIR}" && exit 1) \
-    && mv "${OPENEMR_DIR}/tests" /tmp/openemr/tests \
-    && rm -rf "${OPENEMR_DIR}" openemr-source.tar.gz
 
 # ============================================================================
 # OPENEMR SETUP AND PERMISSIONS
@@ -236,6 +226,13 @@ COPY upgrade/docker-version \
      upgrade/fsupgrade-6.sh \
      upgrade/fsupgrade-7.sh \
      upgrade/fsupgrade-8.sh \
+     upgrade/fsupgrade-9.sh \
+     upgrade/fsupgrade-10.sh \
+     upgrade/fsupgrade-11.sh \
+     upgrade/fsupgrade-12.sh \
+     upgrade/fsupgrade-13.sh \
+     upgrade/fsupgrade-14.sh \
+     upgrade/fsupgrade-15.sh \
      /root/
 
 # Set upgrade scripts as executable (read and execute for owner only)
@@ -247,7 +244,14 @@ RUN chmod 500 \
     /root/fsupgrade-5.sh \
     /root/fsupgrade-6.sh \
     /root/fsupgrade-7.sh \
-    /root/fsupgrade-8.sh
+    /root/fsupgrade-8.sh \
+    /root/fsupgrade-9.sh \
+    /root/fsupgrade-10.sh \
+    /root/fsupgrade-11.sh \
+    /root/fsupgrade-12.sh \
+    /root/fsupgrade-13.sh \
+    /root/fsupgrade-14.sh \
+    /root/fsupgrade-15.sh
 
 # ============================================================================
 # APACHE AND PHP-FPM RUNTIME DIRECTORIES
@@ -284,7 +288,44 @@ CMD [ "./openemr.sh" ]
 EXPOSE 80 443
 
 # ============================================================================
-# FINAL BUILD TARGET (ALIAS)
+# TEST TARGET
 # ============================================================================
-# This target is an alias for the base target
+# The published image (`final`, below) ships what the PHAR ships: the release
+# package, without tests/ or the phpunit configs, like the release tarball and
+# the release image. CI runs PHPUnit in this stage instead.
+#
+# Use git clone, not the GitHub source archive: .gitattributes marks
+# tests/ and phpunit*.xml export-ignore, so tag tarballs omit them. The
+# files match the pinned tag, which is the code the PHAR was built from.
+FROM base AS test
+RUN apk add --no-cache --virtual .fetch-tests git \
+    && git clone --depth 1 --branch "v${OPENEMR_VERSION}" \
+        https://github.com/openemr/openemr.git /tmp/openemr-src \
+    && if [ ! -d /tmp/openemr-src/tests ]; then \
+        echo "ERROR: tests directory not found in cloned v${OPENEMR_VERSION}"; \
+        echo "Top-level entries:"; \
+        ls -la /tmp/openemr-src; \
+        exit 1; \
+    fi \
+    && mv /tmp/openemr-src/tests /var/www/localhost/htdocs/openemr/tests \
+    && for cfg in phpunit.xml phpunit-isolated.xml phpunit.integration.xml; do \
+        if [ ! -f "/tmp/openemr-src/${cfg}" ]; then \
+            echo "ERROR: ${cfg} not found in cloned v${OPENEMR_VERSION}"; \
+            exit 1; \
+        fi; \
+        mv "/tmp/openemr-src/${cfg}" "/var/www/localhost/htdocs/openemr/${cfg}"; \
+    done \
+    && rm -rf /tmp/openemr-src \
+    && apk del .fetch-tests \
+    # Same modes and owner the base stage gives the rest of the tree.
+    && cd /var/www/localhost/htdocs/openemr \
+    && find tests -type d -exec chmod 500 {} + \
+    && find tests phpunit.xml phpunit-isolated.xml phpunit.integration.xml -type f -exec chmod 400 {} + \
+    && chown -R apache:apache tests phpunit.xml phpunit-isolated.xml phpunit.integration.xml
+
+# ============================================================================
+# FINAL BUILD TARGET
+# ============================================================================
+# The published image: the base stage, without the test files. It must stay
+# the last stage, since the publish workflow builds without --target.
 FROM base AS final

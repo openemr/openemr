@@ -19,6 +19,7 @@ use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -26,16 +27,13 @@ $pid = PatientSessionUtil::getPid();
 $encounter = EncounterSessionUtil::getEncounter();
 $userauthorized = PatientSessionUtil::getUserAuthorized();
 
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/forms.inc.php");
-
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 if ($_GET["mode"] == "new") {
     $newid = formSubmit("form_bronchitis", $_POST, $_GET["id"], $userauthorized);
-    addForm($encounter, "Bronchitis Form", $newid, "bronchitis", $pid, $userauthorized);
+    (new FormService())->addForm($encounter, "Bronchitis Form", $newid, "bronchitis", $pid, $userauthorized);
 } elseif ($_GET["mode"] == "update") {
     sqlStatement(
         "update form_bronchitis set pid = ?,

@@ -73,25 +73,25 @@ class FHIRSubstanceSourceMaterialOrganismGeneral extends FHIRBackboneElement imp
      * The kingdom of an organism shall be specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $kingdom = null;
+    public $kingdom;
 
     /**
      * The phylum of an organism shall be specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $phylum = null;
+    public $phylum;
 
     /**
      * The class of an organism shall be specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $class = null;
+    public $class;
 
     /**
      * The order of an organism shall be specified,.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $order = null;
+    public $order;
 
     /**
      * @var string
@@ -246,9 +246,7 @@ class FHIRSubstanceSourceMaterialOrganismGeneral extends FHIRBackboneElement imp
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceSourceMaterialOrganismGeneral xmlns="http://hl7.org/fhir"></SubstanceSourceMaterialOrganismGeneral>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceSourceMaterialOrganismGeneral xmlns="http://hl7.org/fhir"></SubstanceSourceMaterialOrganismGeneral>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->kingdom)) {
             $this->kingdom->xmlSerialize(true, $sxe->addChild('kingdom'));

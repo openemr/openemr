@@ -73,13 +73,13 @@ class FHIRChargeItemPerformer extends FHIRBackboneElement implements \JsonSerial
      * Describes the type of performance or participation(e.g. primary surgeon, anesthesiologiest, etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $function = null;
+    public $function;
 
     /**
      * The device, practitioner, etc. who performed or participated in the service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $actor = null;
+    public $actor;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRChargeItemPerformer extends FHIRBackboneElement implements \JsonSerial
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ChargeItemPerformer xmlns="http://hl7.org/fhir"></ChargeItemPerformer>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ChargeItemPerformer xmlns="http://hl7.org/fhir"></ChargeItemPerformer>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->function)) {
             $this->function->xmlSerialize(true, $sxe->addChild('function'));

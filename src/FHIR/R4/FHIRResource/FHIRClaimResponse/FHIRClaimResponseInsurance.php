@@ -73,31 +73,31 @@ class FHIRClaimResponseInsurance extends FHIRBackboneElement implements \JsonSer
      * A number to uniquely identify insurance entries and provide a sequence of coverages to convey coordination of benefit order.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $sequence = null;
+    public $sequence;
 
     /**
      * A flag to indicate that this Coverage is to be used for adjudication of this claim when set to true.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $focal = null;
+    public $focal;
 
     /**
      * Reference to the insurance card level information contained in the Coverage resource. The coverage issuing insurer will use these details to locate the patient's actual coverage within the insurer's information system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $coverage = null;
+    public $coverage;
 
     /**
      * A business agreement number established between the provider and the insurer for special business processing purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $businessArrangement = null;
+    public $businessArrangement;
 
     /**
      * The result of the adjudication of the line items for the Coverage specified in this insurance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $claimResponse = null;
+    public $claimResponse;
 
     /**
      * @var string
@@ -278,9 +278,7 @@ class FHIRClaimResponseInsurance extends FHIRBackboneElement implements \JsonSer
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ClaimResponseInsurance xmlns="http://hl7.org/fhir"></ClaimResponseInsurance>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ClaimResponseInsurance xmlns="http://hl7.org/fhir"></ClaimResponseInsurance>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->sequence)) {
             $this->sequence->xmlSerialize(true, $sxe->addChild('sequence'));

@@ -80,19 +80,19 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * The status property covers the general availability of the resource, not the current value which may be covered by the operationStatus, or by a schedule/slots if they are configured for the location.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRLocationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The operational status covers operation values most relevant to beds (but can also apply to rooms/units/chairs/etc. such as an isolation unit/dialysis chair). This typically covers concepts such as contamination, housekeeping, and other activities like maintenance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $operationalStatus = null;
+    public $operationalStatus;
 
     /**
      * Name of the location as used by humans. Does not need to be unique.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A list of alternate names that the location is known as, or was known as, in the past.
@@ -104,13 +104,13 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * Description of the Location, which helps in finding or referencing the place.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Indicates whether a resource instance represents a specific location or a class of locations.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRLocationMode
      */
-    public $mode = null;
+    public $mode;
 
     /**
      * Indicates the type of function performed at the location.
@@ -128,31 +128,31 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * Physical location.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress
      */
-    public $address = null;
+    public $address;
 
     /**
      * Physical form of the location, e.g. building, room, vehicle, road.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $physicalType = null;
+    public $physicalType;
 
     /**
      * The absolute geographic location of the Location, expressed using the WGS84 datum (This is the same coordinate system used in KML).
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRLocation\FHIRLocationPosition
      */
-    public $position = null;
+    public $position;
 
     /**
      * The organization responsible for the provisioning and upkeep of the location.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $managingOrganization = null;
+    public $managingOrganization;
 
     /**
      * Another Location of which this Location is physically a part of.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $partOf = null;
+    public $partOf;
 
     /**
      * What days/times during a week is this location usually open.
@@ -164,7 +164,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * A description of when the locations opening ours are different to normal, e.g. public holiday availability. Succinctly describing all possible exceptions to normal site availability as detailed in the opening hours Times.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $availabilityExceptions = null;
+    public $availabilityExceptions;
 
     /**
      * Technical endpoints providing access to services operated for the location.
@@ -718,14 +718,10 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Location xmlns="http://hl7.org/fhir"></Location>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Location xmlns="http://hl7.org/fhir"></Location>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -736,10 +732,8 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));
         }
-        if (0 < count($this->alias)) {
-            foreach ($this->alias as $alias) {
-                $alias->xmlSerialize(true, $sxe->addChild('alias'));
-            }
+        foreach ($this->alias as $alias) {
+            $alias->xmlSerialize(true, $sxe->addChild('alias'));
         }
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));
@@ -747,15 +741,11 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->mode)) {
             $this->mode->xmlSerialize(true, $sxe->addChild('mode'));
         }
-        if (0 < count($this->type)) {
-            foreach ($this->type as $type) {
-                $type->xmlSerialize(true, $sxe->addChild('type'));
-            }
+        foreach ($this->type as $type) {
+            $type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->telecom)) {
-            foreach ($this->telecom as $telecom) {
-                $telecom->xmlSerialize(true, $sxe->addChild('telecom'));
-            }
+        foreach ($this->telecom as $telecom) {
+            $telecom->xmlSerialize(true, $sxe->addChild('telecom'));
         }
         if (isset($this->address)) {
             $this->address->xmlSerialize(true, $sxe->addChild('address'));
@@ -772,18 +762,14 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->partOf)) {
             $this->partOf->xmlSerialize(true, $sxe->addChild('partOf'));
         }
-        if (0 < count($this->hoursOfOperation)) {
-            foreach ($this->hoursOfOperation as $hoursOfOperation) {
-                $hoursOfOperation->xmlSerialize(true, $sxe->addChild('hoursOfOperation'));
-            }
+        foreach ($this->hoursOfOperation as $hoursOfOperation) {
+            $hoursOfOperation->xmlSerialize(true, $sxe->addChild('hoursOfOperation'));
         }
         if (isset($this->availabilityExceptions)) {
             $this->availabilityExceptions->xmlSerialize(true, $sxe->addChild('availabilityExceptions'));
         }
-        if (0 < count($this->endpoint)) {
-            foreach ($this->endpoint as $endpoint) {
-                $endpoint->xmlSerialize(true, $sxe->addChild('endpoint'));
-            }
+        foreach ($this->endpoint as $endpoint) {
+            $endpoint->xmlSerialize(true, $sxe->addChild('endpoint'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -67,732 +67,732 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAccount
      */
-    public $Account = null;
+    public $Account;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRActivityDefinition
      */
-    public $ActivityDefinition = null;
+    public $ActivityDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAdverseEvent
      */
-    public $AdverseEvent = null;
+    public $AdverseEvent;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAllergyIntolerance
      */
-    public $AllergyIntolerance = null;
+    public $AllergyIntolerance;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAppointment
      */
-    public $Appointment = null;
+    public $Appointment;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAppointmentResponse
      */
-    public $AppointmentResponse = null;
+    public $AppointmentResponse;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAuditEvent
      */
-    public $AuditEvent = null;
+    public $AuditEvent;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRBasic
      */
-    public $Basic = null;
+    public $Basic;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRBinary
      */
-    public $Binary = null;
+    public $Binary;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRBiologicallyDerivedProduct
      */
-    public $BiologicallyDerivedProduct = null;
+    public $BiologicallyDerivedProduct;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRBodyStructure
      */
-    public $BodyStructure = null;
+    public $BodyStructure;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRBundle
      */
-    public $Bundle = null;
+    public $Bundle;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCapabilityStatement
      */
-    public $CapabilityStatement = null;
+    public $CapabilityStatement;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCarePlan
      */
-    public $CarePlan = null;
+    public $CarePlan;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCareTeam
      */
-    public $CareTeam = null;
+    public $CareTeam;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCatalogEntry
      */
-    public $CatalogEntry = null;
+    public $CatalogEntry;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRChargeItem
      */
-    public $ChargeItem = null;
+    public $ChargeItem;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRChargeItemDefinition
      */
-    public $ChargeItemDefinition = null;
+    public $ChargeItemDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRClaim
      */
-    public $Claim = null;
+    public $Claim;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRClaimResponse
      */
-    public $ClaimResponse = null;
+    public $ClaimResponse;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRClinicalImpression
      */
-    public $ClinicalImpression = null;
+    public $ClinicalImpression;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCodeSystem
      */
-    public $CodeSystem = null;
+    public $CodeSystem;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCommunication
      */
-    public $Communication = null;
+    public $Communication;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCommunicationRequest
      */
-    public $CommunicationRequest = null;
+    public $CommunicationRequest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCompartmentDefinition
      */
-    public $CompartmentDefinition = null;
+    public $CompartmentDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRComposition
      */
-    public $Composition = null;
+    public $Composition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRConceptMap
      */
-    public $ConceptMap = null;
+    public $ConceptMap;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCondition
      */
-    public $Condition = null;
+    public $Condition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRConsent
      */
-    public $Consent = null;
+    public $Consent;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRContract
      */
-    public $Contract = null;
+    public $Contract;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCoverage
      */
-    public $Coverage = null;
+    public $Coverage;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCoverageEligibilityRequest
      */
-    public $CoverageEligibilityRequest = null;
+    public $CoverageEligibilityRequest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCoverageEligibilityResponse
      */
-    public $CoverageEligibilityResponse = null;
+    public $CoverageEligibilityResponse;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDetectedIssue
      */
-    public $DetectedIssue = null;
+    public $DetectedIssue;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDevice
      */
-    public $Device = null;
+    public $Device;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDeviceDefinition
      */
-    public $DeviceDefinition = null;
+    public $DeviceDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDeviceMetric
      */
-    public $DeviceMetric = null;
+    public $DeviceMetric;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDeviceRequest
      */
-    public $DeviceRequest = null;
+    public $DeviceRequest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDeviceUseStatement
      */
-    public $DeviceUseStatement = null;
+    public $DeviceUseStatement;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDiagnosticReport
      */
-    public $DiagnosticReport = null;
+    public $DiagnosticReport;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDocumentManifest
      */
-    public $DocumentManifest = null;
+    public $DocumentManifest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDocumentReference
      */
-    public $DocumentReference = null;
+    public $DocumentReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREffectEvidenceSynthesis
      */
-    public $EffectEvidenceSynthesis = null;
+    public $EffectEvidenceSynthesis;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREncounter
      */
-    public $Encounter = null;
+    public $Encounter;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREndpoint
      */
-    public $Endpoint = null;
+    public $Endpoint;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREnrollmentRequest
      */
-    public $EnrollmentRequest = null;
+    public $EnrollmentRequest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREnrollmentResponse
      */
-    public $EnrollmentResponse = null;
+    public $EnrollmentResponse;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREpisodeOfCare
      */
-    public $EpisodeOfCare = null;
+    public $EpisodeOfCare;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREventDefinition
      */
-    public $EventDefinition = null;
+    public $EventDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREvidence
      */
-    public $Evidence = null;
+    public $Evidence;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREvidenceVariable
      */
-    public $EvidenceVariable = null;
+    public $EvidenceVariable;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRExampleScenario
      */
-    public $ExampleScenario = null;
+    public $ExampleScenario;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRExplanationOfBenefit
      */
-    public $ExplanationOfBenefit = null;
+    public $ExplanationOfBenefit;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRFamilyMemberHistory
      */
-    public $FamilyMemberHistory = null;
+    public $FamilyMemberHistory;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRFlag
      */
-    public $Flag = null;
+    public $Flag;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRGoal
      */
-    public $Goal = null;
+    public $Goal;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRGraphDefinition
      */
-    public $GraphDefinition = null;
+    public $GraphDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRGroup
      */
-    public $Group = null;
+    public $Group;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRGuidanceResponse
      */
-    public $GuidanceResponse = null;
+    public $GuidanceResponse;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRHealthcareService
      */
-    public $HealthcareService = null;
+    public $HealthcareService;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRImagingStudy
      */
-    public $ImagingStudy = null;
+    public $ImagingStudy;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRImmunization
      */
-    public $Immunization = null;
+    public $Immunization;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRImmunizationEvaluation
      */
-    public $ImmunizationEvaluation = null;
+    public $ImmunizationEvaluation;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRImmunizationRecommendation
      */
-    public $ImmunizationRecommendation = null;
+    public $ImmunizationRecommendation;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRImplementationGuide
      */
-    public $ImplementationGuide = null;
+    public $ImplementationGuide;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRInsurancePlan
      */
-    public $InsurancePlan = null;
+    public $InsurancePlan;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRInvoice
      */
-    public $Invoice = null;
+    public $Invoice;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRLibrary
      */
-    public $Library = null;
+    public $Library;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRLinkage
      */
-    public $Linkage = null;
+    public $Linkage;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRList
      */
-    public $List = null;
+    public $List;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRLocation
      */
-    public $Location = null;
+    public $Location;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMeasure
      */
-    public $Measure = null;
+    public $Measure;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMeasureReport
      */
-    public $MeasureReport = null;
+    public $MeasureReport;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedia
      */
-    public $Media = null;
+    public $Media;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedication
      */
-    public $Medication = null;
+    public $Medication;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationAdministration
      */
-    public $MedicationAdministration = null;
+    public $MedicationAdministration;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationDispense
      */
-    public $MedicationDispense = null;
+    public $MedicationDispense;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationKnowledge
      */
-    public $MedicationKnowledge = null;
+    public $MedicationKnowledge;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationRequest
      */
-    public $MedicationRequest = null;
+    public $MedicationRequest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationStatement
      */
-    public $MedicationStatement = null;
+    public $MedicationStatement;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProduct
      */
-    public $MedicinalProduct = null;
+    public $MedicinalProduct;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductAuthorization
      */
-    public $MedicinalProductAuthorization = null;
+    public $MedicinalProductAuthorization;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductContraindication
      */
-    public $MedicinalProductContraindication = null;
+    public $MedicinalProductContraindication;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductIndication
      */
-    public $MedicinalProductIndication = null;
+    public $MedicinalProductIndication;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductIngredient
      */
-    public $MedicinalProductIngredient = null;
+    public $MedicinalProductIngredient;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductInteraction
      */
-    public $MedicinalProductInteraction = null;
+    public $MedicinalProductInteraction;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductManufactured
      */
-    public $MedicinalProductManufactured = null;
+    public $MedicinalProductManufactured;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductPackaged
      */
-    public $MedicinalProductPackaged = null;
+    public $MedicinalProductPackaged;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductPharmaceutical
      */
-    public $MedicinalProductPharmaceutical = null;
+    public $MedicinalProductPharmaceutical;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductUndesirableEffect
      */
-    public $MedicinalProductUndesirableEffect = null;
+    public $MedicinalProductUndesirableEffect;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMessageDefinition
      */
-    public $MessageDefinition = null;
+    public $MessageDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMessageHeader
      */
-    public $MessageHeader = null;
+    public $MessageHeader;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMolecularSequence
      */
-    public $MolecularSequence = null;
+    public $MolecularSequence;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRNamingSystem
      */
-    public $NamingSystem = null;
+    public $NamingSystem;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRNutritionOrder
      */
-    public $NutritionOrder = null;
+    public $NutritionOrder;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation
      */
-    public $Observation = null;
+    public $Observation;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservationDefinition
      */
-    public $ObservationDefinition = null;
+    public $ObservationDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIROperationDefinition
      */
-    public $OperationDefinition = null;
+    public $OperationDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIROperationOutcome
      */
-    public $OperationOutcome = null;
+    public $OperationOutcome;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganization
      */
-    public $Organization = null;
+    public $Organization;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganizationAffiliation
      */
-    public $OrganizationAffiliation = null;
+    public $OrganizationAffiliation;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPatient
      */
-    public $Patient = null;
+    public $Patient;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPaymentNotice
      */
-    public $PaymentNotice = null;
+    public $PaymentNotice;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPaymentReconciliation
      */
-    public $PaymentReconciliation = null;
+    public $PaymentReconciliation;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPerson
      */
-    public $Person = null;
+    public $Person;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPlanDefinition
      */
-    public $PlanDefinition = null;
+    public $PlanDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitioner
      */
-    public $Practitioner = null;
+    public $Practitioner;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitionerRole
      */
-    public $PractitionerRole = null;
+    public $PractitionerRole;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProcedure
      */
-    public $Procedure = null;
+    public $Procedure;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance
      */
-    public $Provenance = null;
+    public $Provenance;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRQuestionnaire
      */
-    public $Questionnaire = null;
+    public $Questionnaire;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRQuestionnaireResponse
      */
-    public $QuestionnaireResponse = null;
+    public $QuestionnaireResponse;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRRelatedPerson
      */
-    public $RelatedPerson = null;
+    public $RelatedPerson;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRRequestGroup
      */
-    public $RequestGroup = null;
+    public $RequestGroup;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRResearchDefinition
      */
-    public $ResearchDefinition = null;
+    public $ResearchDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRResearchElementDefinition
      */
-    public $ResearchElementDefinition = null;
+    public $ResearchElementDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRResearchStudy
      */
-    public $ResearchStudy = null;
+    public $ResearchStudy;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRResearchSubject
      */
-    public $ResearchSubject = null;
+    public $ResearchSubject;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRRiskAssessment
      */
-    public $RiskAssessment = null;
+    public $RiskAssessment;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRRiskEvidenceSynthesis
      */
-    public $RiskEvidenceSynthesis = null;
+    public $RiskEvidenceSynthesis;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSchedule
      */
-    public $Schedule = null;
+    public $Schedule;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSearchParameter
      */
-    public $SearchParameter = null;
+    public $SearchParameter;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRServiceRequest
      */
-    public $ServiceRequest = null;
+    public $ServiceRequest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSlot
      */
-    public $Slot = null;
+    public $Slot;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSpecimen
      */
-    public $Specimen = null;
+    public $Specimen;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSpecimenDefinition
      */
-    public $SpecimenDefinition = null;
+    public $SpecimenDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRStructureDefinition
      */
-    public $StructureDefinition = null;
+    public $StructureDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRStructureMap
      */
-    public $StructureMap = null;
+    public $StructureMap;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubscription
      */
-    public $Subscription = null;
+    public $Subscription;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstance
      */
-    public $Substance = null;
+    public $Substance;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstanceNucleicAcid
      */
-    public $SubstanceNucleicAcid = null;
+    public $SubstanceNucleicAcid;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstancePolymer
      */
-    public $SubstancePolymer = null;
+    public $SubstancePolymer;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstanceProtein
      */
-    public $SubstanceProtein = null;
+    public $SubstanceProtein;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstanceReferenceInformation
      */
-    public $SubstanceReferenceInformation = null;
+    public $SubstanceReferenceInformation;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstanceSourceMaterial
      */
-    public $SubstanceSourceMaterial = null;
+    public $SubstanceSourceMaterial;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstanceSpecification
      */
-    public $SubstanceSpecification = null;
+    public $SubstanceSpecification;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSupplyDelivery
      */
-    public $SupplyDelivery = null;
+    public $SupplyDelivery;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSupplyRequest
      */
-    public $SupplyRequest = null;
+    public $SupplyRequest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRTask
      */
-    public $Task = null;
+    public $Task;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRTerminologyCapabilities
      */
-    public $TerminologyCapabilities = null;
+    public $TerminologyCapabilities;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRTestReport
      */
-    public $TestReport = null;
+    public $TestReport;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRTestScript
      */
-    public $TestScript = null;
+    public $TestScript;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRValueSet
      */
-    public $ValueSet = null;
+    public $ValueSet;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRVerificationResult
      */
-    public $VerificationResult = null;
+    public $VerificationResult;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRVisionPrescription
      */
-    public $VisionPrescription = null;
+    public $VisionPrescription;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRParameters
      */
-    public $Parameters = null;
+    public $Parameters;
 
     /**
      * @var string
@@ -3624,9 +3624,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ResourceContainer xmlns="http://hl7.org/fhir"></ResourceContainer>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ResourceContainer xmlns="http://hl7.org/fhir"></ResourceContainer>');
         if (isset($this->Account)) {
             $this->Account->xmlSerialize(true, $sxe->addChild('Account'));
         } elseif (isset($this->ActivityDefinition)) {

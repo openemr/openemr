@@ -116,9 +116,7 @@ final class LegacyKeychainLoader
 
         // Drive key (encrypted)
         if (!$keychain->hasKey(Key::v7Drive->getId())) {
-            if (!isset($dbCipher)) {
-                $dbCipher = $keychain->getCipher(Key::v7Db->getId());
-            }
+            $dbCipher ??= $keychain->getCipher(Key::v7Db->getId());
             $driveCipher = KeyV7Generator::generateEncryptedDiskKey(
                 dbCipher: $dbCipher,
                 storageDir: $storageDir,
@@ -188,11 +186,12 @@ final class LegacyKeychainLoader
             return null;
         }
 
+        // A key file edited by hand can pick up line breaks.
+        $data = \OpenEMR\Common\Utils\Base64Whitespace::strip($data);
         try {
             return Message::parse($data);
         } catch (Throwable) {
             return null;
         }
     }
-
 }

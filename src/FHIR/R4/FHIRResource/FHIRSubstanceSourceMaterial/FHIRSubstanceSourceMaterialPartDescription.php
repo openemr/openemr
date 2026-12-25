@@ -73,13 +73,13 @@ class FHIRSubstanceSourceMaterialPartDescription extends FHIRBackboneElement imp
      * Entity of anatomical origin of source material within an organism.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $part = null;
+    public $part;
 
     /**
      * The detailed anatomic location when the part can be extracted from different anatomical locations of the organism. Multiple alternative locations may apply.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $partLocation = null;
+    public $partLocation;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRSubstanceSourceMaterialPartDescription extends FHIRBackboneElement imp
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceSourceMaterialPartDescription xmlns="http://hl7.org/fhir"></SubstanceSourceMaterialPartDescription>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceSourceMaterialPartDescription xmlns="http://hl7.org/fhir"></SubstanceSourceMaterialPartDescription>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->part)) {
             $this->part->xmlSerialize(true, $sxe->addChild('part'));

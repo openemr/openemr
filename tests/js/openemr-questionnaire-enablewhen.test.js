@@ -216,6 +216,284 @@ describe('enableWhen operators', () => {
             expect(runtime.isEnabled('detail')).toBe(false);
         });
 
+        test('display-only coding answer carrying an ordinalValue extension matches an answerCoding without it', () => {
+            // Regression: a scored Yes/No option (SDC ordinalValue on the
+            // answerOption) stores its selected value as a Coding that carries the
+            // ordinalValue extension, so scoring expressions can read it. The
+            // enableWhen answerCoding that targets the option omits that metadata.
+            // The comparison must ignore FHIR element metadata (extension/id) and
+            // match on logical value, otherwise the conditional item never shows.
+            const ordinalUrl = 'http://hl7.org/fhir/StructureDefinition/ordinalValue';
+            const yesOrdinal = { url: ordinalUrl, valueDecimal: 1 };
+            const noOrdinal = { url: ordinalUrl, valueDecimal: 0 };
+            const { runtime } = mountDependent({
+                controller: {
+                    linkId: 'exercise',
+                    type: 'choice',
+                    text: 'Do you exercise regularly?',
+                    answerOption: [
+                        { extension: [yesOrdinal], valueCoding: { display: 'Yes' } },
+                        { extension: [noOrdinal], valueCoding: { display: 'No' } },
+                    ],
+                },
+                dependent: {
+                    linkId: 'exerciseDays',
+                    type: 'integer',
+                    text: 'How many days per week do you exercise?',
+                    enableWhen: [{ question: 'exercise', operator: '=', answerCoding: { display: 'Yes' } }],
+                },
+            });
+            // The stored value mirrors getAnswerOptionValue: the ordinalValue
+            // extension is nested in the Coding so it round-trips for scoring.
+            runtime.setAnswers('exercise', [{ valueKey: 'valueCoding', value: { display: 'Yes', extension: [yesOrdinal] } }]);
+            expect(runtime.isEnabled('exerciseDays')).toBe(true);
+            runtime.setAnswers('exercise', [{ valueKey: 'valueCoding', value: { display: 'No', extension: [noOrdinal] } }]);
+            expect(runtime.isEnabled('exerciseDays')).toBe(false);
+        });
+
+        test('codeless Codings match on system + display regardless of property order', () => {
+            // Codeless Codings are compared field-by-field, so a stored answer and the authored
+            // answerCoding match even when their keys are serialized in a different order.
+            const { runtime } = mountDependent({
+                controller: {
+                    linkId: 'reason',
+                    type: 'choice',
+                    text: 'Reason',
+                    answerOption: [{ valueCoding: { system: 'http://example.org/cs', display: 'Other' } }],
+                },
+                dependent: {
+                    linkId: 'detail',
+                    type: 'string',
+                    text: 'Detail',
+                    enableWhen: [{ question: 'reason', operator: '=', answerCoding: { display: 'Other', system: 'http://example.org/cs' } }],
+                },
+            });
+            runtime.setAnswers('reason', [{ valueKey: 'valueCoding', value: { system: 'http://example.org/cs', display: 'Other' } }]);
+            expect(runtime.isEnabled('detail')).toBe(true);
+            runtime.setAnswers('reason', [{ valueKey: 'valueCoding', value: { system: 'http://example.org/cs', display: 'Different' } }]);
+            expect(runtime.isEnabled('detail')).toBe(false);
+        });
+
+        test('codeless Codings with the same system and display but different versions do not match', () => {
+            // version is a value property of a Coding, not element metadata, so it is compared.
+            const { runtime } = mountDependent({
+                controller: {
+                    linkId: 'reason',
+                    type: 'choice',
+                    text: 'Reason',
+                    answerOption: [{ valueCoding: { system: 'http://example.org/cs', version: '1', display: 'Other' } }],
+                },
+                dependent: {
+                    linkId: 'detail',
+                    type: 'string',
+                    text: 'Detail',
+                    enableWhen: [{ question: 'reason', operator: '=', answerCoding: { system: 'http://example.org/cs', version: '1', display: 'Other' } }],
+                },
+            });
+            runtime.setAnswers('reason', [{ valueKey: 'valueCoding', value: { system: 'http://example.org/cs', version: '2', display: 'Other' } }]);
+            expect(runtime.isEnabled('detail')).toBe(false);
+            runtime.setAnswers('reason', [{ valueKey: 'valueCoding', value: { system: 'http://example.org/cs', version: '1', display: 'Other' } }]);
+            expect(runtime.isEnabled('detail')).toBe(true);
+        });
+
+        test('nested element metadata on a reference answer does not block an answerReference match', () => {
+            // Metadata must be ignored at every depth, not just the top level: a
+            // stored Reference whose identifier carries an extension must still match
+            // an enableWhen answerReference that omits it.
+            const target = { reference: 'Patient/123', identifier: { system: 'http://example.org/mrn', value: 'A1' } };
+            const storedWithNestedExtension = {
+                reference: 'Patient/123',
+                identifier: {
+                    system: 'http://example.org/mrn',
+                    value: 'A1',
+                    extension: [{ url: 'http://example.org/ext', valueString: 'meta' }],
+                },
+            };
+            const { runtime } = mountDependent({
+                controller: { linkId: 'subject', type: 'string', text: 'Subject' },
+                dependent: {
+                    linkId: 'subjectDetail',
+                    type: 'string',
+                    text: 'Subject detail',
+                    enableWhen: [{ question: 'subject', operator: '=', answerReference: target }],
+                },
+            });
+            runtime.setAnswers('subject', [{ valueKey: 'valueReference', value: storedWithNestedExtension }]);
+            expect(runtime.isEnabled('subjectDetail')).toBe(true);
+            runtime.setAnswers('subject', [{ valueKey: 'valueReference', value: { reference: 'Patient/999' } }]);
+            expect(runtime.isEnabled('subjectDetail')).toBe(false);
+        });
+
+        test('reference answers with the same display but different targets do not match', () => {
+            // A Reference also carries a display, so it must not be compared as a codeless
+            // Coding (display only) — the reference target is part of its identity. Two
+            // references that share a display but point at different patients must not match.
+            const { runtime } = mountDependent({
+                controller: { linkId: 'subject', type: 'string', text: 'Subject' },
+                dependent: {
+                    linkId: 'subjectDetail',
+                    type: 'string',
+                    text: 'Subject detail',
+                    enableWhen: [{ question: 'subject', operator: '=', answerReference: { reference: 'Patient/1', display: 'Alex Doe' } }],
+                },
+            });
+            runtime.setAnswers('subject', [{ valueKey: 'valueReference', value: { reference: 'Patient/2', display: 'Alex Doe' } }]);
+            expect(runtime.isEnabled('subjectDetail')).toBe(false);
+            runtime.setAnswers('subject', [{ valueKey: 'valueReference', value: { reference: 'Patient/1', display: 'Alex Doe' } }]);
+            expect(runtime.isEnabled('subjectDetail')).toBe(true);
+        });
+
+        test('a primitive-element companion (_display) carrying only metadata does not block the match', () => {
+            // FHIR JSON keeps a primitive's id/extension in a companion `_x` property.
+            // A stored Coding with a metadata-only `_display` must still match an
+            // answerCoding that omits it, so the companion is dropped, not emptied.
+            const { runtime } = mountDependent({
+                controller: { linkId: 'consent', type: 'choice', text: 'Consent', answerOption: [{ valueCoding: { display: 'Yes' } }] },
+                dependent: {
+                    linkId: 'consentDetail',
+                    type: 'string',
+                    text: 'Consent detail',
+                    enableWhen: [{ question: 'consent', operator: '=', answerCoding: { display: 'Yes' } }],
+                },
+            });
+            runtime.setAnswers('consent', [{
+                valueKey: 'valueCoding',
+                value: { display: 'Yes', _display: { id: 'label', extension: [{ url: 'http://example.org/ext', valueString: 'meta' }] } },
+            }]);
+            expect(runtime.isEnabled('consentDetail')).toBe(true);
+        });
+
+        test('a freshly selected scored string option matches an answerString condition', () => {
+            // A valueString option carrying an ordinalValue is stored as a codeless
+            // Coding { display, extension } (getAnswerOptionValue), so an answerString
+            // enableWhen must match it by display. Driven through the rendered control.
+            const ordinalUrl = 'http://hl7.org/fhir/StructureDefinition/ordinalValue';
+            const { container, runtime } = mountDependent({
+                controller: {
+                    linkId: 'exercise',
+                    type: 'choice',
+                    text: 'Do you exercise regularly?',
+                    answerOption: [
+                        { extension: [{ url: ordinalUrl, valueDecimal: 1 }], valueString: 'Yes' },
+                        { extension: [{ url: ordinalUrl, valueDecimal: 0 }], valueString: 'No' },
+                    ],
+                },
+                dependent: {
+                    linkId: 'exerciseDays',
+                    type: 'integer',
+                    text: 'How many days per week do you exercise?',
+                    enableWhen: [{ question: 'exercise', operator: '=', answerString: 'Yes' }],
+                },
+            });
+            expect(runtime.isEnabled('exerciseDays')).toBe(false);
+            const yesRadio = itemNode(container, 'exercise').querySelectorAll('input[type="radio"]')[0];
+            yesRadio.checked = true;
+            yesRadio.dispatchEvent(new Event('change', { bubbles: true }));
+            expect(runtime.isEnabled('exerciseDays')).toBe(true);
+        });
+
+        test('a scored string option stays selected and keeps its score across a save/reload', () => {
+            const ordinalUrl = 'http://hl7.org/fhir/StructureDefinition/ordinalValue';
+            const questionnaire = baseQuestionnaire([
+                {
+                    linkId: 'exercise',
+                    type: 'choice',
+                    text: 'Do you exercise regularly?',
+                    answerOption: [
+                        { extension: [{ url: ordinalUrl, valueDecimal: 1 }], valueString: 'Yes' },
+                        { extension: [{ url: ordinalUrl, valueDecimal: 0 }], valueString: 'No' },
+                    ],
+                },
+                {
+                    linkId: 'exerciseDays',
+                    type: 'integer',
+                    text: 'How many days per week do you exercise?',
+                    enableWhen: [{ question: 'exercise', operator: '=', answerString: 'Yes' }],
+                },
+            ]);
+
+            // First session: select Yes through the rendered control, then save.
+            const first = createContainer();
+            const firstRuntime = runtimeApi.mount({ questionnaire, container: first });
+            const yesRadio = itemNode(first, 'exercise').querySelectorAll('input[type="radio"]')[0];
+            yesRadio.checked = true;
+            yesRadio.dispatchEvent(new Event('change', { bubbles: true }));
+            const saved = firstRuntime.getQuestionnaireResponse();
+
+            const savedCoding = saved.item.find((entry) => entry.linkId === 'exercise').answer[0].valueCoding;
+            expect(savedCoding.display).toBe('Yes');
+            expect(savedCoding.extension.some((ext) => ext.url === ordinalUrl && ext.valueDecimal === 1)).toBe(true);
+
+            // Second session: reload the saved response.
+            const second = createContainer();
+            const secondRuntime = runtimeApi.mount({ questionnaire, questionnaireResponse: saved, container: second });
+
+            // The option is still shown as selected...
+            expect(itemNode(second, 'exercise').querySelectorAll('input[type="radio"]')[0].checked).toBe(true);
+            // ...the answerString enableWhen still matches...
+            expect(secondRuntime.isEnabled('exerciseDays')).toBe(true);
+            // ...and the ordinal survived, so re-saving scores the same.
+            const reloadedCoding = secondRuntime.getQuestionnaireResponse().item
+                .find((entry) => entry.linkId === 'exercise').answer[0].valueCoding;
+            expect(reloadedCoding.extension.some((ext) => ext.url === ordinalUrl && ext.valueDecimal === 1)).toBe(true);
+        });
+
+        test('an unscored string option saved as a Coding still reloads selected', () => {
+            // The round-trip decision keys off the option (scored or not), not the Coding: an
+            // unscored string option whose saved Coding carries a non-scoring extension must still
+            // read back as the string it stands for, so it shows selected after reload.
+            const questionnaire = baseQuestionnaire([
+                {
+                    linkId: 'color',
+                    type: 'choice',
+                    text: 'Colour',
+                    answerOption: [{ valueString: 'Red' }, { valueString: 'Blue' }],
+                },
+            ]);
+            const saved = {
+                resourceType: 'QuestionnaireResponse',
+                status: 'in-progress',
+                item: [{
+                    linkId: 'color',
+                    answer: [{ valueCoding: { display: 'Red', extension: [{ url: 'http://example.org/ext', valueString: 'meta' }] } }],
+                }],
+            };
+            const container = createContainer();
+            const runtime = runtimeApi.mount({ questionnaire, questionnaireResponse: saved, container });
+            expect(itemNode(container, 'color').querySelectorAll('input[type="radio"]')[0].checked).toBe(true);
+            const reloaded = runtime.getQuestionnaireResponse().item.find((entry) => entry.linkId === 'color').answer[0];
+            expect(reloaded.valueString).toBe('Red');
+        });
+
+        test('a string option weighted only by itemWeight still reloads selected', () => {
+            // itemWeight (the replacement for the deprecated ordinalValue) is not nested into a
+            // Coding by getAnswerOptionValue, so such an option renders as a valueString. The reload
+            // decision must track the rendered valueKey, not getOrdinalValue (which is also true for
+            // itemWeight) — otherwise the saved Coding is kept and the control shows unselected.
+            const itemWeightUrl = 'http://hl7.org/fhir/StructureDefinition/itemWeight';
+            const questionnaire = baseQuestionnaire([
+                {
+                    linkId: 'color',
+                    type: 'choice',
+                    text: 'Colour',
+                    answerOption: [
+                        { extension: [{ url: itemWeightUrl, valueDecimal: 5 }], valueString: 'Red' },
+                        { valueString: 'Blue' },
+                    ],
+                },
+            ]);
+            const saved = {
+                resourceType: 'QuestionnaireResponse',
+                status: 'in-progress',
+                item: [{ linkId: 'color', answer: [{ valueCoding: { display: 'Red' } }] }],
+            };
+            const container = createContainer();
+            const runtime = runtimeApi.mount({ questionnaire, questionnaireResponse: saved, container });
+            expect(itemNode(container, 'color').querySelectorAll('input[type="radio"]')[0].checked).toBe(true);
+            const reloaded = runtime.getQuestionnaireResponse().item.find((entry) => entry.linkId === 'color').answer[0];
+            expect(reloaded.valueString).toBe('Red');
+        });
+
         test('condition referencing an unknown question disables the item', () => {
             const { runtime } = mountDependent({
                 controller: { linkId: 'q1', type: 'string', text: 'Controller' },
@@ -313,6 +591,31 @@ describe('enableWhen operators', () => {
             });
             expect(runtime.isEnabled('gated')).toBe(false);
         });
+    });
+});
+
+describe('enableWhen with answerQuantity', () => {
+    // Quantities compare by value in the same unit; in different units they are neither
+    // equal nor ordered (the runtime does no unit conversion).
+    const kg = (value) => ({ value, unit: 'kg', system: 'http://unitsofmeasure.org', code: 'kg' });
+    test.each([
+        ['=', kg(70), true],
+        ['=', kg(60), false],
+        ['!=', kg(60), true],
+        ['!=', kg(70), false],
+        ['>', kg(60), true],
+        ['<', kg(60), false],
+        ['>=', kg(70), true],
+        ['<=', kg(69), false],
+        ['=', { value: 70000, unit: 'g', system: 'http://unitsofmeasure.org', code: 'g' }, false],
+        ['>', { value: 1, unit: 'g', system: 'http://unitsofmeasure.org', code: 'g' }, false],
+    ])('a 70 kg answer %s %j => enabled %s', (operator, answerQuantity, shouldBeEnabled) => {
+        const { runtime } = mountDependent({
+            controller: { linkId: 'q1', type: 'quantity', text: 'Weight' },
+            dependent: { linkId: 'q2', type: 'string', text: 'Dependent', enableWhen: [{ question: 'q1', operator, answerQuantity }] },
+        });
+        runtime.setAnswers('q1', [{ valueKey: 'valueQuantity', value: kg(70) }]);
+        expect(runtime.isEnabled('q2')).toBe(shouldBeEnabled);
     });
 });
 

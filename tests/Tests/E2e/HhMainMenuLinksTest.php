@@ -29,14 +29,12 @@ class HhMainMenuLinksTest extends PantherTestCase
     use BaseTrait;
     use LoginTrait;
 
-    private $crawler;
-
     #[DataProvider('menuLinkProvider')]
     #[Depends('testLoginAuthorized')]
     #[Test]
     public function testMainMenuLink(string $menuLink, string $expectedTabTitle, ?string $loading = ''): void
     {
-        if ($expectedTabTitle == "Care Coordination" && !empty(getenv('UNABLE_SUPPORT_OPENEMR_NODEJS', true) ?? '')) {
+        if ($expectedTabTitle === "Care Coordination" && !empty(getenv('UNABLE_SUPPORT_OPENEMR_NODEJS', true) ?? '')) {
             // Care Coordination page check will be skipped since this flag is set (which means the environment does not have
             //  a high enough version of nodejs)
             $this->markTestSkipped('Test skipped because this environment does not support high enough nodejs version.');
@@ -61,8 +59,12 @@ class HhMainMenuLinksTest extends PantherTestCase
         $this->client->quit();
     }
 
-    /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function menuLinkProvider()
+    /**
+     * @return array<string, array{0: string, 1: string, 2?: string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function menuLinkProvider(): array
     {
         return [
             'Calendar menu link' => ['Calendar', 'Calendar'],
@@ -70,6 +72,7 @@ class HhMainMenuLinksTest extends PantherTestCase
             'Flow menu link' => ['Flow', 'Flow Board', 'undefined...||Loading'],
             'Recalls menu link' => ['Recalls', 'Recall Board', 'undefined...||Loading'],
             'Messages menu link' => ['Messages', 'Message Center'],
+            'Tasks menu link' => ['Tasks', 'Tasks'],
             'Patient -> New/Search menu link' => ['Patient||New/Search', 'Search or Add Patient'],
             'Fees -> Billing Manager menu link' => ['Fees||Billing Manager', 'Billing Manager'],
             'Fees -> Batch Payments menu link' => ['Fees||Batch Payments', 'New Payment'],
@@ -100,7 +103,6 @@ class HhMainMenuLinksTest extends PantherTestCase
             'Admin -> Forms -> Layouts menu link' => ['Admin||Forms||Layouts', 'Layout Editor'],
             'Admin -> Forms -> Lists menu link' => ['Admin||Forms||Lists', 'List Editor'],
             'Admin -> Documents -> Document Templates menu link' => ['Admin||Documents||Document Templates', 'Document Template Management'],
-            'Admin -> System -> Backup menu link' => ['Admin||System||Backup', 'Backup'],
             'Admin -> System -> Files menu link' => ['Admin||System||Files', 'File management'],
             'Admin -> System -> Language menu link' => ['Admin||System||Language', 'Multi Language Tool'],
             'Admin -> System -> Logs menu link' => ['Admin||System||Logs', 'Logs Viewer'],
@@ -149,6 +151,7 @@ class HhMainMenuLinksTest extends PantherTestCase
             'Reports -> Services -> Background Services menu link' => ['Reports||Services||Background Services', 'Background Services'],
             'Reports -> Services -> Direct Message Log menu link' => ['Reports||Services||Direct Message Log', 'Direct Message Log'],
             'Reports -> Services -> IP Tracker menu link' => ['Reports||Services||IP Tracker', 'IP Tracker'],
+            'Reports -> Services -> Portal Lockout Tracker menu link' => ['Reports||Services||Portal Lockout Tracker', 'Portal Lockout Tracker'],
             'Miscellaneous -> Dicom Viewer menu link' => ['Miscellaneous||Dicom Viewer', 'Dicom Viewer'],
             'Miscellaneous -> Patient Education menu link' => ['Miscellaneous||Patient Education', 'Web Search - Patient Education Materials'],
             'Miscellaneous -> Authorizations menu link' => ['Miscellaneous||Authorizations', 'Authorizations (More)'],

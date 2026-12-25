@@ -1,12 +1,12 @@
 <?php
 
-// Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 require_once('ClinicalType.php');
 
 class Diagnosis extends ClinicalType
@@ -42,17 +42,17 @@ class Diagnosis extends ClinicalType
     const ACUTE_TONSILLITIS = 'diag_acute_tonsillitis';
     const LIMITED_LIFE = 'diag_limited_life_expectancy';
 
-    public function getListType()
+    public function getListType(): string
     {
         return 'medical_problem';
     }
 
-    public function getListColumn()
+    public function getListColumn(): string
     {
         return 'diagnosis';
     }
 
-    public function getListId()
+    public function getListId(): string
     {
         return 'Clinical_Rules_Diagnosis_Types';
     }
@@ -66,7 +66,7 @@ class Diagnosis extends ClinicalType
      *
      * @return true if patient meets criteria, false ow
      */
-    public function doPatientCheck(RsPatient $patient, $beginDate = null, $endDate = null, $options = null)
+    public function doPatientCheck(RsPatient $patient, $beginDate = null, $endDate = null, $options = null): bool
     {
         $data = Codes::lookup($this->getOptionId());
         $type = $this->getListType();

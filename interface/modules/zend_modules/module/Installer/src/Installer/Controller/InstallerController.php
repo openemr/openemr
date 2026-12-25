@@ -22,7 +22,10 @@ use Installer\Model\InstModuleTable;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\JsonModel;
 use Laminas\View\Model\ViewModel;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AccessDeniedResponseFormat;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Core\ModulesClassLoader;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Utils\SQLUpgradeService;
@@ -36,10 +39,7 @@ class InstallerController extends AbstractActionController
         $this->listenerObject = new Listener();
     }
 
-    /**
-     * @return ViewModel
-     */
-    public function nolayout()
+    public function nolayout(): ViewModel
     {
         // Turn off the layout, i.e. only render the view script.
         $viewModel = new ViewModel();
@@ -52,8 +52,12 @@ class InstallerController extends AbstractActionController
      */
     public function indexAction()
     {
+        if (!AclMain::aclCheckCore('admin', 'manage_modules')) {
+            AccessDeniedHelper::deny('Installer indexAction: admin/manage_modules');
+        }
+
         $this->scanAndRegisterCustomModules();
-        //get the list of installed and new modules
+        // get the list of installed and new modules
         $result = $this->InstallerTable->allModules();
         $allModules = [];
         foreach ($result as $dataArray) {
@@ -113,22 +117,20 @@ class InstallerController extends AbstractActionController
         $dp = opendir($dir_path);
         $inDirLaminas = [];
         for ($i = 0; false != ($file_name = readdir($dp)); $i++) {
-            if ($file_name != "." && $file_name != ".." && (!in_array($file_name, $coreModules)) && is_dir($dir_path . "/" . $file_name)) {
+            if ($file_name !== "." && $file_name !== ".." && (!in_array($file_name, $coreModules)) && is_dir($dir_path . "/" . $file_name)) {
                 $inDirLaminas[$i] = $file_name;
             }
         }
         // do not show registered modules in the unregistered list
-        if (count($allModules) > 0) {
-            foreach ($allModules as $modules) {
-                $key = array_search($modules->modDirectory, $inDirLaminas);
-                if ($key !== false) {
-                    unset($inDirLaminas[$key]);
-                    continue;
-                }
-                $key = array_search($modules->modDirectory, $inDirCustom);
-                if ($key !== false) {
-                    unset($inDirCustom[$key]);
-                }
+        foreach ($allModules as $modules) {
+            $key = array_search($modules->modDirectory, $inDirLaminas);
+            if ($key !== false) {
+                unset($inDirLaminas[$key]);
+                continue;
+            }
+            $key = array_search($modules->modDirectory, $inDirCustom);
+            if ($key !== false) {
+                unset($inDirCustom[$key]);
             }
         }
         $registered = [];
@@ -153,8 +155,7 @@ class InstallerController extends AbstractActionController
     public function registerAction()
     {
         if (!AclMain::aclCheckCore('admin', 'manage_modules')) {
-            echo xlt('Not Authorized');
-            exit;
+            AccessDeniedHelper::deny('Installer registerAction: admin/manage_modules');
         }
 
         $status = false;
@@ -181,9 +182,9 @@ class InstallerController extends AbstractActionController
                 }
             }
             die($status ? $this->listenerObject->z_xlt("Success") : $this->listenerObject->z_xlt("Failure"));
-        } else {
-            die("Something went very wrong, so exiting");
         }
+
+        die("Something went very wrong, so exiting");
     }
 
     /**
@@ -192,8 +193,10 @@ class InstallerController extends AbstractActionController
     public function manageAction()
     {
         if (!AclMain::aclCheckCore('admin', 'manage_modules')) {
-            echo json_encode(["status" => xlt('Not Authorized')]);
-            exit;
+            AccessDeniedHelper::deny(
+                'Installer manageAction: admin/manage_modules',
+                format: AccessDeniedResponseFormat::Json
+            );
         }
 
         $request = $this->getRequest();
@@ -268,14 +271,7 @@ class InstallerController extends AbstractActionController
         exit(0);
     }
 
-    /**
-     * @param $action
-     * @param $modId
-     * @param $dirModule
-     * @param $currentStatus
-     * @return mixed
-     */
-    private function notifyModuleListener($action, $modId, $dirModule, $currentStatus): mixed
+    private function notifyModuleListener($action, int $modId, $dirModule, $currentStatus): mixed
     {
         $modPath = OEGlobalsBag::getInstance()->getProjectDir() . "/" . OEGlobalsBag::getInstance()->get('baseModDir') . "custom_modules/" . $dirModule;
         $moduleClassPath = $modPath . '/ModuleManagerListener.php';
@@ -322,7 +318,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * @param $version
      * @return int|string
      */
     private function upgradeAclFromVersion($ACL_UPGRADE, $version)
@@ -340,7 +335,6 @@ class InstallerController extends AbstractActionController
      * Function to install ACL for the installed modules
      *
      * @param string $dir Location of the php file which calling functions to add sections,aco etc.
-     * @return bool
      */
     private function installACL($dir): bool
     {
@@ -355,10 +349,9 @@ class InstallerController extends AbstractActionController
     /**
      * Used to recreate the application config file
      *
-     * @param unknown_type $data
-     * @return string
+     * @param array<mixed> $data
      */
-    private function getContent($data)
+    private function getContent(array $data): string
     {
         $string = "";
         foreach ($data as $key => $value) {
@@ -377,14 +370,19 @@ class InstallerController extends AbstractActionController
         return $string;
     }
 
-    /**
-     * @return JsonModel
-     */
-    public function SaveHooksAction()
+    public function SaveHooksAction(): JsonModel
     {
+        if (!AclMain::aclCheckCore('admin', 'manage_modules')) {
+            AccessDeniedHelper::deny(
+                'Installer SaveHooksAction: admin/manage_modules',
+                format: AccessDeniedResponseFormat::Json
+            );
+        }
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
         $request = $this->getRequest();
         $postArr = $request->getPost();
-        //DELETE OLD HOOKS OF A MODULE
+        // DELETE OLD HOOKS OF A MODULE
         $this->InstallerTable->deleteModuleHooks($postArr['mod_id']);
         if (!empty($postArr['hook_hanger']) && count($postArr['hook_hanger']) > 0) {
             foreach ($postArr['hook_hanger'] as $hookId => $hooks) {
@@ -397,16 +395,16 @@ class InstallerController extends AbstractActionController
         } else {
             $return[0] = ['return' => 1, 'msg' => $this->listenerObject->z_xlt("No Hooks enabled for this Module")];
         }
-
-        $arr = new JsonModel($return);
-        return $arr;
+        return new JsonModel($return);
     }
 
-    /**
-     * @return ViewModel
-     */
-    public function configureAction()
+    public function configureAction(): ViewModel
     {
+        if (!AclMain::aclCheckCore('admin', 'manage_modules')) {
+            AccessDeniedHelper::deny('Installer configureAction: admin/manage_modules');
+        }
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
         $request = $this->getRequest();
         $modId = $request->getPost('mod_id');
 
@@ -417,9 +415,9 @@ class InstallerController extends AbstractActionController
             $configuration[$tmp['field_name']] = $tmp;
         }
 
-        //INSERT MODULE HOOKS IF NOT EXISTS
+        // INSERT MODULE HOOKS IF NOT EXISTS
         $moduleDirectory = $this->InstallerTable->getModuleDirectory($modId);
-        //GET MODULE HOOKS FROM A FUNCTION IN CONFIGURATION MODEL CLASS
+        // GET MODULE HOOKS FROM A FUNCTION IN CONFIGURATION MODEL CLASS
         $hooksArr = $this->InstallerTable->getModuleHooks($moduleDirectory) ?: [];
 
         if (count($hooksArr) > 0) {
@@ -431,13 +429,13 @@ class InstallerController extends AbstractActionController
                 }
             }
         } else {
-            //DELETE ADDED HOOKS TO HANGERS OF THIS MODULE, IF NO HOOKS EXIST IN THIS MODULE
+            // DELETE ADDED HOOKS TO HANGERS OF THIS MODULE, IF NO HOOKS EXIST IN THIS MODULE
             $this->InstallerTable->deleteModuleHooks($modId);
-            //DELETE MODULE HOOKS
+            // DELETE MODULE HOOKS
             $this->InstallerTable->deleteModuleHookSettings($modId);
         }
 
-        //GET MODULE ACL SECTION FROM A FUNCTION IN CONFIGURATION MODEL CLASS
+        // GET MODULE ACL SECTION FROM A FUNCTION IN CONFIGURATION MODEL CLASS
         $aclArray = $this->InstallerTable->getModuleAclSections($moduleDirectory);
         if (count($aclArray) > 0) {
             $this->InstallerTable->insertAclSections($aclArray, $moduleDirectory, $modId);
@@ -477,11 +475,16 @@ class InstallerController extends AbstractActionController
         ]);
     }
 
-    /**
-     * @return JsonModel
-     */
-    public function saveConfigAction()
+    public function saveConfigAction(): JsonModel
     {
+        if (!AclMain::aclCheckCore('admin', 'manage_modules')) {
+            AccessDeniedHelper::deny(
+                'Installer saveConfigAction: admin/manage_modules',
+                format: AccessDeniedResponseFormat::Json
+            );
+        }
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
         $request = $this->getRequest();
         $moduleId = $request->getPost()->module_id;
 
@@ -495,39 +498,48 @@ class InstallerController extends AbstractActionController
 
         $data = [];
         $returnArr = ['modeId' => $moduleId];
-        $return = new JsonModel($returnArr);
-        return $return;
+        return new JsonModel($returnArr);
     }
 
-    /**
-     * @return JsonModel
-     */
-    public function DeleteAclAction()
+    public function DeleteAclAction(): JsonModel
     {
+        if (!AclMain::aclCheckCore('admin', 'manage_modules')) {
+            AccessDeniedHelper::deny(
+                'Installer DeleteAclAction: admin/manage_modules',
+                format: AccessDeniedResponseFormat::Json
+            );
+        }
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
         $request = $this->getRequest();
         $this->InstallerTable->DeleteAcl($request->getPost());
         $return[0] = ['return' => 1, 'msg' => $this->listenerObject->z_xlt("Deleted Successfully")];
-        $arr = new JsonModel($return);
-        return $arr;
+        return new JsonModel($return);
     }
 
-    /**
-     * @return JsonModel
-     */
-    public function DeleteHooksAction()
+    public function DeleteHooksAction(): JsonModel
     {
+        if (!AclMain::aclCheckCore('admin', 'manage_modules')) {
+            AccessDeniedHelper::deny(
+                'Installer DeleteHooksAction: admin/manage_modules',
+                format: AccessDeniedResponseFormat::Json
+            );
+        }
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
         $request = $this->getRequest();
         $this->InstallerTable->DeleteHooks($request->getPost());
         $return[0] = ['return' => 1, 'msg' => $this->listenerObject->z_xlt("Deleted Successfully")];
-        $arr = new JsonModel($return);
-        return $arr;
+        return new JsonModel($return);
     }
 
-    /**
-     * @return void
-     */
     public function nickNameAction(): never
     {
+        if (!AclMain::aclCheckCore('admin', 'manage_modules')) {
+            AccessDeniedHelper::deny('Installer nickNameAction: admin/manage_modules');
+        }
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
         $request = $this->getRequest();
         $nickname = $request->getPost()->nickname;
         echo $this->InstallerTable->validateNickName(trim((string) $nickname));
@@ -535,12 +547,11 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * @param $modId
      * @return false|string
      */
-    function getModuleVersionFromFile($modId)
+    public function getModuleVersionFromFile($modId)
     {
-        //SQL version of Module
+        // SQL version of Module
         $dirModule = $this->InstallerTable->getRegistryEntry($modId, "mod_directory");
         $ModulePath = OEGlobalsBag::getInstance()->getSrcDir() . "/../" . OEGlobalsBag::getInstance()->get('baseModDir') . "zend_modules/module/" . $dirModule->modDirectory;
         if (!is_dir($ModulePath)) {
@@ -556,17 +567,11 @@ class InstallerController extends AbstractActionController
             $v_minor = '0';
             $v_patch = '0';
             include_once($version_of_module);
-            $version = $v_major . "." . $v_minor . "." . $v_patch;
-            return $version;
+            return $v_major . "." . $v_minor . "." . $v_patch;
         }
         return false;
     }
 
-    /**
-     * @param $modDirectory
-     * @param $sqldir
-     * @return array|false
-     */
     public function getFilesForUpgrade($modDirectory, $sqldir): false|array
     {
         $ModulePath = OEGlobalsBag::getInstance()->getSrcDir() . "/../" . OEGlobalsBag::getInstance()->get('baseModDir') . "zend_modules/module/" . $modDirectory;
@@ -596,7 +601,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * @param InstModule $mod
      * @return InstModule
      */
     public function makeButtonForSqlAction(InstModule $mod)
@@ -623,20 +627,17 @@ class InstallerController extends AbstractActionController
         if (!empty($mod->sql_version) && $mod->sqlRun == 1) {
             $versions = $this->getFilesForUpgrade($mod->modDirectory, $sqldir) ?: [];
 
-            if (count($versions) > 0) {
-                foreach ($versions as $version => $sfname) {
-                    if (version_compare($version, $mod->sql_version) < 0) {
-                        continue;
-                    }
-                    $mod->sql_action = "upgrade";
+            foreach ($versions as $version => $sfname) {
+                if (version_compare($version, $mod->sql_version) < 0) {
+                    continue;
                 }
+                $mod->sql_action = "upgrade";
             }
         }
         return $mod;
     }
 
     /**
-     * @param InstModule $mod
      * @return InstModule
      */
     public function makeButtonForACLAction(InstModule $mod)
@@ -680,10 +681,7 @@ class InstallerController extends AbstractActionController
         return null;
     }
 
-    /**
-     * @return bool
-     */
-    public function InstallModuleSQL(int $modId)
+    public function InstallModuleSQL(int $modId): bool
     {
         $registryEntry = $this->InstallerTable->getRegistryEntry($modId, "mod_directory");
         $dirModule = $registryEntry->modDirectory;
@@ -698,15 +696,12 @@ class InstallerController extends AbstractActionController
             $values[3] = $registryEntry->acl_version;
             $this->InstallerTable->updateRegistered($modId, '', $values);
             return true;
-        } else {
-            return false;
         }
+
+        return false;
     }
 
-    /**
-     * @return array
-     */
-    public function UpgradeModuleSQL(int $modId)
+    public function UpgradeModuleSQL(int $modId): array
     {
         $Module = $this->InstallerTable->getRegistryEntry($modId, "mod_directory");
         $modType = $Module->type;
@@ -798,8 +793,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * Function to Enable Module
-     *
      * @return bool
      */
     public function EnableModule(int $modId)
@@ -814,8 +807,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * Function to Disable Module
-     *
      * @return bool
      */
     public function DisableModule(int $modId)
@@ -837,8 +828,6 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * Function to Install Module
-     *
      * @return bool
      */
     public function InstallModule(int $modId, $mod_enc_menu = '', $mod_nick_name = '')
@@ -876,14 +865,12 @@ class InstallerController extends AbstractActionController
     }
 
     /**
-     * Function to Unregister Module
-     *
      * @return bool
      */
     public function UnregisterModule(int $modId): bool|string
     {
         $resp = $this->InstallerTable->unRegister($modId);
-        if ($resp == 'failure') {
+        if ($resp === 'failure') {
             $status = $this->listenerObject->z_xlt("ERROR") . ':' . $this->listenerObject->z_xlt("Failed to unregister module.");
         } else {
             $status = $this->listenerObject->z_xlt("Success");
@@ -910,7 +897,7 @@ class InstallerController extends AbstractActionController
             $div[] = ob_get_contents();
             ob_end_clean();
 
-            if (strlen((string) $version) > 0) {
+            if ((string) $version !== '') {
                 $values = [$Module->mod_nick_name, $Module->mod_enc_menu];
                 $values[2] = $Module->sql_version;
                 $values[3] = $this->getModuleVersionFromFile($modId);

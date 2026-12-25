@@ -7,8 +7,8 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 
 //ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl: ACL Administration", xl("ACL Administration"));
+if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
 
 require_once('gacl_admin.inc.php');
@@ -27,7 +27,8 @@ switch ($_GET['action']) {
         $gacl_api->debug_text('Submit!!');
 
         //Function to pass array_walk to trim all entries in an array.
-        function array_walk_trim(&$array_field): void {
+        function array_walk_trim(&$array_field): void
+        {
             global $db;
             $array_field = $db->qStr(strtolower(trim((string) $array_field)));
         }

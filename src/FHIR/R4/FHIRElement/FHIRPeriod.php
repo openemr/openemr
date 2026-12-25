@@ -74,13 +74,13 @@ class FHIRPeriod extends FHIRElement implements \JsonSerializable
      * The start of the period. The boundary is inclusive.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $start = null;
+    public $start;
 
     /**
      * The end of the period. If the end of the period is missing, it means no end was known or planned at the time the instance was created. The start may be in the past, and the end date in the future, which means that period is expected/planned to end at that time.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $end = null;
+    public $end;
 
     /**
      * @var string
@@ -183,9 +183,7 @@ class FHIRPeriod extends FHIRElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Period xmlns="http://hl7.org/fhir"></Period>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Period xmlns="http://hl7.org/fhir"></Period>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->start)) {
             $this->start->xmlSerialize(true, $sxe->addChild('start'));

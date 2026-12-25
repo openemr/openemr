@@ -6,16 +6,18 @@
  *
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Patient\Cards;
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Events\Patient\Summary\Card\CardModel;
@@ -23,7 +25,9 @@ use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
 use OpenEMR\Services\CareTeamService;
 use OpenEMR\Services\ContactRelationService;
 use OpenEMR\Services\ContactService;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\ListService;
+use Symfony\Component\HttpFoundation\Request;
 
 class CareTeamViewCard extends CardModel
 {
@@ -38,7 +42,7 @@ class CareTeamViewCard extends CardModel
 
     private ListService $listService;
 
-    public function __construct(private $pid, array $opts = [])
+    public function __construct(private $pid, private readonly Request $request, array $opts = [])
     {
         $opts = $this->setupOpts($opts);
         parent::__construct($opts);
@@ -49,9 +53,7 @@ class CareTeamViewCard extends CardModel
 
     public function getListService(): ListService
     {
-        if (!isset($this->listService)) {
-            $this->listService = new ListService();
-        }
+        $this->listService ??= new ListService();
         return $this->listService;
     }
     public function setListService(ListService $service): void
@@ -61,9 +63,7 @@ class CareTeamViewCard extends CardModel
 
     public function getCareTeamService(): CareTeamService
     {
-        if (!isset($this->careTeamService)) {
-            $this->careTeamService = new CareTeamService();
-        }
+        $this->careTeamService ??= new CareTeamService();
         return $this->careTeamService;
     }
 
@@ -85,7 +85,7 @@ class CareTeamViewCard extends CardModel
         $initiallyCollapsed = $this->getUserCardSetting(self::CARD_ID_EXPAND) == 0;
         $authCheck = AclMain::aclCheckCore('patients', 'demo', '', 'write');
 
-        $newOpts = [
+        return [
             'acl' => ['patients', 'demo'],
             'initiallyCollapsed' => $initiallyCollapsed,
             'add' => false,
@@ -99,14 +99,17 @@ class CareTeamViewCard extends CardModel
                 'id' => self::CARD_ID_EXPAND,
                 'btnLabel' => "Edit",
                 'btnClass' => 'btn-edit-care-team',
-                'btnLink' => "javascript:void(0);",
-                'linkMethod' => 'html',
+                // card_base emits this as an inline `onclick`; a `javascript:`
+                // href would be stripped by |safe_href. The click itself is
+                // handled by the `.btn-edit-care-team` listener in the card
+                // template, which does not call preventDefault() — so this
+                // must, or the `#` href jumps the page to the top.
+                'btnLink' => 'event.preventDefault();',
+                'linkMethod' => 'javascript',
                 'initiallyCollapsed' => $initiallyCollapsed,
                 'auth' => $authCheck
             ]
         ];
-
-        return $newOpts;
     }
 
     public function getTemplateVariables(): array
@@ -117,17 +120,20 @@ class CareTeamViewCard extends CardModel
         $templateVars['prependedInjection'] = $dispatchResult->getPrependedInjection();
         $templateVars['appendedInjection'] = $dispatchResult->getAppendedInjection();
         $templateVars['hasActiveTeam'] = $this->getCareTeamService()->hasActiveCareTeam($this->pid);
-        $templateVars = array_merge($templateVars, $this->getFormManagementData($this->pid));
-        return $templateVars;
+        return array_merge($templateVars, $this->getFormManagementData($this->pid));
     }
 
-    private function handleFormSubmission()
+    private function handleFormSubmission(): void
     {
-        $request = HttpRestRequest::createFromGlobals()->request;
+        $request = $this->request->request;
         if ($request->getString('save_care_team') !== 'true') {
             return;
         }
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+        // Saving takes the same permission the card's edit control is shown for
+        if (!AclMain::aclCheckCore('patients', 'demo', '', 'write')) {
+            AccessDeniedHelper::deny('Care team save: patients/demo write required');
+        }
 
         $teamId = ValidationUtils::validateInt($request->getString('team_id'));
         $teamId = $teamId === false ? null : $teamId;
@@ -146,16 +152,16 @@ class CareTeamViewCard extends CardModel
         $this->getCareTeamService()->saveCareTeam($this->pid, $teamId, $teamName, $team, $teamStatus);
     }
 
-    private function getUserCardSetting($settingName)
+    private function getUserCardSetting(string $settingName)
     {
-        return \getUserSetting($settingName);
+        return UserSettingsService::getUserSetting($settingName);
     }
 
     /**
      * Static method to get form management data for the care team edit page
      * Enhanced for USCDI v5 compliance
      */
-    public function getFormManagementData($pid)
+    public function getFormManagementData($pid): array
     {
 
         // Get existing care teams (support multiple teams)
@@ -358,7 +364,7 @@ class CareTeamViewCard extends CardModel
         ];
     }
 
-    private static function getTranslations()
+    private static function getTranslations(): array
     {
         return [
             'manage_care_team' => xl("Manage Care Team"),

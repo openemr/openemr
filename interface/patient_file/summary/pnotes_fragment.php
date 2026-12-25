@@ -16,12 +16,14 @@ require_once("../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
-require_once($srcdir . "/patient.inc.php");
 require_once($srcdir . "/options.inc.php");
 
+use Composer\Pcre\Preg;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Patient\Cards\MessageWidgetBody;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -29,7 +31,7 @@ CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 // form parameter docid can be passed to restrict the display to a document.
 $docid = empty($_REQUEST['docid']) ? 0 : 0 + $_REQUEST['docid'];
 
-//ajax for type 2 notes widget
+// ajax for type 2 notes widget
 if (isset($_GET['docUpdateId'])) {
     return disappearPnote($_GET['docUpdateId'], $pid);
 }
@@ -38,16 +40,10 @@ if (isset($_GET['docUpdateId'])) {
 <div class='tabContainer'>
   <div class='tab current'>
     <?php
-    //display all of the notes for the day, as well as others that are active from previous dates, up to a certain number, $N
+    // display all of the notes for the day, as well as others that are active from previous dates, up to a certain number, $N
     $N = OEGlobalsBag::getInstance()->getInt('num_of_messages_displayed');
     $has_note = 0;
     $thisauth = AclMain::aclCheckCore('patients', 'notes');
-    if ($thisauth) {
-        $tmp = getPatientData($pid, "squad");
-        if ($tmp['squad'] && !AclMain::aclCheckCore('squads', $tmp['squad'])) {
-            $thisauth = 0;
-        }
-    }
 
     if (!$thisauth) {
         echo "<p>(" . xlt('Notes not authorized') . ")</p>\n";
@@ -56,7 +52,7 @@ if (isset($_GET['docUpdateId'])) {
         <?php
         $pres = getPatientData($pid, "lname, fname");
         $patientname = $pres['lname'] . ", " . $pres['fname'];
-        //retrieve all active notes
+        // retrieve all active notes
         $result = getPnotesByDate(
             "",
             1,
@@ -69,7 +65,7 @@ if (isset($_GET['docUpdateId'])) {
         );
 
         if ($result != null) {
-            $notes_count = 0;//number of notes so far displayed
+            $notes_count = 0;// number of notes so far displayed
             echo "<thead>\n<tr>";
             echo "<th class='text' >" . xlt('From') . "</th>\n";
             echo "<th class='text' >" . xlt('To{{Destination}}') . "</th>\n";
@@ -82,16 +78,18 @@ if (isset($_GET['docUpdateId'])) {
             echo "<th class='text' >" . xlt('Content') . "</th>\n";
             echo "<th class='text' ></th>\n";
             echo "</thead>\n</tr>\n<tbody>\n";
+            $messageTwig = ServiceContainer::getTwig();
             foreach ($result as $iter) {
                 $has_note = 1;
 
-                $body = $iter['body'];
-                $body = preg_replace('/(\d{4}-\d{2}-\d{2} \d{2}:\d{2}\s\([^)(]+\s)(to)(\s[^)(]+\))/', '', (string) $body);
-                $body = preg_replace('/(\sto\s)-patient-(\))/', '${1}' . $patientname . '${2}', (string) $body);
+                $sender = is_string($iter['user']) ? $iter['user'] : null;
+                $body = is_string($iter['body']) ? $iter['body'] : null;
+                $body = MessageWidgetBody::withoutHeaders($body, $sender);
+                $body = Preg::replace('/(\sto\s)-patient-(\))/', '${1}' . $patientname . '${2}', $body);
                 echo " <tr class='text' id='" . attr($iter['id']) . "'>\n";
 
                 // Modified 6/2009 by BM to incorporate the patient notes into the list_options listings
-                echo "<td class='text'>" . text($iter['user']) . "</td>\n";
+                $messageTwig->display('patient/partials/message_sender.html.twig', ['sender' => $sender ?? '']);
                 echo "<td class='text'>" . text($iter['assigned_to']) . "</td>\n";
                 echo "<td class='text'>" . text(DateFormatterUtils::oeFormatDateTime(date('Y-m-d H:i', strtotime((string) $iter['date'])))) . "</td>\n";
                 echo "  <td class='text'><b>";

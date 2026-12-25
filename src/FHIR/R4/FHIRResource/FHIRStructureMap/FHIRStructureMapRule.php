@@ -73,7 +73,7 @@ class FHIRStructureMapRule extends FHIRBackboneElement implements \JsonSerializa
      * Name of the rule for internal references.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $name = null;
+    public $name;
 
     /**
      * Source inputs to the mapping.
@@ -103,7 +103,7 @@ class FHIRStructureMapRule extends FHIRBackboneElement implements \JsonSerializa
      * Documentation for this instance of data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * @var string
@@ -346,32 +346,22 @@ class FHIRStructureMapRule extends FHIRBackboneElement implements \JsonSerializa
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<StructureMapRule xmlns="http://hl7.org/fhir"></StructureMapRule>');
-        }
+        $sxe ??= new \SimpleXMLElement('<StructureMapRule xmlns="http://hl7.org/fhir"></StructureMapRule>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));
         }
-        if (0 < count($this->source)) {
-            foreach ($this->source as $source) {
-                $source->xmlSerialize(true, $sxe->addChild('source'));
-            }
+        foreach ($this->source as $source) {
+            $source->xmlSerialize(true, $sxe->addChild('source'));
         }
-        if (0 < count($this->target)) {
-            foreach ($this->target as $target) {
-                $target->xmlSerialize(true, $sxe->addChild('target'));
-            }
+        foreach ($this->target as $target) {
+            $target->xmlSerialize(true, $sxe->addChild('target'));
         }
-        if (0 < count($this->rule)) {
-            foreach ($this->rule as $rule) {
-                $rule->xmlSerialize(true, $sxe->addChild('rule'));
-            }
+        foreach ($this->rule as $rule) {
+            $rule->xmlSerialize(true, $sxe->addChild('rule'));
         }
-        if (0 < count($this->dependent)) {
-            foreach ($this->dependent as $dependent) {
-                $dependent->xmlSerialize(true, $sxe->addChild('dependent'));
-            }
+        foreach ($this->dependent as $dependent) {
+            $dependent->xmlSerialize(true, $sxe->addChild('dependent'));
         }
         if (isset($this->documentation)) {
             $this->documentation->xmlSerialize(true, $sxe->addChild('documentation'));

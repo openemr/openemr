@@ -73,19 +73,19 @@ class FHIRCapabilityStatementRest extends FHIRBackboneElement implements \JsonSe
      * Identifies whether this portion of the statement is describing the ability to initiate or receive restful operations.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRestfulCapabilityMode
      */
-    public $mode = null;
+    public $mode;
 
     /**
      * Information about the system's restful capabilities that apply across all applications, such as security.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * Information about security implementation from an interface perspective - what a client needs to know.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementSecurity
      */
-    public $security = null;
+    public $security;
 
     /**
      * A specification of the restful capabilities of the solution for a specific resource type.
@@ -419,9 +419,7 @@ class FHIRCapabilityStatementRest extends FHIRBackboneElement implements \JsonSe
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CapabilityStatementRest xmlns="http://hl7.org/fhir"></CapabilityStatementRest>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CapabilityStatementRest xmlns="http://hl7.org/fhir"></CapabilityStatementRest>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->mode)) {
             $this->mode->xmlSerialize(true, $sxe->addChild('mode'));
@@ -432,30 +430,20 @@ class FHIRCapabilityStatementRest extends FHIRBackboneElement implements \JsonSe
         if (isset($this->security)) {
             $this->security->xmlSerialize(true, $sxe->addChild('security'));
         }
-        if (0 < count($this->resource)) {
-            foreach ($this->resource as $resource) {
-                $resource->xmlSerialize(true, $sxe->addChild('resource'));
-            }
+        foreach ($this->resource as $resource) {
+            $resource->xmlSerialize(true, $sxe->addChild('resource'));
         }
-        if (0 < count($this->interaction)) {
-            foreach ($this->interaction as $interaction) {
-                $interaction->xmlSerialize(true, $sxe->addChild('interaction'));
-            }
+        foreach ($this->interaction as $interaction) {
+            $interaction->xmlSerialize(true, $sxe->addChild('interaction'));
         }
-        if (0 < count($this->searchParam)) {
-            foreach ($this->searchParam as $searchParam) {
-                $searchParam->xmlSerialize(true, $sxe->addChild('searchParam'));
-            }
+        foreach ($this->searchParam as $searchParam) {
+            $searchParam->xmlSerialize(true, $sxe->addChild('searchParam'));
         }
-        if (0 < count($this->operation)) {
-            foreach ($this->operation as $operation) {
-                $operation->xmlSerialize(true, $sxe->addChild('operation'));
-            }
+        foreach ($this->operation as $operation) {
+            $operation->xmlSerialize(true, $sxe->addChild('operation'));
         }
-        if (0 < count($this->compartment)) {
-            foreach ($this->compartment as $compartment) {
-                $compartment->xmlSerialize(true, $sxe->addChild('compartment'));
-            }
+        foreach ($this->compartment as $compartment) {
+            $compartment->xmlSerialize(true, $sxe->addChild('compartment'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -16,16 +16,18 @@ use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Exception\UniqueTokenIdentifierConstraintViolationException;
 use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\AccessTokenEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\SMARTSessionTokenContextBuilder;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\FHIR\Config\ServerConfig;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class AccessTokenRepository implements AccessTokenRepositoryInterface
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     /**
      * @var SMARTSessionTokenContextBuilder
@@ -35,6 +37,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
     /**
      * The context values to use for issuing new tokens.  This is populated when a refresh grant is generating a new
      * access token.  We have to use our existing values.
+     *
      * @var array
      */
     private $contextForNewTokens;
@@ -46,6 +49,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
 
     /**
      * Returns the token expiration date for the given token id.
+     *
      * @param $tokenId string The access token id
      * @param $clientId string The client id
      * @param number $userId  The id of the openemr user the token corresponds to
@@ -54,8 +58,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
     public function getTokenExpiration($tokenId, $clientId, $userId = null)
     {
         $result = sqlQueryNoLog("SELECT `expiry` FROM `api_token` WHERE `token` = ? AND `client_id` = ? AND `user_id` = ?", [$tokenId, $clientId, $userId]);
-        $authTokenExpiration = $result['expiry'] ?? null;
-        return $authTokenExpiration;
+        return $result['expiry'] ?? null;
     }
 
     public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity): void
@@ -69,7 +72,8 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
         $exp_date = $accessTokenEntity->getExpiryDateTime()->format('Y-m-d H:i:s');
         $user_id = $accessTokenEntity->getUserIdentifier();
         $unique_id = $accessTokenEntity->getIdentifier();
-        $client_id = $accessTokenEntity->getClient()->getIdentifier();
+        $client = $accessTokenEntity->getClient();
+        $client_id = $client->getIdentifier();
         $scopes = $accessTokenEntity->getScopes();
         $context = $this->getContextForNewAccessTokens($scopes);
         $scope = \json_encode($scopes);
@@ -79,15 +83,20 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
         $sql .= " `user_id` = ?,";
         $sql .= " `token` = ?,";
         $sql .= " `expiry` = ?, `client_id` = ?, `scope` = ?, `context` = ? ";
-        sqlStatementNoLog($sql, [$user_id, $unique_id, $exp_date, $client_id, $scope, $encodedContext]);
+        $binds = [$user_id, $unique_id, $exp_date, $client_id, $scope, $encodedContext];
+        ClientTokenVersionGuard::runUnlessRevoked($client, static function () use ($sql, $binds): void {
+            QueryUtils::sqlStatementThrowException($sql, $binds, true);
+        });
     }
 
     public function revokeAccessToken($tokenId)
     {
-        $this->getSystemLogger()->debug(self::class . "->revokeAccessToken() attempting to revoke access token ", ['tokenId' => $tokenId]);
+        $this->logger()->debug(self::class . "->revokeAccessToken() attempting to revoke access token ", ['tokenId' => $tokenId]);
         // Some logic to revoke the refresh token in a database
-        $sql = "UPDATE api_token SET revoked = 1 WHERE token = ?";
-        QueryUtils::sqlStatementThrowException($sql, [$tokenId], true);
+        // By primary key, for the reason given at RefreshTokenRepository::findRowId().
+        $row = QueryUtils::querySingleRow('SELECT id FROM api_token WHERE token = ?', [$tokenId], false);
+        $sql = 'UPDATE api_token SET revoked = 1 WHERE id = ?';
+        QueryUtils::sqlStatementThrowException($sql, [$row['id'] ?? null], true);
     }
 
     /**
@@ -95,6 +104,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
      * as we currently don't have any database functionality loaded and can't check the database to see if the token is revoked
      * Since this logic is embedded inside the League OAUTH server we have it return false and check the token revokation
      * later on in our api dispatch logic.
+     *
      * @param string $tokenId
      * @return bool
      */
@@ -103,7 +113,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
         return false;
     }
 
-    public function isAccessTokenRevokedInDatabase($tokenId)
+    public function isAccessTokenRevokedInDatabase($tokenId): bool
     {
         $sql = " SELECT * FROM api_token WHERE token = ? AND revoked = 1 ";
         $resource = QueryUtils::sqlStatementThrowException($sql, [$tokenId], true);
@@ -122,7 +132,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
         }
         $accessToken->setUserIdentifier($userIdentifier);
 
-        $this->getSystemLogger()->debug("AccessTokenRepository->getNewToken() creating new access token", [
+        $this->logger()->debug("AccessTokenRepository->getNewToken() creating new access token", [
             'clientId' => $clientEntity->getIdentifier(),
             'userIdentifier' => $userIdentifier,
             'issuer' => $accessToken->getIssuer()
@@ -139,6 +149,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
 
     /**
      * Retrieves a token record for given database token id.
+     *
      * @param string $id The database identifier for the token (see table api_token.id
      * @return array|null
      */
@@ -158,6 +169,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
 
     /**
      * Sets the context array that will be saved to the database for new access tokens.
+     *
      * @param $context The array of context variables.  If this is not an array the context is set to null;
      */
     public function setContextForNewTokens($context)
@@ -176,6 +188,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
     /**
      * Retrieves the context to use for new access tokens based upon the passed in scopes.  It will use the existing
      * context saved in the repositoryor will build a new context from the passed in scopes.
+     *
      * @param $scopes The scopes in the access token that determines what context variables to use in the access token
      * @return array The built context session.
      */
@@ -187,5 +200,10 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
             $context = $this->getBuilderForAccessToken()->getContextForScopes($scopes) ?? [];
         }
         return $context;
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

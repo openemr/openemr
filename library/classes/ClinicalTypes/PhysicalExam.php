@@ -1,12 +1,12 @@
 <?php
 
-// Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 require_once('ClinicalType.php');
 
 class PhysicalExam extends ClinicalType
@@ -16,17 +16,17 @@ class PhysicalExam extends ClinicalType
     const NOT_DONE_SYSTEM = 'phys_exm_not_done_system';
     const FINDING_BMI_PERC = 'phys_exm_finding_bmi_perc';
 
-    public function getListId()
+    public function getListId(): string
     {
         return 'Clinical_Rules_Phys_Exm_Type';
     }
 
-    public function getListType()
+    public function getListType(): string
     {
         return "medical_problem"; // TODO this may not be the correct type for BMI icd9 codes
     }
 
-    public function doPatientCheck(RsPatient $patient, $beginDate = null, $endDate = null, $options = null)
+    public function doPatientCheck(RsPatient $patient, $beginDate = null, $endDate = null, $options = null): bool
     {
         $data = Codes::lookup($this->getOptionId());
         $type = $this->getListType();

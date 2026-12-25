@@ -12,9 +12,6 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/library/forms.inc.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/library/patient.inc.php");
-
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\BmiCategory;
@@ -391,7 +388,7 @@ class C_FormVitals
         return $twig->render("vitals.html.twig", $data);
     }
 
-    private function get_interpretation_list_options()
+    private function get_interpretation_list_options(): array
     {
         $listService = new ListService();
         $options = $listService->getOptionsByListName(FormVitals::LIST_OPTION_VITALS_INTERPRETATION);
@@ -408,7 +405,7 @@ class C_FormVitals
         return $orderedList;
     }
 
-    private function get_interpretation_list_as_hash()
+    private function get_interpretation_list_as_hash(): array
     {
         $hashList = [];
         foreach ($this->interpretationsList as $option) {
@@ -447,8 +444,8 @@ class C_FormVitals
         $vitalsArray = [];
         if (!empty($_POST['id'])) {
             $vitalsArray = $vitalsService->getVitalsForForm($_POST['id']) ?? [];
-            // Verify the vital belongs to this patient/encounter to prevent IDOR.
-            // If not, treat as a new form (ignore the supplied id).
+            // If the vital doesn't belong to this patient/encounter, treat
+            // as a new form and ignore the supplied id.
             if (
                 !empty($vitalsArray)
                 && ($vitalsArray['pid'] != $GLOBALS['pid'] || $vitalsArray['eid'] != $GLOBALS['encounter'])
@@ -486,9 +483,9 @@ class C_FormVitals
             $varname = preg_replace("/[^A-Za-z0-9_]/", "", (string) $varname);
             $func = "set_" . $varname;
             if ((!(str_starts_with("_", (string) $varname))) && is_callable([$obj,$func])) {
-                //echo "c: $func on w: "  . $var . "<br />";
+                // echo "c: $func on w: "  . $var . "<br />";
 
-                $obj->$func($var, $_POST);
+                $obj->{$func}($var, $_POST);
             }
         }
 
@@ -568,7 +565,7 @@ class C_FormVitals
         }
     }
 
-    private function populate_session_user_information(FormVitals $vitals)
+    private function populate_session_user_information(FormVitals $vitals): void
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $vitals->set_groupname($session->get('authProvider'));

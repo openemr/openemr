@@ -73,13 +73,13 @@ class FHIRStructureDefinitionContext extends FHIRBackboneElement implements \Jso
      * Defines how to interpret the expression that defines what the context of the extension is.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExtensionContextType
      */
-    public $type = null;
+    public $type;
 
     /**
      * An expression that defines where an extension can be used in resources.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $expression = null;
+    public $expression;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRStructureDefinitionContext extends FHIRBackboneElement implements \Jso
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<StructureDefinitionContext xmlns="http://hl7.org/fhir"></StructureDefinitionContext>');
-        }
+        $sxe ??= new \SimpleXMLElement('<StructureDefinitionContext xmlns="http://hl7.org/fhir"></StructureDefinitionContext>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

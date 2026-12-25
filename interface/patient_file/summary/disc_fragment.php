@@ -18,11 +18,13 @@ $pid = $session->get('pid', 0);
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 /**
  * Retrieve the recent 'N' disclosures.
+ *
  * @param $pid   -  patient id.
  * @param $limit -  certain limit up to which the disclosures are to be displayed.
  */
@@ -31,14 +33,8 @@ function getDisclosureByDate($pid, $limit)
     $discQry = " SELECT el.id, el.event, el.recipient, el.description, el.date, CONCAT(u.fname, ' ', u.lname) as user_fullname FROM extended_log el" .
     " LEFT JOIN users u ON u.username = el.user " .
     " WHERE el.patient_id = ? AND el.event IN (SELECT option_id FROM list_options WHERE list_id = 'disclosure_type' AND activity = 1)" .
-    " ORDER BY el.date DESC LIMIT 0, " . escape_limit($limit);
-    $r1 = sqlStatement($discQry, [$pid]);
-    $result2 = [];
-    for ($iter = 0; $frow = sqlFetchArray($r1); $iter++) {
-        $result2[$iter] = $frow;
-    }
-
-    return $result2;
+    " ORDER BY el.date DESC LIMIT ?";
+    return QueryUtils::fetchRecords($discQry, [$pid, is_numeric($limit) ? (int) $limit : 0]);
 }
 ?>
 <div id='pnotes' style='margin-top: 3px; margin-left: 10px; margin-right: 10px'><!--outer div-->
@@ -50,20 +46,20 @@ function getDisclosureByDate($pid, $limit)
     <td valign='top' class='text'><b><?php  echo xlt('Summary'); ?></b></td>
 </tr>
 <?php
-//display all the disclosures for the day, as well as others from previous dates, up to a certain number, $N
+// display all the disclosures for the day, as well as others from previous dates, up to a certain number, $N
 $N = 3;
-//$has_variable is set to 1 if there are disclosures recorded.
+// $has_variable is set to 1 if there are disclosures recorded.
 $has_disclosure = 0;
-//retrieve all the disclosures.
+// retrieve all the disclosures.
 $result = getDisclosureByDate($pid, $N);
 if ($result != null) {
-    $disclosure_count = 0;//number of disclosures so far displayed
+    $disclosure_count = 0;// number of disclosures so far displayed
     foreach ($result as $iter) {
         $has_disclosure = 1;
         $app_event = $iter["event"];
         $event = explode("-", (string) $app_event);
         $description = $iter["description"];
-        //listing the disclosures
+        // listing the disclosures
         echo "<tr style='border-bottom:1px dashed' class='text'>";
             echo "<td valign='top' class='text'>";
         if ($event[1] == 'healthcareoperations') {
@@ -86,7 +82,7 @@ if ($result != null) {
 ?>
 </table>
 <?php
-if ($has_disclosure == 0) { //If there are no disclosures recorded
+if ($has_disclosure == 0) { // If there are no disclosures recorded
     ?>
     <span class='text'>
     <?php

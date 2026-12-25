@@ -16,10 +16,12 @@ namespace OpenEMR\Tests\Isolated\Common\Csrf;
 
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\HttpRestRequest;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class CsrfUtilsTest extends TestCase
+final class CsrfUtilsTest extends TestCase
 {
     public function testCsrfViolationSetsHttp403(): void
     {
@@ -90,10 +92,68 @@ class CsrfUtilsTest extends TestCase
         $session = $this->createSessionStub();
         CsrfUtils::setupCsrfKey($session);
 
-        // filter_input(INPUT_POST, ...) returns null when not in a real request,
-        // so this always throws in a test context — which is the missing-token case.
+        CurrentRequest::set(new HttpRestRequest());
+
         $this->expectException(CsrfInvalidException::class);
         CsrfUtils::checkCsrfInput(INPUT_POST, $session);
+    }
+
+    public function testCheckCsrfInputAcceptsTokenFromTheMatchingBag(): void
+    {
+        $session = $this->createSessionStub();
+        CsrfUtils::setupCsrfKey($session);
+        $token = CsrfUtils::collectCsrfToken($session);
+
+        CurrentRequest::set(new HttpRestRequest(request: ['csrf_token_form' => $token], server: ['REQUEST_METHOD' => 'POST']));
+        CsrfUtils::checkCsrfInput(INPUT_POST, $session);
+
+        CurrentRequest::set(new HttpRestRequest(query: ['csrf_token' => $token]));
+        CsrfUtils::checkCsrfInput(INPUT_GET, $session, key: 'csrf_token');
+
+        $this->addToAssertionCount(2);
+    }
+
+    public function testCheckCsrfInputIgnoresTokenInTheOtherBag(): void
+    {
+        $session = $this->createSessionStub();
+        CsrfUtils::setupCsrfKey($session);
+        CurrentRequest::set(new HttpRestRequest(query: ['csrf_token_form' => CsrfUtils::collectCsrfToken($session)]));
+
+        $this->expectException(CsrfInvalidException::class);
+        CsrfUtils::checkCsrfInput(INPUT_POST, $session);
+    }
+
+    public function testCheckCsrfInputRejectsAnArrayToken(): void
+    {
+        $session = $this->createSessionStub();
+        CsrfUtils::setupCsrfKey($session);
+        CurrentRequest::set(new HttpRestRequest(
+            request: ['csrf_token_form' => [CsrfUtils::collectCsrfToken($session)]],
+            server: ['REQUEST_METHOD' => 'POST'],
+        ));
+
+        $this->expectException(CsrfInvalidException::class);
+        CsrfUtils::checkCsrfInput(INPUT_POST, $session);
+    }
+
+    public function testCheckCsrfInputIgnoresAPostTokenOnANonPostRequest(): void
+    {
+        $session = $this->createSessionStub();
+        CsrfUtils::setupCsrfKey($session);
+        // PHP leaves $_POST empty for a PUT, but Symfony parses its form body into the request bag.
+        CurrentRequest::set(new HttpRestRequest(
+            request: ['csrf_token_form' => CsrfUtils::collectCsrfToken($session)],
+            server: ['REQUEST_METHOD' => 'PUT'],
+        ));
+
+        $this->expectException(CsrfInvalidException::class);
+        CsrfUtils::checkCsrfInput(INPUT_POST, $session);
+    }
+
+    protected function tearDown(): void
+    {
+        CurrentRequest::reset();
+        parent::tearDown();
     }
 
     public function testCheckCsrfInputThrowsForCustomKey(): void

@@ -20,7 +20,6 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientPortal\AppointmentFilterEvent;
 use OpenEMR\Events\PatientPortal\RenderEvent;
@@ -39,7 +38,6 @@ $srcdir = $globalsBag->getString('srcdir');
 $web_root = $globalsBag->getString('web_root');
 
 require_once('verify_session.php');
-require_once("$srcdir/patient.inc.php");
 require_once("$srcdir/options.inc.php");
 require_once('lib/portal_mail.inc.php');
 require_once(__DIR__ . '/../library/appointments.inc.php');
@@ -109,9 +107,9 @@ $current_date2 = date('Y-m-d');
 $apptLimit = 10;
 $appts = fetchNextXAppts($current_date2, $pid, $apptLimit);
 $past_appts = fetchXPastAppts($pid, 10);
-
-$appointments = $past_appointments = [];
-if ($appts) {
+$appointments = [];
+$past_appointments = [];
+if ($appts !== []) {
     $stringCM = '(' . xl('Comments field entry present') . ')';
     $stringR = '(' . xl('Recurring appointment') . ')';
     $count = 0;
@@ -146,7 +144,7 @@ if ($appts) {
         $appointments[] = $filteredEvent->getAppointment();
     }
 }
-if ($past_appts) {
+if ($past_appts !== []) {
     $stringCM = '(' . xl('Comments field entry present') . ')';
     $stringR = '(' . xl('Recurring appointment') . ')';
     $pastCount = 0;
@@ -190,8 +188,8 @@ function collectStyles(): array
     $styleArray = [];
     while (false !== ($tfname = readdir($dh))) {
         if (
-            $tfname == 'style_blue.css' ||
-            $tfname == 'style_pdf.css' ||
+            $tfname === 'style_blue.css' ||
+            $tfname === 'style_pdf.css' ||
             !str_starts_with($tfname, 'style_') ||
             !str_ends_with($tfname, '.css')
         ) {
@@ -343,7 +341,7 @@ $styleArray = collectStyles();
 $isTelemetryAllowed = (new TelemetryService())->isTelemetryEnabled();
 
 // Render Home Page
-$twig = (new TwigContainer('', $globalsBag->getKernel()))->getTwig();
+$twig = ServiceContainer::getTwig();
 try {
     $healthSnapshot = [
         'immunizationRecords' => $immunRecords,
@@ -378,6 +376,7 @@ try {
         'patientID' => $pid,
         'patientName' => $session->get('ptName', null),
         'csrfUtils' => CsrfUtils::collectCsrfToken(session: $session),
+        'csrfPostUtils' => CsrfUtils::collectCsrfToken(session: $session, subject: 'portal-payment'),
         'isEasyPro' => $isEasyPro,
         'appointments' => $appointments,
         'pastAppointments' => $past_appointments,

@@ -73,19 +73,19 @@ class FHIRTestReportAssert extends FHIRBackboneElement implements \JsonSerializa
      * The result of this assertion.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTestReportActionResult
      */
-    public $result = null;
+    public $result;
 
     /**
      * An explanatory message associated with the result.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $message = null;
+    public $message;
 
     /**
      * A link to further details on the result.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $detail = null;
+    public $detail;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRTestReportAssert extends FHIRBackboneElement implements \JsonSerializa
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TestReportAssert xmlns="http://hl7.org/fhir"></TestReportAssert>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TestReportAssert xmlns="http://hl7.org/fhir"></TestReportAssert>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->result)) {
             $this->result->xmlSerialize(true, $sxe->addChild('result'));

@@ -18,25 +18,23 @@ require_once __DIR__ . '/../globals.php';
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FormService;
 use Symfony\Component\Filesystem\Filesystem;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Process\Process;
 
 $globalsBag = OEGlobalsBag::getInstance();
 $srcdir = $globalsBag->getSrcDir();
 
-require_once "$srcdir/patient.inc.php";
-require_once "$srcdir/forms.inc.php";
 require_once "$srcdir/options.inc.php";
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$request = Request::createFromGlobals();
+$request = CurrentRequest::get();
 $filesystem = new Filesystem();
 $userauthorized = $globalsBag->getInt('userauthorized');
 
@@ -94,7 +92,7 @@ $runProcess = static function (array $command, ?string $cwd = null): Process {
 };
 
 // Format a failed Process as "exitcode: output" for error messages.
-$processError = (static fn(Process $process): string => (string) $process->getExitCode() . ': ' . trim($process->getOutput() . ' ' . $process->getErrorOutput()));
+$processError = (static fn(Process $process): string => $process->getExitCode() . ': ' . trim($process->getOutput() . ' ' . $process->getErrorOutput()));
 
 // This merges the tiff files for the selected pages into one tiff file.
 // $images holds the form_images checkboxes to the right of the images.
@@ -411,7 +409,7 @@ if ($request->request->getString('form_save') !== '') {
         // Filesystem calls guarantee the cache erase below cannot run when
         // the source file was not actually archived or deleted.
         $archdir = $globalsBag->getString('hylafax_archdir');
-        if ($archdir !== '' && $mode == 'fax') {
+        if ($archdir !== '' && $mode === 'fax') {
             $filesystem->rename($filepath, $archdir . '/' . $filename, true);
         } else {
             $filesystem->remove($filepath);
@@ -478,11 +476,23 @@ $using_scanned_notes = is_numeric($scannedNotesCount) && (int) $scannedNotesCoun
 $buildFaxcache = static function () use ($ext, $filepath, $faxcache, $filesystem, $runProcess, $processError): string {
     $filesystem->mkdir($faxcache);
 
-    if (strtolower($ext) != '.tif') {
+    if (strtolower($ext) !== '.tif') {
         // convert's default density for PDF-to-TIFF conversion is 72 dpi which is
         // not very good, so we upgrade it to "fine mode" fax quality.  It's really
         // better and faster if the scanner produces TIFFs instead of PDFs.
-        $process = $runProcess(['convert', '-density', '203x196', $filepath, $faxcache . '/deleteme.tif']);
+        //
+        // The tiff2pdf step that files the pages needs three more options:
+        // - -depth 8: a Q16 ImageMagick build writes 16 bits per sample by
+        //   default, which tiff2pdf rejects outright ("No support for <file>
+        //   with 16 bits per sample").
+        // - -alpha off: the alpha channel convert carries through makes a color
+        //   source 4 samples per pixel, which tiff2pdf -j hands to libjpeg as a
+        //   bogus colorspace. Dropping alpha rather than forcing grayscale
+        //   leaves the appearance of the scan alone.
+        // - -units PixelsPerInch: without it the page TIFFs carry a unitless
+        //   203x196 resolution, and tiff2pdf -p letter scales such a page down
+        //   to a speck, so the filed PDF renders blank.
+        $process = $runProcess(['convert', '-density', '203x196', '-units', 'PixelsPerInch', '-depth', '8', '-alpha', 'off', $filepath, $faxcache . '/deleteme.tif']);
         if (!$process->isSuccessful()) {
             $filesystem->remove($faxcache);
             return "convert returned " . text($processError($process));
@@ -537,9 +547,6 @@ $categories = [];
 $catStack = [[0, '']];
 while (count($catStack) > 0) {
     [$catid, $catstring] = array_pop($catStack);
-    if (!is_int($catid) || !is_string($catstring)) {
-        continue;
-    }
 
     $crows = QueryUtils::fetchRecords('SELECT id, name FROM categories WHERE parent = ? ORDER BY name', [$catid]);
     $children = [];
@@ -570,8 +577,12 @@ while (count($catStack) > 0) {
 // Get the users list.
 $userRows = QueryUtils::fetchRecords(
     <<<'SQL'
-    SELECT username, fname, lname FROM users
-    WHERE active = 1 AND ( info IS NULL OR info NOT LIKE '%Inactive%' )
+    SELECT
+        username,
+        fname,
+        lname
+    FROM users
+    WHERE active = 1 AND (info IS NULL OR info NOT LIKE '%Inactive%')
     ORDER BY lname, fname
     SQL
 );
@@ -611,7 +622,7 @@ $userRows = QueryUtils::fetchRecords(
   // This loads the patient's list of recent encounters:
   f.form_copy_sn_visit.options.length = 0;
   f.form_copy_sn_visit.options[0] = new Option('Loading...', '0');
-  $.getScript("fax_dispatch_newpid.php?p=" + encodeURIComponent(pid) + "&csrf_token_form=" + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>);
+  $.getScript("fax_dispatch_newpid.php?p=" + encodeURIComponent(pid) + "&csrf_token_form=" + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>).fail(function () { if (f.form_pid.value === String(pid)) { f.form_copy_sn_visit.options.length = 0; f.form_copy_sn_visit.options[0] = new Option(xl('Encounters not available'), '0'); } });
 <?php } ?>
  }
 
@@ -713,7 +724,7 @@ $userRows = QueryUtils::fetchRecords(
 <h2 class="text-center"><?php echo xlt('Dispatch Received Document'); ?></h2>
 
 <form method='post' name='theform'
- action='fax_dispatch.php?<?php echo ($mode == 'fax') ? 'file' : 'scan'; ?>=<?php echo attr_url($filename); ?>&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>' onsubmit='return validate()'>
+ action='fax_dispatch.php?<?php echo ($mode === 'fax') ? 'file' : 'scan'; ?>=<?php echo attr_url($filename); ?>&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>' onsubmit='return validate()'>
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <p><input type='checkbox' name='form_cb_copy' value='1'

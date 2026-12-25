@@ -28,7 +28,6 @@
 * Then export as a CSV file and read it into your favorite spreadsheet app.
 */
 
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/custom/code_types.inc.php");
 
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Orders\Hl7OrderGenerationException;
@@ -43,7 +42,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
  * @param  date    $encounter_date  YYYY-MM-DD date.
  * @return array   Array containing an array of data for each payer.
  */
-function default_loadPayerInfo($pid, $date = '')
+function default_loadPayerInfo($pid, $date = ''): array
 {
     if (empty($date)) {
         $date = date('Y-m-d');
@@ -172,7 +171,7 @@ function default_gen_hl7_order(int $orderid): Hl7OrderResult
     $d0;
 
     // NTE segment(s).
-    //$msql = sqlStatement("SELECT title FROM lists WHERE type='medication' AND pid='".$porow['pid']."'");
+    // $msql = sqlStatement("SELECT title FROM lists WHERE type='medication' AND pid='".$porow['pid']."'");
     $msql = sqlStatement("SELECT drug FROM prescriptions WHERE active=1 AND patient_id=?", [$porow['pid']]);
     $drugs = [];
     while ($mres = sqlFetchArray($msql)) {
@@ -384,7 +383,7 @@ function default_gen_hl7_order(int $orderid): Hl7OrderResult
  * @param  string  $out   The HL7 text to be sent.
  * @return string         Error text, or empty if no errors.
  */
-function default_send_hl7_order($ppid, $out)
+function default_send_hl7_order($ppid, $out): string
 {
     global $srcdir;
 

@@ -80,19 +80,19 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * The type of item - medication, device, service, protocol or other.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Whether the entry represents an orderable item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $orderable = null;
+    public $orderable;
 
     /**
      * The item in a catalog or definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $referencedItem = null;
+    public $referencedItem;
 
     /**
      * Used in supporting related concepts, e.g. NDC to RxNorm.
@@ -110,25 +110,25 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * Used to support catalog exchange even for unsupported products, e.g. getting list of medications even if not prescribable.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The time period in which this catalog entry is expected to be active.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $validityPeriod = null;
+    public $validityPeriod;
 
     /**
      * The date until which this catalog entry is expected to be active.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $validTo = null;
+    public $validTo;
 
     /**
      * Typically date of issue is different from the beginning of the validity. This can be used to see when an item was last updated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $lastUpdated = null;
+    public $lastUpdated;
 
     /**
      * Used for examplefor Out of Formulary, or any specifics.
@@ -590,14 +590,10 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CatalogEntry xmlns="http://hl7.org/fhir"></CatalogEntry>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CatalogEntry xmlns="http://hl7.org/fhir"></CatalogEntry>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
@@ -608,15 +604,11 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->referencedItem)) {
             $this->referencedItem->xmlSerialize(true, $sxe->addChild('referencedItem'));
         }
-        if (0 < count($this->additionalIdentifier)) {
-            foreach ($this->additionalIdentifier as $additionalIdentifier) {
-                $additionalIdentifier->xmlSerialize(true, $sxe->addChild('additionalIdentifier'));
-            }
+        foreach ($this->additionalIdentifier as $additionalIdentifier) {
+            $additionalIdentifier->xmlSerialize(true, $sxe->addChild('additionalIdentifier'));
         }
-        if (0 < count($this->classification)) {
-            foreach ($this->classification as $classification) {
-                $classification->xmlSerialize(true, $sxe->addChild('classification'));
-            }
+        foreach ($this->classification as $classification) {
+            $classification->xmlSerialize(true, $sxe->addChild('classification'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -630,20 +622,14 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->lastUpdated)) {
             $this->lastUpdated->xmlSerialize(true, $sxe->addChild('lastUpdated'));
         }
-        if (0 < count($this->additionalCharacteristic)) {
-            foreach ($this->additionalCharacteristic as $additionalCharacteristic) {
-                $additionalCharacteristic->xmlSerialize(true, $sxe->addChild('additionalCharacteristic'));
-            }
+        foreach ($this->additionalCharacteristic as $additionalCharacteristic) {
+            $additionalCharacteristic->xmlSerialize(true, $sxe->addChild('additionalCharacteristic'));
         }
-        if (0 < count($this->additionalClassification)) {
-            foreach ($this->additionalClassification as $additionalClassification) {
-                $additionalClassification->xmlSerialize(true, $sxe->addChild('additionalClassification'));
-            }
+        foreach ($this->additionalClassification as $additionalClassification) {
+            $additionalClassification->xmlSerialize(true, $sxe->addChild('additionalClassification'));
         }
-        if (0 < count($this->relatedEntry)) {
-            foreach ($this->relatedEntry as $relatedEntry) {
-                $relatedEntry->xmlSerialize(true, $sxe->addChild('relatedEntry'));
-            }
+        foreach ($this->relatedEntry as $relatedEntry) {
+            $relatedEntry->xmlSerialize(true, $sxe->addChild('relatedEntry'));
         }
         if ($returnSXE) {
             return $sxe;

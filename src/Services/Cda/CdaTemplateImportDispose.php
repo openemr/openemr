@@ -22,12 +22,12 @@ use OpenEMR\Common\Command\Trait\CommandLineDebugStylerTrait;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\CodeTypesService;
+use OpenEMR\Services\FormService;
 use OpenEMR\Services\InsuranceCompanyService;
 use OpenEMR\Services\InsuranceService;
 use OpenEMR\Services\ListService;
+use OpenEMR\Services\ObservationFormIds;
 use OpenEMR\Services\PatientIssuesService;
-
-require_once __DIR__ . '/../../../library/forms.inc.php';
 
 class CdaTemplateImportDispose
 {
@@ -35,8 +35,19 @@ class CdaTemplateImportDispose
 
     protected $codeService;
     protected $userauthorized;
-    private int $currentEncounter;
     private array $encounterList = [];
+
+    /**
+     * The policy columns a document import never writes. A stored primary policy with any of them
+     * set was entered or completed in OpenEMR.
+     */
+    private const ENTERED_POLICY_COLUMNS = [
+        'policy_number', 'plan_name', 'group_number', 'copay',
+        'subscriber_lname', 'subscriber_mname', 'subscriber_fname', 'subscriber_relationship', 'subscriber_ss',
+        'subscriber_DOB', 'subscriber_sex', 'subscriber_street', 'subscriber_postal_code', 'subscriber_city',
+        'subscriber_state', 'subscriber_country', 'subscriber_phone', 'subscriber_employer', 'subscriber_employer_street',
+        'subscriber_employer_postal_code', 'subscriber_employer_city', 'subscriber_employer_state', 'subscriber_employer_country',
+    ];
 
     public function __construct()
     {
@@ -45,7 +56,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param $time
      * @return false|int
      */
     private function str_to_time($time)
@@ -59,10 +69,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $allergy_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertAllergies($allergy_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -226,13 +232,6 @@ class CdaTemplateImportDispose
         }
     }
 
-    /**
-     * @param                       $care_plan_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
-     * @return void
-     */
     public function InsertCarePlan($care_plan_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1): void
     {
         if (empty($care_plan_array)) {
@@ -303,13 +302,6 @@ class CdaTemplateImportDispose
     }
 
 
-    /**
-     * @param                       $clinical_note_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
-     * @return void
-     */
     public function InsertClinicalNote($clinical_note_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1): void
     {
         if (empty($clinical_note_array)) {
@@ -357,13 +349,6 @@ class CdaTemplateImportDispose
         }
     }
 
-    /**
-     * @param                       $proc_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
-     * @return void
-     */
     public function InsertProcedures($proc_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1): void
     {
         if (empty($proc_array)) {
@@ -382,7 +367,7 @@ class CdaTemplateImportDispose
                 $procedure_date_value = !empty($value['date']) ? date("Y-m-d H:i:s", $this->str_to_time($value['date'])) : null;
                 $end_date = !empty($value['end_date']) ? date("Y-m-d H:i:s", $this->str_to_time($value['end_date'])) : null;
             }
-            //facility1
+            // facility1
             if (empty($value['represented_organization1'])) {
                 $value['represented_organization1'] = CarecoordinationTable::ORGANIZATION_SAMPLE;
             }
@@ -426,7 +411,7 @@ class CdaTemplateImportDispose
                     $value['represented_organization_postalcode1']]);
             }
 
-            //facility2
+            // facility2
             if (empty($value['represented_organization2'])) {
                 $value['represented_organization2'] = CarecoordinationTable::ORGANIZATION2_SAMPLE;
             }
@@ -517,7 +502,7 @@ class CdaTemplateImportDispose
             $query_selectB = "SELECT * FROM external_procedures WHERE ep_code = ? AND ep_code_type = ? AND ep_encounter = ? AND ep_pid = ?";
             $result_selectB = QueryUtils::fetchRecords($query_selectB, [$value['code'], $value['codeSystemName'], $encounter_for_billing, $pid]);
             if (count($result_selectB) === 0) {
-                //external_procedures
+                // external_procedures
                 $qB_insert = "INSERT INTO external_procedures(ep_date,ep_code,ep_code_type,ep_code_text,ep_pid,ep_encounter,ep_facility_id,ep_external_id) VALUES (?,?,?,?,?,?,?,?)";
                 QueryUtils::sqlStatementThrowException($qB_insert, [$procedure_date_value, $value['code'], $value['codeSystemName'], $value['code_text'], $pid, $encounter_for_billing, ($facility_id2 ?? null), $value['extension']]);
             }
@@ -552,7 +537,7 @@ class CdaTemplateImportDispose
                 $query_update_pt = 'UPDATE procedure_type SET parent = ? WHERE procedure_type_id = ?';
                 sqlQuery($query_update_pt, [$ptid, $ptid]);
             }
-            //procedure_order
+            // procedure_order
             $low_date = $value['reason_date_low'] ? date("Y-m-d H:i:s", $this->str_to_time($value['reason_date_low'])) : null;
             $high_date = $value['reason_date_high'] ? date("Y-m-d H:i:s", $this->str_to_time($value['reason_date_high'])) : null;
 
@@ -560,20 +545,16 @@ class CdaTemplateImportDispose
                 VALUES (?,?,?,NULL,?,?,?,?,?,?)';
             $po_id = QueryUtils::sqlInsert($query_insert_po, ['', $pid, $encounter_for_billing, $procedure_date_value, 'normal', ($value['status'] ?? 'completed'), 1, $pro_id, $value['procedure_type']]);
 
-            //procedure_order_code
+            // procedure_order_code
             $query_insert_poc = 'INSERT INTO procedure_order_code(procedure_order_id,procedure_order_seq,procedure_code,procedure_name,diagnoses,procedure_order_title,procedure_type, `date_end`, `reason_code`, `reason_description`, `reason_date_low`, `reason_date_high`, `reason_status`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)';
             QueryUtils::sqlStatementThrowException($query_insert_poc, [$po_id, 1, $code, $value['code_text'], '', $value['procedure_type'], $value['procedure_type'], $end_date, $value['reason_code'], $value['reason_description'], $low_date, $high_date, $value['reason_status'] ?? null]);
 
             $pro_name_enc = $pro_name . '-' . $value['procedure_type'];
-            addForm($encounter_for_billing, $pro_name_enc, $po_id, 'procedure_order', $pid, $this->userauthorized);
+            (new FormService())->addForm($encounter_for_billing, $pro_name_enc, $po_id, 'procedure_order', $pid, $this->userauthorized);
         }
     }
 
     /**
-     * @param                       $enc_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertEncounter($enc_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -613,7 +594,7 @@ class CdaTemplateImportDispose
             if (empty($session->get('authProviderID'))) {
                 $session->set('authProviderID', ($provider_id ?? null));
             }
-            //facility
+            // facility
             if (empty($value['represented_organization_name'])) {
                 $value['represented_organization_name'] = CarecoordinationTable::ORGANIZATION_SAMPLE;
             }
@@ -771,8 +752,8 @@ class CdaTemplateImportDispose
                     $provider_id,
                     $value['extension'],
                     $pid]);
-                $q_sel_enc = "SELECT id FROM form_encounter WHERE external_id=?";
-                $res_q_sel_enc = QueryUtils::fetchRecords($q_sel_enc, [$value['extension']]);
+                $q_sel_enc = "SELECT id FROM form_encounter WHERE external_id=? AND pid=?";
+                $res_q_sel_enc = QueryUtils::fetchRecords($q_sel_enc, [$value['extension'], $pid]);
                 $res_enc_cur = $res_q_sel_enc[0] ?? [];
                 $enc_id = $res_enc_cur['id'];
             }
@@ -794,12 +775,12 @@ class CdaTemplateImportDispose
                             $list_id = $value1['id'];
                         }
                     } else {
-                        //to lists
+                        // to lists
                         $query_insert = "INSERT INTO lists(pid,type,begdate,activity,title,date, diagnosis, subtype) VALUES (?,?,?,?,?,?,?,?)";
                         $list_id = QueryUtils::sqlInsert($query_insert, [$pid, 'medical_problem', $diag_date, 1,
                             $dissue[$k], date('Y-m-d H:i:s'), $code, 'encounter_diagnosis']);
                     }
-                    //Linking issue with encounter
+                    // Linking issue with encounter
                     $q_sel_iss_enc = "SELECT * FROM issue_encounter WHERE pid=? and list_id=? and encounter=?";
                     $res_sel_iss_enc = QueryUtils::fetchRecords($q_sel_iss_enc, [$pid, $list_id, $encounter_id]);
                     if (count($res_sel_iss_enc) === 0) {
@@ -809,20 +790,13 @@ class CdaTemplateImportDispose
             }
 
             $this->encounterList[$value["extension"]] = $encounter_id;
-            //to external_encounters
+            // to external_encounters
             $insertEX = "INSERT INTO external_encounters(ee_date,ee_pid,ee_provider_id,ee_facility_id,ee_encounter_diagnosis,ee_external_id) VALUES (?,?,?,?,?,?)";
             QueryUtils::sqlStatementThrowException($insertEX, [$encounter_date_value, $pid, $provider_id, $facility_id, ($value['encounter_diagnosis_issue'] ?? null), ($value['extension'] ?? null)]);
-        }
-        if ($encounter_id !== null) {
-            $this->currentEncounter = $encounter_id;
         }
     }
 
     /**
-     * @param                       $imm_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertImmunization($imm_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -847,7 +821,7 @@ class CdaTemplateImportDispose
             $res_query_sel_users = [];
             $res_query_sel_fac = [];
             $res_q_sel_imm = [];
-            //provider
+            // provider
             $value['provider_npi'] ??= '';
             if (!empty($value['provider_npi']) || (!empty($value['provider_name']) && !empty($value['provider_family']))) {
                 $query_sel_users = "SELECT * FROM users WHERE (npi > '' && npi = ?) OR (`fname` = ? AND `lname` = ?)";// abook_type='external_provider' AND
@@ -861,7 +835,7 @@ class CdaTemplateImportDispose
                 $provider_id = $this->insertImportedUser($value, true);
             }
 
-            //facility
+            // facility
             if (empty($value['represented_organization'])) {
                 $value['represented_organization'] = CarecoordinationTable::ORGANIZATION_SAMPLE;
             }
@@ -904,7 +878,7 @@ class CdaTemplateImportDispose
             $q_select = "SELECT * FROM codes WHERE code_text = ? AND code = ? AND code_type = ?";
             $res = QueryUtils::fetchRecords($q_select, [$value['cvx_code_text'], $value['cvx_code'], $ct_id]);
             if (count($res) == 0) {
-                //codes
+                // codes
                 $qc_insert = "INSERT INTO codes(code_text,code,code_type) VALUES (?,?,?)";
                 QueryUtils::sqlStatementThrowException($qc_insert, [$value['cvx_code_text'], $value['cvx_code'], $ct_id]);
             }
@@ -1100,10 +1074,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $pres_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertPrescriptions($pres_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -1111,8 +1081,9 @@ class CdaTemplateImportDispose
         if (empty($pres_array)) {
             return;
         }
-
-        $oid_route = $unit_option_id = $oidu_unit = '';
+        $oid_route = '';
+        $unit_option_id = '';
+        $oidu_unit = '';
         foreach ($pres_array as $value) {
             $provider_id = null;
             $res_query_sel_users = [];
@@ -1150,7 +1121,7 @@ class CdaTemplateImportDispose
                 $provider_id = $this->insertImportedUser($value, true);
             }
 
-            //unit, only process if we have a value
+            // unit, only process if we have a value
             if (!empty(trim($value['rate_unit'] ?? ''))) {
                 if ($revapprove == 1) {
                     $value['rate_unit'] = $carecoordinationTable->getListTitle($value['rate_unit'], 'drug_units', '');
@@ -1187,7 +1158,7 @@ class CdaTemplateImportDispose
                 $unit_option_id = null; // leave it empty as we have no data to import here.
             }
 
-            //route, only process if we have a value
+            // route, only process if we have a value
             if (trim($value['route'] ?? '') != '') {
                 $q1_route = "SELECT *
                            FROM list_options
@@ -1226,7 +1197,7 @@ class CdaTemplateImportDispose
                 $oid_route = null;
             }
 
-            //drug form
+            // drug form
             $query_select_form = "SELECT * FROM list_options WHERE list_id = ? AND title = ?";
             $result = QueryUtils::fetchRecords($query_select_form, ['drug_form', $value['dose_unit']]);
             if (count($result) > 0) {
@@ -1244,8 +1215,8 @@ class CdaTemplateImportDispose
                 $q_insert = "INSERT INTO list_options (list_id,option_id,title,activity) VALUES (?,?,?,?)";
                 QueryUtils::sqlStatementThrowException($q_insert, ['drug_form', $oidu_unit, $value['dose_unit'], 1]);
             }
-
-            $res_q_sel_pres_cnt = $res_q_sel_pres_r_cnt = null; // to avoid php8 warnings
+            $res_q_sel_pres_cnt = null;
+            $res_q_sel_pres_r_cnt = null; // to avoid php8 warnings
             if (!empty($value['extension'])) {
                 $q_sel_pres = "SELECT *
                          FROM prescriptions
@@ -1418,10 +1389,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $med_pblm_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertMedicalProblem($med_pblm_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -1551,8 +1518,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param $value
-     * @param $create_user_name
      * @return mixed
      */
     public function insertImportedUser($value, $create_user_name = false)
@@ -1607,9 +1572,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $lab_results
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
      * @return void
      */
     public function InsertLabResults($lab_results, $pid, CarecoordinationTable $carecoordinationTable)
@@ -1649,7 +1611,7 @@ class CdaTemplateImportDispose
             $query_select_pt = 'SELECT * FROM procedure_type WHERE procedure_code = ? AND procedure_type = ? AND lab_id = ?';
             $result_pt = QueryUtils::fetchRecords($query_select_pt, [$value['proc_code'], 'ord', $pro_id]);
             if (count($result_pt) == 0) {
-                //procedure_type
+                // procedure_type
                 $query_insert_pt = 'INSERT INTO procedure_type(name,lab_id,procedure_code,procedure_type,activity,procedure_type_name) VALUES (?,?,?,?,?,?)';
                 $res_pt_id = QueryUtils::sqlInsert($query_insert_pt, [$value['proc_text'], $pro_id, $value['proc_code'] ?? '', 'ord', 1, 'laboratory_test']);
                 $query_update_pt = 'UPDATE procedure_type SET parent = ? WHERE procedure_type_id = ?';
@@ -1664,22 +1626,22 @@ class CdaTemplateImportDispose
                 // no order date make today
                 $date = date("Y-m-d H:i:s");
             }
-            //procedure_order
+            // procedure_order
             $query_insert_po = "INSERT INTO procedure_order(provider_id,patient_id,encounter_id,date_collected,date_ordered,order_priority,order_status,activity,lab_id,procedure_order_type) VALUES (?,?,?,?,?,?,?,?,?,'laboratory_test')";
             $po_id = QueryUtils::sqlInsert($query_insert_po, ['', $pid, $enc_id, $date, $date, 'normal', $value['status'] ?? 'complete', 1, $pro_id]);
 
-            //procedure_order_code
+            // procedure_order_code
             $query_insert_poc = 'INSERT INTO procedure_order_code(procedure_order_id,procedure_order_seq,procedure_code,procedure_name,diagnoses,procedure_order_title,procedure_type) VALUES (?,?,?,?,?,?,?)';
 
             QueryUtils::sqlStatementThrowException($query_insert_poc, [$po_id, 1, $value['proc_code'] ?? '', $value['proc_text'], '', 'laboratory_test', 'laboratory_test']);
-            addForm($enc_id, $pro_name . '-' . $po_id, $po_id, 'procedure_order', $pid, $this->userauthorized);
+            (new FormService())->addForm($enc_id, $pro_name . '-' . $po_id, $po_id, 'procedure_order', $pid, $this->userauthorized);
 
-            //procedure_report
+            // procedure_report
             $query_insert_pr = 'INSERT INTO procedure_report(procedure_order_id,date_collected,date_report,report_status,review_status) VALUES (?,?,?,?,?)';
             $res_id = QueryUtils::sqlInsert($query_insert_pr, [$po_id, $date, $date, 'final', 'reviewed']);
 
             foreach ($value['results'] as $res) {
-                //procedure_result
+                // procedure_result
                 $range = $res['result_range'] ?? '';
                 $unit = $res['result_unit'] ?? '';
                 $result_date = ApplicationTable::fixDate($res['result_date'], 'yyyy-mm-dd', 'yyyy/mm/dd');
@@ -1696,7 +1658,7 @@ class CdaTemplateImportDispose
 
                     $result_pt = QueryUtils::fetchRecords($query_select_pt, [$res['result_code'], 'res', $pro_id]);
                     if (count($result_pt) == 0) {
-                        //result_type
+                        // result_type
                         $query_insert_pt = 'INSERT INTO procedure_type(name,lab_id,procedure_code,procedure_type,activity,procedure_type_name) VALUES (?,?,?,?,?,?)';
                         $res_pt_id_res = QueryUtils::sqlInsert($query_insert_pt, [$res['result_text'], $pro_id, $res['result_code'], 'res', 1, 'laboratory_test']);
                         $query_update_pt = 'UPDATE procedure_type SET parent = ? WHERE procedure_type_id = ?';
@@ -1713,10 +1675,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $functional_cognitive_status_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertFunctionalCognitiveStatus($functional_cognitive_status_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -1835,9 +1793,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param $arr_referral
-     * @param $pid
-     * @param $revapprove
      * @return void
      */
     public function InsertReferrals($arr_referral, $pid, $revapprove = 1)
@@ -1860,8 +1815,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param $pid
-     * @param $doc_id
      * @return void
      */
     public function InsertReconcilation($pid, $doc_id)
@@ -1892,10 +1845,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $vitals_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertVitals($vitals_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -1916,12 +1865,15 @@ class CdaTemplateImportDispose
                 $vitals_date_value = fixDate($vitals_date);
             }
 
+            // A document's vitals update the patient's own copy from an earlier import of it. Matched on the
+            // extension alone, another patient's vitals with the same one were moved to this patient.
             if (!empty($value['extension'])) {
                 $q_sel_vitals = "SELECT *
                            FROM form_vitals
-                           WHERE external_id=?";
-                $res_q_sel_vitals = QueryUtils::fetchRecords($q_sel_vitals, [$value['extension']]);
+                           WHERE external_id=? AND pid=?";
+                $res_q_sel_vitals = QueryUtils::fetchRecords($q_sel_vitals, [$value['extension'], $pid]);
             }
+            $reimported = false;
             if (empty($value['extension']) || count($res_q_sel_vitals) == 0) {
                 // TODO: @adunsulag we should move this into the vitals service.
                 $query_insert = "INSERT INTO form_vitals
@@ -1960,22 +1912,26 @@ class CdaTemplateImportDispose
                          )";
                 $vitals_id = QueryUtils::sqlInsert(
                     $query_insert,
+                    // A record carries only the readings sent for it.
                     [
                         $pid,
                         $vitals_date_value,
-                        $value['bps'],
-                        $value['bpd'],
-                        $value['height'],
-                        $value['weight'],
-                        $value['temperature'],
-                        $value['pulse'],
-                        $value['respiration'],
-                        $value['head_circ'],
-                        $value['oxygen_saturation'],
-                        $value['BMI'],
-                        $value['extension']]
+                        $value['bps'] ?? null,
+                        $value['bpd'] ?? null,
+                        $value['height'] ?? null,
+                        $value['weight'] ?? null,
+                        $value['temperature'] ?? null,
+                        $value['pulse'] ?? null,
+                        $value['respiration'] ?? null,
+                        $value['head_circ'] ?? null,
+                        $value['oxygen_saturation'] ?? null,
+                        $value['BMI'] ?? null,
+                        $value['extension'] ?? null]
                 );
             } else {
+                $reimported = true;
+                // A reading the document doesn't carry keeps its stored value instead of being cleared.
+                $readings = CdaVitalsReimport::withStoredReadings($value, end($res_q_sel_vitals), $pid);
                 $q_upd_vitals = "UPDATE form_vitals
                          SET pid=?,
                              date=?,
@@ -1989,20 +1945,21 @@ class CdaTemplateImportDispose
                              head_circ=?,
                              oxygen_saturation=?,
                              BMI=?
-                         WHERE external_id=?";
+                         WHERE external_id=? AND pid=?";
                 QueryUtils::sqlStatementThrowException($q_upd_vitals, [$pid,
                     $vitals_date_value,
-                    $value['bps'],
-                    $value['bpd'],
-                    $value['height'],
-                    $value['weight'],
-                    $value['temperature'],
-                    $value['pulse'],
-                    $value['respiration'],
-                    $value['head_circ'],
-                    $value['oxygen_saturation'],
-                    $value['BMI'],
-                    $value['extension']]);
+                    $readings['bps'],
+                    $readings['bpd'],
+                    $readings['height'],
+                    $readings['weight'],
+                    $readings['temperature'],
+                    $readings['pulse'],
+                    $readings['respiration'],
+                    $readings['head_circ'],
+                    $readings['oxygen_saturation'],
+                    $readings['BMI'],
+                    $value['extension'],
+                    $pid]);
                 foreach ($res_q_sel_vitals as $row_vitals) {
                     $vitals_id = $row_vitals['id'];
                 }
@@ -2043,14 +2000,44 @@ class CdaTemplateImportDispose
                 }
             }
             if (!empty($value['reason_code'] ?? null)) {
-                $detail_query = "INSERT INTO `form_vital_details` (`form_id`, `vitals_column`, `reason_code`, `reason_description`, `reason_status`) VALUES (?,?,?,?,?)";
-                QueryUtils::sqlStatementThrowException($detail_query, [
-                    $vitals_id,
-                    $value['vital_column'] ?? '',
-                    $value['reason_code'] ?? '',
-                    $value['reason_code_text'] ?? null,
-                    $value['reason_status'] ?? null
-                ]);
+                $reasonColumn = $value['vital_column'] ?? '';
+                $reasonCode = $value['reason_code'] ?? '';
+                $reasonText = $value['reason_code_text'] ?? null;
+                $reasonStatus = $value['reason_status'] ?? null;
+                // Imported again, a reason already stored for the reading is updated, not added a second time.
+                $storedReason = $reimported ? QueryUtils::fetchSingleValue(
+                    "SELECT `id` FROM `form_vital_details` WHERE `form_id` = ? AND `vitals_column` = ? AND `reason_code` = ? LIMIT 1",
+                    'id',
+                    [$vitals_id, $reasonColumn, $reasonCode]
+                ) : null;
+                if ($storedReason !== null) {
+                    QueryUtils::sqlStatementThrowException(
+                        "UPDATE `form_vital_details` SET `reason_description` = ?, `reason_status` = ? WHERE `id` = ?",
+                        [$reasonText, $reasonStatus, $storedReason]
+                    );
+                } else {
+                    $detail_query = "INSERT INTO `form_vital_details` (`form_id`, `vitals_column`, `reason_code`, `reason_description`, `reason_status`) VALUES (?,?,?,?,?)";
+                    QueryUtils::sqlStatementThrowException($detail_query, [
+                        $vitals_id,
+                        $reasonColumn,
+                        $reasonCode,
+                        $reasonText,
+                        $reasonStatus
+                    ]);
+                }
+            }
+            // Imported again, a reading already listed in an encounter isn't listed a second time. It stays
+            // where it was first filed, which may be a signed encounter. One whose form was deleted, or whose
+            // encounter number is gone (importing the encounter again gives it a new one), is listed again,
+            // as before.
+            $listed = $reimported && QueryUtils::fetchSingleValue(
+                "SELECT f.`id` FROM `forms` AS f JOIN `form_encounter` AS fe ON fe.`encounter` = f.`encounter` AND fe.`pid` = f.`pid`"
+                . " WHERE f.`formdir` = 'vitals' AND f.`form_id` = ? AND f.`pid` = ? AND f.`deleted` = 0 LIMIT 1",
+                'id',
+                [$vitals_id, $pid]
+            ) !== null;
+            if ($listed) {
+                continue;
             }
             $query = "INSERT INTO forms
                 (
@@ -2082,10 +2069,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $observation_preformed_array
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertObservationPerformed($observation_preformed_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -2093,11 +2076,7 @@ class CdaTemplateImportDispose
         if (empty($observation_preformed_array)) {
             return;
         }
-        $newid = '';
-        $res = QueryUtils::fetchRecords('SELECT MAX(form_id) as largestId FROM `form_observation`');
-        foreach ($res as $val) {
-            $newid = $val['largestId'] ? $val['largestId'] + 1 : 1;
-        }
+        $newid = (new ObservationFormIds())->next();
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $authUser = $session->get('authUser');
@@ -2178,10 +2157,6 @@ class CdaTemplateImportDispose
     }
 
     /**
-     * @param                       $payer
-     * @param                       $pid
-     * @param CarecoordinationTable $carecoordinationTable
-     * @param                       $revapprove
      * @return void
      */
     public function InsertPayers($payer, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1)
@@ -2191,42 +2166,66 @@ class CdaTemplateImportDispose
         }
         $data = [];
         $payer = $payer[1]; // will only be one payer per patient.
+        if (!is_array($payer)) {
+            return;
+        }
+        // A Source of Payment Typology code is digits (cqm_sop is an INT column). An entry without
+        // one (a nullFlavor) names no payer, so there is nothing to link and no policy to save.
+        $code = $payer['code'] ?? null;
+        if (!is_string($code) || preg_match('/^\d{1,9}$/D', $code) !== 1) {
+            ServiceContainer::getLogger()->info('QRDA import: the payer entry has no payer code, so no policy is saved', ['pid' => $pid]);
+            return;
+        }
+        // Dates as precise as a day. An end given less precisely (a month, a year) can't be stored
+        // without claiming coverage the document doesn't state; a blank one (a nullFlavor) is none.
+        $date = self::documentDate($payer['low_date'] ?? null);
+        $highDate = $payer['high_date'] ?? null;
+        $dateEnd = self::documentDate($highDate);
+        if ($date === null || ($dateEnd === null && $highDate !== null && $highDate !== '')) {
+            ServiceContainer::getLogger()->info('QRDA import: the payer entry has no full start or end date, so no policy is saved', ['pid' => $pid]);
+            return;
+        }
         $insuranceData = new InsuranceService();
+        $stored = $insuranceData->search(['type' => 'primary', 'pid' => $pid])->getData()[0] ?? null;
+        if (is_array($stored) && self::hasEnteredDetails($stored)) {
+            // Someone entered or completed this policy: the document's payer doesn't replace theirs.
+            ServiceContainer::getLogger()->info("QRDA import: the patient's primary policy was entered in OpenEMR, so it is kept", ['pid' => $pid]);
+            return;
+        }
 
-        $res_ins = QueryUtils::fetchRecords("SELECT `id`, `uuid` FROM `insurance_companies` WHERE `cqm_sop` = ? AND `inactive` = 0 ORDER BY `id` DESC LIMIT 1", [$payer['code'] ?? '1']);
+        $res_ins = QueryUtils::fetchRecords("SELECT `id`, `uuid` FROM `insurance_companies` WHERE `cqm_sop` = ? AND `inactive` = 0 ORDER BY `id` DESC LIMIT 1", [$code]);
         $res_ins_cur = $res_ins[0] ?? [];
         if (empty($res_ins_cur['id'])) {
-            $data["name"] = 'QRDA Insurance Company Payer ' . $payer['code'] ?? '1';
-            $data["ins_type_code"] = $payer['code'] ?? '1';
-            $data["city"] = 'QRDA City';
-            $data["state"] = 'QRDA State';
-            $data["zip"] = '33333';
-            $data["cqm_sop"] = $payer['code'] ?? 1;
+            // A placeholder holding the document's Source of Payment code (cqm_sop). The document
+            // gives no address, so none is stored, and ins_type_code is the claim insurance type,
+            // another code set, so it stays unset.
+            $data["name"] = 'QRDA Insurance Company Payer ' . $code;
+            $data["ins_type_code"] = null;
+            $data["cqm_sop"] = $code;
             $insuranceCompany = new InsuranceCompanyService();
             $ins_id = $insuranceCompany->insert($data);
         } else {
             $ins_id = $res_ins_cur['id'];
         }
-        unset($data["name"]);
-        unset($data["ins_type_code"]);
-        $data["provider"] = $ins_id;
-        $data["date"] = $payer['low_date'] ?? null;
-        $data["type"] = 'primary';
-        $data['pid'] = $pid;
-        $data["plan_name"] = 'QRDA Payer';
-        $data["policy_number"] = $payer['code'] ?? '1';
+        // The document names the payer and when its coverage starts, and sometimes ends. It has no
+        // policy number, plan name or subscriber, so none is stored.
+        $policy = [
+            'pid' => $pid,
+            'type' => 'primary',
+            'provider' => $ins_id,
+            'date' => $date,
+            'date_end' => $dateEnd,
+        ];
 
-        $id_data = null;
-        if ($insuranceData->doesInsuranceTypeHaveEntry($pid, 'primary')) {
-            $insuranceEntry = $insuranceData->search(['type' => 'primary', 'pid' => $pid]);
-            if ($insuranceEntry->hasData()) {
-                $data['uuid'] = $insuranceEntry->getData()[0]['uuid'];
-                $id_data = $insuranceData->update($data);
-            }
+        if (!is_array($stored)) {
+            $id_data = $insuranceData->insertImported($policy);
         } else {
-            $id_data = $insuranceData->insert($data);
+            // A policy an earlier import saved: it takes this document's payer and period. The
+            // update writes every column, so the document's values go over the stored row (as
+            // FhirCoverageService::updateOpenEMRRecord() does) and the rest stays as stored.
+            $id_data = $insuranceData->updateImported(array_merge($stored, $policy));
         }
-        if ($id_data === null || !$id_data->isValid()) {
+        if (!$id_data->isValid()) {
             ServiceContainer::getLogger()->error(
                 'Error inserting insurance data: {validationErrors} {internalErrors}',
                 [
@@ -2237,9 +2236,40 @@ class CdaTemplateImportDispose
     }
 
     /**
+     * Whether a stored policy has any of the details an import never stores (a policy number, plan,
+     * group, copay or subscriber): someone entered or completed it in OpenEMR.
+     *
+     * @param array<mixed> $policy
+     */
+    private static function hasEnteredDetails(array $policy): bool
+    {
+        foreach (self::ENTERED_POLICY_COLUMNS as $column) {
+            if (!in_array($policy[$column] ?? null, [null, ''], true)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The calendar date an HL7 timestamp (YYYYMMDD[HHMM[SS[.S]]][+/-ZZZZ]) begins with, as Y-m-d,
+     * or null when it doesn't begin with a full date (the coverage validator refuses one that
+     * doesn't exist). The date is the one the document writes, not moved into the server's
+     * time zone.
+     */
+    private static function documentDate(mixed $timestamp): ?string
+    {
+        if (!is_string($timestamp) || preg_match('/^(\d{4})(\d{2})(\d{2})/', $timestamp, $parts) !== 1) {
+            return null;
+        }
+        return $parts[1] . '-' . $parts[2] . '-' . $parts[3];
+    }
+
+    /**
      * Find the closest encounter (by date) for a given item date and patient ID.
      * The original code was refactored by ChatGPT to improve readability and maintainability.
      *  The refactor request was to expand the encounter search to separate both before and after the item date.
+     *
      * @param string $item_date The form item's date (any format parsable by strtotime).
      * @param int    $item_pid  The patient ID.
      * @return int              The encounter id (or 0 if none found).
@@ -2304,9 +2334,6 @@ class CdaTemplateImportDispose
 
 
     /**
-     * @param $item_date
-     * @param $item_pid
-     * @param $form
      * @return int|mixed
      */
     public function findClosestEncounterWithForm($item_date, $item_pid, $form = ''): int
@@ -2327,11 +2354,6 @@ class CdaTemplateImportDispose
 
     /**
      * Checks duplicate by hash then inserts document
-     *
-     * @param $arr_file
-     * @param $pid
-     * @param $revapprove
-     * @return void
      */
     public function InsertImportedFiles($arr_file, $pid, $revapprove = 1): void
     {
@@ -2344,7 +2366,7 @@ class CdaTemplateImportDispose
                 error_log(xlt("Skipping import. Document exists already. File Name") . ': ' . text($value['file_name']) . ' Hash: ' . text($value['hash']));
                 continue;
             }
-            $content = gzuncompress(base64_decode((string) $value['content']));
+            $content = gzuncompress(\OpenEMR\Common\Utils\LenientBase64::decode((string) $value['content']));
             $len = strlen($content);
             $categoryId = QueryUtils::fetchSingleValue(
                 'Select `id` FROM categories WHERE name=?',

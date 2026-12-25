@@ -73,19 +73,19 @@ class FHIREpisodeOfCareDiagnosis extends FHIRBackboneElement implements \JsonSer
      * A list of conditions/problems/diagnoses that this episode of care is intended to be providing care for.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $condition = null;
+    public $condition;
 
     /**
      * Role that this diagnosis has within the episode of care (e.g. admission, billing, discharge …).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $role = null;
+    public $role;
 
     /**
      * Ranking of the diagnosis (for each role type).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $rank = null;
+    public $rank;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIREpisodeOfCareDiagnosis extends FHIRBackboneElement implements \JsonSer
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<EpisodeOfCareDiagnosis xmlns="http://hl7.org/fhir"></EpisodeOfCareDiagnosis>');
-        }
+        $sxe ??= new \SimpleXMLElement('<EpisodeOfCareDiagnosis xmlns="http://hl7.org/fhir"></EpisodeOfCareDiagnosis>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->condition)) {
             $this->condition->xmlSerialize(true, $sxe->addChild('condition'));

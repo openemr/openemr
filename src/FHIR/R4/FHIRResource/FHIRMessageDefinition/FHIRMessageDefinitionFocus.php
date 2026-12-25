@@ -73,25 +73,25 @@ class FHIRMessageDefinitionFocus extends FHIRBackboneElement implements \JsonSer
      * The kind of resource that must be the focus for this message.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * A profile that reflects constraints for the focal resource (and potentially for related resources).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $profile = null;
+    public $profile;
 
     /**
      * Identifies the minimum number of resources of this type that must be pointed to by a message in order for it to be valid against this MessageDefinition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $min = null;
+    public $min;
 
     /**
      * Identifies the maximum number of resources of this type that must be pointed to by a message in order for it to be valid against this MessageDefinition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $max = null;
+    public $max;
 
     /**
      * @var string
@@ -246,9 +246,7 @@ class FHIRMessageDefinitionFocus extends FHIRBackboneElement implements \JsonSer
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MessageDefinitionFocus xmlns="http://hl7.org/fhir"></MessageDefinitionFocus>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MessageDefinitionFocus xmlns="http://hl7.org/fhir"></MessageDefinitionFocus>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

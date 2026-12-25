@@ -6,34 +6,42 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018-2020 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once('../../globals.php');
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
-require_once($srcdir . '/patient.inc.php');
 require_once($srcdir . '/options.inc.php');
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\PatientService;
 use OpenEMR\Services\UserService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$pid = $session->get('pid', 0);
+$pid = PatientSessionUtil::getPid();
 $userauthorized = OEGlobalsBag::getInstance()->get('userauthorized', 0);
 $result_count = 0;
 $result_sent_count = 0;
 $notes_sent_count = 0;
 
-if (!empty($_GET['set_pid'])) {
-    setpid($_GET['set_pid']);
+// Switching to another patient needs a CSRF token in the link.
+$request = CurrentRequest::get();
+$setPid = $request->query->getInt('set_pid');
+if ($setPid > 0) {
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $setPid);
+    setpid($setPid);
 }
 
 // form parameter docid can be passed to restrict the display to a document.
@@ -59,12 +67,7 @@ if (!AclMain::aclCheckCore('patients', 'notes', '', ['write','addonly'])) {
     AccessDeniedHelper::deny('Unauthorized access to patient notes');
 }
 
-$tmp = getPatientData($patient_id, "squad");
-if ($tmp['squad'] && ! AclMain::aclCheckCore('squads', $tmp['squad'])) {
-    AccessDeniedHelper::deny('Not authorized for squad: ' . $tmp['squad']);
-}
-
-//the number of records to display per screen
+// the number of records to display per screen
 $N = 15;
 $M = 15;
 
@@ -87,13 +90,9 @@ if (!empty($_REQUEST['s']) && ($_REQUEST['s'] == '1')) {
     $outbox_style = "style='display:none;border:5px solid var(--white);'";
 }
 
-if (!isset($offset)) {
-    $offset = 0;
-}
+$offset ??= 0;
 
-if (!isset($offset_sent)) {
-    $offset_sent = 0;
-}
+$offset_sent ??= 0;
 
 // Collect active variable and applicable html code for links
 if ($form_active) {
@@ -105,7 +104,8 @@ if ($form_active) {
 } else {
     $active = 'all';
     $activity_string_html = '';
-    $form_active = $form_inactive = '0';
+    $form_active = '0';
+    $form_inactive = '0';
 }
 
 // this code handles changing the state of activity tags when the user updates
@@ -188,7 +188,7 @@ $ures = sqlStatement("SELECT username, fname, lname FROM users " .
 $pres = getPatientData($patient_id, "lname, fname");
 $patientname = $pres['lname'] . ", " . $pres['fname'];
 
-//retrieve all notes
+// retrieve all notes
 $result = getPnotesByDate(
     "",
     $active,
@@ -344,7 +344,7 @@ function restoreSession() {
                     $colorend = "</span>";
                 }
 
-                //Display what the patient owes
+                // Display what the patient owes
                 $balance = get_patient_balance($patient_id);
                 ?>
 
@@ -386,7 +386,7 @@ function restoreSession() {
     </form>
 
     <div class='tabContainer jumbotron p-4'>
-        <?php if ($active == "all") { ?>
+        <?php if ($active === "all") { ?>
             <span><?php echo xlt('Show All'); ?></span>
         <?php } else { ?>
             <a href="pnotes_full.php?<?php echo $urlparms; ?>" class="link btn btn-secondary" onclick="return top.restoreSession()"><span><?php echo xlt('Show All'); ?></span></a>
@@ -519,7 +519,8 @@ function restoreSession() {
                                 echo "   $body";
                                 echo "  </td>\n";
                                 echo "  <td class='notecell' id='" . attr($row_note_id) . "'>\n";
-                                echo getListItemTitle("message_status", $iter['message_status']);
+                                $statusTitle = getListItemTitle("message_status", $iter['message_status']);
+                                echo is_string($statusTitle) ? text($statusTitle) : '';
                                 echo "  </td>\n";
                                 echo "  <td class='notecell'>";
                                 echo text(DateFormatterUtils::oeFormatDateTime($iter['update_date']));
@@ -531,7 +532,7 @@ function restoreSession() {
                                 echo " </tr>\n";
                             }
                         } else {
-                            //no results
+                            // no results
                             print "<tr><td colspan='3' class='text'>" . xlt('None{{Note}}') . ".</td></tr>\n";
                         }
                         ?>
@@ -683,7 +684,7 @@ function restoreSession() {
                         $notes_sent_count++;
                     }
                 } else {
-                    //no results
+                    // no results
                     print "<tr><td colspan='3' class='text'>" . xlt('None{{Result}}') . ".</td></tr>\n";
                 }
                 ?>
@@ -729,11 +730,12 @@ function restoreSession() {
 </body>
 <script>
 <?php
-if (!empty($_GET['set_pid'])) {
+if ($setPid > 0) {
     $ndata = getPatientData($patient_id, "fname, lname, pubpid");
     ?>
  parent.left_nav.setPatient(<?php echo js_escape($ndata['fname'] . " " . $ndata['lname']) . "," .
-     js_escape($patient_id) . "," . js_escape($ndata['pubpid']) . ",window.name"; ?>);
+     $patient_id . "," . js_escape($ndata['pubpid']) . ",window.name, null, " .
+     ((new PatientService())->hasPictureForPid($patient_id) ? 'true' : 'false'); ?>);
     <?php
 }
 
@@ -744,9 +746,8 @@ if ($noteid /* && $title == 'New Document' */) {
     $prow = getPnoteById($noteid, 'body');
     if (preg_match('/New scanned document (\d+): [^\n]+\/([^\n]+)/', (string) $prow['body'], $matches)) {
         $docid = $matches[1];
-        $docname = $matches[2];
         ?>
-     window.open('../../../controller.php?document&retrieve&patient_id=<?php echo attr_url($patient_id); ?>&document_id=<?php echo attr_url($docid); ?>&<?php echo attr_url($docname);?>&as_file=true',
+     window.open('../../../controller.php?document&retrieve&patient_id=<?php echo attr_url((string) $patient_id); ?>&document_id=<?php echo attr_url($docid); ?>&as_file=false',
   '_blank', 'resizable=1,scrollbars=1,width=600,height=500');
         <?php
     }

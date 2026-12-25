@@ -80,19 +80,19 @@ class FHIRImmunizationRecommendation extends FHIRDomainResource implements \Json
      * The patient the recommendation(s) are for.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * The date the immunization recommendation(s) were created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * Indicates the authority who published the protocol (e.g. ACIP).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $authority = null;
+    public $authority;
 
     /**
      * Vaccine administration recommendations.
@@ -298,14 +298,10 @@ class FHIRImmunizationRecommendation extends FHIRDomainResource implements \Json
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImmunizationRecommendation xmlns="http://hl7.org/fhir"></ImmunizationRecommendation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImmunizationRecommendation xmlns="http://hl7.org/fhir"></ImmunizationRecommendation>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->patient)) {
             $this->patient->xmlSerialize(true, $sxe->addChild('patient'));
@@ -316,10 +312,8 @@ class FHIRImmunizationRecommendation extends FHIRDomainResource implements \Json
         if (isset($this->authority)) {
             $this->authority->xmlSerialize(true, $sxe->addChild('authority'));
         }
-        if (0 < count($this->recommendation)) {
-            foreach ($this->recommendation as $recommendation) {
-                $recommendation->xmlSerialize(true, $sxe->addChild('recommendation'));
-            }
+        foreach ($this->recommendation as $recommendation) {
+            $recommendation->xmlSerialize(true, $sxe->addChild('recommendation'));
         }
         if ($returnSXE) {
             return $sxe;

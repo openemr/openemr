@@ -13,6 +13,7 @@
 namespace OpenEMR\Modules\WenoModule\Services;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -25,13 +26,19 @@ class ModuleService
     {
     }
 
-    /**
-     * @param      $flag
-     * @param bool $reset
-     * @return array|bool|null
-     */
     public static function setTaskState($flag, bool $reset = false): array|bool|null
     {
+        // The module bootstrap calls this on every request, so write only when the stored
+        // state differs. A reset always writes because it also moves next_run.
+        if (!$reset) {
+            $rows = QueryUtils::fetchRecordsNoLog(
+                "SELECT `active` FROM `background_services` WHERE `name` = ? OR `name` = ?",
+                ['WenoExchange', 'WenoExchangePharmacies']
+            );
+            if (!self::stateDiffers($rows, ['active' => $flag])) {
+                return false;
+            }
+        }
         $sql_next = "UPDATE `background_services` SET `active` = ? WHERE `name` = ? OR `name` = ?";
         if ($reset) {
             $sql_next = "UPDATE `background_services` SET `active` = ?, next_run = NOW() WHERE `name` = ? OR `name` = ?";
@@ -40,8 +47,26 @@ class ModuleService
     }
 
     /**
-     * @return array
+     * Whether any stored row differs from the wanted column values. Database values and
+     * flags may be strings or ints, so they are compared as strings.
+     *
+     * @param list<array<mixed>>  $rows   stored rows
+     * @param array<string, mixed> $wanted column => wanted value
+     * @return bool true when an update would change a row
      */
+    public static function stateDiffers(array $rows, array $wanted): bool
+    {
+        foreach ($rows as $row) {
+            foreach ($wanted as $column => $value) {
+                $stored = $row[$column] ?? null;
+                if (!is_scalar($stored) || !is_scalar($value) || (string) $stored !== (string) $value) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public function getVendorGlobals($decrypt = true): array
     {
         $vendors['weno_rx_enable'] = '0';
@@ -52,7 +77,7 @@ class ModuleService
         $vendors['weno_provider_email'] = '';
         $vendors['weno_provider_password'] = '';
 
-        $us = $gl = [];
+        $us = [];
 
         $gl = sqlStatementNoLog(
             "SELECT gl_name, gl_value FROM `globals` WHERE `gl_name` IN(?, ?, ?, ?, ?)",
@@ -94,10 +119,6 @@ class ModuleService
         return $vendors;
     }
 
-    /**
-     * @param $items
-     * @return void
-     */
     public function saveVendorGlobals($items, $which = null): void
     {
         $crypt = ServiceContainer::getCrypto();
@@ -145,12 +166,8 @@ class ModuleService
 
     /**
      * Grab all Laminas Module setup or columns values.
-     *
-     * @param        $modId
-     * @param string $col
-     * @return array
      */
-    function getModuleRegistry($modId, string $col = '*'): array
+    public function getModuleRegistry($modId, string $col = '*'): array
     {
         $registry = [];
         $sql = "SELECT $col FROM modules WHERE mod_id = ? OR `mod_directory` = ?";
@@ -195,9 +212,9 @@ class ModuleService
                 return true;
             }
             // TODO need to add lookup for last 3 failed status and if it's been over three attempts then stop trying.
-            //$sql = "UPDATE `background_services` SET `next_run` = current_timestamp(), `active` = '1' WHERE `name` = ? && `next_run` > current_timestamp()";
-            //sqlQuery($sql, array('WenoExchangePharmacies'));
-            //return true;
+            // $sql = "UPDATE `background_services` SET `next_run` = current_timestamp(), `active` = '1' WHERE `name` = ? && `next_run` > current_timestamp()";
+            // sqlQuery($sql, array('WenoExchangePharmacies'));
+            // return true;
         }
         return false;
     }
@@ -206,7 +223,6 @@ class ModuleService
      * @param $modId   string|int module id or directory name
      * @param $flag    string|int 1 or 0 to activate or deactivate module.
      * @param $flag_ui string|int custom flag to activate or deactivate Manager UI button states.
-     * @return array|bool|null
      */
     public static function setModuleState($modId, $flag, $flag_ui): array|bool|null
     {
@@ -216,7 +232,14 @@ class ModuleService
             // set BG tasks to active if module is active.
             self::setTaskState('1', false);
         }
-        // set module state.
+        // set module state, only when it differs from the stored state.
+        $rows = QueryUtils::fetchRecordsNoLog(
+            "SELECT `mod_active`, `mod_ui_active` FROM `modules` WHERE `mod_id` = ? OR `mod_directory` = ?",
+            [$modId, $modId]
+        );
+        if (!self::stateDiffers($rows, ['mod_active' => $flag, 'mod_ui_active' => $flag_ui])) {
+            return false;
+        }
         $sql = "UPDATE `modules` SET `mod_active` = ?, `mod_ui_active` = ? WHERE `mod_id` = ? OR `mod_directory` = ?";
         return sqlQuery($sql, [$flag, $flag_ui, $modId, $modId]);
     }
@@ -229,14 +252,30 @@ class ModuleService
         return !empty($flag['mod_active']);
     }
 
-    /**
-     * @return string
-     */
     public function getProviderName(): string
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $provider_info = sqlQuery("select fname, mname, lname from users where username=? ", [$session->get('authUser')]);
         $provider_info ??= ['fname' => '', 'mname' => '', 'lname' => ''];
         return $provider_info['fname'] . " " . $provider_info['mname'] . " " . $provider_info['lname'];
+    }
+
+    /**
+     * Active OpenEMR users eligible for Weno provider configuration.
+     * Excludes Greenway migration display-only staff (username gwstaff*, info GS:tag).
+     *
+     * @return list<array<mixed>>
+     */
+    public function getWenoProviderUsers(): array
+    {
+        return QueryUtils::fetchRecords(
+            "SELECT id, username, lname, fname, weno_prov_id, facility, facility_id
+               FROM `users`
+              WHERE active = 1
+                AND `username` > ''
+                AND `username` NOT LIKE 'gwstaff%'
+                AND (`info` IS NULL OR `info` NOT LIKE 'GS:%')
+              ORDER BY lname, fname"
+        );
     }
 }

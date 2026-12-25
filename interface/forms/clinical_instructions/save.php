@@ -15,19 +15,18 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 $pid = PatientSessionUtil::getPid();
 $encounter = EncounterSessionUtil::getEncounter();
 $userauthorized = PatientSessionUtil::getUserAuthorized();
-
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/forms.inc.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -38,13 +37,14 @@ if (!$encounter) { // comes from globals.php
 }
 
 $id = (int) ($_GET['id'] ?? '');
+EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'clinical_instructions');
 $instruction = $_POST["instruction"];
 
 if ($id && $id != 0) {
     sqlStatement("UPDATE form_clinical_instructions SET instruction =? WHERE id = ?", [$instruction, $id]);
 } else {
     $newid = sqlInsert("INSERT INTO form_clinical_instructions (pid,encounter,user,instruction) VALUES (?,?,?,?)", [$pid, $encounter, $session->get('authUser'), $instruction]);
-    addForm($encounter, "Clinical Instructions", $newid, "clinical_instructions", $pid, $userauthorized);
+    (new FormService())->addForm($encounter, "Clinical Instructions", $newid, "clinical_instructions", $pid, $userauthorized);
 }
 
 formHeader("Redirecting....");

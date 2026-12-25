@@ -73,19 +73,19 @@ class FHIRSubstanceSpecificationOfficial extends FHIRBackboneElement implements 
      * Which authority uses this official name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $authority = null;
+    public $authority;
 
     /**
      * The status of the official name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $status = null;
+    public $status;
 
     /**
      * Date of official name change.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRSubstanceSpecificationOfficial extends FHIRBackboneElement implements 
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceSpecificationOfficial xmlns="http://hl7.org/fhir"></SubstanceSpecificationOfficial>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceSpecificationOfficial xmlns="http://hl7.org/fhir"></SubstanceSpecificationOfficial>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->authority)) {
             $this->authority->xmlSerialize(true, $sxe->addChild('authority'));

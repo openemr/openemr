@@ -73,13 +73,13 @@ class FHIRMedicationKnowledgeSubstitution extends FHIRBackboneElement implements
      * Specifies the type of substitution allowed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Specifies if regulation allows for changes in the medication when dispensing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $allowed = null;
+    public $allowed;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRMedicationKnowledgeSubstitution extends FHIRBackboneElement implements
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationKnowledgeSubstitution xmlns="http://hl7.org/fhir"></MedicationKnowledgeSubstitution>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationKnowledgeSubstitution xmlns="http://hl7.org/fhir"></MedicationKnowledgeSubstitution>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

@@ -67,7 +67,7 @@ body {
 }
 </style>
 
-<script src="../../library/topdialog.js"></script>
+<script src="../../library/topdialog.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
 <script>
     <?php require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php"); ?>
 </script>
@@ -78,7 +78,7 @@ body {
     generate_order_report($orderid, true, true, $finals_only);
 } else { ?>
 <script>
-    if (opener.document.forms && opener.document.forms[0]) {
+    if (opener && !opener.closed && opener.document.forms && opener.document.forms[0]) { // none in a tab
         // Opener should be list_reports.php. Make it refresh.
         var f = opener.document.forms[0];
         if (f.form_external_refresh) {

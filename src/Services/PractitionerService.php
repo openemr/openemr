@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PractitionerService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -28,14 +26,8 @@ use OpenEMR\Validators\ProcessingResult;
 class PractitionerService extends BaseService
 {
     private const PRACTITIONER_TABLE = "users";
-    /**
-     * @var PractitionerValidator
-     */
-    private $practitionerValidator;
+    private readonly PractitionerValidator $practitionerValidator;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct('users');
@@ -71,13 +63,13 @@ class PractitionerService extends BaseService
         return ['uuid'];
     }
 
-    public function isValidPractitionerUuid($uuid)
+    public function isValidPractitionerUuid($uuid): bool
     {
         $result = $this->getOne($uuid);
         return !empty($result->getData());
     }
 
-    public function search(array $search, $isAndCondition = true)
+    public function search(array $search, $isAndCondition = true): ProcessingResult
     {
         // we only retrieve from our database when our practitioners are not null
         if (!empty($search['npi'])) {
@@ -158,6 +150,7 @@ class PractitionerService extends BaseService
 
     /**
      * Returns a single practitioner record by id.
+     *
      * @param $uuid - The practitioner uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.
@@ -263,7 +256,7 @@ class PractitionerService extends BaseService
 
 
         $uuidBinary = UuidRegistry::uuidToBytes($uuid);
-        array_push($query['bind'], $uuidBinary);
+        $query['bind'][] = $uuidBinary;
 
         $sqlResult = sqlStatement($sql, $query['bind']);
 

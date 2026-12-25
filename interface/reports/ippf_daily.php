@@ -12,16 +12,17 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once("../globals.php");
-require_once("../../library/patient.inc.php");
-
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
+
+require_once("../globals.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
@@ -41,7 +42,7 @@ $from_date     = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form
 $form_facility = $_POST['form_facility'] ?? '';
 $form_output   = isset($_POST['form_output']) ? 0 + $_POST['form_output'] : 1;
 
-$report_type = filter_input(INPUT_GET, 't', FILTER_UNSAFE_RAW) ?: '';
+$report_type = InputString::of(CurrentRequest::get()->query, 't') ?: '';
 $report_title = xl('Clinic Daily Record');
 $report_col_count = 12;
 
@@ -245,7 +246,7 @@ if ($_POST['form_submit']) {
 
     if ($form_facility) {
         $query .= "AND fe.facility_id = ? ";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     $query .= "ORDER BY fe.pid, fe.encounter, b.code";

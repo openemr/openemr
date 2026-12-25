@@ -3,12 +3,9 @@
 /**
  * This file contains functions for handling notes attached to patient files.
  *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
  * 2013-02-08 EMR Direct: changes to allow notes added by background-services with pid=0
+ *
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\BC\ServiceContainer;
@@ -139,7 +136,8 @@ function getPnotesByUser($activity = "1", $show_all = "no", $user = '', $count =
     if (!empty($sortby) || !empty($sortorder)  || !empty($begin) || !empty($listnumber)) {
         $sql .= " order by " . escape_sql_column_name($sortby, ['users','patient_data','pnotes'], true) .
             " " . escape_sort_order($sortorder) .
-            " limit " . escape_limit($begin) . ", " . escape_limit($listnumber);
+            " LIMIT ? OFFSET ?";
+        array_push($sqlBindArray, (is_numeric($listnumber) ? (int) $listnumber : 0), (is_numeric($begin) ? (int) $begin : 0));
     }
     return QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
 }
@@ -199,7 +197,8 @@ function getPnotesByDate(
 
     $sql .= " ORDER BY date DESC";
     if ($limit != "all") {
-        $sql .= " LIMIT " . escape_limit($start) . ", " . escape_limit($limit);
+        $sql .= " LIMIT ? OFFSET ?";
+        array_push($sqlParameterArray, (is_numeric($limit) ? (int) $limit : 0), (is_numeric($start) ? (int) $start : 0));
     }
 
     return QueryUtils::fetchRecords($sql, $sqlParameterArray);
@@ -261,7 +260,8 @@ function getSentPnotesByDate(
 
     $sql .= " ORDER BY date DESC";
     if ($limit != "all") {
-        $sql .= " LIMIT " . escape_limit($start) . ", " . escape_limit($limit);
+        $sql .= " LIMIT ? OFFSET ?";
+        array_push($sqlParameterArray, (is_numeric($limit) ? (int) $limit : 0), (is_numeric($start) ? (int) $start : 0));
     }
 
     return QueryUtils::fetchRecords($sql, $sqlParameterArray);
@@ -438,6 +438,7 @@ function updatePnoteMessageStatus($id, $message_status, ?int $pid = null): void
 
 /**
  * Set the patient id in an existing message where pid=0
+ *
  * @param $id the id of the existing note
  * @param $patient_id the patient id to associate with the note
  * @author EMR Direct <http://www.emrdirect.com/>

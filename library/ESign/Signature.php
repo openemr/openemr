@@ -21,7 +21,7 @@ require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Utils/Verificati
 
 class Signature implements SignatureIF
 {
-    private $_verification = null;
+    private readonly Utils_Verification $_verification;
 
     /**
      * @param mixed $id id of the signature
@@ -56,10 +56,10 @@ class Signature implements SignatureIF
         $this->_verification = new Utils_Verification();
     }
 
-    public function getClass()
+    public function getClass(): string
     {
         $class = "";
-        if ($this->isLock() === true) {
+        if ($this->isLock()) {
             $class .= " locked";
         }
 
@@ -106,13 +106,9 @@ class Signature implements SignatureIF
         return $this->datetime;
     }
 
-    public function isLock()
+    public function isLock(): bool
     {
-        if ($this->isLock > 0) {
-            return true;
-        }
-
-        return false;
+        return $this->isLock > 0;
     }
 
     public function getAmendment()
@@ -120,10 +116,9 @@ class Signature implements SignatureIF
         return $this->amendment;
     }
 
-    public function getData()
+    public function getData(): array
     {
-        $data = [ $this->tid, $this->table, $this->uid, $this->isLock, $this->hash, $this->amendment ];
-        return $data;
+        return [ $this->tid, $this->table, $this->uid, $this->isLock, $this->hash, $this->amendment ];
     }
 
     public function verify()

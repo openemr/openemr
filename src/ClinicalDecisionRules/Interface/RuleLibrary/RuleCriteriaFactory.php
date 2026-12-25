@@ -1,11 +1,12 @@
 <?php
 
-// Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squred.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria;
@@ -16,15 +17,13 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaSexBuilder;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaType;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaFactory
- *
  * @author aron
  */
 abstract class RuleCriteriaFactory
 {
     public $strategyMap;
 
-    function __construct()
+    public function __construct()
     {
         $this->strategyMap[RuleCriteriaType::ageMin] = new RuleCriteriaAgeBuilder();
         $this->strategyMap[RuleCriteriaType::ageMax] = new RuleCriteriaAgeBuilder();
@@ -41,7 +40,7 @@ abstract class RuleCriteriaFactory
         $this->strategyMap[RuleCriteriaType::custom_bucket] = new RuleCriteriaDatabaseBuilder();
     }
 
-    function resolveCriteriaType($method, $methodDetail, $ruleValue)
+    public function resolveCriteriaType($method, $methodDetail, $ruleValue)
     {
         $strategyMap = $this->getStrategyMap();
         $criteriaType = null;
@@ -59,7 +58,7 @@ abstract class RuleCriteriaFactory
      *
      * @param RuleCriteria $criteria
      */
-    function build(
+    public function build(
         $ruleId,
         $guid,
         $inclusion,
@@ -100,7 +99,7 @@ abstract class RuleCriteriaFactory
      * @param string $ruleId
      * @param RuleCriteriaType $criteriaType
      */
-    function buildNewInstance($ruleId, $criteriaType)
+    public function buildNewInstance($ruleId, $criteriaType)
     {
         $strategyMap = $this->getStrategyMap();
         $builder = $this->getBuilderFor($criteriaType);
@@ -119,7 +118,7 @@ abstract class RuleCriteriaFactory
         return $criteria;
     }
 
-    function getStrategyMap()
+    public function getStrategyMap()
     {
         return $this->strategyMap;
     }
@@ -129,11 +128,11 @@ abstract class RuleCriteriaFactory
      * @param RuleCriteriaType $criteriaType
      * @return ?RuleCriteriaBuilder
      */
-    function getBuilderFor($criteriaType)
+    public function getBuilderFor($criteriaType)
     {
         $map = $this->getStrategyMap();
         return $map[$criteriaType->code];
     }
 
-    abstract function modify($criteria, $ruleId);
+    abstract public function modify($criteria, $ruleId);
 }

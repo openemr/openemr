@@ -73,13 +73,13 @@ class FHIRTestScriptOrigin extends FHIRBackboneElement implements \JsonSerializa
      * Abstract name given to an origin server in this test script.  The name is provided as a number starting at 1.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $index = null;
+    public $index;
 
     /**
      * The type of origin profile the test system supports.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $profile = null;
+    public $profile;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRTestScriptOrigin extends FHIRBackboneElement implements \JsonSerializa
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TestScriptOrigin xmlns="http://hl7.org/fhir"></TestScriptOrigin>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TestScriptOrigin xmlns="http://hl7.org/fhir"></TestScriptOrigin>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->index)) {
             $this->index->xmlSerialize(true, $sxe->addChild('index'));

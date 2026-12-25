@@ -13,7 +13,6 @@
  */
 
 require_once("../../globals.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/forms.inc.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormReportRenderer;
@@ -26,7 +25,7 @@ $ptid     = $_GET['ptid'] + 0;
 $encid    = $_GET['encid'] + 0;
 $formname = strtr(
     $_GET['formname'],
-    ['.' => '', '\\' => '', '/' => '', '\'' => '', '"' => '', "\r" => '', "\n" => '']
+    ['.' => '', '\\' => '', '/' => '', "'" => '', '"' => '', "\r" => '', "\n" => '']
 );
 $formid   = $_GET['formid'] + 0;
 

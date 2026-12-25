@@ -73,61 +73,61 @@ class FHIRPaymentReconciliationDetail extends FHIRBackboneElement implements \Js
      * Unique identifier for the current payment item for the referenced payable.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * Unique identifier for the prior payment item for the referenced payable.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $predecessor = null;
+    public $predecessor;
 
     /**
      * Code to indicate the nature of the payment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * A resource, such as a Claim, the evaluation of which could lead to payment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $request = null;
+    public $request;
 
     /**
      * The party which submitted the claim or financial transaction.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $submitter = null;
+    public $submitter;
 
     /**
      * A resource, such as a ClaimResponse, which contains a commitment to payment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $response = null;
+    public $response;
 
     /**
      * The date from the response resource containing a commitment to pay.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $date = null;
+    public $date;
 
     /**
      * A reference to the individual who is responsible for inquiries regarding the response and its payment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $responsible = null;
+    public $responsible;
 
     /**
      * The party which is receiving the payment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $payee = null;
+    public $payee;
 
     /**
      * The monetary amount allocated from the total payment to the payable.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * @var string
@@ -438,9 +438,7 @@ class FHIRPaymentReconciliationDetail extends FHIRBackboneElement implements \Js
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<PaymentReconciliationDetail xmlns="http://hl7.org/fhir"></PaymentReconciliationDetail>');
-        }
+        $sxe ??= new \SimpleXMLElement('<PaymentReconciliationDetail xmlns="http://hl7.org/fhir"></PaymentReconciliationDetail>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->identifier)) {
             $this->identifier->xmlSerialize(true, $sxe->addChild('identifier'));

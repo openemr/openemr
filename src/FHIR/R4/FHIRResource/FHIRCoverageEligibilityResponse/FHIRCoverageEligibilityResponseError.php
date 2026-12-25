@@ -73,7 +73,7 @@ class FHIRCoverageEligibilityResponseError extends FHIRBackboneElement implement
      * An error code,from a specified code system, which details why the eligibility check could not be performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * @var string
@@ -150,9 +150,7 @@ class FHIRCoverageEligibilityResponseError extends FHIRBackboneElement implement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CoverageEligibilityResponseError xmlns="http://hl7.org/fhir"></CoverageEligibilityResponseError>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CoverageEligibilityResponseError xmlns="http://hl7.org/fhir"></CoverageEligibilityResponseError>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

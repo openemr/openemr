@@ -73,7 +73,7 @@ class FHIRTerminologyCapabilitiesFilter extends FHIRBackboneElement implements \
      * Code of the property supported.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * Operations supported for the property.
@@ -191,17 +191,13 @@ class FHIRTerminologyCapabilitiesFilter extends FHIRBackboneElement implements \
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TerminologyCapabilitiesFilter xmlns="http://hl7.org/fhir"></TerminologyCapabilitiesFilter>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TerminologyCapabilitiesFilter xmlns="http://hl7.org/fhir"></TerminologyCapabilitiesFilter>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));
         }
-        if (0 < count($this->op)) {
-            foreach ($this->op as $op) {
-                $op->xmlSerialize(true, $sxe->addChild('op'));
-            }
+        foreach ($this->op as $op) {
+            $op->xmlSerialize(true, $sxe->addChild('op'));
         }
         if ($returnSXE) {
             return $sxe;

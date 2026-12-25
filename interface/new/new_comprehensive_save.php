@@ -17,15 +17,24 @@ $sessionAllowWrite = true;
 require_once("../globals.php");
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\PatientBeforeCreatedAuxEvent;
 use OpenEMR\Services\ContactAddressService;
 use OpenEMR\Services\ContactService;
+use OpenEMR\Services\EmployerService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
+if (!AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly'])) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: New Patient", xl("New Patient"));
+}
 
 // Validation for non-unique external patient identifier.
 $alertmsg = '';
@@ -39,7 +48,6 @@ if (!empty($_POST["form_pubpid"])) {
     }
 }
 
-require_once("$srcdir/patient.inc.php");
 require_once("$srcdir/options.inc.php");
 
 // Update patient_data and employer_data:
@@ -63,11 +71,11 @@ while ($frow = sqlFetchArray($fres)) {
         $tblname = 'employer_data';
     }
 
-  //get value only if field exist in $_POST (prevent deleting of field with disabled attribute)
+  // get value only if field exist in $_POST (prevent deleting of field with disabled attribute)
     // TODO: why is this a different conditional than demographics_save.php...
     if ($data_type == 54) { // address list
         $addressFieldsToSave[$field_id] = get_layout_form_value($frow);
-    } else if (isset($_POST["form_$field_id"]) || $field_id == "pubpid") {
+    } elseif (isset($_POST["form_$field_id"]) || $field_id == "pubpid") {
         $value = get_layout_form_value($frow);
         $newdata[$tblname][$colname] = $value;
     }
@@ -81,7 +89,7 @@ if (empty($pid)) {
 }
 setpid($pid);
 if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
-    updateEmployerData($pid, $newdata['employer_data'], true, $newdata['patient_data']);
+    (new EmployerService())->updateEmployerData($pid, $newdata['employer_data'], true, $newdata['patient_data']);
 }
 
 if (!empty($addressFieldsToSave)) {
@@ -114,111 +122,51 @@ if (!empty($addressFieldsToSave)) {
 OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new PatientBeforeCreatedAuxEvent($pid, $_POST), PatientBeforeCreatedAuxEvent::EVENT_HANDLE);
 
 
-$i1dob = DateToYYYYMMDD(filter_input(INPUT_POST, "i1subscriber_DOB"));
-$i1date = DateToYYYYMMDD(filter_input(INPUT_POST, "i1effective_date"));
-
 newHistoryData($pid);
 // no need to save insurance for simple demos
 if (!OEGlobalsBag::getInstance()->getBoolean('simplified_demographics')) {
-    newInsuranceData(
-        $pid,
-        "primary",
-        filter_input(INPUT_POST, "i1provider"),
-        filter_input(INPUT_POST, "i1policy_number"),
-        filter_input(INPUT_POST, "i1group_number"),
-        filter_input(INPUT_POST, "i1plan_name"),
-        filter_input(INPUT_POST, "i1subscriber_lname"),
-        filter_input(INPUT_POST, "i1subscriber_mname"),
-        filter_input(INPUT_POST, "i1subscriber_fname"),
-        filter_input(INPUT_POST, "form_i1subscriber_relationship"),
-        filter_input(INPUT_POST, "i1subscriber_ss"),
-        $i1dob,
-        filter_input(INPUT_POST, "i1subscriber_street"),
-        filter_input(INPUT_POST, "i1subscriber_postal_code"),
-        filter_input(INPUT_POST, "i1subscriber_city"),
-        filter_input(INPUT_POST, "form_i1subscriber_state"),
-        filter_input(INPUT_POST, "form_i1subscriber_country"),
-        filter_input(INPUT_POST, "i1subscriber_phone"),
-        filter_input(INPUT_POST, "i1subscriber_employer"),
-        filter_input(INPUT_POST, "i1subscriber_employer_street"),
-        filter_input(INPUT_POST, "i1subscriber_employer_city"),
-        filter_input(INPUT_POST, "i1subscriber_employer_postal_code"),
-        filter_input(INPUT_POST, "form_i1subscriber_employer_state"),
-        filter_input(INPUT_POST, "form_i1subscriber_employer_country"),
-        filter_input(INPUT_POST, 'i1copay'),
-        filter_input(INPUT_POST, 'form_i1subscriber_sex'),
-        $i1date,
-        filter_input(INPUT_POST, 'i1accept_assignment')
-    );
-
-    //Dont save more than one insurance since only one is allowed / save space in DB
+    $insuranceTypes = [1 => 'primary'];
+    // Dont save more than one insurance since only one is allowed / save space in DB
     if (!OEGlobalsBag::getInstance()->getBoolean('insurance_only_one')) {
-        $i2dob = DateToYYYYMMDD(filter_input(INPUT_POST, "i2subscriber_DOB"));
-        $i2date = DateToYYYYMMDD(filter_input(INPUT_POST, "i2effective_date"));
+        $insuranceTypes[2] = 'secondary';
+        $insuranceTypes[3] = 'tertiary';
+    }
+
+    $post = CurrentRequest::get()->request;
+    foreach ($insuranceTypes as $n => $insuranceType) {
+        // The form names each insurance field i<n><field>, and its select lists form_i<n><field>.
+        $field = static fn(string $name): ?string => InputString::of($post, "i{$n}{$name}");
+        $select = static fn(string $name): ?string => InputString::of($post, "form_i{$n}{$name}");
 
         newInsuranceData(
             $pid,
-            "secondary",
-            filter_input(INPUT_POST, "i2provider"),
-            filter_input(INPUT_POST, "i2policy_number"),
-            filter_input(INPUT_POST, "i2group_number"),
-            filter_input(INPUT_POST, "i2plan_name"),
-            filter_input(INPUT_POST, "i2subscriber_lname"),
-            filter_input(INPUT_POST, "i2subscriber_mname"),
-            filter_input(INPUT_POST, "i2subscriber_fname"),
-            filter_input(INPUT_POST, "form_i2subscriber_relationship"),
-            filter_input(INPUT_POST, "i2subscriber_ss"),
-            $i2dob,
-            filter_input(INPUT_POST, "i2subscriber_street"),
-            filter_input(INPUT_POST, "i2subscriber_postal_code"),
-            filter_input(INPUT_POST, "i2subscriber_city"),
-            filter_input(INPUT_POST, "form_i2subscriber_state"),
-            filter_input(INPUT_POST, "form_i2subscriber_country"),
-            filter_input(INPUT_POST, "i2subscriber_phone"),
-            filter_input(INPUT_POST, "i2subscriber_employer"),
-            filter_input(INPUT_POST, "i2subscriber_employer_street"),
-            filter_input(INPUT_POST, "i2subscriber_employer_city"),
-            filter_input(INPUT_POST, "i2subscriber_employer_postal_code"),
-            filter_input(INPUT_POST, "form_i2subscriber_employer_state"),
-            filter_input(INPUT_POST, "form_i2subscriber_employer_country"),
-            filter_input(INPUT_POST, 'i2copay'),
-            filter_input(INPUT_POST, 'form_i2subscriber_sex'),
-            $i2date,
-            filter_input(INPUT_POST, 'i2accept_assignment')
-        );
-
-        $i3dob = DateToYYYYMMDD(filter_input(INPUT_POST, "i3subscriber_DOB"));
-        $i3date = DateToYYYYMMDD(filter_input(INPUT_POST, "i3effective_date"));
-
-        newInsuranceData(
-            $pid,
-            "tertiary",
-            filter_input(INPUT_POST, "i3provider"),
-            filter_input(INPUT_POST, "i3policy_number"),
-            filter_input(INPUT_POST, "i3group_number"),
-            filter_input(INPUT_POST, "i3plan_name"),
-            filter_input(INPUT_POST, "i3subscriber_lname"),
-            filter_input(INPUT_POST, "i3subscriber_mname"),
-            filter_input(INPUT_POST, "i3subscriber_fname"),
-            filter_input(INPUT_POST, "form_i3subscriber_relationship"),
-            filter_input(INPUT_POST, "i3subscriber_ss"),
-            $i3dob,
-            filter_input(INPUT_POST, "i3subscriber_street"),
-            filter_input(INPUT_POST, "i3subscriber_postal_code"),
-            filter_input(INPUT_POST, "i3subscriber_city"),
-            filter_input(INPUT_POST, "form_i3subscriber_state"),
-            filter_input(INPUT_POST, "form_i3subscriber_country"),
-            filter_input(INPUT_POST, "i3subscriber_phone"),
-            filter_input(INPUT_POST, "i3subscriber_employer"),
-            filter_input(INPUT_POST, "i3subscriber_employer_street"),
-            filter_input(INPUT_POST, "i3subscriber_employer_city"),
-            filter_input(INPUT_POST, "i3subscriber_employer_postal_code"),
-            filter_input(INPUT_POST, "form_i3subscriber_employer_state"),
-            filter_input(INPUT_POST, "form_i3subscriber_employer_country"),
-            filter_input(INPUT_POST, 'i3copay'),
-            filter_input(INPUT_POST, 'form_i3subscriber_sex'),
-            $i3date,
-            filter_input(INPUT_POST, 'i3accept_assignment')
+            $insuranceType,
+            $field('provider'),
+            $field('policy_number'),
+            $field('group_number'),
+            $field('plan_name'),
+            $field('subscriber_lname'),
+            $field('subscriber_mname'),
+            $field('subscriber_fname'),
+            $select('subscriber_relationship'),
+            $field('subscriber_ss'),
+            DateToYYYYMMDD($field('subscriber_DOB')),
+            $field('subscriber_street'),
+            $field('subscriber_postal_code'),
+            $field('subscriber_city'),
+            $select('subscriber_state'),
+            $select('subscriber_country'),
+            $field('subscriber_phone'),
+            $field('subscriber_employer'),
+            $field('subscriber_employer_street'),
+            $field('subscriber_employer_city'),
+            $field('subscriber_employer_postal_code'),
+            $select('subscriber_employer_state'),
+            $select('subscriber_employer_country'),
+            $field('copay'),
+            $select('subscriber_sex'),
+            DateToYYYYMMDD($field('effective_date')),
+            $field('accept_assignment')
         );
     }
 }

@@ -1,17 +1,17 @@
 <?php
 
 /**
-* Functional cognitive status form.
-*
-* @package   OpenEMR
-* @link      https://www.open-emr.org
-* @author    Jacob T Paul <jacob@zhservices.com>
-* @author    Vinish K <vinish@zhservices.com>
-* @author    Brady Miller <brady.g.miller@gmail.com>
-* @copyright Copyright (c) 2015 Z&H Consultancy Services Private Limited <sam@zhservices.com>
-* @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
-* @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ * Functional cognitive status form.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jacob T Paul <jacob@zhservices.com>
+ * @author    Vinish K <vinish@zhservices.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2015 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once(__DIR__ . "/../../globals.php");
 
@@ -24,10 +24,7 @@ use OpenEMR\Core\OEGlobalsBag;
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/patient.inc.php");
 require_once("$srcdir/options.inc.php");
-require_once(OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -108,7 +105,7 @@ $check_res = $formid ? $check_res : [];
             var checkId = document.getElementById('clickId').value;
             document.getElementById("code" + checkId).value = code;
             document.getElementById("codetext" + checkId).value = codedesc;
-            document.getElementById("displaytext" + checkId).innerHTML  = codedesc;
+            document.getElementById("displaytext" + checkId).textContent = codedesc;
         }
 
         function checkVal(id) {

@@ -46,7 +46,7 @@ class DocumentsController extends AbstractActionController
         return $this->Documents();
     }
 
-    public function isZipUpload($request = null)
+    public function isZipUpload($request = null): bool
     {
         if (!$request) {
             $request = $this->getRequest();
@@ -74,7 +74,6 @@ class DocumentsController extends AbstractActionController
         if ($request->isPost()) {
             $error = false;
             $files = [];
-            $uploaddir = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/' . $request->getPost('file_location');
             $pid = $request->getPost('patient_id');
             $encounter = $request->getPost('encounter_id');
             $batch_upload = $request->getPost('batch_upload');
@@ -182,7 +181,7 @@ class DocumentsController extends AbstractActionController
             $document = $proc->transformToXML($xml);
         }
 
-        if ($type == "inline" && !$doEncryption) {
+        if ($type === "inline" && !$doEncryption) {
             if (in_array($result['mimetype'], $previewAvailableFiles)) {
                 if (in_array($result['category_id'], $categoryIds) && $contentType == 'text/xml') {
                     $contentType = 'text/html';

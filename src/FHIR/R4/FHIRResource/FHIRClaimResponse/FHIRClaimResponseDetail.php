@@ -73,7 +73,7 @@ class FHIRClaimResponseDetail extends FHIRBackboneElement implements \JsonSerial
      * A number to uniquely reference the claim detail entry.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $detailSequence = null;
+    public $detailSequence;
 
     /**
      * The numbers associated with notes below which apply to the adjudication of this item.
@@ -273,27 +273,19 @@ class FHIRClaimResponseDetail extends FHIRBackboneElement implements \JsonSerial
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ClaimResponseDetail xmlns="http://hl7.org/fhir"></ClaimResponseDetail>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ClaimResponseDetail xmlns="http://hl7.org/fhir"></ClaimResponseDetail>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->detailSequence)) {
             $this->detailSequence->xmlSerialize(true, $sxe->addChild('detailSequence'));
         }
-        if (0 < count($this->noteNumber)) {
-            foreach ($this->noteNumber as $noteNumber) {
-                $noteNumber->xmlSerialize(true, $sxe->addChild('noteNumber'));
-            }
+        foreach ($this->noteNumber as $noteNumber) {
+            $noteNumber->xmlSerialize(true, $sxe->addChild('noteNumber'));
         }
-        if (0 < count($this->adjudication)) {
-            foreach ($this->adjudication as $adjudication) {
-                $adjudication->xmlSerialize(true, $sxe->addChild('adjudication'));
-            }
+        foreach ($this->adjudication as $adjudication) {
+            $adjudication->xmlSerialize(true, $sxe->addChild('adjudication'));
         }
-        if (0 < count($this->subDetail)) {
-            foreach ($this->subDetail as $subDetail) {
-                $subDetail->xmlSerialize(true, $sxe->addChild('subDetail'));
-            }
+        foreach ($this->subDetail as $subDetail) {
+            $subDetail->xmlSerialize(true, $sxe->addChild('subDetail'));
         }
         if ($returnSXE) {
             return $sxe;

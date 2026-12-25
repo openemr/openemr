@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Tests for AuthorizationController.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\RestControllers\Authorization;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
@@ -34,8 +44,6 @@ class AuthorizationControllerTest extends TestCase
     }
 
     /**
-     * @param HttpRestRequest $request
-     * @param array $globalValues
      * @return AuthorizationController
      * @throws \League\OAuth2\Server\Exception\OAuthServerException
      * @throws \PHPUnit\Framework\MockObject\Exception
@@ -57,12 +65,12 @@ class AuthorizationControllerTest extends TestCase
         $globalsBag = new OEGlobalsBag($globalParams);
         $kernel = $this->createMock(OEHttpKernel::class);
         $kernel->method("getEventDispatcher")->willReturn(new EventDispatcher());
-        $kernel->method("getGlobalsBag")->willReturn($globalsBag);$authorizationController = new AuthorizationController(
+        $kernel->method("getGlobalsBag")->willReturn($globalsBag);
+        return new AuthorizationController(
         session: $session,
         kernel: $kernel,
         logger: $this->createMock(LoggerInterface::class)
         );
-        return $authorizationController;
     }
     public function testOauthAuthorizationFlowMissingResponseType(): void
     {
@@ -120,7 +128,8 @@ class AuthorizationControllerTest extends TestCase
         $this->assertEquals(Response::HTTP_TEMPORARY_REDIRECT, $response->getStatusCode(), "Expected 407 location redirect");
     }
 
-    public function testOauthAuthorizationFlowWithPostData(): void {
+    public function testOauthAuthorizationFlowWithPostData(): void
+    {
         $clientId = 'test_client_id';
         $redirect_uri = 'https://example.com/fhir';
         $request = $this->getMockRequest();

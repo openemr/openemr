@@ -14,11 +14,13 @@
 
 require_once(__DIR__ . "/../../globals.php");
 
+use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -27,9 +29,6 @@ $web_root = OEGlobalsBag::getInstance()->getWebRoot();
 $pid = PatientSessionUtil::getPid();
 $encounter = EncounterSessionUtil::getEncounter();
 $userauthorized = PatientSessionUtil::getUserAuthorized();
-
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/forms.inc.php");
 
 formHeader("Form: Track anything");
 
@@ -45,6 +44,8 @@ if (empty($formid)) {
         $formid = $_POST['formid'] ?? null;
     }
 }
+
+EncounterFormAccess::assertFormBelongsToSessionPatient(is_numeric($formid) ? (int) $formid : 0, 'track_anything');
 
 $myprocedureid =  $_POST['procedure2track'] ?? null;
 
@@ -85,7 +86,7 @@ if (!$formid) {
             $myprocedurename = $myrow["name"];
             $register_as = "Track: " . $myprocedurename;
             // adding Form
-            addForm($encounter, $register_as, $formid, "track_anything", $pid, $userauthorized);
+            (new FormService())->addForm($encounter, $register_as, $formid, "track_anything", $pid, $userauthorized);
         } else {
                 echo xlt('No track selected') . ".<br />";
             ?><input type='button' value='<?php echo xla('Back'); ?>' onclick="top.restoreSession();location='<?php echo FormActionBarSettings::EXIT_URL; ?>'" /><?php
@@ -133,14 +134,14 @@ if ($formid) {
     //----------------------------------------------------
     // get submitted item-Ids
     $mylist = $_POST['liste'] ?? null;
-    #echo $mylist;
+    # echo $mylist;
     $length = count($mylist ?? []);
     $thedate = $_POST['datetime'] ?? null;
-    #echo $thedate;
-    //check if whole input is NULL
+    # echo $thedate;
+    // check if whole input is NULL
     $all_are_null = 0;
     for ($i = 0; $i < $length; $i++) {
-        #echo "beep";
+        # echo "beep";
         $thisid = $mylist[$i];
         $thisvalue = $_POST[$thisid];
         if ($thisvalue != null && $thisvalue != '') {
@@ -190,7 +191,7 @@ if ($formid) {
 //--------------------------------------------------
 
 
-    //get procedure ID
+    // get procedure ID
     if (!$myprocedureid) {
         $spell = "SELECT procedure_type_id FROM form_track_anything WHERE id = ?";
         $myrow = sqlQuery($spell, [$formid]);
@@ -250,7 +251,7 @@ while ($myrow = sqlFetchArray($query)) {
     $query2  = sqlStatement($spell, [$formid ,$thistime]);
 
     // <table> heading line
-    if ($shownameflag == 1) {
+    if ($shownameflag === 1) {
         echo "<tr><th class='time'>" . xlt('Time') . "</th>";
         while ($myrow2 = sqlFetchArray($query2)) {
             echo "<th class='item'>" . text($myrow2['the_name']) . "</th>";
@@ -281,7 +282,7 @@ while ($myrow = sqlFetchArray($query)) {
 ?><input type='button' value='<?php echo xla('Stop'); ?>' onclick="top.restoreSession();location='<?php echo FormActionBarSettings::EXIT_URL; ?>'" /><?php
 
     echo "</form>";
-}//end if($formid)
+}// end if($formid)
 echo "</div>";
 formFooter();
 ?>

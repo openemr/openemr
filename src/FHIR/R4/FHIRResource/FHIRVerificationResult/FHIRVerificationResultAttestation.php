@@ -73,49 +73,49 @@ class FHIRVerificationResultAttestation extends FHIRBackboneElement implements \
      * The individual or organization attesting to information.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $who = null;
+    public $who;
 
     /**
      * When the who is asserting on behalf of another (organization or individual).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $onBehalfOf = null;
+    public $onBehalfOf;
 
     /**
      * The method by which attested information was submitted/retrieved (manual; API; Push).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $communicationMethod = null;
+    public $communicationMethod;
 
     /**
      * The date the information was attested to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $date = null;
+    public $date;
 
     /**
      * A digital identity certificate associated with the attestation source.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $sourceIdentityCertificate = null;
+    public $sourceIdentityCertificate;
 
     /**
      * A digital identity certificate associated with the proxy entity submitting attested information on behalf of the attestation source.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $proxyIdentityCertificate = null;
+    public $proxyIdentityCertificate;
 
     /**
      * Signed assertion by the proxy entity indicating that they have the right to submit attested information on behalf of the attestation source.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSignature
      */
-    public $proxySignature = null;
+    public $proxySignature;
 
     /**
      * Signed assertion by the attestation source that they have attested to the information.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSignature
      */
-    public $sourceSignature = null;
+    public $sourceSignature;
 
     /**
      * @var string
@@ -374,9 +374,7 @@ class FHIRVerificationResultAttestation extends FHIRBackboneElement implements \
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<VerificationResultAttestation xmlns="http://hl7.org/fhir"></VerificationResultAttestation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<VerificationResultAttestation xmlns="http://hl7.org/fhir"></VerificationResultAttestation>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->who)) {
             $this->who->xmlSerialize(true, $sxe->addChild('who'));

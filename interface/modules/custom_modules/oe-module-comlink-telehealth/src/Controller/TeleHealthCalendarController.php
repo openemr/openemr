@@ -33,7 +33,7 @@ class TeleHealthCalendarController
     /**
      * Repository for calendar event categories
      */
-    private ?CalendarEventCategoryRepository $calendarEventCategoryRepository = null;
+    private readonly CalendarEventCategoryRepository $calendarEventCategoryRepository;
 
     /**
      * Appointment service instance
@@ -46,10 +46,7 @@ class TeleHealthCalendarController
     private readonly TeleHealthProviderRepository $teleHealthProviderRepository;
 
     /**
-     * @param TelehealthGlobalConfig $config
      * @param Environment $twig Twig container
-     * @param LoggerInterface $logger
-     * @param string $assetPath
      * @param ?int $loggedInUserId Database record ID of the currently logged in user
      */
     public function __construct(
@@ -77,9 +74,7 @@ class TeleHealthCalendarController
 
     public function getAppointmentService()
     {
-        if (!isset($this->apptService)) {
-            $this->apptService = new AppointmentService();
-        }
+        $this->apptService ??= new AppointmentService();
         return $this->apptService;
     }
 
@@ -111,7 +106,7 @@ class TeleHealthCalendarController
 
                     if ($apptService->isCheckOutStatus($eventsByDay[$key][$i]['apptstatus'])) {
                         $eventViewClasses[] = "event_telehealth_completed";
-                    } else if ($dateTime !== false && CalendarUtils::isAppointmentDateTimeInSafeRange($dateTime)) {
+                    } elseif ($dateTime !== false && CalendarUtils::isAppointmentDateTimeInSafeRange($dateTime)) {
                         // if a provider is not enrolled we want to show that status instead of letting them launch the appt.
                         if (!$canProviderStartTelehealth) {
                             $eventViewClasses[] = "event_telehealth_unenrolled";
@@ -119,7 +114,7 @@ class TeleHealthCalendarController
                             $this->logger->debug("calendarEvent filter  Time is ", ['time' => $dateTime]);
                             $eventViewClasses[] = "event_telehealth_active";
                         }
-                    } else if ($dateTime == false) {
+                    } elseif ($dateTime == false) {
                         $this->logger->error("TeleHealthCalendarController: Failed to create DateTime object for calendar event pc_eid={pc_eid}", ['pc_eid' => $eventsByDay[$key][$i]['eid']]);
                     }
                     $eventsByDay[$key][$i]['eventViewClass'] = implode(" ", $eventViewClasses);
@@ -134,7 +129,7 @@ class TeleHealthCalendarController
     {
         if ($this->isCalendarPageInclude($event->getPageName())) {
             $styles = $event->getStyles();
-            $styles[] = $this->getAssetPath() . CacheUtils::addAssetCacheParamToPath("css/telehealth.css");
+            $styles[] = $this->assetPath . CacheUtils::addAssetCacheParamToPath("css/telehealth.css");
             $event->setStyles($styles);
         }
     }
@@ -168,7 +163,7 @@ class TeleHealthCalendarController
         $pageName = $event->getPageName();
         $scriptPath = '';
         // backwards compatible with older versions of OpenEMR
-        if (defined('OpenEMR\Events\Core\ScriptFilterEvent::CONTEXT_ARGUMENT_SCRIPT_NAME')) {
+        if (defined(\OpenEMR\Events\Core\ScriptFilterEvent::class . '::CONTEXT_ARGUMENT_SCRIPT_NAME')) {
             $scriptPath = $event->getContextArgument(ScriptFilterEvent::CONTEXT_ARGUMENT_SCRIPT_NAME) ?? '';
         }
         // currently security restrictions support scripts only on the filesystem.  Translations then
@@ -178,15 +173,15 @@ class TeleHealthCalendarController
             $scripts = $event->getScripts();
             // note the cache buster is already being populated in Header.php since this script isn't a registered
             // asset
-            $scripts[] = $this->getAssetPath() . "js/telehealth-calendar.js";
+            $scripts[] = $this->assetPath . "js/telehealth-calendar.js";
             $event->setScripts($scripts);
-        } else if ($this->isAppointmentPageInclude($pageName, $scriptPath)) {
+        } elseif ($this->isAppointmentPageInclude($pageName, $scriptPath)) {
             // note the cache buster is already being populated in Header.php since this script isn't a registered
             // asset
             $scripts = $event->getScripts();
-            $scripts[] = $this->getAssetPath() . "../index.php?action=get_telehealth_settings";
-            $scripts[] = $this->getAssetPath() . "js/telehealth-calendar.js";
-            $scripts[] = $this->getAssetPath() . "js/telehealth-appointment.js";
+            $scripts[] = $this->assetPath . "../index.php?action=get_telehealth_settings";
+            $scripts[] = $this->assetPath . "js/telehealth-calendar.js";
+            $scripts[] = $this->assetPath . "js/telehealth-appointment.js";
             $event->setScripts($scripts);
         }
     }
@@ -230,19 +225,14 @@ class TeleHealthCalendarController
         }
     }
 
-    private function isAppointmentPageInclude($pageName, $scriptPath)
+    private function isAppointmentPageInclude(string $pageName, $scriptPath): bool
     {
         // make sure our script path is in calendar
-        return $pageName == "add_edit_event.php" && basename(dirname((string) $scriptPath)) == 'calendar';
+        return $pageName === "add_edit_event.php" && basename(dirname((string) $scriptPath)) === 'calendar';
     }
 
-    private function isCalendarPageInclude($pageName)
+    private function isCalendarPageInclude(string $pageName): bool
     {
-        return $pageName == 'pnuserapi.php' || $pageName == 'pnadmin.php';
-    }
-
-    private function getAssetPath()
-    {
-        return $this->assetPath;
+        return $pageName === 'pnuserapi.php' || $pageName === 'pnadmin.php';
     }
 }

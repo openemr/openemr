@@ -74,31 +74,31 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * A code that specifies this medication, or a textual description if no code is available. Usage note: This could be a standard medication code such as a code from RxNorm, SNOMED CT, IDMP etc. It could also be a national or local formulary code, optionally with translations to other code systems.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * A code to indicate if the medication is in active use.  The status refers to the validity about the information of the medication and not to its medicinal properties.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $status = null;
+    public $status;
 
     /**
      * Describes the details of the manufacturer of the medication product.  This is not intended to represent the distributor of a medication product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $manufacturer = null;
+    public $manufacturer;
 
     /**
      * Describes the form of the item.  Powder; tablets; capsule.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $doseForm = null;
+    public $doseForm;
 
     /**
      * Specific amount of the drug in the packaged product.  For example, when specifying a product that has the same strength (For example, Insulin glargine 100 unit per mL solution for injection), this attribute provides additional clarification of the package amount (For example, 3 mL, 10mL, etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * Additional names for a medication, for example, the name(s) given to a medication in different countries.  For example, acetaminophen and paracetamol or salbutamol and albuterol.
@@ -140,7 +140,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * The instructions for preparing the medication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $preparationInstruction = null;
+    public $preparationInstruction;
 
     /**
      * The intended or approved route of administration.
@@ -176,7 +176,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * Information that only applies to packages (not products).
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgePackaging
      */
-    public $packaging = null;
+    public $packaging;
 
     /**
      * Specifies descriptive properties of the medicine, such as color, shape, imprints, etc.
@@ -959,9 +959,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationKnowledge xmlns="http://hl7.org/fhir"></MedicationKnowledge>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationKnowledge xmlns="http://hl7.org/fhir"></MedicationKnowledge>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));
@@ -978,86 +976,56 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
         if (isset($this->amount)) {
             $this->amount->xmlSerialize(true, $sxe->addChild('amount'));
         }
-        if (0 < count($this->synonym)) {
-            foreach ($this->synonym as $synonym) {
-                $synonym->xmlSerialize(true, $sxe->addChild('synonym'));
-            }
+        foreach ($this->synonym as $synonym) {
+            $synonym->xmlSerialize(true, $sxe->addChild('synonym'));
         }
-        if (0 < count($this->relatedMedicationKnowledge)) {
-            foreach ($this->relatedMedicationKnowledge as $relatedMedicationKnowledge) {
-                $relatedMedicationKnowledge->xmlSerialize(true, $sxe->addChild('relatedMedicationKnowledge'));
-            }
+        foreach ($this->relatedMedicationKnowledge as $relatedMedicationKnowledge) {
+            $relatedMedicationKnowledge->xmlSerialize(true, $sxe->addChild('relatedMedicationKnowledge'));
         }
-        if (0 < count($this->associatedMedication)) {
-            foreach ($this->associatedMedication as $associatedMedication) {
-                $associatedMedication->xmlSerialize(true, $sxe->addChild('associatedMedication'));
-            }
+        foreach ($this->associatedMedication as $associatedMedication) {
+            $associatedMedication->xmlSerialize(true, $sxe->addChild('associatedMedication'));
         }
-        if (0 < count($this->productType)) {
-            foreach ($this->productType as $productType) {
-                $productType->xmlSerialize(true, $sxe->addChild('productType'));
-            }
+        foreach ($this->productType as $productType) {
+            $productType->xmlSerialize(true, $sxe->addChild('productType'));
         }
-        if (0 < count($this->monograph)) {
-            foreach ($this->monograph as $monograph) {
-                $monograph->xmlSerialize(true, $sxe->addChild('monograph'));
-            }
+        foreach ($this->monograph as $monograph) {
+            $monograph->xmlSerialize(true, $sxe->addChild('monograph'));
         }
-        if (0 < count($this->ingredient)) {
-            foreach ($this->ingredient as $ingredient) {
-                $ingredient->xmlSerialize(true, $sxe->addChild('ingredient'));
-            }
+        foreach ($this->ingredient as $ingredient) {
+            $ingredient->xmlSerialize(true, $sxe->addChild('ingredient'));
         }
         if (isset($this->preparationInstruction)) {
             $this->preparationInstruction->xmlSerialize(true, $sxe->addChild('preparationInstruction'));
         }
-        if (0 < count($this->intendedRoute)) {
-            foreach ($this->intendedRoute as $intendedRoute) {
-                $intendedRoute->xmlSerialize(true, $sxe->addChild('intendedRoute'));
-            }
+        foreach ($this->intendedRoute as $intendedRoute) {
+            $intendedRoute->xmlSerialize(true, $sxe->addChild('intendedRoute'));
         }
-        if (0 < count($this->cost)) {
-            foreach ($this->cost as $cost) {
-                $cost->xmlSerialize(true, $sxe->addChild('cost'));
-            }
+        foreach ($this->cost as $cost) {
+            $cost->xmlSerialize(true, $sxe->addChild('cost'));
         }
-        if (0 < count($this->monitoringProgram)) {
-            foreach ($this->monitoringProgram as $monitoringProgram) {
-                $monitoringProgram->xmlSerialize(true, $sxe->addChild('monitoringProgram'));
-            }
+        foreach ($this->monitoringProgram as $monitoringProgram) {
+            $monitoringProgram->xmlSerialize(true, $sxe->addChild('monitoringProgram'));
         }
-        if (0 < count($this->administrationGuidelines)) {
-            foreach ($this->administrationGuidelines as $administrationGuidelines) {
-                $administrationGuidelines->xmlSerialize(true, $sxe->addChild('administrationGuidelines'));
-            }
+        foreach ($this->administrationGuidelines as $administrationGuidelines) {
+            $administrationGuidelines->xmlSerialize(true, $sxe->addChild('administrationGuidelines'));
         }
-        if (0 < count($this->medicineClassification)) {
-            foreach ($this->medicineClassification as $medicineClassification) {
-                $medicineClassification->xmlSerialize(true, $sxe->addChild('medicineClassification'));
-            }
+        foreach ($this->medicineClassification as $medicineClassification) {
+            $medicineClassification->xmlSerialize(true, $sxe->addChild('medicineClassification'));
         }
         if (isset($this->packaging)) {
             $this->packaging->xmlSerialize(true, $sxe->addChild('packaging'));
         }
-        if (0 < count($this->drugCharacteristic)) {
-            foreach ($this->drugCharacteristic as $drugCharacteristic) {
-                $drugCharacteristic->xmlSerialize(true, $sxe->addChild('drugCharacteristic'));
-            }
+        foreach ($this->drugCharacteristic as $drugCharacteristic) {
+            $drugCharacteristic->xmlSerialize(true, $sxe->addChild('drugCharacteristic'));
         }
-        if (0 < count($this->contraindication)) {
-            foreach ($this->contraindication as $contraindication) {
-                $contraindication->xmlSerialize(true, $sxe->addChild('contraindication'));
-            }
+        foreach ($this->contraindication as $contraindication) {
+            $contraindication->xmlSerialize(true, $sxe->addChild('contraindication'));
         }
-        if (0 < count($this->regulatory)) {
-            foreach ($this->regulatory as $regulatory) {
-                $regulatory->xmlSerialize(true, $sxe->addChild('regulatory'));
-            }
+        foreach ($this->regulatory as $regulatory) {
+            $regulatory->xmlSerialize(true, $sxe->addChild('regulatory'));
         }
-        if (0 < count($this->kinetics)) {
-            foreach ($this->kinetics as $kinetics) {
-                $kinetics->xmlSerialize(true, $sxe->addChild('kinetics'));
-            }
+        foreach ($this->kinetics as $kinetics) {
+            $kinetics->xmlSerialize(true, $sxe->addChild('kinetics'));
         }
         if ($returnSXE) {
             return $sxe;

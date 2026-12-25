@@ -31,8 +31,6 @@ require_once(__DIR__ . "/../../globals.php");
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 
-require_once("$srcdir/api.inc.php");
-
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -188,7 +186,7 @@ if (!empty($_GET['id'])) {
         <div class="row">
             <div class="col-12">
                 <h2><?php echo xlt("Social Screening Tool");?></h2>
-                <?php if ($mode == "new") { ?>
+                <?php if ($mode === "new") { ?>
                     <form method="post" action="<?php echo $rootdir;?>/forms/sdoh/save.php?mode=new<?php echo ($patientPortalSession) ? '&isPortal=1' : '' ?>" name="my_form" onsubmit="return top.restoreSession()">
                 <?php } else { // $mode == "update" ?>
                     <form method="post" action="<?php echo $rootdir;?>/forms/sdoh/save.php?mode=update&id=<?php echo attr_url($_GET["id"]); ?><?php echo ($patientPortalSession) ? '&isPortal=1' : '' ?><?php echo ($patientPortalOther) ? '&formOrigin=' . attr_url($_GET['formOrigin']) : '' ?>" name="my_form" onsubmit="return top.restoreSession()">

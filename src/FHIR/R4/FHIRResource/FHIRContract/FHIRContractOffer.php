@@ -85,19 +85,19 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      * The owner of an asset has the residual control rights over the asset: the right to decide all usages of the asset in any way not inconsistent with a prior contract, custom, or law (Hart, 1995, p. 30).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $topic = null;
+    public $topic;
 
     /**
      * Type of Contract Provision such as specific requirements, purposes for actions, obligations, prohibitions, e.g. life time maximum benefit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Type of choice made by accepting party with respect to an offer made by an offeror/ grantee.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $decision = null;
+    public $decision;
 
     /**
      * How the decision about a Contract was conveyed.
@@ -115,7 +115,7 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      * Human readable form of this Contract Offer.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * The id of the clause or question text of the offer in the referenced questionnaire/response.
@@ -492,19 +492,13 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ContractOffer xmlns="http://hl7.org/fhir"></ContractOffer>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ContractOffer xmlns="http://hl7.org/fhir"></ContractOffer>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
-        if (0 < count($this->party)) {
-            foreach ($this->party as $party) {
-                $party->xmlSerialize(true, $sxe->addChild('party'));
-            }
+        foreach ($this->party as $party) {
+            $party->xmlSerialize(true, $sxe->addChild('party'));
         }
         if (isset($this->topic)) {
             $this->topic->xmlSerialize(true, $sxe->addChild('topic'));
@@ -515,28 +509,20 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
         if (isset($this->decision)) {
             $this->decision->xmlSerialize(true, $sxe->addChild('decision'));
         }
-        if (0 < count($this->decisionMode)) {
-            foreach ($this->decisionMode as $decisionMode) {
-                $decisionMode->xmlSerialize(true, $sxe->addChild('decisionMode'));
-            }
+        foreach ($this->decisionMode as $decisionMode) {
+            $decisionMode->xmlSerialize(true, $sxe->addChild('decisionMode'));
         }
-        if (0 < count($this->answer)) {
-            foreach ($this->answer as $answer) {
-                $answer->xmlSerialize(true, $sxe->addChild('answer'));
-            }
+        foreach ($this->answer as $answer) {
+            $answer->xmlSerialize(true, $sxe->addChild('answer'));
         }
         if (isset($this->text)) {
             $this->text->xmlSerialize(true, $sxe->addChild('text'));
         }
-        if (0 < count($this->linkId)) {
-            foreach ($this->linkId as $linkId) {
-                $linkId->xmlSerialize(true, $sxe->addChild('linkId'));
-            }
+        foreach ($this->linkId as $linkId) {
+            $linkId->xmlSerialize(true, $sxe->addChild('linkId'));
         }
-        if (0 < count($this->securityLabelNumber)) {
-            foreach ($this->securityLabelNumber as $securityLabelNumber) {
-                $securityLabelNumber->xmlSerialize(true, $sxe->addChild('securityLabelNumber'));
-            }
+        foreach ($this->securityLabelNumber as $securityLabelNumber) {
+            $securityLabelNumber->xmlSerialize(true, $sxe->addChild('securityLabelNumber'));
         }
         if ($returnSXE) {
             return $sxe;

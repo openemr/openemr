@@ -35,7 +35,7 @@ $the_checked_cols = json_decode((string) $_POST['thecheckboxes'], true);
 // Escape title and item names to prevent XSS - Dygraph renders these via innerHTML
 $titleGraph = attr((string) $titleGraph);
 if (is_array($the_item_names)) {
-    $the_item_names = array_map(fn($name) => attr((string) $name), $the_item_names);
+    $the_item_names = array_map(fn($name): string => attr((string) $name), $the_item_names);
 }
 
 // check if something was sent
@@ -47,11 +47,7 @@ if ($the_checked_cols == null) {
     echo "nothing to plot."; // DEBUG ONLY! COMMENT ME OUT!
     exit;
 }
-
-// end check if NULL data
-
 // build labels
-$data_final = [];
 $data_final = xl('Date');
 foreach ($the_checked_cols as $col) {
     if (is_numeric($the_value_array[$col][0])) {

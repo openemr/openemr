@@ -73,13 +73,13 @@ class FHIRMedicationBatch extends FHIRBackboneElement implements \JsonSerializab
      * The assigned lot number of a batch of the specified product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $lotNumber = null;
+    public $lotNumber;
 
     /**
      * When this specific batch of product will expire.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $expirationDate = null;
+    public $expirationDate;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRMedicationBatch extends FHIRBackboneElement implements \JsonSerializab
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationBatch xmlns="http://hl7.org/fhir"></MedicationBatch>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationBatch xmlns="http://hl7.org/fhir"></MedicationBatch>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->lotNumber)) {
             $this->lotNumber->xmlSerialize(true, $sxe->addChild('lotNumber'));

@@ -23,25 +23,23 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 #[Small]
-class CipherSuiteTest extends TestCase
+final class CipherSuiteTest extends TestCase
 {
-    private KeychainInterface&MockObject $keychain;
     private CipherInterface&MockObject $cipher;
 
     private CipherSuite $suite;
-    private KeyId $keyId;
 
     protected function setUp(): void
     {
         $this->cipher = $this->createMock(CipherInterface::class);
 
-        $this->keyId = new KeyId('005');
+        $keyId = new KeyId('005');
 
-        $this->keychain = $this->createMock(KeychainInterface::class);
-        $this->keychain->method('getCurrentKeyId')->willReturn($this->keyId);
-        $this->keychain->method('getCipher')->with($this->keyId)->willReturn($this->cipher);
+        $keychain = $this->createMock(KeychainInterface::class);
+        $keychain->method('getCurrentKeyId')->willReturn($keyId);
+        $keychain->method('getCipher')->with($keyId)->willReturn($this->cipher);
 
-        $this->suite = new CipherSuite($this->keychain);
+        $this->suite = new CipherSuite($keychain);
     }
 
     public function testRoundtripWithStringInput(): void
@@ -51,7 +49,7 @@ class CipherSuiteTest extends TestCase
         $ciphertext = new Ciphertext('encrypted bytes');
 
         $this->cipher->method('encrypt')
-            ->with(self::callback(fn (Plaintext $pt) => $pt->bytes === $plaintext))
+            ->with(self::callback(fn (Plaintext $pt): bool => $pt->bytes === $plaintext))
             ->willReturn($ciphertext);
 
         $encrypted = $this->suite->encrypt($plaintext);
@@ -60,7 +58,7 @@ class CipherSuiteTest extends TestCase
 
         $this->cipher->expects(self::once())
             ->method('decrypt')
-            ->with(self::callback(fn (Ciphertext $c) => $c->value === $ciphertext->value))
+            ->with(self::callback(fn (Ciphertext $c): bool => $c->value === $ciphertext->value))
             ->willReturn(new Plaintext($plaintext));
 
         $decrypted = $this->suite->decrypt($encrypted);
@@ -74,7 +72,7 @@ class CipherSuiteTest extends TestCase
         $ciphertext = new Ciphertext('encrypted bytes');
 
         $this->cipher->method('encrypt')
-            ->with(self::callback(fn (Plaintext $pt) => $pt->bytes === $plaintext->bytes))
+            ->with(self::callback(fn (Plaintext $pt): bool => $pt->bytes === $plaintext->bytes))
             ->willReturn($ciphertext);
 
         $encrypted = $this->suite->encrypt($plaintext);
@@ -83,7 +81,7 @@ class CipherSuiteTest extends TestCase
 
         $this->cipher->expects(self::once())
             ->method('decrypt')
-            ->with(self::callback(fn (Ciphertext $c) => $c->value === $ciphertext->value))
+            ->with(self::callback(fn (Ciphertext $c): bool => $c->value === $ciphertext->value))
             ->willReturn($plaintext);
 
         $decrypted = $this->suite->decrypt($encrypted);

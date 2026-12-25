@@ -73,7 +73,7 @@ class FHIRDeviceUdiCarrier extends FHIRBackboneElement implements \JsonSerializa
      * The device identifier (DI) is a mandatory, fixed portion of a UDI that identifies the labeler and the specific version or model of a device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $deviceIdentifier = null;
+    public $deviceIdentifier;
 
     /**
      * Organization that is charged with issuing UDIs for devices.  For example, the US FDA issuers include :
@@ -87,31 +87,31 @@ http://hl7.org/fhir/NamingSystem/iccbba-blood-di,
 http://hl7.org/fhir/NamingSystem/iccbba-other-di.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $issuer = null;
+    public $issuer;
 
     /**
      * The identity of the authoritative source for UDI generation within a  jurisdiction.  All UDIs are globally unique within a single namespace with the appropriate repository uri as the system.  For example,  UDIs of devices managed in the U.S. by the FDA, the value is  http://hl7.org/fhir/NamingSystem/fda-udi.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $jurisdiction = null;
+    public $jurisdiction;
 
     /**
      * The full UDI carrier of the Automatic Identification and Data Capture (AIDC) technology representation of the barcode string as printed on the packaging of the device - e.g., a barcode or RFID.   Because of limitations on character sets in XML and the need to round-trip JSON data through XML, AIDC Formats *SHALL* be base64 encoded.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary
      */
-    public $carrierAIDC = null;
+    public $carrierAIDC;
 
     /**
      * The full UDI carrier as the human readable form (HRF) representation of the barcode string as printed on the packaging of the device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $carrierHRF = null;
+    public $carrierHRF;
 
     /**
      * A coded entry to indicate how the data was entered.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUDIEntryType
      */
-    public $entryType = null;
+    public $entryType;
 
     /**
      * @var string
@@ -334,9 +334,7 @@ http://hl7.org/fhir/NamingSystem/iccbba-other-di.
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DeviceUdiCarrier xmlns="http://hl7.org/fhir"></DeviceUdiCarrier>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DeviceUdiCarrier xmlns="http://hl7.org/fhir"></DeviceUdiCarrier>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->deviceIdentifier)) {
             $this->deviceIdentifier->xmlSerialize(true, $sxe->addChild('deviceIdentifier'));

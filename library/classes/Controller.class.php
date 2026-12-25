@@ -14,14 +14,18 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\RequestTerminator;
+use OpenEMR\Core\ControllerActionArguments;
 use OpenEMR\Core\ControllerInterface;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Storage\CacheDirectory;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Twig\Environment as TwigEnvironment;
 
 // TODO: @adunsulag move these into src/
 class Controller extends Smarty implements ControllerInterface
@@ -50,19 +54,38 @@ class Controller extends Smarty implements ControllerInterface
      * Maps controller name to [section, value, display_name].
      */
     private const CONTROLLER_ACL_MAP = [
+        'document' => ['patients', 'docs', 'Documents'],
+        'document_category' => ['admin', 'practice', 'Practice Settings'],
+        'hl7' => ['admin', 'practice', 'Practice Settings'],
+        'insurance_company' => ['admin', 'practice', 'Practice Settings'],
+        'insurance_numbers' => ['admin', 'practice', 'Practice Settings'],
+        // patient_finder's only caller is the document-move destination picker
+        // (templates/documents/general_view.html), so it requires the same
+        // write-level documents ACL as the reassignment it feeds.
+        'patient_finder' => ['patients', 'docs', 'Documents', ['write', 'addonly']],
+        'pharmacy' => ['admin', 'practice', 'Practice Settings'],
         'practice_settings' => ['admin', 'practice', 'Practice Settings'],
         'prescription' => ['patients', 'rx', 'Prescriptions'],
+        'x12_partner' => ['admin', 'practice', 'Practice Settings'],
     ];
 
-    public $template_mod;
-    public $_current_action;
-    public $_state;
+    public string $template_mod;
+    /**
+     * Redeclared from parent to fix incorrect type info
+     *
+     * @var string|string[]
+     */
+    protected $template_dir;
+    public string $_current_action; // seems to be unneeded in practice
+    public bool $_state;
     public $_args = [];
-    protected $form = null;
+    protected $form;
+    protected TwigEnvironment $twig;
 
-    public function __construct()
+    public function __construct(?TwigEnvironment $twig = null)
     {
          parent::__construct();
+         $this->twig = $twig ?? ServiceContainer::getTwig();
          $this->template_mod = "general";
          $this->_current_action = "";
          $this->_state = true;
@@ -80,7 +103,7 @@ class Controller extends Smarty implements ControllerInterface
          $this->assign('GLOBALS', $GLOBALS);
     }
 
-    public function set_current_action($action)
+    public function set_current_action(string $action)
     {
          $this->_current_action = $action;
     }
@@ -95,7 +118,7 @@ class Controller extends Smarty implements ControllerInterface
          echo $this->default_action();
     }
 
-    public function populate_object(&$obj)
+    public function populate_object(&$obj): bool
     {
         if (!is_object($obj)) {
             $this->function_argument_error();
@@ -105,9 +128,9 @@ class Controller extends Smarty implements ControllerInterface
             $varname = preg_replace("/[^A-Za-z0-9_]/", "", (string) $varname);
             $func = "set_" . $varname;
             if ((!(str_starts_with("_", (string) $varname))) && is_callable([$obj,$func])) {
-                //echo "c: $func on w: "  . $var . "<br />";
+                // echo "c: $func on w: "  . $var . "<br />";
 
-                $obj->$func($var, $_POST);
+                $obj->{$func}($var, $_POST);
             }
         }
 
@@ -116,8 +139,8 @@ class Controller extends Smarty implements ControllerInterface
 
     public function function_argument_error(): never
     {
-         $this->display(OEGlobalsBag::getInstance()->getKernel()->getTemplateDir() . "error/" . $this->template_mod . "_function_argument.html");
-         exit;
+         $body = $this->twig->render("error/" . $this->template_mod . "_function_argument.html.twig");
+         (new RequestTerminator())->error(400, $body);
     }
 
     public function i_once($file)
@@ -128,14 +151,22 @@ class Controller extends Smarty implements ControllerInterface
     /**
      * Check ACL for a controller and deny access if not authorized.
      */
-    private function checkControllerAcl(string $controllerName): void
+    protected function checkControllerAcl(string $controllerName): void
     {
         if (!isset(self::CONTROLLER_ACL_MAP[$controllerName])) {
-            return;
+            // Fail closed. Every controller reachable through dispatch() must
+            // declare an explicit ACL requirement; adding an entry to
+            // VALID_CONTROLLERS without a corresponding CONTROLLER_ACL_MAP entry
+            // must not silently skip authorization.
+            $this->throwAccessDenied(
+                "No ACL mapping defined for controller: $controllerName",
+                xl('Access Denied')
+            );
         }
 
         [$section, $value, $displayName] = self::CONTROLLER_ACL_MAP[$controllerName];
-        if (!AclMain::aclCheckCore($section, $value)) {
+        $returnValue = self::CONTROLLER_ACL_MAP[$controllerName][3] ?? '';
+        if (!AclMain::aclCheckCore($section, $value, '', $returnValue)) {
             $this->throwAccessDenied(
                 "ACL check failed for $section/$value: $displayName",
                 xl($displayName)
@@ -188,7 +219,7 @@ class Controller extends Smarty implements ControllerInterface
     /**
      * Dispatch to a controller action using explicit 'controller' and 'action' parameters.
      *
-     * This method provides order-independent routing. URLs should use:
+     * This method provides order-independent routing and arguments. URLs should use:
      *   controller.php?controller=document&action=view&patient_id=123&doc_id=456
      *
      * @param array<string|int, mixed> $params Query parameters (typically $_GET)
@@ -229,36 +260,41 @@ class Controller extends Smarty implements ControllerInterface
 
         $controllerObj->_current_action = $action;
 
-        // Build arguments array from remaining params (excluding controller, action, process)
+        // Collect remaining params (excluding controller, action, process)
         $reservedParams = ['controller', 'action', 'process'];
         $args = [];
         foreach ($params as $key => $value) {
-            if (in_array($key, $reservedParams, true)) {
-                continue;
+            if (!in_array($key, $reservedParams, true)) {
+                $args[$key] = $value;
             }
-            // Pass null for empty values (matching act() behavior)
-            $args[$key] = $value === '' ? null : $value;
         }
 
         // Call the action method
         $output = "";
 
-        $callMethod = function (string $method) use ($controllerObj, $args): string {
-            $result = $controllerObj->$method(...array_values($args));
+        $callMethod = function (string $method, array $arguments) use ($controllerObj): string {
+            $result = $controllerObj->{$method}(...$arguments);
             return is_string($result) ? $result : '';
         };
 
         $isProcessing = ($_POST['process'] ?? '') === 'true';
+        $hasProcessMethod = $isProcessing && $this->methodExists($controllerObj, $processMethod);
+        $hasActionMethod = $this->methodExists($controllerObj, $actionMethod);
 
-        if ($isProcessing && $this->methodExists($controllerObj, $processMethod)) {
-            $output .= $callMethod($processMethod);
+        // Resolve the arguments of both methods before calling either, so a request
+        // that is missing one is rejected before the process method writes anything.
+        $processArguments = $hasProcessMethod ? ControllerActionArguments::resolve($controllerObj, $processMethod, $args) : [];
+        $actionArguments = $hasActionMethod ? ControllerActionArguments::resolve($controllerObj, $actionMethod, $args) : [];
+
+        if ($hasProcessMethod) {
+            $output .= $callMethod($processMethod, $processArguments);
             if ($controllerObj->_state === false) {
                 return $output;
             }
         }
 
-        if ($this->methodExists($controllerObj, $actionMethod)) {
-            $output .= $callMethod($actionMethod);
+        if ($hasActionMethod) {
+            $output .= $callMethod($actionMethod, $actionArguments);
         } else {
             throw new NotFoundHttpException("Action '$action' does not exist on controller: $className");
         }
@@ -286,14 +322,16 @@ class Controller extends Smarty implements ControllerInterface
         return '';
     }
 
-    public function _link($action = "default", $inlining = false)
+    public function _link($action = "default", $inlining = false): string
     {
          $url_parts = explode("&", (string) $_SERVER['REQUEST_URI']);
          $link = array_shift($url_parts);
-         //print_r($url_parts);
+         // print_r($url_parts);
 
-        if (!str_contains($url_parts[0], "=")) {
-            $inline_arg = $url_parts[0];
+        $inline_arg = '';
+        $first_part = $url_parts[0] ?? '';
+        if (!str_contains($first_part, "=")) {
+            $inline_arg = $first_part;
             $url_parts[0] = $action;
         } else {
             array_unshift($url_parts, $action);

@@ -86,25 +86,25 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * The frequency with which the target must be validated (none; initial; periodic).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $need = null;
+    public $need;
 
     /**
      * The validation status of the target (attested; validated; in process; requires revalidation; validation failed; revalidation failed).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * When the validation status was updated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $statusDate = null;
+    public $statusDate;
 
     /**
      * What the target is validated against (nothing; primary source; multiple sources).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $validationType = null;
+    public $validationType;
 
     /**
      * The primary process by which the target is validated (edit check; value set; primary source; multiple sources; standalone; in context).
@@ -116,25 +116,25 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * Frequency of revalidation.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $frequency = null;
+    public $frequency;
 
     /**
      * The date/time validation was last completed (including failed validations).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $lastPerformed = null;
+    public $lastPerformed;
 
     /**
      * The date when target is next validated, if appropriate.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $nextScheduled = null;
+    public $nextScheduled;
 
     /**
      * The result if validation fails (fatal; warning; record only; none).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $failureAction = null;
+    public $failureAction;
 
     /**
      * Information about the primary source(s) involved in validation.
@@ -146,7 +146,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * Information about the entity attesting to information.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRVerificationResult\FHIRVerificationResultAttestation
      */
-    public $attestation = null;
+    public $attestation;
 
     /**
      * Information about the entity validating information.
@@ -613,19 +613,13 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<VerificationResult xmlns="http://hl7.org/fhir"></VerificationResult>');
-        }
+        $sxe ??= new \SimpleXMLElement('<VerificationResult xmlns="http://hl7.org/fhir"></VerificationResult>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->target)) {
-            foreach ($this->target as $target) {
-                $target->xmlSerialize(true, $sxe->addChild('target'));
-            }
+        foreach ($this->target as $target) {
+            $target->xmlSerialize(true, $sxe->addChild('target'));
         }
-        if (0 < count($this->targetLocation)) {
-            foreach ($this->targetLocation as $targetLocation) {
-                $targetLocation->xmlSerialize(true, $sxe->addChild('targetLocation'));
-            }
+        foreach ($this->targetLocation as $targetLocation) {
+            $targetLocation->xmlSerialize(true, $sxe->addChild('targetLocation'));
         }
         if (isset($this->need)) {
             $this->need->xmlSerialize(true, $sxe->addChild('need'));
@@ -639,10 +633,8 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
         if (isset($this->validationType)) {
             $this->validationType->xmlSerialize(true, $sxe->addChild('validationType'));
         }
-        if (0 < count($this->validationProcess)) {
-            foreach ($this->validationProcess as $validationProcess) {
-                $validationProcess->xmlSerialize(true, $sxe->addChild('validationProcess'));
-            }
+        foreach ($this->validationProcess as $validationProcess) {
+            $validationProcess->xmlSerialize(true, $sxe->addChild('validationProcess'));
         }
         if (isset($this->frequency)) {
             $this->frequency->xmlSerialize(true, $sxe->addChild('frequency'));
@@ -656,18 +648,14 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
         if (isset($this->failureAction)) {
             $this->failureAction->xmlSerialize(true, $sxe->addChild('failureAction'));
         }
-        if (0 < count($this->primarySource)) {
-            foreach ($this->primarySource as $primarySource) {
-                $primarySource->xmlSerialize(true, $sxe->addChild('primarySource'));
-            }
+        foreach ($this->primarySource as $primarySource) {
+            $primarySource->xmlSerialize(true, $sxe->addChild('primarySource'));
         }
         if (isset($this->attestation)) {
             $this->attestation->xmlSerialize(true, $sxe->addChild('attestation'));
         }
-        if (0 < count($this->validator)) {
-            foreach ($this->validator as $validator) {
-                $validator->xmlSerialize(true, $sxe->addChild('validator'));
-            }
+        foreach ($this->validator as $validator) {
+            $validator->xmlSerialize(true, $sxe->addChild('validator'));
         }
         if ($returnSXE) {
             return $sxe;

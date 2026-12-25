@@ -21,7 +21,6 @@
  */
 
 require_once("../globals.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -97,17 +96,6 @@ function getEndInventory($product_id = 0, $warehouse_id = '~')
 
 /**
  * Render a line item for the inventory activity report HTML table.
- *
- * @param int $product_id
- * @param int $warehouse_id
- * @param int $patient_id
- * @param int $encounter_id
- * @param string $rowprod
- * @param string $rowwh
- * @param string $transdate
- * @param array $qtys
- * @param string $irnumber
- * @return void
  */
 function inventoryActivityLineItem(
     int $product_id,
@@ -222,10 +210,12 @@ function inventoryActivityLineItem(
 
         $secqtys = [0, 0, 0, 0, 0];
         if ($product_first) {
-            $whleft = $warehouse = $rowwh;
+            $whleft = $rowwh;
+            $warehouse = $rowwh;
             $last_warehouse_id = $warehouse_id;
         } else {
-            $prodleft = $product = $rowprod;
+            $prodleft = $rowprod;
+            $product = $rowprod;
             $last_product_id = $product_id;
         }
     }
@@ -281,10 +271,12 @@ function inventoryActivityLineItem(
 
         $priqtys = [0, 0, 0, 0, 0];
         if ($product_first) {
-            $prodleft = $product = $rowprod;
+            $prodleft = $rowprod;
+            $product = $rowprod;
             $last_product_id = $product_id;
         } else {
-            $whleft = $warehouse = $rowwh;
+            $whleft = $rowwh;
+            $warehouse = $rowwh;
             $last_warehouse_id = $warehouse_id;
         }
     }
@@ -656,7 +648,7 @@ if ($form_action) { // if submit or export
     // If a product was specified.
     if ($form_product) {
         $query .= " AND di.drug_id = ?";
-        array_push($sqlBindArray, $form_product);
+        $sqlBindArray[] = $form_product;
     }
 
     if ($product_first) {

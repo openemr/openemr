@@ -20,10 +20,8 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
 
-require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php");
 
 if (!AclMain::aclCheckCore('admin', 'super')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super: Backup", xl("Backup"));
@@ -88,7 +86,7 @@ function xmlTime($str, $default = '9999-12-31T23:59:59')
 // Utility function to get the value for a specified key from a string
 // whose format is key:value|key:value|...
 //
-function getTextListValue($string, $key)
+function getTextListValue($string, $key): string
 {
     $tmp = explode('|', (string) $string);
     foreach ($tmp as $value) {
@@ -243,7 +241,7 @@ function exportEncounter($pid, $encounter, $date): void
             }
 
             [$codetype, $code] = explode(':', $codestring);
-            if ($codetype == 'REF') {
+            if ($codetype === 'REF') {
                 // This is the expected case; a direct IPPF code is obsolete.
                 $rrow = sqlQuery("SELECT related_code FROM codes WHERE " .
                 "code_type = '16' AND code = ? AND active = 1 " .
@@ -588,13 +586,10 @@ if (!empty($form_submit)) {
         "FROM form_encounter WHERE " .
         // "pid = '$last_pid' AND facility_id = '$last_facility' " .
         "pid = '" . add_escape_custom($last_pid) . "' ";
-        if (true) {
-              // The new logic here is to restrict to the given date range.
-              // Set the above to false if all visits are wanted.
-              $query .= "AND " .
-              sprintf("date >= '%04u-%02u-01 00:00:00' AND ", add_escape_custom($beg_year), add_escape_custom($beg_month)) .
-              sprintf("date < '%04u-%02u-01 00:00:00' ", add_escape_custom($end_year), add_escape_custom($end_month));
-        }
+        // The new logic here is to restrict to the given date range.
+        $query .= "AND " .
+        sprintf("date >= '%04u-%02u-01 00:00:00' AND ", add_escape_custom($beg_year), add_escape_custom($beg_month)) .
+        sprintf("date < '%04u-%02u-01 00:00:00' ", add_escape_custom($end_year), add_escape_custom($end_month));
 
         $query .= "ORDER BY encounter";
 

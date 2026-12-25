@@ -23,10 +23,10 @@
  * @author             Robert Down
  * @author             Michael A. Smith <michael@opencoreemr.com>
  * @copyright          Unknown
- * @copyright          Copyright (c) 2008 Larry Lart
- * @copyright          Copyright (c) 2018-2024 Jerry Padgett
- * @copyright          Copyright (c) 2021 Robert Down <robertdown@live.com>
- * @copyright          Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2008 Larry Lart
+ * @copyright Copyright (c) 2018-2024 Jerry Padgett
+ * @copyright Copyright (c) 2021 Robert Down <robertdown@live.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license            https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  *
  * @codeCoverageIgnore Procedural global-namespace SQL helpers loaded via
@@ -37,6 +37,8 @@
  *     calls them (`AppointmentNotificationRunner`) is covered separately
  *     in `tests/Tests/Isolated/Modules/FaxSMS/Notification/`.
  */
+
+declare(strict_types=1);
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
@@ -114,19 +116,12 @@ if (!function_exists('faxsms_getAlertPatientData')) {
         $check_date = date("Y-m-d", mktime($adj_date, 0, 0, (int)date("m"), (int)date("d"), (int)date("Y")));
 
         $events = fetchEvents($check_date, $check_date, $where, 'u.lname,pc_startTime,p.lname');
-        if (!is_array($events)) {
-            return [];
-        }
 
         // For recurring events, the events-table dedup columns
         // (pc_sendalertsms/pc_sendalertemail) live on the base event row shared
         // by all occurrences, so they cannot distinguish individual occurrence
         // dates. Check the notification_log instead, keyed on
         // (pc_eid, pc_eventDate, type).
-        // $channel is the PHP enum NotificationChannel ('SMS'/'EMAIL').
-        // notification_log.type is a MySQL enum('SMS','Email'). MySQL enum
-        // comparisons are case-insensitive, so the PHP value matches regardless
-        // of casing differences between the two enums.
         $channelType = $channel->value;
 
         // Collect recurring event IDs so we can batch-check notification_log
@@ -188,8 +183,6 @@ if (!function_exists('faxsms_getAlertPatientData')) {
 
 if (!function_exists('cron_GetNotificationData')) {
     /**
-     * Cron Get Notification Data
-     *
      * @param string $type
      * @return array|false
      */
@@ -199,9 +192,8 @@ if (!function_exists('cron_GetNotificationData')) {
         $db_sms_msg['sms_gateway_type'] = '';
 
         $query = "Select * From automatic_notification Where type = ?";
-        $db_sms_msg = sqlFetchArray(sqlStatement($query, [$type]));
 
-        return $db_sms_msg;
+        return sqlFetchArray(sqlStatement($query, [$type]));
     }
 }
 

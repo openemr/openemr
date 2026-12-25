@@ -73,25 +73,25 @@ class FHIRConceptMapUnmapped extends FHIRBackboneElement implements \JsonSeriali
      * Defines which action to take if there is no match for the source concept in the target system designated for the group. One of 3 actions are possible: use the unmapped code (this is useful when doing a mapping between versions, and only a few codes have changed), use a fixed code (a default code), or alternatively, a reference to a different concept map can be provided (by canonical URL).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRConceptMapGroupUnmappedMode
      */
-    public $mode = null;
+    public $mode;
 
     /**
      * The fixed code to use when the mode = 'fixed'  - all unmapped codes are mapped to a single fixed code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * The display for the code. The display is only provided to help editors when editing the concept map.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $display = null;
+    public $display;
 
     /**
      * The canonical reference to an additional ConceptMap resource instance to use for mapping if this ConceptMap resource contains no matching mapping for the source concept.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $url = null;
+    public $url;
 
     /**
      * @var string
@@ -246,9 +246,7 @@ class FHIRConceptMapUnmapped extends FHIRBackboneElement implements \JsonSeriali
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ConceptMapUnmapped xmlns="http://hl7.org/fhir"></ConceptMapUnmapped>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ConceptMapUnmapped xmlns="http://hl7.org/fhir"></ConceptMapUnmapped>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->mode)) {
             $this->mode->xmlSerialize(true, $sxe->addChild('mode'));

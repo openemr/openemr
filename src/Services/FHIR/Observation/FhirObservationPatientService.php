@@ -64,13 +64,14 @@ class FhirObservationPatientService extends FhirServiceBase implements IPatientC
     {
         return isset(self::COLUMN_MAPPINGS[$code]);
     }
-    public function supportsCategory($category)
+    public function supportsCategory($category): bool
     {
         return $category === self::CATEGORY_SOCIAL_HISTORY;
     }
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array<string, FhirSearchParameterDefinition>
      */
     protected function loadSearchParameters(): array
@@ -99,9 +100,7 @@ class FhirObservationPatientService extends FhirServiceBase implements IPatientC
 
     public function getListService(): ListService
     {
-        if (!isset($this->listService)) {
-            $this->listService = new ListService();
-        }
+        $this->listService ??= new ListService();
         return $this->listService;
     }
 
@@ -120,9 +119,7 @@ class FhirObservationPatientService extends FhirServiceBase implements IPatientC
             ]);
             foreach ($listOptions as $record) {
                 $listId = $record['list_id'];
-                if (!isset($this->listOptionsByListId[$listId])) {
-                    $this->listOptionsByListId[$listId] = [];
-                }
+                $this->listOptionsByListId[$listId] ??= [];
                 $this->listOptionsByListId[$listId][$record['option_id']] = $record;
             }
         }
@@ -149,7 +146,6 @@ class FhirObservationPatientService extends FhirServiceBase implements IPatientC
     // sexual_orientation
     /**
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
 
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
@@ -231,7 +227,7 @@ class FhirObservationPatientService extends FhirServiceBase implements IPatientC
         return $processingResult;
     }
 
-    private function parsePatientDataIntoObservationRecords(ProcessingResult $processingResult, array $record, array $observationCodesToReturn)
+    private function parsePatientDataIntoObservationRecords(ProcessingResult $processingResult, array $record, array $observationCodesToReturn): void
     {
         $uuidMappings = $this->getUuidMappings(UuidRegistry::uuidToBytes($record['uuid']));
         // convert each record into it's own openEMR record array
@@ -241,7 +237,7 @@ class FhirObservationPatientService extends FhirServiceBase implements IPatientC
                 continue;
             }
             if (!isset($uuidMappings[$code])) {
-                $this->getSystemLogger()->error("No UUID mapping for patient_data record {uuid} for code {code}", ['uuid' => $record['uuid'], 'code' => $code]);
+                $this->getLogger()->error("No UUID mapping for patient_data record {uuid} for code {code}", ['uuid' => $record['uuid'], 'code' => $code]);
                 continue;
             }
 
@@ -297,7 +293,7 @@ class FhirObservationPatientService extends FhirServiceBase implements IPatientC
         }
     }
 
-    public function getSupportedVersions()
+    public function getSupportedVersions(): array
     {
         return self::PROFILE_VERSIONS_V2;
     }

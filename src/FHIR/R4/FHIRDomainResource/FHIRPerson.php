@@ -92,13 +92,13 @@ class FHIRPerson extends FHIRDomainResource implements \JsonSerializable
      * Administrative Gender.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAdministrativeGender
      */
-    public $gender = null;
+    public $gender;
 
     /**
      * The birth date for the person.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $birthDate = null;
+    public $birthDate;
 
     /**
      * One or more addresses for the person.
@@ -110,19 +110,19 @@ class FHIRPerson extends FHIRDomainResource implements \JsonSerializable
      * An image that can be displayed as a thumbnail of the person to enhance the identification of the individual.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $photo = null;
+    public $photo;
 
     /**
      * The organization that is the custodian of the person record.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $managingOrganization = null;
+    public $managingOrganization;
 
     /**
      * Whether this person's record is in active use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $active = null;
+    public $active;
 
     /**
      * Link to a resource that concerns the same actual person.
@@ -485,24 +485,16 @@ class FHIRPerson extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Person xmlns="http://hl7.org/fhir"></Person>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Person xmlns="http://hl7.org/fhir"></Person>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
-        if (0 < count($this->name)) {
-            foreach ($this->name as $name) {
-                $name->xmlSerialize(true, $sxe->addChild('name'));
-            }
+        foreach ($this->name as $name) {
+            $name->xmlSerialize(true, $sxe->addChild('name'));
         }
-        if (0 < count($this->telecom)) {
-            foreach ($this->telecom as $telecom) {
-                $telecom->xmlSerialize(true, $sxe->addChild('telecom'));
-            }
+        foreach ($this->telecom as $telecom) {
+            $telecom->xmlSerialize(true, $sxe->addChild('telecom'));
         }
         if (isset($this->gender)) {
             $this->gender->xmlSerialize(true, $sxe->addChild('gender'));
@@ -510,10 +502,8 @@ class FHIRPerson extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->birthDate)) {
             $this->birthDate->xmlSerialize(true, $sxe->addChild('birthDate'));
         }
-        if (0 < count($this->address)) {
-            foreach ($this->address as $address) {
-                $address->xmlSerialize(true, $sxe->addChild('address'));
-            }
+        foreach ($this->address as $address) {
+            $address->xmlSerialize(true, $sxe->addChild('address'));
         }
         if (isset($this->photo)) {
             $this->photo->xmlSerialize(true, $sxe->addChild('photo'));
@@ -524,10 +514,8 @@ class FHIRPerson extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->active)) {
             $this->active->xmlSerialize(true, $sxe->addChild('active'));
         }
-        if (0 < count($this->link)) {
-            foreach ($this->link as $link) {
-                $link->xmlSerialize(true, $sxe->addChild('link'));
-            }
+        foreach ($this->link as $link) {
+            $link->xmlSerialize(true, $sxe->addChild('link'));
         }
         if ($returnSXE) {
             return $sxe;

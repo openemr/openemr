@@ -72,18 +72,18 @@ class FHIRMedicationRequestSubstitution extends FHIRBackboneElement implements \
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $allowedBoolean = null;
+    public $allowedBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $allowedCodeableConcept = null;
+    public $allowedCodeableConcept;
 
     /**
      * Indicates the reason for the substitution, or why substitution must or must not be performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * @var string
@@ -208,9 +208,7 @@ class FHIRMedicationRequestSubstitution extends FHIRBackboneElement implements \
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationRequestSubstitution xmlns="http://hl7.org/fhir"></MedicationRequestSubstitution>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationRequestSubstitution xmlns="http://hl7.org/fhir"></MedicationRequestSubstitution>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->allowedBoolean)) {
             $this->allowedBoolean->xmlSerialize(true, $sxe->addChild('allowedBoolean'));

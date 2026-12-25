@@ -7,8 +7,8 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 
 //ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl: ACL Administration", xl("ACL Administration"));
+if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
 
 require_once('gacl_admin.inc.php');
@@ -57,7 +57,7 @@ switch ($getAction) {
                     'allow' => $allow,
                     'return_value' => $return_value,
                     'note' => $note,
-                    'updated_date' => date('d-M-y H:m:i',$updated_date),
+                    'updated_date' => date('d-M-y H:m:i', $updated_date),
 
                     'aco_section_value' => $aco_section_value,
                     'aco_value' => $aco_value,
@@ -98,7 +98,7 @@ switch ($getAction) {
 
 $smarty->assign('return_page', $_SERVER['PHP_SELF']);
 
-$smarty->assign('current','acl_debug');
+$smarty->assign('current', 'acl_debug');
 $smarty->assign('page_title', 'ACL Debug');
 
 $smarty->assign('phpgacl_version', $gacl_api->get_version());

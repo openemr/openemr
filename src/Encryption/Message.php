@@ -22,7 +22,7 @@ final readonly class Message
         public Ciphertext $ciphertext,
         public MessageFormat $format = MessageFormat::LATEST,
     ) {
-        if ($this->format === MessageFormat::ImplicitKey){
+        if ($this->format === MessageFormat::ImplicitKey) {
             if (!preg_match('/^00[1-7]$/', $this->keyId->id)) {
                 throw new BadMethodCallException('Only legacy key versions can use ImplicitKey format');
             }
@@ -58,8 +58,9 @@ final readonly class Message
         // `001`-`007`
         $numericKeyId = substr($encodedMessage, 0, 3);
 
-        $ciphertext = base64_decode(substr($encodedMessage, 3), strict: true);
-        if ($ciphertext === false) {
+        try {
+            $ciphertext = \ParagonIE\ConstantTime\Base64::decode(substr($encodedMessage, 3), true);
+        } catch (\RangeException) {
             throw new UnexpectedValueException('Could not parse ciphertext');
         }
 

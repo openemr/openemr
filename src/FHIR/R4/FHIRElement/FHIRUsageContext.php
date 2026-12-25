@@ -74,27 +74,27 @@ class FHIRUsageContext extends FHIRElement implements \JsonSerializable
      * A code that identifies the type of context being specified by this usage context.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $code = null;
+    public $code;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $valueCodeableConcept = null;
+    public $valueCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $valueQuantity = null;
+    public $valueQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $valueRange = null;
+    public $valueRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $valueReference = null;
+    public $valueReference;
 
     /**
      * @var string
@@ -267,9 +267,7 @@ class FHIRUsageContext extends FHIRElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<UsageContext xmlns="http://hl7.org/fhir"></UsageContext>');
-        }
+        $sxe ??= new \SimpleXMLElement('<UsageContext xmlns="http://hl7.org/fhir"></UsageContext>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

@@ -74,13 +74,13 @@ class FHIRRatio extends FHIRElement implements \JsonSerializable
      * The value of the numerator.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $numerator = null;
+    public $numerator;
 
     /**
      * The value of the denominator.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $denominator = null;
+    public $denominator;
 
     /**
      * @var string
@@ -183,9 +183,7 @@ class FHIRRatio extends FHIRElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Ratio xmlns="http://hl7.org/fhir"></Ratio>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Ratio xmlns="http://hl7.org/fhir"></Ratio>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->numerator)) {
             $this->numerator->xmlSerialize(true, $sxe->addChild('numerator'));

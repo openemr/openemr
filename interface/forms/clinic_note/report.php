@@ -12,15 +12,10 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use OpenEMR\Core\OEGlobalsBag;
-
 require_once("../../globals.php");
-require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/api.inc.php");
-
 function clinic_note_report($pid, $encounter, $cols, $id): void
 {
-    $cols = 1; // force always 1 column
-    $count = 0;
+    // Always one column: each field gets its own row, whatever $cols says.
     $data = sqlQuery("SELECT * " .
     "FROM form_clinic_note WHERE " .
     "id = ? AND activity = '1'", [$id]);
@@ -48,11 +43,7 @@ function clinic_note_report($pid, $encounter, $cols, $id): void
             $key = ucwords(str_replace("_", " ", $key));
             // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
             printf('<td valign="top"><span class="bold">%s: </span><span class="text">%s&nbsp;</span></td>', xlt($key), text($value));
-            $count++;
-            if ($count == $cols) {
-                $count = 0;
-                print "</tr>\n<tr>\n";
-            }
+            print "</tr>\n<tr>\n";
         }
 
         print "</tr>\n</table>\n";

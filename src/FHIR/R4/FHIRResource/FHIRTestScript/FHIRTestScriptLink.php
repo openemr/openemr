@@ -73,13 +73,13 @@ class FHIRTestScriptLink extends FHIRBackboneElement implements \JsonSerializabl
      * URL to a particular requirement or feature within the FHIR specification.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * Short description of the link.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRTestScriptLink extends FHIRBackboneElement implements \JsonSerializabl
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TestScriptLink xmlns="http://hl7.org/fhir"></TestScriptLink>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TestScriptLink xmlns="http://hl7.org/fhir"></TestScriptLink>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->url)) {
             $this->url->xmlSerialize(true, $sxe->addChild('url'));

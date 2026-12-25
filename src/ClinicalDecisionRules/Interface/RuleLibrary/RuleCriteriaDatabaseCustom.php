@@ -18,13 +18,11 @@ use OpenEMR\ClinicalDecisionRules\Interface\Common;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaDatabaseCustom
- *
  * @author aron
  */
 class RuleCriteriaDatabaseCustom extends RuleCriteria
 {
-    function __construct(
+    public function __construct(
         public string $table,
         public string $column,
         public string $valueComparator,
@@ -34,7 +32,7 @@ class RuleCriteriaDatabaseCustom extends RuleCriteria
     ) {
     }
 
-    function getRequirements()
+    public function getRequirements(): string
     {
         $requirements = "";
         if ($this->value) {
@@ -49,17 +47,17 @@ class RuleCriteriaDatabaseCustom extends RuleCriteria
         return $requirements;
     }
 
-    function getTitle()
+    public function getTitle(): string
     {
         return $this->table . "." . $this->column;
     }
 
-    function getView()
+    public function getView(): string
     {
         return "custom.php";
     }
 
-    function getTableNameOptions()
+    public function getTableNameOptions(): array
     {
         $options = [];
         $stmts = sqlStatement("SHOW TABLES");
@@ -72,7 +70,7 @@ class RuleCriteriaDatabaseCustom extends RuleCriteria
         return $options;
     }
 
-    function getDbView()
+    public function getDbView()
     {
         $dbView = parent::getDbView();
 
@@ -86,7 +84,7 @@ class RuleCriteriaDatabaseCustom extends RuleCriteria
         return $dbView;
     }
 
-    function updateFromRequest()
+    public function updateFromRequest()
     {
         parent::updateFromRequest();
 

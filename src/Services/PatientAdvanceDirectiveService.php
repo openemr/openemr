@@ -6,14 +6,13 @@
  * @package    OpenEMR
  * @link       https://www.open-emr.org
  * @author   Jerry Padgett <sjpadgett@gmail.com>
- * @copyright  Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
@@ -23,8 +22,6 @@ use OpenEMR\Validators\ProcessingResult;
 
 class PatientAdvanceDirectiveService extends BaseService
 {
-    use SystemLoggerAwareTrait;
-
     public function __construct()
     {
         parent::__construct('documents');
@@ -96,17 +93,11 @@ class PatientAdvanceDirectiveService extends BaseService
         return $result;
     }
 
-    public function getAdvancedDirectiveCodes() : array {
-        $codes = array_map(static fn($codeMap): string => FhirCodeSystemConstants::LOINC . "|" . $codeMap['code'], self::LOINC_CODES);
-        return $codes;
-
+    public function getAdvancedDirectiveCodes(): array
+    {
+        return array_map(static fn($codeMap): string => FhirCodeSystemConstants::LOINC . "|" . $codeMap['code'], self::LOINC_CODES);
     }
 
-    /**
-     * @param $openEMRSearchParameters
-     * @param $isAndCondition
-     * @return ProcessingResult
-     */
     public function search($openEMRSearchParameters, $isAndCondition = true): ProcessingResult
     {
         $openEMRSearchParameters['deleted'] = new TokenSearchField('deleted', [new TokenSearchValue("0")]);
@@ -169,7 +160,7 @@ class PatientAdvanceDirectiveService extends BaseService
         $sql .= $whereClause->getFragment() . " ORDER BY d.docdate DESC, d.date DESC";
         $resultSet = QueryUtils::sqlStatementThrowException($sql, $whereClause->getBoundValues());
         $processingResult = new ProcessingResult();
-        while($row = QueryUtils::fetchArrayFromResultSet($resultSet)) {
+        while ($row = QueryUtils::fetchArrayFromResultSet($resultSet)) {
             $docType = $this->determineAdvanceDirectiveType($row['name'], $row['category_name']);
 
             // Filter by document types if specified
@@ -256,13 +247,13 @@ class PatientAdvanceDirectiveService extends BaseService
         $listService = new ListService();
         $optionId = $listService->getListOption('yes_no_unknown', 'yes');
         if ( !$optionId ) {
-            $this->getSystemLogger()->error('List option "yes" not found in "yes_no_unknown" list.');
+            $this->getLogger()->error('List option "yes" not found in "yes_no_unknown" list.');
             return $observations;
         }
         $codeTypesService = new CodeTypesService();
         $parsedCode = $codeTypesService->parseCode($optionId['codes']);
         if (empty($parsedCode['code'])) {
-            $this->getSystemLogger()->error('List option "yes" did not have a valid code to populate observations.');
+            $this->getLogger()->error('List option "yes" did not have a valid code to populate observations.');
             return $observations;
         }
 
@@ -335,7 +326,7 @@ class PatientAdvanceDirectiveService extends BaseService
         }
 
         $summary['document_types'] = array_unique($summary['document_types']);
-        $summary['most_recent_date'] = $dates ? max($dates) : null;
+        $summary['most_recent_date'] = $dates !== [] ? max($dates) : null;
 
         return $summary;
     }
@@ -345,7 +336,6 @@ class PatientAdvanceDirectiveService extends BaseService
      *
      * @param int $pid Patient ID
      * @param string $type Document type to check
-     * @return bool
      */
     public function hasAdvanceDirectiveType($pid, $type): bool
     {
@@ -404,8 +394,6 @@ class PatientAdvanceDirectiveService extends BaseService
     }
 
     /**
-     * Get LOINC code for document type
-     *
      * @param string $docType Document type
      * @return array LOINC code information
      */
@@ -442,7 +430,7 @@ class PatientAdvanceDirectiveService extends BaseService
      * @param array $data Advance directive data
      * @return array Validation results
      */
-    public function validateAdvanceDirectiveData($data)
+    public function validateAdvanceDirectiveData($data): array
     {
         $errors = [];
         $warnings = [];

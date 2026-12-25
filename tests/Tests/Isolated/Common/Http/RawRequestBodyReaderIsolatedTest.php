@@ -17,11 +17,15 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Http;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\RawPostParserException;
 use OpenEMR\Common\Http\RawRequestBodyReader;
+use OpenEMR\Core\ErrorHandler;
+use OpenEMR\Core\ErrorHandlingMode;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 
-class RawRequestBodyReaderIsolatedTest extends TestCase
+final class RawRequestBodyReaderIsolatedTest extends TestCase
 {
     public function testReadsStreamContents(): void
     {
@@ -71,6 +75,35 @@ class RawRequestBodyReaderIsolatedTest extends TestCase
 
         $this->assertNotNull($caught, 'expected RawPostParserException');
         $this->assertStringContainsString('Unable to read raw request body', $caught->getMessage());
+        $this->assertStringContainsString('No such file or directory', $caught->getMessage());
+    }
+
+    public function testReportsTheReasonWhileErrorHandlerIsInstalledInLogMode(): void
+    {
+        $handler = new ErrorHandler(
+            logger: new NullLogger(),
+            rf: ServiceContainer::getResponseFactory(),
+            sf: ServiceContainer::getStreamFactory(),
+            errorMode: ErrorHandlingMode::Log,
+            shouldDisplayErrors: false,
+        );
+        $reader = new RawRequestBodyReader('/this/path/does/not/exist/openemr');
+
+        // PHPUnit masks warnings while a test runs; legacy pages report them.
+        $prior = error_reporting(E_ALL);
+        error_clear_last();
+        set_error_handler($handler->handleError(...));
+        $caught = null;
+        try {
+            $reader->read();
+        } catch (RawPostParserException $e) {
+            $caught = $e;
+        } finally {
+            restore_error_handler();
+            error_reporting($prior);
+        }
+
+        $this->assertNotNull($caught, 'expected RawPostParserException');
         $this->assertStringContainsString('No such file or directory', $caught->getMessage());
     }
 }

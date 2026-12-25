@@ -22,17 +22,11 @@ use Particle\Validator\ValidationResult;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class AppointmentServiceTest extends TestCase
+final class AppointmentServiceTest extends TestCase
 {
-    /**
-     * @var AppointmentService
-     */
-    private $appointmentService;
+    private AppointmentService $appointmentService;
 
-    /**
-     * @var AppointmentFixtureManager
-     */
-    private $fixtureManager;
+    private AppointmentFixtureManager $fixtureManager;
 
     /**
      * @var int Patient ID from test fixtures
@@ -97,6 +91,25 @@ class AppointmentServiceTest extends TestCase
         $this->assertArrayHasKey('pc_billing_location', $messages);
     }
 
+    /**
+     * A pid is the plain number the pc_pid lookups match: '05' names the patient, but text only a numeric
+     * comparison reads as the pid ('<pid>abc', '<pid>e0') doesn't, since the appointment would be stored
+     * as given and no lookup would find it again.
+     */
+    #[Test]
+    public function testValidatePidIsThePlainNumberTheLookupsMatch(): void
+    {
+        foreach (['0' . $this->testPid => true, (string) $this->testPid => true, $this->testPid . 'abc' => false, $this->testPid . 'e0' => false, ' ' => false] as $pid => $valid) {
+            $data = ['pid' => (string) $pid] + $this->appointmentData;
+            $result = $this->appointmentService->validate($data);
+            $this->assertInstanceOf(ValidationResult::class, $result);
+            $this->assertSame($valid, $result->isValid(), "pid '$pid'");
+            if (!$valid) {
+                $this->assertArrayHasKey('pid', $result->getMessages(), "pid '$pid'");
+            }
+        }
+    }
+
     #[Test]
     public function testValidateFailureTitleTooShort(): void
     {
@@ -145,7 +158,6 @@ class AppointmentServiceTest extends TestCase
 
         // Verify the appointment was actually created
         $appointment = $this->appointmentService->getAppointment($insertId);
-        $this->assertIsArray($appointment);
         $this->assertNotEmpty($appointment, "Should retrieve the inserted appointment");
         $row = $appointment[0];
         $this->assertIsArray($row);
@@ -161,7 +173,6 @@ class AppointmentServiceTest extends TestCase
         $insertId = $this->appointmentService->insert($this->testPid, $this->appointmentData);
         $appointment = $this->appointmentService->getAppointment($insertId);
 
-        $this->assertIsArray($appointment);
         $this->assertNotEmpty($appointment);
         $row = $appointment[0];
         $this->assertIsArray($row);
@@ -180,7 +191,6 @@ class AppointmentServiceTest extends TestCase
         $insertId = $this->appointmentService->insert($this->testPid, $data);
         $appointment = $this->appointmentService->getAppointment($insertId);
 
-        $this->assertIsArray($appointment);
         $this->assertNotEmpty($appointment);
         $row = $appointment[0];
         $this->assertIsArray($row);
@@ -204,7 +214,6 @@ class AppointmentServiceTest extends TestCase
         $this->appointmentService->insert($this->testPid, $secondData);
 
         $results = $this->appointmentService->getAppointmentsForPatient($this->testPid);
-        $this->assertIsArray($results);
         $this->assertGreaterThanOrEqual(2, count($results), "Should return at least 2 appointments for the test patient");
 
         // Verify both fixtures are present
@@ -218,7 +227,6 @@ class AppointmentServiceTest extends TestCase
     {
         // Use a PID that has no appointments
         $results = $this->appointmentService->getAppointmentsForPatient(999999999);
-        $this->assertIsArray($results);
         $this->assertEmpty($results, "Should return empty array for patient with no appointments");
     }
 
@@ -392,7 +400,6 @@ class AppointmentServiceTest extends TestCase
 
         // Verify the status was updated
         $appointment = $this->appointmentService->getAppointment($insertId);
-        $this->assertIsArray($appointment);
         $this->assertNotEmpty($appointment);
         $row = $appointment[0];
         $this->assertIsArray($row);
@@ -412,7 +419,6 @@ class AppointmentServiceTest extends TestCase
         $insertId = $this->appointmentService->insert($this->testPid, $this->appointmentData);
         $appointment = $this->appointmentService->getAppointment($insertId);
 
-        $this->assertIsArray($appointment);
         $this->assertNotEmpty($appointment);
         $row = $appointment[0];
         $this->assertIsArray($row);
@@ -426,7 +432,6 @@ class AppointmentServiceTest extends TestCase
         $insertId = $this->appointmentService->insert($this->testPid, $this->appointmentData);
         $appointment = $this->appointmentService->getAppointment($insertId);
 
-        $this->assertIsArray($appointment);
         $this->assertNotEmpty($appointment);
         $row = $appointment[0];
         $this->assertIsArray($row);
@@ -442,7 +447,6 @@ class AppointmentServiceTest extends TestCase
         $insertId = $this->appointmentService->insert($this->testPid, $this->appointmentData);
         $appointment = $this->appointmentService->getAppointment($insertId);
 
-        $this->assertIsArray($appointment);
         $this->assertNotEmpty($appointment);
         $row = $appointment[0];
         $this->assertIsArray($row);

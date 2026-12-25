@@ -74,252 +74,252 @@ class FHIRElementDefinitionExample extends FHIRBackboneElement implements \JsonS
      * Describes the purpose of this example among the set of examples.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $label = null;
+    public $label;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary
      */
-    public $valueBase64Binary = null;
+    public $valueBase64Binary;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $valueBoolean = null;
+    public $valueBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $valueCanonical = null;
+    public $valueCanonical;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $valueCode = null;
+    public $valueCode;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $valueDate = null;
+    public $valueDate;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $valueDateTime = null;
+    public $valueDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $valueDecimal = null;
+    public $valueDecimal;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $valueId = null;
+    public $valueId;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $valueInstant = null;
+    public $valueInstant;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $valueInteger = null;
+    public $valueInteger;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $valueMarkdown = null;
+    public $valueMarkdown;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIROid
      */
-    public $valueOid = null;
+    public $valueOid;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $valuePositiveInt = null;
+    public $valuePositiveInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $valueString = null;
+    public $valueString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTime
      */
-    public $valueTime = null;
+    public $valueTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $valueUnsignedInt = null;
+    public $valueUnsignedInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $valueUri = null;
+    public $valueUri;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $valueUrl = null;
+    public $valueUrl;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUuid
      */
-    public $valueUuid = null;
+    public $valueUuid;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress
      */
-    public $valueAddress = null;
+    public $valueAddress;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge
      */
-    public $valueAge = null;
+    public $valueAge;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation
      */
-    public $valueAnnotation = null;
+    public $valueAnnotation;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $valueAttachment = null;
+    public $valueAttachment;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $valueCodeableConcept = null;
+    public $valueCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $valueCoding = null;
+    public $valueCoding;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint
      */
-    public $valueContactPoint = null;
+    public $valueContactPoint;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRCount
      */
-    public $valueCount = null;
+    public $valueCount;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDistance
      */
-    public $valueDistance = null;
+    public $valueDistance;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $valueDuration = null;
+    public $valueDuration;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRHumanName
      */
-    public $valueHumanName = null;
+    public $valueHumanName;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $valueIdentifier = null;
+    public $valueIdentifier;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $valueMoney = null;
+    public $valueMoney;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $valuePeriod = null;
+    public $valuePeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $valueQuantity = null;
+    public $valueQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $valueRange = null;
+    public $valueRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $valueRatio = null;
+    public $valueRatio;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $valueReference = null;
+    public $valueReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSampledData
      */
-    public $valueSampledData = null;
+    public $valueSampledData;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSignature
      */
-    public $valueSignature = null;
+    public $valueSignature;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $valueTiming = null;
+    public $valueTiming;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRContactDetail
      */
-    public $valueContactDetail = null;
+    public $valueContactDetail;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRContributor
      */
-    public $valueContributor = null;
+    public $valueContributor;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDataRequirement
      */
-    public $valueDataRequirement = null;
+    public $valueDataRequirement;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression
      */
-    public $valueExpression = null;
+    public $valueExpression;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRParameterDefinition
      */
-    public $valueParameterDefinition = null;
+    public $valueParameterDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRelatedArtifact
      */
-    public $valueRelatedArtifact = null;
+    public $valueRelatedArtifact;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTriggerDefinition
      */
-    public $valueTriggerDefinition = null;
+    public $valueTriggerDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUsageContext
      */
-    public $valueUsageContext = null;
+    public $valueUsageContext;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRDosage
      */
-    public $valueDosage = null;
+    public $valueDosage;
 
     /**
      * @var string
@@ -1572,9 +1572,7 @@ class FHIRElementDefinitionExample extends FHIRBackboneElement implements \JsonS
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ElementDefinitionExample xmlns="http://hl7.org/fhir"></ElementDefinitionExample>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ElementDefinitionExample xmlns="http://hl7.org/fhir"></ElementDefinitionExample>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->label)) {
             $this->label->xmlSerialize(true, $sxe->addChild('label'));

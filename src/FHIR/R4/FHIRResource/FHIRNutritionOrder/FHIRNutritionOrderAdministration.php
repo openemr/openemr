@@ -73,23 +73,23 @@ class FHIRNutritionOrderAdministration extends FHIRBackboneElement implements \J
      * The time period and frequency at which the enteral formula should be delivered to the patient.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $schedule = null;
+    public $schedule;
 
     /**
      * The volume of formula to provide to the patient per the specified administration schedule.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $rateQuantity = null;
+    public $rateQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $rateRatio = null;
+    public $rateRatio;
 
     /**
      * @var string
@@ -240,9 +240,7 @@ class FHIRNutritionOrderAdministration extends FHIRBackboneElement implements \J
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<NutritionOrderAdministration xmlns="http://hl7.org/fhir"></NutritionOrderAdministration>');
-        }
+        $sxe ??= new \SimpleXMLElement('<NutritionOrderAdministration xmlns="http://hl7.org/fhir"></NutritionOrderAdministration>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->schedule)) {
             $this->schedule->xmlSerialize(true, $sxe->addChild('schedule'));

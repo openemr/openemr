@@ -68,7 +68,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'save')) {
                         $_POST['message'], $_POST['email_sender'],
                         $_POST['email_subject'], 'Email'];
         $query = "REPLACE INTO `automatic_notification` $sql_text VALUES $sql_value";
-        //echo $query;
+        // echo $query;
         $id = sqlInsert($query, $values);
         $sql_msg = xl("ERROR!... in Update");
         if ($id) {
@@ -91,9 +91,9 @@ if ($result) {
     $sql_msg = xl('Missing email config record');
 }
 
-//my_print_r($result);
+// my_print_r($result);
 
-//START OUT OUR PAGE....
+// START OUT OUR PAGE....
 ?>
 <html>
 <head>
@@ -125,15 +125,15 @@ if ($result) {
             <div class="row">
                 <div class="col-md-4 form-group">
                     <label for="email_sender"><?php echo xlt('Email Sender')?>:</label>
-                    <input class="form-control" type="text" name="email_sender" size="40" value="<?php echo attr($email_sender); ?>" placeholder="<?php xla('sender name'); ?>">
+                    <input class="form-control" type="text" name="email_sender" size="40" value="<?php echo attr($email_sender); ?>" placeholder="<?php echo xla('sender name'); ?>">
                 </div>
                 <div class="col-md-4 form-group">
                     <label for="email_subject"><?php echo xlt('Email Subject')?>:</label>
-                    <input class="form-control" type="text" name="email_subject" size="40" value="<?php echo attr($email_subject); ?>" placeholder="<?php xla('email subject'); ?>">
+                    <input class="form-control" type="text" name="email_subject" size="40" value="<?php echo attr($email_subject); ?>" placeholder="<?php echo xla('email subject'); ?>">
                 </div>
                 <div class="col-md-4 form-group">
                     <label for="provider_name"><?php echo xlt('Name of Provider')?>:</label>
-                    <input class="form-control" type="text" name="provider_name" size="40" value="<?php echo attr($provider_name); ?>" placeholder="<?php xla('provider name'); ?>">
+                    <input class="form-control" type="text" name="provider_name" size="40" value="<?php echo attr($provider_name); ?>" placeholder="<?php echo xla('provider name'); ?>">
                 </div>
             </div>
             <div class="row">

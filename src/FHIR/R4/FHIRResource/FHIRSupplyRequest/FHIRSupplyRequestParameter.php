@@ -73,27 +73,27 @@ class FHIRSupplyRequestParameter extends FHIRBackboneElement implements \JsonSer
      * A code or string that identifies the device detail being asserted.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $valueCodeableConcept = null;
+    public $valueCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $valueQuantity = null;
+    public $valueQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $valueRange = null;
+    public $valueRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $valueBoolean = null;
+    public $valueBoolean;
 
     /**
      * @var string
@@ -266,9 +266,7 @@ class FHIRSupplyRequestParameter extends FHIRBackboneElement implements \JsonSer
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SupplyRequestParameter xmlns="http://hl7.org/fhir"></SupplyRequestParameter>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SupplyRequestParameter xmlns="http://hl7.org/fhir"></SupplyRequestParameter>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

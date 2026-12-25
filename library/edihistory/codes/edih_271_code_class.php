@@ -1,26 +1,12 @@
 <?php
 
-/*
+/**
  * test_271_codes.php
  *
- * Copyright 2016 Kevin McCormick <kevin@kt61p>
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
- * MA 02110-1301, USA.
- *
- *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2016 Kevin McCormick <kevin@kt61p>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class edih_271_codes
@@ -34,7 +20,7 @@ class edih_271_codes
 //  -- a very tedious project and immediately put on hold
 //public $key_match = array('HCR04'=>array('CRC02');
 //
-    function __construct(private $ds, private $dr)
+    public function __construct(private $ds, private $dr)
     {
         //
         $this->code271['BHT02'] = [
@@ -271,7 +257,7 @@ class edih_271_codes
         $this->code271['NM101'] = [
         '03' => 'Dependent',
         '13' => 'Contracted Service Provider',
-        '17' => 'Consultant\'s Office',
+        '17' => "Consultant's Office",
         '1E' => 'Health Maintenance Organization (HMO)',
         '1G' => 'Oncology Center',
         '1H' => 'Kidney Dialysis Unit',
@@ -310,7 +296,7 @@ class edih_271_codes
         '6A' => 'Reproductive Health Services',
         '6G' => 'Sports Medicine Clinic/Services',
         '6O' => 'Physical Therapy Services',
-        '6S' => 'Women\'s Health Center/Services',
+        '6S' => "Women's Health Center/Services",
         '6Y' => 'Case Manager',
         '70' => 'Prior Incorrect Insured',
         '71' => 'Attending Physician',
@@ -1271,8 +1257,8 @@ class edih_271_codes
         '0V' => 'Requires Medical Review',
         '0W' => 'Disposition pending review',
         '0X' => 'Service Inconsistent with Provider Type',
-        '0Y' => 'Service inconsistent with Patient\'s Age',
-        '0Z' => 'Service inconsistent with Patient\'s Gender',
+        '0Y' => "Service inconsistent with Patient's Age",
+        '0Z' => "Service inconsistent with Patient's Gender",
         '10' => 'Product/service/procedure delivery pattern (e.g., units, days, visits, weeks, hours, months)',
         '11' => 'Pricing',
         '12' => 'Patient is restricted to specific provider',
@@ -1285,7 +1271,7 @@ class edih_271_codes
         '19' => 'Cosmetic',
         '20' => 'Once in a lifetime restriction applies',
         '21' => 'Transport Request Denied',
-        '22' => 'Ambulance Certification Segment information doesn\'t correspond to Transport Address Segment',
+        '22' => "Ambulance Certification Segment information doesn't correspond to Transport Address Segment",
         '23' => 'Mileage cannot be computed based on data submitted',
         '24' => 'Computed mileage is inconsistent with transport information or service units submitted',
         '25' => 'Services were not considered due to other errors in the request.',
@@ -1430,7 +1416,7 @@ class edih_271_codes
         '82' => 'Discharged/transferred to a short term general hospital for inpatient care with a planned acute care hospital inpatient readmission',
         '83' => 'Discharged/transferred to a skilled nursing facility (SNF) with Medicare certification with a planned acute care hospital inpatient readmission',
         '84' => 'Discharged/transferred to a facility that provides custodial or supportive care with a planned acute care hospital inpatient readmission',
-        '85' => 'Discharged/transferred to a designated cancer center or children\'s hospital with a planned acute care hospital inpatient readmission',
+        '85' => "Discharged/transferred to a designated cancer center or children's hospital with a planned acute care hospital inpatient readmission",
         '86' => 'Discharged/transferred to home under care of organized home health service organization with a planned acute care hospital inpatient readmission',
         '87' => 'Discharged/transferred to court/law enforcement with a planned acute care hospital inpatient readmission',
         '88' => 'Discharged/transferred to a federal health care facility with a planned acute care hospital inpatient readmission',
@@ -1625,7 +1611,7 @@ class edih_271_codes
         '14' => 'Ambulation is Impaired and Walking Aid is Used for Mobility',
         '15' => 'Patient Condition Requires Positioning of the Body or Attachments Which Would Not be Feasible With the Use of an Ordinary Bed',
         '16' => 'Patient needs a trapeze bar to sit up due to respiratory condition or change body positions for other medical reasons',
-        '17' => 'Patient\'s Ability to Breathe is Severely Impaired',
+        '17' => "Patient's Ability to Breathe is Severely Impaired",
         '18' => 'Patient condition requires frequent and/or immediate changes in body positions',
         '19' => 'Patient can operate controls',
         '20' => 'Siderails Are to be Attached to a Hospital Bed Owned by the Beneficiary',
@@ -1643,7 +1629,7 @@ class edih_271_codes
         '33' => 'Patient is in a nursing home',
         '35' => 'This Feeding is the Only Form of Nutritional Intake for This Patient',
         '37' => 'Oxygen delivery equipment is stationary',
-        '38' => 'Certification signed by the physician is on file at the supplier\'s office',
+        '38' => "Certification signed by the physician is on file at the supplier's office",
         '40' => 'Patient or Caregiver is Capable of Using the Equipment Without Technical or Professional Supervision',
         '41' => 'Patient or Caregiver is Unable to Propel or Lift a Standard Weight Wheelchair',
         '42' => 'Patient Requires Leg Elevation for Edema or Body Alignment',
@@ -1691,7 +1677,7 @@ class edih_271_codes
         'F3N' => 'Finalized/Not Forwarded-The claim/encounter processing has been completed.',
         'F4' => 'Finalized/Adjudication Complete - No payment forthcoming-The claim/encounter has been adjudicated and no further payment is forthcoming.',
         // Requests for additional information
-        'R0' => 'Requests for additional Information/General Requests-Requests that don\'t fall into other R-type categories.',
+        'R0' => "Requests for additional Information/General Requests-Requests that don't fall into other R-type categories.",
         'R1' => 'Requests for additional Information/Entity Requests-Requests for information about specific entities ',
         'R3' => 'Requests for additional Information/Claim/Line-Requests for information that could normally be submitted on a claim.',
         'R4' => 'Requests for additional Information/Documentation-Requests for additional supporting documentation.',

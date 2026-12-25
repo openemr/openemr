@@ -73,13 +73,13 @@ class FHIRClaimResponseTotal extends FHIRBackboneElement implements \JsonSeriali
      * A code to indicate the information type of this adjudication record. Information types may include: the value submitted, maximum values or percentages allowed or payable under the plan, amounts that the patient is responsible for in aggregate or pertaining to this item, amounts paid by other coverages, and the benefit payable for this item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * Monetary total amount associated with the category.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRClaimResponseTotal extends FHIRBackboneElement implements \JsonSeriali
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ClaimResponseTotal xmlns="http://hl7.org/fhir"></ClaimResponseTotal>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ClaimResponseTotal xmlns="http://hl7.org/fhir"></ClaimResponseTotal>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->category)) {
             $this->category->xmlSerialize(true, $sxe->addChild('category'));

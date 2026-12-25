@@ -12,6 +12,7 @@
 
 require_once(__DIR__ . "/../../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
@@ -25,8 +26,17 @@ $web_root = OEGlobalsBag::getInstance()->getWebRoot();
 $pid = PatientSessionUtil::getPid();
 $encounter = EncounterSessionUtil::getEncounter();
 
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/forms.inc.php");
+// **** DB ACTION ******
+$dbaction = isset($_POST['dbaction']) ? trim((string) $_POST['dbaction']) : '';
+
+// Track Anything definitions are site-wide: every mutation (add / edit / delete /
+// activate / deactivate) requires admin/super. The delete branch below already
+// gates on this ACO; the add / edit / activate / deactivate branches share the
+// same scope and need the same gate here so the admin boundary is uniform.
+// Runs before any HTML output so AccessDeniedHelper::deny() can emit its 403.
+if (($dbaction === 'add' || $dbaction === 'edit') && !AclMain::aclCheckCore('admin', 'super')) {
+    AccessDeniedHelper::deny('Unauthorized Track Anything definition mutation');
+}
 
 formHeader("Form: Track anything");
 
@@ -37,13 +47,9 @@ formHeader("Form: Track anything");
 <?php
 echo "<div id='ta_type'>";
 
-
-// **** DB ACTION ******
-$dbaction = isset($_POST['dbaction']) ? trim((string) $_POST['dbaction']) : '';
-
 // save new item to a track
 //-----------------------------
-if ($dbaction == 'add') {
+if ($dbaction === 'add') {
         $the_name   = $_POST['name'];
         $the_descr  = $_POST['description'];
         $the_pos    = $_POST['position'];
@@ -76,7 +82,7 @@ if ($dbaction == 'add') {
 
 // edit existing track/items
 //-----------------------------
-if ($dbaction == 'edit') {
+if ($dbaction === 'edit') {
         $the_name   = $_POST['name'];
         $the_descr  = $_POST['description'];
         $the_pos    = $_POST['position'];
@@ -98,7 +104,7 @@ if ($dbaction == 'edit') {
 // end edit -----------------------------
 
 //-----------------------------
-if ($dbaction == 'delete' && AclMain::aclCheckCore('admin', 'super')) {
+if ($dbaction === 'delete' && AclMain::aclCheckCore('admin', 'super')) {
         $the_item   = $_POST['itemid'];
         $deletespell  = "DELETE FROM form_track_anything_type ";
         $deletespell .= "WHERE track_anything_type_id = ? ";
@@ -238,6 +244,12 @@ if ($the_item) {
     }
 
 
+    if (($deactivate || $activate) && !AclMain::aclCheckCore('admin', 'super')) {
+        http_response_code(403);
+        echo xlt('Not Authorized');
+        exit;
+    }
+
     if ($deactivate) {
     // deactivate the item/track
         $updatespell  = "UPDATE form_track_anything_type ";
@@ -253,7 +265,7 @@ if ($the_item) {
         $updatespell .= "WHERE track_anything_type_id = ? ";
         sqlStatement($updatespell, [$the_item]);
     }
-} //end user clicked button
+} // end user clicked button
 
 
 

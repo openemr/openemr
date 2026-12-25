@@ -18,7 +18,7 @@ use OpenEMR\Services\Search\SearchComparator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class SearchComparatorTest extends TestCase
+final class SearchComparatorTest extends TestCase
 {
     /**
      * @return iterable<string, array{string}>

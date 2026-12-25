@@ -64,9 +64,6 @@ class LogProperties
      */
     private $provider;
 
-    /**
-     * LogProperties constructor.
-     */
     public function __construct()
     {
         $this->cryptoGen = ServiceContainer::getCrypto();
@@ -95,7 +92,7 @@ class LogProperties
     {
         $wenoLog = new WenoLogService();
         $workday = date("l");
-        $from = $workday == 'Monday' ? date("Y-m-d", strtotime("-2 days")) : date("Y-m-d", strtotime("yesterday"));
+        $from = $workday === 'Monday' ? date("Y-m-d", strtotime("-2 days")) : date("Y-m-d", strtotime("yesterday"));
         // Retrieve the last sync date
         $lastSyncRow = sqlQuery("SELECT * FROM `weno_download_log` WHERE value='Sync Report' AND status = 'Success' ORDER BY `id` DESC LIMIT 1;");
         $lastSync = $lastSyncRow ? date("Y-m-d", strtotime((string) $lastSyncRow['created_at'])) : $from;
@@ -119,9 +116,6 @@ class LogProperties
         return [$from, $to];
     }
 
-        /**
-     * @return string
-     */
     public function logEpcs(): string
     {
         $email['email'] = $this->weno_admin_email;
@@ -143,15 +137,12 @@ class LogProperties
 
         if ($this->enc_key && $md5) {
             return base64_encode(openssl_encrypt($plaintext, $this->method, $this->key, OPENSSL_RAW_DATA, $this->iv));
-        } else {
-            return "error";
         }
+
+        return "error";
     }
 
-    /**
-     * @return string
-     */
-    public function logReview()
+    public function logReview(): string
     {
         $email = $this->getProviderEmail();
         $prov_pass = $this->getProviderPassword();
@@ -161,24 +152,24 @@ class LogProperties
             "UserEmail" => $email['email'],
             "MD5Password" => $md5
         ];
-        $plaintext = json_encode($p);                //json encode email and password
+        $plaintext = json_encode($p);                // json encode email and password
         if ($this->enc_key && $md5) {
             return base64_encode(openssl_encrypt($plaintext, $this->method, $this->key, OPENSSL_RAW_DATA, $this->iv));
-        } else {
-            return "error";
         }
+
+        return "error";
     }
 
     /**
      * @throws Exception
      */
-    public function logSync($tasked = 'background')
+    public function logSync($tasked = 'background'): bool
     {
         $wenoLog = new WenoLogService();
         $provider_info['email'] = $this->weno_admin_email;
         $logurlparam = $this->logEpcs();
         $syncLogs = "https://online.wenoexchange.com/en/EPCS/DownloadNewRxSyncDataVal?useremail=";
-        if ($logurlparam == 'error') {
+        if ($logurlparam === 'error') {
             echo TransmitProperties::styleErrors(xlt("Cipher failure check encryption key"));
             error_log("Cipher failure check encryption key", time());
             exit;
@@ -239,9 +230,6 @@ class LogProperties
         return true;
     }
 
-    /**
-     * @return string|array
-     */
     public function getProviderEmail(): string|array
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -266,9 +254,6 @@ class LogProperties
         return '';
     }
 
-    /**
-     * @return mixed
-     */
     public function getProviderPassword(): mixed
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();

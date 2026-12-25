@@ -73,7 +73,7 @@ class FHIRActionRequiredBehavior extends FHIRElement implements \JsonSerializabl
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -144,9 +144,7 @@ class FHIRActionRequiredBehavior extends FHIRElement implements \JsonSerializabl
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ActionRequiredBehavior xmlns="http://hl7.org/fhir"></ActionRequiredBehavior>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ActionRequiredBehavior xmlns="http://hl7.org/fhir"></ActionRequiredBehavior>');
         $sxe->addAttribute('value', $this->value);
         if ($returnSXE) {
             return $sxe;

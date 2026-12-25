@@ -80,65 +80,65 @@ class FHIRRiskAssessment extends FHIRDomainResource implements \JsonSerializable
      * A reference to the request that is fulfilled by this risk assessment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $basedOn = null;
+    public $basedOn;
 
     /**
      * A reference to a resource that this risk assessment is part of, such as a Procedure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $parent = null;
+    public $parent;
 
     /**
      * The status of the RiskAssessment, using the same statuses as an Observation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRObservationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The algorithm, process or mechanism used to evaluate the risk.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $method = null;
+    public $method;
 
     /**
      * The type of the risk assessment performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The patient or group the risk assessment applies to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The encounter where the assessment was performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $occurrenceDateTime = null;
+    public $occurrenceDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $occurrencePeriod = null;
+    public $occurrencePeriod;
 
     /**
      * For assessments or prognosis specific to a particular condition, indicates the condition being assessed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $condition = null;
+    public $condition;
 
     /**
      * The provider or software application that performed the assessment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $performer = null;
+    public $performer;
 
     /**
      * The reason the risk assessment was performed.
@@ -168,7 +168,7 @@ class FHIRRiskAssessment extends FHIRDomainResource implements \JsonSerializable
      * A description of the steps that might be taken to reduce the identified risk(s).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $mitigation = null;
+    public $mitigation;
 
     /**
      * Additional comments about the risk assessment.
@@ -744,14 +744,10 @@ class FHIRRiskAssessment extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<RiskAssessment xmlns="http://hl7.org/fhir"></RiskAssessment>');
-        }
+        $sxe ??= new \SimpleXMLElement('<RiskAssessment xmlns="http://hl7.org/fhir"></RiskAssessment>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->basedOn)) {
             $this->basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
@@ -786,33 +782,23 @@ class FHIRRiskAssessment extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->performer)) {
             $this->performer->xmlSerialize(true, $sxe->addChild('performer'));
         }
-        if (0 < count($this->reasonCode)) {
-            foreach ($this->reasonCode as $reasonCode) {
-                $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
-            }
+        foreach ($this->reasonCode as $reasonCode) {
+            $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
         }
-        if (0 < count($this->reasonReference)) {
-            foreach ($this->reasonReference as $reasonReference) {
-                $reasonReference->xmlSerialize(true, $sxe->addChild('reasonReference'));
-            }
+        foreach ($this->reasonReference as $reasonReference) {
+            $reasonReference->xmlSerialize(true, $sxe->addChild('reasonReference'));
         }
-        if (0 < count($this->basis)) {
-            foreach ($this->basis as $basis) {
-                $basis->xmlSerialize(true, $sxe->addChild('basis'));
-            }
+        foreach ($this->basis as $basis) {
+            $basis->xmlSerialize(true, $sxe->addChild('basis'));
         }
-        if (0 < count($this->prediction)) {
-            foreach ($this->prediction as $prediction) {
-                $prediction->xmlSerialize(true, $sxe->addChild('prediction'));
-            }
+        foreach ($this->prediction as $prediction) {
+            $prediction->xmlSerialize(true, $sxe->addChild('prediction'));
         }
         if (isset($this->mitigation)) {
             $this->mitigation->xmlSerialize(true, $sxe->addChild('mitigation'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
         if ($returnSXE) {
             return $sxe;

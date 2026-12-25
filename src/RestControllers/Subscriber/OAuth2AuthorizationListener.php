@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Routes OAuth2 authorization requests to their controllers
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers\Subscriber;
 
 // TODO: Would it be better to call these route guards?
@@ -48,9 +58,7 @@ class OAuth2AuthorizationListener implements EventSubscriberInterface
      */
     public function getLogger(): LoggerInterface
     {
-        if (!isset($this->logger)) {
-            $this->logger = ServiceContainer::getLogger();
-        }
+        $this->logger ??= ServiceContainer::getLogger();
         return $this->logger;
     }
 
@@ -66,7 +74,6 @@ class OAuth2AuthorizationListener implements EventSubscriberInterface
     }
 
     /**
-     * @param RequestEvent $event
      * @return RequestEvent
      * @throws OAuthServerException
      */
@@ -85,8 +92,6 @@ class OAuth2AuthorizationListener implements EventSubscriberInterface
     }
 
     /**
-     * @param Request $request
-     * @param OEHttpKernel $kernel
      * @return Response
      * @throws OAuthServerException
      */

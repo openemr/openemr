@@ -73,13 +73,13 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      * Action  to take - permit or deny - when the rule conditions are met.  Not permitted in root rule, required in all nested rules.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRConsentProvisionType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The timeframe in this rule is valid.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Who or what is controlled by this rule. Use group to identify a set of actors by some property they share (e.g. 'admitting officers').
@@ -121,7 +121,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      * Clinical or Operational Relevant period of time that bounds the data controlled by this rule.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $dataPeriod = null;
+    public $dataPeriod;
 
     /**
      * The resources controlled by this rule if specific resources are referenced.
@@ -542,9 +542,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ConsentProvision xmlns="http://hl7.org/fhir"></ConsentProvision>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ConsentProvision xmlns="http://hl7.org/fhir"></ConsentProvision>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
@@ -552,48 +550,32 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
         if (isset($this->period)) {
             $this->period->xmlSerialize(true, $sxe->addChild('period'));
         }
-        if (0 < count($this->actor)) {
-            foreach ($this->actor as $actor) {
-                $actor->xmlSerialize(true, $sxe->addChild('actor'));
-            }
+        foreach ($this->actor as $actor) {
+            $actor->xmlSerialize(true, $sxe->addChild('actor'));
         }
-        if (0 < count($this->action)) {
-            foreach ($this->action as $action) {
-                $action->xmlSerialize(true, $sxe->addChild('action'));
-            }
+        foreach ($this->action as $action) {
+            $action->xmlSerialize(true, $sxe->addChild('action'));
         }
-        if (0 < count($this->securityLabel)) {
-            foreach ($this->securityLabel as $securityLabel) {
-                $securityLabel->xmlSerialize(true, $sxe->addChild('securityLabel'));
-            }
+        foreach ($this->securityLabel as $securityLabel) {
+            $securityLabel->xmlSerialize(true, $sxe->addChild('securityLabel'));
         }
-        if (0 < count($this->purpose)) {
-            foreach ($this->purpose as $purpose) {
-                $purpose->xmlSerialize(true, $sxe->addChild('purpose'));
-            }
+        foreach ($this->purpose as $purpose) {
+            $purpose->xmlSerialize(true, $sxe->addChild('purpose'));
         }
-        if (0 < count($this->class)) {
-            foreach ($this->class as $class) {
-                $class->xmlSerialize(true, $sxe->addChild('class'));
-            }
+        foreach ($this->class as $class) {
+            $class->xmlSerialize(true, $sxe->addChild('class'));
         }
-        if (0 < count($this->code)) {
-            foreach ($this->code as $code) {
-                $code->xmlSerialize(true, $sxe->addChild('code'));
-            }
+        foreach ($this->code as $code) {
+            $code->xmlSerialize(true, $sxe->addChild('code'));
         }
         if (isset($this->dataPeriod)) {
             $this->dataPeriod->xmlSerialize(true, $sxe->addChild('dataPeriod'));
         }
-        if (0 < count($this->data)) {
-            foreach ($this->data as $data) {
-                $data->xmlSerialize(true, $sxe->addChild('data'));
-            }
+        foreach ($this->data as $data) {
+            $data->xmlSerialize(true, $sxe->addChild('data'));
         }
-        if (0 < count($this->provision)) {
-            foreach ($this->provision as $provision) {
-                $provision->xmlSerialize(true, $sxe->addChild('provision'));
-            }
+        foreach ($this->provision as $provision) {
+            $provision->xmlSerialize(true, $sxe->addChild('provision'));
         }
         if ($returnSXE) {
             return $sxe;

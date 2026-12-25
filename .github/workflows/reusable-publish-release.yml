@@ -35,6 +35,30 @@
 # The four caller-facing inputs mirror the shape build-release.yml
 # already had internally, so this refactor is refactor-in-place: no
 # behavior change, just moving code across a workflow_call boundary.
+#
+# CALLER-MUST-GATE contract
+# -------------------------
+# This reusable is UNCONDITIONALLY destructive: every step below
+# creates the annotated git tag, creates/uploads to the GitHub Release,
+# and treats a call as "publish now". There is NO built-in `dry_run` /
+# `no_publish` input here; callers MUST gate `uses:` on the appropriate
+# condition themselves. Existing patterns:
+#
+#   * build-release.yml (primary ship): `if: '!inputs.dry_run'` on the
+#     job that calls this reusable. Smoketest passes dry_run=true so
+#     the job (and therefore this reusable) never runs.
+#
+#   * acceptance-only.yml (recovery ship): `if: ... && inputs.no_publish
+#     != true && ...` on the publish job that calls this reusable.
+#     Smoketest passes no_publish=true so the job (and therefore this
+#     reusable) never runs.
+#
+# If you add a new caller, YOU MUST replicate a matching gate at the
+# `uses:` job level. This reusable has no self-defense; calling it
+# without gating will push a real tag + create a real Release the
+# instant the workflow fires. See recovery-path-smoketest.yml's
+# defense-in-depth model (L1/L2/L4a) for the surrounding context that
+# assumes callers hold up their end of this contract.
 
 name: Reusable — Publish release
 
@@ -77,15 +101,52 @@ jobs:
     # boundaries anyway (writing a token to `$GITHUB_OUTPUT` masks it
     # in logs but the value that reaches the downstream job is often
     # empty). Regenerating is the documented path.
-    # Sparse checkout of just the composite action so the token-mint
-    # step below can resolve `uses: ./.github/actions/...`. Full
-    # checkout happens after the token is minted (uses the token).
-    - name: Checkout composite action
+    #
+    # Full checkout first with github.token — composite actions
+    # (generate-app-token, setup-php-composer) resolve against a real
+    # workspace AND composer.json is present for setup-php-composer's
+    # cache/install steps. The earlier sparse-first pattern
+    # (openemr/openemr#13480 + #13509) hit an underlying git leak:
+    # files not in the initial sparse pattern (like composer.json)
+    # weren't materialized by the second full checkout. Full-checkout-
+    # first sidesteps the leak. `persist-credentials: false` because
+    # `create-release-tag.sh` now uses APP_TOKEN via `git -c
+    # http.extraheader=...` (one-shot, never written to .git/config
+    # — see the script's inline-auth block). Leaving github.token
+    # persisted here would be dead weight in .git/config during the
+    # composer install / task summary steps that follow the tag push.
+    - name: Checkout openemr release branch
       uses: actions/checkout@v7
       with:
-        sparse-checkout: .github/actions/generate-app-token
-        sparse-checkout-cone-mode: false
+        ref: ${{ inputs.version_branch }}
+        token: ${{ github.token }}
+        filter: blob:none
+        fetch-depth: 1
         persist-credentials: false
+
+    # Preflight: enforce non-empty required inputs before any destructive
+    # step runs. workflow_call's `required: true` only validates the
+    # input is DECLARED at the call site, not that its value is
+    # non-empty -- `-f artifact_name=""` satisfies `required: true` but
+    # would break downstream steps. Since every step below performs a
+    # destructive publish op (git tag push + gh release create/upload),
+    # fail loudly HERE if any input is empty, before touching anything.
+    # Belt-and-suspenders complement to the CALLER-MUST-GATE contract in
+    # this workflow's header (see G37 in release-mechanism-gaps.md).
+    # Positioned after the initial checkout so the shared preflight
+    # script is on disk; `version_branch=""` still gets caught (via
+    # checkout's own "ref doesn't exist" failure) even though its error
+    # is less friendly than the preflight's.
+    - name: Preflight (all required inputs non-empty)
+      env:
+        VERSION: ${{ inputs.version }}
+        RELEASE_TAG: ${{ inputs.release_tag }}
+        VERSION_BRANCH: ${{ inputs.version_branch }}
+        ARTIFACT_NAME: ${{ inputs.artifact_name }}
+      run: >-
+        .github/scripts/assert-inputs-nonempty.sh
+        "reusable-publish-release.yml"
+        VERSION RELEASE_TAG VERSION_BRANCH ARTIFACT_NAME
 
     - name: Generate app token
       id: app-token
@@ -96,16 +157,6 @@ jobs:
         owner: ${{ github.repository_owner }}
         repositories: openemr
 
-    # Need a checkout for `git tag` + `git push origin <tag>`. Same
-    # minimal fetch shape as build-package.
-    - name: Checkout openemr release branch
-      uses: actions/checkout@v7
-      with:
-        ref: ${{ inputs.version_branch }}
-        token: ${{ steps.app-token.outputs.token }}
-        filter: blob:none
-        fetch-depth: 1
-
     # Reconstruct the release-output/ directory that build-package
     # produced, from the workflow-run artifact.
     - name: Download release-output artifact
@@ -115,54 +166,20 @@ jobs:
         path: tools/release/release-output
 
     - name: Create annotated tag and GitHub release
+      # APP_TOKEN passed so create-release-tag.sh uses it inline via
+      # `git -c http.extraheader=...` on ls-remote + push — never
+      # persisted to .git/config. Keeps the token unavailable to
+      # subsequent steps (composer install, task summary, etc.) that
+      # a compromised dep could otherwise exfiltrate from `git config
+      # --get remote.origin.url` or the .git/config extraheader.
       env:
         GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        APP_TOKEN: ${{ steps.app-token.outputs.token }}
         RELEASE_TAG: ${{ inputs.release_tag }}
         RELEASE_VERSION: ${{ inputs.version }}
         VERSION_BRANCH: ${{ inputs.version_branch }}
-      run: |
-        set -euo pipefail
-        tag="$RELEASE_TAG"
-        output_dir="$GITHUB_WORKSPACE/tools/release/release-output"
-
-        git config user.name 'github-actions[bot]'
-        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-
-        # Check the remote, not the local checkout: the checkout step
-        # uses fetch-depth: 1 and does not fetch tags, so a local
-        # rev-parse always misses an already-published tag. That made
-        # `git push origin "$tag"` fail with "tag already exists in the
-        # remote" when re-firing after the openemr/openemr conductor
-        # had already tagged via its finalize job.
-        #
-        # `git ls-remote --exit-code` returns 0 when the tag exists and 2
-        # when it does not. Any other status is a real lookup failure
-        # (auth, transport) and must abort rather than fall through to a
-        # tag push that would mask the underlying error.
-        tag_lookup_status=0
-        git ls-remote --tags --exit-code origin "refs/tags/$tag" > /dev/null 2>&1 || tag_lookup_status=$?
-        case "$tag_lookup_status" in
-          0)
-            echo "Tag $tag already exists on origin, skipping tag creation"
-            ;;
-          2)
-            git tag -a -m "Release $tag" "$tag" "$VERSION_BRANCH"
-            git push origin "$tag"
-            ;;
-          *)
-            echo "::error::Failed to query origin for tag $tag (git ls-remote exit $tag_lookup_status)" >&2
-            exit "$tag_lookup_status"
-            ;;
-        esac
-
-        if ! gh release view "$tag" --repo openemr/openemr > /dev/null 2>&1; then
-          echo "Creating release $tag"
-          gh release create "$tag" \
-            --repo openemr/openemr \
-            --title "OpenEMR $RELEASE_VERSION" \
-            --notes-file "${output_dir}/changelog.md" \
-            --verify-tag
-        fi
+        RELEASE_NOTES_FILE: ${{ github.workspace }}/tools/release/release-output/changelog.md
+      run: .github/scripts/create-release-tag.sh
 
     - name: Upload package and checksums to release
       env:

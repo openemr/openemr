@@ -74,19 +74,19 @@ class FHIRHumanName extends FHIRElement implements \JsonSerializable
      * Identifies the purpose for this name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRNameUse
      */
-    public $use = null;
+    public $use;
 
     /**
      * Specifies the entire name as it should be displayed e.g. on an application UI. This may be provided instead of or as well as the specific parts.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * The part of a name that links to the genealogy. In some cultures (e.g. Eritrea) the family name of a son is the first name of his father.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $family = null;
+    public $family;
 
     /**
      * Given name.
@@ -110,7 +110,7 @@ class FHIRHumanName extends FHIRElement implements \JsonSerializable
      * Indicates the period of time when this name was valid for the named person.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string
@@ -370,9 +370,7 @@ class FHIRHumanName extends FHIRElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<HumanName xmlns="http://hl7.org/fhir"></HumanName>');
-        }
+        $sxe ??= new \SimpleXMLElement('<HumanName xmlns="http://hl7.org/fhir"></HumanName>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->use)) {
             $this->use->xmlSerialize(true, $sxe->addChild('use'));
@@ -383,20 +381,14 @@ class FHIRHumanName extends FHIRElement implements \JsonSerializable
         if (isset($this->family)) {
             $this->family->xmlSerialize(true, $sxe->addChild('family'));
         }
-        if (0 < count($this->given)) {
-            foreach ($this->given as $given) {
-                $given->xmlSerialize(true, $sxe->addChild('given'));
-            }
+        foreach ($this->given as $given) {
+            $given->xmlSerialize(true, $sxe->addChild('given'));
         }
-        if (0 < count($this->prefix)) {
-            foreach ($this->prefix as $prefix) {
-                $prefix->xmlSerialize(true, $sxe->addChild('prefix'));
-            }
+        foreach ($this->prefix as $prefix) {
+            $prefix->xmlSerialize(true, $sxe->addChild('prefix'));
         }
-        if (0 < count($this->suffix)) {
-            foreach ($this->suffix as $suffix) {
-                $suffix->xmlSerialize(true, $sxe->addChild('suffix'));
-            }
+        foreach ($this->suffix as $suffix) {
+            $suffix->xmlSerialize(true, $sxe->addChild('suffix'));
         }
         if (isset($this->period)) {
             $this->period->xmlSerialize(true, $sxe->addChild('period'));

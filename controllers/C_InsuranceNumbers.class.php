@@ -17,7 +17,7 @@ class C_InsuranceNumbers extends Controller
         public $providers;
         public $insurance_numbers;
 
-    function __construct(public $template_mod = "general")
+    public function __construct()
     {
         parent::__construct();
         $this->providers = [];
@@ -27,15 +27,15 @@ class C_InsuranceNumbers extends Controller
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
     }
 
-    function default_action(): string
+    public function default_action(): string
     {
         return $this->list_action();
     }
 
-    function edit_action($id = "", $provider_id = "")
+    public function edit_action($id = "", $provider_id = "")
     {
 
-        //case where a direct id is provided, doesn't matter if a provider id is available get it from the insurance_numbers record
+        // case where a direct id is provided, doesn't matter if a provider id is available get it from the insurance_numbers record
         if (!(($this->insurance_numbers[0] ?? null) instanceof InsuranceNumbers) && is_numeric($id)) {
             $this->insurance_numbers[0] = new InsuranceNumbers($id);
             $this->providers[0] = new Provider($this->insurance_numbers[0]->get_provider_id());
@@ -54,7 +54,7 @@ class C_InsuranceNumbers extends Controller
                 }
             }
         } elseif (($this->insurance_numbers[0] ?? null) instanceof InsuranceNumbers) {
-            //this is the case that occurs after an update
+            // this is the case that occurs after an update
             $this->providers[0] = new Provider($this->insurance_numbers[0]->get_provider_id());
         } else {
             $this->insurance_numbers[0] = new InsuranceNumbers();
@@ -65,8 +65,8 @@ class C_InsuranceNumbers extends Controller
         $ic = new InsuranceCompany();
         $icompanies =  $ic->insurance_companies_factory();
 
-        //It is possible to set a group and provider number to be used in the event that there is not direct hit on the insurance-provider lookup
-        //Those numbers are entered uder default
+        // It is possible to set a group and provider number to be used in the event that there is not direct hit on the insurance-provider lookup
+        // Those numbers are entered uder default
         $ic_array = ["Default"];
 
         foreach ($icompanies as $ic_tmp) {
@@ -101,7 +101,7 @@ class C_InsuranceNumbers extends Controller
         return $this->fetch(OEGlobalsBag::getInstance()->get('template_dir') . "insurance_numbers/" . $this->template_mod . "_edit.html");
     }
 
-    function list_action(): string
+    public function list_action(): string
     {
 
         $p = new Provider();
@@ -110,26 +110,26 @@ class C_InsuranceNumbers extends Controller
     }
 
 
-    function edit_action_process()
+    public function edit_action_process()
     {
         if ($_POST['process'] != "true") {
                 return;
         }
 
-        //print_r($_POST);
+        // print_r($_POST);
         $this->insurance_numbers[0] = is_numeric($_POST['id']) ? new InsuranceNumbers($_POST['id']) : new InsuranceNumbers();
 
         parent::populate_object($this->insurance_numbers[0]);
 
         $this->insurance_numbers[0]->persist();
-        //insurance numbers need to be repopulated so that insurance_company_name receives a value
+        // insurance numbers need to be repopulated so that insurance_company_name receives a value
         $this->insurance_numbers[0]->populate();
 
-        //echo "action processed";
+        // echo "action processed";
         $_POST['process'] = "";
 
-        if (!is_numeric($_POST['id'])) {//Z&H
-            header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&insurance_numbers&action=list");//Z&H
-        }//Z&H
+        if (!is_numeric($_POST['id'])) {// Z&H
+            header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&insurance_numbers&action=list");// Z&H
+        }// Z&H
     }
 }

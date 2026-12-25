@@ -23,18 +23,23 @@
 require_once("../globals.php");
 
 use OpenEMR\Billing\EDI270;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
 $srcDir = OEGlobalsBag::getInstance()->getSrcDir();
-require_once($srcDir . '/forms.inc.php');
-require_once($srcDir . '/patient.inc.php');
 require_once($srcDir . '/options.inc.php');
 require_once($srcDir . '/appointments.inc.php');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// Same permission as the menu entry (patients/demo).
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::denyWithTemplate('edi_270.php: patients/demo required', xl('Eligibility 270 Inquiry Batch'));
+}
 
 if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -65,7 +70,7 @@ $ids = [];
 foreach ($appts as $eid) {
     $ids[] = $eid['pc_eid'];
 }
-//Set up the sql variable binding array (this prevents sql-injection attacks)
+// Set up the sql variable binding array (this prevents sql-injection attacks)
 $sqlBindArray = [];
 
 $ids = count($ids) > 0 ? implode(',', $ids) : "'0'";
@@ -73,12 +78,12 @@ $where  = "e.pc_eid in($ids) ";
 
 if ($form_facility != "") {
     $where .= " AND f.id = ? ";
-    array_push($sqlBindArray, $form_facility);
+    $sqlBindArray[] = $form_facility;
 }
 
 if ($form_provider != "") {
     $where .= " AND d.id = ? ";
-    array_push($sqlBindArray, $form_provider);
+    $sqlBindArray[] = $form_provider;
 }
 
 if ($exclude_policy != "") {
@@ -89,7 +94,7 @@ if ($exclude_policy != "") {
         // grab the string between the _ character and the ending ' character (and then drop these characters)
         $processExclude = strstr($processExclude, '_');
         $processExclude = substr($processExclude, 1, strlen($processExclude) - 2);
-        array_push($sqlBindArray, $processExclude);
+        $sqlBindArray[] = $processExclude;
         if ($firstFlag) {
             $excludePlacemakers = "?";
             $firstFlag = false;
@@ -157,7 +162,7 @@ if ($exclude_policy != "") {
     // Get the Providers information
     $providers      = EDI270::getUsernames();
 
-    //Get the x12 partners information
+    // Get the x12 partners information
     $clearinghouses = EDI270::getX12Partner();
 
     if (isset($_POST['form_xmit']) && !empty($_POST['form_xmit']) && $res) {
@@ -199,7 +204,7 @@ if ($exclude_policy != "") {
     }
 
 // unique multidimensional array by key
-    function unique_by_key($source, $key)
+    function unique_by_key($source, $key): array
     {
         $i = 0;
         $rtn_array = [];
@@ -458,7 +463,7 @@ if ($exclude_policy != "") {
         </form>
 
         <?php
-        if ($res) {
+        if ($res !== []) {
             EDI270::showElig($res, $X12info, $segTer, $compEleSep);
         }
         ?>

@@ -45,8 +45,10 @@ exit;
 
 /**
  * Handle updating the reporting period
+ *
+ * @return array<string, mixed>
  */
-function handleUpdateReportingPeriod()
+function handleUpdateReportingPeriod(): array
 {
     $period = $_POST['period'] ?? '';
 
@@ -94,18 +96,18 @@ function handleUpdateReportingPeriod()
             'message' => xl('Reporting period updated successfully'),
             'period' => $period
         ];
-    } else {
-        return [
-            'success' => false,
-            'message' => xl('Invalid reporting period selected')
-        ];
     }
+
+    return [
+        'success' => false,
+        'message' => xl('Invalid reporting period selected')
+    ];
 }
 
 /**
  * Handle getting measures for a period
  */
-function handleGetMeasuresForPeriod()
+function handleGetMeasuresForPeriod(): array
 {
     $period = $_POST['period'] ?? '';
 
@@ -121,7 +123,7 @@ function handleGetMeasuresForPeriod()
 
     try {
         // QrdaReportController
-        if (count($measures ?: []) === 0 && class_exists(\OpenEMR\Cqm\QrdaControllers\QrdaReportController::class)) {
+        if (count($measures) === 0 && class_exists(\OpenEMR\Cqm\QrdaControllers\QrdaReportController::class)) {
             try {
                 $reportController = new QrdaReportController();
                 $controllerMeasures = $reportController->reportMeasures ?? [];
@@ -146,9 +148,7 @@ function handleGetMeasuresForPeriod()
         ];
     } catch (\Throwable $e) {
         // Restore original period on error
-        if ($originalPeriod !== null) {
-            OEGlobalsBag::getInstance()->set('cqm_performance_period', $originalPeriod);
-        }
+        OEGlobalsBag::getInstance()->set('cqm_performance_period', $originalPeriod);
 
         return [
             'success' => false,

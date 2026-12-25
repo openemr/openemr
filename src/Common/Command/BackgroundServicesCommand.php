@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Command;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\Background\BackgroundServiceDefinition;
 use OpenEMR\Services\Background\BackgroundServiceRegistry;
 use OpenEMR\Services\Background\BackgroundServiceRunner;
@@ -49,6 +50,8 @@ class BackgroundServicesCommand extends Command implements IGlobalsAware
                     new InputOption('force', 'f', InputOption::VALUE_NONE, 'Bypass interval check (for "run"; ignored without --name)'),
                     new InputOption('json', null, InputOption::VALUE_NONE, 'Emit a single JSON result line on stdout (for "run" with --name); suppresses human-readable output'),
                     new InputOption('php', null, InputOption::VALUE_REQUIRED, 'PHP binary path (for "crontab")', PHP_BINARY),
+                    // bin/console reads --site before bootstrapping; declared here so it's accepted.
+                    new InputOption('site', null, InputOption::VALUE_REQUIRED, 'Name of site', 'default'),
                 ])
             );
     }
@@ -83,7 +86,7 @@ class BackgroundServicesCommand extends Command implements IGlobalsAware
 
         $io->table(
             ['Name', 'Title', 'Active', 'Running', 'Interval', 'Next Run'],
-            array_map(fn(array $s) => [
+            array_map(fn(array $s): array => [
                 $s['name'],
                 $s['title'],
                 (int) $s['active'] !== 0 ? 'yes' : 'no',
@@ -146,6 +149,7 @@ class BackgroundServicesCommand extends Command implements IGlobalsAware
         foreach ($results as $result) {
             match ($result['status']) {
                 'executed' => $io->success("Service '{$result['name']}' executed successfully."),
+                'deferred' => $io->warning("Service '{$result['name']}' deferred its work to a later run."),
                 'skipped' => $io->warning("Service '{$result['name']}' skipped (inactive, already running, or requires --force for manual mode)."),
                 'already_running' => $io->warning("Service '{$result['name']}' is already running (another process holds the lock)."),
                 'not_due' => $io->warning("Service '{$result['name']}' is not yet due to run (interval has not elapsed)."),
@@ -156,7 +160,7 @@ class BackgroundServicesCommand extends Command implements IGlobalsAware
         }
 
         // Non-error outcomes are success at the process level. not_due,
-        // already_running, and skipped are expected states during any cron
+        // already_running, deferred, and skipped are expected states during any cron
         // tick denser than the service interval (or when a prior run is
         // still in progress), not failures. Only hard errors and not_found
         // produce a non-zero exit code so Kubernetes CronJobs, systemd, and
@@ -200,7 +204,7 @@ class BackgroundServicesCommand extends Command implements IGlobalsAware
             'status' => $result['status'],
             'nonce' => is_string($nonceEnv) ? $nonceEnv : '',
         ];
-        $io->writeln(json_encode($payload, JSON_THROW_ON_ERROR));
+        $io->writeln(Json::encode($payload));
         return ($result['status'] === 'error' || $result['status'] === 'not_found')
             ? Command::FAILURE
             : Command::SUCCESS;
@@ -224,6 +228,10 @@ class BackgroundServicesCommand extends Command implements IGlobalsAware
             return Command::FAILURE;
         }
         $consolePath = $fileroot . '/bin/console';
+        $site = $input->getOption('site');
+        if (!is_string($site) || $site === '') {
+            $site = 'default';
+        }
 
         $services = $this->fetchActiveServices();
 
@@ -245,11 +253,12 @@ class BackgroundServicesCommand extends Command implements IGlobalsAware
 
             $cron = $this->minutesToCron($interval);
             $io->writeln(sprintf(
-                '%s	%s %s background:services run --name=%s',
+                '%s	%s %s background:services run --name=%s --site=%s',
                 $cron,
                 escapeshellarg($php),
                 escapeshellarg($consolePath),
                 escapeshellarg($name),
+                escapeshellarg($site),
             ));
         }
 

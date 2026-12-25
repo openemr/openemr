@@ -73,19 +73,19 @@ class FHIRValueSetFilter extends FHIRBackboneElement implements \JsonSerializabl
      * A code that identifies a property or a filter defined in the code system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $property = null;
+    public $property;
 
     /**
      * The kind of operation to perform as a part of the filter criteria.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRFilterOperator
      */
-    public $op = null;
+    public $op;
 
     /**
      * The match value may be either a code defined by the system, or a string value, which is a regex match on the literal string of the property value  (if the filter represents a property defined in CodeSystem) or of the system filter value (if the filter represents a filter defined in CodeSystem) when the operation is 'regex', or one of the values (true and false), when the operation is 'exists'.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRValueSetFilter extends FHIRBackboneElement implements \JsonSerializabl
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ValueSetFilter xmlns="http://hl7.org/fhir"></ValueSetFilter>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ValueSetFilter xmlns="http://hl7.org/fhir"></ValueSetFilter>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->property)) {
             $this->property->xmlSerialize(true, $sxe->addChild('property'));

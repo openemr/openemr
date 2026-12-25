@@ -1,11 +1,12 @@
 <?php
 
-// Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squred.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervals;
@@ -25,31 +26,36 @@ use RuleTargetActionGroups;
  * - a OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleActions object
  *
  * Rules are typically assembled by the OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleManager.
+ *
  * @author aron
  */
 class Rule
 {
     /**
      * US Regulation 170.315(b)(11)(iv)(A)(1)
+     *
      * @var string Bibliographic citation of the intervention (clinical research or
-    guideline) that the rule is based on
+     * guideline) that the rule is based on
      */
     public string $bibliographic_citation;
 
     /**
      * US Regulation 170.315(b)(11)(iv)(A)(2)
+     *
      * @var string Developer of the intervention (translation from clinical research or guideline)
      */
     public string $developer;
 
     /**
      * US Regulation 170.315(b)(11)(iv)(A)(3)
+     *
      * @var string Funding source of the technical implementation for the intervention(s) development
      */
     public string $funding_source;
 
     /**
      * US Regulation 170.315(b)(11)(iv)(A)(4)
+     *
      * @var string Release and, if applicable, revision dates of the intervention or reference source
      */
     public string $release;
@@ -71,54 +77,63 @@ class Rule
 
     /**
      * US Regulation § 170.315(b)(11)(iv)(A)(5) - Use of race as expressed in the standards in § 170.213
+     *
      * @var string The rule use of a patient's race
      */
     public string $patient_race_usage;
 
     /**
      * US Regulation § 170.315(b)(11)(iv)(A)(6) - Use of ethnicity as expressed in the standards in § 170.213
+     *
      * @var string The rule use of a patient's ethnicity
      */
     public string $patient_ethnicity_usage;
 
     /**
      * US Regulation § 170.315(b)(11)(iv)(A)(7) - Use of language as expressed in the standards in § 170.213
+     *
      * @var string The rule use of a patient's language
      */
     public string $patient_language_usage;
 
     /**
      * US Regulation § 170.315(b)(11)(iv)(A)(8) - Use of sexual orientation as expressed in the standards in §
+     *
      * @var string The rule use of a patient's sexual orientation
      */
     public string $patient_sexual_orientation_usage;
 
     /**
      * US Regulation § 170.315(b)(11)(iv)(A)(9) - Use of gender identity as expressed in the standards in §
+     *
      * @var string The rule use of a patient's gender identity
      */
     public string $patient_gender_identity_usage;
 
     /**
      * US Regulation § 170.315(b)(11)(iv)(A)(10) - Use of sex as expressed in the standards in § 170.213
+     *
      * @var string The rule use of a patient's sex
      */
     public string $patient_sex_usage;
 
     /**
      * US Regulation § 170.315(b)(11)(iv)(A)(11) - Use of date of birth as expressed in the standards in § 170.213
+     *
      * @var string The rule use of a patient's date of birth
      */
     public string $patient_dob_usage;
 
     /**
      * US Regulation § 170.315(b)(11)(iv)(A)(12) - Use of social determinants of health data
+     *
      * @var string The rule use of a patient's Social Determinant's of Health
      */
     public string $patient_sodh_usage;
 
     /**
      * US Regulation § 170.315(b)(11)(iv)(A)(13) - Use of health status assessments as expressed in the standards in § 170.213
+     *
      * @var string The rule use of a patient's health status assessments
      */
     public string $patient_health_status_usage;
@@ -150,11 +165,12 @@ class Rule
 
     /**
      * User provided feedback on an applied rule instance
+     *
      * @return void
      */
     public ?string $feedback;
 
-    function __construct(public $id = '', public string $title = '', public $ruleTypes = [])
+    public function __construct(public $id = '', public string $title = '', public $ruleTypes = [])
     {
         $this->bibliographic_citation = '';
         $this->developer = '';
@@ -197,8 +213,8 @@ class Rule
         ];
 // Check each field and set default if empty
         foreach ($fields as $field) {
-            if (empty($this->$field)) {
-                $this->$field = $message ?? ''; // if its null we need to set it to empty string
+            if (empty($this->{$field})) {
+                $this->{$field} = $message ?? ''; // if its null we need to set it to empty string
             }
         }
     }
@@ -211,45 +227,42 @@ class Rule
         return $this->feedback;
     }
 
-    /**
-     * @param string|null $feedback
-     */
     public function setFeedback(?string $feedback): void
     {
         $this->feedback = $feedback;
     }
 
-    function getTitle()
+    public function getTitle(): string
     {
         return $this->title;
     }
 
-    function setBibliographicCitation($s)
+    public function setBibliographicCitation($s)
     {
         $this->bibliographic_citation = $s;
     }
 
-    function setDeveloper($s)
+    public function setDeveloper($s)
     {
         $this->developer = $s;
     }
 
-    function setFunding($s)
+    public function setFunding($s)
     {
         $this->funding_source = $s;
     }
 
-    function setRelease($s)
+    public function setRelease($s)
     {
         $this->release = $s;
     }
 
-    function setWeb_reference($s)
+    public function setWeb_reference($s)
     {
         $this->web_reference = $s;
     }
 
-    function setLinkedReferentialCds($s)
+    public function setLinkedReferentialCds($s)
     {
         $this->linked_referential_cds = $s;
     }
@@ -257,7 +270,7 @@ class Rule
     /**
      * @param RuleType $ruleType
      */
-    function addRuleType($ruleType)
+    public function addRuleType($ruleType)
     {
         if (!$this->hasRuleType($ruleType)) {
             array_push($this->ruleTypes, $ruleType->code);
@@ -269,7 +282,7 @@ class Rule
      * @param RuleType $ruleType
      * @return bool
      */
-    function hasRuleType($ruleType)
+    public function hasRuleType($ruleType): bool
     {
         foreach ($this->ruleTypes as $type) {
             if ($type == $ruleType->code) {
@@ -280,27 +293,27 @@ class Rule
         return false;
     }
 
-    function isActiveAlert()
+    public function isActiveAlert()
     {
         return $this->hasRuleType(RuleType::from(RuleType::ActiveAlert));
     }
 
-    function isPassiveAlert()
+    public function isPassiveAlert()
     {
         return $this->hasRuleType(RuleType::from(RuleType::PassiveAlert));
     }
 
-    function isCqm()
+    public function isCqm()
     {
         return $this->hasRuleType(RuleType::from(RuleType::CQM));
     }
 
-    function isAmc()
+    public function isAmc()
     {
         return $this->hasRuleType(RuleType::from(RuleType::AMC));
     }
 
-    function isReminder()
+    public function isReminder()
     {
         return $this->hasRuleType(RuleType::from(RuleType::PatientReminder));
     }
@@ -308,7 +321,7 @@ class Rule
     /**
      * @param ReminderIntervals $reminderIntervals
      */
-    function setReminderIntervals($reminderIntervals)
+    public function setReminderIntervals($reminderIntervals)
     {
         $this->reminderIntervals = $reminderIntervals;
     }
@@ -317,12 +330,12 @@ class Rule
      *
      * @param RuleFilters $ruleFilters
      */
-    function setRuleFilters($ruleFilters)
+    public function setRuleFilters($ruleFilters)
     {
         $this->filters = $ruleFilters;
     }
 
-    function setGroups(array $groups)
+    public function setGroups(array $groups)
     {
         $this->groups = $groups;
     }
@@ -331,7 +344,7 @@ class Rule
      *
      * @param RuleTargets $ruleTargets
      */
-    function setRuleTargets($ruleTargets)
+    public function setRuleTargets($ruleTargets)
     {
         $this->targets = $ruleTargets;
     }
@@ -339,17 +352,17 @@ class Rule
     /**
      * @param RuleActions $actions
      */
-    function setRuleActions($actions)
+    public function setRuleActions($actions)
     {
         $this->actions = $actions;
     }
 
-    function isEditable()
+    public function isEditable(): bool
     {
         return true;
     }
 
-    function getRuleTypeLabels()
+    public function getRuleTypeLabels(): array
     {
         $labels = [];
         foreach ($this->ruleTypes as $ruleType) {

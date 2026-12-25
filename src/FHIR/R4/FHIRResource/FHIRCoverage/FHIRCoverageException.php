@@ -73,13 +73,13 @@ class FHIRCoverageException extends FHIRBackboneElement implements \JsonSerializ
      * The code for the specific exception.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The timeframe during when the exception is in force.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRCoverageException extends FHIRBackboneElement implements \JsonSerializ
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CoverageException xmlns="http://hl7.org/fhir"></CoverageException>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CoverageException xmlns="http://hl7.org/fhir"></CoverageException>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

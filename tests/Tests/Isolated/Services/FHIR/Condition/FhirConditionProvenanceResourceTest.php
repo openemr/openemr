@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * @phpstan-type ConditionServiceClass class-string<FhirConditionEncounterDiagnosisService|FhirConditionHealthConcernService|FhirConditionProblemListItemService>
  */
-class FhirConditionProvenanceResourceTest extends TestCase
+final class FhirConditionProvenanceResourceTest extends TestCase
 {
     /**
      * @return array<string, array{ConditionServiceClass}>

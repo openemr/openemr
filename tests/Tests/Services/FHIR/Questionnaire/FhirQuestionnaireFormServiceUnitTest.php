@@ -15,7 +15,7 @@ use OpenEMR\Services\FHIR\Questionnaire\FhirQuestionnaireFormService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-class FhirQuestionnaireFormServiceUnitTest extends TestCase
+final class FhirQuestionnaireFormServiceUnitTest extends TestCase
 {
     public function testCreateProvenanceResource(): void
     {
@@ -34,7 +34,7 @@ class FhirQuestionnaireFormServiceUnitTest extends TestCase
     public function testParseOpenEMRRecord(): void
     {
         $service = new FhirQuestionnaireFormService();
-        $service->setSystemLogger($this->createMock(LoggerInterface::class));
+        $service->setLogger($this->createMock(LoggerInterface::class));
         $jsonQuestionnaire = file_get_contents(__DIR__ . '/../../../data/Services/FHIR/Questionnaire/questionnaire-sdc-pathology.json');
         $dataToParse = [
             'questionnaire' => $jsonQuestionnaire

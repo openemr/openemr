@@ -21,32 +21,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\EdiHistory;
 
-/*
- * edih_x12file_class.php
- *
- * Copyright 2014 Kevin McCormick Longview, Texas
- *
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; version 3 or later.  You should have
- * received a copy of the GNU General Public License along with this program;
- * if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
- *  <http://opensource.org/licenses/gpl-license.php>
- *
- *
- * @link       https://www.open-emr.org
- * @author     Kevin McCormick
- * @package    OpenEMR
- * @subpackage ediHistory
- */
-
 /* ********* project notes =================
  * determine GET and POST array elements
  * process new files -- type and csv data values
@@ -100,7 +74,7 @@ class X12File
     private $constructing = false;
     private $gstype_ar = ['HB' => '271', 'HS' => '270', 'HR' => '276', 'HN' => '277',
                             'HI' => '278', 'HP' => '835', 'FA' => '999', 'HC' => '837'];
-    function __construct($file_path = '', $mk_segs = true, $text = false)
+    public function __construct($file_path = '', $mk_segs = true, $text = false)
     {
         if ($file_path === '') {
             return;
@@ -144,16 +118,16 @@ class X12File
         $this->constructing = false;
     }
 
-    /*
+    /**
      * function to support empty object and '_x12_' functions called with supplied file text
      *
      * @param string   $file_text
-     * @param bool     return x12 type
-     * @param bool     return delimiters
-     * @param bool     return segments
+     * @param bool     $type return x12 type
+     * @param bool     $delimiters return delimiters
+     * @param bool     $segments return segments
      * @return array   array['filetext'] and maybe ['type'] ['$delimiters'] ['segments']
      */
-    private function edih_file_text($file_text, $type = false, $delimiters = false, $segments = false)
+    private function edih_file_text($file_text, bool $type = false, bool $delimiters = false, bool $segments = false): array
     {
         $ret_ar = [];
         if (!$file_text || is_string($file_text) == false) {
@@ -244,10 +218,8 @@ class X12File
     /**
      * message statements regarding object or from functions
      * formatted as html
-     *
-     * @return string
      */
-    public function edih_message()
+    public function edih_message(): string
     {
         $str_html = '<p>' . PHP_EOL;
         if (count($this->message)) {
@@ -287,7 +259,7 @@ class X12File
      * @param string $filetext   the file contents
      * @return string            zero length on failure
      */
-    public function edih_x12_scan($filetext)
+    public function edih_x12_scan($filetext): string
     {
         $hasval = '';
         $ftxt = ( $filetext && is_string($filetext) ) ? trim($filetext) : $filetext;
@@ -398,7 +370,7 @@ class X12File
                 if (strncmp((string) $seg, 'GS' . $de, 3) == 0) {
                     $gs_ar = explode($de, (string) $seg);
                     if (array_key_exists($gs_ar[1], $this->gstype_ar)) {
-                        //$tp_tmp[] = $this->gstype_ar[$gs_ar[1]];
+                        // $tp_tmp[] = $this->gstype_ar[$gs_ar[1]];
                         $tp_tmp[] = $gs_ar[1];
                     } else {
                         $tp_tmp[] = $gs_ar[1];
@@ -418,10 +390,10 @@ class X12File
             $pr = preg_match_all($pcrepattern, (string) $f_text, $matches, PREG_OFFSET_CAPTURE);
             if ($pr && count($matches)) {
                 foreach ($matches as $m) {
-                    //$gspos1 = $m[0][1];
+                    // $gspos1 = $m[0][1];
                     $gs_ar1 = explode($de, $m[0][0]);
                     if (array_key_exists($gs_ar1[1], $this->gstype_ar)) {
-                        //$tp_tmp[] = $this->gstype_ar[$gs_ar1[1]];
+                        // $tp_tmp[] = $this->gstype_ar[$gs_ar1[1]];
                         $tp_tmp[] = $gs_ar1[1];
                     } else {
                         $tp_tmp[] = $gs_ar1[1];
@@ -463,7 +435,7 @@ class X12File
             $tp3 = array_values(array_unique($tp_tmp));
             // mixed should not happen -- concatenated ISA envelopes of different types?
             $tpstr = ( count($tp3) > 1 ) ? 'mixed|' . implode("|", $tp3) : $tp3[0];
-            //$this->message[] = 'edih_x12_type: ' . $tpstr;
+            // $this->message[] = 'edih_x12_type: ' . $tpstr;
         } else {
             $this->message[] = 'edih_x12_type: error in identifying type ';
             return false;
@@ -486,7 +458,7 @@ class X12File
      * @param string $isa_str110       first n>=106 characters of x12 file
      * @return array                   array or empty on error
      */
-    public function edih_x12_delimiters($isa_str110 = '')
+    public function edih_x12_delimiters($isa_str110 = ''): array
     {
         $delim_ar = [];
         $isa_str = !$isa_str110 && $this->text ? substr((string) $this->text, 0, 106) : trim($isa_str110);
@@ -518,22 +490,22 @@ class X12File
             if ($isa_str[$i] == $de) {
                 // element count incremented at end of loop
                 // repetition separator in version 5010
-                if ($delim_ct == 11) {
+                if ($delim_ct === 11) {
                     $dr = substr($s, 1, 1);
                 }
 
-                if ($delim_ct == 12) {
+                if ($delim_ct === 12) {
                     if (!str_contains($s, '501')) {
                         $dr = '';
                     }
                 }
 
-                if ($delim_ct == 15) {
+                if ($delim_ct === 15) {
                     $ds = substr($isa_str, $i + 1, 1);
                     $dt = substr($isa_str, $i + 2, 1);
                 }
 
-                if ($delim_ct == 16) {
+                if ($delim_ct === 16) {
                     break;
                 }
 
@@ -550,9 +522,7 @@ class X12File
             $this->message[] = "edih_x12_delimiters: too few elements in ISA string";
             return $delim_ar;
         }
-
-        $delim_ar = ['t' => $dt, 'e' => $de, 's' => $ds, 'r' => $dr];
-        return $delim_ar;
+        return ['t' => $dt, 'e' => $de, 's' => $ds, 'r' => $dr];
     }
 
     /**
@@ -577,7 +547,7 @@ class X12File
      *
      * @return array                array as shown above or empty on error
      */
-    public function edih_x12_envelopes($file_text = '')
+    public function edih_x12_envelopes($file_text = ''): array
     {
         // produce an array of envelopes and positions
         $env_ar = [];
@@ -587,7 +557,7 @@ class X12File
             $vars = $this->edih_file_text($file_text, false, true, true);
             $segment_ar = $vars['segments'] ?? [];
             $de = (isset($vars['delimiters']) ) ? $vars['delimiters']['e'] : '';
-            //$segment_ar = $this->edih_x12_segments($file_text);
+            // $segment_ar = $this->edih_x12_segments($file_text);
             if (empty($segment_ar) || !$de) {
                 $this->message[] = 'edih_x12_envelopes: invalid file text';
                 return $env_ar;
@@ -616,9 +586,9 @@ class X12File
         if (reset($segment_ar) === false) {
             $this->message[] = 'edi_x12_envelopes: reset() error in segment array';
             return $env_ar;
-        } else {
-            $seg_ct = $seg_last + 1;
         }
+
+        $seg_ct = $seg_last + 1;
 
         // variables
         $seg_txt = '';
@@ -633,7 +603,7 @@ class X12File
         $isa_segs_ct = 0;
         $chk_trn = false;
         $trncd = '2';
-        //$id278 = false;
+        // $id278 = false;
         $ta1_icn = '';
         $seg_ar = [];
         $icn = '';
@@ -700,7 +670,7 @@ class X12File
                     $this->message[] = 'edih_x12_envelopes: Error in TA1 segment response ICN';
                 }
 
-                //TA1*ISA13ICN*ISA09DATE*ISA10TIME*ACKCode*NoteCode~
+                // TA1*ISA13ICN*ISA09DATE*ISA10TIME*ACKCode*NoteCode~
                 continue;
             }
 
@@ -825,7 +795,7 @@ class X12File
                 $env_ar['ST'][$st_ct]['count'] = (int) $seg_ar[1];
                 // 999 case: expect TA1 before ST, so capture batch icn here
                 if ($st_type == '999' || $st_type == '997') {
-                    if (isset($ta1_icn) && strlen($ta1_icn)) {
+                    if (strlen($ta1_icn)) {
                         $env_ar['ST'][$st_ct]['trace'] = $ta1_icn;
                         $ta1_icn = '';
                     }
@@ -878,7 +848,7 @@ class X12File
 
                 if ($iea_ct == $isa_ct) {
                     $trnset_seg_ct += $isa_segs_ct;
-                    //if ( $i+1 != $trnset_seg_ct ) {
+                    // if ( $i+1 != $trnset_seg_ct ) {
                     if ($i != $trnset_seg_ct) {
                         $this->message[] = 'edih_x12_envelopes: IEA segment count error ' . \text((string) $i) . ' : ' . \text((string) $trnset_seg_ct);
                     }
@@ -902,7 +872,7 @@ class X12File
      * @param string      $file_text
      * @return array<int, string> array['i'] = segment, or empty on error
      */
-    public function edih_x12_segments($file_text = '')
+    public function edih_x12_segments($file_text = ''): array
     {
         $ar_seg = [];
         // do verifications
@@ -974,7 +944,7 @@ class X12File
      * @param string $filetext   optional file contents
      * @return array        multidimensional array of segments or empty on failure
      */
-    public function edih_x12_transaction($clm01, $stn = '', $filetext = '')
+    public function edih_x12_transaction($clm01, $stn = '', $filetext = ''): array
     {
         $ret_ar = [];
         if (!$clm01) {
@@ -992,7 +962,7 @@ class X12File
             $tp = $vars['type'] ?? $tp;
             $de = $vars['delimiters']['e'] ?? $de;
             $seg_ar = $vars['segments'] ?? $seg_ar;
-            //$env_ar = $vars['envelopes'];  // probably faster without envelopes in this case
+            // $env_ar = $vars['envelopes'];  // probably faster without envelopes in this case
         } elseif (count($this->segments)) {
             // default created object
             $seg_ar = $this->segments;
@@ -1027,7 +997,7 @@ class X12File
             return $ret_ar;
         }
 
-        //array('HB'=>'271', 'HS'=>'270', 'HR'=>'276', 'HI'=>'278',
+        // array('HB'=>'271', 'HS'=>'270', 'HR'=>'276', 'HI'=>'278',
         //      'HN'=>'277', 'HP'=>'835', 'FA'=>'999', 'HC'=>'837');
         if (str_starts_with((string) $tp, 'mixed')) {
             $tp = substr((string) $tp, -2);
@@ -1105,17 +1075,17 @@ class X12File
                     continue;
                 }
 
-                //array('HB'=>'271', 'HS'=>'270', 'HR'=>'276', 'HI'=>'278',
+                // array('HB'=>'271', 'HS'=>'270', 'HR'=>'276', 'HI'=>'278',
                 //      'HN'=>'277', 'HP'=>'835', 'FA'=>'999', 'HC'=>'837');
                 // these types use the BHT segment to begin transactions
                 if (strpos('|HI|278|HN|277|HR|276|HB|271|HS|270|HC|837', $type)) {
                     if (strncmp($seg, 'BHT' . $de, 4) === 0) {
                         $bht_seg = explode($de, $seg);
                         $bht_pos = $idx;
-                        //$bht_pos = $key;
+                        // $bht_pos = $key;
                         if ($is_found && isset($slice[$sl_idx]['start'])) {
                             $slice[$sl_idx]['count'] = $idx - $slice[$sl_idx]['start'];
-                            //$slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
+                            // $slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
                             $is_found = false;
                             $sl_idx++;
                         } elseif (strcmp($clm01, $bht_seg[3]) === 0) {
@@ -1135,22 +1105,22 @@ class X12File
                     }
                 }
 
-                if ($type == 'HP' || $type == '835') {
+                if ($type === 'HP' || $type == '835') {
                     if (strncmp($seg, 'CLP' . $de, 4) === 0) {
                         if (strncmp($seg, $idval, $idlen) === 0) {
                             if ($is_found && isset($slice[$sl_idx]['start'])) {
                                 $slice[$sl_idx]['count'] = $idx - $slice[$sl_idx]['start'];
-                                //$slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
+                                // $slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
                                 $sl_idx++;
                             }
 
                             $is_found = true;
                             $slice[$sl_idx]['start'] = $idx;
-                            //$slice[$sl_idx]['start'] = $key;
+                            // $slice[$sl_idx]['start'] = $key;
                         } else {
                             if ($is_found && isset($slice[$sl_idx]['start'])) {
                                 $slice[$sl_idx]['count'] = $idx - $slice[$sl_idx]['start'];
-                                //$slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
+                                // $slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
                                 $is_found = false;
                                 $sl_idx++;
                             }
@@ -1164,7 +1134,7 @@ class X12File
                     if (strncmp($seg, 'LX' . $de, 3) === 0) {
                         if ($is_found && isset($slice[$sl_idx]['start'])) {
                             $slice[$sl_idx]['count'] = $idx - $slice[$sl_idx]['start'];
-                            //$slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
+                            // $slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
                             $is_found = false;
                             $sl_idx++;
                         }
@@ -1177,7 +1147,7 @@ class X12File
                     if (strncmp($seg, 'PLB' . $de, 4) === 0) {
                         if ($is_found && isset($slice[$sl_idx]['start'])) {
                             $slice[$sl_idx]['count'] = $idx - $slice[$sl_idx]['start'];
-                            //$slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
+                            // $slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
                             $is_found = false;
                             $sl_idx++;
                         }
@@ -1190,7 +1160,7 @@ class X12File
                 if (strncmp($seg, 'SE' . $de, 3) === 0) {
                     if ($is_found && isset($slice[$sl_idx]['start'])) {
                         $slice[$sl_idx]['count'] = $idx - $slice[$sl_idx]['start'];
-                        //$slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
+                        // $slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
                         $is_found = false;
                         $sl_idx++;
                     }
@@ -1199,6 +1169,11 @@ class X12File
         } // end foreach($srch_ar as $srch)
         if (count($slice)) {
             foreach ($slice as $sl) {
+                // no closing segment was found for this transaction (truncated file)
+                if (!isset($sl['count'])) {
+                    continue;
+                }
+
                 $ret_ar[] = array_slice($seg_ar, $this->toInt($sl['start']), $this->toInt($sl['count']), true);
             }
         }
@@ -1215,9 +1190,8 @@ class X12File
      * @param string    $segmentID such as NM1, CLP, STC, etc.
      * @param string    $srchStr  optional string contained in segment
      * @param array     $seg_array  optional supplied array of segments to search
-     * @return array
      */
-    public function edih_get_segment($segmentID, $srchStr = '', $seg_array = '')
+    public function edih_get_segment($segmentID, $srchStr = '', $seg_array = ''): array
     {
         $ret_ar = [];
         $seg_ar = [];
@@ -1254,7 +1228,7 @@ class X12File
                 return $ret_ar;
             }
 
-            $segsrch = ($segid == 'ISA') ? $segid . $de : $dt . $segid . $de;
+            $segsrch = ($segid === 'ISA') ? $segid . $de : $dt . $segid . $de;
             $seg_pos = 1;
             $see_pos = 2;
             while ($seg_pos) {
@@ -1310,10 +1284,10 @@ class X12File
      * The return value will be an array of one or more segments.
      * The 'search' parameter results in one or more segments containing
      * the search string.  The
+     *
      * @param array $arg_array note: all element values except 'keys' are strings
-     * @return array
      */
-    function edih_x12_slice($arg_array, $file_text = '')
+    public function edih_x12_slice($arg_array, $file_text = ''): array
     {
         $ret_ar = [];
         $f_str = '';
@@ -1327,17 +1301,17 @@ class X12File
         if ($file_text) {
             // need to validate file edih_file_text($file_text, $type=false, $delimiters=false, $segments=false)
             $vars = $this->edih_file_text($file_text, true, true, false);
-            if (is_array($vars) && count($vars)) {
+            if (count($vars)) {
                 $f_str = $file_text;
                 $dt = $vars['delimiters']['t'] ?? '';
                 $de = $vars['delimiters']['e'] ?? '';
                 $ft = $vars['type'] ?? '';
-                //$seg_ar = ( isset($vars['segments']) ) ? $vars['segments'] : '';
-                //$env_ar = $this->edih_x12_envelopes($f_str);
+                // $seg_ar = ( isset($vars['segments']) ) ? $vars['segments'] : '';
+                // $env_ar = $this->edih_x12_envelopes($f_str);
             } else {
                 $this->message[] = 'edih_x12_slice() error processing file text';
                 // debug
-                //echo $this->edih_message().PHP_EOL;
+                // echo $this->edih_message().PHP_EOL;
                 return $ret_ar;
             }
         } elseif (count($this->segments) && count($this->envelopes) && count($this->delimiters)) {
@@ -1349,7 +1323,7 @@ class X12File
         } else {
             $this->message[] = 'edih_x12_slice() object missing needed properties';
             // debug
-            //echo $this->edih_message().PHP_EOL;
+            // echo $this->edih_message().PHP_EOL;
             return $ret_ar;
         }
 
@@ -1392,7 +1366,7 @@ class X12File
                     // $icn not found
                     $this->message[] = 'edih_x12_slice() did not find ISA13 ' . \text($icn);
                     // debug
-                    //echo $this->edih_message().PHP_EOL;
+                    // echo $this->edih_message().PHP_EOL;
                     return $ret_ar;
                 } elseif ($icnpos < 106) {
                     $isapos = 0;
@@ -1413,9 +1387,9 @@ class X12File
                     // $gsn not found
                     $this->message[] = 'edih_x12_slice() did not find GS06 ' . \text($gsn);
                     return $ret_ar;
-                } else {
-                    $gspos = strrpos(substr((string) $srchstr, 0, $gspos), (string) $dt) + 1;
                 }
+
+                $gspos = strrpos(substr((string) $srchstr, 0, $gspos), (string) $dt) + 1;
 
                 $gepos = strpos((string) $srchstr, $dt . 'GE' . $dt, $gspos);
                 $gepos = strpos((string) $srchstr, (string) $dt, $gepos + 1) + 1;
@@ -1434,9 +1408,9 @@ class X12File
                     // $stn not found
                     $this->message[] = 'edih_x12_slice() did not find ST02 ' . \text($stn);
                     return $ret_ar;
-                } else {
-                    $stpos += 1;
                 }
+
+                $stpos += 1;
 
                 $sepos = strpos((string) $srchstr, $seg_se, $stpos);
                 $sepos = strpos((string) $srchstr, (string) $dt, $sepos + 1);
@@ -1457,7 +1431,7 @@ class X12File
                 $stpos = strrpos((string) $f_str, $seg_st, ($trpos - strlen((string) $f_str)));
                 $sepos = strpos((string) $f_str, $dt . 'SE' . $de, $stpos);
                 $sepos = strpos((string) $f_str, (string) $dt, $sepos + 1);
-                $segidx =  ($prskeys) ? substr_count((string) $f_str, (string) $dt, 0, $st_pos + 2) + 1 : 0;
+                $segidx =  ($prskeys) ? substr_count((string) $f_str, (string) $dt, 0, $stpos + 2) + 1 : 0;
                 $srchstr = substr((string) $f_str, $stpos + 1, $sepos - $stpos);
             }
 
@@ -1472,10 +1446,10 @@ class X12File
                     }
 
                     return $ret_ar;
-                } else {
-                    $this->message[] = 'edih_x12_slice() error creating substring';
-                    return $ret_ar;
                 }
+
+                $this->message[] = 'edih_x12_slice() error creating substring';
+                return $ret_ar;
             }
 
         // file_text not supplied, check for object values
@@ -1495,7 +1469,7 @@ class X12File
                     break;
                 }
             }
-        } elseif ($icn && !($stn || $gsn)) {
+        } elseif ($icn && (!$stn && !$gsn)) {
             if (isset($env_ar['ISA'][$icn])) {
                 $ret_ar = array_slice($seg_ar, $this->toInt($env_ar['ISA'][$icn]['start']), $this->toInt($env_ar['ISA'][$icn]['count']), $prskeys);
             }

@@ -73,19 +73,19 @@ class FHIRCapabilityStatementSoftware extends FHIRBackboneElement implements \Js
      * Name the software is known by.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * The version identifier for the software covered by this statement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * Date this version of the software was released.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $releaseDate = null;
+    public $releaseDate;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRCapabilityStatementSoftware extends FHIRBackboneElement implements \Js
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CapabilityStatementSoftware xmlns="http://hl7.org/fhir"></CapabilityStatementSoftware>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CapabilityStatementSoftware xmlns="http://hl7.org/fhir"></CapabilityStatementSoftware>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));

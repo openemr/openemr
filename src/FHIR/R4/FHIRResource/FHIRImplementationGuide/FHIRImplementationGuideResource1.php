@@ -73,23 +73,23 @@ class FHIRImplementationGuideResource1 extends FHIRBackboneElement implements \J
      * Where this resource is found.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $reference = null;
+    public $reference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $exampleBoolean = null;
+    public $exampleBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $exampleCanonical = null;
+    public $exampleCanonical;
 
     /**
      * The relative path for primary page for this resource within the IG.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $relativePath = null;
+    public $relativePath;
 
     /**
      * @var string
@@ -240,9 +240,7 @@ class FHIRImplementationGuideResource1 extends FHIRBackboneElement implements \J
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImplementationGuideResource1 xmlns="http://hl7.org/fhir"></ImplementationGuideResource1>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImplementationGuideResource1 xmlns="http://hl7.org/fhir"></ImplementationGuideResource1>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->reference)) {
             $this->reference->xmlSerialize(true, $sxe->addChild('reference'));

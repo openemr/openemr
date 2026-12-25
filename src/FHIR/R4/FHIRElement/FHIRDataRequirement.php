@@ -74,7 +74,7 @@ class FHIRDataRequirement extends FHIRElement implements \JsonSerializable
      * The type of the required data, specified as the type name of a resource. For profiles, this value is set to the type of the base resource of the profile.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $type = null;
+    public $type;
 
     /**
      * The profile of the required data, specified as the uri of the profile definition.
@@ -85,12 +85,12 @@ class FHIRDataRequirement extends FHIRElement implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $subjectCodeableConcept = null;
+    public $subjectCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subjectReference = null;
+    public $subjectReference;
 
     /**
      * Indicates that specific elements of the type are referenced by the knowledge module and must be supported by the consumer in order to obtain an effective evaluation. This does not mean that a value is required for this element, only that the consuming system must understand the element and be able to provide values for it if they are available.
@@ -116,7 +116,7 @@ The value of mustSupport SHALL be a FHIRPath resolveable on the type of the Data
      * Specifies a maximum number of results that are required (uses the _count search parameter).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $limit = null;
+    public $limit;
 
     /**
      * Specifies the order of the results to be returned.
@@ -452,17 +452,13 @@ The value of mustSupport SHALL be a FHIRPath resolveable on the type of the Data
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DataRequirement xmlns="http://hl7.org/fhir"></DataRequirement>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DataRequirement xmlns="http://hl7.org/fhir"></DataRequirement>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->profile)) {
-            foreach ($this->profile as $profile) {
-                $profile->xmlSerialize(true, $sxe->addChild('profile'));
-            }
+        foreach ($this->profile as $profile) {
+            $profile->xmlSerialize(true, $sxe->addChild('profile'));
         }
         if (isset($this->subjectCodeableConcept)) {
             $this->subjectCodeableConcept->xmlSerialize(true, $sxe->addChild('subjectCodeableConcept'));
@@ -470,28 +466,20 @@ The value of mustSupport SHALL be a FHIRPath resolveable on the type of the Data
         if (isset($this->subjectReference)) {
             $this->subjectReference->xmlSerialize(true, $sxe->addChild('subjectReference'));
         }
-        if (0 < count($this->mustSupport)) {
-            foreach ($this->mustSupport as $mustSupport) {
-                $mustSupport->xmlSerialize(true, $sxe->addChild('mustSupport'));
-            }
+        foreach ($this->mustSupport as $mustSupport) {
+            $mustSupport->xmlSerialize(true, $sxe->addChild('mustSupport'));
         }
-        if (0 < count($this->codeFilter)) {
-            foreach ($this->codeFilter as $codeFilter) {
-                $codeFilter->xmlSerialize(true, $sxe->addChild('codeFilter'));
-            }
+        foreach ($this->codeFilter as $codeFilter) {
+            $codeFilter->xmlSerialize(true, $sxe->addChild('codeFilter'));
         }
-        if (0 < count($this->dateFilter)) {
-            foreach ($this->dateFilter as $dateFilter) {
-                $dateFilter->xmlSerialize(true, $sxe->addChild('dateFilter'));
-            }
+        foreach ($this->dateFilter as $dateFilter) {
+            $dateFilter->xmlSerialize(true, $sxe->addChild('dateFilter'));
         }
         if (isset($this->limit)) {
             $this->limit->xmlSerialize(true, $sxe->addChild('limit'));
         }
-        if (0 < count($this->sort)) {
-            foreach ($this->sort as $sort) {
-                $sort->xmlSerialize(true, $sxe->addChild('sort'));
-            }
+        foreach ($this->sort as $sort) {
+            $sort->xmlSerialize(true, $sxe->addChild('sort'));
         }
         if ($returnSXE) {
             return $sxe;

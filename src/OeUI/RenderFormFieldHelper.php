@@ -11,11 +11,11 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\OeUI;
 
 /**
- * RenderFormFieldHelper
- *
  * Helper class to decide if a form field should be rendered based on a variety
  * of possible settings.
  */
@@ -41,16 +41,13 @@ class RenderFormFieldHelper
     ];
 
     /**
-     * shouldDisplayFormField
-     *
      * Static function returning a boolean if the given field should be displayed
      * based on the current mode of the form.
      *
      * @param string $option The condition to test
      * @param string $mode The current state of the form field
-     * @return bool
      */
-    public static function shouldDisplayFormField($option, $mode)
+    public static function shouldDisplayFormField($option, $mode): bool
     {
         if ($option === self::SHOW_ALL) {
             return true;
@@ -59,12 +56,7 @@ class RenderFormFieldHelper
         if ($mode === self::FORM_STATE_NEW && $option === self::SHOW_ON_NEW_ONLY) {
             return true;
         }
-
-        if ($mode === self::FORM_STATE_EDIT && $option === self::SHOW_ON_EDIT_ONLY) {
-            return true;
-        }
-
         // We don't check for $option === HIDE_ALL as the default return value of this form is false
-        return false;
+        return $mode === self::FORM_STATE_EDIT && $option === self::SHOW_ON_EDIT_ONLY;
     }
 }

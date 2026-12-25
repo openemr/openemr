@@ -71,25 +71,25 @@ class FHIRResource implements \JsonSerializable, \Stringable
      * The logical id of the resource, as used in the URL for the resource. Once assigned, this value never changes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $id = null;
+    public $id;
 
     /**
      * The metadata about the resource. This is content that is maintained by the infrastructure. Changes to the content might not always be associated with version changes to the resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMeta
      */
-    public $meta = null;
+    public $meta;
 
     /**
      * A reference to a set of rules that were followed when the resource was constructed, and which must be understood when processing the content. Often, this is a reference to an implementation guide that defines the special rules along with other profiles etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $implicitRules = null;
+    public $implicitRules;
 
     /**
      * The base language in which the resource is written.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $language = null;
+    public $language;
 
     /**
      * @var string
@@ -243,9 +243,7 @@ class FHIRResource implements \JsonSerializable, \Stringable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Resource xmlns="http://hl7.org/fhir"></Resource>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Resource xmlns="http://hl7.org/fhir"></Resource>');
         if (isset($this->id)) {
             $this->id->xmlSerialize(true, $sxe->addChild('id'));
         }

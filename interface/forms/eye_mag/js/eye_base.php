@@ -15,9 +15,6 @@
     require_once("../../../globals.php");
 
     $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
-    require_once($srcdir . "/api.inc.php");
-    require_once($srcdir . "/forms.inc.php");
-    require_once($srcdir . "/patient.inc.php");
 
     $providerID = $_REQUEST['providerID'];
 
@@ -211,6 +208,7 @@ function check_lock(modify) {
                    }).done(function(d) {
                            $("#LOCKEDBY").val(uniqueID);
                            toggle_active_flags("on");
+                           reload_IMPPLAN(); // the other user may have saved a newer plan
                            clearInterval(update_chart);
                            });
         }
@@ -229,6 +227,7 @@ function check_lock(modify) {
                        $("#LOCKEDBY").val(uniqueID);
                        $("#LOCKEDDATE").val(d);
                        toggle_active_flags("on");
+                       reload_IMPPLAN(); // the other user may have saved a newer plan
                        }
                        );
     } else if (locked =='1' && locked_by >'' && (uniqueID != locked_by)) {
@@ -248,6 +247,7 @@ function check_lock(modify) {
                    }).done(function(d) {
                            $("#LOCKEDBY").val(uniqueID);
                            toggle_active_flags("on");
+                           reload_IMPPLAN(); // the other user may have saved a newer plan
                            }
                            );
         } else {
@@ -372,7 +372,7 @@ function unlock() {
 /*
  *  Function to fax this visit report to someone.
  */
-function create_task(to_id,task,to_type) {
+function create_task_now(to_id,task,to_type) { // create_task() in impplan_store.js saves the plan first
     $(this).addClass('fa-spin');
     var url = "../../forms/eye_mag/taskman.php";
     var formData = {
@@ -395,11 +395,11 @@ function create_task(to_id,task,to_type) {
                    //maybe this is a checkbox.  Check to create the task, uncheck to delete it.
                    //if the task is completed, checkbox is checked and disabled?
                    //return doc_id and display it in html for id='status_'+task+'_'+to_type
-                   obj = JSON.parse(result);
-                   if (obj.DOC_link) {
-                   $('#status_'+task+'_'+to_type).html(obj.DOC_link);
+                   var task_reply = JSON.parse(result); // not obj: it holds the Impression/Plan list
+                   if (task_reply.DOC_link) {
+                   $('#status_'+task+'_'+to_type).html(task_reply.DOC_link);
                    }
-                   if (obj.comments) alert(obj.comments);
+                   if (task_reply.comments) alert(task_reply.comments);
                    //maybe change an icon to sent?  Think.
            });
 }
@@ -528,14 +528,15 @@ function refresh_page() {
         'pid'              : $('#pid').val(),
         'refresh'          : 'page'
     };
+    var gen = IMPPLAN_load_gen;
     top.restoreSession();
     $.ajax({
            type     : 'POST',
            url          : url,
            data     : formData,
            success:(function(result) {
-                    populate_form(result);
-                    })
+                    populate_form(result, gen);
+                    }), error: function() { load_failed_IMPPLAN(gen); }
            });
         //Make the height of the panels equal if they grow really large
     if ($('#PMH_right').height() > $('#PMH_left').height()) {
@@ -620,14 +621,15 @@ function populate_GFS(result) {
  *  the Impression Plan area
  *  and the CHRONIC fields.
  */
-function populate_form(result) {
+function populate_form(result, gen) {
+    var localImpPlan = (obj && Array.isArray(obj.IMPPLAN_items)) ? obj.IMPPLAN_items : null;
     obj = JSON.parse(result);
     $("#QP_PMH").html(obj.PMH_panel);
     if ($('#PMH_right').height() > $('#PMH_left').height()) {
         $('#PMH_left').height($('#PMH_right').height());
     } else { $('#PMH_left').height($('#PMH_right').height()); }
     $("#right_panel_refresh").html(obj.right_panel);
-    build_IMPPLAN(obj.IMPPLAN_items);
+    loaded_IMPPLAN(localImpPlan, gen); // in impplan_store.js
     build_Chronics(obj);
     build_DX_list(obj); //build the list of DXs to show in the Impression/Plan Builder
 }
@@ -933,14 +935,12 @@ function show_PRIORS_section(section,newValue) {
 function show_PRIOR_CANVAS_section(section, newValue) {
     var pid    =  $('#pid').val();
     var zone   = section;
-    const params = new URLSearchParams({
-        as_file: 'false',
-        document: '',
-        document_id: newValue,
+    const params = new URLSearchParams({ // C_Document::retrieve_action() matches these query parameters by name.
         patient_id: pid,
-        retrieve: ''
+        document_id: newValue,
+        as_file: 'false'
     });
-    const result = base + '/controller.php?' + params.toString();
+    const result = base + '/controller.php?document&retrieve&' + params;
     const cp_forward = '<button onclick="replace_CANVAS(\''+zone+'\',\''+result+'\'); return false;" id="Replace_Canvas_ANTSEG" class="ui-button ui-corner-all ui-widget"><?php echo xlt('Use this image'); ?></button>';
     const filler = "<div class='tools text-info'><?php echo xlt('Previous Encounter Drawings'); ?>: "+cp_forward+"</div><div class='borderShadow'><img src='"+result+"' alt='<?php echo xla("Loading prior image");?>...'></div>";
 
@@ -1045,22 +1045,13 @@ function editScripts(url) {
     var pid = $('#pid').val();
         var AddScript = function () {
             var iam = top.frames.editScripts;
-            const params = new URLSearchParams({
-                edit: '',
-                id: '',
-                pid: pid,
-                prescription: ''
-            });
-            iam.location.href = base + "/controller.php?" + params;
+            const params = new URLSearchParams({ id: '', pid: pid });
+            iam.location.href = base + "/controller.php?prescription&edit&" + params;
         };
         var ListScripts = function () {
             var iam = top.frames.editScripts;
-            const params = new URLSearchParams({
-                id: pid,
-                list: '',
-                prescription: ''
-            });
-            iam.location.href = base + "/controller.php?" + params;
+            const params = new URLSearchParams({ id: pid });
+            iam.location.href = base + "/controller.php?prescription&list&" + params;
         };
 
         let title = 'Prescriptions';
@@ -1238,14 +1229,16 @@ function build_DX_list(obj) {
         $( "#build_DX_list" ).html(out);
         return;
     }
-    build_IMPPLAN(obj.IMPPLAN_items);
+    // The Builder list does not change the Impression/Plan, so refresh only its
+    // coding; a redraw here, after every autosave, wiped a plan being typed.
+    build_IMPPLAN(obj.IMPPLAN_items, '1');
     if ($('#inc_PE').is(':checked') && obj.Clinical) {
         $.each(obj.Clinical, function(key, value) {
                diagnosis='';
                if (obj.Clinical[key][0].diagnosis > '') { //so we are just showing this first item of each Dx (Eg bilateral, x4 pterygium, only first shows up)
-               diagnosis = "<code class='float-right ICD_CODE'>"+obj.Clinical[key][0].code+"</code>";
+               diagnosis = "<code class='float-right ICD_CODE'>"+jsText(obj.Clinical[key][0].code)+"</code>";
                }
-               out += "<li class='ui-widget-content'><span name='DX_Clinical_"+key+"' id='DX_Clinical_"+key+"'>"+obj.Clinical[key][0].title+"</span> "+diagnosis+"</li> ";
+               out += "<li class='ui-widget-content'><span name='DX_Clinical_"+jsAttr(key)+"' id='DX_Clinical_"+jsAttr(key)+"'>"+jsText(obj.Clinical[key][0].title)+"</span> "+diagnosis+"</li> ";
                });
     }
 
@@ -1253,25 +1246,25 @@ function build_DX_list(obj) {
         $.each(obj.PMSFH['POH'], function(key, value) {
                diagnosis='';
                if (obj.PMSFH['POH'][key].diagnosis > '' ) {
-               diagnosis = "<code class='float-right ICD_CODE'>"+obj.PMSFH['POH'][key].code+"</code>";
+               diagnosis = "<code class='float-right ICD_CODE'>"+jsText(obj.PMSFH['POH'][key].code)+"</code>";
                }
-               out += "<li class='ui-widget-content'><span name='DX_POH_"+key+"' id='DX_POH_"+key+"'>"+obj.PMSFH['POH'][key].title+"</span> "+diagnosis+"</li>";
+               out += "<li class='ui-widget-content'><span name='DX_POH_"+jsAttr(key)+"' id='DX_POH_"+jsAttr(key)+"'>"+jsText(obj.PMSFH['POH'][key].title)+"</span> "+diagnosis+"</li>";
                });
         $.each(obj.PMSFH['POS'], function(key, value) {
                diagnosis='';
                if (obj.PMSFH['POS'][key].diagnosis > '' ) {
-               diagnosis = "<code class='float-right ICD_CODE'>"+obj.PMSFH['POS'][key].code+"</code>";
+               diagnosis = "<code class='float-right ICD_CODE'>"+jsText(obj.PMSFH['POS'][key].code)+"</code>";
                }
-               out += "<li class='ui-widget-content'><span name='DX_POS_"+key+"' id='DX_POS_"+key+"'>"+obj.PMSFH['POS'][key].title+"</span> "+diagnosis+"</li>";
+               out += "<li class='ui-widget-content'><span name='DX_POS_"+jsAttr(key)+"' id='DX_POS_"+jsAttr(key)+"'>"+jsText(obj.PMSFH['POS'][key].title)+"</span> "+diagnosis+"</li>";
                });
     }
     if ($('#inc_PMH').is(':checked') && obj.PMSFH['PMH']) {
         $.each(obj.PMSFH['PMH'], function(key, value) {
                diagnosis='';
                if (obj.PMSFH['PMH'][key].diagnosis > '') {
-               diagnosis = "<code class='float-right ICD_CODE'>"+obj.PMSFH['PMH'][key].code+"</code>";
+               diagnosis = "<code class='float-right ICD_CODE'>"+jsText(obj.PMSFH['PMH'][key].code)+"</code>";
                }
-               out += "<li class='ui-widget-content'><span name='DX_PMH_"+key+"' id='DX_PMH_"+key+"'>"+obj.PMSFH['PMH'][key].title+"</span>"+diagnosis+"</li> ";
+               out += "<li class='ui-widget-content'><span name='DX_PMH_"+jsAttr(key)+"' id='DX_PMH_"+jsAttr(key)+"'>"+jsText(obj.PMSFH['PMH'][key].title)+"</span>"+diagnosis+"</li> ";
                });
     }
         //add in inc_FIELDCODES culled from the datafields
@@ -1370,16 +1363,16 @@ function build_IMPPLAN(items,nodisplay) {
                     var TitleArr = value.codedesc.split("\r");//I don't see a second codedesc being adding in for this yet...
                     for (i=0;i < CodeArr.length;i++) {
                       if (CodeArr.length == (TitleArr.length-1)) { //there is a trailing \r but second codedesc should have "\r" also
-                        $('#Coding_DX_Codes').append(count_dx +'. '+CodeArr[i]+': '+TitleArr[i]+'<br />');
+                        $('#Coding_DX_Codes').append(count_dx +'. '+jsText(CodeArr[i])+': '+jsText(TitleArr[i])+'<br />');
 
-                        justify_btn = '<span class="modifier status_on" name="visit_justifier" id="visit_just_'+count_dx+'" value="" data-justcode="'+value.codetype+'|'+value.code+'" title="'+value.codedesc+'">'+count_dx+'</span>';
+                        justify_btn = '<span class="modifier status_on" name="visit_justifier" id="visit_just_'+count_dx+'" value="" data-justcode="'+jsAttr(value.codetype)+'|'+jsAttr(value.code)+'" title="'+jsAttr(value.codedesc)+'">'+count_dx+'</span>';
                         $('#visit_justification').append(justify_btn);
                         visit_justifier.push(value.codetype+'|'+value.code[i]);
                       } else {
                         //just look it up via ajax or tell them to code it manually on the feesheet ;).
-                        $('#Coding_DX_Codes').append(CodeArr[i]+': <?php echo xlt('Manually retrieve description on Fee Sheet'); ?> <br />');
+                        $('#Coding_DX_Codes').append(jsText(CodeArr[i])+': <?php echo xlt('Manually retrieve description on Fee Sheet'); ?> <br />');
 
-                        var justify_btn = '<span class="modifier status_on" id="visit_just_'+count_dx+'" name="visit_justifier" value="" data-justcode="'+value.codetype+'|'+value.code+'" title="'+value.codedesc+'">'+count_dx+'</span>';
+                        var justify_btn = '<span class="modifier status_on" id="visit_just_'+count_dx+'" name="visit_justifier" value="" data-justcode="'+jsAttr(value.codetype)+'|'+jsAttr(value.code)+'" title="'+jsAttr(value.codedesc)+'">'+count_dx+'</span>';
 
                         $('#visit_justification').append(justify_btn);
                         visit_justifier.push(value.codetype+'|'+value.code);
@@ -1396,8 +1389,8 @@ function build_IMPPLAN(items,nodisplay) {
 
                       if (obj.Clinical !== null) {
                         for (i=0; i < obj.Clinical[location].length; i++) {
-                            $('#Coding_DX_Codes').append(count_dx +'. '+obj.Clinical[location][i].code+': '+obj.Clinical[location][i].codedesc+'<br />');
-                            justify_btn = '<span class="modifier status_on" id="visit_just_'+count_dx+'" name="visit_justifier" value="" data-justcode="'+obj.Clinical[location][i].codetype+'|'+obj.Clinical[location][i].code+'" title="'+obj.Clinical[location][i].codedesc+'">'+count_dx+'</span>';
+                            $('#Coding_DX_Codes').append(count_dx +'. '+jsText(obj.Clinical[location][i].code)+': '+jsText(obj.Clinical[location][i].codedesc)+'<br />');
+                            justify_btn = '<span class="modifier status_on" id="visit_just_'+count_dx+'" name="visit_justifier" value="" data-justcode="'+jsAttr(obj.Clinical[location][i].codetype)+'|'+jsAttr(obj.Clinical[location][i].code)+'" title="'+jsAttr(obj.Clinical[location][i].codedesc)+'">'+count_dx+'</span>';
                             count_dx++;
                             $('#visit_justification').append(justify_btn);
 
@@ -1408,9 +1401,9 @@ function build_IMPPLAN(items,nodisplay) {
                   }
                 }
               } else { //all is good, one code only
-                $('#Coding_DX_Codes').append(count_dx +'. '+value.code+': '+value.codedesc+'<br />');
+                $('#Coding_DX_Codes').append(count_dx +'. '+jsText(value.code)+': '+jsText(value.codedesc)+'<br />');
 
-                justify_btn = ' <span class="modifier status_on" id="visit_just_'+count_dx+'" name="visit_justifier" data-justcode="'+value.codetype+'|'+value.code+'" title="'+value.codedesc+'">'+count_dx+'</span> ';
+                justify_btn = ' <span class="modifier status_on" id="visit_just_'+count_dx+'" name="visit_justifier" data-justcode="'+jsAttr(value.codetype)+'|'+jsAttr(value.code)+'" title="'+jsAttr(value.codedesc)+'">'+count_dx+'</span> ';
                 $('#visit_justification').append(justify_btn);
                 //we assume the visit code will use this as a justification in billing so activate that link now.
                 visit_justifier.push(value.codetype+'|'+value.code);
@@ -1422,17 +1415,17 @@ function build_IMPPLAN(items,nodisplay) {
             }
                var title2 = value.title.replace(/(\')/g, '');
                contents_here = "<span class='bold' contenteditable title='<?php echo xla('Click to edit'); ?>' id='IMPRESSION_"+index+"'>" +
-               value.title +"</span>"+
-               " <span contenteditable class='float-right' onclick='sel_diagnosis("+index+",\""+title2+"\");' title='"+value.codetext+"' id='CODE_"+index+"'>"+
-               value.code + "</span>"+
+               jsText(value.title) +"</span>"+
+               " <span contenteditable class='float-right' onclick='sel_diagnosis("+index+","+jsAttr(JSON.stringify(title2))+");' title='"+jsAttr(value.codetext)+"' id='CODE_"+index+"'>"+
+               jsText(value.code) + "</span>"+
                "<br /><textarea id='PLAN_"+index+"' name='PLAN_"+index+
                "' style='width:100%;max-width:100%;height:auto;min-height:3em;overflow-y: hidden;padding-top: 1.1em; '>"+
-               value.plan +"</textarea><br /></li>";
+               jsText(value.plan) +"</textarea><br /></li>";
                $('#IMPPLAN_zone').append('<div id="IMPPLAN_zone_'+index+'" class="IMPPLAN_class">'+
                                          '<i class="float-right fa fa-times" id="BUTTON_IMPPLAN_'+index+'"></i>'+
                                          contents_here+'</div>');
                $('#BUTTON_IMPPLAN_'+index).on('click', function() {//delete/close icon
-                                                 var item = this.id.match(/BUTTON_IMPPLAN_(.*)/)[1];
+                                                 if (IMPPLAN_busy(true)) return; var item = this.id.match(/BUTTON_IMPPLAN_(.*)/)[1];
                                                  obj.IMPPLAN_items.splice(item,1);
                                                  build_IMPPLAN(obj.IMPPLAN_items);
                                                  store_IMPPLAN(obj.IMPPLAN_items,'1');
@@ -1460,10 +1453,15 @@ function build_IMPPLAN(items,nodisplay) {
             }
         });
 
+        // A coding-only rebuild ('nodisplay') runs after every autosave and must
+        // not bind these handlers a second time, so drop the old ones first.
+        // Scoped to the zone: other elements on the page have ids like CODE_HIGH_0.
+        $('#IMPPLAN_zone').find('[id^=IMPRESSION_],[id^=CODE_],[id^=PLAN_]').off('.impplan');
+
             // The IMPRESSION DXs are "contenteditable" spans.
             // If the user changes the words in an IMPRESSION Diagnosis area, store it.
-        $('[id^=IMPRESSION_]').on('blur', function(e) {
-                                    e.preventDefault();
+        $('#IMPPLAN_zone').find('[id^=IMPRESSION_]').on('blur.impplan', function(e) {
+                                    e.preventDefault(); if (IMPPLAN_busy(false)) return false;
                                     var item = this.id.match(/IMPRESSION_(.*)/)[1];
                                     var content = this.innerText || this.innerHTML;
 
@@ -1480,7 +1478,7 @@ function build_IMPPLAN(items,nodisplay) {
                                     //$(this).css('background-color','#F0F8FF');
                                     return false;
                                     });
-        $('[id^=CODE_]').on('blur', function() {
+        $('#IMPPLAN_zone').find('[id^=CODE_]').on('blur.impplan', function() { if (IMPPLAN_busy(false)) return;
                               var item = this.id.match(/CODE_(.*)/)[1];
                               var new_code = this.innerText || this.innerHTML;
                               obj.IMPPLAN_items[item].code =  new_code;
@@ -1490,18 +1488,17 @@ function build_IMPPLAN(items,nodisplay) {
                               store_IMPPLAN(obj.IMPPLAN_items);
                             });
 
-        $('[id^=PLAN_]').on('change', function() {
+        $('#IMPPLAN_zone').find('[id^=PLAN_]').on('input.impplan', function() {
+                                plan_typed_IMPPLAN(this.id.match(/PLAN_(.*)/)[1], $(this).val());
+                                });
+        $('#IMPPLAN_zone').find('[id^=PLAN_]').on('change.impplan', function() {
                                 var item = this.id.match(/PLAN_(.*)/)[1];
+                                if (IMPPLAN_busy(false) || !obj.IMPPLAN_items[item]) return;
                                 obj.IMPPLAN_items[item].plan =  $(this).val();
+                                clearTimeout(IMPPLAN_typing_timer);
                                 store_IMPPLAN(obj.IMPPLAN_items,'1');
                                 $(this).css('background-color','#F0F8FF');
                                 });
-
-        $('#IMPPLAN_zone').on( 'keyup', 'textarea', function (e){
-                              //$(this).css('height', 'auto' );
-                             // $(this).height( this.scrollHeight );
-                              });
-        $('#IMPPLAN_zone').find( 'textarea' ).keyup();
         obj.IMPPLAN_items = items;
     }
 }
@@ -1534,38 +1531,7 @@ function update_PMSFH_code(the_issue,new_code){
 }
 
 
-/*
- *  This function sends the obj.IMPPLAN_items to the server for storage
- */
-function store_IMPPLAN(storage,nodisplay) {
-    if (typeof storage !== "undefined") {
-        var url = "../../forms/eye_mag/save.php?mode=update&store_IMPPLAN";
-        var formData =  JSON.stringify(storage);
-        top.restoreSession();
-        $.ajax({
-               type         : 'POST',
-               url          :  url,
-               dataType     : 'json',
-               data         : {
-                 parameter     : formData,
-                 action        : 'store_IMPPLAN',
-                 pid           : $('#pid').val(),
-                 form_id       : $('#form_id').val(),
-                 encounter     : $('#encounter').val(),
-                 uniqueID      : $('#uniqueID').val()
-               }
-               }).done(function(result) {
-                       if (result == "Code 400") {
-                       code_400(); //the user does not have write privileges!
-                       return;
-                       }
-                       obj.IMPPLAN_items = result;
-                    //   if (typeof nodisplay === "undefined") {
-                          build_IMPPLAN(obj.IMPPLAN_items,nodisplay);
-                      // }
-                       });
-    }
-}
+// store_IMPPLAN() is in impplan_store.js.
 
 
 /*
@@ -1605,7 +1571,7 @@ function CODING_to_feesheet(CODING_items) {
  * This function allows the user to drag a DX from the Impression/Plan Builder list directly onto the Impression Plan list.
  * This item is appended to the $('#IMPPLAN_zone').
  */
-function dragto_IMPPLAN_zone(event, ui) {
+function dragto_IMPPLAN_zone(event, ui) { if (IMPPLAN_busy(true)) return;
     var findme = ui.draggable.find("span").attr("id");
     var group = findme.match(/DX_(.*)_(.*)/)[1];
     var location = findme.match(/DX_(.*)_(.*)/)[2];
@@ -1653,7 +1619,7 @@ function dragto_IMPPLAN_zone(event, ui) {
  * The data is appended to the end of the text.
  * It doesn't know what is already there (yet) so numbering if desired must be done manually.
  */
-function dragto_IMPPLAN(event, ui) {
+function dragto_IMPPLAN(event, ui) { if (IMPPLAN_busy(true)) return;
     var findme = ui.draggable.find("span").attr("id");
     var group = findme.match(/DX_(.*)_(.*)/)[1];
     var location = findme.match(/DX_(.*)_(.*)/)[2];
@@ -1801,7 +1767,7 @@ function toggle_active_flags(new_state) {
             //Either way a save in READ-ONLY mode fails - just returns this pop_up again, without saving...
         this_form_id = $("#form_id").val();
         $("#COPY_SECTION").val("READONLY-"+this_form_id);
-    }
+    } IMPPLAN_refresh_lock(); // the Impression/Plan area follows the chart state
 }
 /*
  * Function to update a form in READ-ONLY mode with any data added by the Active version of this form_id/encounter form
@@ -1825,7 +1791,7 @@ function update_READONLY() {
     $.ajax({
            type   : 'POST',
            dataType : 'json',
-           url      :  "../../forms/eye_mag/save.php?copy=READONLY",
+           url      :  "../../forms/eye_mag/save.php?copy=READONLY&skip_timeout_reset=1",
            data   : data,
            success  : function(result) {
            $.map(result, function(valhere, keyhere) {
@@ -1895,17 +1861,6 @@ function goto_url(url) {
     R =  url;
     top.restoreSession();
     location.href = R;
-}
-//is this used anywhere?  Looks like it should be deleted...
-function openImage() {
-    const params = new URLSearchParams({
-        as_file: 'false',
-        document: '',
-        document_id: '10',
-        patient_id: '3',
-        retrieve: ''
-    });
-    dlgopen(base + '/controller.php?' + params.toString(), '_blank', 600, 475);
 }
 
 // Called to open a document in another tab for this encounter.
@@ -2018,8 +1973,8 @@ function update_DOCS() {
                    code_400(); //the user does not have write privileges!
                    return;
                    }
-                   obj = JSON.parse(result);
-                   build_DOCS(obj);
+                   // Keep the reply local, as in create_task(): obj holds the Impression/Plan list.
+                   build_DOCS(JSON.parse(result));
     });
 }
 
@@ -2029,11 +1984,15 @@ function update_DOCS() {
  */
 function build_DOCS(DOCS) {
     if (DOCS['pcp']) {
-        $("#pcp_name").html(DOCS['pcp']['name']);
-        $("#pcp_address").html(DOCS['pcp']['address']);
-        $("#pcp_phone").html(DOCS['pcp']['phone']);
-        $("#pcp_phonew2").html(DOCS['pcp']['phone2']);
-        $("#pcp_fax").html(DOCS['pcp']['fax']);
+        $("#pcp_name").text(DOCS['pcp']['name']);
+        // Render provider addresses as text, preserving the server's line breaks.
+        var pcpAddress = (DOCS['pcp']['address'] || '').replace(/<br\s*\/?>/gi, '\n');
+        $("#pcp_address").text(pcpAddress).css('white-space', 'pre-line');
+        $("#pcp_phone").text(DOCS['pcp']['phone']);
+        $("#pcp_phonew2").text(DOCS['pcp']['phone2']);
+        $("#pcp_fax").text(DOCS['pcp']['fax']);
+        // fax_info is server-assembled trusted HTML (icons/links with `attr()`
+        // escaping applied on user-controlled parts); leave as `.html()`.
         $("#pcp_fax_info").html(DOCS['pcp']['fax_info']);
     } else {
         $("#pcp_name").html('');
@@ -2044,11 +2003,12 @@ function build_DOCS(DOCS) {
         $("#pcp_fax_info").html('');
     }
     if (DOCS['ref']) {
-        $("#ref_name").html(DOCS['ref']['name']);
-        $("#ref_address").html(DOCS['ref']['address']);
-        $("#ref_phone").html(DOCS['ref']['phone']);
-        $("#ref_phonew2").html(DOCS['ref']['phonew2']);
-        $("#ref_fax").html(DOCS['ref']['fax']);
+        $("#ref_name").text(DOCS['ref']['name']);
+        var refAddress = (DOCS['ref']['address'] || '').replace(/<br\s*\/?>/gi, '\n');
+        $("#ref_address").text(refAddress).css('white-space', 'pre-line');
+        $("#ref_phone").text(DOCS['ref']['phone']);
+        $("#ref_phonew2").text(DOCS['ref']['phonew2']);
+        $("#ref_fax").text(DOCS['ref']['fax']);
         $("#ref_fax_info").html(DOCS['ref']['fax_info']);
     } else {
         $("#ref_name").html('');
@@ -3434,7 +3394,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                                                                      }
                                                                      });
 
-                  $("input[name$='_copy']").on("blur", function() {
+                  $("input[name$='_copy']").on("change", function() { // on change, not blur: the autosave runs on change, before blur
                                                  var hereValue = $(this).val();
                                                  var newValue = $(this).attr('name').replace('_copy', '');
                                                  $("#" + newValue).val(hereValue).css("background-color","#F0F8FF");;
@@ -3471,7 +3431,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                                               // or Eye_defaults_for_CORNEA, RETINA, NEURO, PLASTICS, REFRACTIVE, PEDS, UVEITIS
                                               // Let's see if the public likes the form itself before developing these subspecialty lists...
 
-                                                //Copy the Eye_Defaults_for_GENERAL to Eye_defaults_$providerID
+                                                // Copy the Eye_Defaults_for_GENERAL to Eye_defaults_$providerID
                                                 $sql = "SELECT * from list_options where list_id = 'Eye_Defaults_for_GENERAL'";
                                                 $start = sqlStatement($sql);
                                                 $add_fields = [];
@@ -3501,9 +3461,9 @@ $("body").on("click","[name^='old_canvas']", function() {
                                             $DEFAULT_data = sqlStatement($query, ["Eye_defaults_$providerID"]);
                                             $zones = ['EXT' => [], 'ANTSEG' => [], 'RETINA' => [], 'NEURO' => []];
                                             while ($row = sqlFetchArray($DEFAULT_data)) {
-                                            //$row['notes'] is the clinical zone (EXT,ANTSEG,RETINA,NEURO)
-                                            //$row['option_id'] is the field name
-                                            //$row['title'] is the default value to use for this provider
+                                            // $row['notes'] is the clinical zone (EXT,ANTSEG,RETINA,NEURO)
+                                            // $row['option_id'] is the field name
+                                            // $row['title'] is the default value to use for this provider
                                                 $zone = $row['notes'];
                                                 $optionId = $row['option_id'];
                                                 $title = $row['title'];
@@ -3513,10 +3473,10 @@ $("body").on("click","[name^='old_canvas']", function() {
                                                 if (isset($zones[$zone])) {
                                                     $zones[$zone][$optionId] = $title;
                                                 }
-                                                echo '$("#' . $optionId . '").val("' . $title . '").css("background-color","beige");
+                                                echo '$(' . js_escape('#' . $optionId) . ').val(' . js_escape($title) . ').css("background-color","beige");
                                             ';
                                             }
-                                            function startsWith($str, $needle)
+                                            function startsWith($str, $needle): bool
                                             {
                                                 return str_starts_with((string) $str, (string) $needle);
                                             }
@@ -3527,7 +3487,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                         <?php
                         foreach ($zones['EXT'] as $item => $value) {
                             if (startsWith($item, "R")) {
-                                echo '$("#' . $item . '").val("' . $value . '").css("background-color","beige");
+                                echo '$(' . js_escape('#' . $item) . ').val(' . js_escape($value) . ').css("background-color","beige");
                                                                                 ';
                             }
                         }
@@ -3539,7 +3499,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                         <?php
                         foreach ($zones['EXT'] as $item => $value) {
                             if (startsWith($item, "L")) {
-                                echo '$("#' . $item . '").val("' . $value . '").css("background-color","beige");
+                                echo '$(' . js_escape('#' . $item) . ').val(' . js_escape($value) . ').css("background-color","beige");
                                                                                 ';
                             }
                         }
@@ -3573,7 +3533,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                     <?php
                     foreach ($zones['ANTSEG'] as $item => $value) {
                         if (startsWith($item, "OD")) {
-                            echo '$("#' . $item . '").val("' . $value . '").css("background-color","beige");
+                            echo '$(' . js_escape('#' . $item) . ').val(' . js_escape($value) . ').css("background-color","beige");
                                                                                                     ';
                         }
                     }
@@ -3585,7 +3545,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                             <?php
                             foreach ($zones['ANTSEG'] as $item => $value) {
                                 if (startsWith($item, "OS")) {
-                                    echo '$("#' . $item . '").val("' . $value . '").css("background-color","beige");
+                                    echo '$(' . js_escape('#' . $item) . ').val(' . js_escape($value) . ').css("background-color","beige");
                                                                                                             ';
                                 }
                             }
@@ -3660,7 +3620,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                             <?php
                             foreach ($zones['RETINA'] as $item => $value) {
                                 if (startsWith($item, "OD")) {
-                                    echo '$("#' . $item . '").val("' . $value . '").css("background-color","beige");
+                                    echo '$(' . js_escape('#' . $item) . ').val(' . js_escape($value) . ').css("background-color","beige");
                                                                                                             ';
                                 }
                             }
@@ -3672,7 +3632,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                         <?php
                         foreach ($zones['RETINA'] as $item => $value) {
                             if (startsWith($item, "OS")) {
-                                echo '$("#' . $item . '").val("' . $value . '").css("background-color","beige");
+                                echo '$(' . js_escape('#' . $item) . ').val(' . js_escape($value) . ').css("background-color","beige");
                                                                                                         ';
                             }
                         }
@@ -3689,7 +3649,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                     $("#NEURO_defaults").on("click", function() {
                                                 <?php
                                                 foreach ($zones['NEURO'] as $item => $value) {
-                                                    echo '$("#' . $item . '").val("' . $value . '").css("background-color","beige");
+                                                    echo '$(' . js_escape('#' . $item) . ').val(' . js_escape($value) . ').css("background-color","beige");
                                              ';
                                                 }
                                                 ?>
@@ -4067,7 +4027,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                                                    data   : data,
                                                    success  : function(result) {
                                                    //we have to process impplan differently
-                                                   if (zone =='IMPPLAN') {
+                                                   if (zone =='IMPPLAN') { if (IMPPLAN_busy(true)) return;
                                                    //we get a json result.IMPPLAN back from the prior visit
                                                    //we need to add that to the current list? Replace for now.
                                                    build_IMPPLAN(result.IMPPLAN);
@@ -4228,7 +4188,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                    codetype:  obj.PMSFH['POH'][value]['codetype']
                    */
 
-                  $('#make_new_IMP').on("click", function() {
+                  $('#make_new_IMP').on("click", function() { if (IMPPLAN_busy(true)) return;
                                            var issue='';
                                            if (IMP_order.length ==0) rebuild_IMP($( "#build_DX_list" ));
                                            if (obj.IMPPLAN_items ==null) obj.IMPPLAN_items = [];
@@ -4303,7 +4263,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                   $("input,textarea,text,checkbox").on("change", function(){
                                                            $(this).css("background-color","#F0F8FF");
                                                            if (this.name.match(/IOP/)) { color_IOP(this); }
-                                                           if ( ($(this).id != 'IMP') &&
+                                                           if ( (this.id !== 'IMP') &&
                                                                 (!this.name.match(/^inc_/)) &&
                                                                 (!this.name.match(/_modifier$/))
                                                               ) {
@@ -4326,7 +4286,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                 });
 
 
-                  $('#IMP').on("blur", function() {
+                  $('#IMP').on("blur", function() { if (IMPPLAN_busy(false)) return; // a load is out: the text waits in the box
                                  //add this DX to the obj.IMPPLAN_items array
                                  //take the first line as the impression and the rest as the plan
                                  var total_imp = $('#IMP').val();

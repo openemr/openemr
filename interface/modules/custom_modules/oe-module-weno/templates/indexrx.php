@@ -6,21 +6,24 @@
  * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
  * @author    Kofi Appiah <kkappiah@medsov.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020 Sherwin Gaddis <sherwingaddis@gmail.com>
  * @copyright Copyright (c) 2023 omega systems group international <info@omegasystemsgroup.com>
  * @copyright Copyright (c) 2024-2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src *;", true); // Preserve CSP header for security
+// header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src *;", true); // Preserve CSP header for security
 
 require_once("../../../../globals.php");
 /** @var string $srcdir */
-require_once("$srcdir/patient.inc.php");
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -29,13 +32,29 @@ use OpenEMR\Modules\WenoModule\Services\TransmitProperties;
 use OpenEMR\Modules\WenoModule\Services\WenoLogService;
 use OpenEMR\Modules\WenoModule\Services\WenoValidate;
 
-//ensure user has proper access permissions.
+// ensure user has proper access permissions.
 if (!AclMain::aclCheckCore('patients', 'rx')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/rx: Weno eRx", xl("Weno eRx"));
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$pid = $session->get('pid') ?? '';
+
+// Drive $pid from the session helper (normalized to int) and require a real
+// patient context; the prior code accepted an empty string from the session,
+// which downstream demographics-return links then reflected back verbatim.
+$pid = PatientSessionUtil::getPid();
+if ($pid <= 0) {
+    AccessDeniedHelper::denyWithTemplate("Weno eRx requires an opened patient context", xl("Weno eRx"));
+}
+// Return links carry the CSRF token: another tab may have switched the
+// session patient since this page rendered, and switching back needs it.
+$demographicsPath = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/patient_file/summary/demographics.php';
+$csrfToken = CsrfUtils::collectCsrfToken(session: $session);
+$returnToDemographicsUrl = $demographicsPath . '?' . http_build_query([
+    'resync' => 'true',
+    'set_pid' => $pid,
+    'csrf_token_form' => $csrfToken,
+]);
 // Let's see if letting user decide to reset fly's!
 // We really don't need because we can do transparently but Weno requested so...
 $wenoValidate = new WenoValidate();
@@ -66,17 +85,17 @@ $cryptoGen = ServiceContainer::getCrypto();
 $pharmacyService = new PharmacyService();
 $wenoProperties = new TransmitProperties();
 $wenoLog = new WenoLogService();
-$primary_pharmacy = $pharmacyService->getWenoPrimaryPharm($session->get('pid')) ?? [];
-$alt_pharmacy = $pharmacyService->getWenoAlternatePharm($session->get('pid')) ?? [];
+$primary_pharmacy = $pharmacyService->getWenoPrimaryPharm($pid) ?? [];
+$alt_pharmacy = $pharmacyService->getWenoAlternatePharm($pid) ?? [];
 $provider_info = $wenoProperties->getProviderEmail();
 $urlParam = $wenoProperties->cipherPayload();
 $vitals = $wenoProperties->getVitals();
 $provider_name = $wenoProperties->getProviderName();
 $patient_name = $wenoProperties->getPatientName();
 $facility_name = $wenoProperties->getFacilityInfo();
-//set the url for the iframe
+// set the url for the iframe
 $newRxUrl = "https://online.wenoexchange.com/en/NewRx/ComposeRx?useremail=";
-if ($urlParam == 'error') {   //check to make sure there were no errors
+if ($urlParam === 'error') {   // check to make sure there were no errors
     echo TransmitProperties::styleErrors(xlt("Cipher failure check encryption key"));
     exit;
 }
@@ -127,9 +146,10 @@ $urlOut = $newRxUrl . urlencode((string) $provider_info['email']) . "&data=" . u
                 const warnMsg = "<?php echo xlt('Internet connection problem. Returning to Patient chart when alert closes!'); ?>";
                 asyncAlertMsg(warnMsg, 8000, 'danger', 'lg').then(() => {
                     <?php
-                    $demographicsUrl = OEGlobalsBag::getInstance()->getWebRoot()
-                        . '/interface/patient_file/summary/demographics.php?'
-                        . http_build_query(['set_pid' => $session->get('pid') ?? $pid]);
+                    $demographicsUrl = $demographicsPath . '?' . http_build_query([
+                        'set_pid' => $pid,
+                        'csrf_token_form' => $csrfToken,
+                    ]);
                     ?>
                     window.location.href = <?php echo js_escape($demographicsUrl); ?>;
                 });
@@ -186,7 +206,7 @@ $urlOut = $newRxUrl . urlencode((string) $provider_info['email']) . "&data=" . u
             <form>
                 <header class="bg-light text-dark text-center">
                     <h3>
-                        <a href="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/interface/patient_file/summary/demographics.php?resync=true&set_pid=<?php echo urlencode(attr($session->get('pid') ?? $pid)) ?>" class="text-primary" title="<?php echo xla("Return to Patient Demographics"); ?>"><?php echo xlt("e-Prescribe"); ?>
+                        <a href="<?php echo attr($returnToDemographicsUrl); ?>" class="text-primary" title="<?php echo xla("Return to Patient Demographics"); ?>"><?php echo xlt("e-Prescribe"); ?>
                             <cite class="small font-weight-bold text-primary"><span class="h6"><?php echo xla("Return to Patient"); ?></span></cite>
                         </a>
                         <button type="submit" id="form_reset_key" name="form_reset_key" class="btn btn-danger btn-sm btn-refresh p-1 m-0 mt-1 mr-2 float-right d-none" value="Save" title="<?php echo xla("The Encryption key did not pass validation. Clicking this button will reset your encryption key so you may continue."); ?>"><?php echo xlt("Session is invalid!. Click to Reset?"); ?></button>
@@ -236,7 +256,7 @@ $urlOut = $newRxUrl . urlencode((string) $provider_info['email']) . "&data=" . u
             <iframe id="wenoIframe-compose" title="Weno Compose" width="100%" height="900" src="<?php echo attr($urlOut); ?>"></iframe>
         </div>
         <footer>
-            <a href="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/interface/patient_file/summary/demographics.php?resync=true&set_pid=<?php echo urlencode(attr($session->get('pid') ?? $pid)) ?>" class="btn btn-primary float-right mt-2 mb-4 mr-3"><?php echo xlt("Return to Demographics"); ?></a>
+            <a href="<?php echo attr($returnToDemographicsUrl); ?>" class="btn btn-primary float-right mt-2 mb-4 mr-3"><?php echo xlt("Return to Demographics"); ?></a>
             <button id="triggerButton" class="btn btn-primary btn-sm m-2 ml-3" title="<?php echo xla("Download debug information to send to Weno support."); ?>"><i class="fa-solid fa-bug"></i></button>
             <?php $wenoLog->insertWenoLog("eRx Compose Frame", "Rendered Online Compose.", $urlOut); ?>
         </footer>

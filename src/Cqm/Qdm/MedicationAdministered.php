@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -17,47 +19,47 @@ class MedicationAdministered extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\DateTime $relevantDatetime
      */
-    public $relevantDatetime = null;
+    public $relevantDatetime;
 
     /**
      * @property BaseTypes\Interval $relevantPeriod
      */
-    public $relevantPeriod = null;
+    public $relevantPeriod;
 
     /**
      * @property BaseTypes\Quantity $dosage
      */
-    public $dosage = null;
+    public $dosage;
 
     /**
      * @property BaseTypes\Code $frequency
      */
-    public $frequency = null;
+    public $frequency;
 
     /**
      * @property BaseTypes\Code $route
      */
-    public $route = null;
+    public $route;
 
     /**
      * @property BaseTypes\Code $reason
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * @property BaseTypes\Code $negationRationale
      */
-    public $negationRationale = null;
+    public $negationRationale;
 
     /**
      * @property BaseTypes\Any $performer
      */
-    public $performer = null;
+    public $performer;
 
     /**
      * @property string $qdmTitle

@@ -74,19 +74,19 @@ class FHIRMedicinalProductIngredient extends FHIRDomainResource implements \Json
      * The identifier(s) of this Ingredient that are assigned by business processes and/or used to refer to it when a direct URL reference to the resource itself is not appropriate.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * Ingredient role e.g. Active ingredient, excipient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $role = null;
+    public $role;
 
     /**
      * If the ingredient is a known or suspected allergen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $allergenicIndicator = null;
+    public $allergenicIndicator;
 
     /**
      * Manufacturer of this Ingredient.
@@ -104,7 +104,7 @@ class FHIRMedicinalProductIngredient extends FHIRDomainResource implements \Json
      * The ingredient substance.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductIngredient\FHIRMedicinalProductIngredientSubstance
      */
-    public $substance = null;
+    public $substance;
 
     /**
      * @var string
@@ -330,9 +330,7 @@ class FHIRMedicinalProductIngredient extends FHIRDomainResource implements \Json
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductIngredient xmlns="http://hl7.org/fhir"></MedicinalProductIngredient>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductIngredient xmlns="http://hl7.org/fhir"></MedicinalProductIngredient>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->identifier)) {
             $this->identifier->xmlSerialize(true, $sxe->addChild('identifier'));
@@ -343,15 +341,11 @@ class FHIRMedicinalProductIngredient extends FHIRDomainResource implements \Json
         if (isset($this->allergenicIndicator)) {
             $this->allergenicIndicator->xmlSerialize(true, $sxe->addChild('allergenicIndicator'));
         }
-        if (0 < count($this->manufacturer)) {
-            foreach ($this->manufacturer as $manufacturer) {
-                $manufacturer->xmlSerialize(true, $sxe->addChild('manufacturer'));
-            }
+        foreach ($this->manufacturer as $manufacturer) {
+            $manufacturer->xmlSerialize(true, $sxe->addChild('manufacturer'));
         }
-        if (0 < count($this->specifiedSubstance)) {
-            foreach ($this->specifiedSubstance as $specifiedSubstance) {
-                $specifiedSubstance->xmlSerialize(true, $sxe->addChild('specifiedSubstance'));
-            }
+        foreach ($this->specifiedSubstance as $specifiedSubstance) {
+            $specifiedSubstance->xmlSerialize(true, $sxe->addChild('specifiedSubstance'));
         }
         if (isset($this->substance)) {
             $this->substance->xmlSerialize(true, $sxe->addChild('substance'));

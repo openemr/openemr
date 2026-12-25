@@ -73,19 +73,19 @@ class FHIRMeasureReportPopulation extends FHIRBackboneElement implements \JsonSe
      * The type of the population.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The number of members of the population.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $count = null;
+    public $count;
 
     /**
      * This element refers to a List of subject level MeasureReport resources, one for each subject in this population.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subjectResults = null;
+    public $subjectResults;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRMeasureReportPopulation extends FHIRBackboneElement implements \JsonSe
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MeasureReportPopulation xmlns="http://hl7.org/fhir"></MeasureReportPopulation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MeasureReportPopulation xmlns="http://hl7.org/fhir"></MeasureReportPopulation>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

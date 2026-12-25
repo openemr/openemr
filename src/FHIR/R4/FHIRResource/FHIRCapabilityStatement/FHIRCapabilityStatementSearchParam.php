@@ -73,25 +73,25 @@ class FHIRCapabilityStatementSearchParam extends FHIRBackboneElement implements 
      * The name of the search parameter used in the interface.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * An absolute URI that is a formal reference to where this parameter was first defined, so that a client can be confident of the meaning of the search parameter (a reference to [[[SearchParameter.url]]]). This element SHALL be populated if the search parameter refers to a SearchParameter defined by the FHIR core specification or externally defined IGs.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $definition = null;
+    public $definition;
 
     /**
      * The type of value a search parameter refers to, and how the content is interpreted.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSearchParamType
      */
-    public $type = null;
+    public $type;
 
     /**
      * This allows documentation of any distinct behaviors about how the search parameter is used.  For example, text matching algorithms.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * @var string
@@ -246,9 +246,7 @@ class FHIRCapabilityStatementSearchParam extends FHIRBackboneElement implements 
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CapabilityStatementSearchParam xmlns="http://hl7.org/fhir"></CapabilityStatementSearchParam>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CapabilityStatementSearchParam xmlns="http://hl7.org/fhir"></CapabilityStatementSearchParam>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));

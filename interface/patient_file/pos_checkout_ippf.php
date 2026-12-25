@@ -41,35 +41,36 @@
  * @author    Ranganath Pathak <pathak@scrs1.org>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2006-2021 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018 Ranganath Pathak <pathak@scrs1.org>
  * @copyright Copyright (c) 2019 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 $webserver_root = \OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir();
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
-require_once($srcdir . "/patient.inc.php");
 require_once($srcdir . "/options.inc.php");
-require_once("../../custom/code_types.inc.php");
-require_once($srcdir . "/checkout_receipt_array.inc.php");
 require_once($srcdir . "/appointment_status.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
-use OpenEMR\Billing\SLEOB;
+use OpenEMR\Billing\ContraceptionBillingScan;
+use OpenEMR\Billing\IppfCheckoutPermission;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\PaymentProcessing\LinePosting;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\Services\FacilityService;
 
-$facilityService = new FacilityService();
 $recorder = new Recorder();
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -98,11 +99,8 @@ $checkout_id  = empty($_GET['coid']) ?   '' : $_GET['coid']; // timestamp of che
 // This flag comes from the Fee Sheet form and perhaps later others.
 $rapid_data_entry = empty($_GET['rde']) ? 0 : 1;
 
-if (
-    !AclMain::aclCheckCore('admin', 'super') &&
-    !AclMain::aclCheckCore('acct', 'bill') &&
-    !AclMain::aclCheckCore('acct', 'disc')
-) {
+$ippfPermission = new IppfCheckoutPermission(AclMain::aclCheckCore(...));
+if (!$ippfPermission->canViewReceipt()) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super or acct/bill or acct/disc: Client Receipt", xl("Client Receipt"));
 }
 
@@ -245,7 +243,7 @@ function load_taxes($patient_id, $encounter): void
     // What's in play here are columns for Qty, Price, the optionals, and Total.
     $rcpt_num_method_columns = 1;
     $rcpt_num_ref_columns = 1;
-    if ($num_optional_columns == 1) {
+    if ($num_optional_columns === 1) {
         $rcpt_num_method_columns = 2;
     } elseif ($num_optional_columns > 1) {
         $rcpt_num_method_columns = 3;
@@ -291,18 +289,6 @@ function pull_tax($lineid, &$aTaxes)
 
 /**
  * Output HTML for a receipt line item.
- *
- * @param string $code_type
- * @param string $code
- * @param string $description
- * @param int $quantity
- * @param float $charge
- * @param string &$aTotals
- * @param string $lineid
- * @param string $billtime
- * @param string $postdate
- * @param string $chargecat
- * @return void
  */
 function ippfReceiptDetailLine(
     string $code_type,
@@ -455,7 +441,7 @@ function receiptPaymentLineIppf($paydate, $amount, $description = '', $method = 
 
 // Compute a current checksum of this encounter's invoice-related data from the database.
 //
-function invoiceChecksum($pid, $encounter)
+function invoiceChecksum($pid, $encounter): int
 {
     $row1 = sqlQuery(
         "SELECT BIT_XOR(CRC32(CONCAT_WS(',', " .
@@ -498,11 +484,12 @@ function invoiceChecksum($pid, $encounter)
 function ippf_generate_receipt($patient_id, $encounter = 0): void
 {
     global $details, $rapid_data_entry, $aAdjusts;
-    global $web_root, $webserver_root, $code_types;
+    global $web_root, $webserver_root;
     global $aTaxNames, $aInvTaxes, $checkout_times, $current_checksum;
     global $num_optional_columns, $rcpt_num_method_columns, $rcpt_num_ref_columns, $rcpt_num_amount_columns;
     global $TAXES_AFTER_ADJUSTMENT;
-    global $facilityService, $alertmsg;
+    global $alertmsg;
+    $code_types = CodeTypeRegistry::codeTypes();
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -532,7 +519,7 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
     $current_checksum = invoiceChecksum($patient_id, $encounter);
 
     // Get details for the visit's facility.
-    $frow = $facilityService->getById($ferow['facility_id']);
+    $frow = (new FacilityService())->getById($ferow['facility_id']);
 
     $patdata = getPatientData($patient_id, 'fname,mname,lname,pubpid,street,city,state,postal_code');
 
@@ -1012,8 +999,10 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
         "ORDER BY s.check_date, a.sequence_no",
         [$patient_id, $encounter]
     );
-    $payer = empty($inrow['payer_type']) ? 'Pt' : ('Ins' . $inrow['payer_type']);
     while ($inrow = sqlFetchArray($inres)) {
+        // Per row: $inrow is exhausted before the loop, so computing this
+        // above it labelled every payment 'Pt', insurance payments included.
+        $payer = empty($inrow['payer_type']) ? 'Pt' : ('Ins' . $inrow['payer_type']);
         $payments += formatMoneyNumber($inrow['pay_amount']);
         // Compute invoice number with payment suffix.
         $tmp = array_search($inrow['post_time'], $checkout_times);
@@ -1293,7 +1282,7 @@ function write_form_line_ippf(
         $units = 1;
     }
     $price = formatMoneyNumber($amount / $units, 2); // should be even cents, but...
-    if (str_ends_with((string) $price, '00')) {
+    if (str_ends_with($price, '00')) {
         $price = formatMoneyNumber($price);
     }
 
@@ -1687,25 +1676,20 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
                 if ($method !== '' && $refno !== '') {
                     $method .= " $refno";
                 }
+                // Store an absent method as an empty memo, as arPostPayment() did.
+                $method ??= '';
                 $session_id = 0; // Is this OK?
-                SLEOB::arPostPayment(
-                    $patient_id,
-                    $encounter_id,
-                    $session_id,
-                    $amount,
-                    '',
-                    0,
-                    $method,
-                    '',
-                    $postdate
-                );
+                $postUser = $session->get('authUserID');
+                if ((!is_int($patient_id) && !is_string($patient_id)) || !is_string($method) || (!is_int($postUser) && !is_string($postUser))) {
+                    throw new \UnexpectedValueException('A checkout payment needs a patient id, a method string and a signed-in user id');
+                }
+                (new Recorder())->recordActivity(LinePosting::payment($patient_id, $encounter_id, $session_id, $amount, '', 0, $method, '', $postUser, $postdate));
             }
         }
     }
 
     // If applicable, set the invoice reference number.
     if (!$current_irnumber) {
-        $invoice_refno = '';
         if (isset($_POST['form_irnumber'])) {
             $invoice_refno = trimPost('form_irnumber');
         } else {
@@ -1813,7 +1797,7 @@ if (!$encounter_id) {
 }
 
 // Form requires billing permission.
-if (!AclMain::aclCheckCore('admin', 'super') && !AclMain::aclCheckCore('acct', 'bill')) {
+if (!$ippfPermission->canCheckout()) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super or acct/bill: Patient Checkout", xl("Patient Checkout"));
 }
 
@@ -2283,10 +2267,10 @@ while ($urow = sqlFetchArray($ures)) {
         'heading_title' => xl('Patient Checkout'),
         'include_patient_name' => true,// use only in appropriate pages
         'expandable' => false,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
@@ -2761,13 +2745,13 @@ foreach ($aCellHTML as $ix => $html) {
     if ($ix == 0) {
         echo "    cell.colSpan = $form_num_type_columns;\n";
     }
-    if ($ix == 1) {
+    if ($ix === 1) {
         echo "    cell.colSpan = $form_num_method_columns;\n";
     }
-    if ($ix == 2) {
+    if ($ix === 2) {
         echo "    cell.colSpan = $form_num_ref_columns;\n";
     }
-    if ($ix == 3) {
+    if ($ix === 3) {
         echo "    cell.colSpan = $form_num_amount_columns;\n";
     }
     echo "    cell.innerHTML = html.replace(/%d/, paylino);\n";
@@ -2841,9 +2825,12 @@ if (OEGlobalsBag::getInstance()->get('ippf_specific')) {
     // o If there is an initial contraceptive consult, make sure a LBFccicon form exists with that method on it.
     // o If a LBFccicon form exists with a new method on it, make sure the TS initial consult exists.
 
-    require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/contraception_billing_scan.inc.php");
-    contraception_billing_scan($patient_id, $encounter_id);
-    $contraception_billing_code = OEGlobalsBag::getInstance()->get('contraception_billing_code', '');
+    $contraception_billing_code = ContraceptionBillingScan::fromDatabase()
+        ->forEncounter(
+            is_numeric($patient_id) ? (int) $patient_id : 0,
+            is_numeric($encounter_id) ? (int) $encounter_id : 0,
+        )
+        ->methodCode;
 
     $csrow = sqlQuery(
         "SELECT field_value FROM shared_attributes WHERE pid = ? AND encounter = ? AND field_id = 'cgen_MethAdopt'",

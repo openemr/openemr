@@ -24,7 +24,7 @@ use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\AccessTokenEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\RefreshTokenEntity;
-//use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
+// use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
@@ -80,11 +80,8 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     }
     /**
      * Execute the command and spit any output to STDOUT and errors to STDERR
-     * @param InputInterface $input
-     * @param OutputInterface $output
-     * @return int
      */
-    public function execute(InputInterface $input, OutputInterface $output): int
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // going to hit the github api endpoint for the milestone given in the api
         $clientId = $input->getOption('client-id');
@@ -110,9 +107,9 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
                 unset($password);
                 unset($username);
                 return Command::FAILURE;
-            } else {
-                unset($password);
             }
+
+            unset($password);
 
             if ($input->getOption('force-system-user')) {
                 $username = UserService::SYSTEM_USER_USERNAME;
@@ -219,11 +216,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     }
 
     /**
-     * @param AccessTokenEntity $token
-     * @param ClientEntity $client
-     * @param array $scopeIdentifiers
-     * @param SessionInterface $session
-     * @return RefreshTokenEntity|RefreshTokenEntityInterface
      * @throws UniqueTokenIdentifierConstraintViolationException
      * @throws RandomException
      */
@@ -250,7 +242,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     }
 
     /**
-     * @return string
      * @throws RandomException
      */
     private function generateUniqueIdentifier(): string
@@ -259,8 +250,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     }
 
     /**
-     * @param InputInterface $input
-     * @param ClientEntity $client
      * @return ScopeEntity[]
      */
     protected function getScopesFromInput(InputInterface $input, ClientEntity $client): array
@@ -270,7 +259,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
         if (!empty($input->getOption('scopes'))) {
             $requestedScopes = array_map(trim(...), explode(',', (string) $input->getOption('scopes')));
             $scopeIdentifiers = array_unique($requestedScopes);
-        } else if (!empty($input->getOption('resources'))) {
+        } elseif (!empty($input->getOption('resources'))) {
             if (!empty($input->getOption('contexts'))) {
                 $requestedContexts = array_map(trim(...), explode(',', (string) $input->getOption('contexts')));
             }
@@ -302,9 +291,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
                 throw new \InvalidArgumentException("Cannot use launch/patient or launch scope without specifying a patient context via the --patient argument");
             }
         }
-
-        $scopes = array_map(ScopeEntity::createFromString(...), $scopeIdentifiers);
-        return $scopes;
+        return array_map(ScopeEntity::createFromString(...), $scopeIdentifiers);
     }
 
     private function saveTrustedUser(SessionInterface $session, AccessTokenEntity $token, ClientEntity $client, array $scopeIdentifiers): void

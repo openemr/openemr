@@ -73,7 +73,7 @@ class FHIRDeviceDefinitionProperty extends FHIRBackboneElement implements \JsonS
      * Code that specifies the property DeviceDefinitionPropetyCode (Extensible).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Property value as a quantity.
@@ -232,22 +232,16 @@ class FHIRDeviceDefinitionProperty extends FHIRBackboneElement implements \JsonS
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DeviceDefinitionProperty xmlns="http://hl7.org/fhir"></DeviceDefinitionProperty>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DeviceDefinitionProperty xmlns="http://hl7.org/fhir"></DeviceDefinitionProperty>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->valueQuantity)) {
-            foreach ($this->valueQuantity as $valueQuantity) {
-                $valueQuantity->xmlSerialize(true, $sxe->addChild('valueQuantity'));
-            }
+        foreach ($this->valueQuantity as $valueQuantity) {
+            $valueQuantity->xmlSerialize(true, $sxe->addChild('valueQuantity'));
         }
-        if (0 < count($this->valueCode)) {
-            foreach ($this->valueCode as $valueCode) {
-                $valueCode->xmlSerialize(true, $sxe->addChild('valueCode'));
-            }
+        foreach ($this->valueCode as $valueCode) {
+            $valueCode->xmlSerialize(true, $sxe->addChild('valueCode'));
         }
         if ($returnSXE) {
             return $sxe;

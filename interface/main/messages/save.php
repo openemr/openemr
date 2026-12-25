@@ -13,13 +13,14 @@
 require_once "../../globals.php";
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
-require_once OEGlobalsBag::getInstance()->getSrcDir() . "/lists.inc.php";
-require_once OEGlobalsBag::getInstance()->getSrcDir() . "/forms.inc.php";
-require_once OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php";
 require_once OEGlobalsBag::getInstance()->getSrcDir() . "/MedEx/API.php";
 
 $MedEx = new MedExApi\MedEx('MedExBank.com');
@@ -50,7 +51,7 @@ if ($_REQUEST['go'] == 'sms_search') {
     echo json_encode($results);
     exit;
 }
-//you need admin privileges to update this.
+// you need admin privileges to update this.
 if ($_REQUEST['go'] == 'Preferences') {
     if (AclMain::aclCheckCore('admin', 'super')) {
         $sql = "UPDATE `medex_prefs` SET `ME_facilities`=?,`ME_providers`=?,`ME_hipaa_default_override`=?,
@@ -59,8 +60,8 @@ if ($_REQUEST['go'] == 'Preferences') {
 			`LABELS_local`=?,`LABELS_choice`=?,
 			`combine_time`=?, postcard_top=?";
 
-        $facilities = implode("|", filter_input(INPUT_POST, 'facilities', FILTER_VALIDATE_INT, FILTER_REQUIRE_ARRAY) ?: []);
-        $providers = implode("|", filter_input(INPUT_POST, 'providers', FILTER_VALIDATE_INT, FILTER_REQUIRE_ARRAY) ?: []);
+        $facilities = implode("|", InputInt::listOf(CurrentRequest::get()->request, 'facilities'));
+        $providers = implode("|", InputInt::listOf(CurrentRequest::get()->request, 'providers'));
         $HIPAA = ($_REQUEST['ME_hipaa_default_override'] ?: '');
         $country_code = ($_REQUEST['PHONE_country_code'] ?: '1');
 
@@ -147,7 +148,7 @@ if ($_REQUEST['MedEx'] == "start") {
 
             if ($info['token']) {
                 $info['show'] = xlt("Sign-up successful for") . " " . $data['company'] . ".<br />" . xlt("Proceeding to Preferences") . ".<br />" . xlt("If this page does not refresh, reload the Messages page manually") . ".<br />";
-                //get js to reroute user to preferences.
+                // get js to reroute user to preferences.
                 echo json_encode($info);
             }
         } else {
@@ -159,43 +160,48 @@ if ($_REQUEST['MedEx'] == "start") {
             echo json_encode($response_prob);
             sqlQuery("UPDATE `background_services` SET `active`='0' WHERE `name`='MedEx'");
         }
-        //then redirect user to preferences with a success message!
+        // then redirect user to preferences with a success message!
     } else {
         echo xlt("Sorry you are not privileged enough. Enrollment is limited to Administrator accounts.");
     }
     exit;
 }
 
-if (($_REQUEST['pid']) && ($_REQUEST['action'] == "new_recall")) {
-    if (!AclMain::aclCheckCore('patients', 'notes') && !AclMain::aclCheckCore('patients', 'appt')) {
+if ($_REQUEST['action'] == "new_recall") {
+    if (!AclMain::aclCheckCore('patients', 'appt')) {
         http_response_code(403);
         exit;
     }
+    $targetPidInput = InputInt::of(CurrentRequest::get()->request, 'pid');
+    if ($targetPidInput === null || $targetPidInput < 1) {
+        http_response_code(400);
+        exit;
+    }
     $query = "SELECT * FROM patient_data WHERE pid=?";
-    $result = sqlQuery($query, [$_REQUEST['pid']]);
+    $result = sqlQuery($query, [$targetPidInput]);
     $result['age'] = $MedEx->events->getAge($result['DOB']);
     // uuid is binary and will break json_encode in binary form (not needed, so will remove it from $result array)
     unset($result['uuid']);
 
     /**
-     *  Did the clinician create a PLAN at the last visit?
-     *  To do an in office test, and get paid for it,
-     *  we must have an order (and a report of the findings).
-     *  If the practice is using the eye form then uncomment the 5 lines below.
-     *  It provides the PLAN and orders for next visit.
-     *  As forms mature, there should be a uniform way to find the PLAN?
-     *  And when that day comes we'll put it here...
-     *  The other option is to use Visit Categories here.  Maybe both?  Consensus?
+     * Did the clinician create a PLAN at the last visit?
+     * To do an in office test, and get paid for it,
+     * we must have an order (and a report of the findings).
+     * If the practice is using the eye form then uncomment the 5 lines below.
+     * It provides the PLAN and orders for next visit.
+     * As forms mature, there should be a uniform way to find the PLAN?
+     * And when that day comes we'll put it here...
+     * The other option is to use Visit Categories here.  Maybe both?  Consensus?
      */
     $query = "SELECT ORDER_DETAILS FROM form_eye_mag_orders WHERE pid=? AND ORDER_DATE_PLACED < NOW() ORDER BY ORDER_DATE_PLACED DESC LIMIT 1";
-    $result2 = sqlQuery($query, [$_REQUEST['pid']]);
+    $result2 = sqlQuery($query, [$targetPidInput]);
     if (!empty($result2)) {
         $result['PLAN'] = $result2['ORDER_DETAILS'];
     }
 
     $query = "SELECT * FROM openemr_postcalendar_events WHERE pc_pid =? ORDER BY pc_eventDate DESC LIMIT 1";
-    $result2 = sqlQuery($query, [$_REQUEST['pid']]);
-    if ($result2) { //if they were never actually scheduled this would be blank
+    $result2 = sqlQuery($query, [\OpenEMR\Services\AppointmentService::calendarPid($targetPidInput)]);
+    if ($result2) { // if they were never actually scheduled this would be blank
         $result['DOLV']     = oeFormatShortDate($result2['pc_eventDate']);
         $result['provider'] = $result2['pc_aid'];
         $result['facility'] = $result2['pc_facility'];
@@ -205,7 +211,7 @@ if (($_REQUEST['pid']) && ($_REQUEST['action'] == "new_recall")) {
      * If so we need to use that info...
      */
     $query = "SELECT * from medex_recalls where r_pid=?";
-    $result3 = sqlQuery($query, [$_REQUEST['pid']]);
+    $result3 = sqlQuery($query, [$targetPidInput]);
     if ($result3) {
         $result['recall_date']  = $result3['r_eventDate'];
         $result['PLAN']         = $result3['r_reason'];
@@ -217,13 +223,41 @@ if (($_REQUEST['pid']) && ($_REQUEST['action'] == "new_recall")) {
 }
 
 if (($_REQUEST['action'] == 'addRecall') || ($_REQUEST['add_new'])) {
-    $result = $MedEx->events->save_recall($_REQUEST);
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    if (!AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome'])) {
+        http_response_code(403);
+        exit;
+    }
+    $targetPidInput = InputInt::of(CurrentRequest::get()->request, 'new_pid');
+    if ($targetPidInput === null || $targetPidInput < 1) {
+        http_response_code(400);
+        exit;
+    }
+    $MedEx->events->save_recall($targetPidInput, $_REQUEST);
     echo json_encode('saved');
     exit;
 }
 
-if (($_REQUEST['action'] == 'delete_Recall') && ($_REQUEST['pid'])) {
-    $MedEx->events->delete_recall();
+if ($_REQUEST['action'] == 'delete_Recall') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    if (!AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome'])) {
+        http_response_code(403);
+        exit;
+    }
+    $recallIdInput = InputInt::of(CurrentRequest::get()->request, 'r_ID');
+    if ($recallIdInput === null || $recallIdInput < 1) {
+        http_response_code(400);
+        exit;
+    }
+    $recallRow = QueryUtils::querySingleRow(
+        'SELECT r_pid FROM medex_recalls WHERE r_ID = ?',
+        [$recallIdInput],
+    );
+    if (!is_array($recallRow) || !is_numeric($recallRow['r_pid'] ?? null)) {
+        http_response_code(404);
+        exit;
+    }
+    $MedEx->events->delete_Recall((int) $recallRow['r_pid'], $recallIdInput);
     echo json_encode('deleted');
     exit;
 }
@@ -236,6 +270,11 @@ SessionUtil::unsetSession('pidList');
 $pid_list = [];
 
 if ($_REQUEST['action'] == "process") {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    if (!AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome'])) {
+        http_response_code(403);
+        exit;
+    }
     $new_pid = json_decode((string) $_POST['parameter'], true);
     $new_pc_eid = json_decode((string) $_POST['pc_eid'], true);
 

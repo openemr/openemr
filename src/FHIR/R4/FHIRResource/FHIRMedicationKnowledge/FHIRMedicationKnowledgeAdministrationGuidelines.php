@@ -78,12 +78,12 @@ class FHIRMedicationKnowledgeAdministrationGuidelines extends FHIRBackboneElemen
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $indicationCodeableConcept = null;
+    public $indicationCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $indicationReference = null;
+    public $indicationReference;
 
     /**
      * Characteristics of the patient that are relevant to the administration guidelines (for example, height, weight, gender, etc.).
@@ -258,14 +258,10 @@ class FHIRMedicationKnowledgeAdministrationGuidelines extends FHIRBackboneElemen
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationKnowledgeAdministrationGuidelines xmlns="http://hl7.org/fhir"></MedicationKnowledgeAdministrationGuidelines>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationKnowledgeAdministrationGuidelines xmlns="http://hl7.org/fhir"></MedicationKnowledgeAdministrationGuidelines>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->dosage)) {
-            foreach ($this->dosage as $dosage) {
-                $dosage->xmlSerialize(true, $sxe->addChild('dosage'));
-            }
+        foreach ($this->dosage as $dosage) {
+            $dosage->xmlSerialize(true, $sxe->addChild('dosage'));
         }
         if (isset($this->indicationCodeableConcept)) {
             $this->indicationCodeableConcept->xmlSerialize(true, $sxe->addChild('indicationCodeableConcept'));
@@ -273,10 +269,8 @@ class FHIRMedicationKnowledgeAdministrationGuidelines extends FHIRBackboneElemen
         if (isset($this->indicationReference)) {
             $this->indicationReference->xmlSerialize(true, $sxe->addChild('indicationReference'));
         }
-        if (0 < count($this->patientCharacteristics)) {
-            foreach ($this->patientCharacteristics as $patientCharacteristics) {
-                $patientCharacteristics->xmlSerialize(true, $sxe->addChild('patientCharacteristics'));
-            }
+        foreach ($this->patientCharacteristics as $patientCharacteristics) {
+            $patientCharacteristics->xmlSerialize(true, $sxe->addChild('patientCharacteristics'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -9,8 +9,8 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 //ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl: ACL Administration", xl("ACL Administration"));
+if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
 
 require_once('gacl_admin.inc.php');
@@ -23,13 +23,12 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $getAction = $_GET['action'] ?? null;
 switch ($getAction) {
     case 'Delete':
-
         CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
         $gacl_api->debug_text('Delete!');
 
-        if (is_array ($_GET['delete_acl']) AND !empty($_GET['delete_acl'])) {
-            foreach($_GET['delete_acl'] as $id) {
+        if (is_array($_GET['delete_acl']) AND !empty($_GET['delete_acl'])) {
+            foreach ($_GET['delete_acl'] as $id) {
                 $gacl_api->del_acl($id);
             }
         }
@@ -155,7 +154,6 @@ switch ($getAction) {
 
         //If the user is searching, and there are no results, don't run the query at all
         if ( !($getAction == 'Filter' AND $acl_ids_sql == -1) ) {
-
             // grab acl details
             $query = '
 				SELECT	a.id,x.name,a.allow,a.enabled,a.return_value,a.note,a.updated_date
@@ -207,8 +205,7 @@ switch ($getAction) {
             }
 
             // grab ARO and AXO groups
-            foreach ( ['aro', 'axo'] as $type )
-            {
+            foreach ( ['aro', 'axo'] as $type ) {
                 $query = '
 					SELECT	a.acl_id,g.name
 					FROM	'. $gacl_api->_db_table_prefix . $type .'_groups_map a
@@ -217,7 +214,7 @@ switch ($getAction) {
                 $rs = $db->Execute($query);
 
                 if ( is_object($rs) ) {
-                    while ( $row = $rs->FetchRow () ) {
+                    while ( $row = $rs->FetchRow() ) {
                         [$acl_id, $name] = $row;
 
                         if ( isset($acls[$acl_id]) ) {
@@ -248,7 +245,7 @@ switch ($getAction) {
         $smarty->assign('filter_return_value', ($_GET['filter_return_value'] ?? null));
         $smarty->assign('filter_return_value_escaped', attr($_GET['filter_return_value'] ?? null));
 
-        foreach(['aco','aro','axo','acl'] as $type) {
+        foreach (['aco','aro','axo','acl'] as $type) {
             //
             //Grab all sections for select box
             //
@@ -269,7 +266,7 @@ switch ($getAction) {
                 }
             }
 
-            $smarty->assign('options_filter_'. $type . '_sections',  $options);
+            $smarty->assign('options_filter_'. $type . '_sections', $options);
 
             if (!isset($_GET['filter_' . $type . '_section']) OR $_GET['filter_' . $type . '_section'] == '') {
                 $_GET['filter_' . $type . '_section'] = '-1';
@@ -301,7 +298,7 @@ $smarty->assign('action_escaped', attr($getAction));
 
 $smarty->assign('return_page', $_SERVER['PHP_SELF']);
 
-$smarty->assign('current','acl_list');
+$smarty->assign('current', 'acl_list');
 $smarty->assign('page_title', 'ACL List');
 
 $smarty->assign('phpgacl_version', $gacl_api->get_version());

@@ -81,19 +81,19 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      * Broad category of this product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBiologicallyDerivedProductCategory
      */
-    public $productCategory = null;
+    public $productCategory;
 
     /**
      * A code that identifies the kind of this biologically derived product (SNOMED Ctcode).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $productCode = null;
+    public $productCode;
 
     /**
      * Whether the product is currently available.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBiologicallyDerivedProductStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Procedure request to obtain this biologically derived product.
@@ -105,7 +105,7 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      * Number of discrete units within this product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * Parent product (if any).
@@ -117,7 +117,7 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      * How this product was collected.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRBiologicallyDerivedProduct\FHIRBiologicallyDerivedProductCollection
      */
-    public $collection = null;
+    public $collection;
 
     /**
      * Any processing of the product during collection that does not change the fundamental nature of the product. For example adding anti-coagulants during the collection of Peripheral Blood Stem Cells.
@@ -129,7 +129,7 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      * Any manipulation of product post-collection that is intended to alter the product.  For example a buffy-coat enrichment or CD8 reduction of Peripheral Blood Stem Cells to make it more suitable for infusion.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRBiologicallyDerivedProduct\FHIRBiologicallyDerivedProductManipulation
      */
-    public $manipulation = null;
+    public $manipulation;
 
     /**
      * Product storage.
@@ -518,14 +518,10 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<BiologicallyDerivedProduct xmlns="http://hl7.org/fhir"></BiologicallyDerivedProduct>');
-        }
+        $sxe ??= new \SimpleXMLElement('<BiologicallyDerivedProduct xmlns="http://hl7.org/fhir"></BiologicallyDerivedProduct>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->productCategory)) {
             $this->productCategory->xmlSerialize(true, $sxe->addChild('productCategory'));
@@ -536,34 +532,26 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
         }
-        if (0 < count($this->request)) {
-            foreach ($this->request as $request) {
-                $request->xmlSerialize(true, $sxe->addChild('request'));
-            }
+        foreach ($this->request as $request) {
+            $request->xmlSerialize(true, $sxe->addChild('request'));
         }
         if (isset($this->quantity)) {
             $this->quantity->xmlSerialize(true, $sxe->addChild('quantity'));
         }
-        if (0 < count($this->parent)) {
-            foreach ($this->parent as $parent) {
-                $parent->xmlSerialize(true, $sxe->addChild('parent'));
-            }
+        foreach ($this->parent as $parent) {
+            $parent->xmlSerialize(true, $sxe->addChild('parent'));
         }
         if (isset($this->collection)) {
             $this->collection->xmlSerialize(true, $sxe->addChild('collection'));
         }
-        if (0 < count($this->processing)) {
-            foreach ($this->processing as $processing) {
-                $processing->xmlSerialize(true, $sxe->addChild('processing'));
-            }
+        foreach ($this->processing as $processing) {
+            $processing->xmlSerialize(true, $sxe->addChild('processing'));
         }
         if (isset($this->manipulation)) {
             $this->manipulation->xmlSerialize(true, $sxe->addChild('manipulation'));
         }
-        if (0 < count($this->storage)) {
-            foreach ($this->storage as $storage) {
-                $storage->xmlSerialize(true, $sxe->addChild('storage'));
-            }
+        foreach ($this->storage as $storage) {
+            $storage->xmlSerialize(true, $sxe->addChild('storage'));
         }
         if ($returnSXE) {
             return $sxe;

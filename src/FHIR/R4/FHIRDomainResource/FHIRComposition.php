@@ -74,19 +74,19 @@ class FHIRComposition extends FHIRDomainResource implements \JsonSerializable
      * A version-independent identifier for the Composition. This identifier stays constant as the composition is changed over time.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * The workflow/clinical status of this composition. The status is a marker for the clinical standing of the document.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCompositionStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Specifies the particular kind of composition (e.g. History and Physical, Discharge Summary, Progress Note). This usually equates to the purpose of making the composition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * A categorization for the type of the composition - helps for indexing and searching. This may be implied by or derived from the code specified in the Composition Type.
@@ -98,19 +98,19 @@ class FHIRComposition extends FHIRDomainResource implements \JsonSerializable
      * Who or what the composition is about. The composition can be about a person, (patient or healthcare practitioner), a device (e.g. a machine) or even a group of subjects (such as a document about a herd of livestock, or a set of patients that share a common exposure).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * Describes the clinical encounter or type of care this documentation is associated with.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * The composition editing time, when the composition was last logically changed by the author.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * Identifies who is responsible for the information in the composition, not necessarily who typed it in.
@@ -122,13 +122,13 @@ class FHIRComposition extends FHIRDomainResource implements \JsonSerializable
      * Official human-readable label for the composition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * The code specifying the level of confidentiality of the Composition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRVConfidentialityClassification
      */
-    public $confidentiality = null;
+    public $confidentiality;
 
     /**
      * A participant who has attested to the accuracy of the composition/document.
@@ -140,7 +140,7 @@ class FHIRComposition extends FHIRDomainResource implements \JsonSerializable
      * Identifies the organization or group who is responsible for ongoing maintenance of and access to the composition/document information.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $custodian = null;
+    public $custodian;
 
     /**
      * Relationships that this composition has with other compositions or documents that already exist.
@@ -654,9 +654,7 @@ class FHIRComposition extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Composition xmlns="http://hl7.org/fhir"></Composition>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Composition xmlns="http://hl7.org/fhir"></Composition>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->identifier)) {
             $this->identifier->xmlSerialize(true, $sxe->addChild('identifier'));
@@ -667,10 +665,8 @@ class FHIRComposition extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->category)) {
-            foreach ($this->category as $category) {
-                $category->xmlSerialize(true, $sxe->addChild('category'));
-            }
+        foreach ($this->category as $category) {
+            $category->xmlSerialize(true, $sxe->addChild('category'));
         }
         if (isset($this->subject)) {
             $this->subject->xmlSerialize(true, $sxe->addChild('subject'));
@@ -681,10 +677,8 @@ class FHIRComposition extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->date)) {
             $this->date->xmlSerialize(true, $sxe->addChild('date'));
         }
-        if (0 < count($this->author)) {
-            foreach ($this->author as $author) {
-                $author->xmlSerialize(true, $sxe->addChild('author'));
-            }
+        foreach ($this->author as $author) {
+            $author->xmlSerialize(true, $sxe->addChild('author'));
         }
         if (isset($this->title)) {
             $this->title->xmlSerialize(true, $sxe->addChild('title'));
@@ -692,28 +686,20 @@ class FHIRComposition extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->confidentiality)) {
             $this->confidentiality->xmlSerialize(true, $sxe->addChild('confidentiality'));
         }
-        if (0 < count($this->attester)) {
-            foreach ($this->attester as $attester) {
-                $attester->xmlSerialize(true, $sxe->addChild('attester'));
-            }
+        foreach ($this->attester as $attester) {
+            $attester->xmlSerialize(true, $sxe->addChild('attester'));
         }
         if (isset($this->custodian)) {
             $this->custodian->xmlSerialize(true, $sxe->addChild('custodian'));
         }
-        if (0 < count($this->relatesTo)) {
-            foreach ($this->relatesTo as $relatesTo) {
-                $relatesTo->xmlSerialize(true, $sxe->addChild('relatesTo'));
-            }
+        foreach ($this->relatesTo as $relatesTo) {
+            $relatesTo->xmlSerialize(true, $sxe->addChild('relatesTo'));
         }
-        if (0 < count($this->event)) {
-            foreach ($this->event as $event) {
-                $event->xmlSerialize(true, $sxe->addChild('event'));
-            }
+        foreach ($this->event as $event) {
+            $event->xmlSerialize(true, $sxe->addChild('event'));
         }
-        if (0 < count($this->section)) {
-            foreach ($this->section as $section) {
-                $section->xmlSerialize(true, $sxe->addChild('section'));
-            }
+        foreach ($this->section as $section) {
+            $section->xmlSerialize(true, $sxe->addChild('section'));
         }
         if ($returnSXE) {
             return $sxe;

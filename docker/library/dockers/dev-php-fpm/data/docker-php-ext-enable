@@ -11,7 +11,10 @@ usage() {
 	echo "       $0 --ini-name 0-apc.ini apcu apc"
 	echo
 	echo 'Possible values for module-name:'
-    printf '%s\n' *.so | sed 's/\.so$//' | xargs
+	for so in *.so; do
+		printf '%s ' "${so%.so}"
+	done
+	echo
 	echo
 	echo 'Some of the above modules are already compiled into PHP; please check'
 	echo 'the output of "php -i" to see which modules are already loaded.'
@@ -82,7 +85,9 @@ if [ "${pm}" = 'apk' ]; then
 fi
 
 for module in ${modules}; do
-	if readelf --wide --syms "${module}" | grep -q ' zend_extension_entry$'; then
+	# Tolerate a missing readelf: binutils is installed above only when needed.
+	syms="$(readelf --wide --syms "${module}" || true)"
+	if printf '%s\n' "${syms}" | grep -q ' zend_extension_entry$'; then
 		# https://wiki.php.net/internals/extensions#loading_zend_extensions
 		absModule="$(readlink -f "${module}")"
 		line="zend_extension=${absModule}"

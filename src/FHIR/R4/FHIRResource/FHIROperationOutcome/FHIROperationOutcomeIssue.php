@@ -73,25 +73,25 @@ class FHIROperationOutcomeIssue extends FHIRBackboneElement implements \JsonSeri
      * Indicates whether the issue indicates a variation from successful processing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIssueSeverity
      */
-    public $severity = null;
+    public $severity;
 
     /**
      * Describes the type of the issue. The system that creates an OperationOutcome SHALL choose the most applicable code from the IssueType value set, and may additional provide its own code for the error in the details element.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIssueType
      */
-    public $code = null;
+    public $code;
 
     /**
      * Additional details about the error. This may be a text description of the error or a system code that identifies the error.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $details = null;
+    public $details;
 
     /**
      * Additional diagnostic information about the issue.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $diagnostics = null;
+    public $diagnostics;
 
     /**
      * This element is deprecated because it is XML specific. It is replaced by issue.expression, which is format independent, and simpler to parse.
@@ -334,9 +334,7 @@ For resource issues, this will be a simple XPath limited to element names, repet
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<OperationOutcomeIssue xmlns="http://hl7.org/fhir"></OperationOutcomeIssue>');
-        }
+        $sxe ??= new \SimpleXMLElement('<OperationOutcomeIssue xmlns="http://hl7.org/fhir"></OperationOutcomeIssue>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->severity)) {
             $this->severity->xmlSerialize(true, $sxe->addChild('severity'));
@@ -350,15 +348,11 @@ For resource issues, this will be a simple XPath limited to element names, repet
         if (isset($this->diagnostics)) {
             $this->diagnostics->xmlSerialize(true, $sxe->addChild('diagnostics'));
         }
-        if (0 < count($this->location)) {
-            foreach ($this->location as $location) {
-                $location->xmlSerialize(true, $sxe->addChild('location'));
-            }
+        foreach ($this->location as $location) {
+            $location->xmlSerialize(true, $sxe->addChild('location'));
         }
-        if (0 < count($this->expression)) {
-            foreach ($this->expression as $expression) {
-                $expression->xmlSerialize(true, $sxe->addChild('expression'));
-            }
+        foreach ($this->expression as $expression) {
+            $expression->xmlSerialize(true, $sxe->addChild('expression'));
         }
         if ($returnSXE) {
             return $sxe;

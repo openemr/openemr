@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.openemr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -15,12 +17,13 @@ namespace OpenEMR\Patient\Cards;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\CardModel;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\TreatmentInterventionPreferenceService;
+use Symfony\Component\HttpFoundation\Request;
 
 class TreatmentPreferenceViewCard extends CardModel
 {
@@ -28,16 +31,15 @@ class TreatmentPreferenceViewCard extends CardModel
     private const CARD_ID_EXPAND = 'treatmentpref_ps_expand';
     private const CARD_ID = 'card_treatment_preferences';
 
-    /** @var TreatmentInterventionPreferenceService */
-    private $service;
+    private readonly TreatmentInterventionPreferenceService $service;
 
     /** @var string|null */
-    private $flashMessage = null;
+    private $flashMessage;
 
     /**
      * @param int $pid
      */
-    public function __construct(private $pid, array $opts = [])
+    public function __construct(private $pid, private readonly Request $request, array $opts = [])
     {
         $opts = $this->setupOpts($opts);
         parent::__construct($opts);
@@ -49,7 +51,7 @@ class TreatmentPreferenceViewCard extends CardModel
         $initiallyCollapsed = $this->getUserCardSetting(self::CARD_ID_EXPAND) == 0;
         $authCheck = AclMain::aclCheckCore('patients', 'demo', '', 'write');
 
-        $newOpts = [
+        return [
             'auth' => ['patients', 'demo'],
             'initiallyCollapsed' => $initiallyCollapsed,
             'add' => true,
@@ -62,19 +64,23 @@ class TreatmentPreferenceViewCard extends CardModel
                 'title' => xl('Treatment Intervention Preferences'),
                 'id' => self::CARD_ID_EXPAND,
                 'btnLabel' => "Edit",
-                'btnLink' => "javascript:toggleEditMode(true);",
-                'linkMethod' => 'html',
+                // card_base emits this as an inline `onclick`; a `javascript:`
+                // href would be stripped by |safe_href. The click itself is
+                // handled by the delegated `.js-card-toggle-edit` listener in
+                // the card template, which already calls preventDefault() —
+                // this only keeps the `#` href from jumping the page if that
+                // listener stops running.
+                'btnLink' => 'event.preventDefault();',
+                'linkMethod' => 'javascript',
                 'initiallyCollapsed' => $initiallyCollapsed,
                 'auth' => $authCheck
             ]
         ];
-
-        return $newOpts;
     }
 
-    private function getUserCardSetting($settingName)
+    private function getUserCardSetting(string $settingName)
     {
-        return \getUserSetting($settingName);
+        return UserSettingsService::getUserSetting($settingName);
     }
 
     public function getTemplateFile(): string
@@ -141,9 +147,8 @@ class TreatmentPreferenceViewCard extends CardModel
             'current_datetime' => date('Y-m-d\TH:i'),
             'message'          => $this->flashMessage,
         ];
-        $templateVars = array_merge($templateVars, $pref);
 
-        return $templateVars;
+        return array_merge($templateVars, $pref);
     }
 
 
@@ -170,7 +175,7 @@ class TreatmentPreferenceViewCard extends CardModel
     public function canEdit(): bool
     {
         return true; }
-    //public function canCollapse(): bool { return true; }
+    // public function canCollapse(): bool { return true; }
     public function getTitle(): string
     {
         return xl('Treatment Intervention Preferences'); }
@@ -179,7 +184,7 @@ class TreatmentPreferenceViewCard extends CardModel
         return 'card_treatment_preferences'; }
     public function isInitiallyCollapsed(): bool
     {
-        return (getUserSetting('card_treatment_preferences') == 0); }
+        return (UserSettingsService::getUserSetting('card_treatment_preferences') == 0); }
     public function getBackgroundColorClass(): string
     {
         return ''; }
@@ -189,7 +194,7 @@ class TreatmentPreferenceViewCard extends CardModel
 
     private function handlePost(): void
     {
-        $request = HttpRestRequest::createFromGlobals();
+        $request = $this->request;
 
         if ($request->getMethod() !== 'POST') {
             return;

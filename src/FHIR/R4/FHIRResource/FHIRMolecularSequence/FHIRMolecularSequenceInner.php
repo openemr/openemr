@@ -73,13 +73,13 @@ class FHIRMolecularSequenceInner extends FHIRBackboneElement implements \JsonSer
      * Structural variant inner start. If the coordinate system is either 0-based or 1-based, then start position is inclusive.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $start = null;
+    public $start;
 
     /**
      * Structural variant inner end. If the coordinate system is 0-based then end is exclusive and does not include the last position. If the coordinate system is 1-base, then end is inclusive and includes the last position.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $end = null;
+    public $end;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRMolecularSequenceInner extends FHIRBackboneElement implements \JsonSer
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MolecularSequenceInner xmlns="http://hl7.org/fhir"></MolecularSequenceInner>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MolecularSequenceInner xmlns="http://hl7.org/fhir"></MolecularSequenceInner>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->start)) {
             $this->start->xmlSerialize(true, $sxe->addChild('start'));

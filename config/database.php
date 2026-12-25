@@ -67,7 +67,7 @@ return [
 
         // Audit connection: no middleware, used by EventAuditLogger and some
         // application bootstrapping
-        $manager->register(ConnectionType::NonAudited, fn () =>
+        $manager->register(ConnectionType::NonAudited, fn (): Connection =>
             DriverManager::getConnection($opts->toDbalParams()));
 
         return $manager;
@@ -86,7 +86,7 @@ return [
     },
 
     // Doctrine Migrations
-    ConfigurationLoader::class => fn () => new ConfigurationArray([
+    ConfigurationLoader::class => fn (): ConfigurationLoader => new ConfigurationArray([
         'custom_template' => 'db/migration-template.php.tpl',
         'migrations_paths' => [
             // A future version of this will integrate w/ the modules system and
@@ -98,11 +98,11 @@ return [
             'execution_time_column_name' => 'execution_duration_ms',
         ],
     ]),
-    ConnectionLoader::class => fn (TC $c) => new ExistingConnection(
+    ConnectionLoader::class => fn (TC $c): ConnectionLoader => new ExistingConnection(
         $c->get(ConnectionManager::class)
             ->get(ConnectionType::NonAudited)
     ),
-    DependencyFactory::class => fn (TC $c) => DependencyFactory::fromConnection(
+    DependencyFactory::class => fn (TC $c): DependencyFactory => DependencyFactory::fromConnection(
         $c->get(ConfigurationLoader::class),
         $c->get(ConnectionLoader::class),
         $c->get(LoggerInterface::class),
@@ -130,12 +130,7 @@ return [
         $config->setNamingStrategy(new UnderscoreNamingStrategy(case: CASE_LOWER));
         // Future: TypedFieldMapper for custom types.
 
-        // These are only used in PHP <= 8.3 where native lazy objects aren't
-        // supported or enabled.
-        $config->enableNativeLazyObjects(version_compare(PHP_VERSION, '8.4.0', '>='));
-        $config->setProxyDir(sys_get_temp_dir());
-        $config->setProxyNamespace('DoctrineProxies');
-        $config->setAutoGenerateProxyClasses($isDevMode);
+        $config->enableNativeLazyObjects(true);
         return $config;
     },
 
@@ -145,7 +140,6 @@ return [
     // Note: Doctrine EntityManager types EventManager not
     // EventManagerInterface, so we use it as the key so it gets wired.
     EventManager::class => function (TC $c): EventManager {
-        $manager = new EventManager();
         // Future: add ORM lifecycle hooks in here
         //
         // Hookable events are defined in:
@@ -166,6 +160,6 @@ return [
         //
         // This should NOT be used for application events; stick with the
         // Symfony EventDispatcher in the kernel.
-        return $manager;
+        return new EventManager();
     },
 ];

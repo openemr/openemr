@@ -73,13 +73,13 @@ class FHIRExampleScenarioContainedInstance extends FHIRBackboneElement implement
      * Each resource contained in the instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $resourceId = null;
+    public $resourceId;
 
     /**
      * A specific version of a resource contained in the instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $versionId = null;
+    public $versionId;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRExampleScenarioContainedInstance extends FHIRBackboneElement implement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ExampleScenarioContainedInstance xmlns="http://hl7.org/fhir"></ExampleScenarioContainedInstance>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ExampleScenarioContainedInstance xmlns="http://hl7.org/fhir"></ExampleScenarioContainedInstance>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->resourceId)) {
             $this->resourceId->xmlSerialize(true, $sxe->addChild('resourceId'));

@@ -26,6 +26,7 @@ use OpenEMR\Common\Logging\{
     EventAuditLogger,
     EventCategory,
 };
+use OpenEMR\Common\Logging\Audit\MultiSink;
 use Psr\Clock\ClockInterface;
 
 use function Firehed\Container\env;
@@ -34,14 +35,14 @@ return [
     BreakglassCheckerInterface::class => BreakglassChecker::class,
     // See notes in BreakglassChecker's constructor: it must use the
     // non-audited connection in order to avoid an infinite loop w/ SQL logging
-    BreakglassChecker::class => fn (TC $c) => new BreakglassChecker(
+    BreakglassChecker::class => fn (TC $c): BreakglassChecker => new BreakglassChecker(
         $c->get(ConnectionManager::class)->get(ConnectionType::NonAudited),
     ),
 
     AuditLoggerInterface::class => EventAuditLogger::class,
     EventAuditLogger::class,
 
-    AuditConfig::class => function (TC $c) {
+    AuditConfig::class => function (TC $c): AuditConfig {
         $enabledCategories = array_map(
             EventCategory::from(...),
             explode(',', $c->getString('AUDIT_EVENT_TYPES')),
@@ -55,7 +56,7 @@ return [
         );
     },
     Audit\SinkInterface::class => Audit\MultiSink::class,
-    Audit\MultiSink::class => function (TC $c) {
+    Audit\MultiSink::class => function (TC $c): MultiSink {
         $sinks = [];
         $auditConn = $c->get(ConnectionManager::class)
             ->get(ConnectionType::NonAudited);
@@ -69,13 +70,13 @@ return [
 
 
     // ATNA logging config
-    Audit\Atna\TcpWriter::class => fn (TC $c) => new Audit\Atna\TcpWriter(
+    Audit\Atna\TcpWriter::class => fn (TC $c): Audit\Atna\TcpWriter => new Audit\Atna\TcpWriter(
         host: $c->getString('ATNA_AUDIT_HOST'),
         port: $c->getInt('ATNA_AUDIT_PORT'),
         localCert: $c->getString('ATNA_AUDIT_LOCALCERT'),
         caCert: $c->getString('ATNA_AUDIT_CACERT'),
     ),
-    Audit\AtnaSink::class => fn (TC $c) => new Audit\AtnaSink(
+    Audit\AtnaSink::class => fn (TC $c): Audit\AtnaSink => new Audit\AtnaSink(
         clock: $c->get(ClockInterface::class),
         writer: $c->get(Audit\Atna\TcpWriter::class),
         host: $c->getString('ATNA_AUDIT_HOST'),

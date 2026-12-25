@@ -14,12 +14,11 @@
 namespace OpenEMR\Controllers\Interface\Forms\Observation;
 
 use InvalidArgumentException;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\ReasonStatusCodes;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
@@ -31,6 +30,8 @@ use OpenEMR\Services\Search\SearchModifier;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Services\Utils\DateFormatterUtils;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,10 +39,11 @@ use Twig\Environment;
 
 class ObservationController
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     const DATE_FORMAT_SAVE = 'Y-m-d H:i:s';
     const DEFAULT_STATUS = 'preliminary';
+    private const RECORDED_READ_ONLY = "This observation was recorded from a questionnaire's answers and can't be changed here; change the questionnaire's answers instead.";
     private Environment $twig;
     private CodeTypesService $codeTypeService;
 
@@ -51,7 +53,7 @@ class ObservationController
         ?Environment $twig = null,
         private ?PatientService $patientService = new PatientService()
     ) {
-        $this->twig = $twig ?? (new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel()))->getTwig();
+        $this->twig = $twig ?? ServiceContainer::getTwig();
         $this->codeTypeService = new CodeTypesService();
     }
 
@@ -68,9 +70,6 @@ class ObservationController
     /**
      * Handle observation new/edit form using Twig template
      * AI Generated: Enhanced to support QuestionnaireResponse linking
-     *
-     * @param Request $request
-     * @return Response
      */
     public function newAction(Request $request): Response
     {
@@ -156,7 +155,7 @@ class ObservationController
 
             return $this->createResponse($content);
         } catch (\Throwable $e) {
-            $this->getSystemLogger()->error("Error rendering observation form", [
+            $this->logger()->error("Error rendering observation form", [
                 'exception' => $e,
                 'formId' => $formId,
                 'pid' => $pid,
@@ -173,9 +172,6 @@ class ObservationController
     /**
      * Handle observation list view using Twig template
      * AI Generated: New method to render list view from observation_list_screen.html design
-     *
-     * @param Request $request
-     * @return Response
      */
     public function listAction(Request $request): Response
     {
@@ -185,7 +181,9 @@ class ObservationController
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $pid = $session->get('pid') ?? 0;
-        $encounter = $session->get('encounter') ?? 0;
+        // A form lists in its own encounter, where a save puts its observations, so a form opened
+        // from another encounter still shows what was just saved in it.
+        $encounter = $this->formEncounter($request->query->getInt('id'), $pid) ?? $session->get('encounter') ?? 0;
 
         try {
             // Get observations with filtering
@@ -193,23 +191,27 @@ class ObservationController
             $parentObservation = new TokenSearchField("parent_observation_id", [new TokenSearchValue(null)]);
             $parentObservation->setModifier(SearchModifier::MISSING);
             $result = $this->observationService->searchAndPopulateChildObservations(['pid' => $pid, 'encounter' => $encounter
-                ,'parent_observation_id' => $parentObservation, 'form_id' => $request->query->get('id', null)]); //, 'parent_observation' => $parentObservation]);
+                ,'parent_observation_id' => $parentObservation, 'form_id' => $request->query->get('id', null)]); // , 'parent_observation' => $parentObservation]);
             $observations = $result->getData();
 
             // Prepare template data
             $templateData = [
                 'observations' => $observations,
-                'formId' => $request->query->get('id', null)
+                'formId' => $request->query->get('id', null),
+                'csrf_token' => CsrfUtils::collectCsrfToken($session),
             ];
             if ($request->query->get('status') === 'saved') {
                 $templateData['statusMessage'] = xl('Observation saved successfully.');
                 $templateData['statusType'] = 'success';
                 $templateData['refreshParent'] = true;
-            } else if ($request->query->get('status') === 'delete_success') {
+            } elseif ($request->query->get('status') === 'delete_success') {
                 $templateData['statusMessage'] = xl('Observation deleted successfully.');
                 $templateData['statusType'] = 'success';
                 $templateData['refreshParent'] = true;
-            } else if ($request->query->get('status') === 'delete_failed') {
+            } elseif ($request->query->get('status') === 'delete_refused') {
+                $templateData['statusMessage'] = xl(self::RECORDED_READ_ONLY);
+                $templateData['statusType'] = 'warning';
+            } elseif ($request->query->get('status') === 'delete_failed') {
                 $templateData['statusMessage'] = xl('Failed to delete observation. Please try again.');
                 $templateData['statusType'] = 'danger';
             }
@@ -219,7 +221,7 @@ class ObservationController
 
             return $this->createResponse($content);
         } catch (\Throwable $e) {
-            $this->getSystemLogger()->error("Error rendering observation list", [
+            $this->logger()->error("Error rendering observation list", [
                 'exception' => $e,
                 'pid' => $pid,
                 'encounter' => $encounter
@@ -235,9 +237,6 @@ class ObservationController
     /**
      * Handle observation save with enhanced data structure
      * AI Generated: Enhanced to support Design 1 sub-observations and new schema, to handle QuestionnaireResponse linking
-     *
-     * @param Request $request
-     * @return Response
      */
     public function saveAction(Request $request): Response
     {
@@ -253,7 +252,10 @@ class ObservationController
             );
         }
 
-        $formId = $request->query->getInt('id');
+        // The edit template renders `?id=` (empty) for a fresh observation, so
+        // use get()+cast rather than InputBag::getInt() which throws on
+        // present-but-non-int values.
+        $formId = (int) $request->query->get('id', 0);
         $postData = $request->request->all();
 
         try {
@@ -264,8 +266,11 @@ class ObservationController
             return $this->createRedirectResponse(
                 $this->buildObservationFormUrl((int) $observation['form_id'], 'saved')
             );
+        } catch (\DomainException) {
+            // A recorded observation, which is read-only here; nothing was saved.
+            return $this->createResponse(xlt(self::RECORDED_READ_ONLY), Response::HTTP_FORBIDDEN);
         } catch (\Throwable $e) {
-            $this->getSystemLogger()->error("Error saving observation", [
+            $this->logger()->error("Error saving observation", [
                 'exception' => $e,
                 'formId' => $formId,
                 'postData' => $postData
@@ -277,6 +282,19 @@ class ObservationController
         }
     }
 
+    /**
+     * The encounter of the patient's Observation form with this form id; null when there is no
+     * such form, or no form id.
+     */
+    private function formEncounter(int $formId, mixed $pid): ?int
+    {
+        if ($formId <= 0 || !is_numeric($pid) || (int) $pid <= 0) {
+            return null;
+        }
+
+        return $this->observationService?->observationFormEncounter($formId, (int) $pid);
+    }
+
     public function processEnhancedFormSave(int $formId, array $postData): array
     {
         // bundle everything in a transaction
@@ -285,6 +303,33 @@ class ObservationController
             // Extract main observation data
             $observationId = (int)($postData['observation_id'] ?? 0);
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            // No form id (or a negative one) starts a new form from the allocator.
+            $formId = max(0, $formId);
+            // A form id from the request must name one of this patient's Observation forms that
+            // is not deleted; otherwise an observation could join another form, or reuse an id the
+            // allocator never issued. The observation goes in that form's encounter, so a form
+            // opened from another encounter (the patient's history, a report) saves where it is.
+            // A new form goes in the open encounter.
+            $sessionPid = $session->get('pid');
+            $sessionEncounter = $session->get('encounter');
+            $patientId = is_numeric($sessionPid) ? (int) $sessionPid : 0;
+            $encounterId = $formId === 0
+                ? (is_numeric($sessionEncounter) ? (int) $sessionEncounter : 0)
+                : ($patientId > 0 ? $this->observationService?->observationFormEncounter($formId, $patientId) : null);
+            if ($encounterId === null) {
+                throw new \Exception("Observation form {$formId} is not one of this patient's forms.");
+            }
+            // Observations recorded from questionnaire answers are read-only here, and so is the
+            // form holding them, which holds only those. The answers are their source: recording
+            // again rewrites them from the answers, so a hand edit would be silently undone, and
+            // filing or deleting the questionnaire moves or takes back the whole form, so an
+            // observation added by hand would be left behind or deleted with it. To change one,
+            // change the questionnaire's answers.
+            $formIsRecorded = $formId > 0 && $this->observationService?->holdsRecordedObservations($formId, $patientId) === true;
+            $isRecorded = $observationId > 0 && $this->observationService?->isRecordedObservation($observationId, $patientId) === true;
+            if ($formIsRecorded || $isRecorded) {
+                throw new \DomainException(self::RECORDED_READ_ONLY);
+            }
             if ($observationId > 0) {
                 $observation = $this->observationService->getObservationById($observationId, $session->get('pid'));
                 if (empty($observation)) {
@@ -295,7 +340,7 @@ class ObservationController
             }
             $observation['form_id'] = $formId;
             $observation['pid'] = $session->get('pid');
-            $observation['encounter'] = $session->get('encounter');
+            $observation['encounter'] = $encounterId;
             $observation['user'] = $session->get('authUser');
             $observation['groupname'] = $session->get('authProvider');
             $observation['authorized'] = $session->get('userauthorized') ?? 0;
@@ -303,9 +348,29 @@ class ObservationController
             // grab any ids before postData can overwrite them
             $originalIds = array_filter(array_map(fn($sub) => $sub['id'] ?? 0, $observation['sub_observations'] ?? []));
 
+            // Merge only the clinical fields the enhanced observation form
+            // legitimately edits. Server-controlled identity + provenance
+            // fields (id, pid, encounter, form_id, user, groupname, authorized,
+            // uuid, parent_observation_id, questionnaire_response_id) are set
+            // above and must not be overridden by request input.
+            $allowedPostFields = [
+                'code',
+                'description',
+                'ob_value',
+                'ob_unit',
+                'ob_status',
+                'date',
+                'date_end',
+                'code_type',
+                'table_code',
+                'ob_type',
+                'observation',
+                'ob_reason_code',
+                'ob_reason_status',
+                'ob_reason_text',
+            ];
             foreach ($postData as $fieldName => $value) {
-                // update only fields that exist in the observation
-                if (!in_array($fieldName, ['form_id', 'pid', 'encounter', 'userauthorized', 'groupname', 'user'])) {
+                if (in_array($fieldName, $allowedPostFields, true)) {
                     $observation[$fieldName] = $value;
                 }
             }
@@ -330,13 +395,47 @@ class ObservationController
 
             // Extract sub-observations data
             $submittedObservations = $this->extractSubObservationsData($observation, $postData);
+            // A submitted sub-observation id must already be one of this observation's own, so no
+            // row is pulled in from another observation or form by naming its id (the save would
+            // give it this observation's form and response).
+            $ownSubIds = [];
+            if ($observationId > 0) {
+                foreach ($this->observationService?->getSubObservations($observationId) ?? [] as $own) {
+                    $ownId = is_array($own) ? ($own['id'] ?? null) : null;
+                    if (is_numeric($ownId)) {
+                        $ownSubIds[] = (int) $ownId;
+                    }
+                }
+            }
+            // The raw value is judged, not a cast of it: the database would match '99junk' to row
+            // 99. Only empty or zero (a new one) or a positive whole number it owns is accepted,
+            // and the save gets that number.
+            $checkedObservations = [];
+            foreach ($submittedObservations as $submitted) {
+                if (!is_array($submitted)) {
+                    continue;
+                }
+                $submittedId = $submitted['id'] ?? null;
+                $isNew = in_array($submittedId, [null, '', 0, '0'], true);
+                $subId = match (true) {
+                    $isNew => 0,
+                    is_int($submittedId) && $submittedId > 0 => $submittedId,
+                    is_string($submittedId) && ctype_digit($submittedId) => (int) $submittedId,
+                    default => null,
+                };
+                if ($subId === null || ($subId > 0 && !in_array($subId, $ownSubIds, true))) {
+                    throw new \Exception('A submitted sub-observation is not part of this observation.');
+                }
+                $submitted['id'] = $subId;
+                $checkedObservations[] = $submitted;
+            }
+            $submittedObservations = $checkedObservations;
             // we cleanup the sub observations first so the final save will return the correct data structure
-            $submittedIds = array_filter(array_map(fn($sub) => $sub['id'] ?? 0, $submittedObservations));
+            $submittedIds = array_filter(array_column($submittedObservations, 'id'));
             $idsToDelete = array_diff($originalIds, $submittedIds);
             $pid = $session->get('pid');
-            $encounter = $session->get('encounter');
             foreach ($idsToDelete as $idToDelete) {
-                $this->observationService->deleteObservationById($idToDelete, $formId, $pid, $encounter);
+                $this->observationService->deleteObservationById($idToDelete, $formId, $pid, $encounterId);
             }
             $observation['sub_observations'] = $submittedObservations;
             // Save main observation with sub-observations
@@ -369,7 +468,7 @@ class ObservationController
 
             return $result ? intval($result) : null;
         } catch (\Throwable $e) {
-            $this->getSystemLogger()->error("Error converting FHIR ID to local ID", [
+            $this->logger()->error("Error converting FHIR ID to local ID", [
                 'exception' => $e,
                 'fhir_id' => $fhirId
             ]);
@@ -411,7 +510,7 @@ class ObservationController
                 'questionnaire_data' => $questionnaireData
             ];
         } catch (\Throwable $e) {
-            $this->getSystemLogger()->error("Error getting QuestionnaireResponse details", [
+            $this->logger()->error("Error getting QuestionnaireResponse details", [
                 'exception' => $e,
                 'questionnaire_response_id' => $questionnaireResponseId
             ]);
@@ -422,9 +521,6 @@ class ObservationController
     /**
      * Extract sub-observations data from form POST
      * AI Generated: New method to handle Design 1 sub-observations
-     *
-     * @param array $postData
-     * @return array
      */
     private function extractSubObservationsData(array $mainObservation, array $postData): array
     {
@@ -465,20 +561,25 @@ class ObservationController
     /**
      * Handle observation delete
      * AI Generated: Enhanced to handle sub-observations
-     *
-     * @param Request $request
-     * @return Response
      */
     public function deleteAction(Request $request): Response
     {
         if (!$this->getFormService()->hasFormPermission("observation")) {
             return $this->createResponse(xlt("Unauthorized access"), Response::HTTP_UNAUTHORIZED);
         }
-        $observationId = $request->query->getInt('id');
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        if (!CsrfUtils::verifyCsrfToken($request->query->get('csrf_token'), session: $session)) {
+            return $this->createResponse(
+                xlt("Authentication Error"),
+                Response::HTTP_UNAUTHORIZED
+            );
+        }
+        $observationId = $request->query->getInt('id');
         $pid = $session->get('pid');
-        $encounter = $session->get('encounter');
         $formId = $request->query->getInt('form_id', 0);
+        // The form's own encounter, as a save uses, so a form opened from another encounter can
+        // delete its observations.
+        $encounter = $this->formEncounter($formId, $pid) ?? $session->get('encounter');
         $committed = false;
         try {
             if ($observationId <= 0) {
@@ -502,6 +603,12 @@ class ObservationController
             if ($observation['encounter'] != $encounter) {
                 throw new InvalidArgumentException('Mismatched encounter id');
             }
+            if (is_numeric($pid) && $this->observationService?->isRecordedObservation($observationId, (int) $pid) === true) {
+                // Read-only here; retrying can't change that, so the list says why.
+                return $this->createRedirectResponse(
+                    $this->buildObservationFormUrl($formId, 'delete_refused')
+                );
+            }
             $this->observationService->deleteObservationById($observationId, $formId, $pid, $encounter);
             QueryUtils::commitTransaction();
             $committed = true;
@@ -509,7 +616,7 @@ class ObservationController
                 $this->buildObservationFormUrl($formId, 'delete_success')
             );
         } catch (\Throwable $e) {
-            $this->getSystemLogger()->error("Error deleting observation", [
+            $this->logger()->error("Error deleting observation", [
                 'exception' => $e,
                 'formId' => $formId
             ]);
@@ -525,12 +632,6 @@ class ObservationController
 
     /**
      * Handle observation report (unchanged from original)
-     *
-     * @param int $pid
-     * @param int $encounter
-     * @param int $cols
-     * @param int|null $id
-     * @return Response
      */
     public function reportAction(int $pid, int $encounter, int $cols, ?int $id): Response
     {
@@ -545,9 +646,6 @@ class ObservationController
 
     /**
      * Handle observation view (delegates to new)
-     *
-     * @param Request $request
-     * @return Response
      */
     public function viewAction(Request $request): Response
     {
@@ -556,17 +654,13 @@ class ObservationController
 
     /**
      * Create HTTP Response
-     *
-     * @param string $content
-     * @param int $status
-     * @return Response
      */
     private function createResponse(string $content, int $status = Response::HTTP_OK): Response
     {
         return new Response($content, $status, ['Content-Type' => 'text/html; charset=utf-8']);
     }
 
-    private function createRedirectResponse(string $url, int $status = Response::HTTP_SEE_OTHER): Response
+    private function createRedirectResponse(string $url, int $status = Response::HTTP_SEE_OTHER): RedirectResponse
     {
         return new RedirectResponse($url, $status);
     }
@@ -580,9 +674,6 @@ class ObservationController
 
     /**
      * Generate form redirect HTML
-     *
-     * @param string $title
-     * @return string
      */
     private function getFormJumpHtml(string $title): string
     {
@@ -591,14 +682,8 @@ class ObservationController
 
     /**
      * Render observation report (unchanged from original)
-     *
-     * @param int $pid
-     * @param int $encounter
-     * @param mixed $cols
-     * @param int|null $id
-     * @return string
      */
-    private function renderReport(int $pid, int $encounter, $cols, $id): string
+    private function renderReport(int $pid, int $encounter, int $cols, ?int $id): string
     {
         if (!$id) {
             return "";
@@ -617,9 +702,6 @@ class ObservationController
     /**
      * Format observation for display in list or report
      * AI Generated: New method to support consistent display formatting
-     *
-     * @param array $observation
-     * @return array
      */
     public function formatObservationForDisplay(array $observation): array
     {
@@ -653,8 +735,6 @@ class ObservationController
 
     /**
      * Get ObservationService instance (for testing)
-     *
-     * @return ObservationService
      */
     public function getObservationService(): ObservationService
     {
@@ -663,8 +743,6 @@ class ObservationController
 
     /**
      * Get FormService instance (for testing)
-     *
-     * @return FormService
      */
     public function getFormService(): FormService
     {
@@ -682,13 +760,18 @@ class ObservationController
             // no id provided and no form_id provided
             // show new / edit view
             return false;
-        } else if ($request->query->getInt('form_id') <= 0) {
+        } elseif ($request->query->getInt('form_id') <= 0) {
             // if we only have an id(form_id) provided we show the list view as data exists for this form
             return true;
-        } else {
-            // we have either a form_id (new observation) or both id and form_id provided (edit observation)
-            // show the edit view
-            return false;
         }
+
+        // we have either a form_id (new observation) or both id and form_id provided (edit observation)
+        // show the edit view
+        return false;
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

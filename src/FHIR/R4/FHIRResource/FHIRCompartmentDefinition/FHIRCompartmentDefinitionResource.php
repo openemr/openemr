@@ -73,7 +73,7 @@ class FHIRCompartmentDefinitionResource extends FHIRBackboneElement implements \
      * The name of a resource supported by the server.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * The name of a search parameter that represents the link to the compartment. More than one may be listed because a resource may be linked to a compartment in more than one way,.
@@ -85,7 +85,7 @@ class FHIRCompartmentDefinitionResource extends FHIRBackboneElement implements \
      * Additional documentation about the resource and compartment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * @var string
@@ -223,17 +223,13 @@ class FHIRCompartmentDefinitionResource extends FHIRBackboneElement implements \
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CompartmentDefinitionResource xmlns="http://hl7.org/fhir"></CompartmentDefinitionResource>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CompartmentDefinitionResource xmlns="http://hl7.org/fhir"></CompartmentDefinitionResource>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));
         }
-        if (0 < count($this->param)) {
-            foreach ($this->param as $param) {
-                $param->xmlSerialize(true, $sxe->addChild('param'));
-            }
+        foreach ($this->param as $param) {
+            $param->xmlSerialize(true, $sxe->addChild('param'));
         }
         if (isset($this->documentation)) {
             $this->documentation->xmlSerialize(true, $sxe->addChild('documentation'));

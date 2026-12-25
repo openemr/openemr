@@ -6,8 +6,10 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2023-2025 Jerry Padgett <sjpadgett@gmail.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General public License 3
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Modules\FaxSMS\Controller;
@@ -17,30 +19,31 @@ use Exception;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxChannelInterface;
+use OpenEMR\Modules\FaxSMS\Contracts\FaxDocumentDisposalInterface;
 use OpenEMR\Modules\FaxSMS\EtherFax\EtherFaxClient;
 use OpenEMR\Modules\FaxSMS\EtherFax\FaxResult;
+use OpenEMR\Modules\FaxSMS\Exception\FaxDocumentAccessException;
 use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
 use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
 use OpenEMR\Services\ImageUtilities\HandleImageService;
+use Symfony\Component\HttpFoundation\Request;
 
-class EtherFaxActions extends AppDispatch implements FaxChannelInterface
+class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDocumentDisposalInterface
 {
+    use FaxDocumentDisposalTrait;
+
     public static $timeZone;
     protected string $baseDir = '';
-    protected $uriDir;
-    protected $serverUrl;
     protected $credentials;
     public string $portalUrl;
     protected CryptoInterface $crypto;
     private readonly EtherFaxClient $client;
     private readonly FaxUploadStaging $uploadStaging;
-    private mixed $appSecret;
-    private mixed $sid;
-    private mixed $appKey;
 
-    public function __construct()
+    public function __construct(Request $request)
     {
         if (empty(OEGlobalsBag::getInstance()->get('oefax_enable_fax') ?? null)) {
             throw new \Exception(xlt("Access denied! Module not enabled"));
@@ -49,7 +52,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
         $this->crypto = ServiceContainer::getCrypto();
         $this->uploadStaging = FaxUploadStaging::create();
         $this->baseDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
-        $this->uriDir = OEGlobalsBag::getInstance()->get('OE_SITE_WEBROOT');
         $this->credentials = $this->getCredentials();
         $this->client = new EtherFaxClient();
         $this->client->setCredentials(
@@ -59,38 +61,36 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
             $this->credentials['appKey'] ?? ''
         );
         $this->portalUrl = "https://clients.connect.etherfax.net/Account/Login";
-        parent::__construct();
+        parent::__construct($request);
     }
 
-    /**
-     * @return mixed
-     */
     public function getCredentials(): mixed
     {
-        $credentials = AppDispatch::getSetup();
-
-        $this->sid = $credentials['username'] ?? '';
-        $this->appKey = $credentials['appKey'] ?? '';
-        $this->appSecret = $credentials['appSecret'] ?? '';
-        $this->serverUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
-        $this->uriDir = $this->serverUrl . $this->uriDir;
-
-        return $credentials;
+        return AppDispatch::getSetup();
     }
 
     /**
-     * @return string
+     * Count of inbound faxes waiting to be read, for the main menu badge.
+     *
+     * Read live from the EtherFax inbox (unread), the same thing the other
+     * fax vendors report, so the count is current without downloading the
+     * faxes. If the account cannot be reached or the inbox request fails,
+     * the count of received faxes still in the local queue is returned
+     * instead (sent faxes are not counted).
+     * A real unread count of 0 is returned as 0.
      */
     public function fetchReminderCount(): string
     {
-        // removed polling API to download pending faxes.
-        // this is better served in a background task.
-        return json_encode($this->fetchQueueCount());
+        if ($this->authenticate()) {
+            $unread = $this->client->getUnreadFaxCount();
+            if ($unread !== null) {
+                return (string)$unread;
+            }
+        }
+
+        return (string)$this->fetchQueueCount();
     }
 
-    /**
-     * @return int
-     */
     public function pollAndInsertAllPendingFax(): int
     {
         // authenticate and return if not successful. security measure
@@ -114,9 +114,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
         return $c;
     }
 
-    /**
-     * @return string
-     */
     public function faxProcessUploads(): string
     {
         $upload = $_FILES['fax'] ?? null;
@@ -128,7 +125,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
     /**
      * TODO: decrypt document
      *
-     * @return string
      * @throws \PHPMailer\PHPMailer\Exception
      */
     public function sendFax(): string
@@ -139,7 +135,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
         $isContent = $this->getRequest('isContent');
         $file = $this->getRequest('file');
         $docId = $this->getRequest('docid');
-        $phone = $this->formatPhone($this->getRequest('phone'));
+        $phone = $this->formatPhone($this->getRequest('phone', ''));
         $isDocuments = (bool)$this->getRequest('isDocuments');
         $email = $this->getRequest('email');
         $hasEmail = $this->validEmail($email);
@@ -151,29 +147,35 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
         $tag = $user['username'] ?? '';
         $fileName = '';
 
-        // Validate file path if not content
+        // Validate the file path. Every existing file the request names must
+        // be under send/, whatever flags come with it: inline content
+        // (`isContent`) is bytes, never a path, so it can't exempt a path. A
+        // patient document send names the document's own storage path, which
+        // is never under send/; it is read by document id below, so the path
+        // isn't used.
         $allowedTempDir = realpath($this->baseDir . '/send/');
-        if (empty($isContent)) {
+        if (!$isDocuments) {
             if (str_starts_with((string)$file, 'file://')) {
                 $file = substr((string)$file, 7);
             }
-            $realPath = realpath((string)$file);
-            if ($realPath !== false) {
+            if (is_string($file) && is_file($file)) {
+                $realPath = realpath($file);
                 $allowedRoot = $allowedTempDir !== false
                     ? rtrim($allowedTempDir, DIRECTORY_SEPARATOR)
                     : false;
                 // Require an exact match or a true child path; a bare prefix
                 // check would let a sibling like ".../send_evil" slip through.
-                $withinAllowed = $allowedRoot !== false
+                $withinAllowed = $realPath !== false
+                    && $allowedRoot !== false
                     && ($realPath === $allowedRoot
                         || str_starts_with($realPath, $allowedRoot . DIRECTORY_SEPARATOR));
-                if (!$withinAllowed) {
-                    error_log("Path traversal blocked: " . $realPath);
+                if ($realPath === false || !$withinAllowed) {
+                    error_log("Path traversal blocked: " . ($realPath === false ? $file : $realPath));
                     return xlt('Error: Invalid file location');
                 }
                 $file = str_replace("\\", "/", $realPath);
-                $fileName = pathinfo((string)$file, PATHINFO_BASENAME);
-            } else {
+                $fileName = pathinfo($file, PATHINFO_BASENAME);
+            } elseif (empty($isContent)) {
                 return xlt('Error: No Fax content');
             }
         }
@@ -200,11 +202,16 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
             $fileName = pathinfo($file, PATHINFO_BASENAME);
         }
 
-        // If document mode, load from Document table instead
+        // If document mode, load from Document table instead, enforcing the
+        // document ACLs and patient ownership for the request-supplied id.
         if ($isDocuments) {
-            $doc = new Document($docId);
-            $file = $doc->get_data();
-            $fileName = $doc->get_name() ?? 'document';
+            try {
+                $document = $this->readAuthorizedFaxDocument($docId);
+            } catch (FaxDocumentAccessException $e) {
+                return $e->getMessage();
+            }
+            $file = $document['content'];
+            $fileName = $document['name'];
         }
 
         // Optional email copy. $file is raw bytes when either the
@@ -306,10 +313,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
         return 'Error: ' . json_encode($resultName);
     }
 
-    /**
-     * @param $acl
-     * @return int
-     */
     public function authenticate($acl = ['patients', 'appt']): int
     {
         if (empty($this->credentials)) {
@@ -325,24 +328,19 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
         return $this->verifyAcl($acl[0], $acl[1]);
     }
 
-    /**
-     * @param $n
-     * @return bool
-     */
     public function validatePhone($n): bool
     {
         return preg_match("/^\+[1-9]\d{10,14}$/", (string)$n);
     }
 
     /**
-     * @return string
      * @throws \PHPMailer\PHPMailer\Exception
      */
     public function forwardFax(): string
     {
         $jobId = $this->getRequest('docid');
         $email = $this->getRequest('email');
-        $faxNumber = $this->formatPhone($this->getRequest('phone'));
+        $faxNumber = $this->formatPhone($this->getRequest('phone', ''));
         $hasEmail = $this->validEmail($email);
         $smtpEnabled = !empty(OEGlobalsBag::getInstance()->getString('SMTP_HOST') ?? null);
         $user = $this::getLoggedInUser();
@@ -364,7 +362,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
         $c_header = (string)$fax->DocumentParams->Type;
         $stagedPath = $this->uploadStaging->stageInternalPayload(
             $this->baseDir,
-            base64_decode((string)$content),
+            \OpenEMR\Common\Utils\LenientBase64::decode((string)$content),
             (string)$jobId,
             $c_header
         );
@@ -413,10 +411,8 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
 
     /**
      * Rest Endpoint
-     *
-     * @return string|void
      */
-    public function getPending()
+    public function getPending(): string
     {
         if (!$this->authenticate()) {
             return $this->authErrorDefault;
@@ -487,7 +483,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
         exit();
     }
 
-    private function getTransactionTypeWord($transactionType)
+    private function getTransactionTypeWord(int $transactionType): string
     {
         $transactionTypes = [
             '0' => xlt('Received'),
@@ -512,7 +508,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
         return 'No';
     }
 
-    private function generateFaxForm($id, $recognized)
+    private function generateFaxForm($id, $recognized): string
     {
         if (empty($recognized)) {
             return '';
@@ -535,7 +531,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
         return $form;
     }
 
-    private function generateActionLinks($id, $record_id, $pid_assumed)
+    private function generateActionLinks($id, $record_id, $pid_assumed): string
     {
         return "<a role='button' href='#' onclick=\"createPatient(event, " . attr_js($id) . ", " . attr_js($record_id) . ", " . attr_js(json_encode([])) . ")\">
                 <i class='fa fa-chart-simple mr-2' title='" . xla("Chart fax or Create patient and chart fax to documents.") . "'></i>
@@ -557,14 +553,13 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
             </a>";
     }
 
-    private function generateDetailLink($id, $recognized)
+    private function generateDetailLink($id, $recognized): string
     {
         $showFlag = count($recognized);
         return $showFlag ? "<a role='button' href='#' class='btn btn-link fa fa-eye' onclick='toggleDetail(\"#" . text($id) . "\")'></a>" . text($showFlag) . ' ' . xlt("Items") : '';
     }
 
     /**
-     * @return string
      * @throws Exception
      */
     public function viewFax(): string
@@ -574,6 +569,11 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
         }
 
         $docId = $this->getRequest('docid');
+        // A queue row id or an etherFax job id; either way it becomes part of
+        // the saved file name, so it may hold nothing that changes the path.
+        if (!is_string($docId) || !ctype_alnum(str_replace('-', '', $docId))) {
+            return Json::encode(['error' => xlt('Fax not found')]);
+        }
         $isDownload = $this->getRequest('download') == 'true';
         $isDelete = $this->getRequest('delete');
 
@@ -582,6 +582,9 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
         } catch (\Throwable $e) {
             error_log('EtherFaxActions: ' . $e->getMessage());
             return 'Error: ' . xlt('Could not retrieve fax');
+        }
+        if (!$apiResponse instanceof \stdClass) {
+            return Json::encode(['error' => xlt('Fax not found')]);
         }
 
         if ($isDelete && !empty($apiResponse->JobId)) {
@@ -612,7 +615,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
             // Write encrypted-at-rest; disposeDocument's download branch
             // decrypts via FaxUploadStaging::decryptFileBytes when streaming
             // the file to the browser.
-            file_put_contents($file_name, $this->crypto->encryptForFilesystem(base64_decode((string)$faxImage)));
+            file_put_contents($file_name, $this->crypto->encryptForFilesystem(\OpenEMR\Common\Utils\LenientBase64::decode((string)$faxImage)));
             $this->setSession('where', $file_name);
             $this->setFaxDeleted($apiResponse->JobId);
 
@@ -623,8 +626,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
     }
 
     /**
-     * @param $encodedFax
-     * @return string
      * @throws Exception
      */
     public function formatFax($encodedFax): string
@@ -635,186 +636,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
         return $formatted_document ? base64_encode($formatted_document) : false;
     }
 
-    /**
-     * @return string
-     */
-
-    public function disposeDocument(): string
-    {
-        if (!$this->authenticate()) {
-            http_response_code(403);
-            return json_encode(['success' => false, 'message' => xlt('Unauthorized')]);
-        }
-
-        $response = ['success' => false, 'message' => '', 'url' => ''];
-        $where = (string)($this->getRequest('file_path') ?? $this->getSession('where') ?? '');
-
-        if (empty($where)) {
-            return json_encode(['success' => false, 'message' => xlt('No file path specified')]);
-        }
-        $allowedRoot = realpath($this->baseDir) ?: $this->baseDir;
-        $targetPath = $this->normalizePath($where);
-
-        if (!$this->isPathAllowed($targetPath, $allowedRoot)) {
-            error_log("SECURITY: Fax disposeDocument path violation: {$targetPath}");
-            http_response_code(403);
-            return json_encode(['success' => false, 'message' => xlt('Access denied')]);
-        }
-
-        $content = (string)$this->getRequest('content', '');
-        $action = (string)$this->getRequest('action', '');
-
-        if ($action === 'download') {
-            // Only allow download from allowed root
-            if (!is_file($targetPath)) {
-                return json_encode(['success' => false, 'message' => xlt('File not found')]);
-            }
-            $this->sendFile($targetPath);
-            // Best effort cleanup for temp files created by this controller
-            @unlink($targetPath);
-            return json_encode(['success' => true, 'url' => $targetPath]);
-        }
-
-        if (!empty($content) && $action === 'setup') {
-            // Only allow fax-safe extensions
-            $ext = strtolower(pathinfo($targetPath, PATHINFO_EXTENSION));
-            $allowedExtensions = ['pdf', 'tif', 'tiff', 'txt'];
-            if (!in_array($ext, $allowedExtensions, true)) {
-                error_log("SECURITY: Disallowed file extension in disposeDocument: .{$ext}");
-                return json_encode(['success' => false, 'message' => xlt('Invalid file type')]);
-            }
-
-            $decoded = base64_decode($content, true);
-            if ($decoded === false) {
-                return json_encode(['success' => false, 'message' => xlt('Invalid content encoding')]);
-            }
-
-            // Simple executable content guard (PHP tags, HTML script). This is a defense-in-depth measure.
-            if ($this->containsExecutableCode($decoded)) {
-                error_log("SECURITY: Executable content blocked in disposeDocument");
-                return json_encode(['success' => false, 'message' => xlt('Malicious content detected')]);
-            }
-
-            // Ensure directory exists
-            $dir = dirname($targetPath);
-            if (!is_dir($dir) && !mkdir($dir, 0770, true)) {
-                return json_encode(['success' => false, 'message' => xlt('Failed to create directory')]);
-            }
-
-            // Write atomically; encrypt-at-rest so the download branch's
-            // sendFile call (which decrypts via decryptFileBytes) is the
-            // only path that ever sees the plaintext bytes on disk.
-            $tmp = tempnam($dir, 'fax_');
-            if ($tmp === false) {
-                return json_encode(['success' => false, 'message' => xlt('Failed to create temp file')]);
-            }
-            $bytes = file_put_contents($tmp, $this->crypto->encryptForFilesystem($decoded), LOCK_EX);
-            if ($bytes === false) {
-                @unlink($tmp);
-                return json_encode(['success' => false, 'message' => xlt('Failed to write file')]);
-            }
-            // Move to destination
-            if (!@rename($tmp, $targetPath)) {
-                @unlink($tmp);
-                return json_encode(['success' => false, 'message' => xlt('Failed to finalize file')]);
-            }
-            @chmod($targetPath, 0660);
-
-            $response['success'] = true;
-            $response['url'] = $targetPath;
-            return json_encode($response);
-        } elseif ($action === 'setup') {
-            // Setup without content should not create files; just acknowledge if path is allowed
-            $response['success'] = true;
-            $response['url'] = $targetPath;
-            return json_encode($response);
-        }
-
-        // Default: unsupported action
-        return json_encode(['success' => false, 'message' => xlt('Unsupported action')]);
-    }
-
-    /**
-     * Normalize a filesystem path without resolving symlinks from user input.
-     */
-    private function normalizePath(string $path): string
-    {
-        $parts = [];
-        foreach (explode(DIRECTORY_SEPARATOR, $path) as $segment) {
-            if ($segment === '' || $segment === '.') {
-                continue;
-            }
-            if ($segment === '..') {
-                array_pop($parts);
-            } else {
-                $parts[] = $segment;
-            }
-        }
-        $prefix = DIRECTORY_SEPARATOR;
-        $isWindowsDrive = strlen($path) >= 3 && ctype_alpha($path[0]) && $path[1] === ':' && ($path[2] === DIRECTORY_SEPARATOR);
-        if ($isWindowsDrive) {
-            $prefix = '';
-        }
-        return $prefix . implode(DIRECTORY_SEPARATOR, $parts);
-    }
-
-    /**
-     * Enforce that target path is at or below allowed root.
-     */
-    private function isPathAllowed(string $targetPath, string $allowedRoot): bool
-    {
-        $allowed = realpath($allowedRoot) ?: $allowedRoot;
-        $real = realpath($targetPath);
-        if ($real === false) {
-            // If file does not exist yet, check its directory
-            $real = realpath(dirname($targetPath));
-            if ($real === false) {
-                // Directory might not exist; check against intended dir under allowed
-                $intended = $this->normalizePath(dirname($targetPath));
-                return str_starts_with($intended, $allowed);
-            }
-        }
-        return str_starts_with($real, $allowed);
-    }
-
-    /**
-     * Lightweight detector for executable content we never expect for fax artifacts.
-     */
-    private function containsExecutableCode(string $data): bool
-    {
-        // Check for PHP tags or HTML/JS script tags in first 1MB to be safe.
-        $snippet = substr($data, 0, 1024 * 1024);
-        return (bool)preg_match('/<\?(php|=)|<script\b/i', $snippet);
-    }
-
-    /**
-     * Decrypt the at-rest fax file and stream it to the browser. Legacy
-     * plaintext files flow through unchanged via decryptFromFilesystem's
-     * version-prefix check.
-     */
-    private function sendFile(string $filePath): void
-    {
-        $payload = $this->uploadStaging->decryptFileBytes($filePath);
-        if ($payload === null) {
-            http_response_code(500);
-            echo xlt('Failed to read fax file');
-            exit;
-        }
-        ob_end_clean();
-        header("Cache-Control: public");
-        header("Content-Description: File Transfer");
-        header("Content-Disposition: attachment; filename=" . basename($filePath));
-        header("Content-Type: application/pdf");
-        header("Content-Transfer-Encoding: binary");
-        header('Content-Length: ' . strlen($payload));
-
-        echo $payload;
-        exit;
-    }
-
-    /**
-     * @return string
-     */
     public function getUser(): string
     {
         $id = $this->getRequest('uid');
@@ -824,9 +645,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
         return json_encode([$user['fname'], $user['lname'], $user['fax'], $user['facility'], $user['email']]);
     }
 
-    /**
-     * @return string
-     */
     public function getNotificationLog(): string
     {
         $fromDate = $this->getRequest('datefrom');
@@ -851,18 +669,11 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface
         return $responseMsgs;
     }
 
-    /**
-     * @return string
-     */
-    public function getCallLogs()
+    public function getCallLogs(): string
     {
         return xlt('Not Implemented');
     }
 
-    /**
-     * @param $faxDetails
-     * @return int
-     */
     public function insertFaxQueue($faxDetails): int
     {
         $account = $this->credentials['account'];
@@ -946,17 +757,15 @@ SQL;
         $details_encoded = json_encode($details);
         $sentDate = date('Y-m-d H:i:s');
 
-        $sql = "INSERT INTO `oe_faxsms_queue` (`id`, `uid`, `account`, `job_id`, `date`, `receive_date`, `calling_number`, `called_number`, `mime`, `details_json`)
-        VALUES (NULL, ?, ?, ?, current_timestamp(), ?, ?, ?, 'application/pdf', ?)";
+        // direction defaults to 'inbound', so a sent fax must say so.
+        $sql = "INSERT INTO `oe_faxsms_queue` (`id`, `uid`, `account`, `job_id`, `date`, `receive_date`, `calling_number`, `called_number`, `mime`, `details_json`, `direction`)
+        VALUES (NULL, ?, ?, ?, current_timestamp(), ?, ?, ?, 'application/pdf', ?, 'outbound')";
 
         return sqlInsert($sql, [$uid, $account, $jobId, $sentDate, $callerId, $dialNumber, $details_encoded]);
     }
 
     /**
-     * @param      $start
-     * @param      $end
      * @param bool $pollForNew
-     * @return array
      */
     public function fetchFaxQueue($start, $end, $pollForNew = false): array
     {
@@ -994,11 +803,6 @@ SQL;
         return $rows;
     }
 
-    /**
-     * @param $jobId
-     * @param $id
-     * @return mixed
-     */
     public function fetchFaxFromQueue($jobId, $id = null): mixed
     {
         $row = $jobId ? sqlQuery("SELECT `id`, `details_json` FROM `oe_faxsms_queue` WHERE `job_id` = ? AND `deleted` = '0' ORDER BY `date` DESC LIMIT 1", [$jobId]) : sqlQuery("SELECT `id`, `details_json` FROM `oe_faxsms_queue` WHERE `id` = ? AND `deleted` = '0' ORDER BY `date` DESC LIMIT 1", [$id]);
@@ -1013,41 +817,28 @@ SQL;
     }
 
     /**
-     * @return int
+     * Received faxes still in the local queue (not deleted). Sent faxes
+     * share the table and are left out.
      */
     public function fetchQueueCount(): int
     {
-        return (int)sqlQuery("SELECT COUNT(id) as count FROM `oe_faxsms_queue` WHERE deleted = 0")['count'] ?? 0;
+        return (int)sqlQuery("SELECT COUNT(id) as count FROM `oe_faxsms_queue` WHERE deleted = 0 AND direction = 'inbound'")['count'] ?? 0;
     }
 
-    /**
-     * @param $jobId
-     * @return bool
-     */
     public function setFaxDeleted($jobId): bool
     {
         return sqlQuery("UPDATE `oe_faxsms_queue` SET `deleted` = '1' WHERE `job_id` = ?", [$jobId]);
     }
 
-    /**
-     * @return string
-     */
     public function chartDocument(): string
     {
         $pid = $this->getRequest('pid');
         $docId = $this->getRequest('docid') ?? $this->getRequest('docId');
         $fileName = $this->getRequest('file_name');
-        $result = $this->chartFaxDocument($pid, $docId, $fileName);
 
-        return $result;
+        return $this->chartFaxDocument($pid, $docId, $fileName);
     }
 
-    /**
-     * @param $pid
-     * @param $docId
-     * @param $fileName
-     * @return string
-     */
     public function chartFaxDocument($pid, $docId, $fileName = null): string
     {
         $catid = sqlQuery("SELECT id FROM `categories` WHERE `name` = 'FAX'")['id'] ?? sqlQuery("SELECT id FROM `categories` WHERE `name` = 'Medical Record'")['id'];
@@ -1055,7 +846,7 @@ SQL;
         $mime = $fax->DocumentParams->Type;
         $ext = $mime == 'application/pdf' ? '.pdf' : ($mime == 'image/tiff' || $mime == 'image/tif' ? '.tiff' : '.txt');
         $fileName ??= xlt("fax") . '_' . text($docId) . $ext;
-        $content = base64_decode((string)$fax->FaxImage);
+        $content = \OpenEMR\Common\Utils\LenientBase64::decode((string)$fax->FaxImage);
         $document = new Document();
 
         $result = $document->createDocument($pid, $catid, $fileName, $mime, $content);
@@ -1064,7 +855,6 @@ SQL;
     }
 
     /**
-     * @param $source
      * @return string[]
      */
     public function parseValidators($source): array
@@ -1081,9 +871,9 @@ SQL;
             foreach ($val as $k => $v) {
                 foreach ($v as $s) {
                     if (stripos((string)$src->Name, $s) !== false) {
-                        if ($k == "sex") {
+                        if ($k === "sex") {
                             $src->Text = ucfirst((string)$src->Text);
-                            $src->Text = stripos((string)$src->Name, 'Male') !== false ? 'Male' : (stripos((string)$src->Name, 'Female') !== false ? 'Female' : ($src->Text == 'M' ? 'Male' : ($src->Text == 'F' ? 'Female' : $src->Text)));
+                            $src->Text = stripos((string)$src->Name, 'Male') !== false ? 'Male' : (stripos((string)$src->Name, 'Female') !== false ? 'Female' : ($src->Text === 'M' ? 'Male' : ($src->Text === 'F' ? 'Female' : $src->Text)));
                         }
                         $rtn[$k] = $src->Text;
                     }
@@ -1099,9 +889,6 @@ SQL;
      */
     protected function index()
     {
-        if (!$this->getSession('pid', '')) {
-            $this->setSession('pid', $this->getRequest('patient_id'));
-        }
+        $this->openRequestedPatient();
     }
-
 }

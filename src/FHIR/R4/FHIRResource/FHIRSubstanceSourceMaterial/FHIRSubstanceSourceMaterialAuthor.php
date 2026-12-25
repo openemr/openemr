@@ -73,13 +73,13 @@ class FHIRSubstanceSourceMaterialAuthor extends FHIRBackboneElement implements \
      * The type of author of an organism species shall be specified. The parenthetical author of an organism species refers to the first author who published the plant/animal name (of any rank). The primary author of an organism species refers to the first author(s), who validly published the plant/animal name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $authorType = null;
+    public $authorType;
 
     /**
      * The author of an organism species shall be specified. The author year of an organism shall also be specified when applicable; refers to the year in which the first author(s) published the infraspecific plant/animal name (of any rank).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $authorDescription = null;
+    public $authorDescription;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRSubstanceSourceMaterialAuthor extends FHIRBackboneElement implements \
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceSourceMaterialAuthor xmlns="http://hl7.org/fhir"></SubstanceSourceMaterialAuthor>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceSourceMaterialAuthor xmlns="http://hl7.org/fhir"></SubstanceSourceMaterialAuthor>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->authorType)) {
             $this->authorType->xmlSerialize(true, $sxe->addChild('authorType'));

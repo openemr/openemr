@@ -73,25 +73,25 @@ class FHIRSubstancePolymerStartingMaterial extends FHIRBackboneElement implement
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $material = null;
+    public $material;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $isDefining = null;
+    public $isDefining;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceAmount
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * @var string
@@ -246,9 +246,7 @@ class FHIRSubstancePolymerStartingMaterial extends FHIRBackboneElement implement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstancePolymerStartingMaterial xmlns="http://hl7.org/fhir"></SubstancePolymerStartingMaterial>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstancePolymerStartingMaterial xmlns="http://hl7.org/fhir"></SubstancePolymerStartingMaterial>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->material)) {
             $this->material->xmlSerialize(true, $sxe->addChild('material'));

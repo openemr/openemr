@@ -58,8 +58,7 @@ final readonly class Transport
         private string $apiToken,
         string $spaceUrl,
         ?ClientInterface $http = null
-    )
-    {
+    ) {
         $this->spaceUrl = self::normalizeSpace($spaceUrl);
         $this->http = $http ?? new GuzzleClient();
     }

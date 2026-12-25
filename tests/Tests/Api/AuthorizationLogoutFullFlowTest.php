@@ -26,7 +26,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class AuthorizationLogoutFullFlowTest extends TestCase
+final class AuthorizationLogoutFullFlowTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
     private const LOGOUT_URI = 'https://client.example/logged-out';
@@ -52,14 +52,14 @@ class AuthorizationLogoutFullFlowTest extends TestCase
         if (getenv('OPENEMR_ALLOW_OAUTH_HTTPS_SKIP') === '1') {
             $this->markTestSkipped(
                 'Skipping per OPENEMR_ALLOW_OAUTH_HTTPS_SKIP=1 — this runner is known to be'
-                . ' unable to serve OpenEMR\'s Secure-cookie OAuth session (typically php -S over HTTP).'
+                . " unable to serve OpenEMR's Secure-cookie OAuth session (typically php -S over HTTP)."
             );
         }
         $probe = $this->buildClient()->get($this->baseUrl . '/');
         if ($probe->getHeaderLine('Server') === '') {
             $message = 'OAuth flow requires a webserver that carries session cookies with the Secure flag'
                 . ' (Apache/nginx). Server did not respond with a Server header, so this looks like'
-                . ' PHP\'s built-in webserver (php -S) or similar stripped-down setup.';
+                . " PHP's built-in webserver (php -S) or similar stripped-down setup.";
             if (getenv('CI') !== false) {
                 self::fail($message . ' In CI this is a hard failure — a real webserver runner unexpectedly'
                     . ' stopped emitting the Server header, which would silently disable this test if we only'
@@ -136,7 +136,7 @@ class AuthorizationLogoutFullFlowTest extends TestCase
                 'scope' => 'openid fhirUser offline_access',
             ],
         ]);
-        $this->assertSame(200, $reg->getStatusCode(), 'DCR registration should succeed');
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR registration should succeed');
         $clientData = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($clientData);
         $this->assertArrayHasKey('client_id', $clientData);
@@ -226,7 +226,7 @@ class AuthorizationLogoutFullFlowTest extends TestCase
 
         $tokenParts = explode('.', $idToken);
         $this->assertCount(3, $tokenParts, 'id_token should be a JWT with three segments');
-        $payload = json_decode((string) base64_decode(strtr($tokenParts[1], '-_', '+/'), true), true);
+        $payload = json_decode(\ParagonIE\ConstantTime\Base64::decode(strtr($tokenParts[1], '-_', '+/'), true), true);
         $this->assertIsArray($payload);
         $this->assertSame($this->clientId, $payload['aud'] ?? '', 'id_token aud should match client_id');
         $this->assertSame(self::NONCE, $payload['nonce'] ?? '', 'id_token nonce should match the value sent to /authorize');
@@ -289,11 +289,14 @@ class AuthorizationLogoutFullFlowTest extends TestCase
             // the property is untestable here — flag it so the gap is visible.
             self::fail(
                 'Token response did not include a refresh_token even though offline_access was requested.'
-                . ' Verify the OAuth server\'s offline_access support or drop the refresh_token assertion.'
+                . " Verify the OAuth server's offline_access support or drop the refresh_token assertion."
             );
         }
     }
 
+    /**
+     * An HTTP client that does not send the authorize URL as the Referer.
+     */
     private function buildClient(): Client
     {
         return new Client([
@@ -303,7 +306,8 @@ class AuthorizationLogoutFullFlowTest extends TestCase
             'allow_redirects' => [
                 'max' => 10,
                 'strict' => true,
-                'referer' => true,
+                // A random client id in the Referer trips the nginx word filter.
+                'referer' => false,
                 'protocols' => ['http', 'https'],
             ],
             'timeout' => 15,

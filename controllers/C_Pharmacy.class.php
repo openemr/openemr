@@ -16,10 +16,9 @@ class C_Pharmacy extends Controller
 {
     public $pharmacies;
     public $totalpages;
-    private $pageno;
-    private $Pharmacy;
+    private readonly \Pharmacy $Pharmacy;
 
-    function __construct(public $template_mod = "general")
+    public function __construct()
     {
         parent::__construct();
         $this->pharmacies = [];
@@ -28,15 +27,14 @@ class C_Pharmacy extends Controller
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
         $this->Pharmacy = new Pharmacy();
         $this->totalpages = $this->Pharmacy->totalPages();
-        $this->pageno = $this->Pharmacy->getPageno();
     }
 
-    function default_action(): string
+    public function default_action(): string
     {
         return $this->list_action();
     }
 
-    function edit_action($id = "", $patient_id = "")
+    public function edit_action($id = "", $patient_id = "")
     {
         if (!(($this->pharmacies[0] ?? null) instanceof Pharmacy)) {
             $this->pharmacies[0] = new Pharmacy($id);
@@ -51,28 +49,28 @@ class C_Pharmacy extends Controller
         return $this->fetch(OEGlobalsBag::getInstance()->get('template_dir') . "pharmacies/" . $this->template_mod . "_edit.html");
     }
 
-    function list_action(): string
+    public function list_action(): string
     {
         $this->assign("pharmacies", $this->Pharmacy->pharmacies_factory());
         return $this->fetch(OEGlobalsBag::getInstance()->get('template_dir') . "pharmacies/" . $this->template_mod . "_list.html");
     }
 
 
-    function edit_action_process()
+    public function edit_action_process()
     {
         if ($_POST['process'] != "true") {
             return;
         }
 
-        //print_r($_POST);
+        // print_r($_POST);
         $this->pharmacies[0] = is_numeric($_POST['id']) ? new Pharmacy($_POST['id']) : new Pharmacy();
 
         parent::populate_object($this->pharmacies[0]);
-        //print_r($this->pharmacies[0]);
-        //echo $this->pharmacies[0]->toString(true);
+        // print_r($this->pharmacies[0]);
+        // echo $this->pharmacies[0]->toString(true);
         $this->pharmacies[0]->persist();
-        //echo "action processed";
+        // echo "action processed";
         $_POST['process'] = "";
-        header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&pharmacy&action=list");//Z&H
+        header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&pharmacy&action=list");// Z&H
     }
 }

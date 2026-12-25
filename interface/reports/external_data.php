@@ -14,12 +14,19 @@
  */
 
 require_once("../globals.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php");
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\Header;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
+
+// Chart-view page for the open patient; align the permission check with the
+// surrounding `patients/med` chart views.
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: External Data", xl("External Data"));
+}
 
 $records1 = [];
 $records2 = [];
@@ -34,10 +41,10 @@ $records2 = [];
             'heading_title' => xl('External Data'),
             'include_patient_name' => true,
             'expandable' => true,
-            'expandable_files' => ["external_data_patient_xpd", "stats_full_patient_xpd", "patient_ledger_patient_xpd"],//all file names need suffix _xpd
-            'action' => "",//conceal, reveal, search, reset, link or back
+            'expandable_files' => ["external_data_patient_xpd", "stats_full_patient_xpd", "patient_ledger_patient_xpd"],// all file names need suffix _xpd
+            'action' => "",// conceal, reveal, search, reset, link or back
             'action_title' => "",
-            'action_href' => "",//only for actions - reset, link or back
+            'action_href' => "",// only for actions - reset, link or back
             'show_help_icon' => false,
             'help_file_name' => "external_data_dashboard_help.php"
         ];
@@ -46,18 +53,10 @@ $records2 = [];
     </head>
     <body>
         <div id="container_div" class="<?php echo $oemr_ui->oeContainer();?> mt-3">
-            <div class="row">
-                <div class="col-sm-12">
-                    <?php
-                    require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getIncludeRoot() . "/patient_file/summary/dashboard_header.php")
-                    ?>
-                </div>
-            </div>
             <?php
-            $list_id = "external_data"; // to indicate nav item is active, count and give correct id
             // Collect the patient menu then build it
             $menuPatient = new PatientMenuRole();
-            $menuPatient->displayHorizNavBarMenu();
+            $menuPatient->displayHorizNavBarMenu($oemr_ui->tabRowControls(), 'external_data', $oemr_ui->screenReaderHeading());
             ?>
             <div class="row mt-3">
                 <div class="col-sm-12">

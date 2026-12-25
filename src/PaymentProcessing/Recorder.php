@@ -89,7 +89,7 @@ class Recorder
             `post_to_date`,
             `patient_id`,
             `payment_method`
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         SQL;
         $params = [
             $data['payerId'], // `payer_id`
@@ -120,24 +120,27 @@ class Recorder
      *
      * payerType seems to be a number in [0-3]
      *
+     * A null codeType is stored as an empty string, since ar_activity.code_type is
+     * NOT NULL. Product (PROD) lines have no code type.
+     *
      * @param mixed $data array{
-     *   patientId: string,
-     *   encounterId: string,
-     *   codeType: string,
+     *   patientId: int|string,
+     *   encounterId: int|string,
+     *   codeType: ?string,
      *   code: string,
      *   modifier: string,
-     *   payerType: string,
-     *   postUser: string,
-     *   sessionId: string,
-     *   payAmount: string,
-     *   adjustmentAmount: string,
+     *   payerType: int|string,
+     *   postUser: int|string,
+     *   sessionId: int|string,
+     *   payAmount: int|float|string,
+     *   adjustmentAmount: int|float|string,
      *   memo?: string,
      *   accountCode?: string,
-     *   followUp?: true,
-     *   followUpNote?: string,
-     *   reasonCode?: string,
-     *   postDate?: string,
-     *   payerClaimNumber?: string,
+     *   followUp?: bool,
+     *   followUpNote?: ?string,
+     *   reasonCode?: ?string,
+     *   postDate?: ?string,
+     *   payerClaimNumber?: ?string,
      * } $data
      */
     public function recordActivity(array $data): void
@@ -164,7 +167,7 @@ class Recorder
                 `reason_code`,
                 `post_date`,
                 `payer_claim_number`
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
             SQL;
         QueryUtils::inTransaction(function () use ($query, $data): void {
             $now = date('Y-m-d H:i:s');
@@ -177,7 +180,7 @@ class Recorder
                 $data['patientId'],
                 $data['encounterId'],
                 $next,
-                $data['codeType'],
+                $data['codeType'] ?? '',
                 $data['code'],
                 $data['modifier'],
                 $data['payerType'],
@@ -204,14 +207,18 @@ class Recorder
     // Note: even in a default-configured DB transaction, this still has
     // a potential race condition. It should either be done as a subquery in
     // the insert, or using a locking read (SELECT...FOR UPDATE may work?)
-    private function getNextSequenceNumber(int|string $patientId, int|string $encounterId): string
+    private function getNextSequenceNumber(int|string $patientId, int|string $encounterId): int
     {
         $result = QueryUtils::querySingleRow(<<<'SQL'
-            SELECT IFNULL(MAX(sequence_no),0) + 1 AS increment
-            FROM ar_activity
-            WHERE pid = ? AND encounter = ?
+        SELECT IFNULL(MAX(sequence_no), 0) + 1 AS increment
+        FROM ar_activity
+        WHERE pid = ? AND encounter = ?
         SQL, [$patientId, $encounterId]);
-        return $result['increment'];
+        $increment = is_array($result) ? ($result['increment'] ?? null) : null;
+        if (!is_numeric($increment)) {
+            throw new \RuntimeException('Could not determine next ar_activity sequence number');
+        }
+        return (int) $increment;
     }
 
     /**

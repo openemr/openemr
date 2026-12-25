@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\ClinicalDecisionRules\AMC;
 
 class CertificationReportTypes
@@ -28,12 +30,13 @@ class CertificationReportTypes
 
     /**
      * Checks to see if the passed in string is a valid AMC report type or not.
+     *
      * @param string $method The method we are checking to see if its an AMC or not
      * @return bool True if the passed in string is an AMC report type, false otherwise
      */
-    public static function isAMCReportType(string $method)
+    public static function isAMCReportType(string $method): bool
     {
-        return array_search(strtolower($method), self::AMC_METHODS) !== false;
+        return in_array(strtolower($method), self::AMC_METHODS);
     }
 
     /**
@@ -49,7 +52,7 @@ class CertificationReportTypes
     public static function getReportTypeRecords(): array
     {
 
-        $amc_report_types = [
+        return [
             CertificationReportTypes::DEFAULT => [
                 // 2015 AMC measures is our default ones
                 'abbr' => xl('AMC-2015')
@@ -84,6 +87,5 @@ class CertificationReportTypes
                 , 'code_col' => 'amc_code_2014'
             ]
         ];
-        return $amc_report_types;
     }
 }

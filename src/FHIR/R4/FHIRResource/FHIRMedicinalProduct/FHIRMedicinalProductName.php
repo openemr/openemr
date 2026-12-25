@@ -73,7 +73,7 @@ class FHIRMedicinalProductName extends FHIRBackboneElement implements \JsonSeria
      * The full product name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $productName = null;
+    public $productName;
 
     /**
      * Coding words or phrases of the name.
@@ -232,22 +232,16 @@ class FHIRMedicinalProductName extends FHIRBackboneElement implements \JsonSeria
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductName xmlns="http://hl7.org/fhir"></MedicinalProductName>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductName xmlns="http://hl7.org/fhir"></MedicinalProductName>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->productName)) {
             $this->productName->xmlSerialize(true, $sxe->addChild('productName'));
         }
-        if (0 < count($this->namePart)) {
-            foreach ($this->namePart as $namePart) {
-                $namePart->xmlSerialize(true, $sxe->addChild('namePart'));
-            }
+        foreach ($this->namePart as $namePart) {
+            $namePart->xmlSerialize(true, $sxe->addChild('namePart'));
         }
-        if (0 < count($this->countryLanguage)) {
-            foreach ($this->countryLanguage as $countryLanguage) {
-                $countryLanguage->xmlSerialize(true, $sxe->addChild('countryLanguage'));
-            }
+        foreach ($this->countryLanguage as $countryLanguage) {
+            $countryLanguage->xmlSerialize(true, $sxe->addChild('countryLanguage'));
         }
         if ($returnSXE) {
             return $sxe;

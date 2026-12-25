@@ -13,6 +13,7 @@
 namespace Syndromicsurveillance\Model;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Hl7\Hl7Units;
 
 class SyndromicsurveillanceTable
 {
@@ -21,7 +22,7 @@ class SyndromicsurveillanceTable
     *
     * @return   codes       array       list of replrtable ICD9 codes
     */
-    function non_reported_codes()
+    public function non_reported_codes()
     {
         $query = "select id, concat('ICD9:',code) as name from codes where reportable = 1 ORDER BY name";
         return QueryUtils::fetchRecords($query);
@@ -32,7 +33,7 @@ class SyndromicsurveillanceTable
     *
     * @return   rows    Array   List of providers
     */
-    function getProviderList()
+    public function getProviderList()
     {
         global $encounter;
         global $pid;
@@ -84,7 +85,7 @@ class SyndromicsurveillanceTable
     * @return   records         array       return the list of patients having the reportable ICD9 codes
     * @return   count           integer     return the count of patients having the reportable ICD9 codes
     */
-    function fetch_result($fromDate, $toDate, $code_selected, $provider_selected, $start, $end, $get_count = null)
+    public function fetch_result($fromDate, $toDate, $code_selected, $provider_selected, $start, $end, $get_count = null)
     {
         $records = [];
         $query_string = [];
@@ -109,7 +110,10 @@ class SyndromicsurveillanceTable
         $query_string[] = $toDate;
 
         if ($code_selected) {
-            $query .= add_escape_custom(" AND c.id IN (" . implode(',', $code_selected) . ") ");
+            $codeIds = is_array($code_selected) ? array_map(static fn ($v): int => (int) $v, $code_selected) : [];
+            if ($codeIds !== []) {
+                $query .= " AND c.id IN (" . implode(',', $codeIds) . ") ";
+            }
         }
 
         $query .= " AND l.diagnosis LIKE 'ICD9:%'
@@ -123,7 +127,10 @@ class SyndromicsurveillanceTable
 					AND b.code_type = 'ICD9' AND b.activity = '1' AND b.pid = p.pid AND fe.encounter = b.encounter ";
 
         if ($code_selected) {
-            $query .= add_escape_custom(" AND c.id IN (" . implode(',', $code_selected) . ") ");
+            $codeIds = is_array($code_selected) ? array_map(static fn ($v): int => (int) $v, $code_selected) : [];
+            if ($codeIds !== []) {
+                $query .= " AND c.id IN (" . implode(',', $codeIds) . ") ";
+            }
         }
 
         $query .= " AND c.code = b.code
@@ -148,7 +155,9 @@ class SyndromicsurveillanceTable
             return count($result);
         }
 
-        $query      .= " LIMIT " . \Application\Plugin\CommonPlugin::escapeLimit($start) . "," . \Application\Plugin\CommonPlugin::escapeLimit($end);
+        $query .= " LIMIT ? OFFSET ?";
+        $query_string[] = is_numeric($end) ? (int) $end : 0;
+        $query_string[] = is_numeric($start) ? (int) $start : 0;
 
         return QueryUtils::fetchRecords($query, $query_string);
     }
@@ -165,7 +174,7 @@ class SyndromicsurveillanceTable
     *
     * @return   download the generated HL7
     */
-    function generate_hl7($fromDate, $toDate, $code_selected, $provider_selected, $start, $end)
+    public function generate_hl7($fromDate, $toDate, $code_selected, $provider_selected, $start, $end)
     {
         $records = [];
         $query_string = [];
@@ -194,8 +203,10 @@ class SyndromicsurveillanceTable
         $query_string[] = $toDate;
 
         if ($code_selected) {
-            $query .= " AND c.id IN (?) ";
-            $query_string[] = implode(',', $code_selected);
+            $codeIds = is_array($code_selected) ? array_map(static fn ($v): int => (int) $v, $code_selected) : [];
+            if ($codeIds !== []) {
+                $query .= " AND c.id IN (" . implode(',', $codeIds) . ") ";
+            }
         }
 
         $query .= " AND l.diagnosis LIKE 'ICD9:%'
@@ -213,8 +224,10 @@ class SyndromicsurveillanceTable
 				AND b.code_type = 'ICD9' AND b.activity = '1' AND b.pid = p.pid AND fe.encounter = b.encounter ";
 
         if ($code_selected) {
-            $query .= " AND c.id IN (?) ";
-            $query_string[] = implode(',', $code_selected);
+            $codeIds = is_array($code_selected) ? array_map(static fn ($v): int => (int) $v, $code_selected) : [];
+            if ($codeIds !== []) {
+                $query .= " AND c.id IN (" . implode(',', $codeIds) . ") ";
+            }
         }
 
         $query .= " AND c.code = b.code
@@ -245,7 +258,10 @@ class SyndromicsurveillanceTable
         $filename   = "syn_sur_" . $now . ".hl7";
 
         foreach ($result as $r) {
-            $fac_name = $race_code = $ethnicity_code = $county_code = '';
+            $fac_name = '';
+            $race_code = '';
+            $ethnicity_code = '';
+            $county_code = '';
             $o_query        = "SELECT * FROM `form_observation` WHERE `encounter` =  ? AND `pid` = ? AND `activity` = ?" ;
             $o_result       = QueryUtils::fetchRecords($o_query, [$r['encounter'], $r['patientid'], 1]);
             $fac_name       = preg_replace('/\s+/', '', (string) $r['name']);
@@ -318,23 +334,23 @@ class SyndromicsurveillanceTable
             "|" . // 20.B Driver license number
             "|" . // 21. Mother's Identifier
             $ethnicity_code . "^^CDCREC" . // 22. Ethnic Group
-            //"|" . // 23. Birthplace
-            //"|" . // 24. Multiple birth indicator
-            //"|" . // 25. Birth order
-            //"|" . // 26. Citizenship
-            //"|" . // 27. Veteran military status
-            //"|" . // 28.B Nationality
-            //"|" . // 29. Patient Death Date and Time
-            //"|" . // 30. Patient Death Indicator
-            //"|" . // 31. Identity Unknown Indicator
-            //"|" . // 32. Identity Reliability Code
-            //"|" . // 33. Last Update Date/Time
-            //"|" . // 34. Last Update Facility
-            //"|" . // 35. Species Code
-            //"|" . // 36. Breed Code
-            //"|" . // 37. Breed Code
-            //"|" . // 38. Production Class Code
-            //""  . // 39. Tribal Citizenship
+            // "|" . // 23. Birthplace
+            // "|" . // 24. Multiple birth indicator
+            // "|" . // 25. Birth order
+            // "|" . // 26. Citizenship
+            // "|" . // 27. Veteran military status
+            // "|" . // 28.B Nationality
+            // "|" . // 29. Patient Death Date and Time
+            // "|" . // 30. Patient Death Indicator
+            // "|" . // 31. Identity Unknown Indicator
+            // "|" . // 32. Identity Reliability Code
+            // "|" . // 33. Last Update Date/Time
+            // "|" . // 34. Last Update Facility
+            // "|" . // 35. Species Code
+            // "|" . // 36. Breed Code
+            // "|" . // 37. Breed Code
+            // "|" . // 38. Production Class Code
+            // ""  . // 39. Tribal Citizenship
             "$D" ;
             $content .= "PV1|" . // [[ 3.86 ]]
             "1|" . // 1. Set ID
@@ -398,45 +414,45 @@ class SyndromicsurveillanceTable
                     }
 
                     $content .= "OBX|" .
-                    $i . "|" .   //1. Set ID
-                    "CWE|" .    //2. Value Type
-                    $row['code'] . "^^" . $row['table_code'] . "|" .    //3. Observation Identifier
-                    "|" .    //4.
-                    $row['ob_value'] . "^" . $text . "^NUCC|" .    //5. Observation Value
-                    "|" .    //6. Units
-                    "|" .    //7.
-                    "|" .    //8.
-                    "|" .    //9.
-                    "|" .    //10.
-                    "F" .     //11. Observation Result Status
+                    $i . "|" .   // 1. Set ID
+                    "CWE|" .    // 2. Value Type
+                    $row['code'] . "^^" . $row['table_code'] . "|" .    // 3. Observation Identifier
+                    "|" .    // 4.
+                    $row['ob_value'] . "^" . $text . "^NUCC|" .    // 5. Observation Value
+                    "|" .    // 6. Units
+                    "|" .    // 7.
+                    "|" .    // 8.
+                    "|" .    // 9.
+                    "|" .    // 10.
+                    "F" .     // 11. Observation Result Status
                     "$D";
                 } elseif ($row['code'] == '21612-7') {
                     $content .= "OBX|" .
-                    $i . "|" .   //1. Set ID
-                    "NM|" .    //2. Value Type
-                    $row['code'] . "^^" . $row['table_code'] . "|" .    //3. Observation Identifier
-                    "|" .    //4.
-                    $row['ob_value'] . "|" .    //5. Observation Value
-                    $row['ob_unit'] . "^^UCUM|" .    //6. Units
-                    "|" .    //7.
-                    "|" .    //8.
-                    "|" .    //9.
-                    "|" .    //10.
-                    "F" .     //11. Observation Result Status
+                    $i . "|" .   // 1. Set ID
+                    "NM|" .    // 2. Value Type
+                    $row['code'] . "^^" . $row['table_code'] . "|" .    // 3. Observation Identifier
+                    "|" .    // 4.
+                    $row['ob_value'] . "|" .    // 5. Observation Value
+                    Hl7Units::obx6(is_string($row['ob_unit']) ? $row['ob_unit'] : '') . "|" .    // 6. Units, coded as UCUM only when they are
+                    "|" .    // 7.
+                    "|" .    // 8.
+                    "|" .    // 9.
+                    "|" .    // 10.
+                    "F" .     // 11. Observation Result Status
                     "$D";
                 } elseif ($row['code'] == '8661-1') {
                     $content .= "OBX|" .
-                    $i . "|" .   //1. Set ID
-                    "CWE|" .    //2. Value Type
-                    $row['code'] . "^^" . $row['table_code'] . "|" .    //3. Observation Identifier
-                    "|" .    //4.
-                    "^^^^^^^^" . $row['ob_value'] . "|" .    //5. Observation Value
-                    "|" .    //6. Units
-                    "|" .    //7.
-                    "|" .    //8.
-                    "|" .    //9.
-                    "|" .    //10.
-                    "F" .     //11. Observation Result Status
+                    $i . "|" .   // 1. Set ID
+                    "CWE|" .    // 2. Value Type
+                    $row['code'] . "^^" . $row['table_code'] . "|" .    // 3. Observation Identifier
+                    "|" .    // 4.
+                    "^^^^^^^^" . $row['ob_value'] . "|" .    // 5. Observation Value
+                    "|" .    // 6. Units
+                    "|" .    // 7.
+                    "|" .    // 8.
+                    "|" .    // 9.
+                    "|" .    // 10.
+                    "F" .     // 11. Observation Result Status
                     "$D";
                 }
             }
@@ -448,29 +464,29 @@ class SyndromicsurveillanceTable
             "|" . // 4.B Diagnosis Description
             $r['issuedate'] . "|" . // 5. Diagnosis Date/Time
             "W" . // 6.R Diagnosis Type  // A - Admitting, W - working
-            //"|" . // 7.B Major Diagnostic Category
-            //"|" . // 8.B Diagnostic Related Group
-            //"|" . // 9.B DRG Approval Indicator
-            //"|" . // 10.B DRG Grouper Review Code
-            //"|" . // 11.B Outlier Type
-            //"|" . // 12.B Outlier Days
-            //"|" . // 13.B Outlier Cost
-            //"|" . // 14.B Grouper Version And Type
-            //"|" . // 15. Diagnosis Priority
-            //"|" . // 16. Diagnosing Clinician
-            //"|" . // 17. Diagnosis Classification
-            //"|" . // 18. Confidential Indicator
-            //"|" . // 19. Attestation Date/Time
-            //"|" . // 20.C Diagnosis Identifier
-            //"" . // 21.C Diagnosis Action Code
+            // "|" . // 7.B Major Diagnostic Category
+            // "|" . // 8.B Diagnostic Related Group
+            // "|" . // 9.B DRG Approval Indicator
+            // "|" . // 10.B DRG Grouper Review Code
+            // "|" . // 11.B Outlier Type
+            // "|" . // 12.B Outlier Days
+            // "|" . // 13.B Outlier Cost
+            // "|" . // 14.B Grouper Version And Type
+            // "|" . // 15. Diagnosis Priority
+            // "|" . // 16. Diagnosing Clinician
+            // "|" . // 17. Diagnosis Classification
+            // "|" . // 18. Confidential Indicator
+            // "|" . // 19. Attestation Date/Time
+            // "|" . // 20.C Diagnosis Identifier
+            // "" . // 21.C Diagnosis Action Code
             "$D" ;
 
-            //mark if issues generated/sent
+            // mark if issues generated/sent
             $query_insert = "insert into syndromic_surveillance(lists_id,submission_date,filename) values (?, ?, ?)";
             QueryUtils::sqlStatementThrowException($query_insert, [$r['issueid'], $now1, $filename]);
         }
 
-        //send the header here
+        // send the header here
         header('Content-type: text/plain');
         header('Content-Disposition: attachment; filename=' . $filename);
 
@@ -482,12 +498,11 @@ class SyndromicsurveillanceTable
     /*
     * date format conversion
     */
-    public function convert_to_yyyymmdd($date)
+    public function convert_to_yyyymmdd($date): string
     {
         $date   = str_replace('/', '-', $date);
         $arr    = explode('-', $date);
-        $formatted_date = $arr[2] . "-" . $arr[0] . "-" . $arr[1];
-        return $formatted_date;
+        return $arr[2] . "-" . $arr[0] . "-" . $arr[1];
     }
 
     /*
@@ -505,7 +520,7 @@ class SyndromicsurveillanceTable
         }
 
         $format = $format ?: 'm/d/y';
-        $temp   = explode(' ', (string) $date); //split using space and consider the first portion, in case of date with time
+        $temp   = explode(' ', (string) $date); // split using space and consider the first portion, in case of date with time
         $date   = $temp[0];
         $date   = str_replace('/', '-', $date);
         $arr    = explode('-', $date);
@@ -513,17 +528,15 @@ class SyndromicsurveillanceTable
         $formatted_date = $date;
         if ($format == 'm/d/y') {
             $formatted_date = $arr[1] . "/" . $arr[2] . "/" . $arr[0];
-        }
-
-        $formatted_date = $temp[1] ? $formatted_date . " " . $temp[1] : $formatted_date; //append the time, if exists, with the new formatted date
-        return $formatted_date;
+        } // append the time, if exists, with the new formatted date
+        return $temp[1] ? $formatted_date . " " . $temp[1] : $formatted_date;
     }
 
     /*
     * param     string      Content in HL7 format
     * return    string      Formatted HL7 string
     */
-    function tr($a)
+    public function tr($a)
     {
         return (str_replace(' ', '^', $a));
     }

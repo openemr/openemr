@@ -7,21 +7,51 @@
  * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2013-2015 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../globals.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
+use OpenEMR\Services\Procedure\PatientMatchFormKey;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use Symfony\Component\HttpFoundation\Response;
 
-$form_key = $_REQUEST['key'];
-$args = unserialize($form_key, ['allowed_classes' => false]);
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    echo ServiceContainer::getTwig()->render(
+        'core/unauthorized.html.twig',
+        ['pageTitle' => xl('Patient Matching')]
+    );
+    exit;
+}
+
+try {
+    $form_key = CurrentRequest::get()->query->getString('key');
+} catch (BadRequestException) {
+    // A client sent the key as an array, such as ?key[]=x.
+    (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Invalid patient match key'));
+}
+$args = [];
+if ($form_key !== '') {
+    try {
+        $decoded = Json::decode($form_key);
+    } catch (\JsonException) {
+        (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Invalid patient match key'));
+    }
+    $args = is_array($decoded) ? $decoded : [];
+}
 $form_ss = preg_replace('/[^0-9]/', '', (string) ($args['ss'] ?? ''));
 $argFname = $args['fname'] ?? '';
 $form_fname = is_string($argFname) ? $argFname : '';
@@ -57,7 +87,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
     function openPatient(ptid) {
         var f = opener.document.forms[0];
-        var ename = <?php echo js_escape("select[$form_key]"); ?>;
+        var ename = <?php echo js_escape('select[' . PatientMatchFormKey::encode($form_key) . ']'); ?>;
         if (f[ename]) {
             f[ename].value = ptid;
             window.close();
@@ -148,7 +178,7 @@ if ($form_key) {
                 }
 
                 echo "  <tr class='oneresult'";
-                echo " onclick=\"openPatient(" . attr_js($row['pid']) . ")\">\n";
+                echo ' onclick="openPatient(' . attr_js($row['pid']) . ")\">\n";
                 echo "   <td>" . text($row['lname'] . ", " . $row['fname']) . "</td>\n";
                 echo "   <td>" . text($row['DOB']) . "</td>\n";
                 echo "   <td>" . text(substr((string) $row['sex'], 0, 1)) . "</td>\n";

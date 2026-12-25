@@ -73,25 +73,25 @@ class FHIRMessageHeaderDestination extends FHIRBackboneElement implements \JsonS
      * Human-readable name for the target system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Identifies the target end system in situations where the initial message transmission is to an intermediary system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $target = null;
+    public $target;
 
     /**
      * Indicates where the message should be routed to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $endpoint = null;
+    public $endpoint;
 
     /**
      * Allows data conveyed by a message to be addressed to a particular person or department when routing to a specific application isn't sufficient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $receiver = null;
+    public $receiver;
 
     /**
      * @var string
@@ -246,9 +246,7 @@ class FHIRMessageHeaderDestination extends FHIRBackboneElement implements \JsonS
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MessageHeaderDestination xmlns="http://hl7.org/fhir"></MessageHeaderDestination>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MessageHeaderDestination xmlns="http://hl7.org/fhir"></MessageHeaderDestination>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));

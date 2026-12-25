@@ -34,6 +34,7 @@ trait VersionedProfileTrait
      * if the highest compatible version is not set, assume the latest version, currently 8.0.0 as of 2025-10
      * Individual FHIR resource services may override this method to define their own supported versions in case of breaking changes
      * most resources support all versions and will use the default implementation
+     *
      * @return array<int, string> List of supported US Core profile versions
      */
     public function getSupportedVersions(): array
@@ -64,8 +65,8 @@ trait VersionedProfileTrait
     public function setGlobalsBag(OEGlobalsBag $globalsBag): void
     {
         // set the highest supported US Core profile version in our Globals
-        $defaultVersion = $globalsBag->getString(GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value
-            , self::PROFILE_VERSION_8_0_0);
+        $defaultVersion = $globalsBag->getString(GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value,
+            self::PROFILE_VERSION_8_0_0);
         $this->setHighestCompatibleUSCoreProfileVersion($defaultVersion);
     }
 
@@ -81,7 +82,7 @@ trait VersionedProfileTrait
         if (in_array($version, self::PROFILE_VERSIONS_ALL)) {
             $this->highestUSCoreProfileVersion = $version;
         } else {
-            $this->getSystemLogger()->error("Attempt to set unsupported US Core profile version {version}", ['version' => $version]);
+            $this->getLogger()->error("Attempt to set unsupported US Core profile version {version}", ['version' => $version]);
             throw new InvalidArgumentException("Unsupported US Core profile version " . $version);
         }
     }

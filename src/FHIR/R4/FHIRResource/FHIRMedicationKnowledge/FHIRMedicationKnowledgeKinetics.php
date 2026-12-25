@@ -85,7 +85,7 @@ class FHIRMedicationKnowledgeKinetics extends FHIRBackboneElement implements \Js
      * The time required for any specified property (e.g., the concentration of a substance in the body) to decrease by half.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $halfLifePeriod = null;
+    public $halfLifePeriod;
 
     /**
      * @var string
@@ -232,19 +232,13 @@ class FHIRMedicationKnowledgeKinetics extends FHIRBackboneElement implements \Js
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationKnowledgeKinetics xmlns="http://hl7.org/fhir"></MedicationKnowledgeKinetics>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationKnowledgeKinetics xmlns="http://hl7.org/fhir"></MedicationKnowledgeKinetics>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->areaUnderCurve)) {
-            foreach ($this->areaUnderCurve as $areaUnderCurve) {
-                $areaUnderCurve->xmlSerialize(true, $sxe->addChild('areaUnderCurve'));
-            }
+        foreach ($this->areaUnderCurve as $areaUnderCurve) {
+            $areaUnderCurve->xmlSerialize(true, $sxe->addChild('areaUnderCurve'));
         }
-        if (0 < count($this->lethalDose50)) {
-            foreach ($this->lethalDose50 as $lethalDose50) {
-                $lethalDose50->xmlSerialize(true, $sxe->addChild('lethalDose50'));
-            }
+        foreach ($this->lethalDose50 as $lethalDose50) {
+            $lethalDose50->xmlSerialize(true, $sxe->addChild('lethalDose50'));
         }
         if (isset($this->halfLifePeriod)) {
             $this->halfLifePeriod->xmlSerialize(true, $sxe->addChild('halfLifePeriod'));

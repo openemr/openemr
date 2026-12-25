@@ -16,7 +16,6 @@
 
 require_once("../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
-require_once($srcdir . "/patient.inc.php");
 require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\BC\ServiceContainer;
@@ -30,6 +29,7 @@ use OpenEMR\Services\ContactAddressService;
 use OpenEMR\Services\ContactRelationService;
 use OpenEMR\Services\ContactService;
 use OpenEMR\Services\ContactTelecomService;
+use OpenEMR\Services\EmployerService;
 
 // Initialize logger
 $logger = ServiceContainer::getLogger();
@@ -43,11 +43,6 @@ global $pid;
 if ($pid) {
     if (!AclMain::aclCheckCore('patients', 'demo', '', 'write')) {
         AccessDeniedHelper::deny('Updating demographics is not authorized');
-    }
-
-    $tmp = getPatientData($pid, "squad");
-    if ($tmp['squad'] && ! AclMain::aclCheckCore('squads', $tmp['squad'])) {
-        AccessDeniedHelper::deny('Unauthorized access to patient squad');
     }
 } else {
     if (!AclMain::aclCheckCore('patients', 'demo', '', ['write','addonly'])) {
@@ -130,9 +125,8 @@ while ($frow = sqlFetchArray($fres)) {
                 'error' => $e->getMessage()
             ]);
         }
-    }
-    // Handle telecom list fields (data_type 55)
-    elseif ($data_type == 55) {
+    } elseif ($data_type == 55) {
+        // Handle telecom list fields (data_type 55)
         try {
             $telecomFieldsToSave[$field_id] = get_layout_form_value($frow);
 
@@ -156,9 +150,8 @@ while ($frow = sqlFetchArray($fres)) {
                 'error' => $e->getMessage()
             ]);
         }
-    }
-    // Handle relation list fields (data_type 56)
-    elseif ($data_type == 56) {
+    } elseif ($data_type == 56) {
+        // Handle relation list fields (data_type 56)
         try {
             $relationFieldsToSave[$field_id] = get_layout_form_value($frow);
 
@@ -192,7 +185,7 @@ while ($frow = sqlFetchArray($fres)) {
 try {
     updatePatientData($pid, $newdata['patient_data']);
     if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
-        updateEmployerData($pid, $newdata['employer_data'], false, $newdata['patient_data']);
+        (new EmployerService())->updateEmployerData($pid, $newdata['employer_data'], false, $newdata['patient_data']);
     }
 } catch (\Throwable $e) {
     $logger->error("Error updating patient/employer data", [

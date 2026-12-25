@@ -10,37 +10,43 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2015 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2021 <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once("../../globals.php");
-
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
+use OpenEMR\Common\Session\EncounterSessionUtil;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
-
-// Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
-$srcdir = OEGlobalsBag::getInstance()->getSrcDir();
-
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/formatting.inc.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/options.inc.php");
 use OpenEMR\Events\Core\TemplatePageEvent;
 use OpenEMR\Services\ClinicalNotesService;
 use OpenEMR\Services\ListService;
 use OpenEMR\Services\PatientService;
 
+require_once("../../globals.php");
+
+// Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
+$srcdir = OEGlobalsBag::getInstance()->getSrcDir();
+
+require_once("$srcdir/formatting.inc.php");
+require_once("$srcdir/options.inc.php");
+
 $returnurl = 'encounter_top.php';
 $formid = (int)($_GET['id'] ?? 0);
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// Refuse an encounter whose sensitivity the user lacks, as load_form.php does.
+(new EncounterSensitivityGuard())->requireMayOpen(PatientSessionUtil::getPid(), EncounterSessionUtil::getEncounter());
 
 $clinicalNotesService = new ClinicalNotesService();
 $alertMessage = '';
@@ -55,12 +61,12 @@ if (empty($formid)) {
 $clinical_notes_type = $clinicalNotesService->getClinicalNoteTypes();
 $clinical_notes_category = $clinicalNotesService->getClinicalNoteCategories();
 $getDefaultValue = function ($items) {
-    $selectedItem = array_filter($items, fn($val) => $val['selected']);
+    $selectedItem = array_filter($items, fn($val): mixed => $val['selected']);
     if (empty($selectedItem)) {
         return ''; // default to an empty value if there is no default option
-    } else {
-        return array_pop($selectedItem)['value'] ?? '';
     }
+
+    return array_pop($selectedItem)['value'] ?? '';
 };
 $defaultType = $getDefaultValue($clinical_notes_type);
 $defaultCategory = $getDefaultValue($clinical_notes_category);
@@ -111,10 +117,10 @@ $viewArgs = [
         'heading_title' => xl('Clinical Notes Form'),
         'include_patient_name' => false,
         'expandable' => true,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link and back
+        'action_href' => "",// only for actions - reset, link and back
         'show_help_icon' => false, // there could be a help icon at some point here but we don't use it for now
         'help_file_name' => ''
     ]
@@ -125,7 +131,7 @@ $viewArgs = [
     ,'defaultType' => $defaultType
     ,'defaultCategory' => $defaultCategory
     ,'csrfToken' => CsrfUtils::collectCsrfToken($session, 'api')
-    ,'resultCategories' => $resultCategories ?? []
+    ,'resultCategories' => $resultCategories
 ];
 $templatePageEvent = new TemplatePageEvent(
     'clinical_notes/new.php',

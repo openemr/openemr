@@ -20,6 +20,9 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Core\Header;
 
@@ -31,10 +34,10 @@ if (!AclMain::aclCheckCore('patients', 'disclosure')) {
 $authWrite = AclMain::aclCheckCore('patients', 'disclosure', '', 'write');
 $authAddonly = AclMain::aclCheckCore('patients', 'disclosure', '', 'addonly');
 
-//retrieve the user name
+// retrieve the user name
 $res = sqlQuery("select username from users where username=?", [$session->get("authUser")]);
 $uname = $res["username"];
-//if the mode variable is set to disclosure, retrieve the values from 'disclosure_form ' in record_disclosure.php to store it in database.
+// if the mode variable is set to disclosure, retrieve the values from 'disclosure_form ' in record_disclosure.php to store it in database.
 if (isset($_POST["mode"]) and  $_POST["mode"] == "disclosure") {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
@@ -48,14 +51,14 @@ if (isset($_POST["mode"]) and  $_POST["mode"] == "disclosure") {
             echo xlt('Not Authorized');
             exit;
         }
-        //update the recorded disclosure in the extended_log table.
+        // update the recorded disclosure in the extended_log table.
         EventAuditLogger::getInstance()->updateRecordedDisclosure($dates, $event, $recipient_name, $disclosure_desc, $disclosure_id);
     } else {
         if (!$authWrite && !$authAddonly) {
             echo xlt('Not Authorized');
             exit;
         }
-        //insert the disclosure records in the extended_log table.
+        // insert the disclosure records in the extended_log table.
         EventAuditLogger::getInstance()->recordDisclosure($dates, $event, $pid, $recipient_name, $disclosure_desc, $uname);
     }
     // added ajax submit to record_disclosure thus an exit() 12/19/17
@@ -71,7 +74,7 @@ if (isset($_GET['deletelid'])) {
     }
 
     $deletelid = $_GET['deletelid'];
-    //function to delete the recorded disclosures
+    // function to delete the recorded disclosures
     EventAuditLogger::getInstance()->deleteDisclosure($deletelid);
 }
 
@@ -106,7 +109,10 @@ $active = $_GET['active'] ?? '';
         <div class="col-12 jumbotron mt-3 p-4">
             <?php
             $N = 15;
-            $offset = $_REQUEST['offset'] ?? 0;
+            $offset = InputInt::of(CurrentRequest::get()->query, 'offset') ?? InputInt::of(CurrentRequest::get()->request, 'offset') ?? 0;
+            if ($offset < 0) {
+                $offset = 0;
+            }
 
             $disclQry = " SELECT el.id, el.event, el.recipient, el.description, el.date, CONCAT(u.fname, ' ', u.lname) as user_fullname FROM extended_log el" .
             " LEFT JOIN users u ON u.username = el.user " .
@@ -118,10 +124,10 @@ $active = $_GET['active'] ?? '';
             $disclInnerQry = " SELECT el.id, el.event, el.recipient, el.description, el.date, CONCAT(u.fname, ' ', u.lname) as user_fullname FROM extended_log el" .
             " LEFT JOIN users u ON u.username = el.user" .
             " WHERE patient_id = ? AND event IN (SELECT option_id FROM list_options WHERE list_id = 'disclosure_type' AND activity = 1)" .
-            " ORDER BY date DESC LIMIT " . escape_limit($offset) . " , " . escape_limit($N);
+            " ORDER BY date DESC LIMIT ? OFFSET ?";
 
-            $r1 = sqlStatement($disclInnerQry, [$pid]);
-            $n = sqlNumRows($r1);
+            $result2 = QueryUtils::fetchRecords($disclInnerQry, [$pid, $N, $offset]);
+            $n = count($result2);
             $noOfRecordsLeft = ($totalRecords - $offset);
             if ($n > 0) {?>
             <div class="table-responsive">
@@ -140,11 +146,6 @@ $active = $_GET['active'] ?? '';
                             <th><?php echo xlt('Provider'); ?></th>
                         </tr>
                     <?php
-                    $result2 = [];
-                    for ($iter = 0; $frow = sqlFetchArray($r1); $iter++) {
-                        $result2[$iter] = $frow;
-                    }
-
                     foreach ($result2 as $iter) { ?>
                         <!-- List the recipient name, description, date and edit and delete options-->
                         <tr class="noterow" height='25'>
@@ -176,7 +177,7 @@ $active = $_GET['active'] ?? '';
                             <?php
                             if ($offset > ($N - 1) && $n != 0) {
                                 echo "   <a class='link' href='disclosure_full.php?active=" . attr_url($active) .
-                                    "&offset=" . attr_url($offset - $N) . "' onclick='top.restoreSession()'>[" .
+                                    "&offset=" . attr_url((string) ($offset - $N)) . "' onclick='top.restoreSession()'>[" .
                                     xlt('Previous') . "]</a>\n";
                             }
                             ?>
@@ -185,7 +186,7 @@ $active = $_GET['active'] ?? '';
 
                             if ($n >= $N && $noOfRecordsLeft != $N) {
                                 echo "&nbsp;&nbsp;   <a class='link' href='disclosure_full.php?active=" . attr_url($active) .
-                                    "&offset=" . attr_url($offset + $N)  . "&leftrecords=" . attr_url($noOfRecordsLeft) . "' onclick='top.restoreSession()'>[" .
+                                    "&offset=" . attr_url((string) ($offset + $N))  . "&leftrecords=" . attr_url((string) $noOfRecordsLeft) . "' onclick='top.restoreSession()'>[" .
                                     xlt('Next') . "]</a>\n";
                             }
                             ?>

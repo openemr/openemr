@@ -13,9 +13,11 @@
  * @author    Ranganath Pathak <pathak@scrs1.org>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
  * @copyright Copyright (c) 2025 Mountain Valley Health <mvhinspire@mountainvalleyhealthinc.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  * @license   There are segments of code in this file that have been generated via Claude.ai and are licensed as Public Domain.  They have been marked with a header and footer.
  */
@@ -39,6 +41,7 @@ use OpenEMR\OeUI\RenderFormFieldHelper;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\ListService;
 use OpenEMR\Services\UserService;
+use OpenEMR\Services\UserTaxonomyService;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Twig\Environment;
 use Twig\TwigFunction;
@@ -46,29 +49,25 @@ use Twig\TwigFunction;
 use function sqlFetchArray;
 use function sqlStatement;
 
+/**
+ * @phpstan-import-type UsersRow from \OpenEMR\Common\Database\TableTypes
+ */
 class C_EncounterVisitForm
 {
     private readonly Environment $twig;
 
     private readonly EventDispatcherInterface $eventDispatcher;
 
-    private string $mode = '';
-    private bool $viewmode = false;
+    private string $mode;
+    private bool $viewmode;
 
     /**
-     * @param $templatePath
-     * @param Kernel $kernel
-     * @param array $issueTypes
-     * @param string $rootdir
-     * @param string $pageName The name to use when firing off any events for this page
      * @throws \Exception
      */
     public function __construct(
         $templatePath,
         Kernel $kernel,
-        private array $issueTypes,
-        private readonly string $rootdir,
-        private readonly string $pageName = 'newpatient/common.php'
+        private readonly array $issueTypes,
     ) {
         // Initialize Twig
         $twig = new TwigContainer($templatePath . '/templates/', OEGlobalsBag::getInstance()->getKernel());
@@ -80,7 +79,7 @@ class C_EncounterVisitForm
         $this->mode = 'edit';
     }
 
-    private function setMode(?string $mode)
+    private function setMode(?string $mode): void
     {
         if (in_array($mode, ['new', 'edit', 'followup'])) {
             $this->mode = $mode;
@@ -90,13 +89,13 @@ class C_EncounterVisitForm
     }
 
 
-    function displayOption($field)
+    public function displayOption($field)
     {
         $displayMode = $this->viewmode && $this->mode !== "followup" ? "edit" : "new";
         echo RenderFormFieldHelper::shouldDisplayFormField(OEGlobalsBag::getInstance()->get($field), $displayMode) ? '' : 'd-none';
     }
 
-    function getCareTeamFacilityForPatient($pid)
+    public function getCareTeamFacilityForPatient($pid): ?string
     {
         // TODO: We should put helper methods into CareTeamService for this.
         $care_team_facility = sqlQuery("SELECT `care_team_facility` FROM `patient_data` WHERE `pid` = ?", [$pid]);
@@ -110,64 +109,134 @@ class C_EncounterVisitForm
     }
 
 
+    /**
+     * Providers with more than one taxonomy code: provider id => [code, name] pairs, primary first.
+     *
+     * @return array<int, list<array{code: string, name: string}>>
+     */
+    public function getProviderTaxonomiesForTemplate(): array
+    {
+        $service = new UserTaxonomyService();
+        $names = $service->getNames();
+        $choices = [];
+        foreach ($service->getChoicesByUser() as $userId => $codes) {
+            $choices[$userId] = array_map(
+                static fn(string $code): array => ['code' => $code, 'name' => $names[$code] ?? ''],
+                $codes
+            );
+        }
+        return $choices;
+    }
+
 // Get providers list
-    function getProvidersForTemplate(UserService $userService, $encounter)
+    /**
+     * @param bool $isUpdate the form edits a saved encounter (not a new one or a followup)
+     */
+    public function getProvidersForTemplate(UserService $userService, $encounter, bool $isUpdate = false): array
     {
         $users = $userService->getActiveUsers();
         $provider_id = (int)$encounter['provider_id'];
         $providers = [];
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $authUserID = $session->get('authUserID');
+        if ($provider_id === 0) {
+            // No provider yet: default to the logged-in user only if they are a provider.
+            // Otherwise nothing is selected and the user has to pick one.
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            $authUserID = $session->get('authUserID');
+            $authUserID = is_numeric($authUserID) ? (int)$authUserID : 0;
+            foreach ($users as $user) {
+                if ((int)$user['id'] === $authUserID && $user['authorized'] == 1) {
+                    $provider_id = $authUserID;
+                    break;
+                }
+            }
+        }
         foreach ($users as $user) {
             $p_id = (int)$user['id'];
             $flag_it = "";
             if ($user['authorized'] != 1) {
-                if ($user['id'] == $provider_id) {
+                if ($p_id === $provider_id) {
                     $flag_it = " (" . xl("Non-Provider") . ")";
                 } else {
                     continue;
                 }
-            } else {
-                // user is authorized (aka is a provider) then if the provider hasn't been set default to user
-                $provider_id = !empty($provider_id) ? $provider_id : $authUserID;
             }
-
-            $name = $user['fname'] . ' ' . ($user['mname'] ? $user['mname'] . ' ' : '') .
-                $user['lname'] . ($user['suffix'] ? ', ' . $user['suffix'] : '') .
-                ($user['valedictory'] ? ', ' . $user['valedictory'] : '');
 
             $providers[] = [
                 'id' => $user['id'],
-                'name' => $name . $flag_it,
+                'name' => $this->providerName($user) . $flag_it,
                 'selected' => ($provider_id == $p_id)
             ];
         }
+        // A saved encounter keeps its provider even if that user is no longer
+        // active, so it can be saved without picking someone else. A new encounter
+        // or a followup never starts with an inactive provider.
+        if ($isUpdate && $provider_id !== 0 && array_filter($providers, static fn(array $p): bool => $p['selected']) === []) {
+            $saved = $userService->getUser($provider_id);
+            if (is_array($saved)) {
+                $providers[] = [
+                    'id' => $saved['id'],
+                    'name' => $this->providerName($saved) . " (" . xl("Inactive") . ")",
+                    'selected' => true,
+                ];
+            }
+        }
         return $providers;
+    }
+
+    /**
+     * @param UsersRow $user
+     */
+    private function providerName(array $user): string
+    {
+        return $user['fname'] . ' ' . ($user['mname'] ? $user['mname'] . ' ' : '') .
+            $user['lname'] . ($user['suffix'] ? ', ' . $user['suffix'] : '') .
+            ($user['valedictory'] ? ', ' . $user['valedictory'] : '');
     }
 // GENERATED BY claude.ai January 30th 2025 -- HEADER
 // Get facilities list
-    function getFacilitiesForTemplate(FacilityService $facilityService, $default_fac_override)
+    /**
+     * @param mixed $default_fac_override the facility to select
+     * @param ?int  $visitFacilityId      an existing visit's facility, listed and selected even when it is no
+     *                                    longer a service location; null for a new visit
+     * @return array<array{id: mixed, name: mixed, pos_code: mixed, selected: bool}>
+     */
+    public function getFacilitiesForTemplate(FacilityService $facilityService, mixed $default_fac_override, ?int $visitFacilityId = null): array
     {
         $facilities = $facilityService->getAllServiceLocations();
 
-        $facilities = array_map(function ($facility) use ($default_fac_override) {
-            $item = [
+        $facilities = array_map(function ($facility) use ($default_fac_override): array {
+            return [
                 'id' => $facility['id'],
                 'name' => $facility['name'],
                 'pos_code' => $facility['pos_code'],
                 'selected' => $default_fac_override == $facility['id']
             ];
-            return $item;
         }, $facilities);
+        // Without it the form shows no facility for the visit, and changing the field
+        // could not put the visit's own facility back.
+        $visitFacility = $this->facilityMissingFrom($facilities, $facilityService, $visitFacilityId);
+        if ($visitFacility !== null) {
+            $facilities[] = [
+                'id' => $visitFacility['id'],
+                'name' => $visitFacility['name'] . ' (' . xl('Not a Service Location') . ')',
+                'pos_code' => $visitFacility['pos_code'],
+                'selected' => true,
+            ];
+        }
         // if there is only one facility that is the one we select by default.
-        if (count($facilities) == 1) {
-            $facilities[0]['selected'] = true;
+        if (count($facilities) === 1) {
+            foreach (array_keys($facilities) as $only) {
+                $facilities[$only]['selected'] = true;
+            }
         }
         return $facilities;
     }
 
 // START AI GENERATED CODE
-    function getBillingFacilityForTemplate(FacilityService $facilityService, $default_bill_fac = null)
+    /**
+     * @return list<array{id: mixed, name: mixed, selected: bool}>
+     */
+    public function getBillingFacilityForTemplate(FacilityService $facilityService, $default_bill_fac = null, ?int $visitBillingFacilityId = null): array
     {
         // Determine default billing facility
         if (empty($default_bill_fac)) {
@@ -195,14 +264,53 @@ class C_EncounterVisitForm
                 'selected' => ($frow['id'] == $default_bill_fac)
             ];
         }
+        // Without it the field would be blank, and saving the visit would clear its billing facility.
+        $visitBillingFacility = $this->facilityMissingFrom($billingFacilities, $facilityService, $visitBillingFacilityId);
+        if ($visitBillingFacility !== null) {
+            $billingFacilities[] = [
+                'id' => $visitBillingFacility['id'],
+                'name' => $visitBillingFacility['name'] . ' (' . xl('Not a Billing Location') . ')',
+                'selected' => true,
+            ];
+        }
 
         return $billingFacilities;
+    }
+
+    /**
+     * The facility when $list lacks it, as after it stopped being a service or billing location;
+     * null when it is listed, not given, or not found.
+     *
+     * @param array<array{id: mixed}> $list
+     * @return ?array{id: int, name: string, pos_code: string}
+     */
+    private function facilityMissingFrom(array $list, FacilityService $facilityService, ?int $facilityId): ?array
+    {
+        if ($facilityId === null || $facilityId <= 0) {
+            return null;
+        }
+        foreach ($list as $item) {
+            if (is_numeric($item['id']) && (int) $item['id'] === $facilityId) {
+                return null;
+            }
+        }
+        $facility = $facilityService->getById($facilityId);
+        if (!is_array($facility)) {
+            return null;
+        }
+        $name = $facility['name'] ?? '';
+        $posCode = $facility['pos_code'] ?? '';
+        return [
+            'id' => $facilityId,
+            'name' => is_string($name) ? $name : '',
+            'pos_code' => is_scalar($posCode) ? (string) $posCode : '',
+        ];
     }
 // END AI GENERATED CODE
 
 
 // Get visit categories
-    function getVisitCategoriesForTemplate($viewmode, $encounter, $default_visit_category)
+    public function getVisitCategoriesForTemplate($viewmode, $encounter, $default_visit_category): array
     {
         $visitSQL = "SELECT pc_catid, pc_catname, pc_cattype
                  FROM openemr_postcalendar_categories
@@ -241,13 +349,13 @@ class C_EncounterVisitForm
 
         return $categories;
     }
-    function sensitivity_compare($a, $b)
+    public function sensitivity_compare($a, $b): int
     {
         return ($a[2] < $b[2]) ? -1 : 1;
     }
 
 // Get sensitivity options
-    function getSensitivitiesForTemplate($encounter)
+    public function getSensitivitiesForTemplate($encounter): array
     {
         $viewmode = $this->viewmode;
 
@@ -282,7 +390,7 @@ class C_EncounterVisitForm
     }
 
 // Get issues for linking
-    function getIssuesForTemplate($pid, $viewmode, $encounter_id, $selectedIssue = null)
+    public function getIssuesForTemplate($pid, $viewmode, $encounter_id, $selectedIssue = null): array
     {
 
         $issues = [];
@@ -322,7 +430,7 @@ class C_EncounterVisitForm
         return $issues;
     }
 
-    function getDefaultEncounterType($viewmode, $encounter)
+    public function getDefaultEncounterType($viewmode, $encounter)
     {
         $encounter_type_option = $encounter['encounter_type_code'] ?? '';
         if (!empty($encounter_type_option)) {
@@ -339,7 +447,7 @@ class C_EncounterVisitForm
         return $encounter_type_option;
     }
 
-    function getInCollectionOptionsForTemplate($encounter = null)
+    public function getInCollectionOptionsForTemplate($encounter = null): array
     {
         $options = [
             ['value' => '0', 'title' => xl('No')],
@@ -355,7 +463,7 @@ class C_EncounterVisitForm
         return $options;
     }
 
-    function getDischargeDispositionsForTemplate($encounter = null)
+    public function getDischargeDispositionsForTemplate($encounter = null): array
     {
         $dispositions = [];
 
@@ -368,7 +476,7 @@ class C_EncounterVisitForm
 
         // Get list of discharge dispositions
         $dischargeService = new ListService();
-        $dispositionList = $dischargeService->getOptionsByListName('discharge-disposition') ?? [];
+        $dispositionList = $dischargeService->getOptionsByListName('discharge-disposition');
 
         foreach ($dispositionList as $disposition) {
             $dispositions[] = [
@@ -382,7 +490,7 @@ class C_EncounterVisitForm
         return $dispositions;
     }
 
-    function getTherapyGroupCategoriesForTemplate()
+    public function getTherapyGroupCategoriesForTemplate(): array
     {
         $categories = [];
         $visitSQL = "SELECT pc_catid, pc_catname, pc_cattype
@@ -398,7 +506,7 @@ class C_EncounterVisitForm
         return $categories;
     }
 
-    function getGroupDataForTemplate($encounter = null)
+    public function getGroupDataForTemplate($encounter = null): array
     {
         $groupData = [
             'name' => '',
@@ -429,7 +537,7 @@ class C_EncounterVisitForm
         return $groupData;
     }
 
-    function getPosOptionsForTemplate($facilityPosCode = null)
+    public function getPosOptionsForTemplate($facilityPosCode = null): array
     {
         $pc = new \POSRef();
         $options = [];
@@ -444,7 +552,7 @@ class C_EncounterVisitForm
         return $options;
     }
 
-    function getDuplicateEncounterRecords($viewmode, $pid)
+    public function getDuplicateEncounterRecords($viewmode, $pid): array
     {
         $duplicate = ['isDuplicate' => false];
         if (!$viewmode) {
@@ -466,7 +574,6 @@ class C_EncounterVisitForm
     }
 
     /**
-     * @param $pid
      * @return void
      * @throws \Twig\Error\LoaderError
      * @throws \Twig\Error\RuntimeError
@@ -542,7 +649,8 @@ class C_EncounterVisitForm
             }
         }
 
-        $displayMode = ($viewmode && $mode !== "followup") ? "edit" : "new";
+        $isUpdate = $viewmode && $mode !== "followup";
+        $displayMode = $isUpdate ? "edit" : "new";
         $posCode = '';
 
 // Prepare data for template
@@ -572,8 +680,8 @@ class C_EncounterVisitForm
         ];
 
 
-//Gets validation rules from Page Validation list.
-//Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
+// Gets validation rules from Page Validation list.
+// Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
         $validationConstraints = collectValidationPageRules("/interface/forms/newpatient/common.php");
         if (empty($validationConstraints)) {
             $validationConstraints = [];
@@ -586,11 +694,9 @@ class C_EncounterVisitForm
             }
         }
 
-        /**
-         * @global $userauthorized
-         * @global $pid
-         */
-        $provider_id = ($userauthorized ?? '') ? $session->get('authUserID') : null;
+        // A new encounter takes today's appointment provider; without one,
+        // getProvidersForTemplate() picks the default.
+        $provider_id = null;
         $facilityService = new FacilityService();
         $default_fac_override = $encounter['facility_id'] ?? $this->getDefaultFacilityForNewEncounters($pid, $facilityService);
         if (!$viewmode) {
@@ -601,7 +707,7 @@ class C_EncounterVisitForm
             $q = "SELECT pc_aid, pc_facility, pc_billing_location, pc_catid, pc_startTime" .
                 " FROM openemr_postcalendar_events WHERE pc_pid=? AND pc_eventDate=?" .
                 " ORDER BY pc_startTime ASC";
-            $q_events = sqlStatement($q, [$pid, $now]);
+            $q_events = sqlStatement($q, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($pid), $now]);
             while ($override = sqlFetchArray($q_events)) {
                 $q = "SELECT fe.encounter as encounter FROM form_encounter AS fe " .
                     "JOIN forms AS f ON f.form_id = fe.id AND f.encounter = fe.encounter " .
@@ -632,18 +738,17 @@ class C_EncounterVisitForm
 
 
         $MBO = new MiscBillingOptions();
-        $refProviderId = QueryUtils::fetchSingleValue(
-            "SELECT ref_providerID FROM patient_data WHERE pid = ?",
-            'ref_ProviderID',
-            [$pid]
-        );
-        $referringProviders = array_map(function ($provider) use ($viewmode, $encounter, $refProviderId) {
-            if (!$viewmode || empty($encounter['referring_provider_id'])) {
-                $encounter["referring_provider_id"] = $refProviderId ?? 0;
-            }
-            if ($viewmode && !empty($encounter["referring_provider_id"])) {
-                $provider['selected'] = $provider['id'] == $encounter['referring_provider_id'];
-            }
+        // Preselect the encounter's saved referring provider, else the
+        // patient's referring provider from Demographics > Choices.
+        $referringProviderId = MiscBillingOptions::providerId($encounter['referring_provider_id'] ?? null)
+            ?? MiscBillingOptions::providerId(QueryUtils::fetchSingleValue(
+                'SELECT ref_providerID FROM patient_data WHERE pid = ?',
+                'ref_providerID',
+                [$pid]
+            ));
+        $referringProviders = array_map(function (array $provider) use ($referringProviderId): array {
+            $provider['selected'] = $referringProviderId !== null
+                && MiscBillingOptions::providerId($provider['id'] ?? null) === $referringProviderId;
             return $provider;
         }, $MBO->getReferringProviders());
 
@@ -653,7 +758,11 @@ class C_EncounterVisitForm
         }, $MBO->getOrderingProviders());
 
 
-        $facilities = $this->getFacilitiesForTemplate($facilityService, $default_fac_override);
+        $facilities = $this->getFacilitiesForTemplate(
+            $facilityService,
+            $default_fac_override,
+            $viewmode && is_numeric($encounter['facility_id'] ?? null) ? (int) $encounter['facility_id'] : null
+        );
         $posCode = '';
         foreach ($facilities as $facility) {
             if ($facility['selected']) {
@@ -666,8 +775,12 @@ class C_EncounterVisitForm
         }
 // START AI GENERATED CODE
 // If viewing an existing encounter, use its POS code instead of facility default
-        $facilityPosCode = $viewmode && !empty($encounter['pos_code']) ? $encounter['pos_code'] : null;
-        $billingFacilities = $this->getBillingFacilityForTemplate($facilityService, $encounter['billing_facility'] ?? null);
+        $facilityPosCode = EncounterPosCode::toSelect($viewmode, $encounter['pos_code'] ?? null, $posCode);
+        $billingFacilities = $this->getBillingFacilityForTemplate(
+            $facilityService,
+            $encounter['billing_facility'] ?? null,
+            $viewmode && $mode !== "followup" && is_numeric($encounter['billing_facility'] ?? null) ? (int) $encounter['billing_facility'] : null
+        );
         $inCollectionOptions = $this->getInCollectionOptionsForTemplate($encounter);
         $dischargeDispositions = $this->getDischargeDispositionsForTemplate($viewmode ? $encounter : null);
         $groupData = $this->getGroupDataForTemplate($viewmode ? $encounter : null);
@@ -680,21 +793,19 @@ class C_EncounterVisitForm
             $encounter['onset_date'] = null;
         }
 
-        /**
-         * @global $rootdir
-         */
         $viewArgs = [
             'globals' => $GLOBALS,
             'viewmode' => $viewmode,
             'mode' => $mode,
-            'saveMode' => $viewmode && $mode !== "followup" ? "update" : "new",
-            'rootdir' => $rootdir ?? '',
+            'saveMode' => $isUpdate ? "update" : "new",
             'encounter' => $encounter,
             'encounter_followup' => $encounter_followup,
             'followup_date' => $followup_date,
             'pageTitle' => xl('Patient Encounter'),
             'facilities' => $facilities,
-            'providers' => $this->getProvidersForTemplate(new UserService(), $encounter),
+            'providers' => $this->getProvidersForTemplate(new UserService(), $encounter, $isUpdate),
+            'providerTaxonomies' => $this->getProviderTaxonomiesForTemplate(),
+            'encounterTaxonomy' => $encounter['provider_taxonomy'] ?? '',
             'visitCategories' => $this->getVisitCategoriesForTemplate($viewmode, $encounter, OEGlobalsBag::getInstance()->getString('default_visit_category')),
             'sensitivities' => $this->getSensitivitiesForTemplate($encounter),
             'issuesEnabled' => $issuesEnabled,
@@ -743,7 +854,7 @@ class C_EncounterVisitForm
     }
 
 
-    function getDefaultFacilityForNewEncounters($pid, FacilityService $facilityService)
+    public function getDefaultFacilityForNewEncounters($pid, FacilityService $facilityService)
     {
         $default_fac_override = null;
         if (OEGlobalsBag::getInstance()->getBoolean('set_service_facility_encounter')) {

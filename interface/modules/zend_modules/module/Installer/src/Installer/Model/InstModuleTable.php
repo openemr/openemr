@@ -21,6 +21,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\InfoTxt;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Utils\SQLUpgradeService;
 
@@ -58,9 +59,8 @@ class InstModuleTable
 
     /**
      * @param string $dir
-     * @return bool
      */
-    public function installSQL($modId, $mod_type, $dir)
+    public function installSQL($modId, $mod_type, $dir): bool
     {
         // TODO: we will leave zend modules alone for now until we can come up with a mechanism to allow them to have
         // backwards compatibility to fix the sql line bug.
@@ -72,14 +72,14 @@ class InstModuleTable
         if ($mod_type == self::MODULE_TYPE_ZEND) {
             // first try with the sql folder then try w/o the sql folder
             return $this->installSQLWithLineSplitter($installScript);
-        } else {
-            return $this->installSQLWithUpgradeService($installScript);
         }
+
+        return $this->installSQLWithUpgradeService($installScript);
 
         return false;
     }
 
-    private function getInstallScript($dir)
+    private function getInstallScript($dir): ?string
     {
         if (file_exists($dir . "/sql")) {
             $fulldir = $dir . "/sql";
@@ -100,7 +100,7 @@ class InstModuleTable
         return null;
     }
 
-    private function installSQLWithLineSplitter($installScript)
+    private function installSQLWithLineSplitter(string $installScript): bool
     {
         if (file_exists($installScript)) {
             if ($sqlarray = @file($installScript)) {
@@ -109,7 +109,7 @@ class InstModuleTable
                 $specialPattern = '/#SpecialSql[\w\W]*#EndSpecialSql/sU';
                 $specialReplacement = '';
                 preg_match_all($specialPattern, $sql, $specialMatches);
-                //separate special sql and clean sql string
+                // separate special sql and clean sql string
                 $sql = preg_replace($specialPattern, $specialReplacement, $sql);
                 // Note: this fails if there are any semicolon(;) characters in a string constant
                 // this is why we migrated to installSQLWithUpgradeService
@@ -125,11 +125,11 @@ class InstModuleTable
                         }
                     }
                 }
-                //handle special sql
+                // handle special sql
                 $cleanSpecialPattern = '/(#SpecialSql|#EndSpecialSql)/';
                 foreach ($specialMatches[0] as $sqlq) {
                     $query = rtrim("$sqlq");
-                    //remove special sql prefix suffix
+                    // remove special sql prefix suffix
                     $query = preg_replace($cleanSpecialPattern, $specialReplacement, $query);
                     if ($query !== null && strlen($query) > 5) {
                         try {
@@ -143,21 +143,21 @@ class InstModuleTable
 
 
                 return true;
-            } else {
-                return false;
             }
+
+            return false;
         }
         return false;
     }
 
-    private function installSQLWithUpgradeService($installScript)
+    private function installSQLWithUpgradeService(string $installScript): bool
     {
         if (file_exists($installScript)) {
             try {
                 // TODO: do we want to display any kind of message of the statements that were executed like we do in
                 // sql_upgrade.php ??
-                $fileName = basename((string) $installScript);
-                $dir = dirname((string) $installScript);
+                $fileName = basename($installScript);
+                $dir = dirname($installScript);
                 $sqlUpgradeService = new SQLUpgradeService();
                 $sqlUpgradeService->setThrowExceptionOnError(true);
                 $sqlUpgradeService->setRenderOutputToScreen(false); // we don't really want to display anything here
@@ -237,10 +237,8 @@ class InstModuleTable
             $added = "";
             $typeSet = "";
 
-            if (file_exists(OEGlobalsBag::getInstance()->getSrcDir() . "/../interface/modules/$base/$added$directory/info.txt")) {
-                $lines = @file(OEGlobalsBag::getInstance()->getSrcDir() . "/../interface/modules/$base/$added$directory/info.txt");
-            }
-            $name = !empty($lines) ? $lines[0] : $directory;
+            $info = InfoTxt::read(OEGlobalsBag::getInstance()->getSrcDir() . "/../interface/modules/$base/$added$directory/info.txt");
+            $name = $info->name ?? $directory;
 
             $uiname = ucwords(strtolower((string) $directory));
             $section_id = 0;
@@ -312,10 +310,8 @@ class InstModuleTable
 
     /**
      * get the list of all modules
-     *
-     * @return array
      */
-    public function getInstalledModules()
+    public function getInstalledModules(): array
     {
         $all = [];
         $sql = "select * from modules where mod_active = 1 order by mod_ui_order asc";
@@ -324,7 +320,7 @@ class InstModuleTable
         foreach ($res as $row) {
             $mod = new InstModule();
             $mod->exchangeArray($row);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;
@@ -333,9 +329,8 @@ class InstModuleTable
     /**
      * @param int    $id
      * @param string $cols -- This field is unused! TODO: remove this field
-     * @return InstModule
      */
-    function getRegistryEntry($id, $cols = "")
+    public function getRegistryEntry($id, $cols = ""): InstModule
     {
         $sql = "SELECT mod_directory, sql_version, acl_version,type FROM modules WHERE mod_id = ?";
         $results = QueryUtils::fetchRecords($sql, [$id]);
@@ -399,7 +394,7 @@ class InstModuleTable
      * @param int    $id  Module PK
      * @param string $mod Status
      */
-    public function unRegister($id)
+    public function unRegister($id): string
     {
         if ($id) {
             $sql = "DELETE FROM modules WHERE mod_id = ?";
@@ -417,8 +412,9 @@ class InstModuleTable
      * Function to get ACL objects for module
      *
      * @param int $mod_id Module PK
+     * @return InstModule[]
      */
-    public function getSettings($type, $mod_id)
+    public function getSettings($type, $mod_id): array
     {
         if ($type == 'ACL') {
             $type = 1;
@@ -438,16 +434,16 @@ class InstModuleTable
         foreach ($res as $m) {
             $mod = new InstModule();
             $mod->exchangeArray($m);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;
     }
 
     /**
-     * Function to get Oemr User Group
+     * @return InstModule[]
      */
-    public function getOemrUserGroup()
+    public function getOemrUserGroup(): array
     {
         $all = [];
         $sql = "SELECT * FROM gacl_aro_groups AS gag
@@ -460,7 +456,7 @@ class InstModuleTable
         foreach ($res as $m) {
             $mod = new InstModule();
             $mod->exchangeArray($m);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;
@@ -468,8 +464,10 @@ class InstModuleTable
 
     /**
      * Function to get Oemr User Group and Aro Map
+     *
+     * @return non-empty-array<mixed>[]
      */
-    public function getOemrUserGroupAroMap()
+    public function getOemrUserGroupAroMap(): array
     {
         $all = [];
         $sql = "SELECT group_id,u.id AS id,CONCAT_WS(' ',CONCAT_WS(',',u.lname,u.fname),u.mname) AS user,u.username
@@ -490,10 +488,7 @@ class InstModuleTable
         return $all;
     }
 
-    /**
-     * Function to get Active Users
-     */
-    public function getActiveUsers()
+    public function getActiveUsers(): array
     {
         $all = [];
         $sql = "SELECT id,username,CONCAT_WS(' ',fname,mname,lname) AS USER
@@ -509,7 +504,7 @@ class InstModuleTable
         return $all;
     }
 
-    public function getTabSettings($mod_id)
+    public function getTabSettings($mod_id): array
     {
         $all = [];
         $sql = "SELECT fld_type,COUNT(*) AS cnt
@@ -526,9 +521,9 @@ class InstModuleTable
     }
 
     /**
-     *Function To Get Active ACL for this Module
+     * Function To Get Active ACL for this Module
      */
-    public function getActiveACL($mod_id)
+    public function getActiveACL($mod_id): array
     {
         $arr = [];
 
@@ -559,9 +554,11 @@ class InstModuleTable
     }
 
     /**
-     *Function To Get Saved Hooks For this Module
+     * Function To Get Saved Hooks For this Module
+     *
+     * @return InstModule[]
      */
-    public function getActiveHooks($mod_id)
+    public function getActiveHooks($mod_id): array
     {
         $all = [];
         $sql = "SELECT msh.*,ms.menu_name FROM modules_hooks_settings AS msh LEFT OUTER JOIN modules_settings AS ms ON
@@ -571,15 +568,12 @@ class InstModuleTable
         foreach ($res as $row) {
             $mod = new InstModule();
             $mod->exchangeArray($row);
-            array_push($all, $mod);
+            $all[] = $mod;
         }
 
         return $all;
     }
 
-    /**
-     * Function to get Status of a Hook
-     */
     public function getHookStatus($modId, $hookId, $hangerId)
     {
         if ($modId && $hookId && $hangerId) {
@@ -592,9 +586,9 @@ class InstModuleTable
 
             if (!empty($modArr['mod_id'])) {
                 return "1";
-            } else {
-                return "0";
             }
+
+            return "0";
         }
     }
 
@@ -609,9 +603,6 @@ class InstModuleTable
         }
     }
 
-    /**
-     * Save Module Hook settings
-     */
     public function saveModuleHookSettings($modId, $hook)
     {
         $sql = "INSERT INTO modules_settings SET mod_id = ?,
@@ -628,9 +619,6 @@ class InstModuleTable
         QueryUtils::sqlStatementThrowException($sql, $params);
     }
 
-    /**
-     * Function to Delete Hooks
-     */
     public function DeleteHooks($post)
     {
         if ($post['hooksID']) {
@@ -638,30 +626,27 @@ class InstModuleTable
         }
     }
 
-    /**
-     * Function to Delete Module Hooks
-     */
     public function deleteModuleHooks($modId)
     {
         if ($modId) {
-            //DELETE MODULE HOOKS
+            // DELETE MODULE HOOKS
             QueryUtils::sqlStatementThrowException("DELETE FROM modules_hooks_settings WHERE mod_id = ? ", [$modId]);
         }
     }
 
-    public function checkDependencyOnEnable($mod_id)
+    public function checkDependencyOnEnable($mod_id): array
     {
         $retArray = [];
         $modDirectory = $this->getModuleDirectory($mod_id);
         if ($modDirectory) {
-            //GET DEPENDED MODULES OF A MODULE HOOKS FROM A FUNCTION IN ITS MODEL CONFIGURATION CLASS
+            // GET DEPENDED MODULES OF A MODULE HOOKS FROM A FUNCTION IN ITS MODEL CONFIGURATION CLASS
             $depModules = $this->getDependedModulesByDirectoryName($modDirectory);
             $requiredModules = [];
             if (count($depModules) > 0) {
                 foreach ($depModules as $depModule) {
                     if ($depModule <> "") {
                         $res = $this->getModuleStatusByDirectoryName($depModule);
-                        if ($res <> "Enabled") {
+                        if ($res !== "Enabled") {
                             $requiredModules[] = $depModule;
                         }
                     }
@@ -687,30 +672,28 @@ class InstModuleTable
     }
 
 
-    public function checkDependencyOnDisable($mod_id)
+    public function checkDependencyOnDisable($mod_id): array
     {
         $retArray = [];
         $depFlag = "0";
         $modArray = $this->getInstalledModules();
 
-        //GET MODULE DIRECTORY OF DISABLING MODULE
+        // GET MODULE DIRECTORY OF DISABLING MODULE
         $modDirectory = $this->getModuleDirectory($mod_id);
         $usedModArr = [];
-        if (count($modArray) > 0) {
-            //LOOP THROUGH INSTALLED MODULES
-            foreach ($modArray as $module) {
-                if ($module->modId <> "") {
-                    //GET MODULE DEPENDED MODULES
-                    $InstalledmodDirectory = $this->getModuleDirectory($module->modId);
-                    $depModArr = $this->getDependencyModulesDir($module->modId);
-                    if (count($depModArr) > 0) {
-                        //LOOP THROUGH DEPENDENCY MODULES
-                        //CHECK IF THE DISABLING MODULE IS BEING DEPENDED BY OTHER INSTALLED MODULES
-                        foreach ($depModArr as $depModule) {
-                            if ($modDirectory == $depModule) {
-                                $depFlag = "1";
-                                $usedModArr[] = $InstalledmodDirectory;
-                            }
+        // LOOP THROUGH INSTALLED MODULES
+        foreach ($modArray as $module) {
+            if ($module->modId <> "") {
+                // GET MODULE DEPENDED MODULES
+                $InstalledmodDirectory = $this->getModuleDirectory($module->modId);
+                $depModArr = $this->getDependencyModulesDir($module->modId);
+                if (count($depModArr) > 0) {
+                    // LOOP THROUGH DEPENDENCY MODULES
+                    // CHECK IF THE DISABLING MODULE IS BEING DEPENDED BY OTHER INSTALLED MODULES
+                    foreach ($depModArr as $depModule) {
+                        if ($modDirectory == $depModule) {
+                            $depFlag = "1";
+                            $usedModArr[] = $InstalledmodDirectory;
                         }
                     }
                 }
@@ -737,13 +720,13 @@ class InstModuleTable
         return $retArray;
     }
 
-    public function getDependencyModules($mod_id)
+    public function getDependencyModules($mod_id): string
     {
         $modDirname = $this->getModuleDirectory($mod_id);
         $ret_str = "";
         if ($modDirname <> "") {
             $depModuleStatusArr = [];
-            //GET DEPENDED MODULES OF A MODULE HOOKS FROM A FUNCTION IN ITS MODEL CONFIGURATION CLASS
+            // GET DEPENDED MODULES OF A MODULE HOOKS FROM A FUNCTION IN ITS MODEL CONFIGURATION CLASS
             $depModulesArr = $this->getDependedModulesByDirectoryName($modDirname);
             if (count($depModulesArr) > 0) {
                 $count = 0;
@@ -766,14 +749,14 @@ class InstModuleTable
         $depModulesArr = [];
         $modDirectory = $this->getModuleDirectory($mod_id);
         if ($modDirectory) {
-            //GET DEPENDED MODULES OF A MODULE HOOKS FROM A FUNCTION IN ITS MODEL CONFIGURATION CLASS
+            // GET DEPENDED MODULES OF A MODULE HOOKS FROM A FUNCTION IN ITS MODEL CONFIGURATION CLASS
             $depModulesArr = $this->getDependedModulesByDirectoryName($modDirectory);
         }
 
         return $depModulesArr;
     }
 
-    public function getModuleStatusByDirectoryName($moduleDir)
+    public function getModuleStatusByDirectoryName($moduleDir): string
     {
         $sql = "SELECT mod_active,mod_directory FROM modules WHERE mod_directory = ? ";
         $res = QueryUtils::fetchRecords($sql, [trim((string) $moduleDir)]);
@@ -782,15 +765,15 @@ class InstModuleTable
         if (!empty($check) && is_array($check) && (count($check) > 0)) {
             if ($check['mod_active'] == "1") {
                 return "Enabled";
-            } else {
-                return "Disabled";
             }
-        } else {
-            return "Missing";
+
+            return "Disabled";
         }
+
+        return "Missing";
     }
 
-    public function getHangers()
+    public function getHangers(): array
     {
         return [
             'reports' => "Reports",
@@ -815,7 +798,7 @@ class InstModuleTable
         }
     }
 
-    public function checkModuleHookExists($mod_id, $hookId)
+    public function checkModuleHookExists($mod_id, $hookId): string
     {
         $sql = "SELECT obj_name FROM modules_settings WHERE mod_id = ? AND fld_type = '3' AND obj_name = ? ";
         $res = QueryUtils::fetchRecords($sql, [$mod_id, $hookId]);
@@ -823,12 +806,12 @@ class InstModuleTable
 
         if (!empty($modArr['obj_name'])) {
             return "1";
-        } else {
-            return "0";
         }
+
+        return "0";
     }
 
-    //GET MODULE HOOKS FROM A FUNCTION IN CONFIGURATION MODEL CLASS
+    // GET MODULE HOOKS FROM A FUNCTION IN CONFIGURATION MODEL CLASS
     public function getModuleHooks($moduleDirectory)
     {
         $objHooks = $this->getObject($moduleDirectory, $option = 'Controller');
@@ -845,7 +828,7 @@ class InstModuleTable
     }
 
 
-    //GET MODULE ACL SECTIONS FROM A FUNCTION IN CONFIGURATION MODEL CLASS
+    // GET MODULE ACL SECTIONS FROM A FUNCTION IN CONFIGURATION MODEL CLASS
     public function getModuleAclSections($moduleDirectory)
     {
         $objHooks = $this->getObject($moduleDirectory, $option = 'Controller');
@@ -920,7 +903,7 @@ class InstModuleTable
         QueryUtils::sqlStatementThrowException($sql, [$module_id]);
     }
 
-    //GET DEPENDED MODULES OF A MODULE FROM A FUNCTION IN CONFIGURATION MODEL CLASS
+    // GET DEPENDED MODULES OF A MODULE FROM A FUNCTION IN CONFIGURATION MODEL CLASS
     public function getDependedModulesByDirectoryName($moduleDirectory)
     {
         $retArr = [];
@@ -933,9 +916,6 @@ class InstModuleTable
         return $retArr;
     }
 
-    /**
-     * Function to Save Module Hooks
-     */
     public function saveModuleHooks($modId, $hookId, $hookTitle, $hookPath)
     {
         if ($modId) {
@@ -969,7 +949,7 @@ class InstModuleTable
         return $obj;
     }
 
-    public function getSetupObject($moduleDirectory)
+    public function getSetupObject($moduleDirectory): array
     {
         $className = str_replace('[module_name]', $moduleDirectory, '[module_name]\Controller\SetupController');
         $setup = [];
@@ -1014,12 +994,10 @@ class InstModuleTable
     }
 
     /**
-     * validateNickName
-     *
      * @param String $name nickname
-     * @return bool Nickname available or not.
+     * @return int Number of modules already using the nickname.
      **/
-    public function validateNickName($name)
+    public function validateNickName($name): int
     {
         $sql = "SELECT * FROM `modules` WHERE mod_nick_name = ? ";
         $result = QueryUtils::fetchRecords($sql, [$name]);
@@ -1030,9 +1008,8 @@ class InstModuleTable
      * Returns true if the given module at the module directory actually exists in the codebase
      *
      * @param  $moduleDirectory The directory path of the module
-     * @return bool
      */
-    private function existsModuleConfigFile($moduleDirectory)
+    private function existsModuleConfigFile($moduleDirectory): bool
     {
         $filePath = $this->getModuleConfigFilePathForDirectory($moduleDirectory);
         return file_exists($filePath ?? '');
@@ -1066,7 +1043,7 @@ class InstModuleTable
      * @param  $moduleDirectory The directory path of the module.
      * @return string|null The filepath of the directory for the config file or null if there is none found
      */
-    private function getModuleConfigFilePathForDirectory($moduleDirectory)
+    private function getModuleConfigFilePathForDirectory($moduleDirectory): ?string
     {
         // could add the custom here, but it doesn't use the ModuleConfig syntax..
         $searchDirectories = [

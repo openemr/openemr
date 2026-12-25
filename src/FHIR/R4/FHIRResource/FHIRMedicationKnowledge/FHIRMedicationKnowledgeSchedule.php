@@ -73,7 +73,7 @@ class FHIRMedicationKnowledgeSchedule extends FHIRBackboneElement implements \Js
      * Specifies the specific drug schedule.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $schedule = null;
+    public $schedule;
 
     /**
      * @var string
@@ -150,9 +150,7 @@ class FHIRMedicationKnowledgeSchedule extends FHIRBackboneElement implements \Js
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationKnowledgeSchedule xmlns="http://hl7.org/fhir"></MedicationKnowledgeSchedule>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationKnowledgeSchedule xmlns="http://hl7.org/fhir"></MedicationKnowledgeSchedule>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->schedule)) {
             $this->schedule->xmlSerialize(true, $sxe->addChild('schedule'));

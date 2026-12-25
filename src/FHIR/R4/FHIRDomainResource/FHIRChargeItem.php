@@ -92,7 +92,7 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
      * The current state of the ChargeItem.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRChargeItemStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * ChargeItems can be grouped to larger ChargeItems covering the whole set.
@@ -104,34 +104,34 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
      * A code that identifies the charge, like a billing code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The individual or set of individuals the action is being or was performed on.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The encounter or episode of care that establishes the context for this event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $context = null;
+    public $context;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $occurrenceDateTime = null;
+    public $occurrenceDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $occurrencePeriod = null;
+    public $occurrencePeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $occurrenceTiming = null;
+    public $occurrenceTiming;
 
     /**
      * Indicates who or what performed or participated in the charged service.
@@ -143,25 +143,25 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
      * The organization requesting the service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $performingOrganization = null;
+    public $performingOrganization;
 
     /**
      * The organization performing the service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $requestingOrganization = null;
+    public $requestingOrganization;
 
     /**
      * The financial cost center permits the tracking of charge attribution.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $costCenter = null;
+    public $costCenter;
 
     /**
      * Quantity of which the charge item has been serviced.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * The anatomical location where the related service has been applied.
@@ -173,31 +173,31 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
      * Factor overriding the factor determined by the rules associated with the code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $factorOverride = null;
+    public $factorOverride;
 
     /**
      * Total price of the charge overriding the list price associated with the code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $priceOverride = null;
+    public $priceOverride;
 
     /**
      * If the list price or the rule-based factor associated with the code is overridden, this attribute can capture a text to indicate the  reason for this action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $overrideReason = null;
+    public $overrideReason;
 
     /**
      * The device, practitioner, etc. who entered the charge item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $enterer = null;
+    public $enterer;
 
     /**
      * Date the charge item was entered.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $enteredDate = null;
+    public $enteredDate;
 
     /**
      * Describes why the event occurred in coded or textual form.
@@ -214,12 +214,12 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $productReference = null;
+    public $productReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $productCodeableConcept = null;
+    public $productCodeableConcept;
 
     /**
      * Account into which this ChargeItems belongs.
@@ -1132,32 +1132,22 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ChargeItem xmlns="http://hl7.org/fhir"></ChargeItem>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ChargeItem xmlns="http://hl7.org/fhir"></ChargeItem>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
-        if (0 < count($this->definitionUri)) {
-            foreach ($this->definitionUri as $definitionUri) {
-                $definitionUri->xmlSerialize(true, $sxe->addChild('definitionUri'));
-            }
+        foreach ($this->definitionUri as $definitionUri) {
+            $definitionUri->xmlSerialize(true, $sxe->addChild('definitionUri'));
         }
-        if (0 < count($this->definitionCanonical)) {
-            foreach ($this->definitionCanonical as $definitionCanonical) {
-                $definitionCanonical->xmlSerialize(true, $sxe->addChild('definitionCanonical'));
-            }
+        foreach ($this->definitionCanonical as $definitionCanonical) {
+            $definitionCanonical->xmlSerialize(true, $sxe->addChild('definitionCanonical'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
         }
-        if (0 < count($this->partOf)) {
-            foreach ($this->partOf as $partOf) {
-                $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
-            }
+        foreach ($this->partOf as $partOf) {
+            $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
         }
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));
@@ -1177,10 +1167,8 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->occurrenceTiming)) {
             $this->occurrenceTiming->xmlSerialize(true, $sxe->addChild('occurrenceTiming'));
         }
-        if (0 < count($this->performer)) {
-            foreach ($this->performer as $performer) {
-                $performer->xmlSerialize(true, $sxe->addChild('performer'));
-            }
+        foreach ($this->performer as $performer) {
+            $performer->xmlSerialize(true, $sxe->addChild('performer'));
         }
         if (isset($this->performingOrganization)) {
             $this->performingOrganization->xmlSerialize(true, $sxe->addChild('performingOrganization'));
@@ -1194,10 +1182,8 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->quantity)) {
             $this->quantity->xmlSerialize(true, $sxe->addChild('quantity'));
         }
-        if (0 < count($this->bodysite)) {
-            foreach ($this->bodysite as $bodysite) {
-                $bodysite->xmlSerialize(true, $sxe->addChild('bodysite'));
-            }
+        foreach ($this->bodysite as $bodysite) {
+            $bodysite->xmlSerialize(true, $sxe->addChild('bodysite'));
         }
         if (isset($this->factorOverride)) {
             $this->factorOverride->xmlSerialize(true, $sxe->addChild('factorOverride'));
@@ -1214,15 +1200,11 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->enteredDate)) {
             $this->enteredDate->xmlSerialize(true, $sxe->addChild('enteredDate'));
         }
-        if (0 < count($this->reason)) {
-            foreach ($this->reason as $reason) {
-                $reason->xmlSerialize(true, $sxe->addChild('reason'));
-            }
+        foreach ($this->reason as $reason) {
+            $reason->xmlSerialize(true, $sxe->addChild('reason'));
         }
-        if (0 < count($this->service)) {
-            foreach ($this->service as $service) {
-                $service->xmlSerialize(true, $sxe->addChild('service'));
-            }
+        foreach ($this->service as $service) {
+            $service->xmlSerialize(true, $sxe->addChild('service'));
         }
         if (isset($this->productReference)) {
             $this->productReference->xmlSerialize(true, $sxe->addChild('productReference'));
@@ -1230,20 +1212,14 @@ class FHIRChargeItem extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->productCodeableConcept)) {
             $this->productCodeableConcept->xmlSerialize(true, $sxe->addChild('productCodeableConcept'));
         }
-        if (0 < count($this->account)) {
-            foreach ($this->account as $account) {
-                $account->xmlSerialize(true, $sxe->addChild('account'));
-            }
+        foreach ($this->account as $account) {
+            $account->xmlSerialize(true, $sxe->addChild('account'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
-        if (0 < count($this->supportingInformation)) {
-            foreach ($this->supportingInformation as $supportingInformation) {
-                $supportingInformation->xmlSerialize(true, $sxe->addChild('supportingInformation'));
-            }
+        foreach ($this->supportingInformation as $supportingInformation) {
+            $supportingInformation->xmlSerialize(true, $sxe->addChild('supportingInformation'));
         }
         if ($returnSXE) {
             return $sxe;

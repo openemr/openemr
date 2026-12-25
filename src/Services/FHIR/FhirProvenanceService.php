@@ -2,6 +2,7 @@
 
 /**
  * FhirProvenanceService handles all data model operations against a FHIR provenance resource.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -72,17 +73,11 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
         parent::__construct($fhirApiURL);
     }
 
-    /**
-     * @param FhirServiceLocator $serviceLocator
-     */
     public function setServiceLocator(FhirServiceLocator $serviceLocator): void
     {
         $this->serviceLocator = $serviceLocator;
     }
 
-    /**
-     * @return FhirServiceLocator
-     */
     public function getServiceLocator(): FhirServiceLocator
     {
         return $this->serviceLocator;
@@ -92,11 +87,12 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
      * Given a FHIR domain object (such as Patient/AllergyIntolerance,etc), grab the provenance record for that resource.
      * If there is a connected user object to the resource attempt to create the provenance record using that individual.
      * Otherwise the provenance is tied to the main business organization designated in the system.
+     *
      * @param FHIRDomainResource $resource The resource we are retrieving the provenance for
      * @param FHIRReference|null $userWHO The user that will be the provenance agent
      * @return FHIRProvenance|null
      */
-    public function createProvenanceForDomainResource(FHIRDomainResource $resource, ?FHIRReference $userWHO = null)
+    public function createProvenanceForDomainResource(FHIRDomainResource $resource, ?FHIRReference $userWHO = null): ?\OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance
     {
 
         $fhirProvenance = new FHIRProvenance();
@@ -153,7 +149,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
         return $fhirProvenance;
     }
 
-    protected function createAgentAuthorForResource(FHIRDomainResource $resource, FHIRReference $primaryBusinessEntity, ?FHIRReference $who = null)
+    protected function createAgentAuthorForResource(FHIRDomainResource $resource, FHIRReference $primaryBusinessEntity, ?FHIRReference $who = null): FHIRProvenanceAgent
     {
         $agent = new FHIRProvenanceAgent();
         $agentConcept = new FHIRCodeableConcept();
@@ -173,7 +169,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
         return $agent;
     }
 
-    protected function createAgentTransmitterForResource(FHIRDomainResource $resource, FHIRReference $primaryBusinessEntity)
+    protected function createAgentTransmitterForResource(FHIRDomainResource $resource, FHIRReference $primaryBusinessEntity): FHIRProvenanceAgent
     {
         // agent:ProvenanceTransmitter - must support
         // agent:provenanceAuthor.type.coding.system=http://hl7.org/fhir/us/core/CodeSystem/us-core-provenance-participant-type - required
@@ -195,7 +191,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, ['_id']),
@@ -233,7 +229,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
         return $fhirSearchResult;
     }
 
-    private function getAllProvenanceRecordsFromServices(array $fhirSearchParameters, $puuidBind = null)
+    private function getAllProvenanceRecordsFromServices(array $fhirSearchParameters, $puuidBind = null): ProcessingResult
     {
         $processingResult = new ProcessingResult();
         if (empty($this->serviceLocator)) {
@@ -277,6 +273,12 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
             $service->setSession($this->getSession());
         }
         $serviceResult = $service->getAll($searchParams, $puuidBind);
+        // A _lastUpdated that didn't parse is marked in the service's result; keep the mark, so the search answers
+        // 400 instead of an empty Bundle. A service's other errors are still ignored, as before.
+        if (FhirSearchSyntaxError::find($serviceResult) !== null) {
+            $processingResult->addProcessingResult($serviceResult);
+            return;
+        }
         // now loop through and grab all of our provenance resources
         if ($serviceResult->hasData()) {
             foreach ($serviceResult->getData() as $record) {
@@ -289,11 +291,11 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
 
     /**
      * Given a provenance record id retrieve the provenance record for the given resource and its uuid
+     *
      * @param $id string in the format of <resource>:<uuid>
      * @param $puuidBind string The patient uuid we will bind requests to in order to avoid patient data leaking
-     * @return ProcessingResult
      */
-    private function getProvenanceRecordsForId($id, $puuidBind)
+    private function getProvenanceRecordsForId($id, $puuidBind): ProcessingResult
     {
         $processingResult = new ProcessingResult();
         $idParts = $this->splitSurrogateKeyIntoParts($id);
@@ -336,6 +338,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
@@ -346,10 +349,11 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
 
     /**
      * Given a FHIRDomainResource resource generate the surrogate key.  If either column is empty it uses an empty string as the value.
+     *
      * @param array $resource The domain resource
      * @return string The surrogate key.
      */
-    public function getSurrogateKeyForResource(FHIRDomainResource $resource)
+    public function getSurrogateKeyForResource(FHIRDomainResource $resource): string
     {
         $separator = self::SURROGATE_KEY_SEPARATOR_V2;
 
@@ -359,16 +363,16 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
                 "Resource {resource} of type {type} missing required Meta field",
                 ['resource' => $resource->getId(), 'type' => $resource->get_fhirElementName()]
             );
-        } else if (empty($resource->getMeta()->getLastUpdated())) {
+        } elseif (empty($resource->getMeta()->getLastUpdated())) {
             ServiceContainer::getLogger()->error(
                 "Resource {resource} of type {type} missing required Meta->lastUpdated field",
                 ['resource' => $resource->getId(), 'type' => $resource->get_fhirElementName()]
             );
         // patients were the only ones who actually were tracking a valid last updated date instead of the most
         // current timestamp for V1 so we need to check for that, everything else is V2 as last updated wasn't really tracked.
-        } else if ($resource->get_fhirElementName() === 'Patient') {
+        } elseif ($resource->get_fhirElementName() === 'Patient') {
             // we use DATE_ATOM to get an ISO8601 compatible date as DATE_ISO8601 does not actually conform to an ISO8601 date for php legacy purposes
-            $lastUpdated = \DateTime::createFromFormat(DATE_ATOM, $resource->getMeta()->getLastUpdated());
+            $lastUpdated = \DateTime::createFromFormat(DATE_ATOM, (string) $resource->getMeta()->getLastUpdated());
 
             if ($lastUpdated !== false && $lastUpdated->getTimestamp() < self::V2_TIMESTAMP) {
                 $separator = self::SURROGATE_KEY_SEPARATOR_V1;
@@ -380,30 +384,30 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
 
     /**
      * Given the surrogate key representing a Provenance, split the key into its component parts.
+     *
      * @param $key string the key to parse
      * @return array The broken up key parts.
      */
-    public function splitSurrogateKeyIntoParts($key)
+    public function splitSurrogateKeyIntoParts($key): array
     {
         $delimiter = self::SURROGATE_KEY_SEPARATOR_V2;
         if (str_contains((string) $key, self::SURROGATE_KEY_SEPARATOR_V1)) {
             $delimiter = self::SURROGATE_KEY_SEPARATOR_V1;
         }
         $parts = explode($delimiter, (string) $key);
-        $key = [
+        return [
             "resource" => $parts[0] ?? ""
             ,"id" => $parts[1] ?? ""
         ];
-        return $key;
     }
     /**
      * Grabs all the objects in my service that match the criteria specified in the ExportJob.  If a
      * $lastResourceIdExported is provided, The service executes the same data collection query it used previously and
      * startes processing at the resource that is immediately after (ordered by date) the resource that matches the id of
      * $lastResourceIdExported.  This allows processing of the service to be resumed or paused.
+     *
      * @param ExportStreamWriter $writer Object that writes out to a stream any object that extend the FhirResource object
      * @param ExportJob $job The export job we are processing the request for.  Holds all of the context information needed for the export service.
-     * @return void
      * @throws ExportWillShutdownException  Thrown if the export is about to be shutdown and all processing must be halted.
      * @throws ExportException  If there is an error in processing the export
      * @throws ExportCannotEncodeException Thrown if the resource cannot be properly converted into the right format (ie JSON).
@@ -474,7 +478,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
         return null;
     }
 
-    private function filterSupportedSearchParams(array $fhirSearchParameters)
+    private function filterSupportedSearchParams(array $fhirSearchParameters): array
     {
         $supportedParams = [];
         if (isset($fhirSearchParameters['_lastUpdated'])) {

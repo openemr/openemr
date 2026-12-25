@@ -73,19 +73,19 @@ class FHIRSubstancePolymerRepeatUnit extends FHIRBackboneElement implements \Jso
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $orientationOfPolymerisation = null;
+    public $orientationOfPolymerisation;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $repeatUnit = null;
+    public $repeatUnit;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceAmount
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * Todo.
@@ -296,9 +296,7 @@ class FHIRSubstancePolymerRepeatUnit extends FHIRBackboneElement implements \Jso
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstancePolymerRepeatUnit xmlns="http://hl7.org/fhir"></SubstancePolymerRepeatUnit>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstancePolymerRepeatUnit xmlns="http://hl7.org/fhir"></SubstancePolymerRepeatUnit>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->orientationOfPolymerisation)) {
             $this->orientationOfPolymerisation->xmlSerialize(true, $sxe->addChild('orientationOfPolymerisation'));
@@ -309,15 +307,11 @@ class FHIRSubstancePolymerRepeatUnit extends FHIRBackboneElement implements \Jso
         if (isset($this->amount)) {
             $this->amount->xmlSerialize(true, $sxe->addChild('amount'));
         }
-        if (0 < count($this->degreeOfPolymerisation)) {
-            foreach ($this->degreeOfPolymerisation as $degreeOfPolymerisation) {
-                $degreeOfPolymerisation->xmlSerialize(true, $sxe->addChild('degreeOfPolymerisation'));
-            }
+        foreach ($this->degreeOfPolymerisation as $degreeOfPolymerisation) {
+            $degreeOfPolymerisation->xmlSerialize(true, $sxe->addChild('degreeOfPolymerisation'));
         }
-        if (0 < count($this->structuralRepresentation)) {
-            foreach ($this->structuralRepresentation as $structuralRepresentation) {
-                $structuralRepresentation->xmlSerialize(true, $sxe->addChild('structuralRepresentation'));
-            }
+        foreach ($this->structuralRepresentation as $structuralRepresentation) {
+            $structuralRepresentation->xmlSerialize(true, $sxe->addChild('structuralRepresentation'));
         }
         if ($returnSXE) {
             return $sxe;

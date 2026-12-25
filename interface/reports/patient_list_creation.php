@@ -20,7 +20,6 @@
  */
 
 require_once "../globals.php";
-require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php";
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
 require_once "../drugs/drugs.inc.php";
 
@@ -499,10 +498,10 @@ if ($csv) {
                                             <span id="com_pref" style="display: none">
                                                 <select class="form-control" name="communication" id="communication" title="<?php echo xlt('Select Communication Preferences'); ?>">
                                                     <option><?php echo xlt('All'); ?></option>
-                                                    <option value="allow_sms" <?php echo ($communication == "allow_sms") ? "selected" : ""; ?>><?php echo xlt('Allow SMS'); ?></option>
-                                                    <option value="allow_voice" <?php echo ($communication == "allow_voice") ? "selected" : ""; ?>><?php echo xlt('Allow Voice Message'); ?></option>
-                                                    <option value="allow_mail" <?php echo ($communication == "allow_mail") ? "selected" : ""; ?>><?php echo xlt('Allow Mail Message'); ?></option>
-                                                    <option value="allow_email" <?php echo ($communication == "allow_email") ? "selected" : ""; ?>><?php echo xlt('Allow Email'); ?></option>
+                                                    <option value="allow_sms" <?php echo ($communication === "allow_sms") ? "selected" : ""; ?>><?php echo xlt('Allow SMS'); ?></option>
+                                                    <option value="allow_voice" <?php echo ($communication === "allow_voice") ? "selected" : ""; ?>><?php echo xlt('Allow Voice Message'); ?></option>
+                                                    <option value="allow_mail" <?php echo ($communication === "allow_mail") ? "selected" : ""; ?>><?php echo xlt('Allow Mail Message'); ?></option>
+                                                    <option value="allow_email" <?php echo ($communication === "allow_email") ? "selected" : ""; ?>><?php echo xlt('Allow Email'); ?></option>
                                                 </select>
                                             </span>
                                             <span id="ins_co" style="display: none">
@@ -592,9 +591,7 @@ if (!empty($_POST['form_refresh'])) {
     // Set all unset fields if the search option is set to copy (inherit), point to the source
     if (isset($search_options[$srch_option]["copy"])) {
         foreach ($search_options[$search_options[$srch_option]["copy"]] as $srch_copy_key => $srch_copy_item) {
-            if (!isset($search_options[$srch_option][$srch_copy_key])) {
-                $search_options[$srch_option][$srch_copy_key] = $srch_copy_item;
-            }
+            $search_options[$srch_option][$srch_copy_key] ??= $srch_copy_item;
         }
     }
     $srch_option_pointer = $search_options[$srch_option]["copy"] ?? $srch_option;
@@ -667,7 +664,7 @@ if (!empty($_POST['form_refresh'])) {
             if ($srch_option == "allergs") {
                 $sqlstmt .= "allergy";
                 $search_options[$srch_option]["cols"]["lists_title"]["heading"] = xl("Allergy");
-            } else if ($srch_option == "probs") {
+            } elseif ($srch_option == "probs") {
                 $sqlstmt .= "medical_problem";
                 $search_options[$srch_option]["cols"]["lists_title"]["heading"] = xl("Problem");
             } else { // meds
@@ -756,66 +753,66 @@ if (!empty($_POST['form_refresh'])) {
     // WHERE conditions based on persistent inputs
     if (strlen($patient_id) != 0) {
         $whr_stmt .= " AND pd.pid = ?";
-        array_push($sqlBindArray, $patient_id);
+        $sqlBindArray[] = $patient_id;
     }
     if (strlen((string) $provider_id) != 0) {
         $whr_stmt .= " AND u.id = ?";
-        array_push($sqlBindArray, $provider_id);
+        $sqlBindArray[] = $provider_id;
     }
     if (strlen((string) $age_from) != 0) {
         $whr_stmt .= " AND DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),pd.dob)), '%Y')+0 >= ?";
-        array_push($sqlBindArray, $age_from);
+        $sqlBindArray[] = $age_from;
     }
     if (strlen((string) $age_to) != 0) {
         $whr_stmt .= " AND DATE_FORMAT(FROM_DAYS(DATEDIFF(NOW(),pd.dob)), '%Y')+0 <= ?";
-        array_push($sqlBindArray, $age_to);
+        $sqlBindArray[] = $age_to;
     }
     if (strlen((string) $sql_gender) != 0) {
         $whr_stmt .= " AND pd.sex = ?";
-        array_push($sqlBindArray, $sql_gender);
+        $sqlBindArray[] = $sql_gender;
     }
     if (strlen((string) $sql_ethnicity) != 0) {
         $whr_stmt .= " AND (pd.ethnicity = ? OR pd.ethnicity LIKE ? OR pd.ethnicity LIKE ?)";
-        array_push($sqlBindArray, $sql_ethnicity);
+        $sqlBindArray[] = $sql_ethnicity;
         // catch the item at the beginning of the list
-        array_push($sqlBindArray, '%' . $sql_ethnicity . '|%');
+        $sqlBindArray[] = '%' . $sql_ethnicity . '|%';
         // catch any item after the first item
-        array_push($sqlBindArray, '%|' . $sql_ethnicity . '%');
+        $sqlBindArray[] = '%|' . $sql_ethnicity . '%';
     }
 
     // WHERE conditions based on inputs arising from specific search options
-    if ($srch_option == "prescripts" && strlen($prescription_drug) > 0) {
+    if ($srch_option == "prescripts" && $prescription_drug !== '') {
         $whr_stmt .= " AND rx.drug LIKE ?";
-        array_push($sqlBindArray, $prescription_drug);
+        $sqlBindArray[] = $prescription_drug;
     }
-    if ($srch_option == "comms" && strlen($communication) > 0) {
-        if ($communication == "allow_sms") {
+    if ($srch_option == "comms" && $communication !== '') {
+        if ($communication === "allow_sms") {
             $whr_stmt .= " AND pd.hipaa_allowsms = 'YES' ";
-        } elseif ($communication == "allow_voice") {
+        } elseif ($communication === "allow_voice") {
             $whr_stmt .= " AND pd.hipaa_voice = 'YES' ";
-        } elseif ($communication == "allow_mail") {
+        } elseif ($communication === "allow_mail") {
             $whr_stmt .= " AND pd.hipaa_mail  = 'YES' ";
-        } elseif ($communication == "allow_email") {
+        } elseif ($communication === "allow_email") {
             $whr_stmt .= " AND pd.hipaa_allowemail  = 'YES' ";
         }
     }
-    if ($srch_option == "insurers" && strlen($insurance_company) > 0 && $insurance_company != "All") {
+    if ($srch_option == "insurers" && $insurance_company !== '' && $insurance_company !== "All") {
         $whr_stmt .= " AND id.provider = ?";
-        array_push($sqlBindArray, $insurance_company);
+        $sqlBindArray[] = $insurance_company;
     }
-    if ($srch_option == "encounts" && strlen($encounter_type) > 0 && $encounter_type != "All") {
+    if ($srch_option == "encounts" && $encounter_type !== '' && $encounter_type !== "All") {
         $whr_stmt .= " AND enc.encounter_type_code = ?";
-        array_push($sqlBindArray, $encounter_type);
+        $sqlBindArray[] = $encounter_type;
     }
-    if ($srch_option == "observs" && strlen($observation_description) > 0) {
+    if ($srch_option == "observs" && $observation_description !== '') {
         $whr_stmt .= " AND (obs.code LIKE ? OR obs.description LIKE ?)";
         array_push($sqlBindArray, $observation_description, $observation_description);
     }
-    if (strlen($procedure_diagnosis) > 0) {
+    if ($procedure_diagnosis !== '') {
         if ($srch_option_pointer == "diagnosis_check") {
             $whr_stmt .= " AND li.diagnosis LIKE ?";
-            array_push($sqlBindArray, $procedure_diagnosis);
-        } else if ($srch_option == "procs" || $srch_option == "results") {
+            $sqlBindArray[] = $procedure_diagnosis;
+        } elseif ($srch_option == "procs" || $srch_option == "results") {
             $whr_stmt .= " AND (pr_ord.order_diagnosis LIKE ? OR pr_code.diagnoses LIKE ?)";
             array_push($sqlBindArray, $procedure_diagnosis, $procedure_diagnosis);
         }
@@ -853,17 +850,17 @@ if (!empty($_POST['form_refresh'])) {
 
     $sortlink = [];
     for ($i = 0; $i < count($sort); $i++) {
-        $sortlink[$i] = "<a href=\"#\" onclick=\"sortingCols(" . attr_js($sort[$i]) . ",'asc');\" ><img src='" .  OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortdown.gif' border='0' alt=\"" . xla('Sort Up') . "\"></a>";
+        $sortlink[$i] = '<a href="#" onclick="sortingCols(' . attr_js($sort[$i]) . ",'asc');\" ><img src='" .  OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortdown.gif' border='0' alt=\"" . xla('Sort Up') . '"></a>';
     }
 
     for ($i = 0; $i < count($sort); $i++) {
         if ($sortby == $sort[$i]) {
             switch ($sortorder) {
                 case "asc":
-                    $sortlink[$i] = "<a href=\"#\" onclick=\"sortingCols(" . attr_js($sortby) . ",'desc');\" ><img src='" .  OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortup.gif' border='0' alt=\"" . xla('Sort Up') . "\"></a>";
+                    $sortlink[$i] = '<a href="#" onclick="sortingCols(' . attr_js($sortby) . ",'desc');\" ><img src='" .  OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortup.gif' border='0' alt=\"" . xla('Sort Up') . '"></a>';
                     break;
                 case "desc":
-                    $sortlink[$i] = "<a href=\"#\" onclick=\"sortingCols('" . attr_js($sortby) . "','asc');\" onclick=\"top.restoreSession()\"><img src='" . OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortdown.gif' border='0' alt=\"" . xla('Sort Down') . "\"></a>";
+                    $sortlink[$i] = "<a href=\"#\" onclick=\"sortingCols('" . attr_js($sortby) . "','asc');\" onclick=\"top.restoreSession()\"><img src='" . OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortdown.gif' border='0' alt=\"" . xla('Sort Down') . '"></a>';
                     break;
             }
             break;
@@ -923,10 +920,10 @@ if (!empty($_POST['form_refresh'])) {
         while ($row = sqlFetchArray($result)) {
             $report_data = [];
             foreach (array_keys($search_options[$srch_option]["cols"]) as $report_item_name) {
-                array_push($report_data, $row[$report_item_name]);
+                $report_data[] = $row[$report_item_name];
             }
-            array_push($report_data_arr, $report_data);
-            array_push($patient_arr, $row["patient_id"]);
+            $report_data_arr[] = $report_data;
+            $patient_arr[] = $row["patient_id"];
         }
 
         if (!$csv) { // Draw table if displaying in HTML ?>
@@ -951,7 +948,7 @@ if (!empty($_POST['form_refresh'])) {
                     $width = $search_options[$srch_option]["cols"][$report_col]["width"];
                     if (str_contains($width, '%')) {
                         echo 'width="' . attr($width) . '" ';
-                    } else if ($width == 'nowrap') {
+                    } elseif ($width === 'nowrap') {
                         echo 'width="1%" style="white-space: nowrap;" ';
                     } else {
                         echo 'colspan="' . attr($width) . '" ';
@@ -1038,7 +1035,7 @@ if (!empty($_POST['form_refresh'])) {
 
                 if (!$csv) { // Display column as HTML
                     $width = $search_options[$srch_option]["cols"][$report_col]["width"] ?? '';
-                    if ($width != 'nowrap') {
+                    if ($width !== 'nowrap') {
                         echo '<td>';
                     } else {
                         echo '<td style="white-space: nowrap;">';

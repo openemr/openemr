@@ -14,21 +14,19 @@ require_once("../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
-require_once($srcdir . "/lists.inc.php");
 require_once($srcdir . "/options.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-$kernel = OEGlobalsBag::getInstance()->getKernel();
-$twigContainer = new TwigContainer(null, $kernel);
-$t = $twigContainer->getTwig();
-/** @var array<string, array<int, mixed>> $ISSUE_TYPES */
-$ISSUE_TYPES = OEGlobalsBag::getInstance()->get('ISSUE_TYPES', []);
+$t = ServiceContainer::getTwig();
+$ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 $need_head = true;
 
 /**
@@ -36,9 +34,8 @@ $need_head = true;
  *
  * @var string $pid Patient ID
  * @var string $type Issue Type
- * @return mixed
  */
-function getListData($pid, $type)
+function getListData($pid, $type): array
 {
     if ($type == "medication") {
         $sqlArr = [
@@ -104,7 +101,7 @@ function getListData($pid, $type)
     return $list;
 }
 
-function getPrescriptions($pid)
+function getPrescriptions($pid): array
 {
     $sql = "SELECT * FROM prescriptions WHERE patient_id = ? AND active = '1'";
     $res = sqlStatement($sql, [$pid]);
@@ -151,7 +148,7 @@ foreach ($ISSUE_TYPES as $key => $arr) {
         continue;
     }
 
-    if ($old_key == "medication" && OEGlobalsBag::getInstance()->getBoolean('erx_enable') && $erx_upload_complete == 1) {
+    if ($old_key == "medication" && OEGlobalsBag::getInstance()->getBoolean('erx_enable') && $erx_upload_complete === 1) {
         $display_current_medications_below = 0;
 
         if (OEGlobalsBag::getInstance()->getBoolean('erx_enable')) {
@@ -172,7 +169,7 @@ foreach ($ISSUE_TYPES as $key => $arr) {
             $viewArgs = [
                 'title' => xl('Current Medications'),
                 'id' => $id,
-                'initiallyCollapsed' => getUserSetting($id) == 0,
+                'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                 'auth' => false,
                 'rxList' => $rxArr,
             ];
@@ -207,7 +204,7 @@ foreach ($ISSUE_TYPES as $key => $arr) {
         $viewArgs = [
             'title' => xl($arr[0]),
             'id' => $id,
-            'initiallyCollapsed' => getUserSetting($id) == 0,
+            'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
             'linkMethod' => "javascript",
             'list' => $listData,
             'auth' => AclMain::aclCheckIssue($key, '', ['write', 'addonly'])
@@ -227,7 +224,7 @@ foreach ($ISSUE_TYPES as $key => $arr) {
             $viewArgs['listTouched'] = (bool) getListTouch($pid, $key);
         }
 
-        if ($id == "medication_ps_expand") {
+        if ($id === "medication_ps_expand") {
             echo $t->render('patient/card/medication.html.twig', $viewArgs);
         } else {
             echo $t->render('patient/card/medical_problems.html.twig', $viewArgs);
@@ -261,7 +258,7 @@ foreach (['treatment_protocols', 'injury_log'] as $formname) {
             echo $t->render('patient/card/tp_il.html.twig', [
                 'title' => xl("Injury Log"),
                 'id' => $id,
-                'initiallyCollapsed' => getUserSetting($id) == 0,
+                'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                 'formName' => $formname,
                 'formRows' => $formRows,
             ]);
@@ -304,7 +301,7 @@ if (!OEGlobalsBag::getInstance()->getBoolean('disable_immunizations') && !OEGlob
     echo $t->render('patient/card/immunizations.html.twig', [
         'title' => xl('Immunizations'),
         'id' => $id,
-        'initiallyCollapsed' => getUserSetting($id) == 0,
+        'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
         'btnLabel' => 'Edit',
         'btnLink' => 'immunizations.php',
         'linkMethod' => 'html',
@@ -314,7 +311,7 @@ if (!OEGlobalsBag::getInstance()->getBoolean('disable_immunizations') && !OEGlob
 endif; // End immunizations
 
 // Render Old Medications card
-if ($erx_upload_complete == 1) {
+if ($erx_upload_complete === 1) {
     $sql = [
         "SELECT * FROM lists WHERE pid = ? AND type = 'medication' AND",
         dateEmptySql('enddate'),
@@ -331,9 +328,9 @@ if ($erx_upload_complete == 1) {
     $viewArgs = [
         'title' => xl('Old Medication'),
         'label' => $id,
-        'initiallyCollapsed' => getUserSetting($id) == 0,
+        'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
         'btnLabel' => 'Edit',
-        'btnLink' => "return load_location(\"" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/stats_full.php?active=all&category=medication\")",
+        'btnLink' => 'return load_location("' . OEGlobalsBag::getInstance()->getWebRoot() . '/interface/patient_file/summary/stats_full.php?active=all&category=medication")',
         'linkMethod' => 'javascript',
         'auth' => true,
         'list' => $rxList,

@@ -11,14 +11,13 @@
  */
 
 require_once(__DIR__ . "/../globals.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/forms.inc.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/report.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -37,8 +36,6 @@ if (!empty($_POST)) {
 }
 
 $facilityService = new FacilityService();
-
-$startdate = $enddate = "";
 if (empty($_POST['start']) || empty($_POST['end'])) {
     // set some default dates
     $startdate = date('Y-m-d', (time() - 30 * 24 * 60 * 60));
@@ -49,7 +46,7 @@ if (empty($_POST['start']) || empty($_POST['end'])) {
     $enddate = DateToYYYYMMDD($_POST['end']);
 }
 
-//Patient related stuff
+// Patient related stuff
 if (!empty($_POST["form_patient"])) {
     $form_patient = $_POST['form_patient'] ?? '';
 }
@@ -261,7 +258,7 @@ if (empty($form_patient)) {
 <div id="superbill_results">
 
 <?php
-if (!(empty($_POST['start']) || empty($_POST['end']))) {
+if (!empty($_POST['start']) && !empty($_POST['end'])) {
     $facility = $facilityService->getPrimaryBillingLocation();
     ?>
 <p>
@@ -272,20 +269,20 @@ if (!(empty($_POST['start']) || empty($_POST['end']))) {
 </p>
     <?php
         $sqlBindArray = [];
-        $res_query =    "select * from forms where " .
+        $resQuery =    "select * from forms where " .
                         "form_name = 'New Patient Encounter' and " .
-                        "date between ? and ? " ;
+                        "date >= ? and date < DATE_ADD(?, INTERVAL 1 DAY) " ;
                 array_push($sqlBindArray, $startdate, $enddate);
     if ($form_pid) {
-        $res_query .= " and pid=? ";
-        array_push($sqlBindArray, $form_pid);
+        $resQuery .= " and pid=? ";
+        $sqlBindArray[] = $form_pid;
     }
 
-        $res_query .=     " order by date DESC" ;
-        $res = sqlStatement($res_query, $sqlBindArray);
+        $resQuery .=     " order by date DESC" ;
+        $results = QueryUtils::fetchRecords($resQuery, $sqlBindArray);
 
     $pids = [];
-    while ($result = sqlFetchArray($res)) {
+    foreach ($results as $result) {
         if ($result["form_name"] == "New Patient Encounter") {
             $newpatient[] = $result["form_id"] . ":" . $result["encounter"];
             $pids[] = $result["pid"];
@@ -327,7 +324,7 @@ if (!(empty($_POST['start']) || empty($_POST['end']))) {
             echo "<td class='bold' width='10%'>" . xlt('Fee') . "</td></tr>\n";
             $total = 0.00;
             $copays = 0.00;
-            //foreach ($patient as $be) {
+            // foreach ($patient as $be) {
 
             $ta = explode(":", (string) $patient);
             $billing = getPatientBillingEncounter($pids[$iCounter], $ta[1]);
@@ -352,14 +349,14 @@ if (!(empty($_POST['start']) || empty($_POST['end']))) {
 
             // Calculate the copay for the encounter
             $copays = BillingUtilities::getPatientCopay($pids[$iCounter], $ta[1]);
-            //}
+            // }
             echo "<tr><td>&nbsp;</td></tr>";
             echo "<tr><td class='font-weight-bold text-right' colspan='3'>" . xlt('Sub-Total') . "</td><td class='text'>" . text(oeFormatMoney($total + abs($copays))) . "</td></tr>";
             echo "<tr><td class='font-weight-bold text-right' colspan='3'>" . xlt('Copay Paid') . "</td><td class='text'>" . text(oeFormatMoney(abs($copays))) . "</td></tr>";
             echo "<tr><td class='font-weight-bold text-right' colspan='3'>" . xlt('Total') . "</td><td class='text'>" . text(oeFormatMoney($total)) . "</td></tr>";
             echo "</table>";
             echo "<pre>";
-            //print_r($billings);
+            // print_r($billings);
             echo "</pre>";
         }
 

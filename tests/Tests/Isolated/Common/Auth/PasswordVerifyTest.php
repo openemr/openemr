@@ -18,12 +18,14 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\Common\Auth;
 
 use OpenEMR\Common\Auth\AuthHash;
 use PHPUnit\Framework\TestCase;
 
-class PasswordVerifyTest extends TestCase
+final class PasswordVerifyTest extends TestCase
 {
     public function testBlankPassword(): void
     {
@@ -31,7 +33,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$2y$10$Fikd4N/8KfwNjU0xruzckO5R068vRCg/OR47kIlg5B9FAHpAk9s2e';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testBlankHash(): void
@@ -40,7 +42,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testBlankPasswordAndHash(): void
@@ -49,7 +51,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testMalformedHash(): void
@@ -58,7 +60,7 @@ class PasswordVerifyTest extends TestCase
         $hash = 'sgdf55';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     // Legacy are hashes created at and after OpenEMR 5.0.0 (and prior to 6.0.0)
@@ -70,7 +72,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$2a$05$.hH4Godes3dORmHjOjtXXekQPf2n5tQsw2H/ahwsBECLA/QCgWRS.';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = true;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testLegacyBcryptIncorrectPasswordOne(): void
@@ -79,7 +81,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$2a$05$.hH4Godes3dORmHjOjtXXekQPf2n5tQsw2H/ahwsBECLA/QCgWRS.';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testLegacyBcryptCorrectPasswordTwo(): void
@@ -88,7 +90,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$2a$05$MKtnxYsfFPlb2mOW7Qzq2Oz61S26s5E80Yd60lKdX4Wy3PBdEufNu';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = true;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testLegacyBcryptIncorrectPasswordTwo(): void
@@ -97,7 +99,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$2a$05$MKtnxYsfFPlb2mOW7Qzq2Oz61S26s5E80Yd60lKdX4Wy3PBdEufNu';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testLegacyBcryptCorrectPasswordThree(): void
@@ -106,7 +108,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$2a$05$bHD9eIJ0dc6fISnNdqJtbe2/LVUPWhWGSuJOxRGab/NaUZYV3vqBO';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = true;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testLegacyBcryptIncorrectPasswordThree(): void
@@ -115,7 +117,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$2a$05$bHD9eIJ0dc6fISnNdqJtbe2/LVUPWhWGSuJOxRGab/NaUZYV3vqBO';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     // Standard are hashes created at and after OpenEMR 6.0.0
@@ -125,7 +127,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$2y$10$Fikd4N/8KfwNjU0xruzckO5R068vRCg/OR47kIlg5B9FAHpAk9s2e';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = true;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardBcryptIncorrectPasswordOne(): void
@@ -134,7 +136,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$2y$10$Fikd4N/8KfwNjU0xruzckO5R068vRCg/OR47kIlg5B9FAHpAk9s2e';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardBcryptCorrectPasswordTwo(): void
@@ -143,7 +145,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$2y$10$jEdmgbdVbEn4XuSKRfS8yOBD13EVqRu/on2UFhwfLgcGo6OZgmkYG';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = true;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardBcryptIncorrectPasswordTwo(): void
@@ -152,7 +154,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$2y$10$jEdmgbdVbEn4XuSKRfS8yOBD13EVqRu/on2UFhwfLgcGo6OZgmkYG';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardBcryptCorrectPasswordThree(): void
@@ -161,7 +163,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$2y$10$1AdOj/O7G6kEZrFgXt5BvOukG.gCkpTung.676ajdYzDmjU3HPILu';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = true;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardBcryptIncorrectPasswordThree(): void
@@ -170,7 +172,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$2y$10$1AdOj/O7G6kEZrFgXt5BvOukG.gCkpTung.676ajdYzDmjU3HPILu';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardArgon2iCorrectPasswordOne(): void
@@ -179,7 +181,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$argon2i$v=19$m=65536,t=4,p=1$djZ4NjhPMFJWd1Z0bjNaUg$2YH7/1DA+pCsFduPZZ2V0xUUorir3b6UbEuHcufD0EY';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = true;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardArgon2iIncorrectPasswordOne(): void
@@ -188,7 +190,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$argon2i$v=19$m=65536,t=4,p=1$djZ4NjhPMFJWd1Z0bjNaUg$2YH7/1DA+pCsFduPZZ2V0xUUorir3b6UbEuHcufD0EY';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardArgon2iCorrectPasswordTwo(): void
@@ -197,7 +199,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$argon2i$v=19$m=65536,t=4,p=1$NXpYa2ZyVWZrbHdJbWpqbg$oL/S2VMqT9ovD4hc3sTWaXw1uZ2BS4FI57AlNtFcPKI';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = true;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardArgon2iIncorrectPasswordTwo(): void
@@ -206,7 +208,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$argon2i$v=19$m=65536,t=4,p=1$NXpYa2ZyVWZrbHdJbWpqbg$oL/S2VMqT9ovD4hc3sTWaXw1uZ2BS4FI57AlNtFcPKI';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardArgon2iCorrectPasswordThree(): void
@@ -215,7 +217,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$argon2i$v=19$m=65536,t=4,p=1$dnhsZ0h3UFpGQ3NydHo3Tw$bp4YjHK97kHcMgEq6K41HAODUJ4ypvEM4xIrvCnodlc';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = true;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardArgon2iIncorrectPasswordThree(): void
@@ -224,7 +226,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$argon2i$v=19$m=65536,t=4,p=1$dnhsZ0h3UFpGQ3NydHo3Tw$bp4YjHK97kHcMgEq6K41HAODUJ4ypvEM4xIrvCnodlc';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardArgon2idCorrectPasswordOne(): void
@@ -233,7 +235,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$argon2id$v=19$m=65536,t=4,p=1$V1lLdWVRMXpoaEVpTkFjVA$qJWxvShuN64245CAvn5AGaNThmKJkcJx8lZk42YXc0o';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = true;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardArgon2idIncorrectPasswordOne(): void
@@ -242,7 +244,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$argon2id$v=19$m=65536,t=4,p=1$V1lLdWVRMXpoaEVpTkFjVA$qJWxvShuN64245CAvn5AGaNThmKJkcJx8lZk42YXc0o';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardArgon2idCorrectPasswordTwo(): void
@@ -251,7 +253,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$argon2id$v=19$m=65536,t=4,p=1$R1ltOUpkS2Z6YlBTcExQag$RlO+SqO8FRaZu1Luhv8uUOBzRXFLrCaqwDC3TLhW6nk';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = true;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardArgon2idIncorrectPasswordTwo(): void
@@ -260,7 +262,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$argon2id$v=19$m=65536,t=4,p=1$R1ltOUpkS2Z6YlBTcExQag$RlO+SqO8FRaZu1Luhv8uUOBzRXFLrCaqwDC3TLhW6nk';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardArgon2idCorrectPasswordThree(): void
@@ -269,7 +271,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$argon2id$v=19$m=65536,t=4,p=1$UlhNaFczNE1XZXp0RmgvZw$d7AA4Kd2ac8gSnHi0ra3ODWcMA70fWyWjVcrOHPorKE';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = true;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardArgon2idIncorrectPasswordThree(): void
@@ -278,7 +280,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$argon2id$v=19$m=65536,t=4,p=1$UlhNaFczNE1XZXp0RmgvZw$d7AA4Kd2ac8gSnHi0ra3ODWcMA70fWyWjVcrOHPorKE';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardSha512CorrectPasswordOne(): void
@@ -287,7 +289,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$6$rounds=100000$qbXwbkFptuwCMIi5$c86qZe.lyrjQiMCo6T/vSD1w3AUdrjBUMUyU0Tfyo6xKuC7Fz1pBHht08OE5aFyf3/4Hi2kX6Y1rpdWB1OZuf/';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = true;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardSha512IncorrectPasswordOne(): void
@@ -296,7 +298,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$6$rounds=100000$qbXwbkFptuwCMIi5$c86qZe.lyrjQiMCo6T/vSD1w3AUdrjBUMUyU0Tfyo6xKuC7Fz1pBHht08OE5aFyf3/4Hi2kX6Y1rpdWB1OZuf/';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardSha512CorrectPasswordTwo(): void
@@ -305,7 +307,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$6$rounds=100000$WL7zSdykUtnTz6Jd$mOZ7rI7JRnl/r8rnoWNbVuRDbIcw8ROAryA.yeOPE2EE6qxocg.8MFM1VQp53Q1qS2r9VcyOLRUbLAFIZW3yZ1';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = true;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardSha512IncorrectPasswordTwo(): void
@@ -314,7 +316,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$6$rounds=100000$WL7zSdykUtnTz6Jd$mOZ7rI7JRnl/r8rnoWNbVuRDbIcw8ROAryA.yeOPE2EE6qxocg.8MFM1VQp53Q1qS2r9VcyOLRUbLAFIZW3yZ1';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardSha512CorrectPasswordThree(): void
@@ -323,7 +325,7 @@ class PasswordVerifyTest extends TestCase
         $hash = '$6$rounds=100000$9EhQm5xpBIUgJIFx$lB913XUfwK4/1K1sSGKtaF9JXvLbRvtFvhp5UAp4z7S2OEK4HwhFqQvP/mzVO55NXtxCx5mi08SPU6VQgWfXI/';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = true;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 
     public function testStandardSha512IncorrectPasswordThree(): void
@@ -332,6 +334,6 @@ class PasswordVerifyTest extends TestCase
         $hash = '$6$rounds=100000$9EhQm5xpBIUgJIFx$lB913XUfwK4/1K1sSGKtaF9JXvLbRvtFvhp5UAp4z7S2OEK4HwhFqQvP/mzVO55NXtxCx5mi08SPU6VQgWfXI/';
         $result = AuthHash::passwordVerify($pass, $hash);
         $expected = false;
-        $this->assertTrue($result === $expected);
+        $this->assertSame($expected, $result);
     }
 }

@@ -80,13 +80,13 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      * The disease, symptom or procedure that is the indication for treatment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $diseaseSymptomProcedure = null;
+    public $diseaseSymptomProcedure;
 
     /**
      * The status of the disease or symptom for which the indication applies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $diseaseStatus = null;
+    public $diseaseStatus;
 
     /**
      * Comorbidity (concurrent condition) or co-infection as part of the indication.
@@ -98,13 +98,13 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      * The intended effect, aim or strategy to be achieved by the indication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $intendedEffect = null;
+    public $intendedEffect;
 
     /**
      * Timing or duration information as part of the indication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $duration = null;
+    public $duration;
 
     /**
      * Information about the use of the medicinal product in relation to other therapies described as part of the indication.
@@ -453,14 +453,10 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductIndication xmlns="http://hl7.org/fhir"></MedicinalProductIndication>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductIndication xmlns="http://hl7.org/fhir"></MedicinalProductIndication>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->subject)) {
-            foreach ($this->subject as $subject) {
-                $subject->xmlSerialize(true, $sxe->addChild('subject'));
-            }
+        foreach ($this->subject as $subject) {
+            $subject->xmlSerialize(true, $sxe->addChild('subject'));
         }
         if (isset($this->diseaseSymptomProcedure)) {
             $this->diseaseSymptomProcedure->xmlSerialize(true, $sxe->addChild('diseaseSymptomProcedure'));
@@ -468,10 +464,8 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
         if (isset($this->diseaseStatus)) {
             $this->diseaseStatus->xmlSerialize(true, $sxe->addChild('diseaseStatus'));
         }
-        if (0 < count($this->comorbidity)) {
-            foreach ($this->comorbidity as $comorbidity) {
-                $comorbidity->xmlSerialize(true, $sxe->addChild('comorbidity'));
-            }
+        foreach ($this->comorbidity as $comorbidity) {
+            $comorbidity->xmlSerialize(true, $sxe->addChild('comorbidity'));
         }
         if (isset($this->intendedEffect)) {
             $this->intendedEffect->xmlSerialize(true, $sxe->addChild('intendedEffect'));
@@ -479,20 +473,14 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
         if (isset($this->duration)) {
             $this->duration->xmlSerialize(true, $sxe->addChild('duration'));
         }
-        if (0 < count($this->otherTherapy)) {
-            foreach ($this->otherTherapy as $otherTherapy) {
-                $otherTherapy->xmlSerialize(true, $sxe->addChild('otherTherapy'));
-            }
+        foreach ($this->otherTherapy as $otherTherapy) {
+            $otherTherapy->xmlSerialize(true, $sxe->addChild('otherTherapy'));
         }
-        if (0 < count($this->undesirableEffect)) {
-            foreach ($this->undesirableEffect as $undesirableEffect) {
-                $undesirableEffect->xmlSerialize(true, $sxe->addChild('undesirableEffect'));
-            }
+        foreach ($this->undesirableEffect as $undesirableEffect) {
+            $undesirableEffect->xmlSerialize(true, $sxe->addChild('undesirableEffect'));
         }
-        if (0 < count($this->population)) {
-            foreach ($this->population as $population) {
-                $population->xmlSerialize(true, $sxe->addChild('population'));
-            }
+        foreach ($this->population as $population) {
+            $population->xmlSerialize(true, $sxe->addChild('population'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -5,24 +5,13 @@
  *
  * This model fetches the participants of the therapy group from the DB.
  *
- * Copyright (C) 2016 Shachar Zilbershlag <shaharzi@matrix.co.il>
- * Copyright (C) 2016 Amiel Elboim <amielel@matrix.co.il>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author  Shachar Zilbershlag <shaharzi@matrix.co.il>
- * @author  Amiel Elboim <amielel@matrix.co.il>
- * @link    https://www.open-emr.org
+ * @package   OpenEMR
+ * @author    Shachar Zilbershlag <shaharzi@matrix.co.il>
+ * @author    Amiel Elboim <amielel@matrix.co.il>
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2016 Shachar Zilbershlag <shaharzi@matrix.co.il>
+ * @copyright Copyright (c) 2016 Amiel Elboim <amielel@matrix.co.il>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class Therapy_groups_participants
@@ -30,7 +19,7 @@ class Therapy_groups_participants
     const TABLE = 'therapy_groups_participants';
     const PATIENT_TABLE = 'patient_data';
 
-    public function getParticipants($groupId, $onlyActive = false)
+    public function getParticipants($groupId, $onlyActive = false): array
     {
 
         $sql = "SELECT gp.*, p.fname, p.lname FROM " . self::TABLE . " AS gp ";
@@ -52,7 +41,7 @@ class Therapy_groups_participants
         return $groupParticipants;
     }
 
-    public function updateParticipant(array $participant, $patientId, $groupId)
+    public function updateParticipant(array $participant, $patientId, $groupId): bool
     {
 
         if (empty($participant['group_patient_end'])) {
@@ -72,7 +61,7 @@ class Therapy_groups_participants
         return (bool) $result;
     }
 
-    public function removeParticipant($groupId, $pid)
+    public function removeParticipant($groupId, $pid): bool
     {
 
         $sql = "DELETE FROM " . self::TABLE . " WHERE group_id = ? AND pid = ?";
@@ -80,7 +69,7 @@ class Therapy_groups_participants
         return (bool) $result;
     }
 
-    public function isAlreadyRegistered($pid, $groupId)
+    public function isAlreadyRegistered($pid, $groupId): bool
     {
 
         $sql = "SELECT COUNT(*) AS count FROM " . self::TABLE . " WHERE pid = ? AND group_id = ?";
@@ -91,7 +80,7 @@ class Therapy_groups_participants
         return$count['count'] > 0;
     }
 
-    public function saveParticipant($participantData)
+    public function saveParticipant($participantData): bool
     {
            // print_r($participantData);die;
         $sql = "INSERT INTO " . self::TABLE . " VALUES(?,?,?,?,?,?);";

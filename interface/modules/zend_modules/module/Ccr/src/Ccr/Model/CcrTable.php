@@ -16,9 +16,8 @@ use Application\Model\ApplicationTable;
 use DOMDocument;
 use DOMXpath;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
-
-require_once(__DIR__ . "/../../../../../../../../library/patient.inc.php");
 
 class CcrTable
 {
@@ -131,13 +130,14 @@ class CcrTable
         return $audit_master_id;
     }
 
-  /*
-  * Library function to parse the CCR xml
-  *
-  * @param    content         XML     content from the CCR xml
-  * @param    field_mapping   Array   fields to be fetched from xml
-  */
-    public function parseXmlStream($content, $field_mapping)
+    /**
+     * Library function to parse the CCR xml
+     *
+     * @param string $content       XML content from the CCR xml
+     * @param array  $field_mapping fields to be fetched from xml
+     * @return array<array-key, array<int, non-empty-array<string, mixed>>>
+     */
+    public function parseXmlStream($content, $field_mapping): array
     {
         $res    = [];
         $xml    = new DOMDocument();
@@ -168,13 +168,14 @@ class CcrTable
         return $res;
     }
 
-  /*
-  * Fetch the data from audit tables
-  *
-  * @param    am_id         integer     audit master ID
-  * @param    table_name    string      identifier inserted for each table (eg: prescriptions, list1 ...)
-  */
-    public function createAuditArray($am_id, $table_name)
+    /**
+     * Fetch the data from audit tables
+     *
+     * @param int    $am_id      audit master ID
+     * @param string $table_name identifier inserted for each table (eg: prescriptions, list1 ...)
+     * @return non-empty-array<non-empty-array<mixed>>[]
+     */
+    public function createAuditArray($am_id, $table_name): array
     {
         if (strpos((string) $table_name, ',')) {
             $tables     = explode(',', (string) $table_name);
@@ -272,7 +273,7 @@ class CcrTable
   */
     public function getImmunizations($data)
     {
-        $query = "SELECT * FROM immunizations WHERE patient_id = ?";//removed the field 'added_erroneously' from where condition
+        $query = "SELECT * FROM immunizations WHERE patient_id = ?";// removed the field 'added_erroneously' from where condition
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
@@ -305,7 +306,7 @@ class CcrTable
                 if (is_array($val)) {
                     for ($i = 0; $i < count($val); $i++) {
                         if ($val[$i] == 'insert') {
-                            if (substr((string) $key, 0, -4) == 'lists1') {
+                            if (substr((string) $key, 0, -4) === 'lists1') {
                                 $activity = null;
                                 if ($data['lists1-activity'][$i] == 'Active') {
                                     $activity = 1;
@@ -315,10 +316,10 @@ class CcrTable
 
                                 $query = "INSERT INTO lists (pid, diagnosis, activity, title, date, type) VALUES (?,?,?,?,?,?)";
                                 QueryUtils::sqlStatementThrowException($query, [$data['pid'], $data['lists1-diagnosis'][$i], $activity, $data['lists1-title'][$i], ApplicationTable::fixDate($data['lists1-date'][$i], 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')), 'medical_problem']);
-                            } elseif (substr((string) $key, 0, -4) == 'lists2') {
+                            } elseif (substr((string) $key, 0, -4) === 'lists2') {
                                 $query = "INSERT INTO lists (pid, date, type, title, diagnosis, reaction) VALUES (?,?,?,?,?,?)";
                                 QueryUtils::sqlStatementThrowException($query, [$data['pid'], ApplicationTable::fixDate($data['lists2-date'][$i], 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')), $data['lists2-type'][$i], $data['lists2-title'][$i], $data['lists2-diagnosis'][$i], $data['lists2-reaction'][$i]]);
-                            } elseif (substr((string) $key, 0, -4) == 'prescriptions') {
+                            } elseif (substr((string) $key, 0, -4) === 'prescriptions') {
                                 $active = null;
                                 if ($data['prescriptions-active'][$i] == 'Active') {
                                     $active = 1;
@@ -328,12 +329,12 @@ class CcrTable
 
                                 $query = "INSERT INTO prescriptions (patient_id, date_added, active, drug, size, form, quantity) VALUES (?,?,?,?,?,?,?)";
                                 QueryUtils::sqlStatementThrowException($query, [$data['pid'], ApplicationTable::fixDate($data['prescriptions-date_added'][$i], 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')), $active, $data['prescriptions-drug'][$i], $data['prescriptions-size'][$i], $data['prescriptions-form'][$i], $data['prescriptions-quantity'][$i]]);
-                            } elseif (substr((string) $key, 0, -4) == 'immunizations') {
+                            } elseif (substr((string) $key, 0, -4) === 'immunizations') {
                                 $query = "INSERT INTO immunizations (patient_id, administered_date, note) VALUES (?,?,?)";
                                 QueryUtils::sqlStatementThrowException($query, [$data['pid'], ApplicationTable::fixDate($data['immunizations-administered_date'][$i], 'yyyy-mm-dd', OEGlobalsBag::getInstance()->get('date_display_format')), $data['immunizations-note'][$i]]);
                             }
                         } elseif ($val[$i] == 'update') {
-                            if (substr((string) $key, 0, -4) == 'lists1') {
+                            if (substr((string) $key, 0, -4) === 'lists1') {
                                 $activity = null;
                                 if ($data['lists1-activity'][$i] == 'Active') {
                                     $activity = 1;
@@ -347,12 +348,17 @@ class CcrTable
                         }
                     }
                 } else {
-                    if (str_starts_with((string) $key, 'patient_data')) {
+                    if (is_string($key) && str_starts_with($key, 'patient_data')) {
                         if ($val == 'update') {
-                            $var_name = substr((string) $key, 0, -4);
+                            $var_name = substr($key, 0, -4);
                             $field_name = substr($var_name, 13);
-                            $patient_data_fields .= $field_name . '=?,';
-                            array_push($patient_data_values, $data[$var_name]);
+                            try {
+                                $escaped = escape_sql_column_name($field_name, ['patient_data'], false, true);
+                            } catch (SqlQueryException) {
+                                continue;
+                            }
+                            $patient_data_fields .= "$escaped=?,";
+                            $patient_data_values[] = $data[$var_name];
                         }
                     }
                 }
@@ -360,7 +366,7 @@ class CcrTable
         }
 
         if (count($patient_data_values) > 0) {
-            array_push($patient_data_values, $data['pid']);
+            $patient_data_values[] = $data['pid'];
             $patient_data_fields = substr($patient_data_fields, 0, -1);
             $query = "UPDATE patient_data SET $patient_data_fields WHERE pid=?";
             QueryUtils::sqlStatementThrowException($query, $patient_data_values);
@@ -459,8 +465,7 @@ class CcrTable
   */
     public function getDocument($document_id)
     {
-        $content = \Documents\Plugin\Documents::getDocument($document_id);
-        return $content;
+        return \Documents\Plugin\Documents::getDocument($document_id);
     }
 
   /*

@@ -6,8 +6,10 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018-2026 Jerry Padgett <sjpadgett@gmail.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General public License 3
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Modules\FaxSMS\Controller;
@@ -21,37 +23,42 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\BootstrapService;
 use OpenEMR\Modules\FaxSMS\Enums\ServiceType;
+use OpenEMR\Modules\FaxSMS\Exception\FaxDocumentAccessException;
 use OpenEMR\Modules\FaxSMS\Service\CredentialsRepository;
 use OpenEMR\Modules\FaxSMS\Service\ServiceFactory;
 use OpenEMR\Services\PatientPortalService;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Throwable;
 
 /**
- * Class AppDispatch
- *
  * @package OpenEMR\Modules\FaxSMS\Controller
  */
 abstract class AppDispatch
 {
     const ACTION_DEFAULT = 'index';
 
-    static $_apiService;
-    static mixed $_apiModule;
+    public static $_apiService;
+    public static mixed $_apiModule;
     public string $authErrorDefault;
     public static $timeZone;
     protected CryptoInterface $crypto;
     protected $_currentAction;
     protected $credentials;
-    private $_request, $_response, $_query, $_post, $_server, $_cookies;
+    private string|int|float|bool|null $_response = null;
     private ?SessionInterface $_session = null;
     private ?CredentialsRepository $_credentialsRepository = null;
     protected $authUser;
@@ -59,18 +66,13 @@ abstract class AppDispatch
     /**
      * @throws Exception
      */
-    public function __construct()
+    public function __construct(protected readonly Request $request)
     {
-        $this->_request = &$_REQUEST;
-        $this->_query = &$_GET;
-        $this->_post = &$_POST;
-        $this->_server = &$_SERVER;
-        $this->_cookies = &$_COOKIE;
         $this->_session ??= SessionWrapperFactory::getInstance()->getActiveSession();
         $this->authErrorDefault = xlt('Error: Authentication Service Denies Access or Not Authorised. Lacking valid credentials or User permissions.');
         $this->authUser = (int)$this->getSession('authUserID');
         if (empty(self::$_apiModule)) {
-            self::$_apiModule = $_REQUEST['type'] ?? $this->session()->get('oefax_current_module_type') ?? null;
+            self::$_apiModule = $this->getRequest('type') ?? $this->session()->get('oefax_current_module_type') ?? null;
         }
         $this->crypto = ServiceContainer::getCrypto();
         // Background-service workers (bin/console background:services run,
@@ -147,8 +149,6 @@ abstract class AppDispatch
      * Called by index.php after the service has been constructed. Construction
      * itself no longer routes, so instantiating a client in a non-request
      * context cannot execute a request-specified action.
-     *
-     * @return void
      */
     public function dispatch(): void
     {
@@ -172,21 +172,19 @@ abstract class AppDispatch
      */
     private function resolveRoute(): array
     {
-        $action = $this->getQuery('_ACTION_COMMAND');
-        $route = explode('/', ($action ?? ''));
-        $serviceType = $this->getQuery('type');
+        $action = self::scalarParam($this->request->query, '_ACTION_COMMAND', '');
+        $serviceType = self::scalarParam($this->request->query, 'type', '');
+        $route = explode('/', $action);
         if (count($route) === 2) {
             $serviceType = $route[0];
             $action = $route[1] ?: $action;
         }
-        if (empty($serviceType)) {
-            $serviceType = $_REQUEST['type'] ?? $this->session()->get('oefax_current_module_type') ?? null;
+        if ($serviceType === '') {
+            $fallback = $this->getRequest('type') ?? $this->session()->get('oefax_current_module_type');
+            $serviceType = is_string($fallback) ? $fallback : '';
         }
 
-        $serviceType = is_scalar($serviceType) ? (string)$serviceType : null;
-        $action = is_scalar($action) ? (string)$action : null;
-
-        return [$serviceType, $action];
+        return [$serviceType === '' ? null : $serviceType, $action === '' ? null : $action];
     }
 
     /**
@@ -194,9 +192,6 @@ abstract class AppDispatch
      * ROUTABLE_ACTIONS AND implemented on the resolved client; anything else
      * is a 404, so internal helpers are never HTTP-reachable. State-changing
      * actions additionally require a valid CSRF token.
-     *
-     * @param string $action
-     * @return void
      */
     private function routeAction(string $action): void
     {
@@ -212,7 +207,7 @@ abstract class AppDispatch
             $this->assertCsrf();
         }
         $this->setResponse(
-            $this->$action()
+            $this->{$action}()
         );
     }
 
@@ -220,13 +215,10 @@ abstract class AppDispatch
      * Enforce the module CSRF token for state-changing actions. The contact
      * dialog posts this token as 'csrf_token_form' bound to the 'contact-form'
      * id; csrfNotVerified() emits the standard error and exits on mismatch.
-     *
-     * @return void
      */
     private function assertCsrf(): void
     {
-        $tokenRaw = $this->getRequest('csrf_token_form', '');
-        $token = is_string($tokenRaw) ? $tokenRaw : '';
+        $token = $this->getRequest('csrf_token_form', '');
         if (!CsrfUtils::verifyCsrfToken($token, $this->session(), 'contact-form')) {
             CsrfUtils::csrfNotVerified();
         }
@@ -238,10 +230,8 @@ abstract class AppDispatch
      * service based on specific criteria required for its type, vendor and API.
      * At minimum, a specific ACL should be checked with
      * verifyAcl($sect = 'patients', $v = 'docs', $u = ''): bool.
-     *
-     * @return string|int|bool
      */
-    abstract function authenticate(): string|int|bool;
+    abstract public function authenticate(): string|int|bool;
 
     /**
      * Channel send operations are no longer part of the base contract. A client
@@ -252,8 +242,6 @@ abstract class AppDispatch
      *
      * fetchReminderCount() defaults to a no-op so it is likewise optional;
      * channel clients that surface a pending-reminder count override it.
-     *
-     * @return string|bool
      */
     public function fetchReminderCount(): string|bool
     {
@@ -261,9 +249,7 @@ abstract class AppDispatch
     }
 
     /**
-     * @param string|null $param
      * @param mixed|null  $default
-     * @return mixed|null
      */
     public function getSession(?string $param = null, mixed $default = null): mixed
     {
@@ -288,30 +274,17 @@ abstract class AppDispatch
     }
 
     /**
-     * @param $param
-     * @param $default
-     * @return mixed|null
+     * @throws Exception when the content is not a scalar
      */
-    public function getQuery($param = null, $default = null): mixed
+    public function setResponse(mixed $content): void
     {
-        if ($param) {
-            return $this->_query[$param] ?? $default;
+        if ($content !== null && !is_scalar($content)) {
+            throw new Exception(xlt('Response content must be scalar'));
         }
-
-        return $this->_query;
-    }
-
-    /**
-     * @param $content
-     * @return void
-     */
-    public function setResponse($content): void
-    {
         $this->_response = $content;
     }
 
     /**
-     * @param $params
      * @return $this
      */
     public function setHeader($params): static
@@ -329,18 +302,10 @@ abstract class AppDispatch
         return $this;
     }
 
-    /**
-     * @return void
-     * @throws Exception
-     */
     private function render(): void
     {
         if ($this->_response) {
-            if (is_scalar($this->_response)) {
-                echo $this->_response;
-            } else {
-                throw new Exception(xlt('Response content must be scalar'));
-            }
+            echo $this->_response;
             exit;
         }
     }
@@ -348,62 +313,54 @@ abstract class AppDispatch
     /**
      * This is where we decide which Api to use.
      *
-     * @param string $type
+     * @param ?Request $request Defaults to the process request, for procedural callers.
      * @return EtherFaxActions|TwilioSMSClient|RCFaxClient|ClickatellSMSClient|EmailClient|SignalWireClient|void|null
      */
-    static function getApiService(string $type)
+    public static function getApiService(string $type, ?Request $request = null)
     {
-        if ($type === '') {
-            $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            $type = $_REQUEST['type'] ?? $session->get('oefax_current_module_type') ?? null;
-        }
-        self::setModuleType($type);
-        self::$_apiService = self::getServiceInstance($type);
+        self::setApiService($type, $request);
         return self::$_apiService;
     }
 
     /**
      * This is where we decide which Api to use.
      *
-     * @param string $type
-     * @return void
+     * @param ?Request $request Defaults to the process request, for procedural callers.
      */
-    static function setApiService(string $type): void
+    public static function setApiService(string $type, ?Request $request = null): void
     {
+        $request ??= CurrentRequest::get();
         if ($type === '') {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            $type = $_REQUEST['type'] ?? $session->get('oefax_current_module_type') ?? null;
+            $type = self::requestedType($request) ?? $session->get('oefax_current_module_type') ?? null;
         }
         self::setModuleType($type);
-        self::$_apiService = self::getServiceInstance($type);
+        self::$_apiService = self::getServiceInstance($type, $request);
     }
 
-    /**
-     * @param $type
-     * @return void
-     */
-    static function setModuleType($type): void
+    public static function setModuleType($type): void
     {
         SessionUtil::setSession('oefax_current_module_type', $type);
         self::$_apiModule = $type;
     }
 
-    static function getServiceInstance($type)
+    public static function getServiceInstance($type, ?Request $request = null)
     {
+        $request ??= CurrentRequest::get();
         $moduleType = is_scalar($type) ? (string)$type : '';
-        return ServiceFactory::create($moduleType, self::getServiceType());
+        return ServiceFactory::create($moduleType, self::getServiceType($request), $request);
     }
 
     /**
      * @return int|mixed
      */
-    static function getServiceType(): mixed
+    public static function getServiceType(?Request $request = null): mixed
     {
         if (empty(self::$_apiModule ?? null)) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             self::$_apiModule = $session->get('oefax_current_module_type') ?? null;
             if (empty(self::$_apiModule)) {
-                self::$_apiModule = $_REQUEST['type'];
+                self::$_apiModule = self::requestedType($request);
             }
         }
         if (self::$_apiModule === 'sms') {
@@ -425,16 +382,13 @@ abstract class AppDispatch
         );
     }
 
-    /**
-     * @return mixed
-     */
-    static function getModuleType(): mixed
+    public static function getModuleType(?Request $request = null): mixed
     {
         if (empty(self::$_apiModule)) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             self::$_apiModule = $session->get('oefax_current_module_type') ?? null;
             if (empty(self::$_apiModule)) {
-                self::$_apiModule = $_REQUEST['type'];
+                self::$_apiModule = self::requestedType($request);
             }
         }
 
@@ -442,35 +396,46 @@ abstract class AppDispatch
     }
 
     /**
-     * @param $param
-     * @param $default
-     * @return mixed|null
+     * The `type` request parameter. Procedural callers pass no request and
+     * get the process request.
      */
-    public function getPost($param = null, $default = null): mixed
+    private static function requestedType(?Request $request): ?string
     {
-        if ($param) {
-            return $this->_post[$param] ?? $default;
-        }
-
-        return $this->_post;
+        return self::readInput($request ?? CurrentRequest::get(), 'type');
     }
 
     /**
-     * @param $param
-     * @param $default
-     * @return mixed|null
+     * Read a parameter from the POST body, falling back to the query string:
+     * the precedence $_REQUEST had under request_order "GP". A non-scalar
+     * value, such as ?type[]=fax, reads as absent rather than throwing.
+     *
+     * @return ($default is string ? string : ?string)
      */
-    public function getServer($param = null, $default = null): mixed
+    private static function readInput(Request $request, string $param, ?string $default = null): ?string
     {
-        if ($param) {
-            return $this->_server[$param] ?? $default;
+        foreach ([$request->request, $request->query] as $bag) {
+            if ($bag->has($param)) {
+                return self::scalarParam($bag, $param, $default);
+            }
         }
 
-        return $this->_server;
+        return $default;
     }
 
     /**
-     * @param string $key
+     * One bag's parameter as a string, or $default when it is absent or not a
+     * scalar. InputBag::getString() would throw on an array value.
+     *
+     * @template TInput of string|int|float|bool|null
+     * @param InputBag<TInput> $bag
+     * @return ($default is string ? string : ?string)
+     */
+    private static function scalarParam(InputBag $bag, string $param, ?string $default = null): ?string
+    {
+        return is_scalar($bag->all()[$param] ?? null) ? $bag->getString($param) : $default;
+    }
+
+    /**
      * @param mixed  $value
      * @return $this
      */
@@ -494,9 +459,6 @@ abstract class AppDispatch
      *  - The full resolution then promotes to the configured primary user and
      *    lets an explicit editingUser override. The email vendor used the
      *    simpler id-or-shared resolution only; pass false for that path.
-     *
-     * @param bool $resolvePrimaryAndEditing
-     * @return int
      */
     private function resolveCredentialOwner(bool $resolvePrimaryAndEditing = true): int
     {
@@ -515,10 +477,6 @@ abstract class AppDispatch
         return $authUser;
     }
 
-    /**
-     * @param array $setup
-     * @return string
-     */
     protected function saveSetup(array $setup = []): string
     {
         if (empty($setup)) {
@@ -605,7 +563,7 @@ abstract class AppDispatch
             : null;
 
         try {
-            return json_encode($result ?: new \stdClass(), JSON_THROW_ON_ERROR);
+            return Json::encode($result ?: new \stdClass());
         } catch (\Throwable $e) {
             ServiceContainer::getLogger()->error(
                 'apiFetchPatientDetails: failed to encode response',
@@ -616,23 +574,19 @@ abstract class AppDispatch
     }
 
     /**
-     * @param $param
-     * @param $default
-     * @return mixed|null
+     * Read a parameter from the POST body, falling back to the query string,
+     * as $_REQUEST did. Transitional: new code reads the bag the value arrives
+     * in, `$this->request->request` or `$this->request->query`. A non-scalar
+     * value reads as absent.
+     *
+     * @return ($default is string ? string : ?string)
      */
-    public function getRequest($param = null, $default = null): mixed
+    public function getRequest(string $param, ?string $default = null): ?string
     {
-        if ($param) {
-            return $this->_request[$param] ?? $default;
-        }
-
-        return $this->_request;
+        return self::readInput($this->request, $param, $default);
     }
 
-    /**
-     * @return string|null
-     */
-    static function getModuleVendor(): ?string
+    public static function getModuleVendor(): ?string
     {
         $service = ServiceType::fromValue(self::getServiceType());
         return $service->getVendorKey() ?: null;
@@ -668,32 +622,21 @@ abstract class AppDispatch
     /**
      * Lazily resolve the credentials repository. One instance per client is
      * sufficient; it resolves its own crypto from the service container.
-     *
-     * @return CredentialsRepository
      */
     private function credentialsRepository(): CredentialsRepository
     {
         return $this->_credentialsRepository ??= new CredentialsRepository();
     }
 
-    /**
-     * @return array
-     */
     public static function getLoggedInUser(): array
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $id = $session->get('authUserID') ?? 1;
         $query = "SELECT fname, lname, fax, facility, username FROM users WHERE id = ?";
-        $result = sqlQuery($query, [$id]);
 
-        return $result;
+        return sqlQuery($query, [$id]);
     }
 
-    /**
-     *
-     * @param $email
-     * @return bool
-     */
     public function validEmail($email): bool
     {
         return ValidationUtils::isValidEmail($email);
@@ -703,12 +646,8 @@ abstract class AppDispatch
      * This is available to all services
      * regardless if EmailClient is enabled.
      *
-     * @param        $email
-     * @param        $from_name
-     * @param        $body
      * @param string $subject
      * @param string $htmlContent
-     * @return string
      */
     public function mailEmail($email, $from_name, $body, $subject = '', $htmlContent = ''): string
     {
@@ -746,16 +685,9 @@ abstract class AppDispatch
         return $status;
     }
 
-    /**
-     * @param $sect
-     * @param $v
-     * @param $u
-     * @return bool
-     */
     public function verifyAcl($sect = 'patients', $v = 'demo', $u = ''): bool
     {
-        $ret = AclMain::aclCheckCore($sect, $v, $u);
-        return $ret;
+        return AclMain::aclCheckCore($sect, $v, $u);
     }
 
     /**
@@ -838,8 +770,22 @@ abstract class AppDispatch
     }
 
     /**
-     * @return string
+     * Open the patient named by ?patient_id= when no patient is open yet.
+     * Opening a patient from a link needs a CSRF token in the link.
      */
+    protected function openRequestedPatient(): void
+    {
+        if ($this->getSession('pid', '')) {
+            return;
+        }
+        $requestPid = $this->request->query->getInt('patient_id');
+        if ($requestPid <= 0) {
+            return;
+        }
+        PatientSessionUtil::requireCsrfForLinkSwitch($this->request, $requestPid);
+        $this->setSession('pid', $requestPid);
+    }
+
     public function getNotificationLog(): string
     {
         $type = $this->getRequest('type');
@@ -887,43 +833,87 @@ abstract class AppDispatch
     }
 
     /**
-     * Resolve and return the decrypted bytes of a stored document for the
-     * fax/email send path, enforcing access control first.
+     * Resolve a request-supplied patient document id for the fax/email send
+     * path and return its decrypted bytes and file name, enforcing access
+     * control first.
      *
-     * The send path accepts a request-supplied document id; without a gate any
-     * user holding the coarse patients/demo ACL could fax or email an arbitrary
-     * document by iterating ids. This requires the patients/docs ACL and that
-     * the document resolves to a real patient via its foreign_id, blocking
-     * orphaned or cross-patient ids from reaching this path.
+     * Every vendor's send path takes the document id from the request; without
+     * this gate any user who can reach the send action could fax or email an
+     * arbitrary document by iterating ids. The user needs the patients/docs
+     * ACL and access to every category the document is filed in (the same
+     * check the document viewer makes), and the document must belong to the
+     * patient open in the session, so an id from another chart is refused.
      *
-     * @param int $docId
-     * @return string Decrypted document bytes.
-     * @throws RuntimeException When the id is invalid, unauthorized, or unresolved.
+     * @return array{content: string, name: string}
+     * @throws FaxDocumentAccessException When the id is invalid, the user may not
+     *         read the document, or it can't be loaded. The message is safe to show.
      */
-    protected function readAuthorizedFaxDocument(int $docId): string
+    protected function readAuthorizedFaxDocument(mixed $docId): array
     {
-        if ($docId <= 0) {
-            throw new RuntimeException(xlt('Error: Invalid document reference'));
+        $id = is_int($docId) || (is_string($docId) && ctype_digit($docId)) ? (int) $docId : 0;
+        if ($id <= 0) {
+            throw new FaxDocumentAccessException(xlt('Error: Invalid document reference'));
         }
-        if (!AclMain::aclCheckCore('patients', 'docs')) {
-            throw new RuntimeException(xlt('Error: Not authorised to access documents'));
+        if (!$this->userHasDocumentsAcl()) {
+            throw new FaxDocumentAccessException(xlt('Error: Not authorized to access documents'));
         }
-        // Resolve the owning patient straight from the row so the check does
-        // not depend on a particular Document accessor name.
-        $row = sqlQuery("SELECT foreign_id FROM documents WHERE id = ?", [$docId]);
-        $pid = (int)($row['foreign_id'] ?? 0);
-        if ($pid <= 0) {
-            throw new RuntimeException(xlt('Error: Document is not associated with a patient'));
+        $row = QueryUtils::querySingleRow(
+            'SELECT d.`foreign_id` FROM `documents` d JOIN `patient_data` p ON p.`pid` = d.`foreign_id` WHERE d.`id` = ?',
+            [$id]
+        );
+        if (!is_array($row)) {
+            throw new FaxDocumentAccessException(xlt('Error: Document is not associated with a patient'));
         }
-        $patient = sqlQuery("SELECT pid FROM patient_data WHERE pid = ?", [$pid]);
-        if (empty($patient)) {
-            throw new RuntimeException(xlt('Error: Document patient not found'));
+        $activePid = $this->activePatientId();
+        if ($activePid === 0 || !is_numeric($row['foreign_id']) || (int) $row['foreign_id'] !== $activePid) {
+            throw new FaxDocumentAccessException(xlt('Error: The document does not belong to the current patient'));
         }
-        $data = (new \Document($docId))->get_data();
+        $document = new \Document($id);
+        if (!$this->userCanAccessDocument($document)) {
+            throw new FaxDocumentAccessException(xlt('Error: Not authorized to access this document'));
+        }
+        try {
+            $data = $document->get_data();
+        } catch (Throwable $e) {
+            // Deleted, expired, missing on disk or failed to decrypt; the detail
+            // (which can include a file path) goes to the log, not the user.
+            ServiceContainer::getLogger()->error('Fax send: the document could not be read', [
+                'documentId' => $id,
+                'exception' => $e,
+            ]);
+            throw new FaxDocumentAccessException(xlt('Error: The document could not be read'), 0, $e);
+        }
         if (!is_string($data) || $data === '') {
-            throw new RuntimeException(xlt('Error: No content to send.'));
+            throw new FaxDocumentAccessException(xlt('Error: No content to send.'));
         }
+        $name = $document->get_name();
 
-        return $data;
+        return ['content' => $data, 'name' => is_string($name) && $name !== '' ? $name : 'document'];
+    }
+
+    /**
+     * The patient open in the session, or 0 when there is none.
+     */
+    protected function activePatientId(): int
+    {
+        $pid = $this->getSession('pid');
+
+        return is_int($pid) || (is_string($pid) && ctype_digit($pid)) ? (int) $pid : 0;
+    }
+
+    /**
+     * The coarse patients/docs ACL for the current user.
+     */
+    protected function userHasDocumentsAcl(): bool
+    {
+        return AclMain::aclCheckCore('patients', 'docs');
+    }
+
+    /**
+     * Category ACLs: the user must be allowed every category the document is in.
+     */
+    protected function userCanAccessDocument(\Document $document): bool
+    {
+        return $document->can_access();
     }
 }

@@ -34,7 +34,6 @@ if (
 }
 
 require_once(__DIR__ . "/../../interface/globals.php");
-require_once("$srcdir/patient.inc.php");
 require_once(__DIR__ . "/../lib/portal_mail.inc.php");
 require_once("./account.lib.php");
 
@@ -116,10 +115,10 @@ if ($action == 'reset_password') {
         }
         echo js_escape($rtn);
         exit();
-    } else {
-        cleanupRegistrationSession();
-        exit();
     }
+
+    cleanupRegistrationSession();
+    exit();
 }
 
 if ($action == 'do_signup') {
@@ -164,15 +163,15 @@ if ($action == 'new_insurance') {
             saveInsurance($pidHolder);
             ServiceContainer::getLogger()->debug("account.php action new_insurance was apparently successful");
             exit();
-        } else {
-            ServiceContainer::getLogger()->error("account.php action new_insurance attempted without registration module on, so failed");
-            cleanupRegistrationSession();
-            exit();
         }
-    } else {
+
+        ServiceContainer::getLogger()->error("account.php action new_insurance attempted without registration module on, so failed");
         cleanupRegistrationSession();
         exit();
     }
+
+    cleanupRegistrationSession();
+    exit();
 }
 
 if ($action == 'cleanup') {

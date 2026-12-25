@@ -17,7 +17,7 @@
  * @link           https://www.open-emr.org
  * @author         Jerry Padgett <sjpadgett@gmail.com>
  * @author         Michael A. Smith <michael@opencoreemr.com>
- * @copyright      Copyright (c) 2025 - 2026 <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2025 - 2026 <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license        https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -63,9 +63,9 @@ class GeoTelemetry implements GeoTelemetryInterface
 
         // Try multiple providers in sequence
         $providers = [
-            fn() => $this->tryIpApi($ip),
-            fn() => $this->tryGeoPlugin($ip),
-            fn() => $this->tryIpApiCom($ip),
+            fn(): array => $this->tryIpApi($ip),
+            fn(): array => $this->tryGeoPlugin($ip),
+            fn(): array => $this->tryIpApiCom($ip),
         ];
 
         foreach ($providers as $provider) {
@@ -218,9 +218,6 @@ class GeoTelemetry implements GeoTelemetryInterface
 
     /**
      * Get raw text data from a given URL
-     *
-     * @param string $url
-     * @return string
      */
     protected function fetchText(string $url): string
     {
@@ -263,9 +260,6 @@ class GeoTelemetry implements GeoTelemetryInterface
         }
 
         $statusLine = $responseHeaders[0];
-        if (!is_string($statusLine)) {
-            return;
-        }
 
         if (preg_match('/HTTP\/\d\.\d\s+(\d+)/', $statusLine, $matches)) {
             $statusCode = (int)$matches[1];
@@ -280,9 +274,6 @@ class GeoTelemetry implements GeoTelemetryInterface
 
     /**
      * Get geolocation data from a given URL
-     *
-     * @param string $url
-     * @return array
      */
     protected function fetchJson(string $url): array
     {

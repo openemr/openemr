@@ -66,7 +66,7 @@ class BackgroundServiceRestController
         $definitions = $this->registry->list();
         // Return only client-safe fields, omitting function/require_once
         $data = array_map(
-            fn($def) => [
+            fn($def): array => [
                 'name' => $def->name,
                 'title' => $def->title,
                 'active' => $def->active,
@@ -160,7 +160,7 @@ class BackgroundServiceRestController
                                     new OA\Property(
                                         property: 'status',
                                         type: 'string',
-                                        enum: ['executed', 'skipped', 'already_running', 'not_due', 'error'],
+                                        enum: ['executed', 'skipped', 'already_running', 'not_due', 'error', 'deferred'],
                                     ),
                                 ],
                             ),
@@ -188,7 +188,7 @@ class BackgroundServiceRestController
      * @param array<mixed> $data
      */
     #[OA\Post(
-        path: '/api/background_service/{name}/run',
+        path: '/api/background_service/{name}/$run',
         description: 'Triggers execution of a background service',
         tags: ['standard'],
         parameters: [
@@ -262,7 +262,7 @@ class BackgroundServiceRestController
                         new OA\Property(
                             property: 'status',
                             type: 'string',
-                            enum: ['already_running', 'not_due', 'skipped']
+                            enum: ['already_running', 'not_due', 'skipped', 'deferred']
                         ),
                     ],
                     example: ['service' => 'patient-reminder', 'status' => 'already_running']
@@ -295,7 +295,7 @@ class BackgroundServiceRestController
         $result = $results[0];
         $statusCode = match ($result['status']) {
             'error' => Response::HTTP_INTERNAL_SERVER_ERROR,
-            'already_running', 'not_due', 'skipped' => Response::HTTP_CONFLICT,
+            'already_running', 'not_due', 'skipped', 'deferred' => Response::HTTP_CONFLICT,
             default => Response::HTTP_OK,
         };
         return new JsonResponse(['service' => $result['name'], 'status' => $result['status']], $statusCode);

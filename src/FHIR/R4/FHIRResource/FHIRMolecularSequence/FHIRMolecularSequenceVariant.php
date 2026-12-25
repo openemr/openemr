@@ -73,37 +73,37 @@ class FHIRMolecularSequenceVariant extends FHIRBackboneElement implements \JsonS
      * Start position of the variant on the  reference sequence. If the coordinate system is either 0-based or 1-based, then start position is inclusive.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $start = null;
+    public $start;
 
     /**
      * End position of the variant on the reference sequence. If the coordinate system is 0-based then end is exclusive and does not include the last position. If the coordinate system is 1-base, then end is inclusive and includes the last position.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $end = null;
+    public $end;
 
     /**
      * An allele is one of a set of coexisting sequence variants of a gene ([SO:0001023](http://www.sequenceontology.org/browser/current_svn/term/SO:0001023)).  Nucleotide(s)/amino acids from start position of sequence to stop position of sequence on the positive (+) strand of the observed  sequence. When the sequence  type is DNA, it should be the sequence on the positive (+) strand. This will lay in the range between variant.start and variant.end.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $observedAllele = null;
+    public $observedAllele;
 
     /**
      * An allele is one of a set of coexisting sequence variants of a gene ([SO:0001023](http://www.sequenceontology.org/browser/current_svn/term/SO:0001023)). Nucleotide(s)/amino acids from start position of sequence to stop position of sequence on the positive (+) strand of the reference sequence. When the sequence  type is DNA, it should be the sequence on the positive (+) strand. This will lay in the range between variant.start and variant.end.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $referenceAllele = null;
+    public $referenceAllele;
 
     /**
      * Extended CIGAR string for aligning the sequence with reference bases. See detailed documentation [here](http://support.illumina.com/help/SequencingAnalysisWorkflow/Content/Vault/Informatics/Sequencing_Analysis/CASAVA/swSEQ_mCA_ExtendedCIGARFormat.htm).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $cigar = null;
+    public $cigar;
 
     /**
      * A pointer to an Observation containing variant information.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $variantPointer = null;
+    public $variantPointer;
 
     /**
      * @var string
@@ -310,9 +310,7 @@ class FHIRMolecularSequenceVariant extends FHIRBackboneElement implements \JsonS
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MolecularSequenceVariant xmlns="http://hl7.org/fhir"></MolecularSequenceVariant>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MolecularSequenceVariant xmlns="http://hl7.org/fhir"></MolecularSequenceVariant>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->start)) {
             $this->start->xmlSerialize(true, $sxe->addChild('start'));

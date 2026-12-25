@@ -73,25 +73,25 @@ class FHIRStructureDefinitionMapping extends FHIRBackboneElement implements \Jso
      * An Internal id that is used to identify this mapping set when specific mappings are made.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $identity = null;
+    public $identity;
 
     /**
      * An absolute URI that identifies the specification that this mapping is expressed to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $uri = null;
+    public $uri;
 
     /**
      * A name for the specification that is being mapped to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Comments about this mapping, including version notes, issues, scope limitations, and other important notes for usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * @var string
@@ -246,9 +246,7 @@ class FHIRStructureDefinitionMapping extends FHIRBackboneElement implements \Jso
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<StructureDefinitionMapping xmlns="http://hl7.org/fhir"></StructureDefinitionMapping>');
-        }
+        $sxe ??= new \SimpleXMLElement('<StructureDefinitionMapping xmlns="http://hl7.org/fhir"></StructureDefinitionMapping>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->identity)) {
             $this->identity->xmlSerialize(true, $sxe->addChild('identity'));

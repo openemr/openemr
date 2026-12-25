@@ -19,18 +19,15 @@
 
 require_once('../../globals.php');
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
-require_once($srcdir . '/patient.inc.php');
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php');
 
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
-use OpenEMR\Core\OEGlobalsBag;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-/** @var array<string, array<string, mixed>> $code_types */
-$code_types = OEGlobalsBag::getInstance()->get('code_types');
+$code_types = CodeTypeRegistry::codeTypes();
 
 $info_msg = "";
 
@@ -321,7 +318,7 @@ $singleCodeSelection = $_GET['singleCodeSelection'] ?? null;
             echo "<div class='form-group row mb-3'>\n";
             if ($what == 'codes') {
                 if (isset($allowed_codes)) {
-                    if (count($allowed_codes) == 1) {
+                    if (count($allowed_codes) === 1) {
                         echo "<div class='col'><input type='text' class='form-control' name='form_code_type' value='" . attr($codetype) . "' size='5' readonly /></div>\n";
                     } else {
                         echo "<div class='col'><select name='form_code_type' onchange='oTable.fnDraw()'>\n";

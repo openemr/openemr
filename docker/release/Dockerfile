@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # ============================================================================
-# OpenEMR Dockerfile for Version 8.1.1
+# OpenEMR Dockerfile for Version 8.4.1
 # ============================================================================
 # This Dockerfile builds a production-ready OpenEMR container image with:
 #   - Apache web server for serving OpenEMR
@@ -21,7 +21,7 @@
 # ============================================================================
 # Alpine Linux version - centralized setting for easy updates
 # Note: This is NOT meant to be used as a build argument (unlike the flex series)
-ARG ALPINE_VERSION=3.23
+ARG ALPINE_VERSION=3.25
 FROM alpine:${ALPINE_VERSION} AS base
 
 # PHP version configuration
@@ -29,9 +29,15 @@ FROM alpine:${ALPINE_VERSION} AS base
 # Important: When updating PHP version, also update php.ini file to match
 ARG PHP_VERSION=8.5
 ENV PHP_VERSION=${PHP_VERSION}
+# Fails the build rather than ship a PHP missing a security fix that Alpine
+# has not packaged yet
+ARG PHP_MIN_VERSION=8.5.12
 # Create abbreviated version (e.g., "8.5" -> "85") for package naming
 ARG PHP_VERSION_ABBR=${PHP_VERSION//./}
 ENV PHP_VERSION_ABBR=${PHP_VERSION_ABBR}
+
+# Any non-dev value makes bootstrap.php use a compiled DI container.
+ENV ENVIRONMENT=production
 
 # ============================================================================
 # SYSTEM PACKAGE INSTALLATION
@@ -45,7 +51,7 @@ RUN apk --no-cache upgrade
 # apache2-utils (utilities), bash (shell), certbot (Let's Encrypt), curl (HTTP client),
 # dcron (scheduled tasks), git (version control), imagemagick (image processing),
 # mariadb-client (database client), mariadb-connector-c (DB connector), ncurses (terminal),
-# nodejs/npm (JavaScript runtime), openssl/openssl-dev (cryptography), perl (interpreter),
+# openssl/openssl-dev (cryptography), perl (interpreter),
 # rsync (file sync), shadow (user management), su-exec (lightweight privilege-drop
 # tool used by run_php_as_apache to invoke OpenEMR CLI scripts as the apache user
 # without an intermediate shell — busybox `su` rescans options across the whole
@@ -64,8 +70,6 @@ RUN apk add --no-cache \
     mariadb-client \
     mariadb-connector-c \
     ncurses \
-    nodejs \
-    npm \
     openssl \
     openssl-dev \
     perl \
@@ -85,7 +89,7 @@ RUN apk add --no-cache \
 # Performance: php-opcache, php-pecl-apcu, php-redis, php-session
 # Other: php-fpm, php-phar, php-zip, php-zlib, php-ldap, php-sockets, php-tokenizer
 RUN apk add --no-cache \
-    php${PHP_VERSION_ABBR} \
+    "php${PHP_VERSION_ABBR}>=${PHP_MIN_VERSION}" \
     php${PHP_VERSION_ABBR}-apache2 \
     php${PHP_VERSION_ABBR}-bcmath \
     php${PHP_VERSION_ABBR}-calendar \
@@ -132,8 +136,11 @@ RUN sed -i 's/^Listen 80$/Listen 0.0.0.0:80/' /etc/apache2/httpd.conf
 # ============================================================================
 # Set Apache user UID to 1000 to ensure consistent permissions across
 # shared volumes when using multiple containers (OpenEMR, nginx, php-fpm)
-# This prevents permission conflicts in multi-container deployments
-RUN usermod -u 1000 apache
+# This prevents permission conflicts in multi-container deployments.
+# Override with --build-arg APACHE_UID=<uid> to match a dedicated host account
+# that owns bind-mounted site directories (uid 1000 is often a person's login).
+ARG APACHE_UID=1000
+RUN usermod -u "${APACHE_UID}" apache
 
 # ============================================================================
 # PHP CONFIGURATION
@@ -150,42 +157,94 @@ RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/bin -
 # MULTI-STAGE BUILD: OpenEMR Source and Dependencies
 # ============================================================================
 # Stage 1: Fetch OpenEMR source code via git clone
-# Use git clone instead of GitHub archive because OpenEMR's .gitattributes
-# marks tests/, phpunit*.xml, and other dev files as export-ignore, which
-# excludes them from archives but not from clones.
-# Supports branches or tags via OPENEMR_VERSION build argument.
+# The clone goes to /openemr-full. The shipped tree, /openemr, is exported
+# from it with `git archive`, which applies the .gitattributes export-ignore
+# rules the same way the release tarball does. So the image carries what the
+# tarball carries, and not tests/, tools/, ci/, .github/, phpunit*.xml or the
+# other dev files. Only the `test` stage below copies those back from
+# /openemr-full, for the in-image PHPUnit runs in CI.
+# Supports branches or tags via OPENEMR_VERSION build argument, and building
+# from a fork or mirror via OPENEMR_GIT (must be clonable without credentials).
 # Examples:
 #   - Branch: --build-arg OPENEMR_VERSION=master
-#   - Tag:    --build-arg OPENEMR_VERSION=v7.0.5
+#   - Tag:    --build-arg OPENEMR_VERSION=v8_4_1
+#   - Fork:   --build-arg OPENEMR_GIT=https://github.com/<you>/openemr.git --build-arg OPENEMR_VERSION=<branch>
 ARG OPENEMR_VERSION=master
 FROM base AS openemr-source
-RUN git clone https://github.com/openemr/openemr.git --branch "${OPENEMR_VERSION}" --depth 1 \
-    && rm -rf openemr/.git
+ARG OPENEMR_GIT=https://github.com/openemr/openemr.git
+RUN git clone "${OPENEMR_GIT}" --branch "${OPENEMR_VERSION}" --depth 1 openemr-full \
+    && mkdir openemr \
+    && git -C openemr-full archive HEAD | tar -x -C openemr \
+    && git -C openemr-full rev-parse HEAD > /openemr-source-commit \
+    && rm -rf openemr-full/.git
+
+# Phing, to run the build.xml prune targets (vendor-clean, assets-clean) the
+# release tarball runs (tools/release/src/PackageAssembler.php). Same version
+# range as the tarball build. build.xml itself is export-ignored, so the
+# stages below take it from /openemr-full and never ship it.
+FROM base AS openemr-phing
+RUN --mount=type=cache,target=/root/.composer/cache \
+    COMPOSER_HOME=/phing COMPOSER_CACHE_DIR=/root/.composer/cache \
+    composer global require phing/phing:^3.0 --no-interaction --no-progress
 
 # Stage 2: Install PHP dependencies (Composer)
 # Separate stage allows Docker to cache this layer independently
 FROM base AS openemr-composer
 COPY --from=openemr-source /openemr /openemr
+COPY --from=openemr-source /openemr-full/build.xml /openemr/build.xml
+COPY --from=openemr-phing /phing /phing
 WORKDIR /openemr
+# GitHub zipball 504s are common when Composer pulls many dist files in
+# parallel. Retry both per-file (COMPOSER_MAX_RETRIES) and the whole
+# install; the cache mount keeps successful downloads so retries are cheap.
+ENV COMPOSER_MAX_RETRIES=8
 # Use Docker buildkit cache mount for Composer cache (requires DOCKER_BUILDKIT=1)
-RUN --mount=type=cache,target=/root/.composer/cache \
-    composer install --no-dev --optimize-autoloader \
-    && composer dump-autoload --optimize --apcu
+# POSIX test, not (( )): this RUN executes under Alpine's busybox ash, which
+# parses (( )) as nested subshells rather than arithmetic.
+RUN --mount=type=cache,target=/root/.composer/cache <<EOF
+set -e
+attempt=1
+max_attempts=5
+until composer install --no-dev --optimize-autoloader; do
+    if [ "${attempt}" -ge "${max_attempts}" ]; then
+        printf 'ERROR: composer install failed after %s attempts\n' "${attempt}" >&2
+        exit 1
+    fi
+    printf 'WARNING: composer install failed (attempt %s/%s), retrying in 15s...\n' \
+        "${attempt}" "${max_attempts}" >&2
+    attempt=$((attempt + 1))
+    sleep 15
+done
+# Prune vendor docs, tests and examples, as the tarball does, before the
+# autoloader is dumped, so the classmap does not list the pruned files.
+/phing/vendor/bin/phing vendor-clean
+rm build.xml
+composer dump-autoload --optimize --no-dev --apcu
+# Pre-flight check: loading bootstrap.php compiles the DI container. `list`
+# is only a placeholder until there's a real check to run. Older
+# OPENEMR_VERSION refs predate ./cli.
+if [ -f cli ]; then
+    ./cli list
+    # `./cli list` exits 0 even when nothing was compiled.
+    test -s vendor/compiledConfig.php
+fi
+EOF
 
 # Stage 3: Build frontend assets (npm)
 # Separate stage allows Docker to cache npm dependencies independently
 FROM base AS openemr-assets
 COPY --from=openemr-source /openemr /openemr
+COPY --from=openemr-source /openemr-full/build.xml /openemr/build.xml
+COPY --from=openemr-phing /phing /phing
 WORKDIR /openemr
 RUN apk add --no-cache build-base nodejs npm
+# npm ci, as the tarball does: install exactly what package-lock.json pins.
 # Use Docker buildkit cache mount for npm cache (requires DOCKER_BUILDKIT=1)
 RUN --mount=type=cache,target=/root/.npm \
-    npm install --unsafe-perm \
+    npm ci \
     && npm run build \
-    && cd ccdaservice \
-    && npm install --unsafe-perm \
-    && cd .. \
-    && rm -fr node_modules \
+    && /phing/vendor/bin/phing assets-clean \
+    && rm -fr node_modules build.xml \
     && apk del --no-cache build-base
 
 # Stage 4: Final assembly - combine everything in base image
@@ -197,9 +256,13 @@ COPY --from=openemr-source /openemr /tmp/openemr
 COPY --from=openemr-composer /openemr/vendor /tmp/openemr/vendor
 COPY --from=openemr-composer /openemr/composer.json /tmp/openemr/composer.json
 COPY --from=openemr-composer /openemr/composer.lock /tmp/openemr/composer.lock
+COPY --from=openemr-composer /openemr/interface/modules/custom_modules /tmp/openemr/interface/modules/custom_modules
 # Copy built assets
 COPY --from=openemr-assets /openemr/public /tmp/openemr/public
-COPY --from=openemr-assets /openemr/ccdaservice /tmp/openemr/ccdaservice
+# The commit the source came from. OPENEMR_VERSION names a branch or tag,
+# which moves; .github/scripts/check-release-image-export-ignore.sh compares
+# the image against this exact commit.
+COPY --from=openemr-source /openemr-source-commit /root/openemr-source-commit
 
 RUN cd /tmp \
     # =========================================================================
@@ -290,6 +353,11 @@ COPY upgrade/docker-version \
      upgrade/fsupgrade-10.sh \
      upgrade/fsupgrade-11.sh \
      upgrade/fsupgrade-12.sh \
+     upgrade/fsupgrade-13.sh \
+     upgrade/fsupgrade-14.sh \
+     upgrade/fsupgrade-15.sh \
+     upgrade/fsupgrade-16.sh \
+     upgrade/fsupgrade-17.sh \
      /root/
 
 # Set upgrade scripts as executable (read and execute for owner only)
@@ -305,7 +373,12 @@ RUN chmod 500 \
     /root/fsupgrade-9.sh \
     /root/fsupgrade-10.sh \
     /root/fsupgrade-11.sh \
-    /root/fsupgrade-12.sh
+    /root/fsupgrade-12.sh \
+    /root/fsupgrade-13.sh \
+    /root/fsupgrade-14.sh \
+    /root/fsupgrade-15.sh \
+    /root/fsupgrade-16.sh \
+    /root/fsupgrade-17.sh
 
 # ============================================================================
 # APACHE RUNTIME DIRECTORY
@@ -342,6 +415,19 @@ CMD [ "./openemr.sh" ]
 EXPOSE 80 443
 
 # ============================================================================
+# TEST BUILD TARGET
+# ============================================================================
+# The production image plus the test files the shipped tree leaves out, so CI
+# can run PHPUnit inside the container against the same source it ships.
+# Never published: the publish workflows build the last stage, `final`.
+# Build with: docker build --target test -t openemr:test .
+FROM production AS test
+COPY --from=openemr-source --chown=apache:apache /openemr-full/tests /var/www/localhost/htdocs/openemr/tests
+# composer.json's autoload-dev maps OpenEMR\Release\ to tools/release/src.
+COPY --from=openemr-source --chown=apache:apache /openemr-full/tools /var/www/localhost/htdocs/openemr/tools
+COPY --from=openemr-source --chown=apache:apache /openemr-full/phpunit*.xml /var/www/localhost/htdocs/openemr/
+
+# ============================================================================
 # KCOV COVERAGE BUILD TARGET
 # ============================================================================
 # This target extends the base image with kcov code coverage instrumentation
@@ -375,10 +461,9 @@ RUN cd /tmp && \
     make && \
     make install
 
-# Copy the complete OpenEMR installation from production stage
-# This includes all directories and files needed for code coverage, including
-# contrib/util/installScripts that tests may require
-COPY --from=production --chown=apache:apache /var/www/localhost/htdocs/openemr /var/www/localhost/htdocs/openemr
+# Copy the OpenEMR installation from the test stage: the production tree plus
+# tests/, tools/ and the phpunit configs that the coverage run needs
+COPY --from=test --chown=apache:apache /var/www/localhost/htdocs/openemr /var/www/localhost/htdocs/openemr
 
 # Copy additional files needed by openemr.sh
 COPY --from=production /root/devtoolsLibrary.source /root/
@@ -435,12 +520,12 @@ FROM production AS final
 # went in. All three values are supplied at build time by the CI workflow
 # (docker-build-release.yml), which derives:
 #   OPENEMR_VERSION  = the openemr_version_ref from release-targets.yml
-#                      (e.g., "master", "v8_1_0", "rel-810")
+#                      (e.g., "master", "v8_4_1", "rel-840")
 #   IMAGE_VERSION    = the human-facing openemr release version, composed
 #                      from version.php's $v_major/$v_minor/$v_patch/$v_tag/
 #                      $v_realpatch at the openemr_version_ref
-#                      (e.g., "8.1.1-dev" for master, "8.1.0" for v8_1_0,
-#                      "8.1.0.1" for v8_1_0_1)
+#                      (e.g., "8.5.0-dev" for master, "8.4.1" for v8_4_1,
+#                      "8.0.0.3" for v8_0_0_3)
 #   BUILD_DATE       = ISO-8601 date the image was built
 ARG IMAGE_VERSION=
 ARG BUILD_DATE=unknown

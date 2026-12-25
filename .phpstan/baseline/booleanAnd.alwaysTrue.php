@@ -4,17 +4,12 @@ $ignoreErrors = [];
 $ignoreErrors[] = [
     'message' => '#^Result of && is always true\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
+    'path' => __DIR__ . '/../../library/appointments.inc.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Result of && is always true\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/RuleManager.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Result of && is always true\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Services/Qdm/Measure.php',
 ];
 
 return ['parameters' => ['ignoreErrors' => $ignoreErrors]];

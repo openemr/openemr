@@ -11,21 +11,24 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/library/forms.inc.php");
 require_once("FormSOAP.class.php");
 
+use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 class C_FormSOAP extends Controller
 {
-    private readonly TwigContainer $twig;
     public function __construct()
     {
-        $path = $this->getTemplatePath();
-        $this->twig = new TwigContainer($path);
+        parent::__construct(
+            (new TwigContainer($this->getTemplatePath(), OEGlobalsBag::getInstance()->getKernel()))->getTwig(),
+        );
     }
 
     /**
@@ -33,10 +36,10 @@ class C_FormSOAP extends Controller
      * @throws \Twig\Error\SyntaxError
      * @throws \Twig\Error\LoaderError
      */
-    function default_action(): string
+    public function default_action(): string
     {
         $form = new FormSOAP();
-        return $this->twig->getTwig()->render(
+        return $this->twig->render(
             'soap_form.twig',
             [
                 "FORM_ACTION" => OEGlobalsBag::getInstance()->getWebRoot(),
@@ -46,11 +49,14 @@ class C_FormSOAP extends Controller
         );
     }
 
-    function view_action($form_id)
+    public function view_action(int|false|null $form_id): string
     {
-        $form = is_numeric($form_id) ? new FormSOAP($form_id) : new FormSOAP();
+        $formId = is_int($form_id) && $form_id >= 0 ? $form_id : 0;
+        EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'soap');
 
-        return $this->twig->getTwig()->render(
+        $form = $formId > 0 ? new FormSOAP($formId) : new FormSOAP();
+
+        return $this->twig->render(
             'soap_form.twig',
             [
                 "FORM_ACTION" => OEGlobalsBag::getInstance()->getWebRoot(),
@@ -60,23 +66,30 @@ class C_FormSOAP extends Controller
         );
     }
 
-    function default_action_process()
+    public function default_action_process()
     {
         if ($_POST['process'] != "true") {
             return;
         }
 
-        $this->form = new FormSOAP($_POST['id']);
+        // Empty-string POST id is the new-form case; missing/invalid → 0.
+        // Read the ambient request: populate_object() copies $_POST, id included, onto the form.
+        $postId = InputInt::of(CurrentRequest::get()->request, 'id');
+        $formId = $postId !== null && $postId >= 0 ? $postId : 0;
+        EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'soap');
+
+        $this->form = $formId > 0 ? new FormSOAP($formId) : new FormSOAP();
         parent::populate_object($this->form);
+        EncounterFormAccess::applySessionPidToForm($this->form);
 
         $this->form->persist();
         if (OEGlobalsBag::getInstance()->get('encounter') == "") {
             OEGlobalsBag::getInstance()->set('encounter', date("Ymd"));
         }
 
-        if (empty($_POST['id'])) {
+        if ($formId === 0) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            addForm(
+            (new FormService())->addForm(
                 OEGlobalsBag::getInstance()->get('encounter'),
                 "SOAP",
                 $this->form->id,
@@ -87,9 +100,6 @@ class C_FormSOAP extends Controller
             $_POST['process'] = "";
         }
     }
-    /**
-     * @return string
-     */
     private function getTemplatePath(): string
     {
         return \dirname(__DIR__) . DIRECTORY_SEPARATOR . "soap/templates" . DIRECTORY_SEPARATOR;

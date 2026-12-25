@@ -12,14 +12,14 @@
 
 require_once(__DIR__ . "/../../globals.php");
 
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Core\OEGlobalsBag;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 
-require_once("$srcdir/api.inc.php");
-
 require("C_FormROS.class.php");
 
 $c = new C_FormROS();
-echo $c->view_action($_GET['id']);
+echo $c->view_action(InputInt::of(CurrentRequest::get()->query, 'id'));

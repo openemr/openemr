@@ -74,13 +74,13 @@ class FHIRSubstancePolymer extends FHIRDomainResource implements \JsonSerializab
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $class = null;
+    public $class;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $geometry = null;
+    public $geometry;
 
     /**
      * Todo.
@@ -348,9 +348,7 @@ class FHIRSubstancePolymer extends FHIRDomainResource implements \JsonSerializab
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstancePolymer xmlns="http://hl7.org/fhir"></SubstancePolymer>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstancePolymer xmlns="http://hl7.org/fhir"></SubstancePolymer>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->class)) {
             $this->class->xmlSerialize(true, $sxe->addChild('class'));
@@ -358,25 +356,17 @@ class FHIRSubstancePolymer extends FHIRDomainResource implements \JsonSerializab
         if (isset($this->geometry)) {
             $this->geometry->xmlSerialize(true, $sxe->addChild('geometry'));
         }
-        if (0 < count($this->copolymerConnectivity)) {
-            foreach ($this->copolymerConnectivity as $copolymerConnectivity) {
-                $copolymerConnectivity->xmlSerialize(true, $sxe->addChild('copolymerConnectivity'));
-            }
+        foreach ($this->copolymerConnectivity as $copolymerConnectivity) {
+            $copolymerConnectivity->xmlSerialize(true, $sxe->addChild('copolymerConnectivity'));
         }
-        if (0 < count($this->modification)) {
-            foreach ($this->modification as $modification) {
-                $modification->xmlSerialize(true, $sxe->addChild('modification'));
-            }
+        foreach ($this->modification as $modification) {
+            $modification->xmlSerialize(true, $sxe->addChild('modification'));
         }
-        if (0 < count($this->monomerSet)) {
-            foreach ($this->monomerSet as $monomerSet) {
-                $monomerSet->xmlSerialize(true, $sxe->addChild('monomerSet'));
-            }
+        foreach ($this->monomerSet as $monomerSet) {
+            $monomerSet->xmlSerialize(true, $sxe->addChild('monomerSet'));
         }
-        if (0 < count($this->repeat)) {
-            foreach ($this->repeat as $repeat) {
-                $repeat->xmlSerialize(true, $sxe->addChild('repeat'));
-            }
+        foreach ($this->repeat as $repeat) {
+            $repeat->xmlSerialize(true, $sxe->addChild('repeat'));
         }
         if ($returnSXE) {
             return $sxe;

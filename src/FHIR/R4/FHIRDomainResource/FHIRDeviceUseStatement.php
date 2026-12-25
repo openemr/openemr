@@ -86,13 +86,13 @@ class FHIRDeviceUseStatement extends FHIRDomainResource implements \JsonSerializ
      * A code representing the patient or other source's judgment about the state of the device used that this statement is about.  Generally this will be active or completed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDeviceUseStatementStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The patient who used the device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * Allows linking the DeviceUseStatement to the underlying Request, or to other information that supports or is used to derive the DeviceUseStatement.
@@ -103,35 +103,35 @@ class FHIRDeviceUseStatement extends FHIRDomainResource implements \JsonSerializ
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $timingTiming = null;
+    public $timingTiming;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $timingPeriod = null;
+    public $timingPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $timingDateTime = null;
+    public $timingDateTime;
 
     /**
      * The time at which the statement was made/recorded.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $recordedOn = null;
+    public $recordedOn;
 
     /**
      * Who reported the device was being used by the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $source = null;
+    public $source;
 
     /**
      * The details of the device used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $device = null;
+    public $device;
 
     /**
      * Reason or justification for the use of the device.
@@ -149,7 +149,7 @@ class FHIRDeviceUseStatement extends FHIRDomainResource implements \JsonSerializ
      * Indicates the anotomic location on the subject's body where the device was used ( i.e. the target).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $bodySite = null;
+    public $bodySite;
 
     /**
      * Details about the device statement that were not represented at all or sufficiently in one of the attributes provided in a class. These may include for example a comment, an instruction, or a note associated with the statement.
@@ -645,19 +645,13 @@ class FHIRDeviceUseStatement extends FHIRDomainResource implements \JsonSerializ
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DeviceUseStatement xmlns="http://hl7.org/fhir"></DeviceUseStatement>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DeviceUseStatement xmlns="http://hl7.org/fhir"></DeviceUseStatement>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
-        if (0 < count($this->basedOn)) {
-            foreach ($this->basedOn as $basedOn) {
-                $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
-            }
+        foreach ($this->basedOn as $basedOn) {
+            $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -665,10 +659,8 @@ class FHIRDeviceUseStatement extends FHIRDomainResource implements \JsonSerializ
         if (isset($this->subject)) {
             $this->subject->xmlSerialize(true, $sxe->addChild('subject'));
         }
-        if (0 < count($this->derivedFrom)) {
-            foreach ($this->derivedFrom as $derivedFrom) {
-                $derivedFrom->xmlSerialize(true, $sxe->addChild('derivedFrom'));
-            }
+        foreach ($this->derivedFrom as $derivedFrom) {
+            $derivedFrom->xmlSerialize(true, $sxe->addChild('derivedFrom'));
         }
         if (isset($this->timingTiming)) {
             $this->timingTiming->xmlSerialize(true, $sxe->addChild('timingTiming'));
@@ -688,23 +680,17 @@ class FHIRDeviceUseStatement extends FHIRDomainResource implements \JsonSerializ
         if (isset($this->device)) {
             $this->device->xmlSerialize(true, $sxe->addChild('device'));
         }
-        if (0 < count($this->reasonCode)) {
-            foreach ($this->reasonCode as $reasonCode) {
-                $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
-            }
+        foreach ($this->reasonCode as $reasonCode) {
+            $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
         }
-        if (0 < count($this->reasonReference)) {
-            foreach ($this->reasonReference as $reasonReference) {
-                $reasonReference->xmlSerialize(true, $sxe->addChild('reasonReference'));
-            }
+        foreach ($this->reasonReference as $reasonReference) {
+            $reasonReference->xmlSerialize(true, $sxe->addChild('reasonReference'));
         }
         if (isset($this->bodySite)) {
             $this->bodySite->xmlSerialize(true, $sxe->addChild('bodySite'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
         if ($returnSXE) {
             return $sxe;

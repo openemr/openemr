@@ -73,13 +73,13 @@ class FHIRTestScriptRequestHeader extends FHIRBackboneElement implements \JsonSe
      * The HTTP header field e.g. "Accept".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $field = null;
+    public $field;
 
     /**
      * The value of the header e.g. "application/fhir+xml".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRTestScriptRequestHeader extends FHIRBackboneElement implements \JsonSe
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TestScriptRequestHeader xmlns="http://hl7.org/fhir"></TestScriptRequestHeader>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TestScriptRequestHeader xmlns="http://hl7.org/fhir"></TestScriptRequestHeader>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->field)) {
             $this->field->xmlSerialize(true, $sxe->addChild('field'));

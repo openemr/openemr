@@ -17,9 +17,9 @@ use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 use OpenEMR\Services\FHIR\UtilsService;
 use PHPUnit\Framework\TestCase;
 
-class FhirConditionProblemsHealthConcernServiceTest extends TestCase
+final class FhirConditionProblemsHealthConcernServiceTest extends TestCase
 {
-    private function getDefaultOpenEMRRecord()
+    private function getDefaultOpenEMRRecord(): array
     {
         return [
             'id' => '12345'

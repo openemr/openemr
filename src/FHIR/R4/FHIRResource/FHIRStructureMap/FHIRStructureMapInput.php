@@ -73,25 +73,25 @@ class FHIRStructureMapInput extends FHIRBackboneElement implements \JsonSerializ
      * Name for this instance of data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $name = null;
+    public $name;
 
     /**
      * Type for this instance of data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $type = null;
+    public $type;
 
     /**
      * Mode for this instance of data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRStructureMapInputMode
      */
-    public $mode = null;
+    public $mode;
 
     /**
      * Documentation for this instance of data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * @var string
@@ -246,9 +246,7 @@ class FHIRStructureMapInput extends FHIRBackboneElement implements \JsonSerializ
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<StructureMapInput xmlns="http://hl7.org/fhir"></StructureMapInput>');
-        }
+        $sxe ??= new \SimpleXMLElement('<StructureMapInput xmlns="http://hl7.org/fhir"></StructureMapInput>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));

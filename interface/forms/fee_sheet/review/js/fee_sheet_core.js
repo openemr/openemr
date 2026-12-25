@@ -145,6 +145,14 @@ function justify_start(evt) {
             top.restoreSession();
         }
     }).done(function (data) {
+        const response = new DOMParser().parseFromString(data, 'text/html');
+        const message = response.querySelector('input[name="form_alertmsg"]');
+        if (!message || message.value) {
+            $("#wait").remove();
+            const fallback = 'Unable to confirm the save. Reload the fee sheet before continuing.';
+            window.alert(message ? message.value : (typeof window.top.xl === 'function' ? window.top.xl(fallback) : fallback));
+            return;
+        }
         // now init justify
         let parent = jqElem.parent();
         let template_div = parent.find("div.justify_template");
@@ -159,6 +167,8 @@ function justify_start(evt) {
         let justify_model = new fee_sheet_justify_view_model(parent.attr("billing_id"), enc, pid, current_justify_choices);
         ko.cleanNode(template_div.get(0));
         ko.applyBindings(justify_model, template_div.get(0));
+        $("#wait").remove();
+    }).fail(function () {
         $("#wait").remove();
     });
 }

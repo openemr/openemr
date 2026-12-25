@@ -2,6 +2,7 @@
 
 /**
  * ClinicalNotesService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -46,15 +47,14 @@ class ClinicalNotesService extends BaseService
      *
      * @param ISearchField[] $search Hashmap of string => ISearchField where the key is the field name of the search field
      * @param bool $isAndCondition Whether to join each search field with a logical OR or a logical AND.
-     * @return ProcessingResult The results of the search.
      */
-    public function search($search, $isAndCondition = true)
+    public function search($search, $isAndCondition = true): ProcessingResult
     {
         // because we can have two clinical note table options (one from contrib etc), we will return an empty search
         // result for now if the table does not conform to our CORE clinical_notes
         $fields = $this->getFields();
         $processingResult = new ProcessingResult();
-        if (array_search('code', $fields) === false) {
+        if (!in_array('code', $fields)) {
             // there is no data right now for the other form so we leave it be.
             return $processingResult;
         }
@@ -194,6 +194,7 @@ class ClinicalNotesService extends BaseService
 
     /**
      * Sets the activity status flag for the given form_clinical_notes record to either be active(1) or inactive(0).
+     *
      * @param $clinicalNoteId The unique record id for the form_clinical_notes table
      * @param $pid The unique patient pid from the patient_data table
      * @param $encounter The unique encounter id from the form_encounters table
@@ -208,6 +209,7 @@ class ClinicalNotesService extends BaseService
 
     /**
      * Given a form id remove all of the clinical note records connected to that form.
+     *
      * @param $formId The unique id from the forms table
      * @param $pid The unique patient pid from the patient_data table
      * @param $encounter The unique encounter id from the form_encounters table
@@ -220,7 +222,8 @@ class ClinicalNotesService extends BaseService
         );
     }
 
-    public function getClinicalRecordNoteById($id)
+    /** @return array<mixed>|null */
+    public function getClinicalRecordNoteById($id): ?array
     {
         $sql = "select * from `form_clinical_notes` WHERE id = ? ";
         $records = QueryUtils::fetchRecords($sql, [$id]);
@@ -236,11 +239,15 @@ class ClinicalNotesService extends BaseService
 
         $form_id = $largestId > 0 ? $largestId + 1 : 1;
 
-        addForm($encounter, "Clinical Notes Form", $form_id, "clinical_notes", $pid, $userauthorized);
+        (new FormService())->addForm($encounter, "Clinical Notes Form", $form_id, "clinical_notes", $pid, $userauthorized);
         return $form_id;
     }
 
-    public function saveArray(array $record)
+    /**
+     * @param array<string, mixed> $record
+     * @return array<mixed>
+     */
+    public function saveArray(array $record): array
     {
         $form_id = $record['form_id'] ?? null;
         $id = $record['id'] ?? null;
@@ -254,10 +261,35 @@ class ClinicalNotesService extends BaseService
             throw new \InvalidArgumentException("Record, form_id, pid, authorized and encounter must be populated");
         }
 
+        if (!is_scalar($form_id) || !is_scalar($pid) || !is_scalar($encounter)) {
+            throw new \InvalidArgumentException("Clinical note form, patient and encounter identifiers must be scalar");
+        }
+
         unset($record['id']);
-        // we grab the existing record so we can populate the uuid if necessary
-        if (isset($id)) {
+        // Existing notes retain their original author and creation metadata. A form
+        // save by another user must not modify an otherwise unchanged note.
+        if (!in_array($id, [null, '', 0, '0'], true)) {
             $existingRecord = $this->getClinicalRecordNoteById($id);
+            if (
+                $existingRecord === null
+                || $existingRecord === []
+                || !is_scalar($existingRecord['form_id'])
+                || !is_scalar($existingRecord['pid'])
+                || !is_scalar($existingRecord['encounter'])
+                || (string) $existingRecord['form_id'] !== (string) $form_id
+                || (string) $existingRecord['pid'] !== (string) $pid
+                || (string) $existingRecord['encounter'] !== (string) $encounter
+            ) {
+                throw new \InvalidArgumentException("Clinical note does not belong to the patient encounter form");
+            }
+
+            foreach (['user', 'groupname', 'authorized'] as $field) {
+                $record[$field] = $existingRecord[$field];
+            }
+
+            if (!$this->hasClinicalNoteChanges($record, $existingRecord)) {
+                return $existingRecord;
+            }
         }
 
         if (empty($form_id)) {
@@ -265,7 +297,7 @@ class ClinicalNotesService extends BaseService
 
             $record['form_id'] = $largestId > 0 ? $largestId + 1 : 1;
 
-            addForm($encounter, "Clinical Notes Form", $record['form_id'], "clinical_notes", $pid, $userauthorized);
+            (new FormService())->addForm($encounter, "Clinical Notes Form", $record['form_id'], "clinical_notes", $pid, $userauthorized);
         }
         if (empty($existingRecord['uuid'])) {
             $record['uuid'] = (new UuidRegistry(['table_name' => 'form_clinical_notes']))->createUuid();
@@ -289,6 +321,38 @@ class ClinicalNotesService extends BaseService
         return $record;
     }
 
+    /**
+     * Compare submitted values with database values without treating form
+     * serialization differences as edits. Do not trim clinical text: changes
+     * to whitespace within a note are still edits.
+     *
+     * @param array<string, mixed> $record
+     * @param array<mixed> $existingRecord
+     */
+    protected function hasClinicalNoteChanges(array $record, array $existingRecord): bool
+    {
+        foreach ($record as $field => $value) {
+            $existingValue = $existingRecord[$field] ?? null;
+            if (($value !== null && !is_scalar($value)) || ($existingValue !== null && !is_scalar($existingValue))) {
+                throw new \InvalidArgumentException("Clinical note values must be scalar or null");
+            }
+            // Related issues are derived from the narrative; older notes may
+            // store NULL or an empty string instead of the empty JSON array.
+            if ($field === 'note_related_to') {
+                $value = $value ?: '[]';
+                $existingValue = $existingValue ?: '[]';
+            }
+            // Browsers submit textarea newlines as CRLF, even for stored LF text.
+            $submittedText = str_replace(["\r\n", "\r"], "\n", (string) $value);
+            $existingText = str_replace(["\r\n", "\r"], "\n", (string) $existingValue);
+            if ($submittedText !== $existingText) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function getClinicalNoteIdsForPatientForm(int $formid, $pid, $encounter)
     {
         if (empty($formid) || empty($pid) || empty($encounter)) {
@@ -301,8 +365,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * Retrieve all of the clinical notes for a given patient
-     * @param $pid
-     * @return ProcessingResult
      */
     public function getClinicalNotesForPatient($pid): ProcessingResult
     {
@@ -334,10 +396,11 @@ class ClinicalNotesService extends BaseService
     /**
      * Given a code (with or without LOINC prefix) determine if its a valid clinical note code that this service can
      * respond to.
+     *
      * @param $code string
      * @return bool true if the code is valid, false otherwise
      */
-    public function isValidClinicalNoteCode($code)
+    public function isValidClinicalNoteCode($code): bool
     {
         // make it a LOINC code
         if (!str_contains((string) $code, ":")) {
@@ -364,7 +427,10 @@ class ClinicalNotesService extends BaseService
         return $this->getListAsSelectList($options);
     }
 
-    private function getListAsSelectList($optionsList)
+    /**
+     * @param array<mixed> $optionsList
+     */
+    private function getListAsSelectList(array $optionsList): array
     {
         if (empty($optionsList)) {
             return [];
@@ -384,8 +450,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
-     * @param array $clinicalNoteIds
-     * @return array
      */
     protected function getLinkedDocumentsBatch(array $clinicalNoteIds): array
     {
@@ -415,9 +479,7 @@ class ClinicalNotesService extends BaseService
         $grouped = [];
         foreach ($results as $row) {
             $noteId = $row['clinical_note_id'];
-            if (!isset($grouped[$noteId])) {
-                $grouped[$noteId] = [];
-            }
+            $grouped[$noteId] ??= [];
             $grouped[$noteId][] = [
                 'uuid' => UuidRegistry::uuidToString($row['document_uuid']),
                 'name' => $row['document_name'],
@@ -431,8 +493,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
-     * @param array $clinicalNoteIds
-     * @return array
      */
     protected function getLinkedProcedureResultsBatch(array $clinicalNoteIds): array
     {
@@ -465,9 +525,7 @@ class ClinicalNotesService extends BaseService
         $grouped = [];
         foreach ($results as $row) {
             $noteId = $row['clinical_note_id'];
-            if (!isset($grouped[$noteId])) {
-                $grouped[$noteId] = [];
-            }
+            $grouped[$noteId] ??= [];
             $grouped[$noteId][] = [
                 'uuid' => UuidRegistry::uuidToString($row['result_uuid']),
                 'procedure_name' => $row['procedure_name'],
@@ -483,6 +541,7 @@ class ClinicalNotesService extends BaseService
     /**
      * AI Generated
      * Save linked documents for a clinical note
+     *
      * @param int $clinicalNoteId The clinical note ID
      * @param array $documentsData Array of document data with uuid values
      * @param string $createdBy Username of the user creating the links
@@ -491,10 +550,6 @@ class ClinicalNotesService extends BaseService
     {
         // First clear existing links
         $this->clearLinkedDocuments($clinicalNoteId);
-
-        if (empty($documentsData)) {
-            return;
-        }
 
         // Insert new links
         foreach ($documentsData as $documentData) {
@@ -512,6 +567,7 @@ class ClinicalNotesService extends BaseService
     /**
      * AI Generated
      * Clear all linked documents for a clinical note
+     *
      * @param int $clinicalNoteId The clinical note ID
      */
     public function clearLinkedDocuments(int $clinicalNoteId)
@@ -523,6 +579,7 @@ class ClinicalNotesService extends BaseService
     /**
      * AI Generated
      * Save linked procedure results for a clinical note
+     *
      * @param int $clinicalNoteId The clinical note ID
      * @param array $resultsData Array of result data with uuid values
      * @param string $createdBy Username of the user creating the links
@@ -531,10 +588,6 @@ class ClinicalNotesService extends BaseService
     {
         // First clear existing links
         $this->clearLinkedResults($clinicalNoteId);
-
-        if (empty($resultsData)) {
-            return;
-        }
 
         // Insert new links
         foreach ($resultsData as $resultData) {
@@ -552,6 +605,7 @@ class ClinicalNotesService extends BaseService
     /**
      * AI Generated
      * Clear all linked procedure results for a clinical note
+     *
      * @param int $clinicalNoteId The clinical note ID
      */
     public function clearLinkedResults(int $clinicalNoteId)
@@ -562,7 +616,7 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
-     * Get document ID from UUID
+     *
      * @param string $uuid The document UUID
      * @return int|null The document ID or null if not found
      */
@@ -575,7 +629,7 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
-     * Get procedure result ID from UUID
+     *
      * @param string $uuid The procedure result UUID
      * @return int|null The procedure result ID or null if not found
      */

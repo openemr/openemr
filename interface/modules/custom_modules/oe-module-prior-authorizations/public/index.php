@@ -1,11 +1,13 @@
 <?php
 
-/*
- *  package OpenEMR
- *  link    https://www.open-emr.org
- *  author  Sherwin Gaddis <sherwingaddis@gmail.com>
- *  Copyright (c) 2022.
- *  All Rights Reserved
+/**
+ * Prior Authorization Manager: lists and saves a patient's prior authorizations.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2022 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once dirname(__FILE__, 5) . "/globals.php";
@@ -13,10 +15,16 @@ require_once dirname(__FILE__, 5) . "/globals.php";
 use Juggernaut\OpenEMR\Modules\PriorAuthModule\Controller\AuthorizationService;
 use Juggernaut\OpenEMR\Modules\PriorAuthModule\Controller\ListAuthorizations;
 use OpenEMR\BC\Utilities;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+if (!AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly'])) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/docs write|addonly: Prior Authorization Manager", xl("Prior Authorization Manager"));
+}
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -31,10 +39,10 @@ if (!empty($_POST['token'])) {
     CsrfUtils::checkCsrfInput(INPUT_POST, key: 'token', dieOnFail: true);
 
     $postStartDate = DateToYYYYMMDD($_POST['start_date']);
-    $startDate = isValid($postStartDate) === true ? $postStartDate : $_POST['start_date'];
+    $startDate = isValid($postStartDate) ? $postStartDate : $_POST['start_date'];
 
     $postEndDate = DateToYYYYMMDD($_POST['end_date']);
-    $endDate = isValid($postEndDate) === true ? $postEndDate : $_POST['end_date'];
+    $endDate = isValid($postEndDate) ? $postEndDate : $_POST['end_date'];
 
     $postData = new AuthorizationService();
     $rawId = $_POST['id'] ?? null;

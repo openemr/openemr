@@ -1,57 +1,53 @@
 <?php
 
-// Copyright (C) 2011 Ensoftek, Inc
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// A copy of the GNU General Public License is included along with this program:
-// openemr/interface/login/GnuGPL.html
-// For more information write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-//
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Ensoftek, Inc
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\ClinicalDecisionRules\Interface\Controller;
 
 use OpenEMR\ClinicalDecisionRules\Interface\BaseController;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\CdrAlertManager;
+use OpenEMR\Common\Http\CurrentRequest;
+use Symfony\Component\HttpFoundation\Request;
 
 class ControllerAlerts extends BaseController
 {
-    public function __construct()
+    private readonly Request $request;
+
+    public function __construct(?Request $request = null)
     {
         parent::__construct();
+        $this->request = $request ?? CurrentRequest::get();
     }
 
-    function _action_listactmgr()
+    public function _action_listactmgr()
     {
         $c = new CdrAlertManager();
-        // Instantiating object if does not exist to avoid
-        //    "creating default object from empty value" warning.
-        if (!isset($this->viewBean)) {
-            $this->viewBean = new \stdClass();
-        }
+        $this->viewBean ??= new \stdClass();
 
         $this->viewBean->rules = $c->populate();
         $this->set_view("list_actmgr.php");
     }
 
 
-    function _action_submitactmgr()
+    public function _action_submitactmgr()
     {
+        // Only a POST saves, as before: the body bag also holds PUT, PATCH and DELETE form bodies.
+        if (!$this->request->isMethod('POST')) {
+            $this->viewBean ??= new \stdClass();
+            $this->forward("listactmgr");
+            return;
+        }
 
-
-        $ids = filter_input(INPUT_POST, 'id', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY) ?: [];
-        $actives = filter_input(INPUT_POST, 'active', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY) ?: [];
-        $passives = filter_input(INPUT_POST, 'passive', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY) ?: [];
-        $reminders = filter_input(INPUT_POST, 'reminder', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY) ?: [];
-        $access_controls = filter_input(INPUT_POST, 'access_control', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY) ?: [];
+        $ids = $this->postArray('id');
+        $actives = $this->postArray('active');
+        $passives = $this->postArray('passive');
+        $reminders = $this->postArray('reminder');
+        $access_controls = $this->postArray('access_control');
 
         // CdrAlertManager::update() consumes id[] and access_control[]
         // by zero-based positional offset, so reindex both via
@@ -87,12 +83,20 @@ class ControllerAlerts extends BaseController
         // Reflect the changes to the database.
         $c = new CdrAlertManager();
         $c->update($ids, $actives_final, $passives_final, $reminders_final, $access_controls);
-        // Instantiating object if does not exist to avoid
-        //    "creating default object from empty value" warning.
-        if (!isset($this->viewBean)) {
-            $this->viewBean = new \stdClass();
-        }
+        $this->viewBean ??= new \stdClass();
 
         $this->forward("listactmgr");
+    }
+
+    /**
+     * The posted array field, or an empty array when it is absent or not an array.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function postArray(string $key): array
+    {
+        $value = $this->request->request->all()[$key] ?? null;
+
+        return is_array($value) ? $value : [];
     }
 }

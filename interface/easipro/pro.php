@@ -13,7 +13,6 @@
  */
 
 require_once(__DIR__ . "/../globals.php");
-require_once("$srcdir/patient.inc.php");
 require_once("$srcdir/options.inc.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -262,10 +261,10 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
         'heading_title' => xl('Patient Reported Outcomes'),
         'include_patient_name' => true,
         'expandable' => false,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
