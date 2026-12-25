@@ -32,6 +32,7 @@ use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\Services\DrugSalesService;
@@ -1253,30 +1254,51 @@ class FeeSheet
                                 // Changing warehouse.  Requires deleting and re-adding the sale.
                                 // Not setting $somechange because this alone does not affect a prescription.
                                 $this->logFSMessage(xl('Warehouse changed'), $warehouse_id, $logarr);
-                                sqlStatement(
-                                    "DELETE FROM drug_sales WHERE sale_id = ? AND pid = ? AND encounter = ?",
-                                    [$sale_id, $this->pid, $this->encounter]
-                                );
-                                sqlStatement(
-                                    "UPDATE drug_inventory SET on_hand = on_hand + ? WHERE inventory_id = ?",
-                                    [$inv_units, $tmprow['inventory_id']]
-                                );
-                                $tmpnull = null;
-                                $sale_id = (new DrugSalesService())->sellDrug(
-                                    $drug_id,
-                                    $inv_units,
-                                    $fee,
-                                    $this->pid,
-                                    $this->encounter,
-                                    (empty($iter['rx']) ? 0 : $rxid),
-                                    $this->visit_date,
-                                    '',
-                                    $warehouse_id,
-                                    false,
-                                    $tmpnull,
-                                    $pricelevel,
-                                    $selector
-                                );
+                                try {
+                                    $sale_id = QueryUtils::inTransaction(function () use (
+                                        $sale_id,
+                                        $drug_id,
+                                        $fee,
+                                        $rxid,
+                                        $inv_units,
+                                        $iter,
+                                        $tmprow,
+                                        $warehouse_id,
+                                        $pricelevel,
+                                        $selector
+                                    ): int {
+                                        QueryUtils::sqlStatementThrowException(
+                                            "DELETE FROM drug_sales WHERE sale_id = ? AND pid = ? AND encounter = ?",
+                                            [$sale_id, $this->pid, $this->encounter]
+                                        );
+                                        QueryUtils::sqlStatementThrowException(
+                                            "UPDATE drug_inventory SET on_hand = on_hand + ? WHERE inventory_id = ?",
+                                            [$inv_units, $tmprow['inventory_id']]
+                                        );
+                                        $tmpnull = null;
+                                        $replacementSaleId = (new DrugSalesService())->sellDrug(
+                                            $drug_id,
+                                            $inv_units,
+                                            $fee,
+                                            $this->pid,
+                                            $this->encounter,
+                                            (empty($iter['rx']) ? 0 : $rxid),
+                                            $this->visit_date,
+                                            '',
+                                            $warehouse_id,
+                                            false,
+                                            $tmpnull,
+                                            $pricelevel,
+                                            $selector
+                                        );
+                                        if (!$replacementSaleId) {
+                                            throw new \RuntimeException('Insufficient inventory for warehouse move');
+                                        }
+                                        return (int) $replacementSaleId;
+                                    });
+                                } catch (\RuntimeException) {
+                                    die(xlt("Insufficient inventory for product ID") . " \"" . text($drug_id) . "\".");
+                                }
                             }
                         }
 
