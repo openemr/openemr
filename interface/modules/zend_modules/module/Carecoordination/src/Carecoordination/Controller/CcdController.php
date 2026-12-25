@@ -53,6 +53,7 @@ class CcdController extends AbstractActionController
         $request          = $this->getRequest();
         $upload           = $request->getPost('upload');
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCD');
+        $failedIds        = [];
 
         if ($upload == 1) {
             $time_start         = date('Y-m-d H:i:s');
@@ -71,12 +72,16 @@ class CcdController extends AbstractActionController
                 $pendingId = is_array($row) ? UnassignedDocumentImport::parseId($row['doc_id'] ?? null) : null;
                 // The document type is absent when the file is not a clinical document.
                 if ($pendingId !== null && ($row['doc_type'] ?? null) === 'CCD') {
-                    // Reading a stored document commits any open transaction, so do it before opening one.
-                    $stage = $this->readDocument($pendingId);
-                    QueryUtils::inTransaction(function () use ($stage, $pendingId): void {
-                        $stage();
-                        $this->getDocumentsTable()->updateDocumentCategoryUsingCatname('CCD', $pendingId);
-                    });
+                    try {
+                        $this->importPending($pendingId);
+                    } catch (\RuntimeException $e) {
+                        // The document stays pending. Import the others, and name this one on the page.
+                        $failedIds[] = $pendingId;
+                        ServiceContainer::getLogger()->error('Pending CCD not imported', [
+                            'documentId' => $pendingId,
+                            'exception' => $e,
+                        ]);
+                    }
                 }
             }
         }
@@ -87,7 +92,8 @@ class CcdController extends AbstractActionController
           'category_id'   => $category_details[0]['id'],
           'file_location' => basename($_FILES['file']['name'] ?? ''),
           'patient_id'    => '00',
-          'listenerObject' => $this->listenerObject
+          'listenerObject' => $this->listenerObject,
+          'failedIds'     => $failedIds,
         ]);
         sleep(1);
         return $view;
@@ -124,6 +130,17 @@ class CcdController extends AbstractActionController
         return $view;
     }
 
+    /** Stage one waiting document and move it to the CCD category, or change nothing. */
+    private function importPending(int $documentId): void
+    {
+        // Reading a stored document commits any open transaction, so do it before opening one.
+        $stage = $this->readDocument($documentId);
+        QueryUtils::inTransaction(function () use ($stage, $documentId): void {
+            $stage();
+            $this->getDocumentsTable()->updateDocumentCategoryUsingCatname('CCD', $documentId);
+        });
+    }
+
     /**
      * Read and parse a stored CCD.
      *
@@ -131,7 +148,14 @@ class CcdController extends AbstractActionController
      */
     private function readDocument(int $documentId): \Closure
     {
-        $xml = (new \Laminas\Config\Reader\Xml())->fromString($this->getCarecoordinationTable()->getDocument($documentId));
+        $content = $this->getCarecoordinationTable()->getDocument($documentId);
+        try {
+            $xml = (new \Laminas\Config\Reader\Xml())->fromString($content);
+        } catch (\Laminas\Config\Exception\RuntimeException $e) {
+            // The reader leaves its error handler in place when it can't read the file.
+            restore_error_handler();
+            throw $e;
+        }
         return function () use ($xml, $documentId): void {
             $this->getCcdTable()->import($xml, $documentId);
         };

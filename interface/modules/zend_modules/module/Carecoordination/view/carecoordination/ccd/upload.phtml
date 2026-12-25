@@ -197,6 +197,12 @@
             <!---->
 
             <div class="clear"></div>
+            <?php if ($this->failedIds !== []) { ?>
+                <div class="alert alert-danger" role="alert">
+                    <?php echo $this->listenerObject->z_xlt('These documents could not be imported. Their document IDs are'); ?>:
+                    <?php echo $this->escapeHtml(implode(', ', $this->failedIds)); ?>
+                </div>
+            <?php } ?>
             <div class="se_in_8">
                 <?php
                 if (count($this->records) > 0) {

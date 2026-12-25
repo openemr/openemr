@@ -314,6 +314,10 @@ final class CcdControllerTest extends TestCase
                 ['UPDATE documents SET foreign_id = 424242 WHERE id = ?'],
                 'document already assigned to a patient',
             ],
+            'moved to another category' => [
+                ['UPDATE categories_to_documents SET category_id = 1 WHERE document_id = ?'],
+                'document moved to another category during the import',
+            ],
         ];
     }
 
@@ -338,7 +342,7 @@ final class CcdControllerTest extends TestCase
     }
 
     #[Test]
-    public function keepsAWaitingDocumentWaitingWhenTheCategoryMoveFails(): void
+    public function importsTheOtherWaitingDocumentsWhenSomeFail(): void
     {
         if (Documents::fetchXmlDocuments() !== []) {
             // @codeCoverageIgnoreStart
@@ -346,25 +350,26 @@ final class CcdControllerTest extends TestCase
             self::markTestSkipped('Other documents are waiting to be imported.');
             // @codeCoverageIgnoreEnd
         }
-        $id = $this->storeDocument(self::CCD, category: 'Categories');
+        $unmovable = $this->storeDocument(self::CCD, category: 'Categories');
         // Moving both rows to the CCD category gives the table a duplicate key.
-        (new DocumentsTable())->insertDocumentCategory($this->categoryId('CCD'), $id);
+        (new DocumentsTable())->insertDocumentCategory($this->categoryId('CCD'), $unmovable);
+        $unreadable = $this->storeDocument(str_replace('</ClinicalDocument>', '', self::CCD), category: 'Categories');
+        $good = $this->storeDocument(self::CCD, category: 'Categories');
 
-        $failed = false;
-        try {
-            $this->controller()->uploadAction();
-        } catch (SqlQueryException) {
-            $failed = true;
+        $view = $this->controller()->uploadAction();
+
+        self::assertEqualsCanonicalizing([$unmovable, $unreadable], $view->getVariable('failedIds'));
+        foreach ([$unmovable, $unreadable] as $id) {
+            $row = $this->documentRow($id);
+            self::assertSame(0, $row['imported']);
+            self::assertSame(0, $row['audit_master_id']);
         }
-        self::assertTrue($failed);
-
-        $row = $this->documentRow($id);
-        self::assertSame(0, $row['imported']);
-        self::assertSame(0, $row['audit_master_id']);
         self::assertEqualsCanonicalizing(
             [$this->categoryId('CCD'), $this->categoryId('Categories')],
-            QueryUtils::fetchTableColumn('SELECT category_id FROM categories_to_documents WHERE document_id = ?', 'category_id', [$id]),
+            QueryUtils::fetchTableColumn('SELECT category_id FROM categories_to_documents WHERE document_id = ?', 'category_id', [$unmovable]),
         );
+        self::assertSame($this->categoryId('CCD'), $this->documentRow($good)['category_id']);
+        self::assertSame(1, $this->documentRow($good)['imported']);
     }
 
     /**

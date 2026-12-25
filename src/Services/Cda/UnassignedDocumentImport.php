@@ -62,27 +62,37 @@ final readonly class UnassignedDocumentImport
             return $refusal;
         }
 
-        $categoryId = self::parseId(
-            QueryUtils::fetchSingleValue('SELECT id FROM categories WHERE name = ?', 'id', [$this->categoryName])
+        $categoryIds = QueryUtils::fetchTableColumn(
+            'SELECT category_id FROM categories_to_documents WHERE document_id = ? ORDER BY category_id',
+            'category_id',
+            [$documentId]
         );
-        if ($categoryId === null) {
-            return "$this->categoryName category missing";
-        }
-
         // Reading a stored document commits any open transaction, so do it before opening one.
         $stage = ($this->read)($documentId);
         // A document that can't be staged or moved keeps its category and stays out of the queue.
-        $refusal = QueryUtils::inTransaction(function () use ($stage, $documentId, $categoryId): ?string {
+        $refusal = QueryUtils::inTransaction(function () use ($stage, $documentId, $categoryIds): ?string {
             // Someone may have deleted, moved or assigned the document since the first check. Lock it,
             // then check again. The locks come first so that the check reads the latest saved rows.
             QueryUtils::fetchRecords('SELECT id FROM documents WHERE id = ? FOR UPDATE', [$documentId]);
-            QueryUtils::fetchRecords(
-                'SELECT category_id FROM categories_to_documents WHERE document_id = ? FOR UPDATE',
+            $lockedCategoryIds = QueryUtils::fetchTableColumn(
+                'SELECT category_id FROM categories_to_documents WHERE document_id = ? ORDER BY category_id FOR UPDATE',
+                'category_id',
                 [$documentId]
             );
+            $categoryId = self::parseId(QueryUtils::fetchSingleValue(
+                'SELECT id FROM categories WHERE name = ? LOCK IN SHARE MODE',
+                'id',
+                [$this->categoryName]
+            ));
             $refusal = $this->refusal($documentId);
             if ($refusal !== null) {
                 return $refusal;
+            }
+            if ($lockedCategoryIds !== $categoryIds) {
+                return 'document moved to another category during the import';
+            }
+            if ($categoryId === null) {
+                return "$this->categoryName category missing";
             }
             $stage();
             QueryUtils::sqlStatementThrowException(
