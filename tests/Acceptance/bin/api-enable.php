@@ -57,6 +57,7 @@ require_once dirname(__DIR__, 3) . '/vendor/autoload.php';
 
 use Facebook\WebDriver\WebDriverBy;
 use Facebook\WebDriver\WebDriverExpectedCondition;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tests\Acceptance\Support\ArtifactBrowser;
 use OpenEMR\Tests\Acceptance\Support\BrowserSession;
 
@@ -112,7 +113,7 @@ try {
             rest_portal_api:  findInputByLabel('Enable OpenEMR Patient Portal REST API'),
         });
     JS_WRAP);
-    $mapping = json_decode($mappingJson, true, 512, JSON_THROW_ON_ERROR);
+    $mapping = Json::decode($mappingJson);
     foreach (['site_addr_oath', 'rest_api', 'rest_fhir_api', 'rest_portal_api'] as $key) {
         if (empty($mapping[$key])) {
             // Throw rather than exit() so the outer finally block runs
@@ -234,7 +235,7 @@ try {
             rest_portal_api:  findInputByLabel('Enable OpenEMR Patient Portal REST API'),
         });
     JS_WRAP);
-    $verify = json_decode($verifyJson, true, 512, JSON_THROW_ON_ERROR);
+    $verify = Json::decode($verifyJson);
     echo "==> Post-save state:\n";
     foreach ($verify as $key => $state) {
         echo "    {$key}: " . json_encode($state) . "\n";
