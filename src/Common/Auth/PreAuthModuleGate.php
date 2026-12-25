@@ -47,10 +47,12 @@ final class PreAuthModuleGate
         if ($ignoreAuth) {
             return true;
         }
+        if (self::isSignOut($request, $pageHandlesLogin)) {
+            return (new OidcSessionHelper($session))->isOidcSession();
+        }
         $authUser = $session->get('authUser');
         if (is_string($authUser) && $authUser !== '') {
-            return !self::isSignOut($request, $pageHandlesLogin)
-                || (new OidcSessionHelper($session))->isOidcSession();
+            return true;
         }
         if (!$pageHandlesLogin) {
             return false;

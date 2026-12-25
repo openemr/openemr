@@ -808,13 +808,13 @@ if (!empty($checkModulesTableExists)) {
     $globalsBag->set('customModDir', "custom_modules"); // non zend modules
     $globalsBag->set('zendModDir', "zend_modules"); // zend modules
 
-    // Fill the $code_types and $code_external_tables globals for modules and site code that
-    // still read them. Reading them is deprecated since 8.7.0; call CodeTypeRegistry instead.
-    // These calls are scheduled for removal no earlier than 8.8.0.
-    CodeTypeRegistry::codeTypes();
-    CodeTypeRegistry::codeExternalTables();
-
     try {
+        // Fill the $code_types and $code_external_tables globals for modules and site code that
+        // still read them. Reading them is deprecated since 8.7.0; call CodeTypeRegistry instead.
+        // These calls are scheduled for removal no earlier than 8.8.0.
+        CodeTypeRegistry::codeTypes();
+        CodeTypeRegistry::codeExternalTables();
+
         // load up the modules system and bootstrap them.
         // This has to be fast, so any modules that tie into the bootstrap must be kept lightweight
         // registering event listeners, etc.
@@ -825,6 +825,10 @@ if (!empty($checkModulesTableExists)) {
             $globalsBag->getString('baseModDir'),
             $globalsBag->getString('zendModDir')
         ));
+
+        // Fill $ct_external_options, deprecated in the same way, only now: the registry keeps the
+        // first result, and a module adds its options through ExternalCodesCreatedEvent.
+        CodeTypeRegistry::ctExternalOptions();
     } catch (\OpenEMR\Common\Acl\AccessDeniedException $accessDeniedException) {
         // this occurs when the current SCRIPT_PATH is to a module that is not currently allowed to be accessed
         http_response_code(401);
@@ -838,10 +842,6 @@ if (!empty($checkModulesTableExists)) {
         }
         exit(1);
     }
-
-    // Fill $ct_external_options, deprecated in the same way, only now: the registry keeps the
-    // first result, and a module adds its options through ExternalCodesCreatedEvent.
-    CodeTypeRegistry::ctExternalOptions();
 }
 
 if (!$ignoreAuth) {

@@ -47,12 +47,15 @@ final class PreAuthModuleGateTest extends TestCase
         $this->assertTrue($this->bootstrapsModules(Request::create('/interface/main/tabs/main.php'), $session));
     }
 
-    #[TestWith([false])]
-    #[TestWith([true])]
-    public function testSigningOutLoadsModulesOnlyForAnOidcSession(bool $oidcSession): void
+    #[TestWith(['admin', false])]
+    #[TestWith(['admin', true])]
+    #[TestWith([null, false])]
+    #[TestWith([null, true])]
+    public function testSigningOutLoadsModulesOnlyForAnOidcSession(?string $authUser, bool $oidcSession): void
     {
         $session = $this->session();
-        $session->set('authUser', 'admin');
+        // A login held for its second factor has no authUser yet.
+        $session->set('authUser', $authUser);
         if ($oidcSession) {
             (new OidcSessionHelper($session))->setTokenMetadata(
                 new ValidatedToken(new NormalizedIdentity('subject', 'https://idp.example'), [], new \DateTimeImmutable('@2000'), null, 'key'),
