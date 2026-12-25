@@ -111,8 +111,6 @@ exempt:
   - interface/modules/zend_modules/public/css/jquery*
   - interface/modules/zend_modules/public/js/lib/*
   - library/js/u2f-api.js
-  - interface/super/rules/www/css/cdr-multiselect/*
-  - interface/super/rules/www/js/cdr-multiselect/*
   - portal/patient/scripts/libs/*
   - portal/sign/assets/*
 - reason: Bootstrap source imported into the compact themes.
