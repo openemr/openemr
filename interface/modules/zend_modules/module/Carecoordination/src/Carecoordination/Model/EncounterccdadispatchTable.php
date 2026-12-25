@@ -371,7 +371,7 @@ class EncounterccdadispatchTable
             return '';
         }
         $start_date = !empty($row['last_updated'] ?? null) ? date("Ymd", strtotime($row['last_updated'])) : date("Ymd");
-        $industry_start_date = !empty($row['last_updated'] ?? null) ? date("Ymd", strtotime($row['last_updated'])) : date("Ymd");
+        $industry_start_date = $start_date;
         $occupation_code = ($row['occupation_codes'] ?? '');
         $occupation_title = ($row['occupation_title'] ?? '');
         $industry_code = ($row['industry_codes'] ?? '');

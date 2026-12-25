@@ -111,7 +111,7 @@ function todaysTherapyGroupEncounterCheck($group_id, $enc_date = '', $reason = '
         $counselors = implode(',', $provider);
     } elseif ($provider) {
         $visit_provider = (int)$provider;
-        $counselors = (int)$provider;
+        $counselors = $visit_provider;
     } else {
         $visit_provider = null;
         $counselors = null;
