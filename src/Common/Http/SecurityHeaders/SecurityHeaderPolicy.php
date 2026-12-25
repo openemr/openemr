@@ -1,0 +1,58 @@
+<?php
+
+/**
+ * The security headers to send with every response
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Common\Http\SecurityHeaders;
+
+use Symfony\Component\HttpFoundation\HeaderBag;
+use Symfony\Component\HttpFoundation\ParameterBag;
+
+/**
+ * Defaults, not mandates: a header the page already set always wins, so a
+ * page can be stricter (the login pages) or looser than the site.
+ */
+final readonly class SecurityHeaderPolicy
+{
+    /** The environment value that stops OpenEMR sending a header. */
+    private const OFF = 'off';
+
+    /** @param array<string, string> $headers value by header name */
+    private function __construct(private array $headers)
+    {
+    }
+
+    /** An unset or blank variable keeps the default. */
+    public static function fromEnvironment(ParameterBag $environment): self
+    {
+        $headers = [];
+        foreach (SecurityHeader::cases() as $header) {
+            $configured = trim($environment->getString($header->environmentVariable()));
+            $value = $configured === '' ? $header->defaultValue() : $configured;
+            if ($value !== null && strtolower($value) !== self::OFF) {
+                $headers[$header->value] = $value;
+            }
+        }
+
+        return new self($headers);
+    }
+
+    /** @return array<string, string> value by header name */
+    public function missingFrom(HeaderBag $headers): array
+    {
+        return array_filter(
+            $this->headers,
+            static fn(string $name): bool => !$headers->has($name),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+}

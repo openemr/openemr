@@ -12,11 +12,17 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+    use Symfony\Component\HttpFoundation\Response;
+
     require_once("../../../globals.php");
 
     $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 
     $providerID = $_REQUEST['providerID'];
+
+    // Browsers refuse to run a script served as HTML when the response says
+    // X-Content-Type-Options: nosniff.
+    (new Response(headers: ['Content-Type' => 'text/javascript; charset=utf-8']))->sendHeaders();
 
 ?>
 var prior_field;

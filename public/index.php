@@ -15,6 +15,9 @@ use GuzzleHttp\Psr7\ServerRequest;
 use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\DeprecationMode;
 use OpenEMR\BC\FallbackRouter;
+use OpenEMR\Common\Http\SecurityHeaders\LegacySecurityHeaders;
+use OpenEMR\Common\Http\SecurityHeaders\SecurityHeaderPolicy;
+use OpenEMR\Core\OEEnvBag;
 use Psr\Log\LoggerInterface;
 
 $container = require_once __DIR__ . '/../bootstrap.php';
@@ -29,6 +32,9 @@ $request = ServerRequest::fromGlobals();
 // Guard against non-web requests, e.g. PHP_SAPI === 'cli'?
 
 const FRONT_CONTROLLER_USED = true;
+
+// Register before routing, so error responses get the headers too.
+(new LegacySecurityHeaders(SecurityHeaderPolicy::fromEnvironment(OEEnvBag::getInstance())))->register();
 
 $logger = $container->get(LoggerInterface::class);
 $logger->debug('Request routed through front-controller');
