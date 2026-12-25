@@ -148,7 +148,7 @@ $smarty->assign('object_type_escaped', attr($object_type));
 
 $smarty->assign('return_page', $_SERVER['REQUEST_URI']);
 
-$smarty->assign('current','edit_'. $object_type .'s');
+$smarty->assign('current', 'edit_'. $object_type .'s');
 $smarty->assign('page_title', 'Edit '. strtoupper($object_type) .' Objects');
 
 $smarty->assign("phpgacl_version", $gacl_api->get_version());

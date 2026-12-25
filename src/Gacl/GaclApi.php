@@ -922,7 +922,7 @@ class GaclApi extends Gacl {
         }
 
         // Check for conflicting ACLs.
-        if ($this->is_conflicting_acl($aco_array,$aro_array,$aro_group_ids,$axo_array,$axo_group_ids,[$acl_id])) {
+        if ($this->is_conflicting_acl($aco_array, $aro_array, $aro_group_ids, $axo_array, $axo_group_ids, [$acl_id])) {
             $this->debug_text("add_acl(): Detected possible ACL conflict, not adding ACL!");
             return false;
         }
@@ -954,7 +954,7 @@ class GaclApi extends Gacl {
             // ACL not specified, so create acl_id
             if (empty($acl_id)) {
                 // Create ACL row first, so we have the acl_id
-                $acl_id = $this->db->GenID($this->_db_table_prefix.'acl_seq',10);
+                $acl_id = $this->db->GenID($this->_db_table_prefix.'acl_seq', 10);
 
                 // Double check the ACL ID was generated.
                 if (empty($acl_id)) {
@@ -1288,7 +1288,7 @@ class GaclApi extends Gacl {
                         }
 
                         $next = $level .'|&nbsp; ';
-                        $text = $spacing.htmlspecialchars((string) $name,ENT_QUOTES);
+                        $text = $spacing.htmlspecialchars((string) $name, ENT_QUOTES);
                         break;
                     case 'HTML':
                         /*
@@ -1297,7 +1297,7 @@ class GaclApi extends Gacl {
                         $width= $level * 20;
                         $spacing = "<img src=\"s.gif\" width=\"$width\">";
                         $next = $level + 1;
-                        $text = $spacing." ".htmlspecialchars((string) $name,ENT_QUOTES);
+                        $text = $spacing." ".htmlspecialchars((string) $name, ENT_QUOTES);
                         break;
                     case 'ARRAY':
                         $next = $level;
@@ -1638,7 +1638,7 @@ class GaclApi extends Gacl {
 
         // This has to be outside the transaction, because the first time it is run, it will say the sequence
         // doesn't exist. Then try to create it, but the transaction will already by aborted by then.
-        $insert_id = $this->db->GenID($this->_db_table_prefix.$group_type.'_groups_id_seq',10);
+        $insert_id = $this->db->GenID($this->_db_table_prefix.$group_type.'_groups_id_seq', 10);
         if ( $value === '' ) {
             $value = $insert_id;
         }
@@ -2919,7 +2919,7 @@ class GaclApi extends Gacl {
             return true;
         }
 
-        $insert_id = $this->db->GenID($this->_db_table_prefix.$object_type.'_seq',10);
+        $insert_id = $this->db->GenID($this->_db_table_prefix.$object_type.'_seq', 10);
         $query = 'INSERT INTO '. $table .' (id,section_value,value,order_value,name,hidden) VALUES('. $this->db->Quote($insert_id) .','. $this->db->Quote($section_value) .','. $this->db->Quote($value) .','. $this->db->Quote($order) .','. $this->db->Quote($name) .','. $this->db->Quote($hidden) .')';
         $rs = $this->db->Execute($query);
 
@@ -3378,7 +3378,7 @@ class GaclApi extends Gacl {
             return false;
         }
 
-        $insert_id = $this->db->GenID($this->_db_table_prefix.$object_type.'_sections_seq',10);
+        $insert_id = $this->db->GenID($this->_db_table_prefix.$object_type.'_sections_seq', 10);
         $query = 'insert into '. $object_sections_table .' (id,value,order_value,name,hidden) VALUES( '. $this->db->Quote($insert_id) .', '. $this->db->Quote($value) .', '. $this->db->Quote($order) .', '. $this->db->Quote($name) .', '. $this->db->Quote($hidden) .')';
         $rs = $this->db->Execute($query);
 
