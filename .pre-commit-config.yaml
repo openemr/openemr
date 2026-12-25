@@ -9,7 +9,6 @@
 #   - Vendored/generated third-party code (alphabetized):
 #     - Documentation/EHI_Export/ (SchemaSpy + bower components)
 #     - gacl/ (phpGACL library)
-#     - interface/forms/eye_mag/js/shortcut.js-2-01-B/ (keyboard shortcut library)
 #     - interface/forms/questionnaire_assessments/lforms/ (LHC-Forms library)
 #     - interface/modules/custom_modules/oe-module-comlink-telehealth/public/assets/js/dist/ (webpack build)
 #     - interface/modules/zend_modules/public/js/lib/ (jQuery + plugins)
@@ -40,7 +39,6 @@ exclude: |
     # Vendored/generated third-party code (alphabetized)
     Documentation/EHI_Export/|
     gacl/|
-    interface/forms/eye_mag/js/shortcut\.js-2-01-B/|
     interface/forms/questionnaire_assessments/lforms/|
     interface/modules/custom_modules/oe-module-comlink-telehealth/public/assets/js/dist/|
     interface/modules/zend_modules/public/js/lib/|

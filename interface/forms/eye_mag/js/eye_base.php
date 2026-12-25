@@ -1095,8 +1095,7 @@ function menu_select(zone) {
                }
                });
     }
-    if (zone =='Left_Panel') $("#left-panel-link").trigger('click');
-    if (zone =='Right_Panel') $("#right-panel-link").trigger('click');
+    if (zone =='Right_Panel') document.getElementById('right-panel-link').click();
     if (zone =='PRIORS') $("#PRIORS_ALL_minus_one").trigger("click");
     if (zone =='QP') show_QP();
     if (zone =='KB') show_KB();
@@ -1897,42 +1896,6 @@ function HPI_sync_heights() {
         $('#PMH_1').height($('#PMH_2').height());
     }
 }
-/**
- *  Keyboard shortcut commands.
- */
-const shortcut = new Set();
-
-shortcut.add("Control+T",function() {
-             show_TEXT();
-             });
-shortcut.add("Meta+T",function() {
-             show_TEXT();
-             });
-shortcut.add("Control+D",function() {
-             show_DRAW();
-             });
-shortcut.add("Meta+D",function() {
-             show_DRAW();
-             });
-shortcut.add("Control+P",function() {
-             $("#PRIOR_ALL").val($('#form_id').val()).trigger("change");
-             });
-shortcut.add("Meta+P",function() {
-             show_PRIORS();
-             $("#PRIOR_ALL").val($('#form_id').val()).trigger("change");
-             });
-shortcut.add("Control+B",function() {
-             show_QP();
-             });
-shortcut.add("Meta+B",function() {
-             show_QP();
-             });
-shortcut.add("Control+K",function() {
-             show_KB();
-             });
-shortcut.add("Meta+K",function() {
-             show_KB();
-             });
 $(function () {
   /*
    * this swallows backspace keys on the "rx" elements.
@@ -2858,7 +2821,7 @@ $(function () {
                                                        $("#"+menuitem).css("color","#fff"); /*#262626;*/
                                                        $("#"+menuitem).css("text-decoration","none");
                                                        });
-                  $("#right-panel-link, #close-panel-bt,#right-panel-link_2").on('click', function() {
+                  $("#right-panel-link, #close-panel-bt").on('click', function() {
                                                                                     if ($("#PREFS_PANEL_RIGHT").val() =='1') {
                                                                                     $("#PREFS_PANEL_RIGHT").val('0');
                                                                                     } else {
@@ -4153,7 +4116,6 @@ $("body").on("click","[name^='old_canvas']", function() {
                   $("[id$='_loading']").addClass('nodisplay');
                   $("[id$='_sections']").removeClass('nodisplay');
 
-                  $('#left-panel').css("right","0px");
                   $('#EXAM_KB').css({position: 'fixed', top: '29px'});
                   $('#EXAM_KB').css('display', 'block');
                   $('#EXAM_KB').draggable();

@@ -297,7 +297,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
       <meta name="author" content="OpenEMR: Ophthalmology" />
 
 
-      <?php Header::setupHeader([ 'jquery-ui', 'jquery-ui-redmond','datetime-picker', 'dialog' ,'jscolor', 'chart' ]); ?>
+      <?php Header::setupHeader([ 'jquery-ui', 'jquery-ui-redmond','datetime-picker', 'dialog' ,'jscolor', 'chart', 'hotkeys', 'eye-exam' ]); ?>
       <link rel="stylesheet" href="../../forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" type="text/css">
 
   </head>
@@ -4420,7 +4420,6 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
         menu_overhaul_bottom($pid, $encounter);
     }
     ?>
-  <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/jquery-panelslider/jquery.panelslider.min.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
   <script>
         function openNewForm(sel, label) {
             top.restoreSession();
@@ -4548,11 +4547,11 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
         var base = '<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>';
     </script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/shorthand_eye.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/shortcut.js-2-01-B/shortcut.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/impplan_store.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr($encounter); ?>&providerID=<?php echo attr($provider_id); ?>"></script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/canvasdraw.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
-    <div id="right-panel" name="right-panel" class="panel_side" >
+    <div id="right-panel" name="right-panel" class="panel_side<?php if (($PANEL_RIGHT ?? null) > '0') :
+        ?> panel_side_open<?php endif; ?>">
       <div class="text-center" style="margin-top: 10px;">
         <span class="fa fa-file-alt" id="PANEL_TEXT" name="PANEL_TEXT"></span>
         <span class="fa fa-database" id="PANEL_QP" name="PANEL_QP"></span>
@@ -4582,19 +4581,6 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
       </div>
     </div>
     <script>
-      $('#left-panel-link').panelslider({side: 'left', clickClose: false, duration: 600, easingOpen: 'easeInBack', easingClose: 'easeOutBack'});
-      $('#right-panel-link').panelslider({side: 'right', clickClose: false, duration: 600, easingOpen: 'easeInBack', easingClose: 'easeOutBack'});
-      $('#right-panel-link_2').panelslider({side: 'right', clickClose: false, duration: 600, easingOpen: 'easeInBack', easingClose: 'easeOutBack'});
-      $('#close-panel-bt').click(function() {
-      $.panelslider.close();
-      });
-        <?php
-        if (($PANEL_RIGHT ?? null) > '0') { ?>
-          $("#right-panel-link").trigger("click");
-            <?php
-        }
-        ?>
-
         document.addEventListener('DOMContentLoaded', function() {
             document.addEventListener('dblclick', function(event) {
                 const target = event.target;

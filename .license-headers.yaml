@@ -105,8 +105,6 @@ exempt:
   - swagger/*
   - library/js/vendors/*
   - library/js/dwv/*
-  - interface/forms/eye_mag/js/jquery-*
-  - interface/forms/eye_mag/js/shortcut.js-*
   - interface/modules/zend_modules/public/css/bootstrap*
   - interface/modules/zend_modules/public/css/jquery*
   - interface/modules/zend_modules/public/js/lib/*
