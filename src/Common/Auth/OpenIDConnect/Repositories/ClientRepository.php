@@ -317,6 +317,8 @@ class ClientRepository implements ClientRepositoryInterface
         $client->setAddressBookUuid(is_string($addressBookUuid) && $addressBookUuid !== '' ? UuidRegistry::uuidToString($addressBookUuid) : null);
         $grantTypes = is_array($client_record) ? ($client_record['grant_types'] ?? null) : null;
         $client->setGrantTypes(is_string($grantTypes) || is_array($grantTypes) ? $grantTypes : null);
+        $tokenVersion = is_array($client_record) ? ($client_record['token_version'] ?? null) : null;
+        $client->setTokenVersion(ClientTokenVersionGuard::fromColumn($tokenVersion));
         return $client;
     }
 
@@ -376,8 +378,8 @@ class ClientRepository implements ClientRepositoryInterface
     /**
      * Replaces a client's scopes, provided the stored list still equals $previous. With
      * $revokeTokens, every unrevoked access and refresh token the client holds is revoked in the
-     * same transaction, so a removed scope can't outlive the edit through a refresh. Users then
-     * authorize the client again.
+     * same transaction, so a removed scope can't outlive the edit through a refresh, not even one
+     * already in flight (see ClientTokenVersionGuard). Users then authorize the client again.
      *
      * The stored list is read under a row lock, so two edits of one client can't both start from
      * the same list and lose one of their changes.
@@ -389,6 +391,9 @@ class ClientRepository implements ClientRepositoryInterface
     public function saveScopes(ClientEntity $client, array $previous, array $scopes, bool $revokeTokens): bool
     {
         $clientId = $client->getIdentifier();
+        if (!is_string($clientId)) {
+            throw new \LogicException('Scopes can only be saved for a client with an identifier');
+        }
         $saved = QueryUtils::inTransaction(static function () use ($clientId, $previous, $scopes, $revokeTokens): bool {
             $stored = QueryUtils::fetchSingleValue(
                 'SELECT scope FROM oauth_clients WHERE client_id = ? FOR UPDATE',
@@ -404,14 +409,7 @@ class ClientRepository implements ClientRepositoryInterface
                 [implode(' ', $scopes), $clientId]
             );
             if ($revokeTokens) {
-                QueryUtils::sqlStatementThrowException(
-                    'UPDATE api_token SET revoked = 1 WHERE client_id = ? AND revoked = 0',
-                    [$clientId]
-                );
-                QueryUtils::sqlStatementThrowException(
-                    'UPDATE api_refresh_token SET revoked = 1 WHERE client_id = ? AND revoked = 0',
-                    [$clientId]
-                );
+                ClientTokenVersionGuard::revokeAll($clientId);
             }
             return true;
         });
