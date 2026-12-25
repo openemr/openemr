@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Cda;
 
+use OpenEMR\Common\Utils\XmlUtils;
 use XMLReader;
 
 /**
@@ -39,6 +40,8 @@ enum ClinicalDocumentType: string
      * The type of this document, or null when it isn't a clinical document.
      *
      * A document can claim both C32 and C-CDA. The C-CDA import reads it, so it counts as C-CDA.
+     *
+     * This reads only the start of the document, so it says nothing about the rest. See isValidXml().
      */
     public static function tryFromContent(string $content): ?self
     {
@@ -54,6 +57,12 @@ enum ClinicalDocumentType: string
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
         }
+    }
+
+    /** Whether the whole document parses. A type can be recognized in one that is cut off or broken further down. */
+    public static function isValidXml(string $content): bool
+    {
+        return XmlUtils::tryLoadString($content, LIBXML_PARSEHUGE) !== null;
     }
 
     private static function fromReader(XMLReader $reader): ?self

@@ -177,12 +177,7 @@ class CarecoordinationController extends AbstractActionController
                     }
                     continue;
                 }
-                try {
-                    $this->importInBatch($row['doc_id']);
-                } catch (XmlParseException $e) {
-                    // It stays in place, so without this every later visit to the screen would fail too.
-                    $this->unimportedDocuments->reportUnreadable($row['doc_id'], $e);
-                }
+                $this->importInBatch($row['doc_id']);
             }
         }
 
@@ -338,12 +333,23 @@ class CarecoordinationController extends AbstractActionController
 
         // The import would take the demographics from an older CCD, drop most of
         // its clinical sections and report nothing, so it isn't imported at all.
-        $documentType = ClinicalDocumentType::tryFromContent($this->getCarecoordinationTable()->getDocument($queryId));
-        $imported = $documentType?->isImportable() !== false;
-        if ($imported) {
-            $this->importDocument($queryId);
+        $content = $this->getCarecoordinationTable()->getDocument($queryId);
+        $documentType = ClinicalDocumentType::tryFromContent($content);
+        $imported = false;
+        if ($documentType?->isImportable() === false) {
+            if (ClinicalDocumentType::isValidXml($content)) {
+                $this->unimportedDocuments->file($queryId, $documentType);
+            } else {
+                $this->unimportedDocuments->reportUnreadable($queryId);
+            }
         } else {
-            $this->unimportedDocuments->file($queryId, $documentType);
+            try {
+                $this->importDocument($queryId);
+                $imported = true;
+            } catch (XmlParseException $e) {
+                // Listed instead, or it would stop the import screen on every visit.
+                $this->unimportedDocuments->reportUnreadable($queryId, $e);
+            }
         }
 
         $view = new JsonModel(['imported' => $imported]);
@@ -1198,24 +1204,39 @@ class CarecoordinationController extends AbstractActionController
                 if (stripos($file_name, '.xml') !== false) {
                     $documentType = ClinicalDocumentType::tryFromContent((string) $contents);
                     $isImported = $documentType?->isImportable() !== false;
+                    $isValidXml = $isImported || ClinicalDocumentType::isValidXml((string) $contents);
                     // Saved in its final category from the start, so an interrupted upload can't leave it unlisted.
-                    $saveCategoryId = $isImported ? $catId : $this->unimportedDocuments->categoryIdFor($documentType);
+                    $saveCategoryId = match (true) {
+                        $isImported => $catId,
+                        $isValidXml => $this->unimportedDocuments->categoryIdFor($documentType),
+                        default => UnimportedClinicalDocumentService::ROOT_CATEGORY_ID,
+                    };
                     $ret = $ob->createDocument($pid, $saveCategoryId, $file_name, 'text/xml', $contents);
                     if (!empty($ret)) {
                         throw new \RuntimeException("Failed to create document from zip file " . $file_name . " error returned was " . $ret);
                     }
 
+                    $documentId = $ob->get_id();
+                    if (!is_numeric($documentId)) {
+                        throw new \RuntimeException('A document saved from the zip file has no id');
+                    }
                     if (!$isImported) {
-                        $documentId = $ob->get_id();
-                        if (!is_numeric($documentId)) {
-                            throw new \RuntimeException('A document saved from the zip file has no id');
+                        // Already in its category. This logs it, and lists it on this visit too.
+                        if ($isValidXml) {
+                            $this->unimportedDocuments->file((int) $documentId, $documentType);
+                        } else {
+                            $this->unimportedDocuments->reportUnreadable((int) $documentId);
                         }
-                        // Already in its category. This logs it, and lists it now if that category is missing.
-                        $this->unimportedDocuments->file((int) $documentId, $documentType);
                         continue;
                     }
 
-                    $auditMasterRecordId = $this->getCarecoordinationTable()->import($ob->get_id());
+                    try {
+                        $auditMasterRecordId = $this->getCarecoordinationTable()->import($documentId);
+                    } catch (XmlParseException $e) {
+                        // The rest of the zip still imports.
+                        $this->unimportedDocuments->reportUnreadable((int) $documentId, $e);
+                        continue;
+                    }
                     // we can use this to do any other processing as the files should be in order
                     $auditMasterRecordByPatients[$fileComponents[2] ?? ''] = $auditMasterRecordId;
                 }

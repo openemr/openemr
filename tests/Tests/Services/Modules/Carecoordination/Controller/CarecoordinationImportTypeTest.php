@@ -20,11 +20,13 @@ use Document;
 use Documents\Controller\DocumentsController;
 use Documents\Model\DocumentsTable;
 use Documents\Plugin\Documents;
+use Laminas\Http\Response;
+use Laminas\Mvc\MvcEvent;
+use Laminas\Router\RouteMatch;
 use Laminas\Stdlib\Parameters;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Utils\XmlParseException;
 use OpenEMR\Services\Cda\ClinicalDocumentType;
 use OpenEMR\Services\Cda\UnimportedClinicalDocumentService;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -132,6 +134,7 @@ final class CarecoordinationImportTypeTest extends TestCase
         return [
             'C-CDA' => [''],
             'C-CDA that claims C32 too' => [self::C32_TEMPLATE],
+            'C-CDA with a line break that the import repairs' => ['<br>'],
         ];
     }
 
@@ -195,19 +198,125 @@ final class CarecoordinationImportTypeTest extends TestCase
     public function reportsADocumentThatIsNotValidXml(): void
     {
         $id = $this->storeDocument('<ClinicalDocument xmlns="urn:hl7-org:v3"><templateId root="2.16.840.1.113883.10.20.22.1.2"/><component>');
-        QueryUtils::sqlStatementThrowException('UPDATE categories_to_documents SET category_id = 1 WHERE document_id = ?', [$id]);
 
         $service = new UnimportedClinicalDocumentService(new NullLogger());
         $this->assertNotContains($id, $this->listedIds($service));
-        try {
-            $this->import($id);
-            $this->fail('The import accepted a document that is not valid XML');
-        } catch (XmlParseException $e) {
-            $service->reportUnreadable($id, $e);
-        }
+        $this->assertFalse($this->import($id));
+        $this->assertSame(1, $this->categoryId($id));
+        $service->reportUnreadable($id);
 
         $this->assertContains($id, $this->listedIds($service));
         $this->assertSame(0, $this->documentState($id)['imported']);
+    }
+
+    /** The type is recognized from the first elements, so a file can be broken further down and still have one. */
+    #[Test]
+    #[DataProvider('brokenLaterProvider')]
+    public function listsAnOlderDocumentThatBreaksFurtherDownAsNotValid(string $content, ClinicalDocumentType $type): void
+    {
+        $this->assertSame($type, ClinicalDocumentType::tryFromContent($content));
+        $id = $this->storeDocument($content);
+
+        $this->assertFalse($this->import($id));
+
+        $this->assertSame(0, $this->documentState($id)['imported']);
+        $this->assertSame(1, $this->categoryId($id));
+        $this->assertContains(['doc_id' => $id, 'doc_type' => null, 'is_readable' => false], Documents::fetchXmlDocuments());
+        $service = new UnimportedClinicalDocumentService(new NullLogger());
+        $service->reportUnreadable($id);
+        $types = $this->listedTypes($service);
+        $this->assertArrayHasKey($id, $types);
+        $this->assertNull($types[$id]);
+    }
+
+    /**
+     * @return array<string, array{string, ClinicalDocumentType}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function brokenLaterProvider(): array
+    {
+        return [
+            'C32' => [
+                '<ClinicalDocument xmlns="urn:hl7-org:v3">' . self::C32_TEMPLATE . str_repeat('<title>Summary</title>', 5000) . '<component><section></component></ClinicalDocument>',
+                ClinicalDocumentType::LegacyCcd,
+            ],
+            'CCR' => ['<ContinuityOfCareRecord>' . str_repeat('<Body>text</Body>', 5000) . '<Body><Problems></Body></ContinuityOfCareRecord>', ClinicalDocumentType::Ccr],
+        ];
+    }
+
+    /** The screens that reviewed these are gone, so this list is the only place that still shows them. */
+    #[Test]
+    #[DataProvider('retiredImportProvider')]
+    public function listsAnImportTheRetiredScreensLeftWaiting(int $auditType, ClinicalDocumentType $type): void
+    {
+        $id = $this->storeDocument('<ContinuityOfCareRecord/>');
+        $auditId = QueryUtils::sqlInsert(
+            "INSERT INTO audit_master SET pid = 0, user_id = 0, approval_status = 1, modified_time = NOW(), ip_address = '127.0.0.1', type = ?",
+            [$auditType]
+        );
+        QueryUtils::sqlStatementThrowException('UPDATE documents SET imported = 1, audit_master_id = ? WHERE id = ?', [$auditId, $id]);
+
+        $this->assertSame($type->value, $this->listedTypes()[$id] ?? 'not listed');
+
+        QueryUtils::sqlStatementThrowException('UPDATE audit_master SET approval_status = 2 WHERE id = ?', [$auditId]);
+        $this->assertNotContains($id, $this->listedIds());
+    }
+
+    /**
+     * @return array<string, array{int, ClinicalDocumentType}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function retiredImportProvider(): array
+    {
+        return [
+            'CCR' => [11, ClinicalDocumentType::Ccr],
+            'CCD' => [13, ClinicalDocumentType::LegacyCcd],
+        ];
+    }
+
+    /** A script in XML that the browser shows as it is would run with the user's session. */
+    #[Test]
+    #[DataProvider('viewerProvider')]
+    public function showsOnlyXmlThatHasAStylesheet(string $content, string $mimeType, string $category, bool $isShown): void
+    {
+        $id = $this->storeDocument($content, $mimeType);
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE categories_to_documents SET category_id = (SELECT MIN(id) FROM categories WHERE name = ?) WHERE document_id = ?',
+            [$category, $id]
+        );
+
+        $response = $this->openInViewer($id);
+
+        $headers = $response->getHeaders()->toString();
+        if ($isShown) {
+            $this->assertStringContainsString('Content-Type: text/html', $headers);
+            $this->assertStringContainsString('Content-Disposition: inline', $headers);
+            return;
+        }
+        $this->assertStringContainsString("Content-Type: $mimeType", $headers);
+        $this->assertStringContainsString('Content-Disposition: attachment', $headers);
+        $this->assertSame($content, $response->getContent());
+    }
+
+    /**
+     * @return array<string, array{string, string, string, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function viewerProvider(): array
+    {
+        $ccr = '<ContinuityOfCareRecord xmlns="urn:astm-org:CCR"/>';
+        $script = '<note><script xmlns="http://www.w3.org/1999/xhtml">alert(1)</script></note>';
+        return [
+            'CCR' => [$ccr, 'text/xml', 'CCR', true],
+            'CCR as application/xml' => [$ccr, 'application/xml', 'CCR', true],
+            'broken CCR' => ['<ContinuityOfCareRecord><Body>', 'text/xml', 'CCR', false],
+            'broken CCR as application/xml' => ['<ContinuityOfCareRecord><Body>', 'application/xml', 'CCR', false],
+            'outside the clinical categories' => [$script, 'text/xml', 'Medical Record', false],
+            'application/xml outside the clinical categories' => [$script, 'application/xml', 'Medical Record', false],
+        ];
     }
 
     /** The import takes over text/xml documents in the root category only, as it always has. */
@@ -309,6 +418,25 @@ final class CarecoordinationImportTypeTest extends TestCase
         return (int) $id;
     }
 
+    /** Opens a document with the link that the import screen shows. */
+    private function openInViewer(int $documentId): Response
+    {
+        $controller = new DocumentsController(new DocumentsTable());
+        $event = new MvcEvent();
+        $event->setRouteMatch(new RouteMatch(['id' => (string) $documentId]));
+        $controller->setEvent($event);
+        $response = $controller->retrieveAction();
+        $this->assertInstanceOf(Response::class, $response);
+        return $response;
+    }
+
+    private function categoryId(int $documentId): int
+    {
+        $id = QueryUtils::fetchSingleValue('SELECT category_id FROM categories_to_documents WHERE document_id = ?', 'category_id', [$documentId]);
+        $this->assertIsNumeric($id);
+        return (int) $id;
+    }
+
     /** Runs the import action for a document and returns what it reports. */
     private function import(int $documentId): mixed
     {
@@ -346,6 +474,13 @@ final class CarecoordinationImportTypeTest extends TestCase
         $this->assertIsNumeric($row['imported']);
         $this->assertIsNumeric($row['staged']);
         return ['category' => $row['name'], 'imported' => (int) $row['imported'], 'staged' => (int) $row['staged']];
+    }
+
+    /** @return array<int, ?string> the type each listed document is shown with, by document id */
+    private function listedTypes(?UnimportedClinicalDocumentService $service = null): array
+    {
+        $service ??= new UnimportedClinicalDocumentService(new NullLogger());
+        return array_column($service->listForCurrentUser(), 'type', 'document_id');
     }
 
     /** @return list<int> */

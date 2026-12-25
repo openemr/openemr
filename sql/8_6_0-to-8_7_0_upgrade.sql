@@ -627,6 +627,8 @@ ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 
 
 -- v_database 609: the CCR import module is gone. Its row in modules goes last, and only once nothing
 -- refers to it, so running the upgrade again finishes a cleanup that stopped or failed part way.
+-- CCR and CCD imports that still wait for review keep their audit_master rows (types 11 and 13). The import
+-- screen lists their documents.
 #IfRow modules mod_name Ccr
 DELETE FROM `module_acl_group_settings` WHERE `module_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_name` = 'Ccr');
 DELETE FROM `module_acl_user_settings` WHERE `module_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_name` = 'Ccr');

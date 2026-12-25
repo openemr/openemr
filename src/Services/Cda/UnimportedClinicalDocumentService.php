@@ -22,7 +22,10 @@ use Psr\Log\LoggerInterface;
 class UnimportedClinicalDocumentService
 {
     /** The root category, which the import screen scans each time it opens. */
-    private const ROOT_CATEGORY_ID = 1;
+    public const ROOT_CATEGORY_ID = 1;
+
+    /** audit_master.type of the imports that the retired CCR and CCD screens left waiting for review */
+    private const RETIRED_IMPORT_TYPES = [11 => ClinicalDocumentType::Ccr, 13 => ClinicalDocumentType::LegacyCcd];
 
     /** @var array<int, ClinicalDocumentType> documents found in this request whose own category doesn't exist */
     private array $withoutCategory = [];
@@ -56,18 +59,7 @@ class UnimportedClinicalDocumentService
         if ($categoryId === null) {
             $this->withoutCategory[$documentId] = $type;
         }
-        QueryUtils::sqlStatementThrowException(
-            <<<'SQL'
-            UPDATE categories_to_documents AS cd
-            INNER JOIN documents AS d ON cd.document_id = d.id
-            SET cd.category_id = ?
-            WHERE
-                cd.document_id = ?
-                AND d.imported = 0
-                AND (d.foreign_id = 0 OR d.foreign_id IS NULL)
-            SQL,
-            [$categoryId ?? self::ROOT_CATEGORY_ID, $documentId]
-        );
+        $this->moveToCategory($documentId, $categoryId ?? self::ROOT_CATEGORY_ID);
         $this->logger->warning('Clinical document not imported: the C-CDA import does not read this type', [
             'document_id' => $documentId,
             'type' => $type->value,
@@ -76,10 +68,11 @@ class UnimportedClinicalDocumentService
     }
 
     /**
-     * Lists a document in the root category that isn't valid XML.
+     * Lists a document that isn't valid XML, and keeps it in the root category, where each visit finds it again.
      */
     public function reportUnreadable(int $documentId, ?XmlParseException $exception = null): void
     {
+        $this->moveToCategory($documentId, self::ROOT_CATEGORY_ID);
         $this->unreadable[$documentId] = true;
         $this->logger->error('Clinical document not imported: it is not valid XML', [
             'document_id' => $documentId,
@@ -89,6 +82,9 @@ class UnimportedClinicalDocumentService
 
     /**
      * The documents that were not imported, have no patient yet, and that the current user may open, newest first.
+     *
+     * That includes those staged by the CCR and CCD screens before they were removed, and never approved. Those
+     * count as imported, and nothing else shows them now.
      *
      * @return list<array{document_id: int, name: string, date: string, type: ?string}>
      */
@@ -101,14 +97,19 @@ class UnimportedClinicalDocumentService
                 d.name,
                 d.date,
                 c.id AS category_id,
-                c.name AS category_name
+                c.name AS category_name,
+                am.type AS pending_type
             FROM documents AS d
             INNER JOIN categories_to_documents AS cd ON d.id = cd.document_id
             INNER JOIN categories AS c ON cd.category_id = c.id
+            LEFT JOIN audit_master AS am
+                ON
+                    d.audit_master_id = am.id
+                    AND am.type IN (11, 13)
+                    AND am.approval_status = 1
             WHERE
-                (c.name IN (?, ?) OR c.id = ?)
+                (am.id IS NOT NULL OR (d.imported = 0 AND (c.name IN (?, ?) OR c.id = ?)))
                 AND d.mimetype IN ('text/xml', 'application/xml')
-                AND d.imported = 0
                 AND d.deleted = 0
                 AND (d.foreign_id = 0 OR d.foreign_id IS NULL)
             ORDER BY d.date DESC, d.id DESC
@@ -119,21 +120,40 @@ class UnimportedClinicalDocumentService
         $documents = [];
         foreach ($rows as $row) {
             $id = is_numeric($row['id']) ? (int) $row['id'] : 0;
-            $type = is_string($row['category_name']) ? ClinicalDocumentType::tryFrom($row['category_name']) : null;
+            $type = is_numeric($row['pending_type']) ? self::RETIRED_IMPORT_TYPES[(int) $row['pending_type']] ?? null : null;
+            $type ??= is_string($row['category_name']) ? ClinicalDocumentType::tryFrom($row['category_name']) : null;
             $type ??= $this->withoutCategory[$id] ?? null;
             // The names of uploaded files can identify a patient, so the list follows the document permissions too.
             $isUnreadable = isset($this->unreadable[$id]);
             if (($type === null && !$isUnreadable) || !(new Document($id))->can_access()) {
                 continue;
             }
-            $documents[] = [
+            // By id, since a document can be in more than one category.
+            $documents[$id] = [
                 'document_id' => $id,
                 'name' => is_string($row['name']) && $row['name'] !== '' ? $row['name'] : (string) $id,
                 'date' => is_string($row['date']) ? $row['date'] : '',
                 'type' => $type?->value,
             ];
         }
-        return $documents;
+        return array_values($documents);
+    }
+
+    /** A document that was imported, or that someone has given to a patient, stays where it is. */
+    private function moveToCategory(int $documentId, int $categoryId): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            UPDATE categories_to_documents AS cd
+            INNER JOIN documents AS d ON cd.document_id = d.id
+            SET cd.category_id = ?
+            WHERE
+                cd.document_id = ?
+                AND d.imported = 0
+                AND (d.foreign_id = 0 OR d.foreign_id IS NULL)
+            SQL,
+            [$categoryId, $documentId]
+        );
     }
 
     private function findCategoryId(ClinicalDocumentType $type): ?int

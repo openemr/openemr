@@ -15,7 +15,6 @@ namespace Documents\Plugin;
 use Documents\Model\DocumentsTable;
 use Laminas\Mvc\Controller\Plugin\AbstractPlugin;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cda\ClinicalDocumentType;
 
@@ -92,10 +91,12 @@ class Documents extends AbstractPlugin
                 // Scanned only to file an older CCD or CCR that waits here for its category.
                 continue;
             }
+            // The C-CDA import repairs some markup before it parses a document, so it decides for itself.
+            $isReadable = $type?->isImportable() === true || ClinicalDocumentType::isValidXml($content);
             $module[] = [
                 'doc_id' => $documentId,
-                'doc_type' => $type,
-                'is_readable' => $type !== null || XmlUtils::tryLoadString($content, LIBXML_PARSEHUGE) !== null,
+                'doc_type' => $isReadable ? $type : null,
+                'is_readable' => $isReadable,
             ];
         }
 
