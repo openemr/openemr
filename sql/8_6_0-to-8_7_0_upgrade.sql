@@ -629,3 +629,7 @@ ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 
 #IfMissingColumn oauth_clients token_version
 ALTER TABLE `oauth_clients` ADD `token_version` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Raised when all of this client''s tokens are revoked, so a token request already in flight can''t save new ones';
 #EndIf
+
+#IfNotIndex api_token api_token_usr_client_idx
+CREATE INDEX `api_token_usr_client_idx` ON `api_token` (`client_id`, `user_id`);
+#EndIf

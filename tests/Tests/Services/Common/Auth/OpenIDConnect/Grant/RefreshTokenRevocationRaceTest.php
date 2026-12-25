@@ -49,6 +49,7 @@ final class RefreshTokenRevocationRaceTest extends TestCase
     private const PRIVATE_KEY = __DIR__ . '/../../../../../data/Unit/Common/Auth/Grant/openemr-rsa384-private.key';
 
     private string $clientId;
+    private string $otherClientId;
     private string $userUuid;
     private string $accessTokenId;
     private string $refreshTokenId;
@@ -58,34 +59,12 @@ final class RefreshTokenRevocationRaceTest extends TestCase
     {
         $this->setEncryptionKey(self::ENCRYPTION_KEY);
         $this->clientId = 'test-refresh-race-' . Uuid::uuid4()->toString();
+        // Sorts right after the client, so the client's new tokens go next to this one's in the indexes.
+        $this->otherClientId = $this->clientId . '-other';
         $this->userUuid = Uuid::uuid4()->toString();
         $this->accessTokenId = bin2hex(random_bytes(32)) . 'f';
         $this->refreshTokenId = bin2hex(random_bytes(32)) . 'f';
-        QueryUtils::sqlStatementThrowException(
-            <<<'SQL'
-            INSERT INTO oauth_clients (
-                client_id,
-                client_name,
-                redirect_uri,
-                scope,
-                grant_types,
-                is_confidential,
-                is_enabled,
-                client_role
-            )
-            VALUES (
-                ?,
-                'Refresh race test',
-                'https://app.example/callback',
-                'openid api:oemr',
-                'refresh_token',
-                0,
-                1,
-                'user'
-            )
-            SQL,
-            [$this->clientId]
-        );
+        $this->createClient($this->clientId);
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO api_token (client_id, user_id, token, expiry) VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))',
             [$this->clientId, $this->userUuid, $this->accessTokenId]
@@ -102,9 +81,11 @@ final class RefreshTokenRevocationRaceTest extends TestCase
     protected function tearDown(): void
     {
         $this->other->close();
-        QueryUtils::sqlStatementThrowException('DELETE FROM api_token WHERE client_id = ?', [$this->clientId]);
-        QueryUtils::sqlStatementThrowException('DELETE FROM api_refresh_token WHERE client_id = ?', [$this->clientId]);
-        QueryUtils::sqlStatementThrowException('DELETE FROM oauth_clients WHERE client_id = ?', [$this->clientId]);
+        foreach ([$this->clientId, $this->otherClientId] as $clientId) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM api_token WHERE client_id = ?', [$clientId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM api_refresh_token WHERE client_id = ?', [$clientId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM oauth_clients WHERE client_id = ?', [$clientId]);
+        }
     }
 
     /**
@@ -191,6 +172,29 @@ final class RefreshTokenRevocationRaceTest extends TestCase
         self::assertSame(3, $this->countAll('api_token'));
     }
 
+    /**
+     * If the revocation touched other clients' rows it would wait for the refresh here, and the
+     * two could deadlock.
+     */
+    public function testRevokingABusyClientsTokensDoesNotWaitForAnotherClientsRefresh(): void
+    {
+        $this->createClient($this->otherClientId);
+        // Enough tokens that the database would scan the whole table if it were free to choose.
+        for ($i = 0; $i < 200; $i++) {
+            $this->other->insert('api_token', ['client_id' => $this->otherClientId, 'token' => $this->otherClientId . $i]);
+        }
+        $this->other->insert('api_refresh_token', ['client_id' => $this->otherClientId, 'token' => $this->otherClientId]);
+
+        $this->refresh(beforeSave: function (): void {
+            (new RevocationProcess('client', $this->otherClientId))->finish();
+        });
+
+        self::assertSame(0, $this->countLive('api_token', $this->otherClientId));
+        self::assertSame(0, $this->countLive('api_refresh_token', $this->otherClientId));
+        self::assertSame(1, $this->countLive('api_token'));
+        self::assertSame(1, $this->countLive('api_refresh_token'));
+    }
+
     public function testAFailedRefreshLeavesTheOldTokensUsable(): void
     {
         try {
@@ -208,6 +212,35 @@ final class RefreshTokenRevocationRaceTest extends TestCase
         self::assertSame(1, $this->countLive('api_refresh_token'));
         self::assertSame(1, $this->countLive('api_token'));
         $this->refresh();
+    }
+
+    private function createClient(string $clientId): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO oauth_clients (
+                client_id,
+                client_name,
+                redirect_uri,
+                scope,
+                grant_types,
+                is_confidential,
+                is_enabled,
+                client_role
+            )
+            VALUES (
+                ?,
+                'Refresh race test',
+                'https://app.example/callback',
+                'openid api:oemr',
+                'refresh_token',
+                0,
+                1,
+                'user'
+            )
+            SQL,
+            [$clientId]
+        );
     }
 
     /** @param 'client'|'user'|'user and client'|'token' $what */
@@ -303,12 +336,12 @@ final class RefreshTokenRevocationRaceTest extends TestCase
     }
 
     /** @param 'api_token'|'api_refresh_token' $table */
-    private function countLive(string $table): int
+    private function countLive(string $table, ?string $clientId = null): int
     {
         return $this->tokenCount(match ($table) {
             'api_token' => 'SELECT COUNT(*) AS token_count FROM api_token WHERE client_id = ? AND revoked = 0',
             'api_refresh_token' => 'SELECT COUNT(*) AS token_count FROM api_refresh_token WHERE client_id = ? AND revoked = 0',
-        });
+        }, $clientId ?? $this->clientId);
     }
 
     /** @param 'api_token'|'api_refresh_token' $table */
@@ -317,12 +350,12 @@ final class RefreshTokenRevocationRaceTest extends TestCase
         return $this->tokenCount(match ($table) {
             'api_token' => 'SELECT COUNT(*) AS token_count FROM api_token WHERE client_id = ?',
             'api_refresh_token' => 'SELECT COUNT(*) AS token_count FROM api_refresh_token WHERE client_id = ?',
-        });
+        }, $this->clientId);
     }
 
-    private function tokenCount(string $sql): int
+    private function tokenCount(string $sql, string $clientId): int
     {
-        $count = QueryUtils::fetchSingleValue($sql, 'token_count', [$this->clientId]);
+        $count = QueryUtils::fetchSingleValue($sql, 'token_count', [$clientId]);
         self::assertIsNumeric($count);
         return (int) $count;
     }

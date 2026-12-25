@@ -61,19 +61,26 @@ final class ClientTokenVersionGuard
      */
     public static function revokeAll(string $clientId): void
     {
-        // Refresh tokens go before access tokens, the order in which a refresh first locks them.
-        // The access token update scans every client's rows, so it can still deadlock with another
-        // client's refresh. The database then rolls one of the two back, and it can be retried.
         QueryUtils::sqlStatementThrowException(
             'UPDATE oauth_clients SET token_version = token_version + 1 WHERE client_id = ?',
             [$clientId]
         );
+        // For a client that holds most of the tokens, the database would rather scan the whole table.
+        // That locks every client's rows, and can deadlock with another client's refresh.
         QueryUtils::sqlStatementThrowException(
-            'UPDATE api_refresh_token SET revoked = 1 WHERE client_id = ? AND revoked = 0',
+            <<<'SQL'
+            UPDATE api_refresh_token FORCE INDEX (api_refresh_token_usr_client_idx)
+            SET revoked = 1
+            WHERE client_id = ? AND revoked = 0
+            SQL,
             [$clientId]
         );
         QueryUtils::sqlStatementThrowException(
-            'UPDATE api_token SET revoked = 1 WHERE client_id = ? AND revoked = 0',
+            <<<'SQL'
+            UPDATE api_token FORCE INDEX (api_token_usr_client_idx)
+            SET revoked = 1
+            WHERE client_id = ? AND revoked = 0
+            SQL,
             [$clientId]
         );
     }
