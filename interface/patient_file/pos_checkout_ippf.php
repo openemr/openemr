@@ -1005,7 +1005,7 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
         $payer = empty($inrow['payer_type']) ? 'Pt' : ('Ins' . $inrow['payer_type']);
         $payments += formatMoneyNumber($inrow['pay_amount']);
         // Compute invoice number with payment suffix.
-        $tmp = array_search($inrow['post_time'], $checkout_times);
+        $tmp = array_search($inrow['post_time'], $checkout_times, true);
         $tmp = $tmp === false ? 0 : ($tmp + 1);
         $refno = $invoice_refno ? "$invoice_refno-$tmp" : "$encounter-$tmp";
         receiptPaymentLineIppf(

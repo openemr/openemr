@@ -24,7 +24,7 @@ use OpenEMR\Services\Procedure\LatestResultSelector;
 function storeNote($s)
 {
     global $aNotes;
-    $key = array_search($s, $aNotes);
+    $key = array_search($s, $aNotes, true);
     if ($key !== false) {
         return $key;
     }

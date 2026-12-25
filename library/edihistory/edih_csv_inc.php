@@ -1650,8 +1650,8 @@ function csv_file_by_controlnum($type, $control_num)
     $tp = is_string($type) ? csv_file_type($type) : '';
     //
     $hdr = csv_table_header($tp, 'file');
-    $scol = array_search('Control', $hdr);
-    $rcol = array_search('FileName', $hdr);
+    $scol = array_search('Control', $hdr, true);
+    $rcol = array_search('FileName', $hdr, true);
     //
     // $search_ar should have keys ['s_val']['s_col'] array(['r_cols'][])
     //    like "batch', 'claim, array(9, '0024', array(1, 2, 7))
