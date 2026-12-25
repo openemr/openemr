@@ -159,7 +159,7 @@ class sasl_client_class
         <do>
 {/metadocument}
 */
-    public Function SetCredential($key, $value)
+    public function SetCredential($key, $value)
     {
         $this->credentials[$key]=$value;
     }
@@ -213,11 +213,11 @@ class sasl_client_class
         <do>
 {/metadocument}
 */
-    public Function GetCredentials(&$credentials, $defaults, &$interactions): int
+    public function GetCredentials(&$credentials, $defaults, &$interactions): int
     {
         Reset($credentials);
         $end=(GetType($key=Key($credentials)) !== "string");
-        for (;!$end;) {
+        for (; !$end;) {
             if (!IsSet($this->credentials[$key])) {
                 if (IsSet($defaults[$key])) {
                     $credentials[$key]=$defaults[$key];
@@ -295,7 +295,7 @@ class sasl_client_class
         <do>
 {/metadocument}
 */
-    public Function Start($mechanisms, &$message, &$interactions)
+    public function Start($mechanisms, &$message, &$interactions)
     {
         if (strlen((string) $this->error)) {
             return(SASL_FAIL);
@@ -304,7 +304,7 @@ class sasl_client_class
             return($this->driver->Start($this, $message, $interactions));
         }
         $no_mechanism_error="";
-        for ($m=0;$m<count($mechanisms);$m++) {
+        for ($m=0; $m<count($mechanisms); $m++) {
             $mechanism=$mechanisms[$m];
             if (IsSet($this->drivers[$mechanism])) {
                 if (!class_exists($this->drivers[$mechanism][0])) {
@@ -393,7 +393,7 @@ class sasl_client_class
         <do>
 {/metadocument}
 */
-    public Function Step($response, &$message, &$interactions)
+    public function Step($response, &$message, &$interactions)
     {
         if (strlen((string) $this->error)) {
             return(SASL_FAIL);

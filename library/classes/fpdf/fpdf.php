@@ -423,7 +423,7 @@ class FPDF
         $cw = &$this->CurrentFont['cw'];
         $w = 0;
         $l = strlen($s);
-        for ($i=0;$i<$l;$i++)
+        for ($i=0; $i<$l; $i++)
         $w += $cw[$s[$i]];
         return $w*$this->FontSize/1000;
     }
@@ -1160,7 +1160,7 @@ class FPDF
     {
     // Test if string is ASCII
         $nb = strlen((string) $s);
-        for ($i=0;$i<$nb;$i++) {
+        for ($i=0; $i<$nb; $i++) {
             if (ord($s[$i])>127) {
                 return false;
             }
@@ -1364,7 +1364,7 @@ class FPDF
             if ($ct === 4) {
                 // Gray image
                 $len = 2*$w;
-                for ($i=0;$i<$h;$i++) {
+                for ($i=0; $i<$h; $i++) {
                     $pos = (1+$len)*$i;
                     $color .= $data[$pos];
                     $alpha .= $data[$pos];
@@ -1375,7 +1375,7 @@ class FPDF
             } else {
                 // RGB image
                 $len = 4*$w;
-                for ($i=0;$i<$h;$i++) {
+                for ($i=0; $i<$h; $i++) {
                     $pos = (1+$len)*$i;
                     $color .= $data[$pos];
                     $alpha .= $data[$pos];
@@ -1551,15 +1551,15 @@ class FPDF
     protected function _putpages()
     {
         $nb = $this->page;
-        for ($n=1;$n<=$nb;$n++)
+        for ($n=1; $n<=$nb; $n++)
         $this->PageInfo[$n]['n'] = $this->n+1+2*($n-1);
-        for ($n=1;$n<=$nb;$n++)
+        for ($n=1; $n<=$nb; $n++)
         $this->_putpage($n);
     // Pages root
         $this->_newobj(1);
         $this->_put('<</Type /Pages');
         $kids = '/Kids [';
-        for ($n=1;$n<=$nb;$n++)
+        for ($n=1; $n<=$nb; $n++)
         $kids .= $this->PageInfo[$n]['n'].' 0 R ';
         $this->_put($kids.']');
         $this->_put('/Count '.$nb);
@@ -1664,7 +1664,7 @@ class FPDF
                 $this->_newobj();
                 $cw = &$font['cw'];
                 $s = '[';
-                for ($i=32;$i<=255;$i++)
+                for ($i=32; $i<=255; $i++)
                 $s .= $cw[chr($i)].' ';
                 $this->_put($s.']');
                 $this->_put('endobj');
@@ -1768,7 +1768,7 @@ class FPDF
         }
         if (isset($info['trns']) && is_array($info['trns'])) {
             $trns = '';
-            for ($i=0;$i<count($info['trns']);$i++)
+            for ($i=0; $i<count($info['trns']); $i++)
             $trns .= $info['trns'][$i].' '.$info['trns'][$i].' ';
             $this->_put('/Mask ['.$trns.']');
         }
@@ -1885,7 +1885,7 @@ class FPDF
         $this->_put('xref');
         $this->_put('0 '.($this->n+1));
         $this->_put('0000000000 65535 f ');
-        for ($i=1;$i<=$this->n;$i++)
+        for ($i=1; $i<=$this->n; $i++)
         $this->_put(sprintf('%010d 00000 n ', $this->offsets[$i]));
     // Trailer
         $this->_put('trailer');
