@@ -17,6 +17,7 @@ namespace Documents\Controller;
 use Application\Listener\Listener;
 use Document;
 use Documents\Model\DocumentsTable;
+use Documents\Plugin\Documents;
 use DOMDocument;
 use Laminas\Mvc\Controller\AbstractActionController;
 use OpenEMR\Common\Crypto\KeyVersion;
@@ -27,6 +28,9 @@ use XSLTProcessor;
 
 class DocumentsController extends AbstractActionController
 {
+    /** @var list<int> */
+    private array $uploadedDocumentIds = [];
+
     protected $documentsTable;
     protected $listenerObject;
 
@@ -61,6 +65,16 @@ class DocumentsController extends AbstractActionController
             }
         }
         return false;
+    }
+
+    /**
+     * The documents that uploadAction() saved in this request.
+     *
+     * @return list<int>
+     */
+    public function getUploadedDocumentIds(): array
+    {
+        return $this->uploadedDocumentIds;
     }
 
     /*
@@ -126,6 +140,10 @@ class DocumentsController extends AbstractActionController
 
                 $ob = new Document();
                 $ret = $ob->createDocument($pid, $category_id, $file_name, $file['type'], $filetext, '', 1, 0);
+                $savedId = $ob->get_id();
+                if (is_numeric($savedId)) {
+                    $this->uploadedDocumentIds[] = (int) $savedId;
+                }
             }
         }
     }
@@ -144,7 +162,6 @@ class DocumentsController extends AbstractActionController
             'image/gif',
             'text/plain',
             'text/html',
-            'text/xml',
         ];
 
         $request = $this->getRequest();
@@ -158,12 +175,27 @@ class DocumentsController extends AbstractActionController
         $contentType = $result['mimetype'];
 
         // @see Documents/Plugin/Documents
-        $document = $this->Documents()->getDocument($documentId, $doEncryption, $encryptionKey);
+        $document = Documents::getDocument(
+            is_numeric($documentId) ? (int) $documentId : 0,
+            $doEncryption,
+            is_string($encryptionKey) ? $encryptionKey : ''
+        );
         $categoryIds = $this->getDocumentsTable()->getCategoryIDs(['CCD', 'CCR', 'CCDA']);
-        if (in_array($result['category_id'], $categoryIds) && $contentType == 'text/xml' && !$doEncryption) {
-            $xml = XmlUtils::loadString((string) $document);
+        $isClinicalDocument = is_array($result) && is_array($categoryIds) && in_array($result['category_id'], $categoryIds);
+        // The upload accepts either MIME type for clinical documents, and both open with a stylesheet.
+        // A download of application/xml keeps the stored content.
+        $isXml = in_array($contentType, ['text/xml', 'application/xml'], true);
+        $hasStylesheet = $isClinicalDocument && !$doEncryption
+            && ($contentType === 'text/xml' || ($isXml && $type === 'inline'));
+        $xml = $hasStylesheet ? XmlUtils::tryLoadString($document, LIBXML_PARSEHUGE) : null;
+        if ($xml === null && $isXml && $type === 'inline') {
+            // A script in the XML would run with the user's session, so without a stylesheet it isn't shown, only
+            // downloaded. That also covers a document that is not valid XML.
+            $type = 'attachment';
+        }
+        if ($xml !== null) {
             $xsl = new DomDocument();
-            $qrda = $xml->templateId[2]['root'];
+            $qrda = $xml->templateId[2]['root'] ?? null;
             $style = match ($result['category_id']) {
                 $categoryIds['CCD'] => 'ccd.xsl',
                 $categoryIds['CCR'] => 'ccr.xsl',
@@ -182,11 +214,9 @@ class DocumentsController extends AbstractActionController
         }
 
         if ($type === "inline" && !$doEncryption) {
-            if (in_array($result['mimetype'], $previewAvailableFiles)) {
-                if (in_array($result['category_id'], $categoryIds) && $contentType == 'text/xml') {
-                    $contentType = 'text/html';
-                }
-            } else {
+            if ($xml !== null) {
+                $contentType = 'text/html';
+            } elseif (!in_array($contentType, $previewAvailableFiles)) {
                 $skip_headers = true;
             }
         } else {

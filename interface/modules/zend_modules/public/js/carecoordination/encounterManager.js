@@ -1,13 +1,16 @@
+/**
+ * interface/modules/zend_modules/public/js/carecoordination/encounterManager.js
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Vinish K <vinish@zhservices.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 function validate_search()
 {
 	if($('#downloadccda').val()) {
      $('#downloadccda').val('');
-    }
-    if($('#downloadccr').val()) {
-     $('#downloadccr').val('');
-    }
-    if($('#downloadccd').val()) {
-     $('#downloadccd').val('');
     }
 	var from_date 	= document.getElementsByName('form_date_from')[0].value;
 	var to_date 	= document.getElementsByName('form_date_to')[0].value;

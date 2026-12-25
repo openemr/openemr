@@ -23,6 +23,7 @@ use Exception;
 use OpenEMR\Common\Command\Trait\CommandLineDebugStylerTrait;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Utils\XmlParseException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cda\CdaComponentParseHelpers;
 use OpenEMR\Services\Cda\CdaSocialHistoryWriter;
@@ -178,6 +179,8 @@ class CarecoordinationTable
 
     /**
      * @throws Exception
+     * @throws XmlParseException if the document can't be parsed or has no structured body
+     * @throws \TypeError if a part of the document doesn't have the structure the parser expects
      */
     public function importCore($xml_content, $doc_id = null): void
     {
@@ -192,14 +195,20 @@ class CarecoordinationTable
             $this->parseTemplates->conditionedXmlContent = $this->conditionedXmlContent;
             $xml_to_array = new XmlExtended();
             $xml = $xml_to_array->fromString($this->conditionedXmlContent);
+        } catch (XmlParseException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             throw new Exception($e->getMessage());
         }
         // Document various sectional components
-        $components = $xml['component']['structuredBody']['component'];
+        $components = $xml['component']['structuredBody']['component'] ?? null;
         $qrda_log['message'] = $validation_log = null;
         // test if a QRDA QDM CAT I document type from header OIDs
         $template_oid = $xml['templateId'][2]['root'] ?? null;
+        if (!is_array($components) && $template_oid !== '2.16.840.1.113883.10.20.22.1.10') {
+            // Only an unstructured document can do without. The parser fails on any other.
+            throw new XmlParseException('The document has no structured body');
+        }
         // is it QRDA document?
         if ($template_oid === '2.16.840.1.113883.10.20.24.1.2') {
             $this->is_qrda_import = 1;
@@ -1071,7 +1080,12 @@ class CarecoordinationTable
     {
         $this->resetData();
         $xml_content = static::getDocument($document_id);
-        $this->importCore($xml_content, $document_id);
+        try {
+            $this->importCore($xml_content, $document_id);
+        } catch (\TypeError $e) {
+            // The document has text where the parser needs elements, or lacks some it relies on.
+            throw new XmlParseException('The document does not have the structure of a C-CDA', 0, $e);
+        }
         $audit_master_approval_status = 1;
         $documentationOf = $this->documentData['field_name_value_array']['documentationOf'][1]['assignedPerson'];
         $audit_master_id = CommonPlugin::insert_ccr_into_audit_data($this->documentData, $this->is_qrda_import, $this->is_unstructured_import);
@@ -2052,7 +2066,7 @@ class CarecoordinationTable
      * @param string $xmlContent The raw CCDA XML string.
      * @param bool   $removeBr   Whether to remove <br/> tags. Defaults to false.
      * @return string Cleaned XML content.
-     * @throws Exception If the input XML is invalid or cannot be parsed.
+     * @throws XmlParseException If the input XML is invalid or cannot be parsed.
      */
     public function cleanCcdaXmlContent(string $xmlContent, bool $replaceBr = false): string
     {
@@ -2064,6 +2078,9 @@ class CarecoordinationTable
         }
         $xmlContent = preg_replace('/\xC2\xA0/', '', (string) $xmlContent);
         $xmlContent = str_replace('Â', '', $xmlContent);
+        if ($xmlContent === '') {
+            throw new XmlParseException('The document is empty');
+        }
 
         // Load the raw XML into DOMDocument for further cleaning
         $dom = new DOMDocument();
@@ -2073,7 +2090,7 @@ class CarecoordinationTable
         if (!$dom->loadXML($xmlContent, LIBXML_NOERROR | LIBXML_NOWARNING)) {
             $errors = libxml_get_errors();
             libxml_clear_errors();
-            throw new Exception("Invalid XML provided: " . implode(", ", array_map(fn($e): string => $e->message, $errors)));
+            throw new XmlParseException("Invalid XML provided: " . implode(", ", array_map(fn($e): string => $e->message, $errors)));
         }
         // Normalize and ensure UTF-8 encoding
         $dom->encoding = 'UTF-8';

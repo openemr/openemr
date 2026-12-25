@@ -1,0 +1,22 @@
+{#
+ # The older CCD (C32) and CCR documents the Care Coordination import screen saved but did not import.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Jerry Padgett <sjpadgett@gmail.com>
+ # @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% if documents is not empty %}
+<div id="notImported" class="alert alert-warning">
+    <p>{{ "These documents were not imported. This screen imports valid C-CDA and QRDA Category I documents only. The documents are saved, and you can open them here."|xlt }}</p>
+    <ul>
+        {% for document in documents %}
+        <li>
+            <a target="_blank" rel="noopener" href="{{ (viewUrl ~ document.document_id)|safe_href }}">{{ document.name|text }}</a>
+            ({% if document.type is null %}{{ "Could not be imported"|xlt }}{% else %}{{ document.type|text }}{% endif %}, {{ document.date|oeFormatDateTime|text }})
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}

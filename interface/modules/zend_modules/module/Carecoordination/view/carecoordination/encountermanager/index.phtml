@@ -53,7 +53,6 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 </style>
 <script>
     $(function () {
-        srcset = false;
         $('.sendto').on("click", function () {
             $('.new_wrapper').toggle().css({
                 "margin-left": "30%"
@@ -82,15 +81,6 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
             $('.main-tab-head li').removeClass("main_active");
             $(this).addClass("main_active");
             $('.child-all').hide();
-            data_type = $(this).data('type');
-            if (data_type == 'import') {
-                if (srcset == false) {
-                    var src = $('#ccd_iframe').data('src');
-                    $('#ccd_iframe').attr('src', src);
-                    $('.import-child-tab-1').show();
-                    srcset = true;
-                }
-            }
             $('.child-tab-1').show();
             var mainIndex = $(this).index() + 1;
             $('.main-all').hide();
@@ -167,16 +157,6 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
             $('#downloadqrda3').val('');
             $('#downloadqrda3_consolidated_input').val('download_qrda3_consolidated');
             $('#theform').submit();
-        });
-
-        $("#download_ccr").click(function () {
-            $("#downloadccr").val('download_ccr');
-            $("#theform").submit();
-        });
-
-        $("#download_ccd").click(function () {
-            $("#downloadccd").val('download_ccd');
-            $("#theform").submit();
         });
 
     });
@@ -336,10 +316,6 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                                 <div id="downloadqrda3_consolidated" style="display: none;"><?php echo $this->listenerObject->z_xlt('DOWNLOAD'); ?></div>&nbsp;&nbsp;
                                 <input type="hidden" name="downloadqrda3_consolidated" id="downloadqrda3_consolidated_input" value="">
                                 <input type="hidden" name="components" id="components" value="">
-                                <div style="display:none;" id="download_ccr"><?php echo $this->listenerObject->z_xlt('DOWNLOAD'); ?></div>&nbsp;&nbsp;
-                                <input type="hidden" name="downloadccr" id="downloadccr" value="">
-                                <div style="display:none;" id="download_ccd"><?php echo $this->listenerObject->z_xlt('DOWNLOAD'); ?></div>&nbsp;&nbsp;
-                                <input type="hidden" name="downloadccd" id="downloadccd" value="">
                                 <input type="hidden" name="pid_ccda" id="pid_ccda" value="">
                                 <input type="hidden" name="latestccda" id="latestccda" value="">
                                 <?php
@@ -556,21 +532,11 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
     </div><!-- third tab -->
     <div class="main-tab-2 main-all" style="display: none;">
         <ul class="child-tab-head-import">
-            <li class='child_active'><?php echo $this->listenerObject->z_xlt('CCD'); ?></li>
-            <li><?php echo $this->listenerObject->z_xlt('CCR'); ?></li>
-            <li id="import_start"><?php echo $this->listenerObject->z_xlt('CCDA or QRDA Cat I'); ?></li>
+            <li class="child_active" id="import_start"><?php echo $this->listenerObject->z_xlt('CCDA or QRDA Cat I'); ?></li>
         </ul>
         <div class="clear"></div>
-        <!--CCD Tab-->
-        <div class="import-child-tab-1 child-all-import">
-            <iframe id="ccd_iframe" border="0" width="100%" src="" data-src="<?php echo $GLOBALS['web_root'] ?>/interface/modules/zend_modules/public/ccd/upload"></iframe>
-        </div>
-        <!--CCR Tab-->
-        <div class="import-child-tab-2 child-all-import">
-            <iframe id="ccr_iframe" border="0" width="100%" src="" data-src="<?php echo $GLOBALS['web_root'] ?>/interface/modules/zend_modules/public/ccr/index"></iframe>
-        </div>
         <!--CCDA Tab-->
-        <div class="import-child-tab-3 child-all-import">
+        <div class="import-child-tab-1 child-all-import">
             <iframe id="ccda_iframe" border="0" width="100%" src="" data-src="<?php echo $GLOBALS['web_root'] ?>/interface/modules/zend_modules/public/carecoordination/upload?id=1"></iframe>
         </div>
     </div>

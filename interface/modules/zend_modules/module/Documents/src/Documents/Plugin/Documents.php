@@ -16,6 +16,7 @@ use Documents\Model\DocumentsTable;
 use Laminas\Mvc\Controller\Plugin\AbstractPlugin;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Cda\ClinicalDocumentType;
 
 require_once(OEGlobalsBag::getInstance()->getProjectDir() . "/controllers/C_Document.class.php");
 
@@ -37,9 +38,9 @@ class Documents extends AbstractPlugin
      * @param int $documentId Document ID
      * @param bool $doEncryption Download Encrypted File
      * @param  String $encryption_key Key for Document Encryption
-     * @return String File Content
+     * @return string File Content, empty when the file can't be read
      */
-    public static function getDocument($documentId, $doEncryption = false, $encryption_key = '')
+    public static function getDocument($documentId, $doEncryption = false, $encryption_key = ''): string
     {
         // Load the document's owning pid first so retrieve_action()'s
         // pid-vs-document check actually runs. An empty $patient_id string
@@ -50,38 +51,54 @@ class Documents extends AbstractPlugin
         $foreignId = (int) $d->get_foreign_id();
         $obj = new \C_Document();
         $obj->onReturnRetrieveKey();
-        return $obj->retrieve_action((string) $foreignId, $documentId, true, true, true);
+        $content = $obj->retrieve_action((string) $foreignId, $documentId, true, true, true);
+        return is_string($content) ? $content : '';
     }
 
+    /**
+     * Unassigned XML documents that wait in the root category, and what kind of document each is.
+     *
+     * @return list<array{doc_id: int, doc_type: ?ClinicalDocumentType, is_readable: bool}>
+     */
     public static function fetchXmlDocuments(): array
     {
-        // The three batch-import loops that consume this list (CCDA, CCD,
-        // CCR) each hand the id to importAction() under batchContext, which
-        // skips the usual `foreign_id === 0` check that external callers
-        // get. Enforce the unassigned-document precondition at the source
-        // so an already-assigned XML can never be re-imported and
-        // reclassified by a later batch pass.
-        $query = "SELECT doc.id
+        // The batch import that consumes this list hands each id to
+        // importAction() under batchContext, which skips the usual
+        // `foreign_id === 0` check that external callers get. Enforce the
+        // unassigned-document precondition at the source so an
+        // already-assigned XML can never be re-imported and reclassified by
+        // a later batch pass.
+        $query = "SELECT doc.id, doc.mimetype
 	    FROM categories_to_documents AS cat_doc
 	    JOIN documents AS doc
 	        ON doc.imported = 0
+	        AND doc.deleted = 0
 	        AND doc.id = cat_doc.document_id
-	        AND doc.mimetype = 'text/xml'
+	        AND doc.mimetype IN ('text/xml', 'application/xml')
 	        AND (doc.foreign_id = 0 OR doc.foreign_id IS NULL)
 	    WHERE cat_doc.category_id = 1";
         $result = QueryUtils::fetchRecords($query);
-        $count  = 0;
         $module = [];
         foreach ($result as $row) {
-            $content = self::getDocument($row['id']);
-            $module[$count]['doc_id']   = $row['id'];
-            if (preg_match("/<ClinicalDocument/", $content)) {
-                $module[$count]['doc_type'] = preg_match("/2.16.840.1.113883.3.88.11.32.1/", $content) ? 'CCD' : 'CCDA';
-            } elseif (preg_match("/<ccr:ContinuityOfCareRecord/", $content)) {
-                $module[$count]['doc_type'] = 'CCR';
+            $documentId = is_numeric($row['id']) ? (int) $row['id'] : 0;
+            // Reading one the user may not open would end the request, and with it the whole page.
+            if (!(new \Document($documentId))->can_access()) {
+                continue;
             }
-
-            $count++;
+            $content = self::getDocument($documentId);
+            $type = ClinicalDocumentType::tryFromContent($content);
+            $isImportedHere = $row['mimetype'] === 'text/xml';
+            // The C-CDA import repairs some markup before it parses a document, so it decides for itself.
+            $isReadable = ($isImportedHere && $type?->isImportable() === true) || ClinicalDocumentType::isValidXml($content);
+            if (!$isImportedHere && $isReadable && $type?->isImportable() !== false) {
+                // application/xml is scanned only for files that are broken, or that wait here for their category.
+                continue;
+            }
+            $module[] = [
+                'doc_id' => $documentId,
+                'doc_type' => $isReadable ? $type : null,
+                'is_readable' => $isReadable,
+            ];
         }
 
         return $module;

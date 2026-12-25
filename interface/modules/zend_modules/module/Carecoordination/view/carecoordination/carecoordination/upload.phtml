@@ -413,6 +413,7 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
             </div>
 
             <div class="clear"></div>
+            <?php echo $this->notImportedHtml; ?>
             <div class="se_in_8">
                 <div id="uploadFlash" style="padding-top:35px; height: 60px; width: 60%; margin-left: auto; margin-right: auto; margin-bottom: 1rem; border: 1px solid #CCCCCC; text-align:center; font-size: 15px; font-weight: bold; background: #f7f7f7;<?php if (count($this->records) > 0) { ?>display: none; <?php } ?>">
                     <span id="uploadFlashText"><?php echo $this->listenerObject->z_xlt('Nothing to display'); ?></span>

@@ -51,7 +51,7 @@ this XSLT back to the community.
         <!-- Load in the CSS file -->
         <xsl:choose>
           <xsl:when test="$stylesheet!=''">
-            <link href="{$stylesheet}" rel="stylesheet">
+            <link href="{$stylesheet}" rel="stylesheet"/>
           </xsl:when>
           <xsl:otherwise>
             <xsl:call-template name="defaultCCS"/>
@@ -976,7 +976,7 @@ this XSLT back to the community.
                                     <td>
                                       <strong class="clinical">
                                         <span>
-                                          <xsl:value-of disable-output-escaping="yes" select="a:Description/a:Text"/>
+                                          <xsl:value-of select="a:Description/a:Text"/>
                                         </span>
                                       </strong>
                                     </td>
@@ -1203,7 +1203,7 @@ this XSLT back to the community.
                                                   </td>
                                                   <td width="65%">
                                                   <span>
-                                                  <xsl:value-of disable-output-escaping="yes" select="a:TestResult/a:Description/a:Text"/>
+                                                  <xsl:value-of select="a:TestResult/a:Description/a:Text"/>
                                                   </span>
                                                   </td>
                                                   <td width="15%">
@@ -1219,7 +1219,7 @@ this XSLT back to the community.
                                                   </strong>
                                                   </td>
                                                   <td width="65%">
-                                                  <xsl:value-of disable-output-escaping="yes" select="a:TestResult/a:Description/a:Text"/>
+                                                  <xsl:value-of select="a:TestResult/a:Description/a:Text"/>
                                                   </td>
                                                   <td width="15%">
                                                   <xsl:value-of select="a:Flag/a:Text"/>
@@ -1370,10 +1370,10 @@ this XSLT back to the community.
                                         <xsl:value-of select="a:Description/a:Text"/>
                                       </td>
                                       <td>
-                                        <xsl:value-of disable-output-escaping="yes" select="a:OrderRequest/a:Description/a:Text"/>
+                                        <xsl:value-of select="a:OrderRequest/a:Description/a:Text"/>
                                       </td>
                                       <td>
-                                        <xsl:value-of disable-output-escaping="yes" select="a:OrderRequest/a:Goals/a:Goal/a:Description/a:Text"/>
+                                        <xsl:value-of select="a:OrderRequest/a:Goals/a:Goal/a:Description/a:Text"/>
                                       </td>
                                       <td>
                                         <xsl:value-of select="a:Status/a:Text"/>
@@ -1559,10 +1559,14 @@ this XSLT back to the community.
                                       </strong>
                                     </td>
                                     <td>
-                                      <a target="_blank">
-                                        <xsl:attribute name="href">
-                                          <xsl:value-of select="a:Locations/a:Location/a:Description/a:Text"/>
-                                        </xsl:attribute>
+                                      <a target="_blank" rel="noopener noreferrer">
+                                        <!-- The document supplies this address, so only a web address becomes a link -->
+                                        <xsl:variable name="address" select="translate(a:Locations/a:Location/a:Description/a:Text, 'HTPS', 'htps')"/>
+                                        <xsl:if test="starts-with($address, 'http://') or starts-with($address, 'https://')">
+                                          <xsl:attribute name="href">
+                                            <xsl:value-of select="a:Locations/a:Location/a:Description/a:Text"/>
+                                          </xsl:attribute>
+                                        </xsl:if>
                                         <xsl:value-of select="a:Locations/a:Location/a:Description/a:Text"/>
                                       </a>
                                     </td>

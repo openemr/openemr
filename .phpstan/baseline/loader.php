@@ -29,7 +29,6 @@ return ['includes' => [
     __DIR__ . '/cast.string.php',
     __DIR__ . '/catch.neverThrown.php',
     __DIR__ . '/class.extendsDeprecatedClass.php',
-    __DIR__ . '/class.nameCase.php',
     __DIR__ . '/class.notFound.php',
     __DIR__ . '/classConstant.deprecated.php',
     __DIR__ . '/classConstant.nonObject.php',
