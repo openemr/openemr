@@ -109,6 +109,20 @@ class EmployerService extends BaseService
 
     public function updateEmployerData($pid, $new, $create = false, ?array $patientData = null)
     {
+        $lockId = self::patientLockId($pid);
+        $locked = self::acquireEmployerLock($lockId);
+        try {
+            return $this->writeEmployerHistory($pid, $new, $create, $patientData);
+        } finally {
+            self::releaseEmployerLock($lockId, $locked);
+        }
+    }
+
+    /**
+     * @param array<mixed>|false $new
+     */
+    private function writeEmployerHistory(mixed $pid, array|false $new, mixed $create, ?array $patientData): int|string
+    {
         // employer_data keeps a history of changes so by inserting occupation and industry we keep a record
         // of what the patient had at the time of the change. If patientData is passed in, use it to set occupation and industry.
         // at some point we may want to consider moving occupation and industry completely over, but this has the most minimal impact.
@@ -126,11 +140,12 @@ class EmployerService extends BaseService
         // outside the Add New Patient form. Merging into nothing used to
         // discard every submitted value, so save them as the first row, as a
         // create does.
-        $old = $create ? false : $this->getMostRecentEmployerData($pid);
+        $old = $create ? false : $this->latestEmployerRowForUpdate($pid);
         if ($old !== false) {
             $valuesToSave = [];
             foreach ($old as $key => $oldValue) {
-                $newValue = empty($new[$key]) ? '' : $new[$key];
+                // A missing key keeps the previous value. An explicit empty value clears it.
+                $newValue = is_array($new) && array_key_exists($key, $new) ? $new[$key] : $oldValue;
                 $valuesToSave[$key] = strcmp((string) $newValue, (string) $oldValue) != 0 ? $newValue : $oldValue;
             }
             $new = $valuesToSave;
@@ -150,11 +165,74 @@ class EmployerService extends BaseService
         return '';
     }
 
+
+    private static function patientLockId(mixed $pid): int
+    {
+        return EmployerLockId::from($pid);
+    }
+
+    /**
+     * The newest employer row, locked so a second save sees a commit still open.
+     *
+     * A plain select keeps the snapshot from the first read in that transaction, so a
+     * second save can put back a value the first save cleared. A locking read sees the
+     * committed row. The named lock still covers an autocommit read and insert.
+     *
+     * @return array<mixed>|false
+     */
+    private function latestEmployerRowForUpdate(mixed $pid): array|false
+    {
+        $sql = "SELECT * FROM employer_data WHERE pid = ? ORDER BY date DESC, id DESC LIMIT 1 FOR UPDATE";
+        $resultSet = QueryUtils::fetchRecords($sql, [$pid]);
+        if ($resultSet !== []) {
+            return $resultSet[0];
+        }
+
+        return false;
+    }
+
+    private static function acquireEmployerLock(int $lockId): bool
+    {
+        if ($lockId <= 0) {
+            return false;
+        }
+        $got = QueryUtils::fetchSingleValue(
+            "SELECT GET_LOCK(CONCAT(?, MD5(DATABASE())), 10) AS got",
+            'got',
+            ['employer:' . $lockId]
+        );
+        if ($got === 1 || $got === '1') {
+            return true;
+        }
+
+        throw new \RuntimeException('The employer row could not be saved.');
+    }
+
+    private static function releaseEmployerLock(int $lockId, bool $locked): void
+    {
+        if (!$locked) {
+            return;
+        }
+        try {
+            QueryUtils::fetchSingleValue(
+                "SELECT RELEASE_LOCK(CONCAT(?, MD5(DATABASE()))) AS rel",
+                'rel',
+                ['employer:' . $lockId]
+            );
+        } catch (SqlQueryException $failure) {
+            // The history row is already stored. A failed release must not
+            // turn that success into an error.
+            \OpenEMR\BC\ServiceContainer::getLogger()->error('Could not release the employer lock.', [
+                'exception' => $failure,
+            ]);
+        }
+    }
+
     // To prevent sql injection on this function, if a variable is used for $given parameter, then
     // it needs to be escaped via whitelisting prior to using this function.
     public function getMostRecentEmployerData($pid, $given = "*"): array|false
     {
-        $sql = "select $given from employer_data where pid = ? order by date DESC limit 0,1";
+        $sql = "select $given from employer_data where pid = ? order by date DESC, id DESC limit 0,1";
         $resultSet = QueryUtils::fetchRecords($sql, [$pid]);
         if (!empty($resultSet)) {
             return $resultSet[0];
