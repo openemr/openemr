@@ -333,7 +333,7 @@ class PatientIssuesService extends BaseService
             if (!isset($encountersByListId[$issueId])) {
                 $this->unlinkIssueFromEncounter($pid, $issue['encounter'], $issue['list_id']);
             } else {
-                $index = array_search($issue['encounter'], $encountersByListId[$issueId]);
+                $index = array_search($issue['encounter'], $encountersByListId[$issueId], true);
                 if ($index !== false) {
                     $encountersByListId[$issueId][$index] = null; // empty it out
                 } else {

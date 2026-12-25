@@ -1625,11 +1625,11 @@ final class EventAuditLoggerTest extends TestCase
         ];
 
         // Test various menu item lookups
-        $this->assertEquals('2', array_search('appointments', $menuItems));
-        $this->assertEquals('1', array_search('dashboard', $menuItems));
-        $this->assertEquals('3', array_search('messages', $menuItems));
-        $this->assertEquals('4', array_search('demographics', $menuItems));
-        $this->assertEquals(false, array_search('nonexistent', $menuItems));
+        $this->assertEquals('2', array_search('appointments', $menuItems, true));
+        $this->assertEquals('1', array_search('dashboard', $menuItems, true));
+        $this->assertEquals('3', array_search('messages', $menuItems, true));
+        $this->assertEquals('4', array_search('demographics', $menuItems, true));
+        $this->assertEquals(false, array_search('nonexistent', $menuItems, true));
     }
 
     /**
