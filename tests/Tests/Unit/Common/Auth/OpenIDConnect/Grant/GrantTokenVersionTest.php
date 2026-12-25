@@ -24,10 +24,12 @@ use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\CryptTrait;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
+use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Grant\AbstractGrant;
 use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
 use League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
+use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
 use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
 use League\OAuth2\Server\ResponseTypes\ResponseTypeInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\AccessTokenEntity;
@@ -118,11 +120,41 @@ final class GrantTokenVersionTest extends TestCase
 
         try {
             $grant->respondToAccessTokenRequest($this->request($grantType), self::createStub(ResponseTypeInterface::class), new DateInterval('PT1H'));
+            // @codeCoverageIgnoreStart
+            // Defensive — reached only when the test fails, which is not exercised in normal CI.
             self::fail('No token was issued');
+            // @codeCoverageIgnoreEnd
         } catch (\DomainException) {
             self::assertGreaterThan(self::VERSION_AT_START, $this->storedVersion, 'The revocation never happened');
             self::assertSame(self::VERSION_AT_START, $savedVersion);
         }
+    }
+
+    public function testARequestWithAMalformedClientIdIsRefused(): void
+    {
+        $clients = self::createStub(ClientRepositoryInterface::class);
+        $clients->method('validateClient')->willReturn(false);
+        $grant = $this->grant('password', false);
+        $grant->setClientRepository($clients);
+
+        $this->expectExceptionObject(OAuthServerException::invalidClient($this->request('password')));
+        $grant->respondToAccessTokenRequest(
+            $this->request('password')->withParsedBody(['client_id' => ['an', 'array']]),
+            self::createStub(ResponseTypeInterface::class),
+            new DateInterval('PT1H')
+        );
+    }
+
+    public function testTheRefreshGrantNeedsARepositoryThatCanLockTokens(): void
+    {
+        $grant = new CustomRefreshTokenGrant(self::createStub(RefreshTokenRepositoryInterface::class));
+        $grant->setAccessTokenRepository(self::createStub(AccessTokenRepositoryInterface::class));
+        $grant->setClientRepository($this->clientRepository('refresh_token'));
+        $grant->setEncryptionKey('grant-token-version-test-key');
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('The refresh token grant needs a repository that can lock tokens');
+        $grant->respondToAccessTokenRequest($this->request('refresh_token'), self::createStub(ResponseTypeInterface::class), new DateInterval('PT1H'));
     }
 
     private function grant(string $grantType, bool $usesAssertion): AbstractGrant

@@ -151,7 +151,10 @@ final class ClientTokenRevocationRaceTest extends TestCase
         QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = 1');
         try {
             $this->saveToken($table, $client);
+            // @codeCoverageIgnoreStart
+            // Defensive — reached only when the test fails, which is not exercised in normal CI.
             self::fail('The save did not wait for the revocation');
+            // @codeCoverageIgnoreEnd
         } catch (SqlQueryException) {
             // The wait timed out. A save that hadn't waited would have seen the old version and succeeded.
             self::assertSame(0, $this->countTokens($table, 0));
@@ -214,7 +217,10 @@ final class ClientTokenRevocationRaceTest extends TestCase
             self::assertSame('invalid_grant', $exception->getErrorType());
             return;
         }
+        // @codeCoverageIgnoreStart
+        // Defensive — reached only when the test fails, which is not exercised in normal CI.
         self::fail('The token was saved');
+        // @codeCoverageIgnoreEnd
     }
 
     /** @param 'api_token'|'api_refresh_token' $table */

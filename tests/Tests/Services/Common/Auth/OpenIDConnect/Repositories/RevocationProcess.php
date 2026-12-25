@@ -62,6 +62,9 @@ final readonly class RevocationProcess
             }
             usleep(10000);
         }
+        // @codeCoverageIgnoreStart
+        // Defensive — reached only when the test fails, which is not exercised in normal CI.
         Assert::fail('The revocation did not wait: ' . $this->process->getErrorOutput());
+        // @codeCoverageIgnoreEnd
     }
 }

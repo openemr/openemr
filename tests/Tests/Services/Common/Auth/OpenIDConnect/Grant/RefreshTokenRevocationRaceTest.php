@@ -169,6 +169,12 @@ final class RefreshTokenRevocationRaceTest extends TestCase
         self::assertSame(1, $this->countLive('api_token'));
     }
 
+    public function testLockingARefreshTokenNeedsATransaction(): void
+    {
+        $this->expectException(\LogicException::class);
+        (new RefreshTokenRepository())->lockUnrevoked($this->refreshTokenId);
+    }
+
     /**
      * MariaDB locks the gap before a row that it finds by token value.
      */
@@ -191,7 +197,10 @@ final class RefreshTokenRevocationRaceTest extends TestCase
             $this->refresh(beforeSave: static function (): never {
                 throw new \DomainException('Saving failed');
             });
+            // @codeCoverageIgnoreStart
+            // Defensive — reached only when the test fails, which is not exercised in normal CI.
             self::fail('The refresh should have failed');
+            // @codeCoverageIgnoreEnd
         } catch (\DomainException) {
             self::assertFalse(QueryUtils::isInTransaction());
         }
@@ -215,7 +224,10 @@ final class RefreshTokenRevocationRaceTest extends TestCase
         } catch (OAuthServerException) {
             return;
         }
+        // @codeCoverageIgnoreStart
+        // Defensive — reached only when the test fails, which is not exercised in normal CI.
         self::fail('The refresh saved new tokens');
+        // @codeCoverageIgnoreEnd
     }
 
     /**

@@ -20,6 +20,8 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
 use OpenEMR\Common\Database\QueryUtils;
 use Symfony\Component\Console\Output\ConsoleOutput;
 
+// @codeCoverageIgnoreStart
+// Runs in a child process, which PHPUnit's coverage doesn't see.
 $arguments = $argv ?? [];
 if (PHP_SAPI !== 'cli' || count($arguments) !== 5) {
     exit(1);
@@ -45,3 +47,4 @@ match ($what) {
     'token' => (new RefreshTokenRepository())->revokeRefreshToken($refreshTokenId),
     default => throw new \InvalidArgumentException('Unknown revocation: ' . $what),
 };
+// @codeCoverageIgnoreEnd

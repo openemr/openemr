@@ -32,7 +32,10 @@ final class WebUserCommand
     public static function wrap(array $command): array
     {
         if (self::output(['id', '-u']) !== '0') {
+            // @codeCoverageIgnoreStart
+            // Defensive — CI runs PHPUnit as root.
             return $command;
+            // @codeCoverageIgnoreEnd
         }
         // The owner of the source tree doesn't tell: CI mounts it from the host.
         foreach (self::WEB_USERS as $user) {
@@ -41,7 +44,10 @@ final class WebUserCommand
                 return ['su', '-p', '-s', '/bin/sh', $user, '-c', implode(' ', array_map(escapeshellarg(...), $command))];
             }
         }
+        // @codeCoverageIgnoreStart
+        // Defensive — every CI image has one of these users.
         return $command;
+        // @codeCoverageIgnoreEnd
     }
 
     /**
@@ -54,8 +60,11 @@ final class WebUserCommand
         $process = new Process($command);
         try {
             $process->run();
+            // @codeCoverageIgnoreStart
+            // Defensive — every CI image has the id command.
         } catch (ProcessExceptionInterface) {
             return null;
+            // @codeCoverageIgnoreEnd
         }
         return $process->isSuccessful() ? trim($process->getOutput()) : null;
     }
