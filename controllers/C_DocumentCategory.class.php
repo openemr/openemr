@@ -1,6 +1,12 @@
 <?php
 
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get('fileroot') . '/custom/code_types.inc.php');
+/**
+ * Controller for the document category tree
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Core\OEGlobalsBag;

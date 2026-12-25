@@ -17,6 +17,7 @@
  */
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -473,7 +474,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                 <table border="0" width="100%" cellspacing="0" cellpadding="0">
                                   <tr>
                                     <td class="pad10" colspan="2">
-                                      <div class="kb kb_left">CC</div><b><span title="<?php echo xla('In the patient\'s words'); ?>"><?php echo xlt('Chief Complaint'); ?> 1:
+                                      <div class="kb kb_left">CC</div><b><span title="<?php echo xla("In the patient's words"); ?>"><?php echo xlt('Chief Complaint'); ?> 1:
                                       </span>  </b>
                                       <br />
                                       <textarea name="CC1" id="CC1" class="HPI_text" tabindex="10"><?php echo text($CC1); ?></textarea>
@@ -512,7 +513,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                   <table class="CC_table" border="0" width="100%" cellspacing="0" cellpadding="0">
                                     <tr>
                                       <td class="top pad10" colspan="2">
-                                        <b><span title="<?php echo xla('In the patient\'s words'); ?>"><?php echo xlt('Chief Complaint'); ?> 2:
+                                        <b><span title="<?php echo xla("In the patient's words"); ?>"><?php echo xlt('Chief Complaint'); ?> 2:
                                         </span>  </b>
                                         <br />
                                         <textarea name="CC2" id="CC2" class="HPI_text CC_Box" tabindex="10"><?php echo text($CC2); ?></textarea>
@@ -533,7 +534,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                   <table class="CC_table" border="0" width="100%" cellspacing="0" cellpadding="0">
                                     <tr>
                                       <td class="top pad10" colspan="2">
-                                        <b><span title="<?php echo xla('In the patient\'s words'); ?>"><?php echo xlt('Chief Complaint'); ?> 3:
+                                        <b><span title="<?php echo xla("In the patient's words"); ?>"><?php echo xlt('Chief Complaint'); ?> 3:
                                         </span>  </b>
                                         <br />
                                         <textarea name="CC3" id="CC3" class="HPI_text CC_Box" tabindex="10"><?php echo text($CC3); ?></textarea>
@@ -3681,7 +3682,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                   echo '<li>' . xlt('Manually type into the New DX box above.') . '<br />' . xlt('The *Tab* key creates each entry.') . '</li>';
                                   echo '<span class"bold" style="margin-left:-5px;">' . xlt('or utilize the Impression/Plan Builder') . '</span>';
                                   echo '<li>' . xlt('Drag a DX over by its handle') . ':&nbsp;<i class="fas fa-arrows-alt"></i></li>';
-                                  echo '<li>' . xlt('Double click on a DX\'s handle') . ':&nbsp;<i class="fas fa-arrows-alt"></i></li>';
+                                  echo '<li>' . xlt("Double click on a DX's handle") . ':&nbsp;<i class="fas fa-arrows-alt"></i></li>';
                                   echo '<li>' . xlt('Multi-select desired DX(s) and click the') . ' <i class="fa fa-reply"></i> ' . xlt('icon') . '</li>';
                                   echo '</ol>';
                                 ?>
@@ -3815,6 +3816,10 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                    *  We can carry forward past codes.
                                    */
                                 ?>
+                              <?php
+                                // The registry replaces an unusable default_search_code_type, so load it before the read below.
+                                $code_types = CodeTypeRegistry::codeTypes();
+                                ?>
                               <script>
                                   var default_search_type = '<?php echo text(OEGlobalsBag::getInstance()->getString('default_search_code_type')); ?>';
                               </script>
@@ -3885,7 +3890,6 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                                 $pres = sqlStatement("SELECT option_id, title FROM list_options " .
                                                                   "WHERE list_id = 'superbill' ORDER BY seq");
                                                                 while ($prow = sqlFetchArray($pres)) {
-                                                                    global $code_types;
                                                                     echo "    <option value=''> " . text($prow['title']) . "\n";
                                                                     $res = sqlStatement("SELECT code_type, code, code_text,modifier FROM codes " .
                                                                       "WHERE superbill = ? AND active = 1 " .
@@ -3926,7 +3930,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                               <td style="padding-top:10px;" colspan="3">
                                                   <b><u><?php echo xlt('Tests Performed'); ?>:</u></b>&nbsp;
                                                   <a href="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/super/edit_list.php?list_id=Eye_todo_done_<?php echo attr($provider_id); ?>" target="RTop"
-                                                     title="<?php echo xla('Click here to Edit this Doctor\'s Plan options') . ". \n" . xlt('Only entries with a Code are billable') . ". "; ?>"
+                                                     title="<?php echo xla("Click here to Edit this Doctor's Plan options") . ". \n" . xlt('Only entries with a Code are billable') . ". "; ?>"
                                                      name="provider_testing_codes" style="color:black;font-weight:600;"><i class="fa fa-pencil-alt fa-fw"></i> </a>
                                               </td>
                                           </tr>
@@ -4073,7 +4077,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                               <dt class="borderShadow">
                                   <span><?php echo xlt('Next Visit Orders'); ?></span>
                                   <a href="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/super/edit_list.php?list_id=Eye_todo_done_<?php echo attr($provider_id); ?>" target="RTop"
-                                     title="<?php echo xla('Click here to Edit this Doctor\'s Plan options'); ?>"
+                                     title="<?php echo xla("Click here to Edit this Doctor's Plan options"); ?>"
                                      name="provider_todo" style="color:black;font-weight:600;"><i class="fa fa-pencil-alt fa-fw"></i> </a>
                               </dt>
                               <dd>

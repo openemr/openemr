@@ -1469,7 +1469,9 @@ function getBlockTime($time): string
  *========================== */
 function &postcalendar_userapi_pcGetEvents($args)
 {
-    $s_keywords = $s_category = $s_topic = '';
+    $s_keywords = '';
+    $s_category = '';
+    $s_topic = '';
     extract($args);
     $viewtype ??= '';
     $provider_id ??= '';
@@ -1499,8 +1501,10 @@ function &postcalendar_userapi_pcGetEvents($args)
         $end_date = Date_Calc::dateFormat($ed, $em, $ey, '%Y-%m-%d');
     } else {
         // missing start OR end date, set them to the current date
-        $sm = $em = $cm;
-        $sd = $ed = $cd;
+        $sm = $cm;
+        $em = $cm;
+        $sd = $cd;
+        $ed = $cd;
         $sy = $cy;
         $ey = $cy + 2;
         $start_date = $sy . '-' . $sm . '-' . $sd;

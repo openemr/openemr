@@ -270,11 +270,11 @@ final class TaskInputOutputFhirApiTest extends TestCase
         // Each list starts with one the task may name, so the fault is the second.
         $good = ['input' => self::outputTo('DocumentReference', $this->pdfUuid), 'output' => self::outputTo('QuestionnaireResponse', $this->responseUuid)];
         $cases = [
-            'the other patient\'s response' => ['output', self::outputTo('QuestionnaireResponse', $this->otherResponseUuid)],
+            "the other patient's response" => ['output', self::outputTo('QuestionnaireResponse', $this->otherResponseUuid)],
             'no such observation' => ['output', self::outputTo('Observation', UuidRegistry::uuidToString((new UuidRegistry(['disable_tracker' => true]))->createUuid()))],
             'a procedure named as an observation' => ['output', self::outputTo('Observation', $this->procedureUuid)],
-            'the other patient\'s PDF' => ['output', self::outputTo('DocumentReference', $this->otherPdfUuid)],
-            'the other patient\'s PDF to fill in' => ['input', self::outputTo('DocumentReference', $this->otherPdfUuid)],
+            "the other patient's PDF" => ['output', self::outputTo('DocumentReference', $this->otherPdfUuid)],
+            "the other patient's PDF to fill in" => ['input', self::outputTo('DocumentReference', $this->otherPdfUuid)],
             'a response on another server' => ['output', ['type' => ['text' => 'Response'], 'valueReference' => ['reference' => 'https://example.org/fhir/QuestionnaireResponse/' . $this->responseUuid]]],
         ];
         foreach ($cases as $case => [$element, $entry]) {
@@ -283,7 +283,7 @@ final class TaskInputOutputFhirApiTest extends TestCase
             $this->assertSame([$element . '[1]'], array_keys($this->errors($result)), $case);
         }
         [$status, $result] = $this->create($this->questionnaireTask(['owner' => ['reference' => 'RelatedPerson/' . $this->otherParentUuid]]));
-        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, 'the other patient\'s mother');
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, "the other patient's mother");
         $this->assertSame(['owner'], array_keys($this->errors($result)));
 
         // A referral task's focus is the patient's order, and a patient asks for their own task.
@@ -302,10 +302,10 @@ final class TaskInputOutputFhirApiTest extends TestCase
         $this->assertSame(Response::HTTP_OK, $status, (string)json_encode($moved));
         $forOther = ['for' => ['reference' => 'Patient/' . $this->otherPatientUuid], 'owner' => ['reference' => 'Patient/' . $this->otherPatientUuid]];
         [$status, $result] = $this->create($this->questionnaireTask($forOther + ['requester' => ['reference' => 'Patient/' . $this->otherPatientUuid]] + $referral));
-        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, 'the other patient\'s task with this patient\'s order');
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, "the other patient's task with this patient's order");
         $this->assertSame(['focus'], array_keys($this->errors($result)));
         [$status, $result] = $this->create($this->questionnaireTask(['focus' => ['reference' => 'Questionnaire/' . $this->questionnaireUuid]] + $forOther + $referral));
-        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, 'the other patient\'s task asked for by this patient');
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, "the other patient's task asked for by this patient");
         $this->assertSame(['requester'], array_keys($this->errors($result)));
 
         // A record named twice is looked up once, and is still the patient's.
@@ -366,7 +366,7 @@ final class TaskInputOutputFhirApiTest extends TestCase
         [$status] = $this->update($uuid, $this->questionnaireTask(['output' => [self::outputTo('Procedure', $this->procedureUuid)]]), ['If-Match' => 'W/"7"']);
         $this->assertSame(Response::HTTP_PRECONDITION_FAILED, $status, 'a stale version');
         [$status] = $this->update($uuid, $this->questionnaireTask(['output' => [self::outputTo('QuestionnaireResponse', $this->otherResponseUuid)]]));
-        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, 'another patient\'s response');
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, "another patient's response");
 
         $read = $this->read($uuid);
         $this->assertSame($input, self::at($read, 'input'));

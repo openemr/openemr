@@ -1,5 +1,16 @@
 <?php
 
+/**
+ * Shared setup and helpers for the ONC (g)(10) certification API tests.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@smith-li.com>
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Certification\HIT1\G10_Certification\Trait;
 
 use Exception;
@@ -14,7 +25,7 @@ trait G10ApiTestTrait
     /**
      * @var string The previous FHIR profile version that was used in the globals for the max supported fhir version
      */
-    static protected string $previousProfileValue;
+    protected static string $previousProfileValue;
 
     // Alice Jones (96506861-511f-4f6d-bc97-b65a78cf1995),
     // Jeremy Bates (96891ab2-01ad-49f9-9958-cdad71bd33c1),

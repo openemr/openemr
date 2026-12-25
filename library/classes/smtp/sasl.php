@@ -159,7 +159,7 @@ class sasl_client_class
         <do>
 {/metadocument}
 */
-    public Function SetCredential($key,$value)
+    public Function SetCredential($key, $value)
     {
         $this->credentials[$key]=$value;
     }
@@ -213,7 +213,7 @@ class sasl_client_class
         <do>
 {/metadocument}
 */
-    public Function GetCredentials(&$credentials,$defaults,&$interactions): int
+    public Function GetCredentials(&$credentials, $defaults, &$interactions): int
     {
         Reset($credentials);
         $end=(GetType($key=Key($credentials)) !== "string");

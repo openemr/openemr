@@ -182,7 +182,9 @@ final class Claim277Renderer
     public static function stc(array $sar, string $ds, string $cls, edih_271_codes $cd): string
     {
         // STC01 composite: claim status category : claim status : entity identifier
-        $sc101 = $sc102 = $sc103 = null;
+        $sc101 = null;
+        $sc102 = null;
+        $sc103 = null;
         if (isset($sar[1]) && strpos($sar[1], $ds)) {
             $scda = explode($ds, $sar[1]);
             $sc101 = $scda[0] ? self::code($cd,'HCCSCC', $scda[0]) : "";
@@ -204,10 +206,12 @@ final class Claim277Renderer
         $stc06 = ($sar[6] ?? '') ? EdiFormat::date($sar[6]) : "";   // payment date
         // $stc07 not used
         $stc08 = ($sar[8] ?? '') ? EdiFormat::date($sar[8]) : "";   // check issue date
-        $stc09 = ($sar[9] ?? '') ?: "";                              // check or eft number
-
+        $stc09 = ($sar[9] ?? '') ?: "";
+        // check or eft number
         // STC10 composite
-        $sc201 = $sc202 = $sc203 = null;
+        $sc201 = null;
+        $sc202 = null;
+        $sc203 = null;
         $sc204 = '';
         if (($sar[10] ?? false) && strpos($sar[10], $ds)) {
             $scda = explode($ds, $sar[10]);
@@ -216,9 +220,10 @@ final class Claim277Renderer
             $sc203 = ($scda[2] ?? '') ? self::code($cd,'NM101', $scda[2]) : "";
             $sc204 = ($scda[3] ?? '') === 'RA' ? "Rx Reject/Payment Codes" : "";
         }
-
         // STC11 composite
-        $sc301 = $sc302 = $sc303 = null;
+        $sc301 = null;
+        $sc302 = null;
+        $sc303 = null;
         $sc304 = '';
         if (($sar[11] ?? false) && strpos($sar[11], $ds)) {
             $scda = explode($ds, $sar[11]);

@@ -156,7 +156,7 @@ class Gacl {
             $function_name .= ' (): ';
         }
 
-        return $this->debug_text ($function_name .'database error: '. $this->db->ErrorMsg() .' ('. $this->db->ErrorNo() .')');
+        return $this->debug_text($function_name .'database error: '. $this->db->ErrorMsg() .' ('. $this->db->ErrorNo() .')');
     }
 
     /**
@@ -175,7 +175,7 @@ class Gacl {
      * @param int $root_axo_group The group id of the AXO (optional)
      * @return bool true if the check succeeds, false if not.
      */
-    public function acl_check($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value=NULL, $axo_value=NULL, $root_aro_group=NULL, $root_axo_group=NULL) {
+    public function acl_check($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = NULL, $axo_value = NULL, $root_aro_group = NULL, $root_axo_group = NULL) {
         $acl_result = $this->acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value, $axo_value, $root_aro_group, $root_axo_group);
 
         return $acl_result['allow'];
@@ -196,7 +196,7 @@ class Gacl {
      * @param int $root_axo_group The group id of the AXO (optional)
      * @return string The return value of the ACL
      */
-    public function acl_return_value($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value=NULL, $axo_value=NULL, $root_aro_group=NULL, $root_axo_group=NULL) {
+    public function acl_return_value($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = NULL, $axo_value = NULL, $root_aro_group = NULL, $root_axo_group = NULL) {
         $acl_result = $this->acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value, $axo_value, $root_aro_group, $root_axo_group);
 
         return $acl_result['return_value'];
@@ -237,7 +237,6 @@ class Gacl {
         }
 
         return $retarr;
-
     }
 
     /**
@@ -255,7 +254,7 @@ class Gacl {
      * @param bool $return_all Option to return all applicable ACL's rather than just one. (optional) (Added by OpenEMR)
      * @return array Returns as much information as possible about the ACL so other functions can trim it down and omit unwanted data.
      */
-    public function acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value=NULL, $axo_value=NULL, $root_aro_group=NULL, $root_axo_group=NULL, $debug=NULL, $return_all=FALSE) {
+    public function acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = NULL, $axo_value = NULL, $root_aro_group = NULL, $root_axo_group = NULL, $debug = NULL, $return_all = FALSE) {
 
         $retarr = FALSE;
 
@@ -334,8 +333,8 @@ class Gacl {
             // if we are querying an aro group
         if ($aro_section_value == $this->_group_switch) {
             // if acl_get_groups did not return an array
-            if ( !isset ($sql_aro_group_ids) ) {
-                $this->debug_text ('acl_query(): Invalid ARO Group: '. $aro_value);
+            if ( !isset($sql_aro_group_ids) ) {
+                $this->debug_text('acl_query(): Invalid ARO Group: '. $aro_value);
                 return FALSE;
             }
 
@@ -347,7 +346,7 @@ class Gacl {
             $query .= '
 						AND		((ar.section_value='. $this->db->Quote($aro_section_value) .' AND ar.value='. $this->db->Quote($aro_value) .')';
 
-            if ( isset ($sql_aro_group_ids) ) {
+            if ( isset($sql_aro_group_ids) ) {
                 $query .= ' OR rg.id IN ('. $sql_aro_group_ids .')';
 
                 $order_by[] = '(CASE WHEN ar.value IS NULL THEN 0 ELSE 1 END) DESC';
@@ -361,8 +360,8 @@ class Gacl {
             // if we are querying an axo group
         if ($axo_section_value == $this->_group_switch) {
             // if acl_get_groups did not return an array
-            if ( !isset ($sql_axo_group_ids) ) {
-                $this->debug_text ('acl_query(): Invalid AXO Group: '. $axo_value);
+            if ( !isset($sql_axo_group_ids) ) {
+                $this->debug_text('acl_query(): Invalid AXO Group: '. $axo_value);
                 return FALSE;
             }
 
@@ -403,7 +402,7 @@ class Gacl {
             $order_by[] = 'a.updated_date DESC';
 
             $query .= '
-					ORDER BY	'. implode (',', $order_by) . '
+					ORDER BY	'. implode(',', $order_by) . '
 					';
 
             // we are only interested in the first row unless $return_all is set
@@ -483,7 +482,7 @@ class Gacl {
      * @param int $root_group The group id of the group to start at (optional)
      * @param string $group_type The type of group, either ARO or AXO (optional)
      */
-    public function acl_get_groups($section_value, $value, $root_group=NULL, $group_type='ARO') {
+    public function acl_get_groups($section_value, $value, $root_group = NULL, $group_type = 'ARO') {
 
         switch (strtolower(is_scalar($group_type) ? (string) $group_type : '')) {
             case 'axo':
@@ -511,7 +510,7 @@ class Gacl {
 					FROM		' . $group_table . ' g1,' . $group_table . ' g2';
 
             $where = '
-					WHERE		g1.value=' . $this->db->Quote( $value );
+					WHERE		g1.value=' . $this->db->Quote($value);
         } else {
             $query .= '
 					FROM		'. $object_table .' o,'. $group_map_table .' gm,'. $group_table .' g1,'. $group_table .' g2';
@@ -534,7 +533,7 @@ class Gacl {
             $query .= ','. $group_table .' g3';
 
             $where .= '
-						AND		g3.value='. $this->db->Quote( $root_group ) .'
+						AND		g3.value='. $this->db->Quote($root_group) .'
 						AND		((g2.lft BETWEEN g3.lft AND g1.lft) AND (g2.rgt BETWEEN g1.rgt AND g3.rgt))';
         } else {
             $where .= '

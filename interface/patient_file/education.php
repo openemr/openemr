@@ -93,7 +93,7 @@ if (!empty($_POST['bn_submit'])) {
         header('Pragma: public');
         // attachment, not inline
         $safeFilename = str_replace(['"', "\r", "\n"], '', $filename);
-        header("Content-Disposition: attachment; filename=\"" . $safeFilename . "\"");
+        header('Content-Disposition: attachment; filename="' . $safeFilename . '"');
         header("Content-Type: application/pdf");
         header("Content-Length: " . strlen($fileData));
         ob_clean();

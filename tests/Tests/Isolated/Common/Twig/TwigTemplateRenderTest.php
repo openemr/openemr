@@ -28,6 +28,8 @@ use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusLine;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusPartner;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusPerson;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusTarget;
+use OpenEMR\Billing\Statement\InvoiceStatementHistory;
+use OpenEMR\Billing\Statement\StatementLogEntry;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogRecord;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogStatus;
 use OpenEMR\Common\DirectMessaging\DirectMessageType;
@@ -898,7 +900,7 @@ final class TwigTemplateRenderTest extends TestCase
         ];
         $rowHover = [
             'kind'    => 'patient',
-            'heading' => 'O\'Brien, Pat <Jr>',
+            'heading' => "O'Brien, Pat <Jr>",
             'pid'     => 542,
             'gid'     => 0,
             'fields'  => ['visitList' => 'Visit List 9:00am–5:00pm', 'order' => '2', 'comment' => 'Gate "B" & <dog>'],
@@ -935,7 +937,7 @@ final class TwigTemplateRenderTest extends TestCase
                     'pccattype'     => '0',
                     'sequenceLabel' => '#2',
                     'stopLabel'     => '',
-                    'patientName'   => 'O\'Brien, Pat <Jr>',
+                    'patientName'   => "O'Brien, Pat <Jr>",
                     'categoryName'  => 'New Patient',
                     'statusTitle'   => '',
                     'bgColor'       => '#a2d9e2',
@@ -1561,7 +1563,7 @@ final class TwigTemplateRenderTest extends TestCase
             'billing/era_claims_billed_elsewhere.html.twig',
             [
                 'claims' => [
-                    new ClaimPayment('CHK <1>', '20261020', '20261019', 'SMI00123RR', '1', 'ICN1', '20261001', 'ANNE', 'O\'SAMPLE <B>', '', 0, [], 80.10),
+                    new ClaimPayment('CHK <1>', '20261020', '20261019', 'SMI00123RR', '1', 'ICN1', '20261001', 'ANNE', "O'SAMPLE <B>", '', 0, [], 80.10),
                     new ClaimPayment('CHK <1>', '20261020', '20261019', 'JON&456RR', '4', 'ICN2', '', 'JOHN', 'JONES', '', 0, [], 0.0),
                 ],
                 'totalPaid' => 80.10,
@@ -1587,6 +1589,35 @@ final class TwigTemplateRenderTest extends TestCase
                 ],
             ],
             $fixtureDir . '/misc-billing-options-icn.html',
+        ];
+
+        // Two statements logged, one counted twice: the warning shows.
+        $statementHistory = new InvoiceStatementHistory(3, [
+            new StatementLogEntry('2026-11-01', 'portal', '30.00', null),
+            new StatementLogEntry('2026-12-01', 'email', '30.00', 815),
+        ]);
+        yield 'billing/invoice_statement_count above the log' => [
+            'billing/invoice_statement_count.html.twig',
+            ['history' => $statementHistory],
+            $fixtureDir . '/invoice-statement-count-above-log.html',
+        ];
+
+        yield 'billing/invoice_statement_count matches the log' => [
+            'billing/invoice_statement_count.html.twig',
+            ['history' => new InvoiceStatementHistory(2, $statementHistory->entries)],
+            $fixtureDir . '/invoice-statement-count.html',
+        ];
+
+        yield 'billing/invoice_statement_history' => [
+            'billing/invoice_statement_history.html.twig',
+            ['history' => $statementHistory, 'pid' => 42, 'webroot' => ''],
+            $fixtureDir . '/invoice-statement-history.html',
+        ];
+
+        yield 'billing/invoice_statement_history none logged' => [
+            'billing/invoice_statement_history.html.twig',
+            ['history' => new InvoiceStatementHistory(0, []), 'pid' => 42, 'webroot' => ''],
+            $fixtureDir . '/invoice-statement-history-empty.html',
         ];
 
         yield 'billing/era_worklist review empty' => [

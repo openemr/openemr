@@ -55,7 +55,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
      * An encounter for the patient of the appointment `e` on its date, however it was made: New
      * Encounter writes none to the Flow Board row.
      */
-    private const ENCOUNTER = 'EXISTS (SELECT 1 FROM `form_encounter` `fe` WHERE `fe`.`pid` = CAST(NULLIF(`e`.`pc_pid`, \'\') AS SIGNED)'
+    private const ENCOUNTER = "EXISTS (SELECT 1 FROM `form_encounter` `fe` WHERE `fe`.`pid` = CAST(NULLIF(`e`.`pc_pid`, '') AS SIGNED)"
         . ' AND `fe`.`pid` > 0 AND `fe`.`date` >= `e`.`pc_eventDate` AND `fe`.`date` < `e`.`pc_eventDate` + INTERVAL 1 DAY)';
     /**
      * The history of the Flow Board row `t` has a status that means the patient came, with no
@@ -88,7 +88,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
      * The appointment `e` still has the date, start time, length, provider and category it was
      * found with: what the schedule check and the rules were answered for. Bound by checked().
      */
-    private const CHECKED = ' AND `e`.`pc_eventDate` = ? AND COALESCE(LEFT(`e`.`pc_startTime`, 5), \'\') = ?'
+    private const CHECKED = " AND `e`.`pc_eventDate` = ? AND COALESCE(LEFT(`e`.`pc_startTime`, 5), '') = ?"
         . ' AND COALESCE(`e`.`pc_duration`, 0) = ? AND `e`.`pc_aid` = ? AND `e`.`pc_catid` = ?';
 
     /**
@@ -544,7 +544,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         foreach (
             QueryUtils::fetchRecords(
                 // The patient as ENCOUNTER reads pc_pid, so both checks match the same encounters.
-                'SELECT `e`.`pc_eid`, CAST(NULLIF(`e`.`pc_pid`, \'\') AS SIGNED) AS `patient_id`, `e`.`pc_eventDate`,'
+                "SELECT `e`.`pc_eid`, CAST(NULLIF(`e`.`pc_pid`, '') AS SIGNED) AS `patient_id`, `e`.`pc_eventDate`,"
                 . ' (' . self::STATUS_SEEN . ') AS `status_seen`,'
                 . ' (' . self::STATUS_RESET . ') AS `status_reset`'
                 . ' FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` IN (' . self::placeholders($eventIds) . ') FOR UPDATE',

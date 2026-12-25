@@ -37,7 +37,7 @@ class Profiler {
     /**
     * Initialise the timer. with the current micro time
     */
-    public function __construct($output_enabled=false, $trace_enabled=false)
+    public function __construct($output_enabled = false, $trace_enabled = false)
     {
         $this->description = [];
         $this->startTime = [];
@@ -63,10 +63,10 @@ class Profiler {
     *   @param string $name name of the timer
     *   @param string $desc description of the timer
     */
-    public function startTimer($name, $desc=""){
+    public function startTimer($name, $desc = ""){
         $this->trace.="start   $name\n";
-        $n=array_push( $this->stack, $this->cur_timer );
-        $this->__suspendTimer( $this->stack[$n-1] );
+        $n=array_push($this->stack, $this->cur_timer);
+        $this->__suspendTimer($this->stack[$n-1]);
         $this->startTime[$name] = $this->getMicroTime();
         $this->cur_timer=$name;
         $this->description[$name] = $desc;
@@ -124,7 +124,7 @@ class Profiler {
     *   print out a log of all the timers that were registered
     *
     */
-    public function printTimers($enabled=false)
+    public function printTimers($enabled = false)
     {
         if ($this->output_enabled||$enabled) {
             $TimedTotal = 0;
@@ -145,7 +145,7 @@ class Profiler {
                 $perc = ($total/$oaTime)*100;
                 $tot_perc+=$perc;
                 // $perc=sprintf("%3.2f", $perc );
-                printf( "%3d    %3.4f ms (%3.2f %%)  %s\n", $count, $total*1000, $perc, $key);
+                printf("%3d    %3.4f ms (%3.2f %%)  %s\n", $count, $total*1000, $perc, $key);
             }
 
             echo "\n";
@@ -154,11 +154,11 @@ class Profiler {
             $perc = ($missed/$oaTime)*100;
             $tot_perc+=$perc;
             // $perc=sprintf("%3.2f", $perc );
-            printf( "       %3.4f ms (%3.2f %%)  %s\n", $missed*1000,$perc, "Missed");
+            printf("       %3.4f ms (%3.2f %%)  %s\n", $missed*1000,$perc, "Missed");
 
             echo"============================================================================\n";
 
-            printf( "       %3.4f ms (%3.2f %%)  %s\n", $oaTime*1000,$tot_perc, "OVERALL TIME");
+            printf("       %3.4f ms (%3.2f %%)  %s\n", $oaTime*1000,$tot_perc, "OVERALL TIME");
 
             echo"============================================================================\n";
 
@@ -166,7 +166,7 @@ class Profiler {
         }
     }
 
-    public function printTrace($enabled=false)
+    public function printTrace($enabled = false)
     {
         if ($this->trace_enabled||$enabled) {
             print("<pre>");
@@ -212,13 +212,13 @@ class Profiler {
 
 function profiler_start($name): void {
     if (OEGlobalsBag::getInstance()->has("midcom_profiler")) {
-        OEGlobalsBag::getInstance()->get("midcom_profiler")->startTimer ($name);
+        OEGlobalsBag::getInstance()->get("midcom_profiler")->startTimer($name);
     }
 }
 
 function profiler_stop($name): void {
     if (OEGlobalsBag::getInstance()->has("midcom_profiler")) {
-        OEGlobalsBag::getInstance()->get("midcom_profiler")->stopTimer ($name);
+        OEGlobalsBag::getInstance()->get("midcom_profiler")->stopTimer($name);
     }
 }
 

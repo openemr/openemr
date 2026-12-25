@@ -87,7 +87,7 @@ final class ReferralNoticeService
         };
         $this->notices()->record($referralId, $taskUuid, $outcome, $address, $messageId, $detail, $userId, $this->clock()->now());
         if ($outcome->needsStaff()) {
-            $this->logger()->warning('A referral\'s recipient was not told about their Task', [
+            $this->logger()->warning("A referral's recipient was not told about their Task", [
                 'transaction_id' => $referralId,
                 'task_uuid' => $taskUuid,
                 'outcome' => $outcome->value,
@@ -110,7 +110,7 @@ final class ReferralNoticeService
             $dispatcher->dispatch($event, ReferralDirectNoticeEvent::EVENT_NAME);
         } catch (\RuntimeException | \LogicException | DbalException $e) {
             // The referral and its Task are saved; the notice is what failed, and staff are shown that.
-            $this->logger()->error('A referral\'s Direct notice failed', ['transaction_id' => $referralId, 'exception' => $e]);
+            $this->logger()->error("A referral's Direct notice failed", ['transaction_id' => $referralId, 'exception' => $e]);
             return [ReferralNoticeOutcome::DirectFailed, $address, null, xl('The Direct notice could not be sent. See the log.')];
         }
         $messageId = $event->messageId();

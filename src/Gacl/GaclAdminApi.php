@@ -41,7 +41,7 @@ class GaclAdminApi extends GaclApi {
      *
      * @param string $url URL to return to.
      */
-    public function return_page($url=""): never {
+    public function return_page($url = ""): never {
         $return_page = basename((string) $url);
         header('Location: ' . OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . "/gacl/admin/" . $return_page);
         exit;

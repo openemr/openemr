@@ -22,12 +22,12 @@
  */
 
 require_once "../globals.php";
-require_once "../../custom/code_types.inc.php";
 
 use OpenEMR\Billing\BillingReport;
 use OpenEMR\Billing\PaidOriginalClaim;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -41,6 +41,8 @@ require_once OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php';
 if (!AclMain::aclCheckCore('acct', 'eob', '', 'write') && !AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/eob or acct/bill: Billing Manager", xl("Billing Manager"));
 }
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $EXPORT_INC = OEGlobalsBag::getInstance()->getString('webserver_root') . '/custom/BillingExport.php';
 // echo $GLOBALS['daysheet_provider_totals'];
@@ -1101,7 +1103,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                 // Changed "To xxx" buttons to allow room for encounter date display 2/17/09 JCH
                                 $lhtml .= "<a class='btn btn-sm btn-primary' role='button' " .
                                     "href='javascript:window.toInsurance(" .
-                                        "\"ins\"" . "," .
+                                        '"ins"' . "," .
                                         attr_js($iter['enc_pid']) . "," .
                                         attr_js($name['pubpid']) . "," .
                                         attr_js($ptname) . "," .
@@ -1151,7 +1153,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                 }
                                 $lhtml .= "</div>";
                                 $divnos += 1;
-                                $lhtml .= "&nbsp;&nbsp;&nbsp;<a onclick='divtoggle(" . attr_js("spanid_" . $divnos) . "," . attr_js("divid_" . $divnos) . ");' class='small' id='aid_" . attr($divnos) . "' href=\"JavaScript:void(0);" . "\">(<span id=spanid_" . attr($divnos) . " class=\"indicator\">" . xlt('Expand') . '</span>)<br /></a>';
+                                $lhtml .= "&nbsp;&nbsp;&nbsp;<a onclick='divtoggle(" . attr_js("spanid_" . $divnos) . "," . attr_js("divid_" . $divnos) . ");' class='small' id='aid_" . attr($divnos) . "' href=\"JavaScript:void(0);" . '">(<span id=spanid_' . attr($divnos) . ' class="indicator">' . xlt('Expand') . '</span>)<br /></a>';
                                 if (OEGlobalsBag::getInstance()->get('notes_to_display_in_Billing') == 2 || OEGlobalsBag::getInstance()->get('notes_to_display_in_Billing') == 3) {
                                     $lhtml .= '<span class="font-weight-bold text-danger" style="margin-left: 20px;">' . text($billing_note) . '</span>';
                                 }
@@ -1165,7 +1167,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                     foreach ($effective_insurances as $key => $row) {
                                         $insuranceName = sqlQuery("SELECT `name` FROM `insurance_companies` WHERE `id` = ?", [$row['provider']])['name'];
                                         $x12Partner = sqlQuery("SELECT `x12_default_partner_id` FROM `insurance_companies` WHERE `id` = ?", [$row['provider']])['x12_default_partner_id'];
-                                        $lhtml .= "<option value=\"" . attr(substr((string) $row['type'], 0, 1) . $row['provider']) . "\"";
+                                        $lhtml .= '<option value="' . attr(substr((string) $row['type'], 0, 1) . $row['provider']) . '"';
                                         if (
                                             $key == $last_level_closed
                                             || $insuranceCount === 1

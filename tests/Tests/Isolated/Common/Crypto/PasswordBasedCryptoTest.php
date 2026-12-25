@@ -26,7 +26,7 @@ final class PasswordBasedCryptoTest extends TestCase
 {
     private KeyVersion $version;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         $this->version = KeyVersion::SEVEN;
     }

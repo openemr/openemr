@@ -303,13 +303,31 @@ class ImmunizationController extends AbstractActionController
             $content = '';
             $patient_id = '';
             foreach ($rows as $r) {
-                $race_code = $administered_unit_title = $administered_route_title = '';
-                $race_title = $ethnicity = $ethnicity_code = $ethnicity_title = '';
-                $administered_site_code = $guardian_relationship_code = $manufacturer_code = '';
-                $immunization_info_source_code = $email = $race = $units = $manufacturer = '';
-                $information_source = $completion_status = $refusal_reason_code = '';
-                $immunization_refusal = $ordering_provider = $entered_by = $publicity_code_val = '';
-                $publicity_code = $imm_registry_status_code = $protection_indicator = '';
+                $race_code = '';
+                $administered_unit_title = '';
+                $administered_route_title = '';
+                $race_title = '';
+                $ethnicity = '';
+                $ethnicity_code = '';
+                $ethnicity_title = '';
+                $administered_site_code = '';
+                $guardian_relationship_code = '';
+                $manufacturer_code = '';
+                $immunization_info_source_code = '';
+                $email = '';
+                $race = '';
+                $units = '';
+                $manufacturer = '';
+                $information_source = '';
+                $completion_status = '';
+                $refusal_reason_code = '';
+                $immunization_refusal = '';
+                $ordering_provider = '';
+                $entered_by = '';
+                $publicity_code_val = '';
+                $publicity_code = '';
+                $imm_registry_status_code = '';
+                $protection_indicator = '';
                 $guardiansname = '';
 
                 if ($r['patientid'] != $patient_id) {
@@ -605,7 +623,9 @@ class ImmunizationController extends AbstractActionController
                 if (is_array($imm_obs_res) && $imm_obs_res !== []) {
                     $last_key = 1;
                     foreach ($imm_obs_res as $key_obs => $val_obs) {
-                        $obs_value = $obs_method = $value_type = '';
+                        $obs_value = '';
+                        $obs_method = '';
+                        $value_type = '';
                         $criteria_code = $this->getImmunizationTable()->getCodes($val_obs['imo_criteria'], 'immunization_observation');
                         $criteria_notes = $this->getImmunizationTable()->getNotes($val_obs['imo_criteria'], 'immunization_observation');
                         $obs_value_notes = $this->getImmunizationTable()->getNotes($val_obs['imo_criteria_value'], 'imm_vac_eligibility_results');

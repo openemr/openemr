@@ -949,7 +949,8 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
                     $idcnt = 0;
                     foreach ($patient_templates as $name => $templates) {
                         $count = 0;
-                        $fetched_groups = $fetch_pid = null;
+                        $fetched_groups = null;
+                        $fetch_pid = null;
                         foreach ($templates as $t) {
                             if (is_array($t)) {
                                 $fetch_pid = $t[0]['pid'];

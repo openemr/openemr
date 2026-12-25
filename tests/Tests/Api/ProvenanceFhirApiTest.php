@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * API tests for the FHIR Provenance resource
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\RestControllers\FHIR\FhirPatientRestController;
@@ -23,7 +33,7 @@ class ProvenanceFhirApiTest extends TestCase
         $this->testClient->setAuthToken(ApiTestClient::OPENEMR_AUTH_ENDPOINT);
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         $this->testClient->cleanupRevokeAuth();
         $this->testClient->cleanupClient();

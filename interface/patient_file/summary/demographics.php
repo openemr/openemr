@@ -2112,7 +2112,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         ]);
                     }
 
-                    echo "<div id=\"stats_div\"></div>";
+                    echo '<div id="stats_div"></div>';
 
                     // TRACK ANYTHING
                     if ($track_is_registered && AclMain::aclCheckCore('patients', 'med')) {

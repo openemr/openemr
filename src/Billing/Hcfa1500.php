@@ -319,7 +319,8 @@ class Hcfa1500
 
         // Box 11a. Insured's Birth Date and Sex
         if ($new_medicare_logic) {
-            $tmpdob = $tmpsex = '';
+            $tmpdob = '';
+            $tmpsex = '';
             if ($claim->payerSequence() !== 'P') {
                 $tmpdob = $claim->insuredDOB(1);
                 $tmpsex = $claim->insuredSex(1);

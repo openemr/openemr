@@ -61,7 +61,6 @@ final class PortalBootstrapCoreSessionRejectionIsolatedTest extends TestCase
             $this->markTestSkipped('Failed to read _machine_config.php');
         }
         $this->machineConfigContent = $machineConfig;
-
     }
 
     // -------------------------------------------------------------------------

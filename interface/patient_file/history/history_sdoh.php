@@ -106,7 +106,8 @@ function render_list_select(string $field, string $list_id, $current, string $pl
     foreach ($opts as $o) {
         $sel = ($current === $o['option_id']) ? " selected" : "";
         $codes = $o['codes'] ?? '';
-        $code = $system = '';
+        $code = '';
+        $system = '';
         if ($codes) {
             if ($codes[0] === '{') {
                 $cd = json_decode((string) $codes, true) ?: [];

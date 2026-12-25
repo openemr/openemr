@@ -104,7 +104,7 @@ final class LegacyRescheduleStoreBlockTest extends TestCase
             'INSERT INTO openemr_postcalendar_events (uuid, pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, pc_eventDate, pc_endDate,'
             . ' pc_duration, pc_recurrtype, pc_recurrspec, pc_startTime, pc_endTime, pc_eventstatus, pc_facility, pc_apptstatus,'
             . ' pc_visit_list, pc_visit_seq)'
-            . ' VALUES (UNHEX(REPLACE(UUID(), \'-\', \'\')), ?, 0, ?, ?, ?, NOW(), ?, NULL, ?, 0, \'\', ?, ADDTIME(?, SEC_TO_TIME(?)), 1, 3, \'-\', ?, ?)',
+            . " VALUES (UNHEX(REPLACE(UUID(), '-', '')), ?, 0, ?, ?, ?, NOW(), ?, NULL, ?, 0, '', ?, ADDTIME(?, SEC_TO_TIME(?)), 1, 3, '-', ?, ?)",
             [$categoryId, (string) $this->providerId, $pid, self::MARKER, self::DATE, $duration, $start, $start, $duration, $onList, $sequence]
         );
     }
@@ -245,7 +245,7 @@ final class LegacyRescheduleStoreBlockTest extends TestCase
         $tracked = $this->track('a', '09:00:00');
         foreach ($statuses as $index => $status) {
             QueryUtils::sqlStatementThrowException(
-                'INSERT INTO patient_tracker_element (pt_tracker_id, start_datetime, room, status, seq, user) VALUES (?, NOW(), \'\', ?, ?, ?)',
+                "INSERT INTO patient_tracker_element (pt_tracker_id, start_datetime, room, status, seq, user) VALUES (?, NOW(), '', ?, ?, ?)",
                 [$tracked, $status, (string) ($index + 1), self::MARKER]
             );
         }

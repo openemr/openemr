@@ -14,12 +14,10 @@
  */
 
 require_once('../globals.php');
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php');
-
-/** @var array<string,array<string,mixed>> $code_types */
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -27,6 +25,8 @@ use OpenEMR\Core\Header;
 if (!AclMain::aclCheckCore('admin', 'super')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super: Install Layout Service Codes", xl("Install Layout Service Codes"));
 }
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $form_dryrun = !empty($_POST['form_dryrun']);
 

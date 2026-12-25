@@ -158,7 +158,7 @@ class TokenIntrospectionRestController {
         $this->cryptoGen = $cryptoGen;
     }
 
-    public function getJsonWebKeyParser() : JsonWebKeyParser {
+    public function getJsonWebKeyParser(): JsonWebKeyParser {
         $this->jsonWebKeyParser ??= new JsonWebKeyParser(
             $this->getOAuth2KeyConfig()->getEncryptionKey(),
             $this->getOAuth2KeyConfig()->getPublicKeyLocation(),

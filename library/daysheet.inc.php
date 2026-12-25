@@ -29,9 +29,9 @@ function array_natsort($aryData, $strIndex, $strSortBy, $strSortType = false)
         //    return the array
         return $aryData;
     }
-
     //    create our temporary arrays
-    $arySort = $aryResult = [];
+    $arySort = [];
+    $aryResult = [];
     //    loop through the array
     foreach ($aryData as $aryRow) {
         //    set up the value in the array
