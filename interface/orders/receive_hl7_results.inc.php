@@ -1481,6 +1481,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             if ($a[2] == 'ED') {
                 // This is the case of results as an embedded document. We will create
                 // a normal patient document in the assigned category for lab results.
+                $ares['result'] = '';
                 $tmp = explode($d2, $a[5]);
                 $fileext = strtolower($tmp[2]);
                 $filename = date("Ymd_His") . '_orderid_' . $in_orderid . '.' . $fileext;
@@ -1582,6 +1583,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $ares = [];
             $ares['result_data_type'] = 'E';
             $ares['comments'] = $commentdelim;
+            $ares['result'] = '';
             $ares['facility'] = '';
             //
             $fileext = 'pdf';
