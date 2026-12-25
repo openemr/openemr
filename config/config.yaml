@@ -54,6 +54,9 @@ assets:
     basePath: '%webroot%/library/js/'
     script: utility.js
     autoload: true
+  checkout-patient-share:
+    basePath: '%webroot%/public/js/'
+    script: checkout_patient_share.js
   main-theme:
     alreadyBuilt: true
     link: '%css_header%'

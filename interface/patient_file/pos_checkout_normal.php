@@ -55,6 +55,7 @@ $pid = $session->get('pid', 0);
 
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\CheckoutDiscountReason;
+use OpenEMR\Billing\CheckoutPaymentSplit;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
@@ -67,6 +68,9 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\Services\FacilityService;
+
+require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php");
+require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/payment.inc.php");
 
 
 if (!AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
@@ -652,15 +656,15 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
           "pid = ? AND encounter = ? AND " .
           "code_type = 'TAX'", [$form_pid,$form_encounter]);
 
-        $form_amount = (float) $postedAmount;
         $lines = $_POST['line'];
+        $line_total = 0.0;
 
         for ($lino = 0; $lines[$lino]['code_type']; ++$lino) {
             $line = $lines[$lino];
             $code_type = $line['code_type'];
             $id        = $line['id'];
             $amount    = sprintf('%01.2f', trim((string) $line['amount']));
-
+            $line_total += (float) $amount;
 
             if ($code_type == 'PROD') {
                 // Product sales. The fee and encounter ID may have changed.
@@ -701,15 +705,13 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
 
       // Post discount.
         if ($_POST['form_discount']) {
-            $amount = '0.00';
             if (OEGlobalsBag::getInstance()->getBoolean('discount_by_money')) {
                 $amount  = sprintf('%01.2f', trim((string) $_POST['form_discount']));
             } else {
                 $form_discount = (float) trim((string) $_POST['form_discount']);
-                if ($form_discount < 100) {
-                    $total_discount = $form_discount * $form_amount / (100 - $form_discount);
-                    $amount = sprintf('%01.2f', $total_discount);
-                }
+                // A percentage of the invoice total, so a part payment does not shrink the discount.
+                $total_discount = max(0.0, min(100.0, $form_discount)) * max(0.0, $line_total) / 100;
+                $amount = sprintf('%01.2f', $total_discount);
             }
             $memo = CheckoutDiscountReason::memo(
                 // all(), not get(): get() throws on an array value, and memo() handles any value.
@@ -732,9 +734,9 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
             ]);
         }
 
-      // Post payment.
+      // Post payment. The part up to the copay still owed for the visit is the copay (PCP), the rest is a
+      // patient payment (PP). Each part gets its own session and payments row, so a receipt can be deleted.
         if ((float) $postedAmount > 0) {
-            $amount  = sprintf('%01.2f', $postedAmount);
             $form_source = trim((string) $_POST['form_source']);
             $paydesc = trim((string) $_POST['form_method']);
             // Fetching the existing code and modifier
@@ -752,26 +754,47 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                 $Code = '';
                 $Modifier = '';
             }
-              $session_id = sqlInsert(
-                  "INSERT INTO ar_session (payer_id,user_id,reference,check_date,deposit_date,pay_total," .
-                  " global_amount,payment_type,description,patient_id,payment_method,adjustment_code,post_to_date) " .
-                  " VALUES ('0',?,?,now(),?,?,'','patient','COPAY',?,?,'patient_payment',now())",
-                  [$session->get('authUserID'),$form_source,$dosdate,$amount,$form_pid,$paydesc]
-              );
 
-            $recorder->recordActivity([
-                'patientId' => $form_pid,
-                'encounterId' => $form_encounter,
-                'codeType' => $Codetype,
-                'code' => $Code,
-                'modifier' => $Modifier,
-                'payerType' => '0',
-                'postUser' => $session->get('authUserID'),
-                'sessionId' => $session_id,
-                'payAmount' => $amount,
-                'adjustmentAmount' => '0.0',
-                'accountCode' => 'PCP',
-            ]);
+            $parts = CheckoutPaymentSplit::split(
+                (float) $postedAmount,
+                CheckoutPaymentSplit::copayOwedForVisit($form_pid, $form_encounter) ?? 0.0
+            );
+            // All parts or none: a half-recorded save would be booked again as PP on the next try.
+            QueryUtils::inOuterTransaction(function () use ($session, $recorder, $parts, $form_pid, $form_encounter, $form_source, $dosdate, $paydesc, $Codetype, $Code, $Modifier, $this_bill_date): void {
+                foreach (
+                    [
+                        ['PCP', 'COPAY', $parts['copay']],
+                        ['PP', 'Patient payment', $parts['rest']],
+                    ] as [$accountCode, $description, $part]
+                ) {
+                    if ($part <= 0) {
+                        continue;
+                    }
+                    $amount = sprintf('%01.2f', $part);
+                    $session_id = QueryUtils::sqlInsert(
+                        "INSERT INTO ar_session (payer_id,user_id,reference,check_date,deposit_date,pay_total," .
+                        " global_amount,payment_type,description,patient_id,payment_method,adjustment_code,post_to_date) " .
+                        " VALUES ('0',?,?,now(),?,?,'','patient',?,?,?,'patient_payment',now())",
+                        [$session->get('authUserID'),$form_source,$dosdate,$amount,$description,$form_pid,$paydesc]
+                    );
+
+                    $recorder->recordActivity([
+                        'patientId' => $form_pid,
+                        'encounterId' => $form_encounter,
+                        'codeType' => $Codetype,
+                        'code' => $Code,
+                        'modifier' => $Modifier,
+                        'payerType' => '0',
+                        'postUser' => $session->get('authUserID'),
+                        'sessionId' => $session_id,
+                        'payAmount' => $amount,
+                        'adjustmentAmount' => '0.0',
+                        'accountCode' => $accountCode,
+                    ]);
+
+                    frontPayment($form_pid, $form_encounter, $paydesc, $form_source, $amount, 0, $this_bill_date);
+                }
+            });
         }
 
       // If applicable, set the invoice reference number.
@@ -840,7 +863,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
 <!DOCTYPE html>
     <html>
     <head>
-        <?php Header::setupHeader(['datetime-picker']);?>
+        <?php Header::setupHeader(['datetime-picker', 'checkout-patient-share']);?>
 
         <script>
             var mypcc = <?php echo OEGlobalsBag::getInstance()->getInt('phone_country_code'); ?>;
@@ -951,7 +974,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                 discount = 0.01 * discount * computeDiscountedTotals(0, false);
                 <?php } ?>
                 var total = computeDiscountedTotals(discount, true);
-                f.form_amount.value = Math.max(0, total).toFixed(<?php echo js_escape($currdecimals); ?>);
+                f.form_amount.value = checkoutPatientShare(f, total).toFixed(<?php echo js_escape($currdecimals); ?>);
                 return true;
             }
 
@@ -1093,7 +1116,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
 
                                     // Process copays
                                     //
-                                    $totalCopay = BillingUtilities::getPatientCopay($patient_id, $encounter);
+                                    $totalCopay = BillingUtilities::getPatientCopay($patient_id, $inv_encounter);
                                     if ($totalCopay < 0) {
                                         write_form_line("COPAY", "", "", "", "", $totalCopay, "", "");
                                     }
@@ -1153,6 +1176,17 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                         "ORDER BY id DESC LIMIT 1", [$patient_id,$inv_encounter]);
                                         $inv_provider = $erow['provider_id'] + 0;
                                     }
+
+                                    // What Amount Paid starts with: an insured patient is asked for the copay still owed
+                                    // (plus products and their taxes), anyone else for the balance not yet paid.
+                                    $copay_owed = $inv_encounter ? CheckoutPaymentSplit::copayOwedForVisit($patient_id, $inv_encounter) : null;
+                                    $patient_paid = $inv_encounter ? QueryUtils::fetchSingleValue(
+                                        "SELECT SUM(pay_amount) AS paid FROM ar_activity WHERE pid = ? AND encounter = ? " .
+                                        "AND deleted IS NULL AND payer_type = 0 AND account_code != 'PCP'",
+                                        'paid',
+                                        [$patient_id, $inv_encounter]
+                                    ) : null;
+                                    $patient_paid = is_numeric($patient_paid) ? (float) $patient_paid : 0.0;
                                     ?>
                                 </table>
                             </div>
@@ -1223,7 +1257,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                     <label class="control-label" for="form_date"><?php echo xlt('Posting Date'); ?>:</label>
                                 </div>
                                 <div class="col-3">
-                                    <input class='form-control datepicker' id='form_date' name='form_date' title='yyyy-mm-dd date of service' type='text' value='<?php echo attr($inv_date) ?>' />
+                                    <input class='form-control datepicker' id='form_date' name='form_date' title='yyyy-mm-dd' type='text' value='<?php echo attr($inv_encounter ? date('Y-m-d') : $inv_date) ?>' />
                                 </div>
                             </div>
                             <?php
@@ -1265,7 +1299,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                     <?php } ?>
                                     <input type='hidden' name='form_provider'  value='<?php echo attr($inv_provider)  ?>' />
                                     <input type='hidden' name='form_payer'     value='<?php echo attr($inv_payer)     ?>' />
-                                    <input type='hidden' name='form_encounter' value='<?php echo attr($inv_encounter) ?>' />
+                                    <input type='hidden' name='form_encounter' value='<?php echo attr($inv_encounter), "' data-copay-owed='", attr($copay_owed === null ? '' : sprintf('%01.2f', $copay_owed)), "' data-patient-paid='", attr(sprintf('%01.2f', $patient_paid)) ?>' />
                                 </div>
                             </div>
                         </div>
