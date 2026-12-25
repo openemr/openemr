@@ -44,13 +44,16 @@ final class PatientModulePermissionTest extends TestCase
 
     protected function tearDown(): void
     {
-        if ($this->enabledModules !== []) {
-            [$admin] = $this->signIn('admin', 'pass');
-            foreach ($this->enabledModules as $module) {
-                $this->manageModule($admin, $module, 'disable');
+        try {
+            if ($this->enabledModules !== []) {
+                [$admin] = $this->signIn('admin', 'pass');
+                foreach ($this->enabledModules as $module) {
+                    $this->manageModule($admin, $module, 'disable');
+                }
             }
+        } finally {
+            $this->removePermissionGroups();
         }
-        $this->removePermissionGroups();
     }
 
     private function manageModule(Client $admin, string $module, string $action): void

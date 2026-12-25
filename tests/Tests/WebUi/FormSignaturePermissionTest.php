@@ -23,6 +23,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 final class FormSignaturePermissionTest extends TestCase
 {
+    use PermissionGroupFixtureTrait;
     use SensitiveEncounterFixtureTrait;
 
     private const ESIGN = '/interface/esign/index.php';
@@ -38,10 +39,23 @@ final class FormSignaturePermissionTest extends TestCase
         $this->pid = $this->addPatient($admin, $token);
         $this->encounter = $this->addEncounter($admin, $token, 'normal');
         $this->addNote($admin, $token);
-        $summary = (string)$admin->get($this->baseUrl . '/interface/patient_file/encounter/forms.php')->getBody();
-        $button = (new Crawler($summary))->filterXPath('//a[@data-formdir="clinical_notes" and @data-formid]');
-        $this->assertCount(1, $button, 'the encounter page offers to sign the note');
-        $this->form = (string)$button->attr('data-formid');
+        $this->form = $this->offeredForm($admin, 'clinical_notes');
+    }
+
+    /**
+     * The ID of the open encounter's form of this kind, from its sign button.
+     */
+    private function offeredForm(Client $http, string $formDir): string
+    {
+        $summary = (string)$http->get($this->baseUrl . '/interface/patient_file/encounter/forms.php')->getBody();
+        $button = (new Crawler($summary))->filterXPath(sprintf('//a[@data-formdir="%s" and @data-formid]', $formDir));
+        $this->assertCount(1, $button, 'the encounter page offers to sign ' . $formDir);
+        return (string)$button->attr('data-formid');
+    }
+
+    protected function tearDown(): void
+    {
+        $this->removePermissionGroups();
     }
 
     private function sign(Client $http, string $password, string $amendment, string $formDir = 'clinical_notes', ?string $encounter = null): string
@@ -100,18 +114,45 @@ final class FormSignaturePermissionTest extends TestCase
         $this->assertStringNotContainsString('Fixture refused', $this->signatureLog());
     }
 
-    #[Test]
-    public function signingNeedsTheFormsWritePermission(): void
+    /**
+     * Opens the fixture's encounter as a new user who may see it and holds one more permission.
+     */
+    private function openAsUserHolding(string $permission): Client
     {
         [$admin, $adminToken] = $this->signIn('admin', 'pass');
-        $frontOffice = $this->addUser($admin, $adminToken, 'Front Office');
-        [$http, $token] = $this->signIn($frontOffice, self::CLINICIAN_PASSWORD);
-        $this->openEncounter($http, $token, $this->pid, $this->encounter);
+        $username = $this->addUserHolding($admin, $adminToken, 'write', ['Normal', $permission]);
+        [$http, $token] = $this->signIn($username, self::CLINICIAN_PASSWORD);
+        $opened = $this->openEncounter($http, $token, $this->pid, $this->encounter);
+        $this->assertSame(200, $opened->getStatusCode(), 'the user may open the encounter');
+        return $http;
+    }
 
-        $this->assertNotSame('success', $this->sign($http, self::CLINICIAN_PASSWORD, 'Fixture refused'));
+    #[Test]
+    public function signingANoteNeedsEncounterNotes(): void
+    {
+        $scheduler = $this->openAsUserHolding('Appointments (write,wsome optional)');
 
-        // Front Office may write the encounter form, so naming it must not sign the note.
-        $this->assertNotSame('success', $this->sign($http, self::CLINICIAN_PASSWORD, 'Fixture refused', 'newpatient'));
+        $this->assertNotSame('success', $this->sign($scheduler, self::CLINICIAN_PASSWORD, 'Fixture refused'));
         $this->assertStringNotContainsString('Fixture refused', $this->signatureLog());
+
+        $author = $this->openAsUserHolding('Notes - my encounters (write,addonly optional)');
+
+        $this->assertSame('success', $this->sign($author, self::CLINICIAN_PASSWORD, 'Fixture allowed'));
+    }
+
+    #[Test]
+    public function signingTheEncounterFormNeedsAppointments(): void
+    {
+        [$admin, $token] = $this->signIn('admin', 'pass');
+        $this->openEncounter($admin, $token, $this->pid, $this->encounter);
+        $this->form = $this->offeredForm($admin, 'newpatient');
+        $author = $this->openAsUserHolding('Notes - my encounters (write,addonly optional)');
+
+        $this->assertNotSame('success', $this->sign($author, self::CLINICIAN_PASSWORD, 'Fixture refused', 'newpatient'));
+
+        // The user may sign notes, so calling the encounter form a note must not sign it.
+        $this->assertNotSame('success', $this->sign($author, self::CLINICIAN_PASSWORD, 'Fixture refused'));
+
+        $this->assertSame('success', $this->sign($admin, 'pass', 'Fixture allowed', 'newpatient'));
     }
 }
