@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\PaymentProcessing;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\PaymentProcessing\Recorder;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -81,6 +82,20 @@ final class RecorderTest extends TestCase
 
         $this->assertSame([1, 2], $this->sequenceNumbersFor(self::ENC));
         $this->assertSame([1], $this->sequenceNumbersFor(self::ENC_2));
+    }
+
+    #[Test]
+    public function testDatabaseFailureRollsBackEarlierActivityInOuterTransaction(): void
+    {
+        try {
+            QueryUtils::inOuterTransaction(function (): void {
+                $this->recorder->recordActivity($this->activity());
+                $this->recorder->recordActivity($this->activity(['codeType' => null]));
+            });
+            $this->fail('The second activity should fail');
+        } catch (SqlQueryException) {
+            $this->assertSame([], $this->sequenceNumbersFor(self::ENC));
+        }
     }
 
     /**

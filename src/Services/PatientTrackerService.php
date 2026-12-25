@@ -165,7 +165,7 @@ class PatientTrackerService extends BaseService
     public function manage_tracker_status($apptdate, $appttime, $eid, $pid, $user, $status = '', $room = '', $enc_id = '')
     {
         # First ensure the eid is not a recurrent appointment. If it is, then do not do anything and return false.
-        $pc_appt =  sqlQuery("SELECT `pc_recurrtype` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?", [$eid]);
+        $pc_appt =  QueryUtils::querySingleRow("SELECT `pc_recurrtype` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?", [$eid]);
         if ($pc_appt['pc_recurrtype'] != 0) {
             return false;
         }
@@ -174,7 +174,7 @@ class PatientTrackerService extends BaseService
         $room ??= '';
 
         # Check to see if there is an entry in the patient_tracker table.
-        $tracker = sqlQuery("SELECT id, apptdate, appttime, eid, pid, original_user, encounter, lastseq," .
+        $tracker = QueryUtils::querySingleRow("SELECT id, apptdate, appttime, eid, pid, original_user, encounter, lastseq," .
             "patient_tracker_element.room AS lastroom,patient_tracker_element.status AS laststatus " .
             "from `patient_tracker`" .
             "LEFT JOIN patient_tracker_element " .
@@ -185,7 +185,7 @@ class PatientTrackerService extends BaseService
 
         if (empty($tracker)) {
             # Add a new tracker.
-            $tracker_id = sqlInsert(
+            $tracker_id = QueryUtils::sqlInsert(
                 "INSERT INTO `patient_tracker` " .
                 "(`date`, `apptdate`, `appttime`, `eid`, `pid`, `original_user`, `encounter`, `lastseq`) " .
                 "VALUES (?,?,?,?,?,?,?,'1')",
@@ -193,7 +193,7 @@ class PatientTrackerService extends BaseService
             );
             # If there is a status or a room, then add a tracker item.
             if (!empty($status) || !empty($room)) {
-                sqlStatement(
+                QueryUtils::sqlStatementThrowException(
                     "INSERT INTO `patient_tracker_element` " .
                     "(`pt_tracker_id`, `start_datetime`, `user`, `status`, `room`, `seq`) " .
                     "VALUES (?,?,?,?,?,'1')",
@@ -225,12 +225,12 @@ class PatientTrackerService extends BaseService
             if (($status != $tracker['laststatus']) || ($room != $tracker['lastroom'])) {
                 # Status or room has changed, so need to update tracker.
                 # Update lastseq in tracker.
-                sqlStatement(
+                QueryUtils::sqlStatementThrowException(
                     "UPDATE `patient_tracker` SET  `lastseq` = ? WHERE `id` = ?",
                     [($tracker['lastseq'] + 1),$tracker_id]
                 );
                 # Add a tracker item.
-                sqlStatement(
+                QueryUtils::sqlStatementThrowException(
                     "INSERT INTO `patient_tracker_element` " .
                     "(`pt_tracker_id`, `start_datetime`, `user`, `status`, `room`, `seq`) " .
                     "VALUES (?,?,?,?,?,?)",
@@ -240,7 +240,7 @@ class PatientTrackerService extends BaseService
 
             if (!empty($enc_id)) {
                 # enc_id (encounter number) is not blank, so update this in tracker.
-                sqlStatement("UPDATE `patient_tracker` SET `encounter` = ? WHERE `id` = ?", [$enc_id,$tracker_id]);
+                QueryUtils::sqlStatementThrowException("UPDATE `patient_tracker` SET `encounter` = ? WHERE `id` = ?", [$enc_id,$tracker_id]);
             }
             $tracker['lastseq'] += 1;
             $tracker['element'] = [
@@ -254,13 +254,13 @@ class PatientTrackerService extends BaseService
         }
 
         # Ensure the entry in calendar appt entry has been updated.
-        $pc_appt =  sqlQuery("SELECT `pc_apptstatus`, `pc_room` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?", [$eid]);
+        $pc_appt =  QueryUtils::querySingleRow("SELECT `pc_apptstatus`, `pc_room` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?", [$eid]);
         if ($status != $pc_appt['pc_apptstatus']) {
-            sqlStatement("UPDATE `openemr_postcalendar_events` SET `pc_apptstatus` = ? WHERE `pc_eid` = ?", [$status,$eid]);
+            QueryUtils::sqlStatementThrowException("UPDATE `openemr_postcalendar_events` SET `pc_apptstatus` = ? WHERE `pc_eid` = ?", [$status,$eid]);
         }
 
         if ($room != $pc_appt['pc_room']) {
-            sqlStatement("UPDATE `openemr_postcalendar_events` SET `pc_room` = ? WHERE `pc_eid` = ?", [$room,$eid]);
+            QueryUtils::sqlStatementThrowException("UPDATE `openemr_postcalendar_events` SET `pc_room` = ? WHERE `pc_eid` = ?", [$room,$eid]);
         }
 
         OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new ServiceSaveEvent($this, $tracker), ServiceSaveEvent::EVENT_POST_SAVE);
