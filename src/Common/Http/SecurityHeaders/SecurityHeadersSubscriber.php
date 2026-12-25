@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Http\SecurityHeaders;
 
+use Closure;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -23,7 +24,11 @@ final readonly class SecurityHeadersSubscriber implements EventSubscriberInterfa
     /** Runs after other response listeners, so it sees the headers they set. */
     private const PRIORITY = -100;
 
-    public function __construct(private SecurityHeaderPolicy $policy)
+    /**
+     * @param Closure(): SecurityHeaderPolicy $policy called once there is a
+     *     response, because an API request reads .env only while it is handled
+     */
+    public function __construct(private Closure $policy)
     {
     }
 
@@ -39,6 +44,6 @@ final readonly class SecurityHeadersSubscriber implements EventSubscriberInterfa
         }
 
         $headers = $event->getResponse()->headers;
-        $headers->add($this->policy->missingFrom($headers));
+        $headers->add(($this->policy)()->missingFrom($headers));
     }
 }

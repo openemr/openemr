@@ -59,6 +59,19 @@ final class SecurityHeadersSubscriberTest extends TestCase
         self::assertSame(['no-referrer'], $response->headers->all('Referrer-Policy'));
     }
 
+    public function testUsesSettingsLoadedWhileHandlingTheRequest(): void
+    {
+        $environment = new ParameterBag();
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener(KernelEvents::REQUEST, static function () use ($environment): void {
+            $environment->set('OPENEMR__HEADER_REFERRER_POLICY', 'no-referrer');
+        });
+
+        $response = $this->handle(new Response('ok'), HttpKernelInterface::MAIN_REQUEST, $dispatcher, $environment);
+
+        self::assertSame(['no-referrer'], $response->headers->all('Referrer-Policy'));
+    }
+
     public function testLeavesSubRequestsAlone(): void
     {
         $response = $this->handle(new Response('ok'), HttpKernelInterface::SUB_REQUEST);
@@ -70,9 +83,10 @@ final class SecurityHeadersSubscriberTest extends TestCase
         Response $response,
         int $requestType,
         EventDispatcher $dispatcher = new EventDispatcher(),
+        ParameterBag $environment = new ParameterBag(),
     ): Response {
         $dispatcher->addSubscriber(new SecurityHeadersSubscriber(
-            SecurityHeaderPolicy::fromEnvironment(new ParameterBag()),
+            static fn(): SecurityHeaderPolicy => SecurityHeaderPolicy::fromEnvironment($environment),
         ));
         $request = new Request(attributes: ['_controller' => static fn(): Response => $response]);
 

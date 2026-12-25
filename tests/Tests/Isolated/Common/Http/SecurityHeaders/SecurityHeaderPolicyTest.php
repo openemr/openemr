@@ -62,6 +62,39 @@ final class SecurityHeaderPolicyTest extends TestCase
         ];
     }
 
+    /**
+     * @param array<string, string> $environment
+     * @param array<string, string> $pageHeaders
+     */
+    #[DataProvider('frameAncestorsProvider')]
+    public function testContentSecurityPolicyKeepsDenyInForce(array $environment, array $pageHeaders, ?string $expected): void
+    {
+        $missing = SecurityHeaderPolicy::fromEnvironment(new ParameterBag($environment))
+            ->missingFrom(new HeaderBag($pageHeaders));
+
+        self::assertSame($expected, $missing['Content-Security-Policy'] ?? null);
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, array<string, string>, ?string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function frameAncestorsProvider(): array
+    {
+        $deny = ['OPENEMR__HEADER_X_FRAME_OPTIONS' => 'deny'];
+        $policy = ['OPENEMR__HEADER_CONTENT_SECURITY_POLICY' => "frame-ancestors 'self' https://example.org"];
+
+        return [
+            'site denies framing' => [$deny, [], "frame-ancestors 'none'"],
+            'page denies framing' => [[], ['X-Frame-Options' => 'DENY'], "frame-ancestors 'none'"],
+            'page is looser than the site' => [$deny, ['X-Frame-Options' => 'SAMEORIGIN'], "frame-ancestors 'self'"],
+            'site chose its own policy' => [$deny + $policy, [], "frame-ancestors 'self' https://example.org"],
+            'site turned the policy off' => [$deny + ['OPENEMR__HEADER_CONTENT_SECURITY_POLICY' => 'off'], [], null],
+            'page sent its own policy' => [$deny, ['Content-Security-Policy' => "default-src 'self'"], null],
+        ];
+    }
+
     public function testHeaderThePageSetIsNotMissing(): void
     {
         $missing = SecurityHeaderPolicy::fromEnvironment(new ParameterBag())

@@ -112,7 +112,7 @@ class ApiApplication
         $eventDispatcher->addSubscriber(new ViewRendererListener());
 
         $eventDispatcher->addSubscriber(new SecurityHeadersSubscriber(
-            SecurityHeaderPolicy::fromEnvironment(OEEnvBag::getInstance()),
+            static fn(): SecurityHeaderPolicy => SecurityHeaderPolicy::fromEnvironment(OEEnvBag::getInstance()),
         ));
 
         $controllerResolver = new ControllerResolver($this->logger());
