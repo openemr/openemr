@@ -229,17 +229,7 @@ function editInvoice(e, id) {
     });
 }
 
-//function toencounter(enc, datestr) {
-function toencounter(rawdata) {
-    var parts = rawdata.split("~");
-    var enc = parts[0];
-    var datestr = parts[1];
-
-    top.restoreSession();
-    parent.left_nav.setEncounter(datestr, enc, parent.encounterTabFromList(window.name));
-    const params = new URLSearchParams({set_encounter: enc, csrf_token_form: top.csrf_token_js});
-    parent.left_nav.loadFrame('enc2', parent.encounterTabFromList(window.name), 'patient_file/encounter/encounter_top.php?' + params);
-}
+function toencounter(rawdata) { parent.left_nav.openEncounterFromList(rawdata, window.name); }
 
 function todocument(docid) {
   const params = new URLSearchParams({
