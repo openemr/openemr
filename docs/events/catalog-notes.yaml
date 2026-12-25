@@ -13,6 +13,11 @@
 #               "Problems found". Names nothing dispatches, and names
 #               dispatched with another class's object, are found without it.
 
+'OpenEMR\Events\Billing\ManualEraArchivedEvent':
+  note: >-
+    The digest identifies the parsed manual upload and verified posting original. It does not identify an EDI History copy.
+    Identical retries can dispatch the event again. It does not authorize posting.
+
 'OpenEMR\Events\Services\ServiceSaveEvent':
   note: >-
     Every service shares these two names. Check `$event->getService()` (for example
@@ -110,3 +115,9 @@
     list holds every module whose bootstrap file could be read, including one whose bootstrap threw
     (the exception is only logged). The failed list holds only modules whose bootstrap file could not
     be read, which core then disables, and its first entry is always an empty array.
+
+'OpenEMR\Events\Billing\BillingJavascriptEventNames':
+  dispatched: browser event
+  note: >-
+    The selected checks belong to the native form. The cancelable event detail carries eraname
+    and archiveDigest. See docs/events/manual-era-review.md for the handoff and authorization requirements.
