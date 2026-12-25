@@ -348,13 +348,15 @@ if ($providerid) {
 
                         $utime = ($slotbase + $i) * $slotsecs;
                         // Honor Admin -> Config -> Calendar start/end hours.
-                        if (!ConfiguredScheduleHours::containsSlot(
-                            $utime,
-                            $catslots,
-                            $slotsecs,
-                            $scheduleStartHour,
-                            $scheduleEndHour
-                        )) {
+                        if (
+                            !ConfiguredScheduleHours::containsSlot(
+                                $utime,
+                                $catslots,
+                                $slotsecs,
+                                $scheduleStartHour,
+                                $scheduleEndHour
+                            )
+                        ) {
                             continue;
                         }
                         $thisdate = date("Y-m-d", $utime);

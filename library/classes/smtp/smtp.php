@@ -97,15 +97,19 @@ class smtp_class
                 $this->error="reached the end of data while reading from the SMTP server connection";
                 return("");
             }
-            if (GetType($data=@fgets($this->connection, 100)) !== "string"
-            || strlen($data)==0) {
+            if (
+                GetType($data=@fgets($this->connection, 100)) !== "string"
+                || strlen($data)==0
+            ) {
                 $this->SetDataAccessError("it was not possible to read line from the SMTP server");
                 return("");
             }
             $line.=$data;
             $length=strlen($line);
-            if ($length>=2
-            && substr($line, $length-2, 2) === "\r\n") {
+            if (
+                $length>=2
+                && substr($line, $length-2, 2) === "\r\n"
+            ) {
                 $line=substr($line, 0, $length-2);
                 if ($this->debug) {
                     $this->OutputDebug("S $line");
@@ -198,8 +202,10 @@ class smtp_class
             if ($php_version<4003000) {
                 return("establishing SSL connections requires at least PHP version 4.3.0");
             }
-            if (!function_exists("extension_loaded")
-            || !extension_loaded("openssl")) {
+            if (
+                !function_exists("extension_loaded")
+                || !extension_loaded("openssl")
+            ) {
                 return("establishing SSL connections requires the OpenSSL extension enabled");
             }
         }
@@ -213,8 +219,10 @@ class smtp_class
                 return('could not resolve host "'.$domain.'"');
             }
         }
-        if (strlen((string) $this->exclude_address)
-        && !strcmp(@gethostbyname($this->exclude_address), (string) $ip)) {
+        if (
+            strlen((string) $this->exclude_address)
+            && !strcmp(@gethostbyname($this->exclude_address), (string) $ip)
+        ) {
             return('domain "'.$domain.'" resolved to an address excluded to be valid');
         }
         if ($this->debug) {
@@ -237,8 +245,10 @@ class smtp_class
     public function SASLAuthenticate($mechanisms, $credentials, &$authenticated, &$mechanism): int
     {
         $authenticated=0;
-        if (!function_exists("class_exists")
-        || !class_exists("sasl_client_class")) {
+        if (
+            !function_exists("class_exists")
+            || !class_exists("sasl_client_class")
+        ) {
             $this->error="it is not possible to authenticate using the specified mechanism because the SASL library class is not loaded";
             return(0);
         }
@@ -347,8 +357,10 @@ class smtp_class
             $weights = [];
             $mxhosts = [];
             $getmxrr=$this->getmxrr;
-            if (function_exists($getmxrr)
-            && $getmxrr($domain, $hosts, $weights)) {
+            if (
+                function_exists($getmxrr)
+                && $getmxrr($domain, $hosts, $weights)
+            ) {
                 for ($host=0; $host<count($hosts); $host++)
                     $mxhosts[$weights[$host]]=$hosts[$host];
                 KSort($mxhosts);
@@ -386,16 +398,20 @@ class smtp_class
                     $this->error="POP3 authentication server greeting was not found";
                     return(0);
                 }
-                if (!$this->PutLine("USER ".$this->user)
-                || strlen((string) $response=$this->GetLine())==0) {
+                if (
+                    !$this->PutLine("USER ".$this->user)
+                    || strlen((string) $response=$this->GetLine())==0
+                ) {
                     return(0);
                 }
                 if (strcmp((string) $this->Tokenize($response, " "), "+OK")) {
                     $this->error="POP3 authentication user was not accepted: ".$this->Tokenize("\r\n");
                     return(0);
                 }
-                if (!$this->PutLine("PASS ".$password)
-                || strlen((string) $response=$this->GetLine())==0) {
+                if (
+                    !$this->PutLine("PASS ".$password)
+                    || strlen((string) $response=$this->GetLine())==0
+                ) {
                     return(0);
                 }
                 if (strcmp((string) $this->Tokenize($response, " "), "+OK")) {
@@ -419,23 +435,29 @@ class smtp_class
             return(0);
         }
         $timeout=($this->data_timeout ?: $this->timeout);
-        if ($timeout
-        && function_exists("socket_set_timeout")) {
+        if (
+            $timeout
+            && function_exists("socket_set_timeout")
+        ) {
             socket_set_timeout($this->connection, $timeout, 0);
         }
         if ($this->debug) {
             $this->OutputDebug('Connected to SMTP server "'.$domain.'".');
         }
-        if (!strcmp((string) $localhost=$this->localhost, "")
-        && !strcmp($localhost=getenv("SERVER_NAME"), "")
-        && !strcmp($localhost=getenv("HOST"), "")) {
+        if (
+            !strcmp((string) $localhost=$this->localhost, "")
+            && !strcmp($localhost=getenv("SERVER_NAME"), "")
+            && !strcmp($localhost=getenv("HOST"), "")
+        ) {
             $localhost="localhost";
         }
         $success=0;
         if ($this->VerifyResultLines("220", $responses)>0) {
             $fallback=1;
-            if ($this->esmtp
-            || strlen((string) $this->user)) {
+            if (
+                $this->esmtp
+                || strlen((string) $this->user)
+            ) {
                 if ($this->PutLine("EHLO $localhost")) {
                     if (($success_code=$this->VerifyResultLines("250", $responses))>0) {
                         $this->esmtp_host=$this->Tokenize($responses[0], " ");
@@ -460,14 +482,18 @@ class smtp_class
                 }
             }
             if ($fallback) {
-                if ($this->PutLine("HELO $localhost")
-                && $this->VerifyResultLines("250", $responses)>0) {
+                if (
+                    $this->PutLine("HELO $localhost")
+                    && $this->VerifyResultLines("250", $responses)>0
+                ) {
                     $success=1;
                 }
             }
-            if ($success
-            && strlen((string) $this->user)
-            && strlen((string) $this->pop3_auth_host)==0) {
+            if (
+                $success
+                && strlen((string) $this->user)
+                && strlen((string) $this->pop3_auth_host)==0
+            ) {
                 if (!IsSet($this->esmtp_extensions["AUTH"])) {
                     $this->error="server does not require authentication";
                     $success=0;
@@ -490,8 +516,10 @@ class smtp_class
                         $credentials["workstation"]=$this->workstation;
                     }
                     $success=$this->SASLAuthenticate($mechanisms, $credentials, $authenticated, $mechanism);
-                    if (!$success
-                    && !strcmp((string) $mechanism, "PLAIN")) {
+                    if (
+                        !$success
+                        && !strcmp((string) $mechanism, "PLAIN")
+                    ) {
                         /*
                          * Author:  Russell Robinson, 25 May 2003, http://www.tectite.com/
                          * Purpose: Try various AUTH PLAIN authentication methods.
@@ -525,8 +553,10 @@ class smtp_class
                             $success=$this->SASLAuthenticate($mechanisms, $credentials, $authenticated, $mechanism);
                         }
                     }
-                    if ($success
-                    && strlen((string) $mechanism)==0) {
+                    if (
+                        $success
+                        && strlen((string) $mechanism)==0
+                    ) {
                         $this->error="it is not supported any of the authentication mechanisms required by the server";
                         $success=0;
                     }
@@ -567,8 +597,10 @@ class smtp_class
         if (!$this->PutLine("MAIL FROM:<$sender>")) {
             return(0);
         }
-        if (!IsSet($this->esmtp_extensions["PIPELINING"])
-        && $this->VerifyResultLines("250", $responses)<=0) {
+        if (
+            !IsSet($this->esmtp_extensions["PIPELINING"])
+            && $this->VerifyResultLines("250", $responses)<=0
+        ) {
             return(0);
         }
         $this->state="SenderSet";
@@ -663,8 +695,10 @@ class smtp_class
 
     public function PrepareData(&$data, &$output, $preg = 1)
     {
-        if ($preg
-        && function_exists("preg_replace")) {
+        if (
+            $preg
+            && function_exists("preg_replace")
+        ) {
             $output=preg_replace(["/\n\n|\r\r/","/(^|[^\r])\n/","/\r([^\n]|\$)/D","/(^|\n)\\./"], ["\r\n\r\n","\\1\r\n","\r\n\\1","\\1.."], (string) $data);
         } else {
             $output=preg_replace("#(^|\n)\\.#m", "\\1..", (string) preg_replace("#\r([^\n]|\$)#m", "\r\n\\1", (string) preg_replace("#(^|[^\r])\n#m", "\\1\r\n", (string) preg_replace("#\n\n|\r\r#m", "\r\n\r\n", (string) $data))));
@@ -688,8 +722,10 @@ class smtp_class
             return(0);
         }
         $this->error="";
-        if (!$this->PutLine("\r\n.")
-        || $this->VerifyResultLines("250", $responses)<=0) {
+        if (
+            !$this->PutLine("\r\n.")
+            || $this->VerifyResultLines("250", $responses)<=0
+        ) {
             return(0);
         }
         $this->state="Connected";
@@ -709,8 +745,10 @@ class smtp_class
                 return(0);
         }
         $this->error="";
-        if (!$this->PutLine("RSET")
-        || $this->VerifyResultLines("250", $responses)<=0) {
+        if (
+            !$this->PutLine("RSET")
+            || $this->VerifyResultLines("250", $responses)<=0
+        ) {
             return(0);
         }
         $this->state="Connected";
@@ -724,11 +762,13 @@ class smtp_class
             return(0);
         }
         $this->error="";
-        if (!strcmp((string) $this->state, "Connected")
-        && $quit
-        && (!$this->PutLine("QUIT")
-        || ($this->VerifyResultLines("221", $responses)<=0
-        && !$this->disconnected_error))) {
+        if (
+            !strcmp((string) $this->state, "Connected")
+            && $quit
+            && (!$this->PutLine("QUIT")
+            || ($this->VerifyResultLines("221", $responses)<=0
+            && !$this->disconnected_error))
+        ) {
             return(0);
         }
         if ($this->disconnected_error) {
@@ -753,8 +793,10 @@ class smtp_class
                         break;
                     }
                 }
-                if ($success
-                && ($success=$this->StartData())) {
+                if (
+                    $success
+                    && ($success=$this->StartData())
+                ) {
                     for ($header_data="",$header=0; $header<count($headers); $header++)
                         $header_data.=$headers[$header]."\r\n";
                     if (($success=$this->SendData($header_data."\r\n"))) {

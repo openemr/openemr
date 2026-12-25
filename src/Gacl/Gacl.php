@@ -26,7 +26,7 @@ use OpenEMR\Core\OEGlobalsBag;
  * Path to ADODB.
  */
 
-if ( !defined('ADODB_DIR') ) {
+if (!defined('ADODB_DIR')) {
     define('ADODB_DIR', __DIR__.'/../vendor/adodb/adodb-php');
 }
 
@@ -75,10 +75,10 @@ class Gacl
         $available_options = ['db','debug','items_per_page','max_select_box_items','max_search_return_items','db_table_prefix'];
 
         // Values supplied in $options array overwrite those in the config file.
-        if ( file_exists($this->config_file) ) {
+        if (file_exists($this->config_file)) {
                 $config = parse_ini_file($this->config_file);
 
-            if ( is_array($config) ) {
+            if (is_array($config)) {
                     $gacl_options = array_merge($config, $options ?? []);
             }
 
@@ -89,7 +89,7 @@ class Gacl
             foreach ($options as $key => $value) {
                 $this->debug_text("Option: $key");
 
-                if (in_array($key, $available_options) ) {
+                if (in_array($key, $available_options)) {
                     $this->debug_text("Valid Config options: $key");
                     // AI / Claude Code refactored to solve phpstan reported issue
                     $stringVal = is_scalar($value) ? (string) $value : '';
@@ -233,7 +233,7 @@ class Gacl
             foreach ($aro_value_array as $aro_value) {
                 $this->debug_text("acl_query_array(): ARO Section Value: $aro_section_value ARO VALUE: $aro_value");
 
-                if ( $this->acl_check($aco_section_value, $aco_value, $aro_section_value, $aro_value) ) {
+                if ($this->acl_check($aco_section_value, $aco_value, $aro_section_value, $aro_value)) {
                     $this->debug_text("acl_query_array(): ACL_CHECK True");
                     $retarr[$aro_section_value][] = $aro_value;
                 } else {
@@ -340,7 +340,7 @@ class Gacl
             // if we are querying an aro group
         if ($aro_section_value == $this->_group_switch) {
             // if acl_get_groups did not return an array
-            if ( !isset($sql_aro_group_ids) ) {
+            if (!isset($sql_aro_group_ids)) {
                 $this->debug_text('acl_query(): Invalid ARO Group: '. $aro_value);
                 return FALSE;
             }
@@ -353,7 +353,7 @@ class Gacl
             $query .= '
 						AND		((ar.section_value='. $this->db->Quote($aro_section_value) .' AND ar.value='. $this->db->Quote($aro_value) .')';
 
-            if ( isset($sql_aro_group_ids) ) {
+            if (isset($sql_aro_group_ids)) {
                 $query .= ' OR rg.id IN ('. $sql_aro_group_ids .')';
 
                 $order_by[] = '(CASE WHEN ar.value IS NULL THEN 0 ELSE 1 END) DESC';
@@ -367,7 +367,7 @@ class Gacl
             // if we are querying an axo group
         if ($axo_section_value == $this->_group_switch) {
             // if acl_get_groups did not return an array
-            if ( !isset($sql_axo_group_ids) ) {
+            if (!isset($sql_axo_group_ids)) {
                 $this->debug_text('acl_query(): Invalid AXO Group: '. $axo_value);
                 return FALSE;
             }
@@ -436,7 +436,7 @@ class Gacl
             if ($return_all) {
                 foreach ($row as $single_row) {
                     $allow = FALSE;
-                    if ( isset($single_row[1]) AND $single_row[1] == 1 ) {
+                    if (isset($single_row[1]) AND $single_row[1] == 1) {
                         $allow = TRUE;
                     }
                     if ($retarr === false) {
@@ -449,7 +449,7 @@ class Gacl
                 }
             } else {
                 $allow = FALSE;
-                if ( isset($row[1]) AND $row[1] == 1 ) {
+                if (isset($row[1]) AND $row[1] == 1) {
                     $allow = TRUE;
                 }
                     $retarr = ['acl_id' => &$row[0], 'return_value' => &$row[2], 'allow' => $allow];
@@ -534,7 +534,7 @@ class Gacl
              * This essentially creates a virtual "subtree" and ignores all outside groups.
              * Useful for sites like sourceforge where you may separate groups by "project".
              */
-        if ( $root_group != '') {
+        if ($root_group != '') {
             // It is important to note the below line modifies the tables being selected.
             // This is the reason for the WHERE variable.
             $query .= ','. $group_table .' g3';

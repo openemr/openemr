@@ -785,11 +785,11 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
                 '#sq-alert should confirm the EHR-launch save landed — missing it means api.php returned non-2xx under the EHR-launch bearer',
             );
             if (
-            preg_match(
-                '~QuestionnaireResponse/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})~',
-                $bodyText,
-                $uuidMatch,
-            ) !== 1
+                preg_match(
+                    '~QuestionnaireResponse/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})~',
+                    $bodyText,
+                    $uuidMatch,
+                ) !== 1
             ) {
                 $this->fail(
                     '#sq-working should name the created QuestionnaireResponse by FHIR uuid — proof the '

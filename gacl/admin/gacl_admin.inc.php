@@ -39,10 +39,10 @@ use OpenEMR\Services\Storage\CacheDirectory;
 $config_file ??= __DIR__.'/../gacl.ini.php';
 
 //Values supplied in $gacl_options array overwrite those in the config file.
-if ( file_exists($config_file) ) {
+if (file_exists($config_file)) {
     $config = parse_ini_file($config_file);
 
-    if ( is_array($config) ) {
+    if (is_array($config)) {
         $gacl_options = isset($gacl_options) ? array_merge($config, $gacl_options) : $config;
     }
     unset($config);

@@ -430,8 +430,10 @@ final readonly class ObservationExtractionWriter
         // This writer makes the row inactive when it deletes the form; a deleted form whose row
         // is still active was deleted by a clinician, and is left as they left it. FHIR serves
         // no vital sign from a deleted form.
-        if ($id !== null && self::int($row['activity'] ?? null) !== 0
-            && $this->formIsDeleted($response, $id, self::VITALS_FORMDIR)) {
+        if (
+            $id !== null && self::int($row['activity'] ?? null) !== 0
+            && $this->formIsDeleted($response, $id, self::VITALS_FORMDIR)
+        ) {
             return 0;
         }
         // Update only: vitals the response has live are kept up to date; none are added, and a
