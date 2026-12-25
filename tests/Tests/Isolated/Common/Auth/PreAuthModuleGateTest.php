@@ -20,6 +20,7 @@ use OpenEMR\Common\Auth\PreAuthModuleGate;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -51,7 +52,19 @@ final class PreAuthModuleGateTest extends TestCase
     {
         $request = Request::create(self::LOGIN_URL, 'POST', $post);
 
-        $this->assertSame($expected, $this->bootstrapsModules($request, $this->session()));
+        $this->assertSame($expected, $this->bootstrapsModules($request, $this->session(), pageHandlesLogin: true));
+    }
+
+    /**
+     * @param array<string, string> $post
+     */
+    #[TestWith([['new_login_session_management' => '1', 'authUser' => 'admin', 'clearPass' => 'pass']])]
+    #[TestWith([['new_login_session_management' => '1', OidcLoginRequestEvent::ID_TOKEN_FIELD => 'token']])]
+    public function testALoginPostToAnotherPageSkipsModules(array $post): void
+    {
+        $request = Request::create('/interface/main/tabs/main.php?auth=login', 'POST', $post);
+
+        $this->assertFalse($this->bootstrapsModules($request, $this->session()));
     }
 
     /**
@@ -88,7 +101,7 @@ final class PreAuthModuleGateTest extends TestCase
     {
         [$session, $answer] = $this->heldLoginAndAnswer();
 
-        $this->assertTrue($this->bootstrapsModules($answer, $session, resumesPendingMfaLogin: true));
+        $this->assertTrue($this->bootstrapsModules($answer, $session, pageHandlesLogin: true));
     }
 
     public function testOnlyTheChallengePageResumesTheHeldLogin(): void
@@ -103,21 +116,21 @@ final class PreAuthModuleGateTest extends TestCase
         [$session] = $this->heldLoginAndAnswer();
         $answer = $this->challengeAnswer('0123456789abcdef0123456789abcdef');
 
-        $this->assertFalse($this->bootstrapsModules($answer, $session, resumesPendingMfaLogin: true));
+        $this->assertFalse($this->bootstrapsModules($answer, $session, pageHandlesLogin: true));
     }
 
     private function bootstrapsModules(
         Request $request,
         Session $session,
         bool $ignoreAuth = false,
-        bool $resumesPendingMfaLogin = false,
+        bool $pageHandlesLogin = false,
     ): bool {
         return PreAuthModuleGate::bootstrapsModules(
             $request,
             $session,
             new OEGlobalsBag([]),
             $ignoreAuth,
-            $resumesPendingMfaLogin,
+            $pageHandlesLogin,
             new FrozenClock(new \DateTimeImmutable('@1000')),
         );
     }

@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Dispatched by the login for a post that carries an OIDC ID token.
+ * Dispatched by the login for a post that carries an OIDC ID token. Only
+ * interface/main/main_screen.php?auth=login handles such a post.
  *
  * A module listener validates the token, finds the local user linked to its
  * issuer and subject, and reports both. Core then runs the account checks

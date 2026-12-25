@@ -27,11 +27,11 @@ final class PreAuthModuleGate
      * sign-in events it dispatches. Bootstrapping is expensive, so a request
      * auth.inc.php will only send to the login screen skips it. Modules load
      * for pages that skip authentication, for a session with a signed-in
-     * user, for a login post that carries a first factor, and for an answer
-     * to the MFA challenge of a login held for its second factor.
+     * user, and, on the page that handles the login, for a login post that
+     * carries a first factor or answers the MFA challenge of a held login.
      *
      * @param bool $ignoreAuth the page does not run auth.inc.php
-     * @param bool $resumesPendingMfaLogin the page checks the second factor of a held login
+     * @param bool $pageHandlesLogin the page may start a login or resume one held for its second factor
      * @param ?ClockInterface $clock defaults to the service container's
      */
     public static function bootstrapsModules(
@@ -39,7 +39,7 @@ final class PreAuthModuleGate
         SessionInterface $session,
         OEGlobalsBag $globals,
         bool $ignoreAuth,
-        bool $resumesPendingMfaLogin,
+        bool $pageHandlesLogin,
         ?ClockInterface $clock = null,
     ): bool {
         if ($ignoreAuth) {
@@ -49,10 +49,10 @@ final class PreAuthModuleGate
         if (is_string($authUser) && $authUser !== '') {
             return true;
         }
-        if (FirstFactor::ofLoginRequest($request, $globals) instanceof FirstFactor) {
-            return true;
+        if (!$pageHandlesLogin) {
+            return false;
         }
-        return $resumesPendingMfaLogin
-            && PendingMfaLogin::resumeForChallengeAnswer($request, $session, $clock ?? ServiceContainer::getClock()) instanceof PendingMfaLogin;
+        return FirstFactor::ofLoginRequest($request, $globals) instanceof FirstFactor
+            || PendingMfaLogin::resumeForChallengeAnswer($request, $session, $clock ?? ServiceContainer::getClock()) instanceof PendingMfaLogin;
     }
 }
