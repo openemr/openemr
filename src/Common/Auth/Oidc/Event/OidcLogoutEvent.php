@@ -3,7 +3,8 @@
 /**
  * Dispatched when a user signs out of a session started by an OIDC sign-in,
  * before the session is destroyed. A module can use it to end the session
- * at the provider too.
+ * at the provider too. Core closes the local session even when a listener
+ * throws, but a listener must not exit: that would leave the session open.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

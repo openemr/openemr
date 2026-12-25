@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Auth\Oidc\Session;
 
 use Lcobucci\Clock\FrozenClock;
+use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\Oidc\Event\OidcLogoutEvent;
 use OpenEMR\Common\Auth\Oidc\Identity\NormalizedIdentity;
 use OpenEMR\Common\Auth\Oidc\Session\OidcSessionGuard;
@@ -20,7 +21,9 @@ use OpenEMR\Common\Auth\Oidc\Session\OidcSessionHelper;
 use OpenEMR\Common\Auth\Oidc\Token\TokenRevocationCheckerInterface;
 use OpenEMR\Common\Auth\Oidc\Token\ValidatedToken;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
@@ -29,6 +32,7 @@ final class OidcSessionGuardIsolatedTest extends TestCase
 {
     private EventDispatcher $dispatcher;
     private Session $session;
+    private bool $closed = false;
 
     protected function setUp(): void
     {
@@ -57,7 +61,7 @@ final class OidcSessionGuardIsolatedTest extends TestCase
     {
         $this->signedInWithOidc(expiresAt: 2000);
 
-        self::assertSame('OIDC token expired, so force logout', $this->guard(now: 2000)->endReason($this->session));
+        self::assertSame('OIDC token expired', $this->guard(now: 2000)->endReason($this->session));
     }
 
     #[Test]
@@ -66,7 +70,7 @@ final class OidcSessionGuardIsolatedTest extends TestCase
         $this->signedInWithOidc(expiresAt: 2000);
         $this->session->remove('oidc_token_expiry');
 
-        self::assertSame('OIDC token expired, so force logout', $this->guard(now: 1000)->endReason($this->session));
+        self::assertSame('OIDC token expired', $this->guard(now: 1000)->endReason($this->session));
     }
 
     #[Test]
@@ -74,26 +78,57 @@ final class OidcSessionGuardIsolatedTest extends TestCase
     {
         $this->signedInWithOidc(expiresAt: 2000);
 
-        self::assertSame('OIDC token revoked, so force logout', $this->guard(now: 1000, revoked: true)->endReason($this->session));
+        self::assertSame('OIDC token revoked', $this->guard(now: 1000, revoked: true)->endReason($this->session));
     }
 
     #[Test]
-    public function signOutTellsModulesAndForgetsTheToken(): void
+    public function signOutTellsModulesThenClosesTheSession(): void
     {
         $this->signedInWithOidc(expiresAt: 2000);
         $events = [];
-        $this->dispatcher->addListener(OidcLogoutEvent::EVENT_NAME, static function (OidcLogoutEvent $event) use (&$events): void {
+        $this->dispatcher->addListener(OidcLogoutEvent::EVENT_NAME, function (OidcLogoutEvent $event) use (&$events): void {
+            self::assertFalse($this->closed, 'Modules hear of the sign-out while the session still exists');
             $events[] = $event;
         });
 
-        $this->guard(now: 1000)->signOut($this->session);
+        $this->signOut();
 
         self::assertCount(1, $events);
         self::assertSame('https://idp.example', $events[0]->issuer);
         self::assertSame('subject', $events[0]->subject);
         self::assertSame('doctor', $events[0]->username);
         self::assertSame('revocation-key', $events[0]->revocationKey);
-        self::assertFalse((new OidcSessionHelper($this->session))->isOidcSession());
+        self::assertTrue($this->closed);
+    }
+
+    #[Test]
+    public function signOutClosesTheSessionWhenAListenerFails(): void
+    {
+        $this->signedInWithOidc(expiresAt: 2000);
+        $this->dispatcher->addListener(OidcLogoutEvent::EVENT_NAME, static function (): never {
+            throw new \RuntimeException('provider unreachable');
+        });
+
+        $this->signOut();
+
+        self::assertTrue($this->closed);
+    }
+
+    #[Test]
+    public function signOutClosesTheSessionWhenAListenerIsBroken(): void
+    {
+        $this->signedInWithOidc(expiresAt: 2000);
+        $this->dispatcher->addListener(OidcLogoutEvent::EVENT_NAME, static function (): never {
+            throw new \LogicException('listener bug');
+        });
+
+        try {
+            $this->signOut();
+            self::fail('A listener bug must still surface');
+        } catch (\LogicException $e) {
+            self::assertSame('listener bug', $e->getMessage());
+        }
+        self::assertTrue($this->closed);
     }
 
     #[Test]
@@ -104,16 +139,36 @@ final class OidcSessionGuardIsolatedTest extends TestCase
             self::fail('Only a session an OIDC sign-in started has a provider to sign out of');
         });
 
-        $this->guard(now: 1000)->signOut($this->session);
+        $this->signOut();
 
-        self::assertSame(['authUser' => 'admin'], $this->session->all());
+        self::assertTrue($this->closed);
+    }
+
+    #[Test]
+    #[TestWith([FirstFactor::Password, false])]
+    #[TestWith([FirstFactor::GoogleSignIn, false])]
+    #[TestWith([FirstFactor::Oidc, true])]
+    public function onlyAnotherFirstFactorDropsTheToken(FirstFactor $firstFactor, bool $keepsToken): void
+    {
+        $this->signedInWithOidc(expiresAt: 2000);
+
+        $this->guard(now: 1000)->loginSucceeded($this->session, $firstFactor);
+
+        self::assertSame($keepsToken, (new OidcSessionHelper($this->session))->isOidcSession());
+    }
+
+    private function signOut(): void
+    {
+        $this->guard(now: 1000)->signOut($this->session, function (): void {
+            $this->closed = true;
+        });
     }
 
     private function guard(int $now, bool $revoked = false): OidcSessionGuard
     {
         $revocations = $this->createStub(TokenRevocationCheckerInterface::class);
         $revocations->method('isRevoked')->willReturn($revoked);
-        return new OidcSessionGuard($this->dispatcher, $revocations, new FrozenClock(new \DateTimeImmutable('@' . $now)));
+        return new OidcSessionGuard($this->dispatcher, $revocations, new FrozenClock(new \DateTimeImmutable('@' . $now)), new NullLogger());
     }
 
     private function signedInWithOidc(int $expiresAt): void

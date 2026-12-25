@@ -81,8 +81,10 @@ final readonly class OidcSignIn
         if (!$this->authUtils->startOidcSession($identity)) {
             return false;
         }
-        $this->authUtils->recordSuccessfulExternalLogin();
-        (new OidcSessionHelper($session))->setTokenMetadata($token, $audience);
+        // Nothing that can fail may come between these: a session without the token would never expire with it.
+        $helper = new OidcSessionHelper($session);
+        $helper->clearTokenMetadata();
+        $helper->setTokenMetadata($token, $audience);
         return true;
     }
 

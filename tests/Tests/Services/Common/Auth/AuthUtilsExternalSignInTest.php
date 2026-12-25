@@ -14,8 +14,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Common\Auth;
 
+use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\Oidc\Identity\ExternalIdentityMapping;
+use OpenEMR\Common\Auth\PendingMfaLogin;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
@@ -133,19 +136,48 @@ final class AuthUtilsExternalSignInTest extends TestCase
         self::assertSame(1, $this->auditRows('OIDC failure: ' . self::TEST_IP . '. IP address has been manually blocked'));
     }
 
-    public function testRecordSuccessfulExternalLoginClearsTheCountOnlyWhenAllowed(): void
+    public function testARefusalFromABlockedAddressDoesNotExtendTheBlock(): void
     {
+        $this->setGlobal('ip_max_failed_logins', 2);
+        $this->setGlobal('ip_time_reset_password_max_failed_logins', 0);
+        $authUtils = new AuthUtils('login');
+        self::assertTrue($authUtils->isExternalLoginAllowed('OIDC failure'));
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `ip_tracking` SET `ip_login_fail_counter` = 2, `ip_auto_block_emailed` = 1 WHERE `ip_string` = ?',
+            [self::TEST_IP],
+        );
+
+        self::assertFalse($authUtils->isExternalLoginAllowed('OIDC failure'));
+
+        self::assertSame(2, $this->failCount());
+        self::assertSame(1, $this->auditRows('OIDC failure: ' . self::TEST_IP . '. IP address exceeded maximum number of failed logins'));
+    }
+
+    public function testStartOidcSessionClearsTheFailedLoginCountOnlyWhenAllowed(): void
+    {
+        $identity = new ExternalIdentityMapping(self::adminId(), self::ISSUER, 'admin-subject');
         $authUtils = new AuthUtils('login');
         $authUtils->isExternalLoginAllowed('OIDC failure');
         QueryUtils::sqlStatementThrowException('UPDATE `ip_tracking` SET `ip_login_fail_counter` = 2 WHERE `ip_string` = ?', [self::TEST_IP]);
 
         $this->setGlobal('clear_ip_counter_on_auth_success', false);
-        $authUtils->recordSuccessfulExternalLogin();
+        self::assertTrue($authUtils->startOidcSession($identity));
         self::assertSame(2, $this->failCount());
 
         $this->setGlobal('clear_ip_counter_on_auth_success', true);
-        $authUtils->recordSuccessfulExternalLogin();
+        self::assertTrue($authUtils->startOidcSession($identity));
         self::assertSame(0, $this->failCount());
+    }
+
+    public function testAHeldLoginResumesOnlyWhileItsTokenStands(): void
+    {
+        $authUtils = new AuthUtils('login');
+        self::assertTrue($authUtils->startOidcSession(new ExternalIdentityMapping(self::adminId(), self::ISSUER, 'admin-subject')));
+        $held = PendingMfaLogin::hold($this->session, '', FirstFactor::Oidc, new FrozenClock(new \DateTimeImmutable('@1000')));
+
+        self::assertTrue($authUtils->mayResumeHeldLogin($held));
+        self::assertFalse($authUtils->mayResumeHeldLogin($held, 'OIDC token expired'));
+        self::assertSame(1, $this->auditRows('failure: ' . self::TEST_IP . '. OIDC token expired'));
     }
 
     private function setGlobal(string $key, mixed $value): void
@@ -202,6 +234,7 @@ final class AuthUtilsExternalSignInTest extends TestCase
         QueryUtils::sqlStatementThrowException('DELETE FROM `groups` WHERE `user` = ?', [self::TEST_USERNAME]);
         QueryUtils::sqlStatementThrowException('DELETE FROM `users` WHERE `username` = ?', [self::TEST_USERNAME]);
         QueryUtils::sqlStatementThrowException('DELETE FROM `ip_tracking` WHERE `ip_string` = ?', [self::TEST_IP]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM `log_comment_encrypt` WHERE `log_id` > ?', [$this->lastLogId]);
         QueryUtils::sqlStatementThrowException('DELETE FROM `log` WHERE `id` > ?', [$this->lastLogId]);
     }
 }

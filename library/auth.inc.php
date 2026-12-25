@@ -47,7 +47,7 @@ $pendingMfaLogin = $pageHandlesLogin
     : null;
 if (
     $pendingMfaLogin instanceof PendingMfaLogin
-    && !(new AuthUtils('login'))->mayResumeHeldLogin($pendingMfaLogin)
+    && !(new AuthUtils('login'))->mayResumeHeldLogin($pendingMfaLogin, $oidcSessionGuard->endReason($session))
 ) {
     // The first factor's checks would now refuse this login, so resuming must too.
     PendingMfaLogin::discard($session);
@@ -62,7 +62,6 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
 } elseif ($pageHandlesLogin && $firstFactor instanceof FirstFactor) {
     // Attempt login. A new first factor replaces any login still waiting on its second.
     PendingMfaLogin::discard($session);
-    $oidcSessionGuard->forgetToken($session);
 
     // set the language
     $session->set('language_choice', (!empty($_POST['languageChoice']) ? $_POST['languageChoice'] : 1));
@@ -92,6 +91,7 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
 
     // login attempt success
     $session->remove('loginfailure');
+    $oidcSessionGuard->loginSucceeded($session, $firstFactor);
     MfaEnrollmentGate::recordSignIn($session, $firstFactor, $googleIdentity?->hostedDomain);
     MfaEnrollmentGate::markSignedInNow(CurrentRequest::get());
 
@@ -109,8 +109,7 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
             EventAuditLogger::getInstance()->newEvent("logout", $authUser, $authProvider, 1, "success");
         }
     }
-    $oidcSessionGuard->signOut($session);
-    authCloseSession();
+    $oidcSessionGuard->signOut($session, authCloseSession(...));
     authLoginScreen(true);
 } else {
     // Check if session is valid (already logged in user)
@@ -131,10 +130,10 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
 // Ensure user has not timed out, if applicable.
 // Skip on login since the session_tracker entry is not ready yet.
 if (empty($skipSessionExpirationCheck)) {
-    $logoutReason = SessionTracker::isSessionExpired() ? 'timeout, so force logout' : $oidcSessionGuard->endReason($session);
+    $logoutReason = SessionTracker::isSessionExpired() ? 'timeout' : $oidcSessionGuard->endReason($session);
     if ($logoutReason !== null) {
         // User has timed out, or the OIDC token the session rests on lapsed.
-        EventAuditLogger::getInstance()->newEvent("logout", $session->get('authUser'), $session->get('authProvider'), 0, $logoutReason);
+        EventAuditLogger::getInstance()->newEvent("logout", $session->get('authUser'), $session->get('authProvider'), 0, $logoutReason . ', so force logout');
         authCloseSession();
         authLoginScreen(true);
     } elseif (empty($_REQUEST['skip_timeout_reset'])) {

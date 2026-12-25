@@ -17,12 +17,15 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Auth\Oidc\Session;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\Oidc\Event\OidcLogoutEvent;
 use OpenEMR\Common\Auth\Oidc\Token\TokenRevocationCheckerInterface;
 use OpenEMR\Common\Auth\Oidc\Token\TokenRevocationService;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\FailOpenEventDispatch;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -34,6 +37,8 @@ final readonly class OidcSessionGuard
 
     private ClockInterface $clock;
 
+    private LoggerInterface $logger;
+
     /**
      * Collaborators left null come from the kernel and the service container.
      */
@@ -41,10 +46,12 @@ final readonly class OidcSessionGuard
         ?EventDispatcherInterface $dispatcher = null,
         ?TokenRevocationCheckerInterface $revocations = null,
         ?ClockInterface $clock = null,
+        ?LoggerInterface $logger = null,
     ) {
         $this->dispatcher = $dispatcher ?? OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
         $this->revocations = $revocations ?? new TokenRevocationService(EventAuditLogger::getInstance());
         $this->clock = $clock ?? ServiceContainer::getClock();
+        $this->logger = $logger ?? ServiceContainer::getLogger();
     }
 
     /**
@@ -61,43 +68,58 @@ final readonly class OidcSessionGuard
             return null;
         }
         if ($helper->isTokenRevoked($this->revocations)) {
-            return 'OIDC token revoked, so force logout';
+            return 'OIDC token revoked';
         }
         $expiry = $helper->getTokenExpiry();
         if ($expiry === null || $expiry <= $this->clock->now()->getTimestamp()) {
-            return 'OIDC token expired, so force logout';
+            return 'OIDC token expired';
         }
         return null;
     }
 
     /**
-     * Forget the token an earlier OIDC sign-in left in the session, as a new
-     * login must.
+     * Drop the token an earlier OIDC sign-in left, once a login by another
+     * first factor replaced its user. Call it only after that login
+     * succeeds: a failed one leaves the earlier user signed in, and the
+     * session must then keep the token that can end it.
      */
-    public function forgetToken(SessionInterface $session): void
+    public function loginSucceeded(SessionInterface $session, FirstFactor $firstFactor): void
     {
-        (new OidcSessionHelper($session))->clearTokenMetadata();
+        if ($firstFactor !== FirstFactor::Oidc) {
+            (new OidcSessionHelper($session))->clearTokenMetadata();
+        }
     }
 
     /**
-     * Dispatch OidcLogoutEvent for a session an OIDC sign-in started, and
-     * forget its token. Does nothing for any other session.
+     * Tell modules that the user signed out of a session an OIDC sign-in
+     * started, then close the session. A listener's failure never keeps the
+     * session open.
+     *
+     * @param \Closure(): void $closeSession
      */
-    public function signOut(SessionInterface $session): void
+    public function signOut(SessionInterface $session, \Closure $closeSession): void
+    {
+        try {
+            $this->dispatchLogout($session);
+        } finally {
+            $closeSession();
+        }
+    }
+
+    private function dispatchLogout(SessionInterface $session): void
     {
         $helper = new OidcSessionHelper($session);
-        if (!$helper->isOidcSession()) {
-            return;
-        }
         $issuer = $helper->getIssuer();
         $subject = $helper->getSubject();
-        if ($issuer !== null && $subject !== null) {
-            $username = $session->get('authUser');
-            $this->dispatcher->dispatch(
-                new OidcLogoutEvent($issuer, $subject, is_string($username) ? $username : '', $helper->getRevocationKey()),
-                OidcLogoutEvent::EVENT_NAME,
-            );
+        if (!$helper->isOidcSession() || $issuer === null || $subject === null) {
+            return;
         }
-        $helper->clearTokenMetadata();
+        $username = $session->get('authUser');
+        FailOpenEventDispatch::dispatch(
+            $this->dispatcher,
+            $this->logger,
+            new OidcLogoutEvent($issuer, $subject, is_string($username) ? $username : '', $helper->getRevocationKey()),
+            OidcLogoutEvent::EVENT_NAME,
+        );
     }
 }

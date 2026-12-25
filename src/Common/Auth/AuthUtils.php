@@ -1373,13 +1373,15 @@ class AuthUtils
      * expiry when the first factor was a password. authCheckSession() checks
      * the active flag and password hash at completion. Logs a refusal as a
      * failed login.
+     *
+     * @param ?string $lapsed why the identity provider's token behind the first factor no longer stands
      */
-    public function mayResumeHeldLogin(PendingMfaLogin $pending): bool
+    public function mayResumeHeldLogin(PendingMfaLogin $pending, ?string $lapsed = null): bool
     {
         if ($this->isLoginIpBlocked($pending->username)) {
             return false;
         }
-        $reason = $this->heldLoginRefusal($pending);
+        $reason = $lapsed ?? $this->heldLoginRefusal($pending);
         if ($reason === null) {
             return true;
         }
@@ -2211,7 +2213,8 @@ class AuthUtils
     /**
      * Start a session for the local user an OIDC sign-in names, after the
      * account checks every external sign-in applies. Writes an audit row
-     * for the outcome either way.
+     * for the outcome either way. Writes the session last, so a failure
+     * before then signs no one in.
      *
      * @return bool true when the session was started
      */
@@ -2231,6 +2234,9 @@ class AuthUtils
             return false;
         }
 
+        if (self::shouldClearIpCounterOnAuthSuccess()) {
+            $this->resetIpLoginFailedCounter($ip['ip']);
+        }
         EventAuditLogger::getInstance()->newEvent('login', $status->username, $status->authGroup, 1, 'Auth success via OIDC by ' . $who . ' : ' . $ip['ip_string']);
         self::setUserSessionVariables($status->username, $status->passwordHash, $user, $status->authGroup);
         return true;
@@ -2240,7 +2246,8 @@ class AuthUtils
      * Whether a sign-in that does not go through confirmPassword(), such as
      * an OIDC sign-in, may go ahead from the caller's IP address. A blocked
      * address gets the same audit row, notification and timing delay as a
-     * blocked password attempt.
+     * blocked password attempt, but the refusal is not counted as a failed
+     * login, which would extend the block for passwords too.
      *
      * @param string $beginLog audit prefix, such as 'OIDC failure'
      */
@@ -2253,7 +2260,6 @@ class AuthUtils
             return true;
         }
 
-        $this->incrementIpLoginFailedCounter($ip['ip']);
         $reason = $result['force_block']
             ? 'IP address has been manually blocked'
             : 'IP address exceeded maximum number of failed logins';
@@ -2277,21 +2283,6 @@ class AuthUtils
     {
         $ip = collectIpAddresses();
         EventAuditLogger::getInstance()->newEvent('login', '', '', 0, $beginLog . ': ' . $ip['ip_string'] . '. ' . $reason);
-    }
-
-    /**
-     * Record a sign-in that did not go through confirmPassword(). Clears the
-     * IP address's failed-login count only when the
-     * clear_ip_counter_on_auth_success global allows it, as the password
-     * path does.
-     */
-    public function recordSuccessfulExternalLogin(): void
-    {
-        if (!self::shouldClearIpCounterOnAuthSuccess()) {
-            return;
-        }
-        $ip = collectIpAddresses();
-        $this->resetIpLoginFailedCounter($ip['ip']);
     }
 
     /**

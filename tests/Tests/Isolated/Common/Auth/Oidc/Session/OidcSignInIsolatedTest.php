@@ -52,7 +52,6 @@ final class OidcSignInIsolatedTest extends TestCase
         $this->authUtils->expects(self::once())->method('startOidcSession')
             ->with(self::callback(static fn (ExternalIdentityMapping $identity): bool => $identity->userId === 7))
             ->willReturn(true);
-        $this->authUtils->expects(self::once())->method('recordSuccessfulExternalLogin');
         $this->authUtils->expects(self::never())->method('logExternalLoginFailure');
         $this->vouchForTheToken();
 
@@ -135,11 +134,26 @@ final class OidcSignInIsolatedTest extends TestCase
     {
         $this->authUtils->method('isExternalLoginAllowed')->willReturn(true);
         $this->authUtils->method('startOidcSession')->willReturn(false);
-        $this->authUtils->expects(self::never())->method('recordSuccessfulExternalLogin');
         $this->vouchForTheToken();
 
         self::assertFalse($this->signIn()->attempt($this->loginPost(), $this->session));
         self::assertFalse((new OidcSessionHelper($this->session))->isOidcSession());
+    }
+
+    #[Test]
+    public function aRefusedSignInKeepsTheTokenOfTheUserStillSignedIn(): void
+    {
+        $this->authUtils->method('isExternalLoginAllowed')->willReturn(true);
+        $helper = new OidcSessionHelper($this->session);
+        $helper->setTokenMetadata(
+            new ValidatedToken(new NormalizedIdentity('earlier', self::ISSUER), [], new \DateTimeImmutable('@1500'), null, 'earlier-key'),
+            'client',
+        );
+
+        self::assertFalse($this->signIn()->attempt($this->loginPost('wrong'), $this->session));
+
+        self::assertSame('earlier', $helper->getSubject());
+        self::assertSame(1500, $helper->getTokenExpiry());
     }
 
     #[Test]
