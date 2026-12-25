@@ -460,7 +460,17 @@ final class ReceiveHl7ResultsContentTest extends TestCase
         $header = self::segment('MSH', [1 => '^~\\&', 2 => 'LAB', 3 => 'LABFAC', 4 => 'EMR', 5 => 'CLINIC', 6 => '20261201120000', 8 => 'ORU^R01', 9 => 'MSG0001', 10 => 'P', 11 => '2.3'], 11);
         $hl7 = implode(chr(13), [$header, ...$segments]) . chr(13);
         $matchRequests = [];
-        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, $direction);
+        $warnings = [];
+        set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+            return true;
+        }, E_WARNING);
+        try {
+            $response = receive_hl7_results($hl7, $matchRequests, $this->labId, $direction);
+        } finally {
+            restore_error_handler();
+        }
+        $this->assertSame([], $warnings, 'Receiving the message should not raise PHP warnings');
         $this->assertArrayNotHasKey('fatal', $response, 'Receiving the message should not fail: ' . json_encode($response));
     }
 
