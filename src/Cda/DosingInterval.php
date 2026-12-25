@@ -44,11 +44,16 @@ enum DosingInterval: string
 
     /**
      * Find the interval by its list code, or by its English list title when the
-     * list entry has no code.
+     * list entry has no code. An unknown code matches nothing, because its title
+     * may not mean the same thing.
      */
     public static function fromListOption(string $code, string $title): ?self
     {
-        return self::tryFrom(strtoupper($code)) ?? match (strtolower($title)) {
+        if ($code !== '') {
+            return self::tryFrom(strtoupper($code));
+        }
+
+        return match (strtolower($title)) {
             'a.m.' => self::Morning,
             'p.m.' => self::Evening,
             'h.s.' => self::Bedtime,

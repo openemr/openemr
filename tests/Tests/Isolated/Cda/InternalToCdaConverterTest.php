@@ -241,6 +241,8 @@ final class InternalToCdaConverterTest extends TestCase
             'every N hours, without N' => ['Q1H', 'h', '', null, null, null],
             'every hour, with a dosage too large to be a number' => ['Q1H', 'h', '1e999', null, null, null],
             'a code whose title is h' => ['Q4H', 'h', '2', '4', 'h', 'false'],
+            'a code that is not on the list, with a known title' => ['PRN', 'Daily', '1', null, null, null],
+            'every N hours, with a lowercase code' => ['q1h', 'h', '24', '24', 'h', 'false'],
             'every hour, with a dosage range' => ['Q1H', 'h', '2-4', null, null, null],
             'every hour, with a fractional dosage' => ['Q1H', 'h', '1/2', null, null, null],
             'bedtime' => ['HS', 'h.s.', '1', '1', 'd', 'true'],
@@ -269,8 +271,9 @@ final class InternalToCdaConverterTest extends TestCase
         }
         // Without a code, nothing identifies a translated title.
         $cases['translated title, uncoded'] = ['', 'dos veces al día', '1', null, null, null];
-        // Without a code, the title "h" means every N hours.
+        // Without a code, the title decides.
         $cases['a code whose title is h, uncoded'] = ['', 'h', '2', '2', 'h', 'false'];
+        $cases['a code that is not on the list, with a known title, uncoded'] = ['', 'Daily', '1', '1', 'd', 'true'];
 
         return $cases;
     }

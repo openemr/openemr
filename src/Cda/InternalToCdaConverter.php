@@ -2030,7 +2030,7 @@ class InternalToCdaConverter
         $title = $this->xpathValue('interval_title', $med);
         $title = $title !== '' ? $title : $this->xpathValue('interval', $med);
 
-        if ($code === 'Q1H' || ($code === '' && $title === 'h')) {
+        if (strtoupper($code) === 'Q1H' || ($code === '' && $title === 'h')) {
             // The list has no "every N hours" entry for most N, so users enter N as
             // the dosage: 24 with "h" means every 24 hours. A dosage that is not one
             // number, such as "2-4" or "1/2", gives no N.

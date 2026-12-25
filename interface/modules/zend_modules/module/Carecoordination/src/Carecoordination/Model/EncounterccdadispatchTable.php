@@ -24,6 +24,7 @@ use Application\Model\SendtoTable;
 use Carecoordination\Model\CarecoordinationTable;
 use Documents\Plugin\Documents;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Cda\ClinicianSpecialty;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Filesystem\SafeIncludeResolver;
 use OpenEMR\Common\ORDataObject\ContactAddress;
@@ -915,17 +916,7 @@ class EncounterccdadispatchTable
         $rawUuid = $details['uuid'] ?? '';
         $uuid = is_string($rawUuid) ? UuidRegistry::uuidToString($rawUuid) : '';
 
-        if (!empty($details['provider_role_code'])) {
-            $type_code = $details['provider_role_code'];
-            $type_title = $details['provider_role_title'] ?? '';
-            $type_system = CodeTypesService::CODE_TYPE_OID_HEALTHCARE_PROVIDER_TAXONOMY;
-            $type_system_name = "ValueSet Healthcare Provider Taxonomy (HIPAA)"; // this appears to be a subset of NUCC
-        } else {
-            $type_code = $details['physician_type_code'] ?? '';
-            $type_title = $details['physician_type'] ?? '';
-            $type_system = '2.16.840.1.113883.6.96';
-            $type_system_name = "SNOMED CT";
-        }
+        $specialty = ClinicianSpecialty::fromUserDetails($details);
 
         // <physician_type>" . xmlEscape($details['physician_type'] ?? '') . "</physician_type>
         // <physician_type_code>" . xmlEscape($details['physician_type_code'] ?? '') . "</physician_type_code>
@@ -935,10 +926,10 @@ class EncounterccdadispatchTable
         <author>
         <time>" . xmlEscape($time ?? '') . "</time>
         <id>" . xmlEscape($uuid ?? '') . "</id>
-        <physician_type>" . xmlEscape($type_title) . "</physician_type>
-        <physician_type_code>" . xmlEscape($type_code) . "</physician_type_code>
-        <physician_type_system>" . xmlEscape($type_system) . "</physician_type_system>
-        <physician_type_system_name>" . xmlEscape($type_system_name) . "</physician_type_system_name>
+        <physician_type>" . xmlEscape($specialty->title) . "</physician_type>
+        <physician_type_code>" . xmlEscape($specialty->code) . "</physician_type_code>
+        <physician_type_system>" . xmlEscape($specialty->system) . "</physician_type_system>
+        <physician_type_system_name>" . xmlEscape($specialty->systemName) . "</physician_type_system_name>
         <streetAddressLine>" . xmlEscape($details['street'] ?? '') . "</streetAddressLine>
         <facility_oid>" . xmlEscape($details['facility_oid'] ?? '') . "</facility_oid>
         <facility_npi>" . xmlEscape($details['facility_npi'] ?? '') . "</facility_npi>
@@ -997,17 +988,7 @@ class EncounterccdadispatchTable
         $time = $this->getAuthorDate($pid, $encounter);
         $uuid = UuidRegistry::uuidToString($details['uuid']);
 
-        if (!empty($details['provider_role_code'])) {
-            $type_code = $this->scalarToString($details['provider_role_code']);
-            $type_title = $this->scalarToString($details['provider_role_title'] ?? '');
-            $type_system = CodeTypesService::CODE_TYPE_OID_HEALTHCARE_PROVIDER_TAXONOMY;
-            $type_system_name = "ValueSet Healthcare Provider Taxonomy (HIPAA)"; // this appears to be a subset of NUCC
-        } else {
-            $type_code = $this->scalarToString($details['physician_type_code'] ?? '');
-            $type_title = $this->scalarToString($details['physician_type'] ?? '');
-            $type_system = '2.16.840.1.113883.6.96';
-            $type_system_name = "SNOMED CT";
-        }
+        $specialty = ClinicianSpecialty::fromUserDetails($details);
 
         // <physician_type>" . xmlEscape($details['physician_type'] ?? '') . "</physician_type>
         // <physician_type_code>" . xmlEscape($details['physician_type_code'] ?? '') . "</physician_type_code>
@@ -1015,10 +996,10 @@ class EncounterccdadispatchTable
         <author>
         <time>" . xmlEscape($time) . "</time>
         <id>" . xmlEscape($uuid) . "</id>
-        <physician_type>" . xmlEscape($type_title) . "</physician_type>
-        <physician_type_code>" . xmlEscape($type_code) . "</physician_type_code>
-        <physician_type_system>" . xmlEscape($type_system) . "</physician_type_system>
-        <physician_type_system_name>" . xmlEscape($type_system_name) . "</physician_type_system_name>
+        <physician_type>" . xmlEscape($specialty->title) . "</physician_type>
+        <physician_type_code>" . xmlEscape($specialty->code) . "</physician_type_code>
+        <physician_type_system>" . xmlEscape($specialty->system) . "</physician_type_system>
+        <physician_type_system_name>" . xmlEscape($specialty->systemName) . "</physician_type_system_name>
         <streetAddressLine>" . xmlEscape($this->scalarToString($details['street'] ?? '')) . "</streetAddressLine>
         <city>" . xmlEscape($this->scalarToString($details['city'] ?? '')) . "</city>
         <state>" . xmlEscape($this->scalarToString($details['state'] ?? '')) . "</state>
