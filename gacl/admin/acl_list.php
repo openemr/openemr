@@ -23,7 +23,6 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $getAction = $_GET['action'] ?? null;
 switch ($getAction) {
     case 'Delete':
-
         CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
         $gacl_api->debug_text('Delete!');
