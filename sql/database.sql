@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 609
+-- v_database: 610
 --
 
 --
@@ -122,7 +122,9 @@ CREATE TABLE `api_token` (
   `revoked` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1=revoked,0=not revoked',
   `context` TEXT COMMENT 'context values that change/govern how access token are used',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `token` (`token`)
+  UNIQUE KEY `token` (`token`),
+  INDEX `api_token_usr_client_idx` (`client_id`, `user_id`),
+  INDEX `api_token_user_idx` (`user_id`)
 ) ENGINE = InnoDB;
 
 --
@@ -138,7 +140,8 @@ CREATE TABLE `api_refresh_token` (
  `revoked` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1=revoked,0=not revoked',
  PRIMARY KEY (`id`),
  UNIQUE KEY (`token`),
- INDEX `api_refresh_token_usr_client_idx` (`client_id`, `user_id`)
+ INDEX `api_refresh_token_usr_client_idx` (`client_id`, `user_id`),
+ INDEX `api_refresh_token_user_idx` (`user_id`)
 ) ENGINE = InnoDB COMMENT = 'Holds information about api refresh tokens.';
 -- --------------------------------------------------------
 
@@ -14529,6 +14532,7 @@ CREATE TABLE `oauth_clients` (
 `skip_ehr_launch_authorization_flow` tinyint(1) NOT NULL DEFAULT '0',
 `dsi_type` TINYINT UNSIGNED NOT NULL DEFAULT '1' COMMENT '0=none, 1=evidence-based,2=predictive',
 `address_book_uuid` binary(16) DEFAULT NULL COMMENT 'users.uuid of the address book entry this client acts for; limits it to that entry''s Tasks and referrals',
+`token_version` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Raised when all of this client''s tokens are revoked, so a token request already in flight can''t save new ones',
 PRIMARY KEY (`client_id`)
 ) ENGINE=InnoDB;
 

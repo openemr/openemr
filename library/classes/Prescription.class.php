@@ -337,7 +337,6 @@ class Prescription extends ORDataObject
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         if ($this->medication && !isset($dataRow['id'])) {
-
             $inactiveDataRow = [];
 
             // First try to find inactive medication by prescription_id if we have one
@@ -395,7 +394,6 @@ class Prescription extends ORDataObject
     {
         // If the medication already exists in the list and the drug name is being changed, update the title there as well
         if ($this->original_drug !== null && $this->original_drug !== '' && $this->medication && $this->drug !== $this->original_drug) {
-
             $dataRow = [];
 
             // First try to find by prescription_id if we have one (more reliable and direct)

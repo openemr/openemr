@@ -24,7 +24,6 @@ use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
-use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
@@ -229,7 +228,6 @@ return RectorConfig::configure()
         AddMethodCallBasedStrictParamTypeRector::class,
         AddParamTypeBasedOnPHPUnitDataProviderRector::class,
         AddReturnTypeDeclarationFromYieldsRector::class,
-        CallUserFuncArrayToVariadicRector::class,
         CatchExceptionToThrowableRector::class,
         ClosureReturnTypeRector::class,
         ConsolidateImportsRector::class,
@@ -254,7 +252,7 @@ return RectorConfig::configure()
     )
     ->withDeadCodeLevel(30)
     ->withCodeQualityLevel(31)
-    ->withCodingStyleLevel(6)
+    ->withCodingStyleLevel(8)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(23)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationDocblocksLevel.php shows the docblock levels

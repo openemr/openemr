@@ -205,7 +205,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
                 // fall through to the enabled and grant-type checks below: returning here skipped
                 // them, so a disabled client could still exchange a code with private_key_jwt
                 $logger->debug('CustomAuthCodeGrant::validateClient: JWT authentication successful', ['client_id' => $clientId]);
-
             } catch (OAuthServerException $e) {
                 $logger->error(
                     'CustomAuthCodeGrant::validateClient: JWT authentication failed',

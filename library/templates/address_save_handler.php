@@ -101,7 +101,6 @@ function saveAddressesForPatient($pid, $addressData): array
             'pid' => $pid,
             'count' => count($savedAddresses)
         ]);
-
     } catch (\Throwable $e) {
         $logger->error("Error in saveAddressesForPatient", [
             'pid' => $pid,
