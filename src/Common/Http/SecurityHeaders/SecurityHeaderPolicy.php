@@ -27,7 +27,7 @@ final readonly class SecurityHeaderPolicy
     private const OFF = 'off';
 
     /** @param array<string, string> $headers value by header name */
-    private function __construct(private array $headers)
+    private function __construct(private array $headers, private bool $hasDefaultContentSecurityPolicy)
     {
     }
 
@@ -43,7 +43,9 @@ final readonly class SecurityHeaderPolicy
             }
         }
 
-        return new self($headers);
+        $configuredPolicy = $environment->getString(SecurityHeader::ContentSecurityPolicy->environmentVariable());
+
+        return new self($headers, trim($configuredPolicy) === '');
     }
 
     /** @return array<string, string> value by header name */
@@ -55,9 +57,9 @@ final readonly class SecurityHeaderPolicy
             ARRAY_FILTER_USE_KEY,
         );
 
-        $policy = SecurityHeader::ContentSecurityPolicy;
-        if (($missing[$policy->value] ?? null) === $policy->defaultValue() && $this->deniesFraming($headers)) {
-            $missing[$policy->value] = "frame-ancestors 'none'";
+        $policy = SecurityHeader::ContentSecurityPolicy->value;
+        if ($this->hasDefaultContentSecurityPolicy && isset($missing[$policy]) && $this->deniesFraming($headers)) {
+            $missing[$policy] = "frame-ancestors 'none'";
         }
 
         return $missing;

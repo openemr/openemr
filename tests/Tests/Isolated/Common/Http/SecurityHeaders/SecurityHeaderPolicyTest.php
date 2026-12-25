@@ -90,6 +90,11 @@ final class SecurityHeaderPolicyTest extends TestCase
             'page denies framing' => [[], ['X-Frame-Options' => 'DENY'], "frame-ancestors 'none'"],
             'page is looser than the site' => [$deny, ['X-Frame-Options' => 'SAMEORIGIN'], "frame-ancestors 'self'"],
             'site chose its own policy' => [$deny + $policy, [], "frame-ancestors 'self' https://example.org"],
+            'site chose a policy that matches the default' => [
+                $deny + ['OPENEMR__HEADER_CONTENT_SECURITY_POLICY' => "frame-ancestors 'self'"],
+                [],
+                "frame-ancestors 'self'",
+            ],
             'site turned the policy off' => [$deny + ['OPENEMR__HEADER_CONTENT_SECURITY_POLICY' => 'off'], [], null],
             'page sent its own policy' => [$deny, ['Content-Security-Policy' => "default-src 'self'"], null],
         ];
