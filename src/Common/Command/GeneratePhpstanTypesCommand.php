@@ -12,6 +12,7 @@
 
 namespace OpenEMR\Common\Command;
 
+use Composer\Pcre\Preg;
 use iamcal\SQLParser; // dev dependency, guarded in execute()
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -21,6 +22,9 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
+/**
+ * @phpstan-type ParsedColumn array{name: string, type: string, null?: bool, auto_increment?: bool, more?: list<string>}
+ */
 #[AsCommand(
     name: 'openemr:generate-phpstan-types',
     description: 'Generate PHPStan type aliases from database.sql CREATE TABLE statements'
@@ -77,7 +81,7 @@ class GeneratePhpstanTypesCommand extends Command
         $parser = new SQLParser();
         $parser->parse($sql);
 
-        /** @var array<string, array{name: string, fields: list<array{name: string, type: string, null?: bool, auto_increment?: bool}>}> $tables */
+        /** @var array<string, array{name: string, fields: list<ParsedColumn>}> $tables */
         $tables = $parser->tables;
 
         // Handle --list option
@@ -118,6 +122,18 @@ class GeneratePhpstanTypesCommand extends Command
      */
     private function preprocessSql(string $sql): string
     {
+        // iamcal/sql-parser skips -- and /* */ comments, but treats MySQL # comments as SQL.
+        // Skip quoted values, identifiers and other comments before matching a # line comment.
+        $sql = Preg::replace(<<<'REGEX'
+            ~(?:
+                '(?:[^'\\]++|\\.|'')*+'
+              | "(?:[^"\\]++|\\.|"")*+"
+              | `[^`]*`
+              | --(?=\s)[^\r\n]*
+              | /\*.*?\*/
+            )(*SKIP)(*F) | \#[^\r\n]*~sx
+            REGEX, '', $sql);
+
         // Replace SERIAL with BIGINT UNSIGNED NOT NULL AUTO_INCREMENT
         // The parser doesn't support SERIAL, but it's just an alias
         return preg_replace(
@@ -164,9 +180,31 @@ class GeneratePhpstanTypesCommand extends Command
     }
 
     /**
+     * iamcal/sql-parser leaves NOT NULL after a DEFAULT or UNIQUE in the
+     * remaining tokens. Ignore expressions such as CHECK (other IS NOT NULL).
+     *
+     * @param list<string> $tokens
+     */
+    private function hasNotNullConstraint(array $tokens): bool
+    {
+        $depth = 0;
+        // The parser may already have consumed the opening '(' of a DEFAULT expression.
+        foreach (array_reverse($tokens) as $token) {
+            if ($token === ')') {
+                ++$depth;
+            } elseif ($token === '(') {
+                --$depth;
+            } elseif ($depth === 0 && $token === 'NOT NULL') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Generate PHPStan type alias block for a single table
      *
-     * @param list<array{name: string, type: string, null?: bool, auto_increment?: bool}> $fields
+     * @param list<ParsedColumn> $fields
      */
     private function generateTypeAlias(string $tableName, array $fields): string
     {
@@ -176,13 +214,9 @@ class GeneratePhpstanTypesCommand extends Command
 
         $entries = [];
         foreach ($fields as $field) {
-            // Determine nullability: explicit null property, or default to nullable if not specified
-            $nullable = $field['null'] ?? true;
-
-            // auto_increment columns are never null in practice
-            if (isset($field['auto_increment']) && $field['auto_increment']) {
-                $nullable = false;
-            }
+            $nullable = ($field['null'] ?? true)
+                && !($field['auto_increment'] ?? false)
+                && !$this->hasNotNullConstraint($field['more'] ?? []);
 
             $phpType = $this->sqlTypeToPhpType($field['type'], $nullable);
             $entries[] = " *   {$field['name']}: $phpType";
@@ -197,7 +231,7 @@ class GeneratePhpstanTypesCommand extends Command
     /**
      * Generate complete PHP file with all type aliases
      *
-     * @param array<string, array{name: string, fields: list<array{name: string, type: string, null?: bool, auto_increment?: bool}>}> $allTables
+     * @param array<string, array{name: string, fields: list<ParsedColumn>}> $allTables
      * @param list<string> $requestedTables
      */
     private function generatePhpFile(array $allTables, array $requestedTables, SymfonyStyle $io): ?string
