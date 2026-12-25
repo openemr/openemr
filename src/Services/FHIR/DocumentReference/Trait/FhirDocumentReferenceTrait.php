@@ -107,7 +107,8 @@ trait FhirDocumentReferenceTrait
         }
     }
 
-    public function populateContent(FHIRDocumentReference $docReference, array $dataRecord): void {
+    public function populateContent(FHIRDocumentReference $docReference, array $dataRecord): void
+    {
         // populate the link to download the patient document
         if (!empty($dataRecord['uuid'])) {
             $url = $this->getFhirApiURL() . '/fhir/Binary/' . $dataRecord['uuid'];

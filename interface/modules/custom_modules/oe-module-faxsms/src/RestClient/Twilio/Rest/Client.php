@@ -60,8 +60,7 @@ final readonly class Transport
         private string $password,
         ?string $accountSid = null,
         ?ClientInterface $http = null
-    )
-    {
+    ) {
         // Twilio defaults the account SID to the auth username when not given.
         $this->accountSid = ($accountSid !== null && $accountSid !== '') ? $accountSid : $this->username;
         $this->http = $http ?? new GuzzleClient();
@@ -314,8 +313,7 @@ class Client
         string $password,
         ?string $accountSid = null,
         ?ClientInterface $httpClient = null
-    )
-    {
+    ) {
         $this->transport = new Transport($username, $password, $accountSid, $httpClient);
         $this->messages = new MessageList($this->transport);
     }

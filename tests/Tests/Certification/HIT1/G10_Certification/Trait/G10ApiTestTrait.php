@@ -88,7 +88,8 @@ trait G10ApiTestTrait
         self::setupG10ProfileGlobals();
     }
 
-    protected static function setupG10ProfileGlobals() {
+    protected static function setupG10ProfileGlobals()
+    {
         QueryUtils::sqlStatementThrowException("UPDATE globals SET `gl_value` = ? WHERE `gl_name` = ?",
             ['3.1.1', GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value]);
         $value = QueryUtils::fetchSingleValue("SELECT `gl_value` FROM globals WHERE `gl_name` = ?",
@@ -98,7 +99,8 @@ trait G10ApiTestTrait
         }
     }
 
-    public static function teardownG10Test() {
+    public static function teardownG10Test()
+    {
         QueryUtils::sqlStatementThrowException("UPDATE globals SET `gl_value` = ? WHERE `gl_name` = ?",
             [self::$previousProfileValue, GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value]);
     }

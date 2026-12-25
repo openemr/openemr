@@ -1599,7 +1599,8 @@ class SQLUpgradeService implements ISQLUpgradeService
         }
     }
 
-    private function cleanupCareTeamUUIDMappingsForPatientData(): void {
+    private function cleanupCareTeamUUIDMappingsForPatientData(): void
+    {
         // note these tables can have large amounts of data so we do this with a join to be efficient
         // query before used an IN clause and was timing out on slower machines
         $sql = <<<SQL
@@ -1613,7 +1614,8 @@ SQL;
         QueryUtils::sqlStatementThrowException($sql, [], true);
     }
 
-    private function cleanupCareTeamUUIDMappingsForPatientHistory(): void {
+    private function cleanupCareTeamUUIDMappingsForPatientHistory(): void
+    {
         // note these tables can have large amounts of data so we do this with a join to be efficient
         // query before used an IN clause and was timing out on slower machines
         $sql = <<<SQL

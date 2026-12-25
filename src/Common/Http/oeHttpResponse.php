@@ -16,8 +16,7 @@ class oeHttpResponse
 {
     public function __construct(
         private readonly object $response
-    )
-    {
+    ) {
     }
 
     public function body(): string

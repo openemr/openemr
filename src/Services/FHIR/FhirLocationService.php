@@ -81,7 +81,8 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
         $this->locationService = $locationService;
     }
 
-    public function getOrganizationService(): FhirOrganizationService {
+    public function getOrganizationService(): FhirOrganizationService
+    {
         $this->fhirOrganizationService ??= new FhirOrganizationService();
         return $this->fhirOrganizationService;
     }

@@ -37,8 +37,7 @@ class CustomPasswordGrant extends PasswordGrant
         UserRepositoryInterface $userRepository,
         RefreshTokenRepositoryInterface $refreshTokenRepository,
         ?LoggerInterface $logger = null,
-    )
-    {
+    ) {
         $this->logger = $logger ?? ServiceContainer::getLogger();
         parent::__construct($userRepository, $refreshTokenRepository);
     }
