@@ -1,0 +1,60 @@
+# Holds Codecov's report on a pull request until its coverage tests finish,
+# with a "ci/coverage-tests" commit status that Codecov waits for. See
+# .github/scripts/coverage-status.sh for why Codecov needs it.
+#
+# It uses `workflow_run` because a `pull_request` run from a fork gets a
+# read-only GITHUB_TOKEN and can't set a status. It runs this repository's
+# own code from master, never the pull request's.
+name: Coverage Status
+
+on:
+  workflow_run:
+    types: [requested, completed]
+    # Every workflow that uploads coverage for a pull request. Keep in step
+    # with the list in .github/scripts/coverage-status.sh.
+    workflows:
+    - Inferno Certification Test
+    - Integration tests
+    - Isolated Tests
+    - Test All Configurations
+  # Codecov doesn't report while the status is pending, so if a run above is
+  # lost, this one releases it.
+  schedule:
+  - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+# One run at a time for each commit. A newer event replaces a waiting one,
+# which is safe because every run looks at the commit's current state.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_sha || 'sweep' }}
+
+jobs:
+  coverage-status:
+    # Not "ci/coverage-tests": that is the status this job writes.
+    name: Set coverage status
+    if: >-
+      github.repository == 'openemr/openemr' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        sparse-checkout: .github/scripts
+        persist-credentials: false
+
+    - name: Set the coverage status
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        SHA: ${{ github.event.workflow_run.head_sha }}
+        COMPLETED_RUN_ID: ${{ github.event.action == 'completed' && github.event.workflow_run.id || '' }}
+      # With no SHA (a scheduled or manual run) the script sweeps.
+      run: .github/scripts/coverage-status.sh ${SHA:+"${SHA}"}

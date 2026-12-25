@@ -96,6 +96,14 @@ Other suites (`services`, `email`, and so on) call PHP classes in-process, so PH
 Codecov accepts one flag per upload, and each upload needs its own flag so
 carryforward doesn't mix them up.
 
+## When Codecov Reports on a Pull Request
+
+Coverage arrives over about 15 minutes, from jobs in several workflows. Codecov waits for CI before it reports (`codecov.notify.wait_for_ci`, on by default), but it reads commit statuses only, and GitHub Actions jobs create check runs. `.github/workflows/coverage-status.yml` therefore sets a `ci/coverage-tests` commit status on each pull request: pending while a workflow that uploads coverage is running, success when none is.
+
+- A failed or cancelled test run counts as finished, so Codecov still reports on what was uploaded.
+- Every half hour, a scheduled run releases a pull request whose status was left pending.
+- When a new workflow uploads coverage for pull requests, add its name to both `coverage-status.yml` and `.github/scripts/coverage-status.sh`.
+
 ## Workflow Diagram
 
 ```mermaid
