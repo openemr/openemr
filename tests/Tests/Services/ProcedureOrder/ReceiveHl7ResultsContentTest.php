@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\ProcedureOrder;
 
+use Document;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -356,11 +357,19 @@ final class ReceiveHl7ResultsContentTest extends TestCase
     {
         $orderId = $this->insertOrder('CBC');
 
-        $this->receiveForOrder($orderId, [
-            self::obr($orderId, 'CBC^Complete Blood Count'),
-            $documentSegment,
-            self::zps(),
-        ]);
+        // Store the document as a file even on a site set to CouchDB, because tearDown() only removes files.
+        $globals = OEGlobalsBag::getInstance();
+        $storageMethod = $globals->get('document_storage_method');
+        $globals->set('document_storage_method', Document::STORAGE_METHOD_FILESYSTEM);
+        try {
+            $this->receiveForOrder($orderId, [
+                self::obr($orderId, 'CBC^Complete Blood Count'),
+                $documentSegment,
+                self::zps(),
+            ]);
+        } finally {
+            $globals->set('document_storage_method', $storageMethod);
+        }
 
         $this->assertSame(['E'], $this->resultColumn($orderId, 'result_data_type'));
         $this->assertSame([''], $this->resultColumn($orderId, 'result'), 'The value is in the document');
