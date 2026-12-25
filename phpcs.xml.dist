@@ -63,8 +63,6 @@
     <exclude name="PSR2.Methods.FunctionClosingBrace.SpacingBeforeClose"/>
     <exclude name="PSR2.Methods.MethodDeclaration.Underscore"/>
     <exclude name="Squiz.Classes.ValidClassName.NotPascalCase"/>
-    <exclude name="Squiz.ControlStructures.ForEachLoopDeclaration.NoSpaceAfterArrow"/>
-    <exclude name="Squiz.ControlStructures.ForEachLoopDeclaration.NoSpaceBeforeArrow"/>
     <exclude name="Squiz.ControlStructures.ForLoopDeclaration.NoSpaceAfterFirst"/>
     <exclude name="Squiz.ControlStructures.ForLoopDeclaration.NoSpaceAfterSecond"/>
     <exclude name="Squiz.Functions.FunctionDeclarationArgumentSpacing.NoSpaceBeforeArg"/>
