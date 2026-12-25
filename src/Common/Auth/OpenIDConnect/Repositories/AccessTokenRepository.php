@@ -72,7 +72,8 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
         $exp_date = $accessTokenEntity->getExpiryDateTime()->format('Y-m-d H:i:s');
         $user_id = $accessTokenEntity->getUserIdentifier();
         $unique_id = $accessTokenEntity->getIdentifier();
-        $client_id = $accessTokenEntity->getClient()->getIdentifier();
+        $client = $accessTokenEntity->getClient();
+        $client_id = $client->getIdentifier();
         $scopes = $accessTokenEntity->getScopes();
         $context = $this->getContextForNewAccessTokens($scopes);
         $scope = \json_encode($scopes);
@@ -82,15 +83,20 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
         $sql .= " `user_id` = ?,";
         $sql .= " `token` = ?,";
         $sql .= " `expiry` = ?, `client_id` = ?, `scope` = ?, `context` = ? ";
-        sqlStatementNoLog($sql, [$user_id, $unique_id, $exp_date, $client_id, $scope, $encodedContext]);
+        $binds = [$user_id, $unique_id, $exp_date, $client_id, $scope, $encodedContext];
+        ClientTokenVersionGuard::runUnlessRevoked($client, static function () use ($sql, $binds): void {
+            QueryUtils::sqlStatementThrowException($sql, $binds, true);
+        });
     }
 
     public function revokeAccessToken($tokenId)
     {
         $this->logger()->debug(self::class . "->revokeAccessToken() attempting to revoke access token ", ['tokenId' => $tokenId]);
         // Some logic to revoke the refresh token in a database
-        $sql = "UPDATE api_token SET revoked = 1 WHERE token = ?";
-        QueryUtils::sqlStatementThrowException($sql, [$tokenId], true);
+        // By primary key, for the reason given at RefreshTokenRepository::findRowId().
+        $row = QueryUtils::querySingleRow('SELECT id FROM api_token WHERE token = ?', [$tokenId], false);
+        $sql = "UPDATE api_token SET revoked = 1 WHERE id = ?";
+        QueryUtils::sqlStatementThrowException($sql, [$row['id'] ?? null], true);
     }
 
     /**

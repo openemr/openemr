@@ -48,22 +48,55 @@ class RefreshTokenRepository implements RefreshTokenRepositoryInterface
         $exp_date = $refreshTokenEntity->getExpiryDateTime()->format('Y-m-d H:i:s');
         $user_id = $refreshTokenEntity->getAccessToken()->getUserIdentifier();
         $unique_id = $refreshTokenEntity->getIdentifier();
-        $client_id = $refreshTokenEntity->getAccessToken()->getClient()->getIdentifier();
+        $client = $refreshTokenEntity->getAccessToken()->getClient();
+        $client_id = $client->getIdentifier();
 
         // TODO: Do we need to throw the UniqueTokenIdentifierConstraintViolationException?? if our token is already used?
         $sql = " INSERT INTO api_refresh_token SET";
         $sql .= " `user_id` = ?,";
         $sql .= " `token` = ?,";
         $sql .= " `expiry` = ?, `client_id` = ? ";
-        sqlStatementNoLog($sql, [$user_id, $unique_id, $exp_date, $client_id]);
+        $binds = [$user_id, $unique_id, $exp_date, $client_id];
+        ClientTokenVersionGuard::runUnlessRevoked($client, static function () use ($sql, $binds): void {
+            QueryUtils::sqlStatementThrowException($sql, $binds, true);
+        });
     }
 
     public function revokeRefreshToken($tokenId)
     {
         // Some logic to revoke the refresh token in a database
         $this->logger()->debug(self::class . "->revokeRefreshToken() attempting to revoke refresh token ", ['tokenId' => $tokenId]);
-        $sql = "UPDATE api_refresh_token SET revoked = 1 WHERE token = ?";
-        QueryUtils::sqlStatementThrowException($sql, [$tokenId], true);
+        $sql = "UPDATE api_refresh_token SET revoked = 1 WHERE id = ?";
+        QueryUtils::sqlStatementThrowException($sql, [$this->findRowId($tokenId)], true);
+    }
+
+    /**
+     * Locks a refresh token's row until the caller's transaction ends. Until then a revocation of
+     * the token waits, whether it is for this token, its user or its client.
+     *
+     * @return bool false when the token is revoked or has no row
+     */
+    public function lockUnrevoked(string $tokenId): bool
+    {
+        if (!QueryUtils::isInTransaction()) {
+            throw new \LogicException('Locking a refresh token needs an open transaction');
+        }
+        $row = QueryUtils::querySingleRow(
+            'SELECT id FROM api_refresh_token WHERE id = ? AND revoked = 0 FOR UPDATE',
+            [$this->findRowId($tokenId)],
+            false
+        );
+        return is_array($row) && $row !== [];
+    }
+
+    /**
+     * Finds the primary key to lock a token's row by. Locking by token value makes MariaDB also
+     * lock the gap before it in the token index, where another request may be saving a token, so
+     * unrelated requests could deadlock.
+     */
+    private function findRowId(string $tokenId): mixed
+    {
+        return QueryUtils::querySingleRow('SELECT id FROM api_refresh_token WHERE token = ?', [$tokenId], false)['id'] ?? null;
     }
 
     public function isRefreshTokenRevoked($tokenId)
