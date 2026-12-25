@@ -27,7 +27,7 @@ switch ($getAction) {
 
         $gacl_api->debug_text('Delete!');
 
-        if (is_array ($_GET['delete_acl']) AND !empty($_GET['delete_acl'])) {
+        if (is_array($_GET['delete_acl']) AND !empty($_GET['delete_acl'])) {
             foreach ($_GET['delete_acl'] as $id) {
                 $gacl_api->del_acl($id);
             }
@@ -215,7 +215,7 @@ switch ($getAction) {
                 $rs = $db->Execute($query);
 
                 if ( is_object($rs) ) {
-                    while ( $row = $rs->FetchRow () ) {
+                    while ( $row = $rs->FetchRow() ) {
                         [$acl_id, $name] = $row;
 
                         if ( isset($acls[$acl_id]) ) {
@@ -267,7 +267,7 @@ switch ($getAction) {
                 }
             }
 
-            $smarty->assign('options_filter_'. $type . '_sections',  $options);
+            $smarty->assign('options_filter_'. $type . '_sections', $options);
 
             if (!isset($_GET['filter_' . $type . '_section']) OR $_GET['filter_' . $type . '_section'] == '') {
                 $_GET['filter_' . $type . '_section'] = '-1';
@@ -299,7 +299,7 @@ $smarty->assign('action_escaped', attr($getAction));
 
 $smarty->assign('return_page', $_SERVER['PHP_SELF']);
 
-$smarty->assign('current','acl_list');
+$smarty->assign('current', 'acl_list');
 $smarty->assign('page_title', 'ACL List');
 
 $smarty->assign('phpgacl_version', $gacl_api->get_version());

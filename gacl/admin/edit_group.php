@@ -118,7 +118,7 @@ switch ($postAction) {
 $smarty->assign('group_type', $group_type);
 $smarty->assign('return_page', $return_page);
 
-$smarty->assign('current','edit_'. $group_type .'_group');
+$smarty->assign('current', 'edit_'. $group_type .'_group');
 $smarty->assign('page_title', 'Edit '. strtoupper($group_type) .' Group');
 
 $smarty->assign('phpgacl_version', $gacl_api->get_version());

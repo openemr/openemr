@@ -65,12 +65,12 @@ class Profiler {
     */
     public function startTimer($name, $desc = ""){
         $this->trace.="start   $name\n";
-        $n=array_push( $this->stack, $this->cur_timer );
-        $this->__suspendTimer( $this->stack[$n-1] );
+        $n=array_push($this->stack, $this->cur_timer);
+        $this->__suspendTimer($this->stack[$n-1]);
         $this->startTime[$name] = $this->getMicroTime();
         $this->cur_timer=$name;
         $this->description[$name] = $desc;
-        if (!array_key_exists($name,$this->count)) {
+        if (!array_key_exists($name, $this->count)) {
             $this->count[$name] = 1;
         } else {
             $this->count[$name]++;
@@ -100,11 +100,11 @@ class Profiler {
     */
     public function elapsedTime($name){
         // This shouldn't happen, but it does once.
-        if (!array_key_exists($name,$this->startTime)) {
+        if (!array_key_exists($name, $this->startTime)) {
             return 0;
         }
 
-        if (array_key_exists($name,$this->endTime)) {
+        if (array_key_exists($name, $this->endTime)) {
             return ($this->endTime[$name] - $this->startTime[$name]);
         } else {
             $now=$this->getMicroTime();
@@ -145,7 +145,7 @@ class Profiler {
                 $perc = ($total/$oaTime)*100;
                 $tot_perc+=$perc;
                 // $perc=sprintf("%3.2f", $perc );
-                printf( "%3d    %3.4f ms (%3.2f %%)  %s\n", $count, $total*1000, $perc, $key);
+                printf("%3d    %3.4f ms (%3.2f %%)  %s\n", $count, $total*1000, $perc, $key);
             }
 
             echo "\n";
@@ -154,11 +154,11 @@ class Profiler {
             $perc = ($missed/$oaTime)*100;
             $tot_perc+=$perc;
             // $perc=sprintf("%3.2f", $perc );
-            printf( "       %3.4f ms (%3.2f %%)  %s\n", $missed*1000,$perc, "Missed");
+            printf("       %3.4f ms (%3.2f %%)  %s\n", $missed*1000, $perc, "Missed");
 
             echo"============================================================================\n";
 
-            printf( "       %3.4f ms (%3.2f %%)  %s\n", $oaTime*1000,$tot_perc, "OVERALL TIME");
+            printf("       %3.4f ms (%3.2f %%)  %s\n", $oaTime*1000, $tot_perc, "OVERALL TIME");
 
             echo"============================================================================\n";
 
@@ -182,7 +182,7 @@ class Profiler {
     *
     */
     public function getMicroTime(){
-        $tmp=explode(" ",microtime());
+        $tmp=explode(" ", microtime());
         return $tmp[0]+$tmp[1];
     }
 
@@ -212,13 +212,13 @@ class Profiler {
 
 function profiler_start($name): void {
     if (OEGlobalsBag::getInstance()->has("midcom_profiler")) {
-        OEGlobalsBag::getInstance()->get("midcom_profiler")->startTimer ($name);
+        OEGlobalsBag::getInstance()->get("midcom_profiler")->startTimer($name);
     }
 }
 
 function profiler_stop($name): void {
     if (OEGlobalsBag::getInstance()->has("midcom_profiler")) {
-        OEGlobalsBag::getInstance()->get("midcom_profiler")->stopTimer ($name);
+        OEGlobalsBag::getInstance()->get("midcom_profiler")->stopTimer($name);
     }
 }
 

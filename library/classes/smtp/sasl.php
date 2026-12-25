@@ -9,9 +9,9 @@
 
 define("SASL_INTERACT", 2);
 define("SASL_CONTINUE", 1);
-define("SASL_OK",       0);
-define("SASL_FAIL",    -1);
-define("SASL_NOMECH",  -4);
+define("SASL_OK", 0);
+define("SASL_FAIL", -1);
+define("SASL_NOMECH", -4);
 
 class sasl_interact_class
 {
@@ -301,7 +301,7 @@ class sasl_client_class
             return(SASL_FAIL);
         }
         if (IsSet($this->driver)) {
-            return($this->driver->Start($this,$message,$interactions));
+            return($this->driver->Start($this, $message, $interactions));
         }
         $no_mechanism_error="";
         for ($m=0;$m<count($mechanisms);$m++) {
@@ -313,7 +313,7 @@ class sasl_client_class
                 $this->driver=new $this->drivers[$mechanism][0]();
                 if ($this->driver->Initialize($this)) {
                     $this->encode_response=1;
-                    $status=$this->driver->Start($this,$message,$interactions);
+                    $status=$this->driver->Start($this, $message, $interactions);
                     switch ($status) {
                         case SASL_NOMECH:
                             $this->driver = null;
@@ -398,7 +398,7 @@ class sasl_client_class
         if (strlen((string) $this->error)) {
             return(SASL_FAIL);
         }
-        return($this->driver->Step($this,$response,$message,$interactions));
+        return($this->driver->Step($this, $response, $message, $interactions));
     }
 /*
 {metadocument}
