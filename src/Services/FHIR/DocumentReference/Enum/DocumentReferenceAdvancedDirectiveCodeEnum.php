@@ -15,8 +15,8 @@ namespace OpenEMR\Services\FHIR\DocumentReference\Enum;
 
 use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 
-enum DocumentReferenceAdvancedDirectiveCodeEnum: string {
-
+enum DocumentReferenceAdvancedDirectiveCodeEnum: string
+{
     case MENTAL_HEALTH_DIRECTIVE = '104144-1'; // LOINC code for Mental Health Advance Directive
     case LIVING_WILL = '86533-7';
     case DURABLE_POWER_OF_ATTORNEY = '64298-3';

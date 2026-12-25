@@ -196,5 +196,4 @@ trait DatabaseQueryTrait
     {
         return QueryUtils::querySingleRow($sql, $params, $log);
     }
-
 }

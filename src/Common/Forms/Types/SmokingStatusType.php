@@ -21,8 +21,8 @@ namespace OpenEMR\Common\Forms\Types;
 
 use OpenEMR\Common\Layouts\LayoutsUtils;
 
-class SmokingStatusType implements IOptionFormType {
-
+class SmokingStatusType implements IOptionFormType
+{
     const OPTIONS_TYPE_INDEX = 32;
 
 
@@ -441,5 +441,4 @@ class SmokingStatusType implements IOptionFormType {
         $smokingQuantity = intval($tmp[self::COLUMN_TOBACCO_INDEX_SMOKING_PACK_COUNT] ?? 0);
         return [$smokingQuantity, $resnote, $restype, $resdate, $reslist];
     }
-
 }

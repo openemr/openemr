@@ -42,7 +42,8 @@
 
 
 
-class eFPDF extends FPDF{
+class eFPDF extends FPDF
+{
     public function TextWithRotation($x, $y, $txt, $txt_angle, $font_angle = 0)
     {
         $font_angle+=90+$txt_angle;
@@ -63,8 +64,8 @@ class eFPDF extends FPDF{
 }
 
 
-class PDF_Label extends FPDF {
-
+class PDF_Label extends FPDF
+{
     // Private properties
     public $_Margin_Left;           // Left margin of labels
     public $_Margin_Top;            // Top margin of labels
@@ -183,6 +184,5 @@ class PDF_Label extends FPDF {
         // Disable the page scaling option in the printing dialog
         $this->_out('/ViewerPreferences <</PrintScaling /None>>');
     }
-
 }
 ?>

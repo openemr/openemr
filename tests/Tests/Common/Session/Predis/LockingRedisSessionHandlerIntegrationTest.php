@@ -43,7 +43,9 @@ use Symfony\Component\HttpFoundation\Session\Storage\Handler\RedisSessionHandler
 /**
  * Combined inner-handler interface as required by LockingRedisSessionHandler.
  */
-interface InnerHandlerInterface extends \SessionHandlerInterface, \SessionUpdateTimestampHandlerInterface {}
+interface InnerHandlerInterface extends \SessionHandlerInterface, \SessionUpdateTimestampHandlerInterface
+{
+}
 
 final class LockingRedisSessionHandlerIntegrationTest extends TestCase
 {

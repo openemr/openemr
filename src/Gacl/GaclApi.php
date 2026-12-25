@@ -16,8 +16,8 @@
 
 namespace OpenEMR\Gacl;
 
-class GaclApi extends Gacl {
-
+class GaclApi extends Gacl
+{
     /*
      *
      * Misc helper functions.
@@ -3704,6 +3704,5 @@ class GaclApi extends Gacl {
 
             return TRUE;
     }
-
 }
 ?>

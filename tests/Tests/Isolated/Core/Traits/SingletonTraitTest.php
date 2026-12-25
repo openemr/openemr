@@ -78,7 +78,9 @@ class SingletonA
     use SingletonTrait;
 }
 
-class SingletonB extends SingletonA {}
+class SingletonB extends SingletonA
+{
+}
 
 class SingletonC extends SingletonB
 {
