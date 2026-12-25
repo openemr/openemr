@@ -345,30 +345,33 @@ function popup_close() {
                 while ($payrow = QueryUtils::fetchArrayFromResultSet($payres)) {
                     if ($payrow['encounter']) {
                         $ref_id = -1;
-                        // The session ID passed in is useless. Look for the most recent
-                        // patient payment session with pay total matching pay amount and with
-                        // no adjustments. The resulting session ID may be 0 (no session) which
-                        // is why we start with -1.
+                        // Match the receipt to the ledger session using the session reference,
+                        // payment method, and posting date in addition to the amount.
+                        // Do not void a different same-amount session if the match is ambiguous.
                         $tpmt = $payrow['amount1'] + $payrow['amount2'];
                         $seres = QueryUtils::sqlStatementThrowException("SELECT " .
                         "SUM(pay_amount) AS pay_amount, session_id " .
-                        "FROM ar_activity WHERE " .
-                        "pid = ? AND " .
-                        "encounter = ? AND " .
-                        "deleted IS NULL AND " .
-                        "payer_type = 0 AND " .
-                        "adj_amount = 0.00 " .
-                        "GROUP BY session_id ORDER BY session_id DESC", [$patient_id, $payrow['encounter']]);
+                        "FROM ar_activity " .
+                        "LEFT JOIN ar_session ON ar_session.id = ar_activity.session_id " .
+                        "WHERE ar_activity.pid = ? AND " .
+                        "ar_activity.encounter = ? AND " .
+                        "ar_activity.deleted IS NULL AND " .
+                        "ar_activity.payer_type = 0 AND " .
+                        "ar_activity.adj_amount = 0.00 AND " .
+                        "ar_session.reference = ? AND " .
+                        "ar_session.payment_method = ? AND " .
+                        "DATE(ar_session.check_date) = DATE(?) " .
+                        "GROUP BY ar_activity.session_id HAVING ABS(SUM(ar_activity.pay_amount) - ?) < 0.005",
+                        [$patient_id, $payrow['encounter'], (string) ($payrow['source'] ?? ''), (string) ($payrow['method'] ?? ''), (string) $payrow['dtime'], $tpmt]);
+                        $matchedSessionIds = [];
                         while ($serow = QueryUtils::fetchArrayFromResultSet($seres)) {
-                            if (sprintf("%01.2f", $serow['pay_amount'] - $tpmt) == 0.00) {
-                                $ref_id = $serow['session_id'];
-                                break;
-                            }
+                            $matchedSessionIds[] = (int) $serow['session_id'];
                         }
 
-                        if ($ref_id == -1) {
+                        if (count($matchedSessionIds) !== 1) {
                                 throw new \RuntimeException(xlt('Unable to match this payment in ar_activity') . ": " . text($tpmt));
                         }
+                        $ref_id = $matchedSessionIds[0];
 
                         // Delete the payment.
                         deleter_row_modify(
