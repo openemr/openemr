@@ -84,7 +84,7 @@ final class FunctionalStatusCcdaIntegrationTest extends TestCase
 
         // OpenEMR records no level of self care, so the required value states none.
         $level = $xpath->query(
-            "hl7:component/hl7:observation[hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.128']]/hl7:value[@nullFlavor='NI' and not(@code)]",
+            "hl7:component/hl7:observation[hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.128']][count(hl7:value) = 1]/hl7:value[@nullFlavor='NI' and not(@code)]",
             $organizer
         );
         self::assertNotFalse($level, 'Self-care value query must be valid');

@@ -83,7 +83,7 @@ final class InternalToCdaConverterTest extends TestCase
 
         // OpenEMR records no level of self care, so the required value states none.
         $level = $xpath->query(
-            "hl7:component/hl7:observation[hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.128']]/hl7:value[@nullFlavor='NI' and not(@code)]",
+            "hl7:component/hl7:observation[hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.128']][count(hl7:value) = 1]/hl7:value[@nullFlavor='NI' and not(@code)]",
             $organizer
         );
         self::assertNotFalse($level, 'Self-care value query must be valid');
@@ -115,28 +115,58 @@ final class InternalToCdaConverterTest extends TestCase
             XML);
 
         self::assertSame(
-            ['id' => '1111111112', 'family' => 'Provider', 'given' => 'Tracy', 'code' => '', 'nullFlavor' => 'UNK'],
+            [
+                'root' => '2.16.840.1.113883.4.6',
+                'id' => '1111111112',
+                'family' => 'Provider',
+                'given' => 'Tracy',
+                'code' => '',
+                'nullFlavor' => 'UNK',
+            ],
             $performer
         );
     }
 
-    /** With no primary care provider, the author stands in, without an identifier. */
-    public function testPerformerFallsBackToTheAuthor(): void
+    /**
+     * @return array<string, array{string, string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function authorIdentifierProvider(): array
+    {
+        return [
+            'NPI' => ['<npi>1111111112</npi><id>author-uuid</id>', '2.16.840.1.113883.4.6', '1111111112'],
+            'UUID' => ['<id>author-uuid</id>', 'author-uuid', ''],
+            'none' => ['', '2.16.840.1.113883.19.5.99999.1', 'NI'],
+        ];
+    }
+
+    /** With no primary care provider, the author stands in, with the author's own identifier. */
+    #[DataProvider('authorIdentifierProvider')]
+    public function testPerformerFallsBackToTheAuthor(string $identifiers, string $root, string $extension): void
     {
         self::assertSame(
-            ['id' => 'NI', 'family' => 'Author', 'given' => 'Albert', 'code' => '207Q00000X', 'nullFlavor' => ''],
-            $this->performerFacts('<primary_care_provider></primary_care_provider>')
+            [
+                'root' => $root,
+                'id' => $extension,
+                'family' => 'Author',
+                'given' => 'Albert',
+                'code' => '207Q00000X',
+                'nullFlavor' => '',
+            ],
+            $this->performerFacts('<primary_care_provider></primary_care_provider>', $identifiers)
         );
     }
 
     /**
-     * @return array{id: string, family: string, given: string, code: string, nullFlavor: string}
+     * @return array{root: string, id: string, family: string, given: string, code: string, nullFlavor: string}
      */
-    private function performerFacts(string $primaryCareProvider): array
+    private function performerFacts(string $primaryCareProvider, string $authorIdentifiers = ''): array
     {
         $input = <<<XML
             <CCDA>
                 <author>
+                    {$authorIdentifiers}
                     <fname>Albert</fname>
                     <lname>Author</lname>
                     <physician_type>Family Medicine</physician_type>
@@ -150,6 +180,7 @@ final class InternalToCdaConverterTest extends TestCase
         $entity = '//hl7:serviceEvent/hl7:performer/hl7:assignedEntity';
 
         return [
+            'root' => $this->evaluateString($xpath, "$entity/hl7:id/@root"),
             'id' => $this->evaluateString($xpath, "$entity/hl7:id/@extension"),
             'family' => $this->evaluateString($xpath, "$entity//hl7:family"),
             'given' => $this->evaluateString($xpath, "$entity//hl7:given"),
@@ -192,6 +223,8 @@ final class InternalToCdaConverterTest extends TestCase
             'before' => ['', 'ante', '1', null, null, null],
             'every N hours, with N as the dosage' => ['Q1H', 'h', '24', '24', 'h', 'false'],
             'every N hours, without N' => ['Q1H', 'h', '', null, null, null],
+            'every hour, with a dosage range' => ['Q1H', 'h', '2-4', null, null, null],
+            'every hour, with a fractional dosage' => ['Q1H', 'h', '1/2', null, null, null],
             'bedtime' => ['HS', 'h.s.', '1', '1', 'd', 'true'],
             'as needed' => ['', 'p.r.n.', '1', null, null, null],
             'immediately' => ['', 'stat', '1', null, null, null],
@@ -222,7 +255,30 @@ final class InternalToCdaConverterTest extends TestCase
         return $cases;
     }
 
-    /** The dosage says how much to take, so it never sets how often. */
+    /** An interval without a code still matches when the export language translates its title. */
+    public function testMedicationPeriodMatchesTheUntranslatedTitle(): void
+    {
+        $xpath = new DOMXPath($this->loadDom((new InternalToCdaConverter())->convert(<<<'XML'
+            <CCDA>
+                <medications>
+                    <medication>
+                        <extension>MED-1</extension>
+                        <drug>Test drug</drug>
+                        <interval>cada 5 horas</interval>
+                        <interval_title>q.5h</interval_title>
+                        <interval_code></interval_code>
+                        <rxnorm>197361</rxnorm>
+                    </medication>
+                </medications>
+            </CCDA>
+            XML)));
+        $xpath->registerNamespace('hl7', 'urn:hl7-org:v3');
+
+        self::assertSame('5', $this->evaluateString($xpath, '//hl7:substanceAdministration//hl7:period/@value'));
+        self::assertSame('h', $this->evaluateString($xpath, '//hl7:substanceAdministration//hl7:period/@unit'));
+    }
+
+    /** The dosage never sets how often, except to say N in "every N hours." */
     #[DataProvider('dosingIntervalProvider')]
     #[DataProvider('uncodedDosingIntervalProvider')]
     public function testMedicationPeriodComesFromTheInterval(

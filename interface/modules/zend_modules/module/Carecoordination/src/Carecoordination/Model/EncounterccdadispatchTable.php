@@ -1606,6 +1606,7 @@ class EncounterccdadispatchTable
     <route_code>" . xmlEscape($row['route_code'] ?: $row['route']) . "</route_code>
     <route>" . xmlEscape($row['route']) . "</route>
     <interval>" . xmlEscape(Listener::z_xlt($row['interval'])) . "</interval>
+    <interval_title>" . xmlEscape($this->scalarToString($row['interval'])) . "</interval_title>
     <interval_code>" . xmlEscape($this->scalarToString($row['interval_code'])) . "</interval_code>
     <start_date>" . xmlEscape($start_date) . "</start_date>
     <start_date_formatted>" . xmlEscape($row['start_date']) . "</start_date_formatted>

@@ -115,20 +115,20 @@ final class CcdaAgeAndDosingIntervalTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string, string}>
+     * @return array<string, array{string, string, string}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function intervalProvider(): array
     {
         return [
-            'twice daily' => ['1', 'BID'],
-            'as needed, which has no code' => ['17', ''],
+            'twice daily' => ['1', 'BID', 'b.i.d.'],
+            'as needed, which has no code' => ['17', '', 'p.r.n.'],
         ];
     }
 
     #[DataProvider('intervalProvider')]
-    public function testMedicationCarriesTheIntervalCode(string $interval, string $expected): void
+    public function testMedicationCarriesTheIntervalCodeAndTitle(string $interval, string $code, string $title): void
     {
         $sql = <<<'SQL'
         INSERT INTO prescriptions
@@ -149,7 +149,8 @@ final class CcdaAgeAndDosingIntervalTest extends TestCase
 
         $xml = (new EncounterccdadispatchTable())->getMedications($this->pid);
 
-        self::assertSame($expected, $this->valueOf($xml, '/medications/medication/interval_code'));
+        self::assertSame($code, $this->valueOf($xml, '/medications/medication/interval_code'));
+        self::assertSame($title, $this->valueOf($xml, '/medications/medication/interval_title'));
     }
 
     /** The text of the one element at $path. */

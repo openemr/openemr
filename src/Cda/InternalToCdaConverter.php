@@ -919,6 +919,7 @@ class InternalToCdaConverter
 
         $providerNpi = $this->xpathValue('/CCDA/primary_care_provider/provider/npi');
         $providerTableId = $this->xpathValue('/CCDA/primary_care_provider/provider/table_id');
+        $authorUuid = '';
         $familyName = $this->xpathValue('/CCDA/primary_care_provider/provider/lname');
         $givenName = $this->xpathValue('/CCDA/primary_care_provider/provider/fname');
         $taxonomy = $this->xpathValue('/CCDA/primary_care_provider/provider/taxonomy');
@@ -926,6 +927,8 @@ class InternalToCdaConverter
         // Every field must describe one person, so the author stands in only when
         // the patient has no primary care provider at all.
         if ($providerNpi . $providerTableId . $familyName . $givenName === '') {
+            $providerNpi = $this->xpathValue('/CCDA/author/npi');
+            $authorUuid = $this->xpathValue('/CCDA/author/id');
             $familyName = $this->xpathValue('/CCDA/author/lname');
             $givenName = $this->xpathValue('/CCDA/author/fname');
             $taxonomy = $this->xpathValue('/CCDA/author/physician_type_code');
@@ -936,6 +939,8 @@ class InternalToCdaConverter
         if ($providerNpi !== '') {
             $id->setAttribute('root', '2.16.840.1.113883.4.6');
             $id->setAttribute('extension', $providerNpi);
+        } elseif ($authorUuid !== '') {
+            $id->setAttribute('root', $authorUuid);
         } else {
             $id->setAttribute('root', $facilityOid);
             $id->setAttribute('extension', $providerTableId !== '' ? $providerTableId : 'NI');
@@ -2013,12 +2018,17 @@ class InternalToCdaConverter
     private function appendDosingPeriod(DOMElement $subAdmin, DOMElement $med): void
     {
         $code = $this->xpathValue('interval_code', $med);
-        $title = $this->xpathValue('interval', $med);
+        // The interval element holds the title in the export language, so match the
+        // untranslated title when the document carries one.
+        $title = $this->xpathValue('interval_title', $med);
+        $title = $title !== '' ? $title : $this->xpathValue('interval', $med);
 
         if ($code === 'Q1H' || $title === 'h') {
             // The list has no "every N hours" entry for most N, so users enter N as
-            // the dosage: 24 with "h" means every 24 hours.
-            $value = floatval($this->xpathValue('dosage', $med));
+            // the dosage: 24 with "h" means every 24 hours. A dosage that is not one
+            // number, such as "2-4" or "1/2", gives no N.
+            $dosage = $this->xpathValue('dosage', $med);
+            $value = is_numeric($dosage) ? (float) $dosage : 0;
             $unit = 'h';
             $institutionSpecified = false;
         } else {
