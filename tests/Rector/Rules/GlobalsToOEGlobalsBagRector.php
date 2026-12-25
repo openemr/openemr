@@ -283,14 +283,16 @@ CODE_SAMPLE
     {
         $filePath = $this->file->getFilePath();
 
-        foreach ([
+        foreach (
+            [
             'interface/globals.php',
             'library/sql.inc.php',
             'library/classes/Installer.class.php',
             'library/ajax/sql_server_status.php',
             'sites/default/config.php',
             'src/Core/OEGlobalsBag.php',
-        ] as $suffix) {
+            ] as $suffix
+        ) {
             if (str_ends_with($filePath, $suffix)) {
                 return true;
             }

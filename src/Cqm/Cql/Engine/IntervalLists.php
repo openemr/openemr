@@ -211,9 +211,11 @@ final class IntervalLists
             }
             $low = $interval->low ?? $interval->high;
             $high = $interval->high ?? $interval->low;
-            if (($low instanceof CqlDateTime || $high instanceof CqlDateTime)
+            if (
+                ($low instanceof CqlDateTime || $high instanceof CqlDateTime)
                 && ($low instanceof CqlDateTime || $low instanceof CqlDate)
-                && ($high instanceof CqlDateTime || $high instanceof CqlDate)) {
+                && ($high instanceof CqlDateTime || $high instanceof CqlDate)
+            ) {
                 if ($type === null || $type === 'date') {
                     $type = 'datetime';
                 } elseif ($type !== 'datetime') {

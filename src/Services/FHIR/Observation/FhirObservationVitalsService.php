@@ -788,7 +788,8 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         }
         $addComponentsWithMissingData = $this->getHighestCompatibleUSCoreProfileVersion() != self::PROFILE_VERSION_3_1_1;
 
-        if ($this->columnHasPositiveFloatValue('oxygen_flow_rate', $dataRecord)
+        if (
+            $this->columnHasPositiveFloatValue('oxygen_flow_rate', $dataRecord)
             || $addComponentsWithMissingData
         ) {
             $this->populateComponentColumn(
@@ -799,7 +800,8 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
                 'Inhaled oxygen flow rate'
             );
         }
-        if ($this->columnHasPositiveFloatValue('inhaled_oxygen_concentration', $dataRecord)
+        if (
+            $this->columnHasPositiveFloatValue('inhaled_oxygen_concentration', $dataRecord)
             || $addComponentsWithMissingData
         ) {
             $this->populateComponentColumn(

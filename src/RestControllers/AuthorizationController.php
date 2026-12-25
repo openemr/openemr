@@ -1623,14 +1623,16 @@ class AuthorizationController implements LoggerAwareInterface
             if (!is_string($code) || $code === '') {
                 throw OAuthServerException::serverError("Failed authorization due to missing data.");
             }
-            if (!$this->saveTrustedUser(
-                $this->session->get('client_id'),
-                $this->session->get('user_id'),
-                $this->session->get('scopes'),
-                $this->session->get('persist_login'),
-                $code,
-                $session_cache
-            )) {
+            if (
+                !$this->saveTrustedUser(
+                    $this->session->get('client_id'),
+                    $this->session->get('user_id'),
+                    $this->session->get('scopes'),
+                    $this->session->get('persist_login'),
+                    $code,
+                    $session_cache
+                )
+            ) {
                 $this->logger->error("AuthorizationController::authorizeUser() failed to save trusted user session");
                 throw OAuthServerException::serverError("Failed authorization due to internal server error.");
             }

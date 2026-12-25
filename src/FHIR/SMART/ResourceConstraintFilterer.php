@@ -129,8 +129,10 @@ class ResourceConstraintFilterer
                     $code = $parts[0] ?? null;
                 }
                 // code should never be null
-                if (($system === null || $system === $resourceValue->getSystem())
-                    && ($code === $resourceValue->getCode())) {
+                if (
+                    ($system === null || $system === $resourceValue->getSystem())
+                    && ($code === $resourceValue->getCode())
+                ) {
                     return true;
                 }
             }
