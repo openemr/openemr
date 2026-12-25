@@ -34,6 +34,12 @@ final class AppointmentDialogTest extends TestCase
 
     private const CALENDAR = '/interface/main/calendar/index.php';
     private const DIALOG = '/interface/main/calendar/add_edit_event.php';
+    /** The pages outside the calendar that open the dialog. */
+    private const OPENERS = [
+        '/interface/patient_tracker/patient_tracker.php',
+        '/interface/reports/appointments_report.php',
+        '/interface/patient_file/summary/demographics.php',
+    ];
     private const GLOBALS = '/interface/super/edit_globals.php';
 
     /**
@@ -64,6 +70,12 @@ final class AppointmentDialogTest extends TestCase
                 $new = $this->dialog($admin, $slot . $tab);
                 self::assertSame($redesigned, $new->filterXPath('//body[contains(@class, "appointment-redesign")]')->count() === 1, 'the setting picks the dialog');
                 self::assertCount(1, $new->filterXPath('//select[@name="form_category"]'));
+            }
+
+            foreach (self::OPENERS as $page) {
+                $opener = $admin->get($this->baseUrl . $page);
+                self::assertSame(200, $opener->getStatusCode(), $page);
+                self::assertStringContainsString('const newAppointmentDialog = ' . ($redesigned ? 'true' : 'false') . ';', (string)$opener->getBody(), $page);
             }
 
             $title = 'Fixture visit ' . self::letters();

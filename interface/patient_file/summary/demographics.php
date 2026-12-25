@@ -87,6 +87,7 @@ use OpenEMR\Services\PatientFlags\PatientFlagServiceFactory;
 use OpenEMR\Services\PatientIssuesService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
+use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // Pass the request to the cards that need it rather than having each card reach
@@ -421,6 +422,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
     <?php
     Header::setupHeader(['common', 'utility']);
     require_once($srcdir . "/options.js.php");
+    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/opener_js.html.twig', ['newDialog' => OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', false)])))->sendContent();
     ?>
     <script>
         // Process click on diagnosis for referential cds popup.
@@ -440,7 +442,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 eid: eventid,
                 date: apptdate
             });
-            dlgopen('../../main/calendar/add_edit_event.php?' + params, '_blank', 'min(75%, 1000px)', 624, '', title);
+            dlgopen('../../main/calendar/add_edit_event.php?' + params, '_blank', newAppointmentDialog ? 'min(75%, 1000px)' : 800, newAppointmentDialog ? 624 : 500, '', title);
         }
 
         function advdirconfigure() {
@@ -478,7 +480,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 patientid: <?php echo js_escape($pid); ?>
             });
             const url = '../../main/calendar/add_edit_event.php?' + params.toString();
-            dlgopen(url, '_blank', 'min(75%, 1000px)', 616, '', title);
+            dlgopen(url, '_blank', newAppointmentDialog ? 'min(75%, 1000px)' : 800, newAppointmentDialog ? 616 : 500, '', title);
             return false;
         }
 

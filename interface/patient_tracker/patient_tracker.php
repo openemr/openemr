@@ -48,6 +48,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientTrackerService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -187,7 +188,10 @@ if (!($_REQUEST['flb_table'] ?? null)) {
 <html>
 <head>
     <meta name="author" content="OpenEMR: MedExBank" />
-    <?php Header::setupHeader(['datetime-picker', 'opener']); ?>
+    <?php
+    Header::setupHeader(['datetime-picker', 'opener']);
+    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/opener_js.html.twig', ['newDialog' => OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', false)])))->sendContent();
+    ?>
     <title><?php echo xlt('Flow Board'); ?></title>
     <script>
         <?php require_once "$srcdir/restoreSession.php"; ?>
@@ -764,7 +768,7 @@ function myLocalJS(SessionInterface $session): void
         // popup for calendar add edit
         function calendarpopup(eid, date_squash) {
             top.restoreSession();
-            dlgopen('../main/calendar/add_edit_event.php?eid=' + encodeURIComponent(eid) + '&date=' + encodeURIComponent(date_squash), '_blank', 'min(75%, 1000px)', 561);
+            dlgopen('../main/calendar/add_edit_event.php?eid=' + encodeURIComponent(eid) + '&date=' + encodeURIComponent(date_squash), '_blank', newAppointmentDialog ? 'min(75%, 1000px)' : 775, newAppointmentDialog ? 561 : 500);
             return false;
         }
 

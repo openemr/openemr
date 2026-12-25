@@ -664,6 +664,13 @@ final class TwigTemplateRenderTest extends TestCase
                 $fixtureDir . "/appointment-header-$state.html",
             ];
         }
+        foreach (['new' => true, 'previous' => false] as $dialog => $newDialog) {
+            yield "appointment dialog opener, $dialog dialog" => [
+                'calendar/add_edit_event/opener_js.html.twig',
+                ['newDialog' => $newDialog],
+                $fixtureDir . "/appointment-opener-js-$dialog.html",
+            ];
+        }
         yield 'appointment editor header, saved by someone not on file' => [
             'calendar/add_edit_event/header.html.twig',
             [
