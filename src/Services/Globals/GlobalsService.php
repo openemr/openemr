@@ -56,7 +56,7 @@ class GlobalsService
                 $beforeSection !== false &&
                 isset($this->globalsMetadata[$beforeSection])
             ) {
-                $beforeSectionIndex = array_search($beforeSection, array_keys($this->globalsMetadata), true);
+                $beforeSectionIndex = array_search($beforeSection, array_map(strval(...), array_keys($this->globalsMetadata)), true);
                 $this->globalsMetadata = array_slice($this->globalsMetadata, 0, $beforeSectionIndex, true) +
                     [$section => []] +
                     array_slice($this->globalsMetadata, $beforeSectionIndex, count($this->globalsMetadata) - 1, true) ;
