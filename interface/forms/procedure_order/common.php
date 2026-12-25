@@ -279,7 +279,6 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
         file_put_contents($log_file, $order_log);
     }
 
-    sqlStatement("DELETE FROM procedure_answers WHERE procedure_order_id = ?", [$formid]);
     saveProcedureOrderCodes($formid, $_POST);
 
     if (isset($_POST['bn_save_exit'])) {
