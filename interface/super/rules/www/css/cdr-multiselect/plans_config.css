@@ -1,3 +1,14 @@
+/**
+ * Styles for the clinical decision rules plan configuration page.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jan Jajalla <Jajalla23@gmail.com>
+ * @author    Roberto Vasquez <robertogagliotta@gmail.com>
+ * @copyright Copyright (c) 2014 Jan Jajalla <Jajalla23@gmail.com>
+ * @copyright Copyright (c) 2014 Roberto Vasquez <robertogagliotta@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 .cdr-mappings {
   display: table;
   margin-left: 15px;
@@ -59,4 +70,10 @@ body.loading .modal {
   opacity: 0.7;
   pointer-events: none;
   z-index: 1001;
+}
+
+/* The select2 theme floats the chosen rules; keep them inside the box. */
+.cdr-rules-class .select2-selection--multiple {
+  display: flow-root;
+  padding-bottom: 5px;
 }

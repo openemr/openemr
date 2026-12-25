@@ -24,7 +24,6 @@ const config = {
         'node_modules',
         'coverage',
         'interface/modules/zend_modules/public/js/lib',
-        'interface/super/rules/www/js/cdr-multiselect',
         'public/assets',
         'swagger',
         'tests',

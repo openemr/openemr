@@ -14,7 +14,6 @@
 #     - interface/modules/zend_modules/public/js/lib/ (jQuery + plugins)
 #     - interface/modules/zend_modules/public/xsd/ (HL7 CDA schemas)
 #     - interface/modules/zend_modules/public/xsl/ (XSL transformations)
-#     - interface/super/rules/www/js/cdr-multiselect/ (jQuery multiselect plugins)
 #     - library/classes/fpdf/ (FPDF library)
 #     - library/fonts/ (Adobe font metrics files)
 #     - library/js/{Category,Document}TreeMenu.js, SearchHighlight.js (vendored plugins)
@@ -44,7 +43,6 @@ exclude: |
     interface/modules/zend_modules/public/js/lib/|
     interface/modules/zend_modules/public/xsd/|
     interface/modules/zend_modules/public/xsl/|
-    interface/super/rules/www/js/cdr-multiselect/|
     library/classes/fpdf/|
     library/fonts/|
     library/js/(CategoryTreeMenu|DocumentTreeMenu|SearchHighlight)\.js$|
