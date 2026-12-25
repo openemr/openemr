@@ -91,10 +91,11 @@ class UnimportedClinicalDocumentService
     }
 
     /**
-     * Lists a document that can't be read: it isn't valid XML, has no body, or its file is missing.
+     * Lists a document that can't be read: it isn't valid XML, lacks what a C-CDA must have, or its file is missing.
      *
-     * It stays in its category, since another one could let more people open it. The import screen scans the root
-     * and CCDA categories, which uploads are saved in, and reports it again on each visit.
+     * It stays in its category, since another one could let more people open it. Uploads are saved in the CCDA
+     * category, where one that was never imported stays listed. The import screen scans the root category, and
+     * reports a document there again on each visit.
      */
     public function reportUnreadable(int $documentId, ?XmlParseException $exception = null): void
     {
@@ -108,7 +109,9 @@ class UnimportedClinicalDocumentService
     /**
      * The documents that were not imported, have no patient yet, and that the current user may open, newest first.
      *
-     * That includes those staged by the CCR and CCD screens before they were removed, and never approved. Those
+     * Every document in the CCDA category that was never imported is one that the import rejected or didn't finish.
+     *
+     * The list includes those staged by the CCR and CCD screens before they were removed, and never approved. Those
      * count as imported, and nothing else shows them now.
      *
      * @return list<array{document_id: int, name: string, date: string, type: ?string}>
@@ -153,12 +156,13 @@ class UnimportedClinicalDocumentService
         $documents = [];
         foreach ($rows as $row) {
             $id = is_numeric($row['id']) ? (int) $row['id'] : 0;
+            $categoryType = is_string($row['category_name']) ? ClinicalDocumentType::tryFrom($row['category_name']) : null;
             $type = is_numeric($row['pending_type']) ? self::RETIRED_IMPORT_TYPES[(int) $row['pending_type']] ?? null : null;
-            $type ??= is_string($row['category_name']) ? ClinicalDocumentType::tryFrom($row['category_name']) : null;
-            $type ??= $this->withoutCategory[$id] ?? null;
-            if (isset($this->unreadable[$id])) {
+            $type ??= $categoryType ?? $this->withoutCategory[$id] ?? null;
+            if (isset($this->unreadable[$id]) || $type?->isImportable() === true) {
                 $type = null;
-            } elseif ($type === null || $type->isImportable()) {
+            } elseif ($type === null) {
+                // Some other document in the root category
                 continue;
             }
             // The names of uploaded files can identify a patient, so the list follows the document permissions too.
