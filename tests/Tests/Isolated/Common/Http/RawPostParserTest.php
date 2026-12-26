@@ -95,6 +95,26 @@ final class RawPostParserTest extends TestCase
         $this->assertArrayNotHasKey(1, $parsed['a']);
     }
 
+    public function testAnUnclosedBracketStaysATopLevelName(): void
+    {
+        $this->assertSame(['foo' => 'old', 'foo_bar' => '1'], $this->parse('foo=old&foo%5Bbar=1'));
+        $this->assertSame(['foo_bar' => '1'], $this->parse('foo%5Bbar=1'));
+    }
+
+    public function testJunkAfterABracketDoesNotWrapTheValue(): void
+    {
+        $this->assertSame(['a' => ['opt[2' => '1']], $this->parse('a%5Bopt%5B2%5D%5D=1'));
+        $this->assertSame(['a' => ['b' => '1']], $this->parse('a%5Bb%5Dc=1'));
+        $this->assertSame(['a' => ['z']], $this->parse('a%5B0%5D%5B1%5D=x&a%5B0%5Dy=z'));
+    }
+
+    public function testAnEmptyTopLevelNameIsIgnored(): void
+    {
+        $this->assertSame([], $this->parse('=1'));
+        $this->assertSame([], $this->parse('%20=1'));
+        $this->assertSame([], $this->parse('%5Ba%5D=1'));
+    }
+
     public function testAShortBodyIsRefused(): void
     {
         $this->expectException(RawPostParserException::class);

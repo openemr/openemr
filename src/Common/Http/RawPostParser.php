@@ -161,16 +161,20 @@ final class RawPostParser
      */
     private static function assign(array &$parsed, string $key, string $value): void
     {
-        $bracket = strpos($key, '[');
-        if ($bracket === false) {
-            $parsed[self::topLevelName($key)] = $value;
+        $trimmed = ltrim($key, ' ');
+        if ($trimmed === '' || str_starts_with($trimmed, '[')) {
             return;
         }
-        $name = self::topLevelName(substr($key, 0, $bracket));
+        $bracket = strpos($trimmed, '[');
+        if ($bracket === false || strpos($trimmed, ']', $bracket) === false) {
+            $parsed[str_replace([' ', '.', '['], '_', $trimmed)] = $value;
+            return;
+        }
+        $name = self::topLevelName(substr($trimmed, 0, $bracket));
         if (!isset($parsed[$name]) || !is_array($parsed[$name])) {
             $parsed[$name] = [];
         }
-        self::assignRest($parsed[$name], substr($key, $bracket), $value);
+        self::assignRest($parsed[$name], substr($trimmed, $bracket), $value);
     }
 
     /**
@@ -202,11 +206,13 @@ final class RawPostParser
         }
         $index = substr($rest, 1, $end - 1);
         $after = substr($rest, $end + 1);
+        $hasNext = str_starts_with($after, '[') && strpos($after, ']') !== false;
         if ($index === '') {
-            if (!self::appendValue($node, $after === '' ? $value : [])) {
+            if (!$hasNext) {
+                self::appendValue($node, $value);
                 return;
             }
-            if ($after === '') {
+            if (!self::appendValue($node, [])) {
                 return;
             }
             $slot = array_key_last($node);
@@ -217,7 +223,7 @@ final class RawPostParser
             return;
         }
         $key = self::indexKey($index);
-        if ($after === '') {
+        if (!$hasNext) {
             $node[$key] = $value;
             return;
         }
