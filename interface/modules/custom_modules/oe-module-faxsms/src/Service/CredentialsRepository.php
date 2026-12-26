@@ -76,7 +76,11 @@ class CredentialsRepository
                 'space_url' => '',
                 'project_id' => '',
                 'api_token' => '',
-                'fax_number' => ''
+                'fax_number' => '',
+                // Faraz SMS fields
+                'api_key' => '',
+                'line_number' => '',
+                'api_base_url' => '',
             ];
         }
 

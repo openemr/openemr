@@ -77,6 +77,7 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\Enums {
                 'int 4 email'        => [4, ServiceType::EMAIL],
                 'int 5 clickatell'   => [5, ServiceType::CLICKATELL_SMS],
                 'int 6 signalwire'   => [6, ServiceType::SIGNALWIRE],
+                'int 7 faraz sms'    => [7, ServiceType::FARAZ_SMS],
                 'int 9 voice'        => [9, ServiceType::VOICE],
                 'numeric string "1"' => ['1', ServiceType::RINGCENTRAL],
                 'numeric string "6"' => ['6', ServiceType::SIGNALWIRE],
@@ -101,7 +102,7 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\Enums {
         public static function unrecognizedProvider(): array
         {
             return [
-                'gap value 7'    => [7],
+                'gap value 8'    => [8],
                 'out of range'   => [99],
                 'negative'       => [-1],
                 'non-numeric'    => ['etherfax'],
@@ -138,6 +139,7 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\Enums {
                 [ServiceType::EMAIL, '_email'],
                 [ServiceType::CLICKATELL_SMS, '_clickatell'],
                 [ServiceType::SIGNALWIRE, '_signalwire'],
+                [ServiceType::FARAZ_SMS, '_farazsms'],
                 [ServiceType::VOICE, '_voice'],
             ];
         }
@@ -156,7 +158,7 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\Enums {
         public static function channelProvider(): array
         {
             return [
-                'sms'   => ['sms', [ServiceType::DISABLED, ServiceType::RINGCENTRAL, ServiceType::TWILIO_SMS, ServiceType::CLICKATELL_SMS]],
+                'sms'   => ['sms', [ServiceType::DISABLED, ServiceType::RINGCENTRAL, ServiceType::TWILIO_SMS, ServiceType::CLICKATELL_SMS, ServiceType::FARAZ_SMS]],
                 'fax'   => ['fax', [ServiceType::DISABLED, ServiceType::RINGCENTRAL, ServiceType::ETHERFAX, ServiceType::SIGNALWIRE]],
                 'email' => ['email', [ServiceType::DISABLED, ServiceType::EMAIL]],
                 'voice' => ['voice', [ServiceType::DISABLED, ServiceType::VOICE]],
@@ -186,6 +188,7 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\Enums {
                 [ServiceType::ETHERFAX, 'etherFAX'],
                 [ServiceType::EMAIL, 'Email'],
                 [ServiceType::CLICKATELL_SMS, 'Clickatell SMS'],
+                [ServiceType::FARAZ_SMS, 'Faraz SMS'],
                 [ServiceType::SIGNALWIRE, 'SignalWire Fax'],
                 [ServiceType::VOICE, 'Voice'],
             ];

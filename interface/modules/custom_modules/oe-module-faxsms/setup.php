@@ -136,6 +136,39 @@ $mode = $_REQUEST['mode'] ?? null;
                         </div>
                             <?php
                             break;
+                        case ServiceType::FARAZ_SMS:
+                            ?> <!-- Faraz SMS -->
+                        <div class="form-group">
+                            <label for="form_api_key"><?php echo xlt("API Key") ?> *</label>
+                            <input id="form_api_key" type="password" name="api_key" class="form-control" value='<?php echo attr($c['api_key'] ?? '') ?>' required />
+                            <small class="form-text text-muted"><?php echo xlt("Faraz SMS web-service API key, sent as the Api-Key header.") ?></small>
+                        </div>
+                        <div class="form-group">
+                            <label for="form_line_number"><?php echo xlt("Line Number") ?> *</label>
+                            <input id="form_line_number" type="text" name="line_number" class="form-control" value='<?php echo attr($c['line_number'] ?? '') ?>' required />
+                            <small class="form-text text-muted"><?php echo xlt("Faraz SMS sender line number.") ?></small>
+                        </div>
+                        <div class="form-group">
+                            <label for="form_api_base_url"><?php echo xlt("API Base URL") ?></label>
+                            <input id="form_api_base_url" type="text" name="api_base_url" class="form-control" value='<?php echo attr($c['api_base_url'] ?? '') ?>' placeholder="<?php echo attr('https://api.farazsms.com') ?>" />
+                            <small class="form-text text-muted"><?php echo xlt("Optional. Defaults to https://api.farazsms.com.") ?></small>
+                        </div>
+                        <div class=" form-group">
+                            <label for="form_nhours"><?php echo xlt("Appointments Advance Notify (Hours)") ?> *</label>
+                            <input id="form_nhours" type="text" name="smshours" class="form-control"
+                                placeholder="<?php echo xla('Please enter number of hours before appointment') ?> *"
+                                required="required" value='<?php echo attr($c['smsHours'] ?? '') ?>' />
+                        </div>
+                        <div class="form-group">
+                            <label for="form_message"><?php echo xlt("Message Template") ?> *</label>
+                            <span style="font-size:12px;font-style: italic">&nbsp;
+                                <?php echo xlt("Replace Tags") ?>: <?php echo text("***NAME***, ***PROVIDER***, ***DATE***, ***STARTTIME***, ***ENDTIME***, ***ORG***"); ?>
+                            </span>
+                            <textarea id="form_message" type="text" rows="3" name="smsmessage" class="form-control"
+                                value='<?php echo attr($c['smsMessage'] ?? '') ?>'><?php echo text($c['smsMessage'] ?? '') ?></textarea>
+                        </div>
+                            <?php
+                            break;
                         case ServiceType::ETHERFAX:
                             ?> <!-- etherFAX -->
                         <div class="checkbox">

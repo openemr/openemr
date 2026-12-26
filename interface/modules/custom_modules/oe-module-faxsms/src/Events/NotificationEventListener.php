@@ -25,6 +25,7 @@ use OpenEMR\Events\Main\Tabs\RenderEvent;
 use OpenEMR\Events\Messaging\SendNotificationEvent;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use OpenEMR\Modules\FaxSMS\Controller\ClickatellSMSClient;
+use OpenEMR\Modules\FaxSMS\Controller\FarazSMSClient;
 use OpenEMR\Modules\FaxSMS\Controller\RCFaxClient;
 use OpenEMR\Modules\FaxSMS\Controller\TwilioSMSClient;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -137,12 +138,17 @@ class NotificationEventListener implements EventSubscriberInterface
     }
 
     /**
-     * The enabled SMS vendor's client. Only these three can send an SMS.
+     * The enabled SMS vendor's client. Only these vendors can send an SMS.
      */
-    private static function smsClient(): RCFaxClient|TwilioSMSClient|ClickatellSMSClient
+    private static function smsClient(): RCFaxClient|TwilioSMSClient|ClickatellSMSClient|FarazSMSClient
     {
         $clientApp = AppDispatch::getApiService('sms');
-        if ($clientApp instanceof RCFaxClient || $clientApp instanceof TwilioSMSClient || $clientApp instanceof ClickatellSMSClient) {
+        if (
+            $clientApp instanceof RCFaxClient
+            || $clientApp instanceof TwilioSMSClient
+            || $clientApp instanceof ClickatellSMSClient
+            || $clientApp instanceof FarazSMSClient
+        ) {
             return $clientApp;
         }
         throw new \RuntimeException('No SMS service is enabled.');

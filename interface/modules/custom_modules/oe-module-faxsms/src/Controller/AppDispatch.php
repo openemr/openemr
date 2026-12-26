@@ -314,7 +314,7 @@ abstract class AppDispatch
      * This is where we decide which Api to use.
      *
      * @param ?Request $request Defaults to the process request, for procedural callers.
-     * @return EtherFaxActions|TwilioSMSClient|RCFaxClient|ClickatellSMSClient|EmailClient|SignalWireClient|void|null
+     * @return EtherFaxActions|TwilioSMSClient|RCFaxClient|ClickatellSMSClient|FarazSMSClient|EmailClient|SignalWireClient|void|null
      */
     public static function getApiService(string $type, ?Request $request = null)
     {
@@ -542,6 +542,11 @@ abstract class AppDispatch
             'project_id' => $projectId ?? '',
             'api_token' => $apiToken ?? '',
             'fax_number' => $faxNumber,
+            // Faraz SMS credentials. line_number is stored as entered: Faraz
+            // sender lines are not E.164 telephone numbers.
+            'api_key' => $this->getRequest('api_key') ?? '',
+            'line_number' => trim($this->getRequest('line_number') ?? ''),
+            'api_base_url' => trim($this->getRequest('api_base_url') ?? ''),
         ];
     }
 
