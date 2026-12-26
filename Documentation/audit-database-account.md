@@ -13,11 +13,18 @@ The account is granted `INSERT` on `log`, `log_comment_encrypt`, and
 `gacl_aro_groups`. It is not granted `UPDATE` or `DELETE`.
 
 The password is written to
-`sites/<site>/documents/logs_and_misc/audit-db.json` as a JSON object
-with `user` and `password`, mode `0600`. When that directory cannot be
-written, or an existing credential file is unreadable or owned by
-someone else, the install does not create the account. The application
-account continues to append audit rows.
+`sites/<site>/documents/logs_and_misc/audit-db.php`. The file returns
+`user` and `password` and does not print them. It is written through a
+temporary file, set to mode `0600`, then renamed. A readable JSON file
+from an earlier install is copied across and removed. When that
+directory cannot be written, or an existing credential file is
+unreadable or owned by someone else, the install does not create the
+account. The application account continues to append audit rows.
+
+The application account does not keep `GRANT ALL`. It keeps an explicit
+privilege list, then loses `UPDATE`, `DELETE`, and `DROP` on `log`,
+`log_comment_encrypt`, and `api_log`. `DROP` is what `TRUNCATE` requires.
+`SELECT` and `INSERT` on those tables stay.
 
 A database administrator can create the same account:
 
@@ -31,5 +38,5 @@ GRANT SELECT ON `<database>`.`gacl_groups_aro_map` TO 'oe_audit_<12-hex-sha256-o
 GRANT SELECT ON `<database>`.`gacl_aro_groups` TO 'oe_audit_<12-hex-sha256-of-db>'@'<host>';
 ```
 
-Place the same JSON file beside the other site logs and set its mode
+Place the same PHP file beside the other site logs and set its mode
 to `0600`.

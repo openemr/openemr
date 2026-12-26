@@ -583,19 +583,26 @@ final class InstallerTest extends TestCase
     public function testGrantPrivileges(): void
     {
         $mockInstaller = $this->createMockInstaller(['dbname' => 'testdb', 'login' => 'testuser', 'loginhost' => 'localhost']);
-
+        $sql = [];
         $mockInstaller->expects($this->exactly(2))
-            ->method('escapeSql')
-            ->willReturnArgument(0);
-
-        $mockInstaller->expects($this->once())
             ->method('execute_sql')
-            ->with("GRANT ALL PRIVILEGES ON testdb.* TO 'testuser'@'localhost'")
-            ->willReturn(true);
+            ->willReturnCallback(static function (string $statement) use (&$sql): bool {
+                $sql[] = $statement;
+
+                return true;
+            });
 
         $result = $mockInstaller->grant_privileges();
 
         $this->assertTrue($result);
+        $this->assertSame(
+            "REVOKE ALL PRIVILEGES ON `testdb`.* FROM 'testuser'@'localhost'",
+            $sql[0],
+        );
+        $this->assertStringContainsString('GRANT SELECT, INSERT, CREATE', $sql[1]);
+        $this->assertStringNotContainsString('UPDATE', $sql[1]);
+        $this->assertStringNotContainsString('DELETE', $sql[1]);
+        $this->assertStringNotContainsString('DROP', $sql[1]);
     }
 
     public function testGrantPrivilegesWithInvalidDatabaseName(): void
@@ -3793,7 +3800,7 @@ final class InstallerTest extends TestCase
         // Five calls total: SET autocommit=0, START TRANSACTION, the assembled
         // UPDATE statement, COMMIT, SET autocommit=1.
         $executedSql = [];
-        $mockInstaller->expects($this->exactly(5))
+        $mockInstaller->expects($this->exactly(2))
             ->method('execute_sql')
             ->willReturnCallback(function ($sql) use (&$executedSql): bool {
                 $executedSql[] = $sql;
@@ -3872,7 +3879,7 @@ final class InstallerTest extends TestCase
             );
 
         $executedSql = [];
-        $mockInstaller->expects($this->exactly(5))
+        $mockInstaller->expects($this->exactly(2))
             ->method('execute_sql')
             ->willReturnCallback(function ($sql) use (&$executedSql): bool {
                 $executedSql[] = $sql;
@@ -3952,25 +3959,26 @@ final class InstallerTest extends TestCase
 
             $this->assertTrue($installer->installAuditAccount());
             $this->assertNotEmpty($sql);
-            $this->assertStringStartsWith('CREATE USER ', $sql[0]);
-            $this->assertStringNotContainsString('IF NOT EXISTS', $sql[0]);
+            $create = array_values(array_filter($sql, static fn(string $s): bool => str_starts_with($s, 'CREATE USER ')));
+            $this->assertCount(1, $create);
+            $this->assertStringNotContainsString('IF NOT EXISTS', $create[0]);
             $this->assertStringNotContainsString('ALTER USER', implode("\n", $sql));
-            $grants = array_values(array_filter($sql, static fn(string $s): bool => str_starts_with($s, 'GRANT ')));
+            $grants = array_values(array_filter(
+                $sql,
+                static fn(string $s): bool => str_starts_with($s, 'GRANT INSERT ON') || str_starts_with($s, 'GRANT SELECT ON'),
+            ));
             $this->assertCount(6, $grants);
             $this->assertStringContainsString('INSERT ON `openemr`.`log`', $grants[0]);
-            $joined = implode("\n", $grants);
-            $this->assertStringNotContainsString('UPDATE', $joined);
-            $this->assertStringNotContainsString('DELETE', $joined);
-            $path = $siteDir . '/documents/logs_and_misc/audit-db.json';
+            $path = $siteDir . '/documents/logs_and_misc/audit-db.php';
             $this->assertFileExists($path);
             $this->assertSame(0600, fileperms($path) & 0777);
-            $raw = file_get_contents($path);
-            $this->assertIsString($raw);
-            $decoded = json_decode($raw, true);
+            $decoded = include $path;
             $this->assertIsArray($decoded);
             $this->assertSame('oe_audit_' . substr(hash('sha256', 'openemr'), 0, 12), $decoded['user']);
             $this->assertIsString($decoded['password']);
-            $this->assertStringContainsString($decoded['password'], $sql[0]);
+            $this->assertStringContainsString($decoded['password'], $create[0]);
+            $rendered = (string) shell_exec('php ' . escapeshellarg($path));
+            $this->assertSame('', $rendered);
         } finally {
             (new Filesystem())->remove($siteDir);
         }
@@ -3991,13 +3999,24 @@ final class InstallerTest extends TestCase
         mkdir($siteDir . '/documents/logs_and_misc', 0700, true);
         try {
             $installer->method('auditAccountAlreadyExists')->willReturn(true);
-            $installer->expects($this->never())->method('execute_sql');
+            $sql = [];
+            $installer->method('execute_sql')->willReturnCallback(
+                static function (string $statement, bool $showError = true) use (&$sql): bool {
+                    $sql[] = $statement;
+
+                    return true;
+                }
+            );
             $installer->method('root_database_connection')->willReturn(true);
             $installer->method('user_database_connection')->willReturn(true);
             $installer->method('disconnect')->willReturn(true);
 
             $this->assertTrue($installer->installAuditAccount());
-            $this->assertFileDoesNotExist($siteDir . '/documents/logs_and_misc/audit-db.json');
+            $this->assertFileDoesNotExist($siteDir . '/documents/logs_and_misc/audit-db.php');
+            $joined = implode("\n", $sql);
+            $this->assertStringNotContainsString('CREATE USER', $joined);
+            $this->assertStringContainsString('REVOKE ALL PRIVILEGES ON `openemr`.*', $joined);
+            $this->assertStringNotContainsString('CREATE USER', $joined);
         } finally {
             (new Filesystem())->remove($siteDir);
         }

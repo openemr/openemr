@@ -47,4 +47,20 @@ final class AuditAccountStatementTest extends TestCase
             $plan->createAccountStatement('deadbeef', 'REQUIRE X509'),
         );
     }
+
+    public function testApplicationGrantsDropUpdateAndDeleteOnTheAuditTables(): void
+    {
+        $statements = AuditLogGrantPlan::narrowApplicationStatements('openemr', 'app', 'localhost');
+        $this->assertSame(
+            "REVOKE ALL PRIVILEGES ON `openemr`.* FROM 'app'@'localhost'",
+            $statements[0],
+        );
+        $this->assertStringNotContainsString('UPDATE', $statements[1]);
+        $this->assertStringNotContainsString('DELETE', $statements[1]);
+        $tables = AuditLogGrantPlan::tablePrivilegeStatements('openemr', 'app', 'localhost', ['log', 'users', 'api_log', 'log_comment_encrypt']);
+        $this->assertSame(
+            ["GRANT UPDATE, DELETE, DROP ON `openemr`.`users` TO 'app'@'localhost'"],
+            $tables,
+        );
+    }
 }

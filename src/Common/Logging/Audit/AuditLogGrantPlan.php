@@ -103,6 +103,56 @@ final readonly class AuditLogGrantPlan
         ];
     }
 
+    /**
+     * Replace a database-wide GRANT ALL with an explicit list, then remove
+     * update, delete, and drop on the audit tables. Drop is what truncate
+     * requires. A direct revoke of those privileges fails with error 1147
+     * while GRANT ALL is still in place.
+     *
+     * @return list<string>
+     */
+    public static function narrowApplicationStatements(string $database, string $user, string $host): array
+    {
+        if (!self::accepts($database, $user, $host)) {
+            throw new \InvalidArgumentException('The database account name is not a simple identifier.');
+        }
+        $account = "'" . $user . "'@'" . $host . "'";
+        $schema = '`' . $database . '`';
+        // MariaDB will not revoke one table out of a database-wide privilege.
+        // Update, delete, and drop are granted per table instead, skipping
+        // the audit tables. Drop is what truncate requires.
+        $keep = 'SELECT, INSERT, CREATE, REFERENCES, INDEX, ALTER, '
+            . 'CREATE TEMPORARY TABLES, LOCK TABLES, EXECUTE, CREATE VIEW, SHOW VIEW, '
+            . 'CREATE ROUTINE, ALTER ROUTINE, EVENT, TRIGGER';
+        return [
+            'REVOKE ALL PRIVILEGES ON ' . $schema . '.* FROM ' . $account,
+            'GRANT ' . $keep . ' ON ' . $schema . '.* TO ' . $account,
+        ];
+    }
+
+    /**
+     * @param list<string> $tables
+     * @return list<string>
+     */
+    public static function tablePrivilegeStatements(string $database, string $user, string $host, array $tables): array
+    {
+        if (!self::accepts($database, $user, $host)) {
+            throw new \InvalidArgumentException('The database account name is not a simple identifier.');
+        }
+        $account = "'" . $user . "'@'" . $host . "'";
+        $schema = '`' . $database . '`';
+        $skip = ['log', 'log_comment_encrypt', 'api_log'];
+        $statements = [];
+        foreach ($tables as $table) {
+            if (!is_string($table) || Preg::isMatch('/\A[A-Za-z0-9_]+\z/', $table) !== true || in_array($table, $skip, true)) {
+                continue;
+            }
+            $statements[] = 'GRANT UPDATE, DELETE, DROP ON ' . $schema . '.`' . $table . '` TO ' . $account;
+        }
+
+        return $statements;
+    }
+
     public function dropAccountStatement(): string
     {
         return 'DROP USER ' . $this->account($this->auditUser, $this->auditHost);

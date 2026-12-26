@@ -29,30 +29,37 @@ final readonly class AuditDatabaseCredential
 
     public static function path(string $siteDir): string
     {
+        return $siteDir . '/documents/logs_and_misc/audit-db.php';
+    }
+
+    public static function legacyPath(string $siteDir): string
+    {
         return $siteDir . '/documents/logs_and_misc/audit-db.json';
     }
 
     public static function read(string $siteDir): ?self
     {
-        $path = self::path($siteDir);
-        if (!is_file($path) || !is_readable($path)) {
+        $php = self::path($siteDir);
+        if (file_exists($php)) {
+            if (!self::readableByThisProcess($php)) {
+                return null;
+            }
+            $decoded = include $php;
+
+            return self::fromArray(is_array($decoded) ? $decoded : null);
+        }
+
+        $json = self::legacyPath($siteDir);
+        if (!file_exists($json) || !self::readableByThisProcess($json)) {
             return null;
         }
-        $raw = file_get_contents($path);
+        $raw = file_get_contents($json);
         if (!is_string($raw)) {
             return null;
         }
         $decoded = json_decode($raw, true);
-        if (!is_array($decoded)) {
-            return null;
-        }
-        $user = $decoded['user'] ?? null;
-        $password = $decoded['password'] ?? null;
-        if (!is_string($user) || $user === '' || !is_string($password) || $password === '') {
-            return null;
-        }
 
-        return new self($user, $password);
+        return self::fromArray(is_array($decoded) ? $decoded : null);
     }
 
     /**
@@ -64,23 +71,10 @@ final readonly class AuditDatabaseCredential
      */
     public static function canStore(string $siteDir): bool
     {
-        $path = self::path($siteDir);
-        if (file_exists($path)) {
-            // An unreadable file is not a missing credential. Rewriting it
-            // would rotate the database password we can no longer read.
-            // A file owned by someone else can still be group-writable, and
-            // chmod then fails after a valid credential has been written.
-            if (!is_readable($path) || !is_writable($path)) {
-                return false;
+        foreach ([self::path($siteDir), self::legacyPath($siteDir)] as $path) {
+            if (file_exists($path)) {
+                return self::writableByThisProcess($path);
             }
-            if (function_exists('posix_geteuid') && function_exists('fileowner')) {
-                $owner = fileowner($path);
-                if (is_int($owner) && $owner !== posix_geteuid()) {
-                    return false;
-                }
-            }
-
-            return true;
         }
         $directory = $siteDir . '/documents/logs_and_misc';
         if (is_dir($directory)) {
@@ -99,25 +93,78 @@ final readonly class AuditDatabaseCredential
         if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
             throw new \RuntimeException('Unable to store the audit database account.');
         }
-        $encoded = json_encode(['user' => $this->user, 'password' => $this->password]);
-        if (!is_string($encoded)) {
-            throw new \RuntimeException('Unable to store the audit database account.');
-        }
+        $body = "<?php\n\nreturn " . var_export([
+            'user' => $this->user,
+            'password' => $this->password,
+        ], true) . ";\n";
+        $temporary = $directory . '/.audit-db.' . bin2hex(random_bytes(8)) . '.php';
         $previousUmask = umask(0077);
         try {
-            $written = file_put_contents(self::path($siteDir), $encoded, LOCK_EX);
+            $written = file_put_contents($temporary, $body, LOCK_EX);
         } finally {
             umask($previousUmask);
         }
         if ($written === false) {
             throw new \RuntimeException('Unable to store the audit database account.');
         }
-        $path = self::path($siteDir);
-        if (!chmod($path, 0600)) {
-            if (is_file($path)) {
-                unlink($path);
+        if (!chmod($temporary, 0600)) {
+            unlink($temporary);
+            throw new \RuntimeException('Unable to store the audit database account.');
+        }
+        if (!rename($temporary, self::path($siteDir))) {
+            if (is_file($temporary)) {
+                unlink($temporary);
             }
             throw new \RuntimeException('Unable to store the audit database account.');
         }
+        $legacy = self::legacyPath($siteDir);
+        if (is_file($legacy) && self::writableByThisProcess($legacy)) {
+            unlink($legacy);
+        }
+    }
+
+    /**
+     * @param array<mixed>|null $decoded
+     */
+    private static function fromArray(?array $decoded): ?self
+    {
+        if ($decoded === null) {
+            return null;
+        }
+        $user = $decoded['user'] ?? null;
+        $password = $decoded['password'] ?? null;
+        if (!is_string($user) || $user === '' || !is_string($password) || $password === '') {
+            return null;
+        }
+
+        return new self($user, $password);
+    }
+
+    private static function readableByThisProcess(string $path): bool
+    {
+        if (!is_file($path) || !is_readable($path)) {
+            return false;
+        }
+
+        return self::ownedByThisProcess($path);
+    }
+
+    private static function writableByThisProcess(string $path): bool
+    {
+        if (!self::readableByThisProcess($path) || !is_writable($path)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private static function ownedByThisProcess(string $path): bool
+    {
+        if (!function_exists('posix_geteuid') || !function_exists('fileowner')) {
+            return true;
+        }
+        $owner = fileowner($path);
+
+        return !is_int($owner) || $owner === posix_geteuid();
     }
 }

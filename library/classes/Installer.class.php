@@ -433,7 +433,19 @@ class Installer implements InstallerInterface
      */
     public function grant_privileges(): bool
     {
-        return $this->execute_sql("GRANT ALL PRIVILEGES ON " . $this->escapeDatabaseName($this->dbname) . ".* TO '" . $this->escapeSql($this->login) . "'@'" . $this->escapeSql($this->loginhost) . "'");
+        $this->escapeDatabaseName($this->dbname);
+        if (!\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::accepts($this->dbname, $this->login, $this->loginhost)) {
+            $this->die('Illegal character(s) in database name');
+
+            return false;
+        }
+        foreach (\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::narrowApplicationStatements($this->dbname, $this->login, $this->loginhost) as $statement) {
+            if ($this->execute_sql($statement) === false) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
   /**
@@ -1520,6 +1532,12 @@ $config = ' . $configMarker . '; /////////////
 
             return true;
         }
+        foreach (\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::narrowApplicationStatements($this->dbname, $this->login, $this->loginhost) as $statement) {
+            $this->execute_sql($statement, false);
+        }
+        foreach (\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::tablePrivilegeStatements($this->dbname, $this->login, $this->loginhost, $this->applicationTableNames()) as $statement) {
+            $this->execute_sql($statement, false);
+        }
         if ($this->auditAccountAlreadyExists($auditUser, $this->loginhost) !== false) {
             $this->disconnect();
             $this->user_database_connection();
@@ -1566,6 +1584,31 @@ $config = ' . $configMarker . '; /////////////
      * True when the audit account is already present, false when it is
      * absent, null when the server did not answer.
      */
+
+    /**
+     * @return list<string>
+     */
+    protected function applicationTableNames(): array
+    {
+        $result = $this->execute_sql('SHOW FULL TABLES WHERE Table_type = \'BASE TABLE\'', false);
+        if (!$result instanceof \mysqli_result) {
+            return [];
+        }
+        $names = [];
+        while (true) {
+            $row = $this->mysqliFetchArray($result, MYSQLI_NUM);
+            if (!is_array($row)) {
+                break;
+            }
+            $name = $row[0] ?? null;
+            if (is_string($name)) {
+                $names[] = $name;
+            }
+        }
+
+        return $names;
+    }
+
     protected function auditAccountAlreadyExists(string $user, string $host): ?bool
     {
         $escapedUser = $this->escapeSql($user);
