@@ -54,11 +54,13 @@ focus and is named, so a keyboard can scroll it. The card can print that list.
 </div>
 {% if printPid is defined and printPid %}
 <div class="p-1">
+    {% if showPrint is not defined or showPrint %}
     <form method="get" action="demographics.php" target="_blank" class="d-inline">
         <input type="hidden" name="print_medications" value="1">
         <input type="hidden" name="pid" value="{{ printPid|attr }}">
         <button type="submit" class="btn btn-link p-0 border-0 align-baseline" onclick="top.restoreSession()">{{ "Print"|xlt }}</button>
     </form>
+    {% endif %}
     {% if inactiveCount is defined and inactiveCount > 0 %}
         <span class="text-muted">({{ inactiveCount|text }} {{ "inactive"|xlt }})</span>
     {% endif %}

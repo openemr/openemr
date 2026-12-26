@@ -236,6 +236,7 @@ foreach ($ISSUE_TYPES as $key => $arr) {
             $viewArgs['list'] = $activeMeds;
             $viewArgs['inactiveCount'] = count($medListService->getInactiveList($medPid, $activeMeds, $includePrescriptions));
             $viewArgs['printPid'] = $medPid;
+            $viewArgs['showPrint'] = OEGlobalsBag::getInstance()->getInt('gbl_print_log_option') !== 1;
             $viewArgs['prescriptionsHidden'] = !$includePrescriptions;
             echo $t->render('patient/card/medication.html.twig', $viewArgs);
         } else {

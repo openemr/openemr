@@ -470,8 +470,7 @@ function getContent()
                         }
                     } elseif ($val == "immunizations") {
                         if (AclMain::aclCheckCore('patients', 'med')) {
-                            echo "<hr />";
-                            echo "<div class='text immunizations'>\n";
+                            echo "<hr /><div class='text immunizations'>\n";
                             print "<h4>" . xlt('Patient Immunization') . ":</h4>";
                             $sql = "select i1.immunization_id, i1.administered_date, substring(i1.note,1,20) as immunization_note, c.code_text_short " .
                                 " from immunizations i1 " .

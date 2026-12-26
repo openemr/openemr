@@ -183,7 +183,7 @@ WHERE
     AND (? = 0 OR l.erx_uploaded != '1')
     AND (
         l.enddate IS NULL OR l.enddate = '0000-00-00'
-        OR l.enddate = '0000-00-00 00:00:00' OR l.enddate >= CURDATE()
+        OR l.enddate = '0000-00-00 00:00:00' OR l.enddate > NOW()
     )
 ORDER BY l.begdate, l.id
 SQL,
@@ -242,7 +242,7 @@ SQL,
     }
 
     /**
-     * Stopped, a missing or zero activity flag, or an end date before today.
+     * Stopped, a missing or zero activity flag, or an end date that is not still in the future.
      * Skips a name and dose already on the active list. A NULL lists.activity is not
      * active, and it is not excluded by a bare inequality, so it is counted
      * here.
@@ -271,7 +271,7 @@ WHERE
         OR COALESCE(l.outcome, 0) = 1
         OR (
             l.enddate IS NOT NULL AND l.enddate != '0000-00-00'
-            AND l.enddate != '0000-00-00 00:00:00' AND l.enddate < CURDATE()
+            AND l.enddate != '0000-00-00 00:00:00' AND l.enddate <= NOW()
         )
     )
 ORDER BY l.begdate, l.id
