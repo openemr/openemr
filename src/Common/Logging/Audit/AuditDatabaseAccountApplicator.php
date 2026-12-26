@@ -21,10 +21,11 @@ use OpenEMR\BC\DatabaseConnectionOptions;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
+use Psr\Log\LoggerInterface;
 
 final class AuditDatabaseAccountApplicator
 {
-    public static function ensure(): string
+    public static function ensure(LoggerInterface $logger): AuditAccountResult
     {
         $locked = false;
         try {
@@ -36,12 +37,12 @@ final class AuditDatabaseAccountApplicator
             $got = is_array($row) ? ($row['locked'] ?? null) : null;
             $locked = $got === 1 || $got === '1';
             if (!$locked) {
-                return 'The audit database account was not changed.';
+                return self::unchanged();
             }
 
-            return self::apply();
-        } catch (SqlQueryException) {
-            return 'The audit database account was not changed.';
+            return self::apply($logger);
+        } catch (SqlQueryException $failure) {
+            return self::failed($logger, $failure);
         } finally {
             if ($locked) {
                 try {
@@ -50,42 +51,42 @@ final class AuditDatabaseAccountApplicator
                         [],
                         true,
                     );
-                } catch (SqlQueryException) {
-                    // The upgrade already has its result.
+                } catch (SqlQueryException $failure) {
+                    self::record($logger, $failure);
                 }
             }
         }
     }
 
-    private static function apply(): string
+    private static function apply(LoggerInterface $logger): AuditAccountResult
     {
         $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
         if ($siteDir === '') {
-            return 'The application account still appends audit rows.';
+            return self::unchanged();
         }
         if (AuditDatabaseCredential::read($siteDir) instanceof AuditDatabaseCredential) {
-            return 'Audit database credentials are already stored.';
+            return new AuditAccountResult(true, 'Audit database credentials are already stored.');
         }
 
         $options = DatabaseConnectionOptions::forSite($siteDir);
         $current = QueryUtils::querySingleRow('SELECT CURRENT_USER() AS account', [], false);
         $account = is_array($current) ? ($current['account'] ?? null) : null;
         if (!is_string($account) || $account === '') {
-            return 'The application account still appends audit rows.';
+            return self::unchanged();
         }
 
         $trimmed = trim($account, " \t`'\"");
         $at = strrpos($trimmed, '@');
         if ($at === false || $at === 0 || $at === strlen($trimmed) - 1) {
-            return 'The application account still appends audit rows.';
+            return self::unchanged();
         }
         $parsed = AuditLogGrantPlan::parseAccount($account);
         $auditUser = 'oe_audit_' . substr(hash('sha256', $options->dbname), 0, 12);
         if ($parsed['user'] === $auditUser || $options->user === $auditUser) {
-            return 'The application account still appends audit rows.';
+            return self::unchanged();
         }
         if (!AuditLogGrantPlan::accepts($options->dbname, $parsed['user'], $parsed['host'])) {
-            return 'The application account still appends audit rows.';
+            return self::unchanged();
         }
         $plan = new AuditLogGrantPlan(
             database: $options->dbname,
@@ -96,58 +97,70 @@ final class AuditDatabaseAccountApplicator
         );
 
         if (!AuditDatabaseCredential::canStore($siteDir)) {
-            return 'The application account still appends audit rows.';
+            return self::unchanged();
         }
 
-        $exists = self::auditAccountExists($auditUser, $parsed['host']);
+        $exists = self::auditAccountExists($logger, $auditUser, $parsed['host']);
         if ($exists === null) {
-            return 'The application account still appends audit rows.';
+            return self::unchanged();
         }
         if ($exists) {
-            return 'The audit account already exists. The application account still appends audit rows.';
+            return self::unchanged(
+                'The audit account already exists. The application account still appends audit rows.',
+            );
         }
 
-        $requireClause = self::transportRequirement($parsed['user'], $parsed['host']);
+        $requireClause = self::transportRequirement($logger, $parsed['user'], $parsed['host']);
         if ($requireClause === null) {
-            return 'The application account still appends audit rows.';
+            return self::unchanged();
         }
 
         $password = bin2hex(random_bytes(24));
         try {
             QueryUtils::sqlStatementThrowException($plan->createAccountStatement($password, $requireClause), [], true);
-        } catch (SqlQueryException) {
-            return 'A separate audit database account was not created. The application account still appends audit rows.';
+        } catch (SqlQueryException $failure) {
+            self::record($logger, $failure);
+
+            return self::notCreated();
         }
 
         foreach ($plan->grantStatements() as $statement) {
             try {
                 QueryUtils::sqlStatementThrowException($statement, [], true);
-            } catch (SqlQueryException) {
-                if (!self::dropCreatedAccount($plan)) {
-                    return 'A separate audit database account may exist, but its grants were not applied.';
+            } catch (SqlQueryException $failure) {
+                self::record($logger, $failure);
+                if (!self::dropCreatedAccount($plan, $logger)) {
+                    return new AuditAccountResult(
+                        false,
+                        'A separate audit database account may exist, but its grants were not applied.',
+                    );
                 }
 
-                return 'A separate audit database account was not created. The application account still appends audit rows.';
+                return self::notCreated();
             }
         }
 
         try {
             AuditDatabaseCredential::create($auditUser, $password)->write($siteDir);
-        } catch (\RuntimeException) {
-            if (!self::dropCreatedAccount($plan)) {
-                return 'A separate audit database account may exist, but its credential was not stored.';
+        } catch (\RuntimeException $failure) {
+            self::record($logger, $failure);
+            if (!self::dropCreatedAccount($plan, $logger)) {
+                return new AuditAccountResult(
+                    false,
+                    'A separate audit database account may exist, but its credential was not stored.',
+                );
             }
 
-            return 'A separate audit database account was not created. The application account still appends audit rows.';
+            return self::notCreated();
         }
 
-        return 'The audit database credential was stored.';
+        return new AuditAccountResult(true, 'The audit database credential was stored.');
     }
 
     /**
      * Null when the catalog cannot be read. An unknown account is not given a new password.
      */
-    private static function auditAccountExists(string $user, string $host): ?bool
+    private static function auditAccountExists(LoggerInterface $logger, string $user, string $host): ?bool
     {
         try {
             $row = QueryUtils::querySingleRow(
@@ -155,7 +168,9 @@ final class AuditDatabaseAccountApplicator
                 [$user, $host],
                 false
             );
-        } catch (SqlQueryException) {
+        } catch (SqlQueryException $failure) {
+            self::record($logger, $failure);
+
             return null;
         }
 
@@ -166,7 +181,7 @@ final class AuditDatabaseAccountApplicator
      * Null when the catalog cannot be read or uses a custom certificate clause
      * that cannot be copied safely.
      */
-    private static function transportRequirement(string $user, string $host): ?string
+    private static function transportRequirement(LoggerInterface $logger, string $user, string $host): ?string
     {
         try {
             $row = QueryUtils::querySingleRow(
@@ -174,7 +189,9 @@ final class AuditDatabaseAccountApplicator
                 [$user, $host],
                 false
             );
-        } catch (SqlQueryException) {
+        } catch (SqlQueryException $failure) {
+            self::record($logger, $failure);
+
             return null;
         }
         $sslType = is_array($row) ? ($row['ssl_type'] ?? null) : null;
@@ -190,14 +207,57 @@ final class AuditDatabaseAccountApplicator
         };
     }
 
-    private static function dropCreatedAccount(AuditLogGrantPlan $plan): bool
+    private static function dropCreatedAccount(AuditLogGrantPlan $plan, LoggerInterface $logger): bool
     {
         try {
             QueryUtils::sqlStatementThrowException($plan->dropAccountStatement(), [], true);
 
             return true;
-        } catch (SqlQueryException) {
+        } catch (SqlQueryException $failure) {
+            self::record($logger, $failure);
+
             return false;
         }
+    }
+
+    private static function unchanged(
+        string $message = 'The audit database account was not changed.',
+    ): AuditAccountResult {
+
+        return new AuditAccountResult(false, $message);
+    }
+
+    private static function notCreated(): AuditAccountResult
+    {
+        return new AuditAccountResult(
+            false,
+            'A separate audit database account was not created. The application account still appends audit rows.',
+        );
+    }
+
+    /**
+     * The statement is omitted. CREATE USER carries the new password.
+     */
+    private static function record(LoggerInterface $logger, \Throwable $failure): void
+    {
+        if ($failure instanceof SqlQueryException) {
+            $logger->warning('The audit database account was not created', [
+                'code' => $failure->getCode(),
+                'sql_error' => $failure->sqlError,
+            ]);
+
+            return;
+        }
+
+        $logger->warning('The audit database account was not created', [
+            'exception' => $failure,
+        ]);
+    }
+
+    private static function failed(LoggerInterface $logger, SqlQueryException $failure): AuditAccountResult
+    {
+        self::record($logger, $failure);
+
+        return self::unchanged();
     }
 }
