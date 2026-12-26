@@ -1,0 +1,108 @@
+<?php
+
+/**
+ * A large patient form keeps every posted field, including a multiple
+ * select whose brackets the browser percent-encodes.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Common\Http;
+
+use OpenEMR\Common\Http\RawPostParser;
+use OpenEMR\Common\Http\RawPostParserException;
+use OpenEMR\Common\Http\RawRequestBodyReader;
+use PHPUnit\Framework\TestCase;
+
+final class RawPostParserTest extends TestCase
+{
+    public function testEncodedBracketsAppend(): void
+    {
+        $parsed = $this->parse('a%5B%5D=1&a%5B%5D=2&a%5B%5D=3');
+
+        $this->assertSame(['a' => ['1', '2', '3']], $parsed);
+    }
+
+    public function testRawBracketsAppendToo(): void
+    {
+        $parsed = $this->parse('a[]=1&a[]=2');
+
+        $this->assertSame(['a' => ['1', '2']], $parsed);
+    }
+
+    public function testExplicitIndicesStayPut(): void
+    {
+        $parsed = $this->parse('b%5B0%5D=x&b%5B1%5D=y&c=z');
+
+        $this->assertSame(['b' => ['x', 'y'], 'c' => 'z'], $parsed);
+    }
+
+    public function testANestedEmptyBracketAppends(): void
+    {
+        $parsed = $this->parse('group%5Bitem%5D%5B%5D=1&group%5Bitem%5D%5B%5D=2');
+
+        $this->assertSame(['group' => ['item' => ['1', '2']]], $parsed);
+    }
+
+    public function testAnEmptyBracketInTheMiddleStartsANewRow(): void
+    {
+        $parsed = $this->parse('group%5B%5D%5Bitem%5D=1&group%5B%5D%5Bitem%5D=2');
+
+        $this->assertSame(['group' => [['item' => '1'], ['item' => '2']]], $parsed);
+    }
+
+    public function testAnExplicitIndexAndAnEmptyBracketFollowPhp(): void
+    {
+        $this->assertSame(['a' => [5 => 'x', 6 => 'y']], $this->parse('a%5B5%5D=x&a%5B%5D=y'));
+        $this->assertSame(['a' => ['y']], $this->parse('a%5B%5D=x&a%5B0%5D=y'));
+        $this->assertSame(['a' => ['y', 'z']], $this->parse('a%5B0%5D=x&a%5B0%5D=y&a%5B%5D=z'));
+    }
+
+    public function testAScalarAndAListReplaceEachOther(): void
+    {
+        $this->assertSame(['a' => ['1']], $this->parse('a=foo&a%5B%5D=1'));
+        $this->assertSame(['a' => 'foo'], $this->parse('a%5B%5D=1&a=foo'));
+    }
+
+    public function testADotInTheTopLevelNameBecomesAnUnderscore(): void
+    {
+        $parsed = $this->parse('a.b%5Bc.d%5D%5B%5D=1&a.b%5Bc.d%5D%5B%5D=2');
+
+        $this->assertSame(['a_b' => ['c.d' => ['1', '2']]], $parsed);
+    }
+
+    public function testAShortBodyIsRefused(): void
+    {
+        $this->expectException(RawPostParserException::class);
+        $this->parse('a=1', 20);
+    }
+
+    public function testMultipartIsRefused(): void
+    {
+        $reader = new RawRequestBodyReader('data://text/plain;base64,' . base64_encode('a=1'));
+        $parser = new RawPostParser($reader, 'multipart/form-data; boundary=x');
+
+        $this->expectException(RawPostParserException::class);
+        $parser->parse();
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private function parse(string $body, ?int $contentLength = null): array
+    {
+        $reader = new RawRequestBodyReader('data://text/plain;base64,' . base64_encode($body));
+
+        return (new RawPostParser(
+            $reader,
+            'application/x-www-form-urlencoded',
+            $contentLength,
+        ))->parse();
+    }
+}

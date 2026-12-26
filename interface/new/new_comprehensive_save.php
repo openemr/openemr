@@ -39,6 +39,16 @@ if (!AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly'])) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: New Patient", xl("New Patient"));
 }
 
+try {
+    \OpenEMR\Common\Http\RawPostParser::fromGlobals()->applyToGlobals();
+} catch (\OpenEMR\Common\Http\RawPostParserException $rawPostFailure) {
+    \OpenEMR\BC\ServiceContainer::getLogger()->error('Patient form could not be read', [
+        'exception' => $rawPostFailure,
+    ]);
+    die(xlt('Save did not complete. Please contact your administrator.'));
+}
+
+
 // Validation for non-unique external patient identifier.
 $alertmsg = '';
 if (!empty($_POST["form_pubpid"])) {

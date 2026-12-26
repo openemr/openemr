@@ -51,6 +51,16 @@ if ($pid) {
     }
 }
 
+try {
+    \OpenEMR\Common\Http\RawPostParser::fromGlobals()->applyToGlobals();
+} catch (\OpenEMR\Common\Http\RawPostParserException $rawPostFailure) {
+    \OpenEMR\BC\ServiceContainer::getLogger()->error('Patient form could not be read', [
+        'exception' => $rawPostFailure,
+    ]);
+    die(xlt('Save did not complete. Please contact your administrator.'));
+}
+
+
 foreach ($_POST as $key => $val) {
     if ($val == "MM/DD/YYYY") {
         $_POST[$key] = "";

@@ -7,9 +7,8 @@
  *
  * The browser sends the full body for an `application/x-www-form-urlencoded`
  * POST; PHP just refuses to expose more than `max_input_vars` of it through
- * `$_POST`. `parse_str()` is bound by the same limit (PHP 7+), so the parser
- * splits the body into chunks below the configured ceiling, parses each chunk
- * with `parse_str()`, and merges the results.
+ * `$_POST`. `parse_str()` is bound by the same limit, so this parser reads
+ * each pair itself.
  *
  * `post_max_size` still caps how much of the body PHP ever exposes via
  * `php://input`. If the body exceeds that ceiling PHP silently discards the
@@ -30,11 +29,11 @@
  * `CurrentRequest::get()`, a transitional seam for the legacy scripts that
  * call it.
  *
- * Limitation: the merge step uses `array_replace_recursive`, which does not
- * append-merge bracket-bare auto-indexed arrays (`foo[]=1&foo[]=2`). Rather
- * than silently produce a different shape from native `$_POST` parsing for
- * such inputs, the parser rejects them up front; callers must use explicit
- * indices (`foo[0]`, `foo[1]`, ...) instead.
+ * A browser percent-encodes a bracket, so a multiple select arrives as
+ * `name%5B%5D=`. The body is parsed one pair at a time, the same way
+ * PHP parses `name[]`, so the list is not cut off at `max_input_vars`
+ * and a later pair cannot collapse an earlier one. An explicit index
+ * stays on that index.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -51,26 +50,6 @@ use OpenEMR\Common\Utils\ValidationUtils;
 
 final class RawPostParser
 {
-    /**
-     * Fraction of `max_input_vars` used as the parse_str() chunk size. Leaves
-     * headroom for parser overhead and prevents the per-call limit from
-     * tripping at the exact boundary.
-     */
-    private const CHUNK_SAFETY_FACTOR = 0.5;
-
-    /**
-     * Floor for the per-call chunk size. Honoured even when
-     * `max_input_vars` is configured pathologically low; below this the
-     * parser would issue thousands of tiny parse_str() calls.
-     */
-    private const MIN_CHUNK_SIZE = 50;
-
-    /**
-     * Fallback chunk size when `ini_get('max_input_vars')` is empty/unset.
-     * Matches PHP's compiled-in default.
-     */
-    private const DEFAULT_MAX_INPUT_VARS = 1000;
-
     /**
      * Cached parsed result. `array-key` because `parse_str()` coerces numeric
      * top-level keys to integers (e.g. a body containing `42=foo` yields
@@ -117,9 +96,7 @@ final class RawPostParser
      *                                (php://input is not populated by PHP),
      *                                if the raw body cannot be read, if the
      *                                bytes read are shorter than the request's
-     *                                Content-Length (post_max_size truncation),
-     *                                or if the body contains a bracket-bare
-     *                                auto-indexed key.
+     *                                Content-Length (post_max_size truncation).
      */
     public function parse(): array
     {
@@ -154,31 +131,107 @@ final class RawPostParser
             return $this->cache = [];
         }
 
-        $pairs = explode('&', $raw);
+        return $this->cache = self::parseBody($raw);
+    }
 
-        // Reject bracket-bare auto-indexed keys (foo[]=1&foo[]=2) up front
-        // rather than silently produce a different shape from native $_POST
-        // via array_replace_recursive. Forces callers onto explicit indices.
-        foreach ($pairs as $pair) {
+    /**
+     * One pair at a time. `parse_str()` stops at `max_input_vars`, which is
+     * the limit this parser exists to get past.
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function parseBody(string $raw): array
+    {
+        $parsed = [];
+        foreach (explode('&', $raw) as $pair) {
             if ($pair === '') {
                 continue;
             }
-            $keyPart = explode('=', $pair, 2)[0];
-            if (str_contains($keyPart, '[]')) {
-                throw new RawPostParserException(
-                    'RawPostParser does not support bracket-bare auto-indexed keys (e.g. foo[]=1). Use explicit indices (foo[0], foo[1], ...).',
-                );
-            }
+            $parts = explode('=', $pair, 2);
+            $key = urldecode($parts[0]);
+            $value = urldecode($parts[1] ?? '');
+            self::assign($parsed, $key, $value);
         }
 
-        $chunkSize = $this->chunkSize();
-        $parsed = [];
-        foreach (array_chunk($pairs, $chunkSize) as $chunk) {
-            $chunkParsed = [];
-            parse_str(implode('&', $chunk), $chunkParsed);
-            $parsed = array_replace_recursive($parsed, $chunkParsed);
+        return $parsed;
+    }
+
+    /**
+     * @param array<array-key, mixed> $parsed
+     */
+    private static function assign(array &$parsed, string $key, string $value): void
+    {
+        $bracket = strpos($key, '[');
+        if ($bracket === false) {
+            $parsed[self::topLevelName($key)] = $value;
+            return;
         }
-        return $this->cache = $parsed;
+        $name = self::topLevelName(substr($key, 0, $bracket));
+        if (!isset($parsed[$name]) || !is_array($parsed[$name])) {
+            $parsed[$name] = [];
+        }
+        self::assignRest($parsed[$name], substr($key, $bracket), $value);
+    }
+
+    /**
+     * PHP turns a space or a dot in the top-level name into an underscore
+     * and drops leading spaces. Text inside brackets is left as it was.
+     */
+    private static function topLevelName(string $name): string
+    {
+        return str_replace([' ', '.'], '_', ltrim($name, ' '));
+    }
+
+    /**
+     * @param array<array-key, mixed> $node
+     */
+    private static function assignRest(array &$node, string $rest, string $value): void
+    {
+        if ($rest === '' || $rest === '[]') {
+            $node[] = $value;
+            return;
+        }
+        if (!str_starts_with($rest, '[')) {
+            $node[] = $value;
+            return;
+        }
+        $end = strpos($rest, ']');
+        if ($end === false) {
+            $node[] = $value;
+            return;
+        }
+        $index = substr($rest, 1, $end - 1);
+        $after = substr($rest, $end + 1);
+        if ($index === '') {
+            $node[] = $after === '' ? $value : [];
+            if ($after === '') {
+                return;
+            }
+            $slot = array_key_last($node);
+            if (!is_int($slot) || !is_array($node[$slot])) {
+                return;
+            }
+            self::assignRest($node[$slot], $after, $value);
+            return;
+        }
+        $key = self::indexKey($index);
+        if ($after === '') {
+            $node[$key] = $value;
+            return;
+        }
+        if (!isset($node[$key]) || !is_array($node[$key])) {
+            $node[$key] = [];
+        }
+        self::assignRest($node[$key], $after, $value);
+    }
+
+    private static function indexKey(string $index): int|string
+    {
+        if ($index !== '' && ctype_digit($index) && (string) (int) $index === $index) {
+            return (int) $index;
+        }
+
+        return $index;
     }
 
     /**
@@ -234,22 +287,5 @@ final class RawPostParser
         $_REQUEST = $request;
 
         return $parsed;
-    }
-
-    /**
-     * Returns a chunk size for parse_str() that stays below the runtime
-     * `max_input_vars` ceiling. Reads ini at parse time so tests and
-     * production both see the live configuration.
-     *
-     * @return positive-int
-     */
-    private function chunkSize(): int
-    {
-        $configured = (int) ini_get('max_input_vars');
-        if ($configured <= 0) {
-            $configured = self::DEFAULT_MAX_INPUT_VARS;
-        }
-        $scaled = (int) ($configured * self::CHUNK_SAFETY_FACTOR);
-        return max(self::MIN_CHUNK_SIZE, $scaled);
     }
 }
