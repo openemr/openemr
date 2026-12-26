@@ -1210,19 +1210,21 @@ function osp_create_HTML_statement($stmt)
     // First service-location facility, same source the stock portal statement uses.
     $row = QueryUtils::querySingleRow(
         <<<'SQL'
-        SELECT f.name
-             , f.street
-             , f.city
-             , f.state
-             , f.postal_code
-             , f.attn
-             , f.phone
+        SELECT
+            f.name,
+            f.street,
+            f.city,
+            f.state,
+            f.postal_code,
+            f.attn,
+            f.phone
         FROM facility AS f
         LEFT JOIN users AS u
             ON f.id = u.facility_id
         LEFT JOIN billing AS b
-            ON b.provider_id = u.id
-           AND b.pid = ?
+            ON
+                b.provider_id = u.id
+                AND b.pid = ?
         WHERE f.service_location = 1
         SQL,
         [$stmt['pid']]

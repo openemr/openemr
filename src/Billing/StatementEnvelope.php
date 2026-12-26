@@ -73,7 +73,7 @@ final readonly class StatementEnvelope
      *   to_height?: float|int|string
      * } $custom
      */
-    private readonly ?StatementEnvelopeProfile $profile;
+    private ?StatementEnvelopeProfile $profile;
 
     /**
      * @param array{
@@ -501,8 +501,8 @@ final readonly class StatementEnvelope
         if ($cleaned === []) {
             return false;
         }
-        [$pt, $fitted] = self::fitLines($cleaned, $maxW, $maxH, $maxPt);
-        $wrapped = self::wrapLines($cleaned, $maxW, $pt);
+        [$pt, $fitted] = self::fitLines($cleaned, $maxW, $maxH, $maxPt, paper: $this->explicitPaper());
+        $wrapped = self::wrapLines($cleaned, $maxW, $pt, $this->explicitPaper());
         if ($wrapped === [] || count($fitted) !== count($wrapped)) {
             return false;
         }
@@ -510,7 +510,7 @@ final readonly class StatementEnvelope
             return false;
         }
         foreach ($fitted as $line) {
-            if (self::textWidthIn($line, $pt) > ($maxW + 1e-6)) {
+            if (self::textWidthIn($line, $pt, $this->explicitPaper()) > ($maxW + 1e-6)) {
                 return false;
             }
         }
@@ -677,16 +677,17 @@ body { margin: 0; padding: 0; }
         float $maxH,
         float $maxPt,
         float $minPt = self::MIN_ADDRESS_PT,
-        float $lineHeight = 1.00
+        float $lineHeight = 1.00,
+        ?string $paper = null,
     ): array {
         for ($pt = $maxPt; $pt >= $minPt - 0.0001; $pt -= 0.05) {
-            $wrapped = self::wrapLines($lines, $maxW, $pt);
+            $wrapped = self::wrapLines($lines, $maxW, $pt, $paper);
             if ($wrapped === []) {
                 return [$pt, $wrapped];
             }
             $widest = 0.0;
             foreach ($wrapped as $ln) {
-                $widest = max($widest, self::textWidthIn($ln, $pt));
+                $widest = max($widest, self::textWidthIn($ln, $pt, $paper));
             }
             $h = count($wrapped) * ($pt / 72.0) * $lineHeight;
             if ($widest <= $maxW && $h <= $maxH) {
@@ -694,7 +695,7 @@ body { margin: 0; padding: 0; }
             }
         }
         // Floor size: keep whole lines that fit $maxH. Extra lines are dropped.
-        return [$minPt, self::clipLines(self::wrapLines($lines, $maxW, $minPt), $maxH, $minPt, $lineHeight)];
+        return [$minPt, self::clipLines(self::wrapLines($lines, $maxW, $minPt, $paper), $maxH, $minPt, $lineHeight)];
     }
 
     /**
@@ -1110,7 +1111,7 @@ body { margin: 0; padding: 0; }
         $inset = self::WINDOW_INSET_IN;
         $maxW = $box->w - 2 * $inset;
         $maxH = $box->h - 2 * $inset;
-        [$pt, $fitted] = self::fitLines($lines, $maxW, $maxH, $maxPt);
+        [$pt, $fitted] = self::fitLines($lines, $maxW, $maxH, $maxPt, paper: $this->explicitPaper());
         $lh = 1.00;
         $html = [];
         foreach ($fitted as $ln) {
@@ -1146,7 +1147,7 @@ body { margin: 0; padding: 0; }
      * @param list<string> $lines
      * @return list<string>
      */
-    private static function wrapLines(array $lines, float $maxWidthIn, float $pt): array
+    private static function wrapLines(array $lines, float $maxWidthIn, float $pt, ?string $paper = null): array
     {
         $out = [];
         foreach ($lines as $line) {
@@ -1154,25 +1155,25 @@ body { margin: 0; padding: 0; }
             if ($line === '') {
                 continue;
             }
-            if (self::textWidthIn($line, $pt) <= $maxWidthIn) {
+            if (self::textWidthIn($line, $pt, $paper) <= $maxWidthIn) {
                 $out[] = $line;
                 continue;
             }
             $words = Preg::split('/\s+/', $line) ?: [$line];
             $cur = '';
             foreach ($words as $word) {
-                if (self::textWidthIn($word, $pt) > $maxWidthIn) {
+                if (self::textWidthIn($word, $pt, $paper) > $maxWidthIn) {
                     if ($cur !== '') {
                         $out[] = $cur;
                         $cur = '';
                     }
-                    foreach (self::splitToken($word, $maxWidthIn, $pt) as $piece) {
+                    foreach (self::splitToken($word, $maxWidthIn, $pt, $paper) as $piece) {
                         $out[] = $piece;
                     }
                     continue;
                 }
                 $try = ($cur === '') ? $word : ($cur . ' ' . $word);
-                if (self::textWidthIn($try, $pt) <= $maxWidthIn) {
+                if (self::textWidthIn($try, $pt, $paper) <= $maxWidthIn) {
                     $cur = $try;
                 } else {
                     if ($cur !== '') {
@@ -1191,13 +1192,13 @@ body { margin: 0; padding: 0; }
     /**
      * @return list<string>
      */
-    private static function splitToken(string $word, float $maxWidthIn, float $pt): array
+    private static function splitToken(string $word, float $maxWidthIn, float $pt, ?string $paper = null): array
     {
         $out = [];
         $cur = '';
         foreach (mb_str_split($word, 1, 'UTF-8') as $ch) {
             $try = $cur . $ch;
-            if ($cur !== '' && self::textWidthIn($try, $pt) > $maxWidthIn) {
+            if ($cur !== '' && self::textWidthIn($try, $pt, $paper) > $maxWidthIn) {
                 $out[] = $cur;
                 $cur = $ch;
             } else {
@@ -1420,12 +1421,12 @@ body { margin: 0; padding: 0; }
     /**
      * String width in inches at $pt, from the font the window actually embeds.
      */
-    private static function textWidthIn(string $s, float $pt): float
+    private static function textWidthIn(string $s, float $pt, ?string $paper = null): float
     {
         if ($s === '') {
             return 0.0;
         }
-        $pdf = self::measurePdf(self::sheetFormat());
+        $pdf = self::measurePdf($paper ?? self::sheetFormat());
         if ($pdf === null) {
             return 0.0;
         }

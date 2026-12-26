@@ -721,6 +721,22 @@ final class StatementEnvelopeTest extends TestCase
     /**
      * A start column rounded down would sit left of the inset. The line ends at the right inset.
      */
+    public function testWindowTypeUsesTheEnvelopePaperWhenTheGlobalCannotBeMeasured(): void
+    {
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
+        OEGlobalsBag::getInstance()->set('pdf_size', 'A99');
+        try {
+            $env = new StatementEnvelope(StatementEnvelope::PROFILE_HASH9, [], 'LETTER');
+            $this->assertNotNull($env->geometry());
+            $html = $env->windowHtml('Clinic', '1 Main', 'Town, ND, 00000', [str_repeat('M', 80)]);
+            $this->assertStringContainsString('<br', $html);
+        } finally {
+            self::restorePdfSize($had, $previous);
+        }
+    }
+
     public function testPlainTextStaysInsideBothInsets(): void
     {
         $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, [
