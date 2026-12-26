@@ -157,6 +157,7 @@ Three short phrases the maintainer uses to drive the loop between passes:
 | Review a feature PR's behaviour, or suggest a fix in a review | [standing-rules.md §11](standing-rules.md#11-reviewing-a-feature-pr) |
 | Review a batch of 3+ independent PRs via parallel subagents | [per-pr-review.md §13](per-pr-review.md#13-parallel-subagents-for-batch-reviews) |
 | Verify two PRs touching the same files really merge cleanly (overlapping-touch) | [per-pr-review.md §6.6](per-pr-review.md#66-probe-an-unknown-mergeable-state) |
+| Run a PR's tests, a mutation check, or a reviewer's scenario in a temporary stack | [per-pr-review.md §6.7](per-pr-review.md#67-local-verification-optional) |
 | Just merged a PR — re-probe surviving ✅ queue for landing-cascade base-advance effects | [per-pr-review.md §12](per-pr-review.md#12-handoff-to-phase-3) |
 | Write a review brief, log entry, or follow-up register entry | [deliverables.md](deliverables.md) |
 | Post-verdict state shift (head moved, maintainer inline comment, base advance, new rabbit finding) — maintain the brief | [deliverables.md §3.12](deliverables.md#312-state-delta-header-brief-maintenance-across-post-verdict-shifts) |
