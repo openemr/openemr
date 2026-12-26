@@ -211,17 +211,14 @@ final class RawPostParser
         $rest = substr($key, $start);
         while (str_starts_with($rest, '[')) {
             $end = strpos($rest, ']');
-            if ($end === false) {
-                break;
-            }
             $depth++;
-            if ($depth > $limit) {
-                return true;
+            if ($end === false || $depth > $limit) {
+                break;
             }
             $rest = substr($rest, $end + 1);
         }
 
-        return false;
+        return $depth > $limit;
     }
 
     /**

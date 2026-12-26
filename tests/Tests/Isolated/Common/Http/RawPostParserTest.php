@@ -192,6 +192,20 @@ final class RawPostParserTest extends TestCase
         $this->assertSame(['a' => ['x' => '0'], 'c' => '2'], $this->parse($body));
     }
 
+    public function testAnUnclosedBracketAfterTheLimitDropsThatField(): void
+    {
+        $configured = ini_get('max_input_nesting_level');
+        $this->assertIsString($configured);
+        $depth = (int) $configured;
+        $kept = 'a' . str_repeat('[b]', $depth - 1) . '[c=1&d=2';
+        $dropped = 'a' . str_repeat('[b]', $depth) . '[c=1&d=2';
+        parse_str($kept, $nativeKept);
+        parse_str($dropped, $nativeDropped);
+
+        $this->assertSame($nativeKept, $this->parse($kept));
+        $this->assertSame($nativeDropped, $this->parse($dropped));
+    }
+
     public function testAShortBodyIsRefused(): void
     {
         $this->expectException(RawPostParserException::class);
