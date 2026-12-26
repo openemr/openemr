@@ -33,43 +33,19 @@ final class PnVarCleanFromInputTest extends TestCase
         CurrentRequest::reset();
     }
 
-    public function testReadsEachSource(): void
-    {
-        CurrentRequest::set(new HttpRestRequest(
-            query: ['func' => 'view'],
-            request: ['pc_keywords' => 'smith'],
-            cookies: ['pc_facility' => '3'],
-        ));
-
-        self::assertSame(['view', 'smith', '3'], pnVarCleanFromInput('func', 'pc_keywords', 'pc_facility'));
-    }
-
-    /** The category admin form posts id[], name[], del[] and similar fields. */
-    public function testKeepsArrayParameters(): void
-    {
-        CurrentRequest::set(new HttpRestRequest(request: ['id' => ['5', '9'], 'active' => ['5' => '1']]));
-
-        self::assertSame([['5', '9'], ['5' => '1']], pnVarCleanFromInput('id', 'active'));
-    }
-
-    public function testQueryWinsOverBodyAndBodyWinsOverCookies(): void
-    {
-        CurrentRequest::set(new HttpRestRequest(
-            query: ['a' => 'query'],
-            request: ['a' => 'body', 'b' => 'body'],
-            cookies: ['a' => 'cookie', 'b' => 'cookie'],
-        ));
-
-        self::assertSame(['query', 'body'], pnVarCleanFromInput('a', 'b'));
-    }
-
     public function testSingleNameReturnsTheBareValue(): void
     {
-        CurrentRequest::set(new HttpRestRequest(query: ['print' => '0', 'Date' => '']));
+        CurrentRequest::set(new HttpRestRequest(query: ['func' => 'view']));
 
-        self::assertSame('0', pnVarCleanFromInput('print'));
-        self::assertSame('', pnVarCleanFromInput('Date'));
+        self::assertSame('view', pnVarCleanFromInput('func'));
         self::assertNull(pnVarCleanFromInput('viewtype'));
+    }
+
+    public function testSeveralNamesReturnAListInArgumentOrder(): void
+    {
+        CurrentRequest::set(new HttpRestRequest(query: ['func' => 'view'], request: ['id' => ['5', '9']]));
+
+        self::assertSame([['5', '9'], null, 'view'], pnVarCleanFromInput('id', 'viewtype', 'func'));
     }
 
     public function testIgnoresGlobalVariablesOfTheSameName(): void

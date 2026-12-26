@@ -3,6 +3,7 @@
 use Doctrine\DBAL\Connection;
 use OpenEMR\BC\Database;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\PostCalendar\RequestInput;
 
 // $Id$
 // ----------------------------------------------------------------------
@@ -215,19 +216,17 @@ function pnDBGetTables()
 /**
  * Read request parameters by name.
  *
- * The query string wins over the body, and the body over cookies. Array
- * parameters such as id[] stay arrays, and a missing parameter is null.
  * Despite the function's name, nothing is cleaned: callers must escape.
  *
+ * @see RequestInput for where values come from
  * @return mixed the value when given one name, otherwise a list of values
  */
 function pnVarCleanFromInput(string ...$names): mixed
 {
-    $request = CurrentRequest::get();
-    $input = $request->query->all() + $request->request->all() + $request->cookies->all();
+    $input = new RequestInput(CurrentRequest::get());
     $values = [];
     foreach ($names as $name) {
-        $values[] = $input[$name] ?? null;
+        $values[] = $input->get($name);
     }
 
     return count($values) === 1 ? $values[0] : $values;
