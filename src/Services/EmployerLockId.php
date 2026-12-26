@@ -29,8 +29,11 @@ final class EmployerLockId
             return $pid > 0 ? $pid : 0;
         }
         if (is_float($pid)) {
-            if (!is_finite($pid) || $pid <= 0 || $pid >= (float) PHP_INT_MAX) {
+            if (!is_finite($pid) || $pid <= 0) {
                 return 0;
+            }
+            if ($pid >= (float) PHP_INT_MAX) {
+                return PHP_INT_MAX;
             }
             $rounded = (int) round($pid, 0, PHP_ROUND_HALF_UP);
 
@@ -74,7 +77,6 @@ final class EmployerLockId
         }
         $exponent = 0;
         if ($index < $length && ($pid[$index] === 'e' || $pid[$index] === 'E')) {
-            $mark = $index;
             $index++;
             $sign = 1;
             if ($index < $length && ($pid[$index] === '+' || $pid[$index] === '-')) {
@@ -90,14 +92,12 @@ final class EmployerLockId
             }
             $exponentDigits = ltrim($exponentDigits, '0');
             if ($exponentDigits === '') {
-                $after = $mark + 1;
-                $signChar = $after < $length && ($pid[$after] === '+' || $pid[$after] === '-');
-                $digitAt = $signChar ? $after + 1 : $after;
-                if ($digitAt >= $length || !ctype_digit($pid[$digitAt])) {
-                    $index = $mark;
-                }
                 $exponent = 0;
             } elseif (strlen($exponentDigits) > 9) {
+                if (ltrim($digits . $fraction, '0') === '') {
+                    return 0;
+                }
+
                 return $sign < 0 ? 0 : PHP_INT_MAX;
             } else {
                 $exponent = $sign * (int) $exponentDigits;
@@ -112,30 +112,29 @@ final class EmployerLockId
 
     private static function roundShift(string $digits, string $fraction, int $exponent): int
     {
-        if (ltrim($digits . $fraction, '0') === '') {
+        $significand = ltrim($digits . $fraction, '0');
+        if ($significand === '') {
             return 0;
         }
-        if ($exponent > 18) {
-            return PHP_INT_MAX;
+        // Leading zeros are not magnitude. 0.5e19 is 5e18, not an overflow.
+        $power = $exponent - strlen($fraction);
+        if ($power >= 0) {
+            if (strlen($significand) + $power > strlen((string) PHP_INT_MAX)) {
+                return PHP_INT_MAX;
+            }
+
+            return self::toInt($significand . str_repeat('0', $power));
         }
-        if ($exponent < -18) {
+        $shift = -$power;
+        if ($shift > strlen($significand)) {
             return 0;
         }
-        $all = $digits . $fraction;
-        $scale = strlen($fraction) - $exponent;
-        if ($scale <= 0) {
-            return self::toInt($all . str_repeat('0', -$scale));
+        if ($shift === strlen($significand)) {
+            return $significand[0] >= '5' ? 1 : 0;
         }
-        if ($scale >= strlen($all)) {
-            $all = str_repeat('0', $scale - strlen($all)) . $all;
-            $integer = '0';
-            $marker = $all[0];
-        } else {
-            $cut = strlen($all) - $scale;
-            $integer = substr($all, 0, $cut);
-            $marker = $all[$cut];
-        }
-        if ($marker >= '5') {
+        $cut = strlen($significand) - $shift;
+        $integer = substr($significand, 0, $cut);
+        if ($significand[$cut] >= '5') {
             $integer = self::increment($integer);
         }
 
