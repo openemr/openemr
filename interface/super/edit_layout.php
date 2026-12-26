@@ -239,7 +239,7 @@ function isColumnReserved($tablename, $field_id): bool
 {
     if ($tablename == 'patient_data') {
         if (
-            in_array($field_id, [
+            \OpenEMR\Common\Forms\LayoutReservedColumn::listed((string) $field_id, [
             'id',
             'DOB',
             'title',
@@ -286,7 +286,7 @@ function isColumnReserved($tablename, $field_id): bool
         }
     } elseif ($tablename == 'history_data') {
         if (
-            in_array($field_id, [
+            \OpenEMR\Common\Forms\LayoutReservedColumn::listed((string) $field_id, [
             'id',
             'date',
             'pid',
