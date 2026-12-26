@@ -143,17 +143,67 @@ final class RawPostParser
     private static function parseBody(string $raw): array
     {
         $parsed = [];
-        foreach (explode('&', $raw) as $pair) {
+        foreach (self::pairs($raw) as $pair) {
             if ($pair === '') {
                 continue;
             }
             $parts = explode('=', $pair, 2);
             $key = urldecode($parts[0]);
+            $nul = strpos($key, "\0");
+            if ($nul !== false) {
+                $key = substr($key, 0, $nul);
+            }
             $value = urldecode($parts[1] ?? '');
+            if (self::nestingExceeds($key)) {
+                continue;
+            }
             self::assign($parsed, $key, $value);
         }
 
         return $parsed;
+    }
+
+    /**
+     * `parse_str()` splits on every character of `arg_separator.input`.
+     * The usual value is `&`. A site that adds `;` in php.ini is honored.
+     * The setting cannot be changed from inside a request.
+     *
+     * @return list<string>
+     */
+    private static function pairs(string $raw): array
+    {
+        $separators = ini_get('arg_separator.input');
+        if (!is_string($separators) || $separators === '') {
+            $separators = '&';
+        }
+        if ($separators === '&') {
+            return explode('&', $raw);
+        }
+        $parts = [];
+        $start = 0;
+        $length = strlen($raw);
+        for ($i = 0; $i < $length; $i++) {
+            if (str_contains($separators, $raw[$i])) {
+                $parts[] = substr($raw, $start, $i - $start);
+                $start = $i + 1;
+            }
+        }
+        $parts[] = substr($raw, $start);
+
+        return $parts;
+    }
+
+    /**
+     * One bracket past `max_input_nesting_level` drops that field.
+     * PHP does the same, and the rest of the body is kept. The cap
+     * also stops a deep name from recursing without a bound.
+     */
+    private static function nestingExceeds(string $key): bool
+    {
+        $configured = ini_get('max_input_nesting_level');
+        $limit = is_string($configured) && ctype_digit($configured) ? (int) $configured : 64;
+
+        return substr_count($key, '[') > $limit;
     }
 
     /**
@@ -206,8 +256,8 @@ final class RawPostParser
         }
         $index = substr($rest, 1, $end - 1);
         $after = substr($rest, $end + 1);
-        $hasNext = str_starts_with($after, '[') && strpos($after, ']') !== false;
-        if ($index === '') {
+        $hasNext = str_starts_with($after, '[') && str_contains($after, ']');
+        if ($index === '' || self::blankIndex($index)) {
             if (!$hasNext) {
                 self::appendValue($node, $value);
                 return;
@@ -247,6 +297,15 @@ final class RawPostParser
         $node[] = $value;
 
         return true;
+    }
+
+    /**
+     * A one-character space, tab, or other ASCII space is an empty index.
+     * Two spaces stay a literal key. That is what `parse_str()` does.
+     */
+    private static function blankIndex(string $index): bool
+    {
+        return strlen($index) === 1 && ctype_space($index);
     }
 
     private static function indexKey(string $index): int|string

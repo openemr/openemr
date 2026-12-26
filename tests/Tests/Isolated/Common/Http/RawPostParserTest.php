@@ -119,6 +119,46 @@ final class RawPostParserTest extends TestCase
         $this->assertSame([], $this->parse('%5Ba%5D=1'));
     }
 
+    public function testTheConfiguredPairSeparatorMatchesPhp(): void
+    {
+        $body = 'a=1;b=2&c=3';
+        parse_str($body, $native);
+
+        $this->assertSame($native, $this->parse($body));
+    }
+
+    public function testANulEndsTheFieldName(): void
+    {
+        $body = 'a%00x=1&b=2&%00a=1&ab%5Bc%00d%5D=1&a%00%5Bb%5D=1';
+        parse_str($body, $native);
+
+        $this->assertSame($native, $this->parse($body));
+    }
+
+    public function testASpaceOnlyIndexAppends(): void
+    {
+        foreach (['a[%20]=1&a[%20]=2', 'a[%09]=1&a[%09]=2', 'a[%20%20]=1&a[%20%20]=2', 'a[%20][x]=1'] as $body) {
+            parse_str($body, $native);
+            $this->assertSame($native, $this->parse($body), $body);
+        }
+    }
+
+    public function testNestingPastTheLimitDropsThatField(): void
+    {
+        $configured = ini_get('max_input_nesting_level');
+        $this->assertIsString($configured);
+        $depth = (int) $configured;
+        $kept = 'a' . str_repeat('[b]', $depth) . '=1&c=2';
+        $dropped = 'a' . str_repeat('[b]', $depth + 1) . '=1&c=2';
+        parse_str($kept, $nativeKept);
+        parse_str($dropped, $nativeDropped);
+
+        $this->assertSame($nativeKept, $this->parse($kept));
+        $this->assertSame($nativeDropped, $this->parse($dropped));
+        $this->assertArrayNotHasKey('a', $this->parse($dropped));
+        $this->assertSame('2', $this->parse($dropped)['c']);
+    }
+
     public function testAShortBodyIsRefused(): void
     {
         $this->expectException(RawPostParserException::class);
