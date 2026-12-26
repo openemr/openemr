@@ -20,6 +20,11 @@ use Composer\Pcre\Preg;
 final class LayoutFieldConstraint
 {
     /**
+     * One address shape for the browser and the server. A consecutive dot is not an address.
+     */
+    private const EMAIL_BODY = '^(?:[^\\s@]+)@(?:[^\\s@.]+\\.)+[^\\s@.]+$';
+
+    /**
      * The names rule was stored with a class that includes the characters
      * between Z and a. Repair that class wherever the rule is read.
      */
@@ -170,7 +175,7 @@ final class LayoutFieldConstraint
         $tests = [];
 
         if (self::enabled($rule['email'] ?? null)) {
-            $tests[] = 'if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v)) { bad = true; }';
+            $tests[] = 'if (!/' . self::EMAIL_BODY . '/.test(v)) { bad = true; }';
         }
         if (self::enabled($rule['url'] ?? null)) {
             $tests[] = 'if (!/^https?:\\/\\/\\S+$/.test(v)) { bad = true; }';
@@ -355,7 +360,7 @@ JS;
 
     private static function isEmail(string $value): bool
     {
-        return filter_var($value, FILTER_VALIDATE_EMAIL) !== false;
+        return Preg::isMatch('/' . self::EMAIL_BODY . '/', $value) === true;
     }
 
     private static function isDate(string $value): bool

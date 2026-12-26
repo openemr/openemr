@@ -43,6 +43,8 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertNull(LayoutFieldConstraint::rejects('', ['email' => true]));
         $this->assertNull(LayoutFieldConstraint::rejects('ada@example.com', ['email' => true]));
         $this->assertSame('email', LayoutFieldConstraint::rejects('not-an-email', ['email' => true]));
+        $this->assertSame('email', LayoutFieldConstraint::rejects('a@b..c', ['email' => true]));
+        $this->assertSame('email', LayoutFieldConstraint::rejects('"a b"@example.com', ['email' => true]));
     }
 
     public function testEncounterScriptContainsTheEmailCheck(): void
@@ -53,6 +55,7 @@ final class LayoutFieldConstraintTest extends TestCase
         );
 
         $this->assertStringContainsString('form_note', $script);
+        $this->assertStringContainsString('(?:[^\\s@.]+\\.)+', $script);
         $this->assertStringContainsString('The value does not match the rule for this field', $script);
         $this->assertStringContainsString('return false', $script);
     }
