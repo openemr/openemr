@@ -224,6 +224,30 @@ final class AddressBookReferrerFields
     }
 
     /**
+     * Director name posted beside the person name.
+     * A missing key keeps the loaded row, which is what a company stores.
+     *
+     * @param callable(string): bool $has
+     * @param callable(string): mixed $get
+     * @param array<mixed> $fallback
+     * @return array{title: string, fname: string, lname: string, mname: string, suffix: string}
+     */
+    public static function postedDirectorName(callable $has, callable $get, array $fallback): array
+    {
+        $name = [];
+        foreach (['title', 'fname', 'lname', 'mname', 'suffix'] as $column) {
+            $key = 'form_director_' . $column;
+            if ($has($key)) {
+                $name[$column] = self::rowText($get($key));
+                continue;
+            }
+            $name[$column] = self::rowText($fallback[$column] ?? '');
+        }
+
+        return $name;
+    }
+
+    /**
      * The stored title of an inactive address-book type.
      * An active type, or a type with no stored title, keeps the usual label.
      */

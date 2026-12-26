@@ -26,7 +26,9 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
      */
     public function testLocalUsersAndCompaniesSkipTheGuard(): void
     {
-        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('admin', '1'));
+        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('admin', '1', 'external_provider'));
+        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('admin', '1', 'spe'));
+        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('admin', AddressBookReferrerFields::rowText('1e3'), 'external_provider'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '3', 'external_provider'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', AddressBookReferrerFields::rowText(3), 'external_provider'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', AddressBookReferrerFields::rowText(3.0), 'external_provider'));
@@ -230,4 +232,29 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
         $this->assertSame('Outside lab', AddressBookReferrerFields::inactiveTypeTitle('0', 'Outside lab'));
         $this->assertNull(AddressBookReferrerFields::inactiveTypeTitle('1', 'Outside lab'));
     }
+
+    public function testARejectedSaveKeepsTheDirectorNameBesideThePersonName(): void
+    {
+        $posted = [
+            'form_lname' => 'Person',
+            'form_fname' => 'Pat',
+            'form_director_lname' => 'Director',
+            'form_director_fname' => 'Dana',
+            'form_director_title' => 'Dr.',
+            'form_director_mname' => 'Q',
+            'form_director_suffix' => 'Jr',
+        ];
+        $stored = ['lname' => 'Stored', 'fname' => 'Sam', 'title' => 'Ms.', 'mname' => '', 'suffix' => ''];
+        $has = static fn (string $key): bool => array_key_exists($key, $posted);
+        $get = static fn (string $key): mixed => $posted[$key];
+        $director = AddressBookReferrerFields::postedDirectorName($has, $get, $stored);
+        $row = AddressBookReferrerFields::applyPostedEditorFields($stored, $has, $get);
+        $this->assertSame('Person', $row['lname']);
+        $this->assertSame('Director', $director['lname']);
+        $this->assertSame('Dana', $director['fname']);
+        $this->assertSame('Dr.', $director['title']);
+        $this->assertSame('Q', $director['mname']);
+        $this->assertSame('Jr', $director['suffix']);
+    }
+
 }

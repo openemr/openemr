@@ -611,7 +611,17 @@ if ($userid) {
 }
 
 $posted = CurrentRequest::get()->request;
+$directorName = AddressBookReferrerFields::postedDirectorName(
+    static fn (string $key): bool => false,
+    static fn (string $key): string => '',
+    $row,
+);
 if ($posted->has('form_save') && !$save_ok) {
+    $directorName = AddressBookReferrerFields::postedDirectorName(
+        static fn (string $key): bool => $posted->has($key),
+        static fn (string $key): string => $posted->getString($key),
+        $row,
+    );
     $row = AddressBookReferrerFields::applyPostedEditorFields(
         $row,
         static fn (string $key): bool => $posted->has($key),
@@ -734,32 +744,32 @@ if ($currentType !== '') {
     <div class="form-row my-1">
         <div class="col-auto">
             <?php
-            generate_form_field(['data_type' => 1,'field_id' => 'director_title','smallform' => 'true','list_id' => 'titles','empty_title' => ' '], ($row['title'] ?? ''));
+            generate_form_field(['data_type' => 1,'field_id' => 'director_title','smallform' => 'true','list_id' => 'titles','empty_title' => ' '], $directorName['title']);
             ?>
         </div>
         <div class="col-auto">
             <label for="form_director_lname" class="font-weight-bold col-form-label col-form-label-sm"><?php echo xlt('Last{{Name}}'); ?>:</label>
         </div>
         <div class="col-auto">
-            <input type='text' size='10' id='form_director_lname' name='form_director_lname' class='form-control form-control-sm inputtext' maxlength='50' value='<?php echo attr($row['lname'] ?? ''); ?>'/>
+            <input type='text' size='10' id='form_director_lname' name='form_director_lname' class='form-control form-control-sm inputtext' maxlength='50' value='<?php echo attr($directorName['lname']); ?>'/>
         </div>
         <div class="col-auto">
             <label for="form_director_fname" class="font-weight-bold col-form-label col-form-label-sm"><?php echo xlt('First{{Name}}'); ?>:</label>
         </div>
         <div class="col-auto">
-            <input type='text' size='10' id='form_director_fname' name='form_director_fname' class='form-control form-control-sm inputtext' maxlength='50' value='<?php echo attr($row['fname'] ?? ''); ?>' />
+            <input type='text' size='10' id='form_director_fname' name='form_director_fname' class='form-control form-control-sm inputtext' maxlength='50' value='<?php echo attr($directorName['fname']); ?>' />
         </div>
         <div class="col-auto">
             <label for="form_director_mname" class="font-weight-bold col-form-label col-form-label-sm"><?php echo xlt('Middle{{Name}}'); ?>:</label>
         </div>
         <div class="col-auto">
-            <input type='text' size='4' id='form_director_mname' name='form_director_mname' class='form-control form-control-sm inputtext' maxlength='50' value='<?php echo attr($row['mname'] ?? ''); ?>' />
+            <input type='text' size='4' id='form_director_mname' name='form_director_mname' class='form-control form-control-sm inputtext' maxlength='50' value='<?php echo attr($directorName['mname']); ?>' />
         </div>
         <div class="col-auto">
             <label for="form_director_suffix" class="font-weight-bold col-form-label col-form-label-sm"><?php echo xlt('Suffix'); ?>:</label>
         </div>
         <div class="col-auto">
-            <input type='text' size='4' id='form_director_suffix' name='form_director_suffix' class='form-control form-control-sm inputtext' maxlength='50' value='<?php echo attr($row['suffix'] ?? ''); ?>' />
+            <input type='text' size='4' id='form_director_suffix' name='form_director_suffix' class='form-control form-control-sm inputtext' maxlength='50' value='<?php echo attr($directorName['suffix']); ?>' />
         </div>
     </div>
 </div>
