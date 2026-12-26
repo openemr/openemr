@@ -249,6 +249,50 @@ final class StatementEnvelopeTest extends TestCase
     }
 
     /**
+     * A centimeter value that rounds a hair under 2 2/3 inches still fits.
+     */
+    public function testCentimeterRoundingStillFitsTheSameWindow(): void
+    {
+        $inches = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, [
+            'envelope_height' => '3-7/8',
+            'return_height' => '1',
+            'return_width' => '3-1/2',
+            'return_left' => '3/8',
+            'return_bottom' => '2 2/3',
+            'to_height' => '1',
+            'to_width' => '4',
+            'to_left' => '3/8',
+            'to_bottom' => '1/2',
+        ]);
+        $cm = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, [
+            'units' => 'cm',
+            'envelope_height' => '9.8425',
+            'return_height' => '2.54',
+            'return_width' => '8.89',
+            'return_left' => '0.9525',
+            'return_bottom' => '1016/150',
+            'to_height' => '2.54',
+            'to_width' => '10.16',
+            'to_left' => '0.9525',
+            'to_bottom' => '1.27',
+        ]);
+        $rounded = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, [
+            'envelope_height' => '3-7/8',
+            'return_height' => '1',
+            'return_width' => '3-1/2',
+            'return_left' => '3/8',
+            'return_bottom' => '6.773333cm',
+            'to_height' => '1',
+            'to_width' => '4',
+            'to_left' => '3/8',
+            'to_bottom' => '1/2',
+        ]);
+        $this->assertNotNull($inches->geometry());
+        $this->assertNotNull($cm->geometry());
+        $this->assertNotNull($rounded->geometry());
+    }
+
+    /**
      * One unspaced token wider than the window is split at character boundaries.
      */
     public function testFitLinesSplitsUnspacedToken(): void

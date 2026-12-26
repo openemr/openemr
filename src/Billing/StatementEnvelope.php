@@ -39,6 +39,11 @@ final readonly class StatementEnvelope
     /** 2 mm inside the glass (Royal Mail window-internal minimum). */
     public const WINDOW_INSET_IN = 10.0 / 127.0;
 
+    /**
+     * Dust from a centimeter rounded to six places. A real miss is larger.
+     */
+    private const FIT_SLOP_IN = 1.0e-5;
+
     /** 12 pt Courier descenders extend this far below the baseline. */
     private const TEXT_DESCENDER_IN = 2.5 / 72.0;
 
@@ -651,9 +656,9 @@ body { margin: 0; padding: 0; }
         $h = static fn(float $n): string => sprintf('%.4fin', $n);
         $pt = static fn(float $in): string => sprintf('%.2f', $in * 72);
 
-        $top = $returnBox->top;
-        $gap = $toBox->top - ($returnBox->top + $returnBox->h);
-        $rest = $g->panel - ($toBox->top + $toBox->h);
+        $top = max(0.0, $returnBox->top);
+        $gap = max(0.0, $toBox->top - ($returnBox->top + $returnBox->h));
+        $rest = max(0.0, $g->panel - ($toBox->top + $toBox->h));
 
         $pagePt = sprintf('%.2f', $g->pageW * 72);
         return '<table class="stmt-env-windows" cellpadding="0" cellspacing="0" style="width:' . $pagePt . 'pt;height:' . $h($g->panel) . ';border:0;">'
@@ -802,9 +807,10 @@ body { margin: 0; padding: 0; }
             || !is_finite($returnW) || !is_finite($returnH)
             || !is_finite($toLeft) || !is_finite($toBottom) || !is_finite($toW) || !is_finite($toH)
             || $envH <= 0.0 || $returnW <= 0.0 || $returnH <= 0.0 || $toW <= 0.0 || $toH <= 0.0
-            || $returnLeft < 0.0 || $toLeft < 0.0 || $returnBottom < 0.0 || $toBottom < 0.0
-            || ($returnBottom + $returnH) > $envH
-            || ($toBottom + $toH) > $envH
+            || $returnLeft < -self::FIT_SLOP_IN || $toLeft < -self::FIT_SLOP_IN
+            || $returnBottom < -self::FIT_SLOP_IN || $toBottom < -self::FIT_SLOP_IN
+            || ($returnBottom + $returnH) > ($envH + self::FIT_SLOP_IN)
+            || ($toBottom + $toH) > ($envH + self::FIT_SLOP_IN)
         ) {
             return null;
         }
@@ -848,13 +854,13 @@ body { margin: 0; padding: 0; }
         $top = $ret->top;
         $gap = $to->top - ($ret->top + $ret->h);
         $rest = $g->panel - ($to->top + $to->h);
-        if ($top < 0.0 || $gap < 0.0 || $rest < 0.0) {
+        if ($top < -self::FIT_SLOP_IN || $gap < -self::FIT_SLOP_IN || $rest < -self::FIT_SLOP_IN) {
             return false;
         }
-        if ($ret->left + $ret->w > $g->pageW || $to->left + $to->w > $g->pageW) {
+        if ($ret->left + $ret->w > $g->pageW + self::FIT_SLOP_IN || $to->left + $to->w > $g->pageW + self::FIT_SLOP_IN) {
             return false;
         }
-        if ($ret->top + $ret->h > $g->panel || $to->top + $to->h > $g->panel) {
+        if ($ret->top + $ret->h > $g->panel + self::FIT_SLOP_IN || $to->top + $to->h > $g->panel + self::FIT_SLOP_IN) {
             return false;
         }
         $minGlyph = self::MIN_ADDRESS_PT / 72.0;
