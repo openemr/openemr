@@ -1,0 +1,201 @@
+<?php
+
+/**
+ * Creates the write-only database account that appends audit rows.
+ *
+ * The password is written under the site directory and is not included
+ * in the returned message. A failure leaves the application account in place.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Common\Logging\Audit;
+
+use OpenEMR\BC\DatabaseConnectionOptions;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Core\OEGlobalsBag;
+
+final class AuditDatabaseAccountApplicator
+{
+    public static function ensure(): string
+    {
+        $locked = false;
+        try {
+            $row = QueryUtils::querySingleRow(
+                "SELECT GET_LOCK(CONCAT('openemr_audit_account', MD5(DATABASE())), 10) AS locked",
+                [],
+                false,
+            );
+            $got = is_array($row) ? ($row['locked'] ?? null) : null;
+            $locked = $got === 1 || $got === '1';
+            if (!$locked) {
+                return 'The audit database account was not changed.';
+            }
+
+            return self::apply();
+        } catch (SqlQueryException) {
+            return 'The audit database account was not changed.';
+        } finally {
+            if ($locked) {
+                try {
+                    QueryUtils::sqlStatementThrowException(
+                        "SELECT RELEASE_LOCK(CONCAT('openemr_audit_account', MD5(DATABASE())))",
+                        [],
+                        true,
+                    );
+                } catch (SqlQueryException) {
+                    // The upgrade already has its result.
+                }
+            }
+        }
+    }
+
+    private static function apply(): string
+    {
+        $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+        if ($siteDir === '') {
+            return 'The application account still appends audit rows.';
+        }
+        if (AuditDatabaseCredential::read($siteDir) instanceof AuditDatabaseCredential) {
+            return 'Audit database credentials are already stored.';
+        }
+
+        $options = DatabaseConnectionOptions::forSite($siteDir);
+        $current = QueryUtils::querySingleRow('SELECT CURRENT_USER() AS account', [], false);
+        $account = is_array($current) ? ($current['account'] ?? null) : null;
+        if (!is_string($account) || $account === '') {
+            return 'The application account still appends audit rows.';
+        }
+
+        $trimmed = trim($account, " \t`'\"");
+        $at = strrpos($trimmed, '@');
+        if ($at === false || $at === 0 || $at === strlen($trimmed) - 1) {
+            return 'The application account still appends audit rows.';
+        }
+        $parsed = AuditLogGrantPlan::parseAccount($account);
+        $auditUser = 'oe_audit_' . substr(hash('sha256', $options->dbname), 0, 12);
+        if ($parsed['user'] === $auditUser || $options->user === $auditUser) {
+            return 'The application account still appends audit rows.';
+        }
+        if (!AuditLogGrantPlan::accepts($options->dbname, $parsed['user'], $parsed['host'])) {
+            return 'The application account still appends audit rows.';
+        }
+        $plan = new AuditLogGrantPlan(
+            database: $options->dbname,
+            applicationUser: $parsed['user'],
+            applicationHost: $parsed['host'],
+            auditUser: $auditUser,
+            auditHost: $parsed['host'],
+        );
+
+        if (!AuditDatabaseCredential::canStore($siteDir)) {
+            return 'The application account still appends audit rows.';
+        }
+
+        $exists = self::auditAccountExists($auditUser, $parsed['host']);
+        if ($exists === null) {
+            return 'The application account still appends audit rows.';
+        }
+        if ($exists) {
+            return 'The audit account already exists. The application account still appends audit rows.';
+        }
+
+        $requireClause = self::transportRequirement($parsed['user'], $parsed['host']);
+        if ($requireClause === null) {
+            return 'The application account still appends audit rows.';
+        }
+
+        $password = bin2hex(random_bytes(24));
+        try {
+            QueryUtils::sqlStatementThrowException($plan->createAccountStatement($password, $requireClause), [], true);
+        } catch (SqlQueryException) {
+            return 'A separate audit database account was not created. The application account still appends audit rows.';
+        }
+
+        foreach ($plan->grantStatements() as $statement) {
+            try {
+                QueryUtils::sqlStatementThrowException($statement, [], true);
+            } catch (SqlQueryException) {
+                self::dropCreatedAccount($plan);
+
+                return 'A separate audit database account was not created. The application account still appends audit rows.';
+            }
+        }
+
+        try {
+            AuditDatabaseCredential::create($auditUser, $password)->write($siteDir);
+        } catch (\RuntimeException) {
+            if (!self::dropCreatedAccount($plan)) {
+                return 'A separate audit database account may exist, but its credential was not stored.';
+            }
+
+            return 'A separate audit database account was not created. The application account still appends audit rows.';
+        }
+
+        return 'The audit database credential was stored.';
+    }
+
+    /**
+     * Null when the catalog cannot be read. An unknown account is not given a new password.
+     */
+    private static function auditAccountExists(string $user, string $host): ?bool
+    {
+        try {
+            $row = QueryUtils::querySingleRow(
+                'SELECT User FROM mysql.user WHERE User = ? AND Host = ? LIMIT 1',
+                [$user, $host],
+                false
+            );
+        } catch (SqlQueryException) {
+            return null;
+        }
+
+        return is_array($row);
+    }
+
+    /**
+     * Null when the catalog cannot be read or uses a custom certificate clause
+     * that cannot be copied safely.
+     */
+    private static function transportRequirement(string $user, string $host): ?string
+    {
+        try {
+            $row = QueryUtils::querySingleRow(
+                'SELECT ssl_type FROM mysql.user WHERE User = ? AND Host = ? LIMIT 1',
+                [$user, $host],
+                false
+            );
+        } catch (SqlQueryException) {
+            return null;
+        }
+        $sslType = is_array($row) ? ($row['ssl_type'] ?? null) : null;
+        if (!is_string($sslType)) {
+            return null;
+        }
+
+        return match (strtoupper($sslType)) {
+            '' => '',
+            'ANY' => 'REQUIRE SSL',
+            'X509' => 'REQUIRE X509',
+            default => null,
+        };
+    }
+
+    private static function dropCreatedAccount(AuditLogGrantPlan $plan): bool
+    {
+        try {
+            QueryUtils::sqlStatementThrowException($plan->dropAccountStatement(), [], true);
+
+            return true;
+        } catch (SqlQueryException) {
+            return false;
+        }
+    }
+}

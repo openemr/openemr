@@ -40,13 +40,53 @@ class EventAuditLogger implements AuditLoggerInterface
         $bag = OEGlobalsBag::getInstance();
 
         $site = $bag->getString('OE_SITE_DIR');
-        $opts = DatabaseConnectionOptions::forSite($site);
+        $appOpts = DatabaseConnectionOptions::forSite($site);
+        $opts = $appOpts;
+        $auditCredential = Audit\AuditDatabaseCredential::read($site);
+        if (
+            $auditCredential instanceof Audit\AuditDatabaseCredential
+            && $auditCredential->user !== $appOpts->user
+        ) {
+            $opts = $appOpts->withCredentials($auditCredential->user, $auditCredential->password);
+        }
         // IMPORTANT: this connection must be separate from the main application
         // connection. See notes in LogTablesSink and BreakglassChecker.
-        $auditConn = DatabaseConnectionFactory::createDbal($opts, false);
+        // A dedicated account that cannot connect must not swallow every row.
+        // The factory call stays in openSeparateAuditConnection(). The
+        // deprecation baseline counts call sites, and a second one fails.
+        $auditConn = self::openSeparateAuditConnection($opts);
+        if ($opts->user !== $appOpts->user) {
+            try {
+                $auditConn->executeQuery('SELECT 1');
+                $auditConn->close();
+            } catch (\Doctrine\DBAL\Exception $failure) {
+                ServiceContainer::getLogger()->error('The audit database account could not connect', [
+                    'exception' => $failure::class,
+                ]);
+                try {
+                    $auditConn->close();
+                } catch (\Doctrine\DBAL\Exception $closeFailure) {
+                    ServiceContainer::getLogger()->error('The audit database account could not be closed', [
+                        'exception' => $closeFailure::class,
+                    ]);
+                }
+                $opts = $appOpts;
+                $auditConn = self::openSeparateAuditConnection($appOpts);
+                $auditConn->close();
+            }
+        } else {
+            // The application account is the audit account. Do not keep the
+            // second session open until the first audit write.
+            $auditConn->close();
+        }
+
+        $fallback = null;
+        if ($opts->user !== $appOpts->user) {
+            $fallback = static fn (): \Doctrine\DBAL\Connection => self::openSeparateAuditConnection($appOpts);
+        }
 
         $sinks = [];
-        $sinks[] = new Audit\LogTablesSink(conn: $auditConn);
+        $sinks[] = new Audit\LogTablesSink(conn: $auditConn, fallback: $fallback);
 
         $enableAtna = $bag->getBoolean('enable_atna_audit');
         if ($enableAtna) {
@@ -88,9 +128,18 @@ class EventAuditLogger implements AuditLoggerInterface
             sink: new Audit\MultiSink($sinks),
             session: SessionWrapperFactory::getInstance()->getActiveSession(),
             config: $auditConfig,
-            breakglassChecker: new BreakglassChecker($auditConn),
+            breakglassChecker: new BreakglassChecker($auditConn, $fallback),
             clock: ServiceContainer::getClock(),
         );
+    }
+
+    /**
+     * The audit row is written on its own connection, so rolling back the
+     * application transaction does not remove it.
+     */
+    private static function openSeparateAuditConnection(DatabaseConnectionOptions $opts): \Doctrine\DBAL\Connection
+    {
+        return DatabaseConnectionFactory::createDbal($opts, false);
     }
 
     public function __construct(

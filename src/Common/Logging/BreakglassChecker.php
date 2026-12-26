@@ -32,8 +32,13 @@ class BreakglassChecker implements BreakglassCheckerInterface
      * system needs to query the database, but the database connection setup
      * would depend on the audit system.
      */
+    /**
+     * @param null|\Closure(): Connection $fallback opened with the application
+     *        account only when the dedicated account cannot connect
+     */
     public function __construct(
-        private readonly Connection $conn,
+        private Connection $conn,
+        private ?\Closure $fallback = null,
     ) {
     }
 
@@ -57,7 +62,16 @@ class BreakglassChecker implements BreakglassCheckerInterface
                 AND CAST(aro.value AS BINARY) = ?
             SQL;
 
-        $result = $this->conn->fetchOne($sql, ['breakglass', $username]);
+        try {
+            $result = $this->conn->fetchOne($sql, ['breakglass', $username]);
+        } catch (\Doctrine\DBAL\Exception $failure) {
+            if ($this->fallback === null || !Audit\LogTablesSink::isConnectFailure($failure)) {
+                throw $failure;
+            }
+            $this->conn = ($this->fallback)();
+            $this->fallback = null;
+            $result = $this->conn->fetchOne($sql, ['breakglass', $username]);
+        }
         $this->cache[$username] = $result !== false;
 
         return $this->cache[$username];

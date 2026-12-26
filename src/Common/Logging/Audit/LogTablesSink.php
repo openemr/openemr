@@ -30,8 +30,13 @@ readonly class LogTablesSink implements SinkInterface
      * If $crypto is set, the api body data will be stored encrypted and
      * marked as such. If null, they will be blanked out.
      */
+    /**
+     * @param null|\Closure(): Connection $fallback opened with the application
+     *        account only when the dedicated account cannot connect
+     */
     public function __construct(
         private Connection $conn,
+        private ?\Closure $fallback = null,
     ) {
     }
 
@@ -57,8 +62,8 @@ readonly class LogTablesSink implements SinkInterface
             'menu_item_id' => $event->menuItemId,
             'ccda_doc_id' => $event->ccdaDocId,
         ];
-        $this->conn->insert('log', $logData);
-        $lastLogId = $this->conn->lastInsertId();
+        $conn = $this->insertLog($logData);
+        $lastLogId = $conn->lastInsertId();
 
         $checksum = hash('sha3-512', implode('', array_values($logData)));
 
@@ -94,11 +99,58 @@ readonly class LogTablesSink implements SinkInterface
             'checksum_api' => $checksumGenerateApi,
             'version' => '4',
         ];
-        $this->conn->insert('log_comment_encrypt', $logCommentData);
+        $conn->insert('log_comment_encrypt', $logCommentData);
 
         // 3. if api log entry, then insert insert associated entry into api_log
         if ($api !== null) {
-            $this->conn->insert('api_log', $apiLogData);
+            $conn->insert('api_log', $apiLogData);
         }
+    }
+
+    /**
+     * The first insert is the reconnect. A connection failure has not written
+     * a row, so the same event is written once on the application account.
+     *
+     * @param array<string, mixed> $logData
+     */
+    private function insertLog(array $logData): Connection
+    {
+        try {
+            $this->conn->insert('log', $logData);
+
+            return $this->conn;
+        } catch (\Doctrine\DBAL\Exception $failure) {
+            if ($this->fallback === null || !self::isConnectFailure($failure)) {
+                throw $failure;
+            }
+        }
+
+        $fallback = ($this->fallback)();
+        $fallback->insert('log', $logData);
+
+        return $fallback;
+    }
+
+    /**
+     * True only for errors known to fail before statement execution.
+     * ConnectionLost (2006/4031) and 2013 (lost response during query) are
+     * excluded because an INSERT may already have committed.
+     */
+    public static function isConnectFailure(\Doctrine\DBAL\Exception $failure): bool
+    {
+        $codes = ['1044', '1045', '1049', '2002', '2003'];
+        for ($current = $failure; $current !== null; $current = $current->getPrevious()) {
+            if ($current instanceof \Doctrine\DBAL\Exception\ConnectionLost) {
+                return false;
+            }
+            if ($current instanceof \Doctrine\DBAL\Exception\ConnectionException) {
+                return true;
+            }
+            if (in_array((string) $current->getCode(), $codes, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
