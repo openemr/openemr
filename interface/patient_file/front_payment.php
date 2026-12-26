@@ -38,6 +38,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Billing\Payments\PostFrontPayment;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\PaymentProcessing\PatientPaymentAllocator;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\PaymentProcessing\Sphere\SpherePayment;
 use OpenEMR\Services\FacilityService;
@@ -291,17 +292,16 @@ if (!empty($_POST['form_save'])) {
                         $rowMoneyAdjusted = sqlFetchArray($resMoneyAdjusted);
                         $MoneyAdjusted = $rowMoneyAdjusted['MoneyAdjusted'];
 
-                        $Remainder = $Fee - $Copay - $MoneyGot - $MoneyAdjusted;
-                        $Copay = 0;
-                        if (round($Remainder, 2) != 0 && $amount != 0) {
-                            if ($amount - $Remainder >= 0) {
-                                $insert_value = $Remainder;
-                                $amount -= $Remainder;
-                            } else {
-                                $insert_value = $amount;
-                                $amount = 0;
-                            }
-
+                        $allocation = PatientPaymentAllocator::allocateLine(
+                            $Fee,
+                            $Copay,
+                            $MoneyGot,
+                            $MoneyAdjusted,
+                            $amount,
+                        );
+                        $Copay = $allocation['remainingCopay'];
+                        $amount = $allocation['remainingAmount'];
+                        if ($allocation['allocatedAmount'] !== 0.0) {
                             $recorder->recordActivity([
                                 'patientId' => $form_pid,
                                 'encounterId' => $enc,
@@ -311,7 +311,7 @@ if (!empty($_POST['form_save'])) {
                                 'payerType' => '0',
                                 'postUser' => $session->get('authUserID'),
                                 'sessionId' => $payment_id,
-                                'payAmount' => $insert_value,
+                                'payAmount' => $allocation['allocatedAmount'],
                                 'adjustmentAmount' => '0.0',
                                 'accountCode' => 'PP',
                             ]);
