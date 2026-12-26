@@ -412,7 +412,23 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                 }
             );
             $roleLogger = \OpenEMR\Common\Logging\EventAuditLogger::getInstance();
-            if ($roleLogger->recordsSecurityAdministration($actorName)) {
+            $logRoleAuditFailure = static function (\Doctrine\DBAL\Exception $failure, ?string $comment) use ($actorName, $providerName): void {
+                \OpenEMR\BC\ServiceContainer::getLogger()->error('Menu role audit was not saved', [
+                    'event' => 'security-administration-update',
+                    'user' => $actorName,
+                    'groupname' => $providerName,
+                    'success' => 1,
+                    'comment' => $comment,
+                    'exception' => $failure,
+                ]);
+            };
+            $recordRole = false;
+            try {
+                $recordRole = $roleLogger->recordsSecurityAdministration($actorName);
+            } catch (\Doctrine\DBAL\Exception $roleAuditFailure) {
+                $logRoleAuditFailure($roleAuditFailure, null);
+            }
+            if ($recordRole) {
                 foreach ($roleEvents as $roleComment) {
                     try {
                         $roleLogger->newEvent(
@@ -422,11 +438,8 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                             1,
                             $roleComment
                         );
-                    } catch (\Exception $roleAuditFailure) {
-                        \OpenEMR\BC\ServiceContainer::getLogger()->error('Menu role audit was not saved', [
-                            'comment' => $roleComment,
-                            'exception' => $roleAuditFailure,
-                        ]);
+                    } catch (\Doctrine\DBAL\Exception $roleAuditFailure) {
+                        $logRoleAuditFailure($roleAuditFailure, $roleComment);
                     }
                 }
             }
