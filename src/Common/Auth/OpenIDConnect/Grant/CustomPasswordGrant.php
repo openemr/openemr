@@ -21,6 +21,9 @@ use League\OAuth2\Server\Repositories\UserRepositoryInterface;
 use League\OAuth2\Server\RequestEvent;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Uuid\UuidRegistry;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -75,6 +78,18 @@ class CustomPasswordGrant extends PasswordGrant
 
 
         $identifier = $this->getIdentifier();
+
+        // Capture user_token_version before password verification,
+        // so any revocation during this request invalidates token issuance.
+        $uuidRow = QueryUtils::querySingleRow(
+            'SELECT uuid FROM users WHERE username = ?',
+            [$username],
+            false
+        );
+        if ($uuidRow && !empty($uuidRow['uuid'])) {
+            UserTokenVersionGuard::capture(UuidRegistry::uuidToString($uuidRow['uuid']));
+        }
+
         $user = $this->userRepository->getCustomUserEntityByUserCredentials(
             $userrole,
             $username,
@@ -107,6 +122,8 @@ class CustomPasswordGrant extends PasswordGrant
         $this->session->set('pass_username', $username);
         $this->session->set('pass_user_role', $userrole);
         $this->session->set('pass_user_email', $email);
+
+        UserTokenVersionGuard::capture($user->getIdentifier());
 
         return $user;
     }

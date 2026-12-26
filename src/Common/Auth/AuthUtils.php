@@ -2276,6 +2276,12 @@ class AuthUtils
         if ($userUuidStr === '') {
             return;
         }
+        // Bump user_token_version first so any in-flight token save sees the
+        // new version and aborts. Then revoke all tokens.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE users SET user_token_version = user_token_version + 1 WHERE uuid = ?',
+            [UuidRegistry::uuidToBytes($userUuidStr)]
+        );
         // Without the index the database may scan the whole table, which locks every user's rows
         // and can deadlock with a refresh or with ClientTokenVersionGuard::revokeAll().
         QueryUtils::sqlStatementThrowException(

@@ -10147,6 +10147,7 @@ DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
   `id` bigint(20) NOT NULL auto_increment,
   `uuid` binary(16) DEFAULT NULL,
+  `user_token_version` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Raised when all of this user\'s tokens are revoked, so a token request already in flight can\'t save new ones',
   `username` varchar(255) default NULL,
   `password` longtext,
   `authorized` tinyint(4) default NULL,

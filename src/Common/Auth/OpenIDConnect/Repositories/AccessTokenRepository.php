@@ -18,6 +18,7 @@ use League\OAuth2\Server\Exception\UniqueTokenIdentifierConstraintViolationExcep
 use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\AccessTokenEntity;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
 use OpenEMR\Common\Auth\OpenIDConnect\SMARTSessionTokenContextBuilder;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\FHIR\Config\ServerConfig;
@@ -84,8 +85,10 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
         $sql .= " `token` = ?,";
         $sql .= " `expiry` = ?, `client_id` = ?, `scope` = ?, `context` = ? ";
         $binds = [$user_id, $unique_id, $exp_date, $client_id, $scope, $encodedContext];
-        ClientTokenVersionGuard::runUnlessRevoked($client, static function () use ($sql, $binds): void {
-            QueryUtils::sqlStatementThrowException($sql, $binds, true);
+        ClientTokenVersionGuard::runUnlessRevoked($client, static function () use ($sql, $binds, $user_id): void {
+            UserTokenVersionGuard::runUnlessRevoked($user_id, static function () use ($sql, $binds): void {
+                QueryUtils::sqlStatementThrowException($sql, $binds, true);
+            });
         });
     }
 
