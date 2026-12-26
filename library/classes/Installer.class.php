@@ -841,6 +841,8 @@ $config = ' . $configMarker . '; /////////////
         }
         // @codeCoverageIgnoreEnd
 
+        DatabaseConnectionOptions::forgetSite(dirname($this->conffile));
+
         return true;
     }
 

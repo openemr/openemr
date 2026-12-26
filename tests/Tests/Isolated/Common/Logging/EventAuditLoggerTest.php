@@ -1864,5 +1864,4 @@ final class EventAuditLoggerTest extends TestCase
         self::assertStringContainsString('selects=2', $comments);
         self::assertStringContainsString('tables=patient_data,insurance_data', $comments);
     }
-
 }

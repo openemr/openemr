@@ -142,6 +142,11 @@ class EventAuditLogger implements AuditLoggerInterface
         // already collected for the previous one.
         if (!$this->pendingSelects->isEmpty()) {
             $this->flushPendingQuerySummary();
+            // A failed write stays in the failure log. The next patient must
+            // not inherit those selects.
+            if (!$this->pendingSelects->isEmpty()) {
+                $this->pendingSelects->discard();
+            }
         }
         $this->requestPatientId = $pid;
     }
