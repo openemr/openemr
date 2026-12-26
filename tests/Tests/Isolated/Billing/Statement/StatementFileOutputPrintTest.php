@@ -87,8 +87,9 @@ final class StatementFileOutputPrintTest extends TestCase
 
     public function testAStockFallbackPageUsesLetterWhileAWindowedPageKeepsItsPaper(): void
     {
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'A5');
             $batch = StatementEnvelope::markTextPage("Windowed clinic\n", true)
@@ -108,7 +109,6 @@ final class StatementFileOutputPrintTest extends TestCase
             $bag = OEGlobalsBag::getInstance();
             if (!$had) {
                 $bag->remove('pdf_size');
-                unset($GLOBALS['pdf_size']);
             } else {
                 $bag->set('pdf_size', $previous);
             }
@@ -117,8 +117,9 @@ final class StatementFileOutputPrintTest extends TestCase
 
     public function testAWindowedTextPageKeepsLedgerWhenTheNamedSizeIsUnknownToCezpdf(): void
     {
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'LEDGER');
             $batch = StatementEnvelope::markTextPage("Windowed clinic\n", true) . "\014";
@@ -130,7 +131,6 @@ final class StatementFileOutputPrintTest extends TestCase
             $bag = OEGlobalsBag::getInstance();
             if (!$had) {
                 $bag->remove('pdf_size');
-                unset($GLOBALS['pdf_size']);
             } else {
                 $bag->set('pdf_size', $previous);
             }
@@ -139,8 +139,9 @@ final class StatementFileOutputPrintTest extends TestCase
 
     public function testAFullWindowedPageOnATightSheetDoesNotOpenABlankPage(): void
     {
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'B4');
             $lines = StatementEnvelope::textPageLines();
@@ -155,7 +156,6 @@ final class StatementFileOutputPrintTest extends TestCase
             $bag = OEGlobalsBag::getInstance();
             if (!$had) {
                 $bag->remove('pdf_size');
-                unset($GLOBALS['pdf_size']);
             } else {
                 $bag->set('pdf_size', $previous);
             }
@@ -224,8 +224,9 @@ final class StatementFileOutputPrintTest extends TestCase
 
     public function testAnEmptyTextBatchUsesLetterPaper(): void
     {
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'A5');
             $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, '');
@@ -236,7 +237,6 @@ final class StatementFileOutputPrintTest extends TestCase
             $bag = OEGlobalsBag::getInstance();
             if (!$had) {
                 $bag->remove('pdf_size');
-                unset($GLOBALS['pdf_size']);
             } else {
                 $bag->set('pdf_size', $previous);
             }
@@ -245,8 +245,9 @@ final class StatementFileOutputPrintTest extends TestCase
 
     public function testAWindowedRa4PageIsNotDrawnOnLetter(): void
     {
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'RA4');
             $batch = StatementEnvelope::markTextPage("Windowed clinic\n", true)
@@ -261,7 +262,6 @@ final class StatementFileOutputPrintTest extends TestCase
             $bag = OEGlobalsBag::getInstance();
             if (!$had) {
                 $bag->remove('pdf_size');
-                unset($GLOBALS['pdf_size']);
             } else {
                 $bag->set('pdf_size', $previous);
             }
@@ -270,8 +270,9 @@ final class StatementFileOutputPrintTest extends TestCase
 
     public function testAWindowedFolioPageKeepsFolioBesideAStockLetterPage(): void
     {
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'FOLIO');
             $batch = StatementEnvelope::markTextPage("Windowed clinic\n", true)
@@ -286,7 +287,6 @@ final class StatementFileOutputPrintTest extends TestCase
             $bag = OEGlobalsBag::getInstance();
             if (!$had) {
                 $bag->remove('pdf_size');
-                unset($GLOBALS['pdf_size']);
             } else {
                 $bag->set('pdf_size', $previous);
             }
@@ -295,8 +295,9 @@ final class StatementFileOutputPrintTest extends TestCase
 
     public function testAWindowedB5PageKeepsB5BesideAStockLetterPage(): void
     {
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'B5');
             $batch = StatementEnvelope::markTextPage("Windowed clinic\n", true)
@@ -311,7 +312,6 @@ final class StatementFileOutputPrintTest extends TestCase
             $bag = OEGlobalsBag::getInstance();
             if (!$had) {
                 $bag->remove('pdf_size');
-                unset($GLOBALS['pdf_size']);
             } else {
                 $bag->set('pdf_size', $previous);
             }

@@ -22,9 +22,9 @@ declare(strict_types=1);
 namespace OpenEMR\Billing;
 
 use Composer\Pcre\Preg;
-use OpenEMR\Services\Storage\CacheDirectory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Pdf\ConfigMpdf;
+use OpenEMR\Services\Storage\CacheDirectory;
 
 final readonly class StatementEnvelope
 {
@@ -73,10 +73,42 @@ final readonly class StatementEnvelope
      *   to_height?: float|int|string
      * } $custom
      */
+    private readonly ?StatementEnvelopeProfile $profile;
+
+    /**
+     * @param array{
+     *   units?: string,
+     *   envelope_height?: float|int|string,
+     *   return_left?: float|int|string,
+     *   return_bottom?: float|int|string,
+     *   return_width?: float|int|string,
+     *   return_height?: float|int|string,
+     *   to_left?: float|int|string,
+     *   to_bottom?: float|int|string,
+     *   to_width?: float|int|string,
+     *   to_height?: float|int|string
+     * } $custom
+     */
     public function __construct(
-        private string $profile,
-        private array $custom = []
+        string|StatementEnvelopeProfile $profile,
+        private array $custom = [],
+        private ?string $paper = null,
     ) {
+        $this->profile = $profile instanceof StatementEnvelopeProfile
+            ? $profile
+            : StatementEnvelopeProfile::tryFrom($profile);
+    }
+
+    /**
+     * Paper passed to the constructor, or null when Globals supplies it.
+     */
+    private function explicitPaper(): ?string
+    {
+        if ($this->paper === null || $this->paper === '') {
+            return null;
+        }
+
+        return $this->paper;
     }
 
     /**
@@ -121,19 +153,18 @@ final readonly class StatementEnvelope
      */
     public function isMisconfigured(): bool
     {
-        return $this->profile !== self::PROFILE_DEFAULT && $this->geometry() === null;
+        return $this->profile !== StatementEnvelopeProfile::Default && $this->geometry() === null;
     }
 
     /**
      * The #9 or #10 choice, when that preset is selected.
      */
-    public function selectedPreset(): ?string
+    public function selectedPreset(): ?StatementEnvelopeProfile
     {
-        if ($this->profile === self::PROFILE_HASH9 || $this->profile === self::PROFILE_HASH10) {
-            return $this->profile;
-        }
-
-        return null;
+        return match ($this->profile) {
+            StatementEnvelopeProfile::Hash9, StatementEnvelopeProfile::Hash10 => $this->profile,
+            StatementEnvelopeProfile::Default, StatementEnvelopeProfile::Custom, null => null,
+        };
     }
 
     /**
@@ -145,18 +176,21 @@ final readonly class StatementEnvelope
     public function presetPaperReason(): ?string
     {
         $carton = match ($this->profile) {
-            self::PROFILE_HASH9 => self::HASH9_ENVELOPE_IN,
-            self::PROFILE_HASH10 => self::HASH10_ENVELOPE_IN,
-            default => null,
+            StatementEnvelopeProfile::Hash9 => self::HASH9_ENVELOPE_IN,
+            StatementEnvelopeProfile::Hash10 => self::HASH10_ENVELOPE_IN,
+            StatementEnvelopeProfile::Default, StatementEnvelopeProfile::Custom, null => null,
         };
         if ($carton === null) {
             return null;
         }
-        $geometry = $this->profile === self::PROFILE_HASH9 ? self::presetHash9() : self::presetHash10();
+        $paper = $this->explicitPaper();
+        $geometry = $this->profile === StatementEnvelopeProfile::Hash9
+            ? self::presetHash9($paper)
+            : self::presetHash10($paper);
         if ($geometry === null) {
             return null;
         }
-        if ($geometry['panel'] > $carton + 0.0001) {
+        if ($geometry->panel > $carton + 0.0001) {
             return 'tall';
         }
         if (!self::geometryFitsPage($geometry)) {
@@ -266,8 +300,8 @@ final readonly class StatementEnvelope
             return ['text' => '', 'lines' => 0];
         }
         $lpi = 6.0;
-        $returnPad = self::textWindowPad($g['return']['left']);
-        $toPad = self::textWindowPad($g['to']['left']);
+        $returnPad = self::textWindowPad($g->returnWindow->left);
+        $toPad = self::textWindowPad($g->to->left);
         $returnLines = [$remitName];
         foreach (Preg::split("/\n/", $remitStreet) as $ln) {
             $ln = trim($ln);
@@ -280,65 +314,55 @@ final readonly class StatementEnvelope
         }
         $returnFitted = self::fitTextWindow(
             $returnLines,
-            self::textWindowColumns($g['return']),
-            self::textRowsInWindow($g['return']['top'], $g['return']['h'])
+            self::textWindowColumns($g->returnWindow),
+            self::textRowsInWindow($g->returnWindow->top, $g->returnWindow->h)
         );
-        $toColumns = self::textWindowColumns($g['to']);
-        $toRows = self::textRowsInWindow($g['to']['top'], $g['to']['h']);
+        $toColumns = self::textWindowColumns($g->to);
+        $toRows = self::textRowsInWindow($g->to->top, $g->to->h);
         $toWrapped = self::wrappedWindowLines($toLines, $toColumns);
         // A partial recipient drops the street and still looks mailable.
         $toFitted = count($toWrapped) <= $toRows ? $toWrapped : [];
-        $out = self::padTextToLine('', self::textWindowStartLine($g['return']['top']));
+        $out = self::padTextToLine('', self::textWindowStartLine($g->returnWindow->top));
         foreach ($returnFitted as $ln) {
             $out .= $returnPad . $ln . "\n";
         }
-        $out = self::padTextToLine($out, self::textWindowStartLine($g['to']['top']));
+        $out = self::padTextToLine($out, self::textWindowStartLine($g->to->top));
         foreach ($toFitted as $ln) {
             if ($ln !== '') {
                 $out .= $toPad . $ln . "\n";
             }
         }
-        $out = self::padTextToLine($out, (int) round($g['panel'] * $lpi));
+        $out = self::padTextToLine($out, (int) round($g->panel * $lpi));
         return ['text' => $out, 'lines' => substr_count($out, "\n")];
     }
 
-    /**
-     * @return array{
-     *   page_w: float,
-     *   page_h: float,
-     *   panel: float,
-     *   left: float,
-     *   return: array{top: float, h: float, w: float, left: float},
-     *   to: array{top: float, h: float, w: float, left: float}
-     * }|null
-     */
-    public function geometry(): ?array
+    public function geometry(): ?StatementEnvelopeGeometry
     {
         // None is the stock text statement. Do not construct mPDF to learn that.
-        if ($this->profile === self::PROFILE_DEFAULT) {
+        if ($this->profile === StatementEnvelopeProfile::Default || $this->profile === null) {
             return null;
         }
-        if (self::pageSizeInches() === null) {
+        if (self::pageSizeInches($this->explicitPaper()) === null) {
             return null;
         }
+        $paper = $this->explicitPaper();
         $geometry = match ($this->profile) {
-            self::PROFILE_HASH9 => self::presetHash9(),
-            self::PROFILE_HASH10 => self::presetHash10(),
-            self::PROFILE_CUSTOM => $this->customGeometry(),
-            default => null,
+            StatementEnvelopeProfile::Hash9 => self::presetHash9($paper),
+            StatementEnvelopeProfile::Hash10 => self::presetHash10($paper),
+            StatementEnvelopeProfile::Custom => $this->customGeometry(),
         };
         if ($geometry === null) {
             return null;
         }
         $carton = match ($this->profile) {
-            self::PROFILE_HASH9 => self::HASH9_ENVELOPE_IN,
-            self::PROFILE_HASH10 => self::HASH10_ENVELOPE_IN,
-            default => null,
+            StatementEnvelopeProfile::Hash9 => self::HASH9_ENVELOPE_IN,
+            StatementEnvelopeProfile::Hash10 => self::HASH10_ENVELOPE_IN,
+            StatementEnvelopeProfile::Custom => null,
         };
-        if ($carton !== null && $geometry['panel'] > $carton + 0.0001) {
+        if ($carton !== null && $geometry->panel > $carton + 0.0001) {
             return null;
         }
-        if ($this->profile === self::PROFILE_CUSTOM) {
+        if ($this->profile === StatementEnvelopeProfile::Custom) {
             return $geometry;
         }
 
@@ -373,9 +397,9 @@ final readonly class StatementEnvelope
         if ($lines === []) {
             return false;
         }
-        $columns = self::textWindowColumns($geometry['return']);
+        $columns = self::textWindowColumns($geometry->returnWindow);
         $wrapped = self::wrappedWindowLines($lines, $columns);
-        $rows = self::textRowsInWindow($geometry['return']['top'], $geometry['return']['h']);
+        $rows = self::textRowsInWindow($geometry->returnWindow->top, $geometry->returnWindow->h);
 
         return self::linesFitWindow($wrapped, $columns, $rows);
     }
@@ -401,9 +425,9 @@ final readonly class StatementEnvelope
         if ($lines === []) {
             return false;
         }
-        $columns = self::textWindowColumns($geometry['to']);
+        $columns = self::textWindowColumns($geometry->to);
         $wrapped = self::wrappedWindowLines($lines, $columns);
-        $rows = self::textRowsInWindow($geometry['to']['top'], $geometry['to']['h']);
+        $rows = self::textRowsInWindow($geometry->to->top, $geometry->to->h);
 
         return self::linesFitWindow($wrapped, $columns, $rows);
     }
@@ -423,7 +447,7 @@ final readonly class StatementEnvelope
             return false;
         }
 
-        return $this->htmlLinesFit($toLines, $geometry['to'], 16.0);
+        return $this->htmlLinesFit($toLines, $geometry->to, 16.0);
     }
 
     /**
@@ -451,20 +475,19 @@ final readonly class StatementEnvelope
             $lines[] = $csz;
         }
 
-        return $this->htmlLinesFit($lines, $geometry['return'], 11.0);
+        return $this->htmlLinesFit($lines, $geometry->returnWindow, 11.0);
     }
 
     /**
      * True when proportional type at or above 8 pt places every line.
      *
      * @param list<string> $lines
-     * @param array{top: float, h: float, w: float, left: float} $box
      */
-    private function htmlLinesFit(array $lines, array $box, float $maxPt): bool
+    private function htmlLinesFit(array $lines, StatementWindowBox $box, float $maxPt): bool
     {
         $inset = self::WINDOW_INSET_IN;
-        $maxW = $box['w'] - (2.0 * $inset);
-        $maxH = $box['h'] - (2.0 * $inset);
+        $maxW = $box->w - (2.0 * $inset);
+        $maxH = $box->h - (2.0 * $inset);
         if ($maxW <= 0.0 || $maxH <= 0.0) {
             return false;
         }
@@ -514,10 +537,10 @@ final readonly class StatementEnvelope
         if ($g === null) {
             return null;
         }
-        $returnOk = self::textWindowColumns($g['return']) >= 1
-            && self::textRowsInWindow($g['return']['top'], $g['return']['h']) >= 1;
-        $recipientOk = self::textWindowColumns($g['to']) >= 1
-            && self::textRowsInWindow($g['to']['top'], $g['to']['h']) >= 3;
+        $returnOk = self::textWindowColumns($g->returnWindow) >= 1
+            && self::textRowsInWindow($g->returnWindow->top, $g->returnWindow->h) >= 1;
+        $recipientOk = self::textWindowColumns($g->to) >= 1
+            && self::textRowsInWindow($g->to->top, $g->to->h) >= 3;
         if ($returnOk && $recipientOk) {
             return null;
         }
@@ -546,7 +569,7 @@ final readonly class StatementEnvelope
         $cfg['margin_bottom'] = 0;
         $cfg['margin_header'] = 0;
         $cfg['margin_footer'] = 0;
-        $cfg['format'] = self::sheetFormat();
+        $cfg['format'] = $this->explicitPaper() ?? self::sheetFormat();
         $cfg['orientation'] = 'P';
         return $cfg;
     }
@@ -579,7 +602,7 @@ final readonly class StatementEnvelope
         if (!$this->isWindowed()) {
             return '';
         }
-        $sheet = self::sheetFormat();
+        $sheet = $this->explicitPaper() ?? self::sheetFormat();
         return '<style>
 @page { sheet-size: ' . $sheet . '; margin: 0; }
 body { margin: 0; padding: 0; }
@@ -623,21 +646,21 @@ body { margin: 0; padding: 0; }
             }
         }
 
-        $returnBox = $g['return'];
-        $toBox = $g['to'];
+        $returnBox = $g->returnWindow;
+        $toBox = $g->to;
         $h = static fn(float $n): string => sprintf('%.4fin', $n);
         $pt = static fn(float $in): string => sprintf('%.2f', $in * 72);
 
-        $top = $returnBox['top'];
-        $gap = $toBox['top'] - ($returnBox['top'] + $returnBox['h']);
-        $rest = $g['panel'] - ($toBox['top'] + $toBox['h']);
+        $top = $returnBox->top;
+        $gap = $toBox->top - ($returnBox->top + $returnBox->h);
+        $rest = $g->panel - ($toBox->top + $toBox->h);
 
-        $pagePt = sprintf('%.2f', $g['page_w'] * 72);
-        return '<table class="stmt-env-windows" cellpadding="0" cellspacing="0" style="width:' . $pagePt . 'pt;height:' . $h($g['panel']) . ';border:0;">'
+        $pagePt = sprintf('%.2f', $g->pageW * 72);
+        return '<table class="stmt-env-windows" cellpadding="0" cellspacing="0" style="width:' . $pagePt . 'pt;height:' . $h($g->panel) . ';border:0;">'
             . '<tr><td height="' . $pt($top) . '" style="height:' . $h($top) . ';font-size:1px;line-height:' . $h($top) . ';">&nbsp;</td></tr>'
-            . '<tr>' . $this->addrCell($returnLines, $returnBox, 11.0, $g['page_w']) . '</tr>'
+            . '<tr>' . $this->addrCell($returnLines, $returnBox, 11.0, $g->pageW) . '</tr>'
             . '<tr><td height="' . $pt($gap) . '" style="height:' . $h($gap) . ';font-size:1px;line-height:' . $h($gap) . ';">&nbsp;</td></tr>'
-            . '<tr>' . $this->addrCell($to, $toBox, 16.0, $g['page_w']) . '</tr>'
+            . '<tr>' . $this->addrCell($to, $toBox, 16.0, $g->pageW) . '</tr>'
             . '<tr><td height="' . $pt($rest) . '" style="height:' . $h($rest) . ';font-size:1px;line-height:' . $h($rest) . ';">&nbsp;</td></tr>'
             . '</table>';
     }
@@ -676,19 +699,10 @@ body { margin: 0; padding: 0; }
 
     /**
      * US #9: return 1-3/16 x 3-1/2, 3/8 left, 2 from bottom; patient 1 x 4, 3/8 left, 1/2 from bottom.
-     *
-     * @return array{
-     *   page_w: float,
-     *   page_h: float,
-     *   panel: float,
-     *   left: float,
-     *   return: array{top: float, h: float, w: float, left: float},
-     *   to: array{top: float, h: float, w: float, left: float}
-     * }|null
      */
-    public static function presetHash9(): ?array
+    public static function presetHash9(?string $paper = null): ?StatementEnvelopeGeometry
     {
-        $size = self::pageSizeInches();
+        $size = self::pageSizeInches($paper);
         if ($size === null) {
             return null;
         }
@@ -708,19 +722,10 @@ body { margin: 0; padding: 0; }
 
     /**
      * US #10: return 1 x 3-1/2, 1/2 left, 2-1/2 from bottom; patient 1-3/8 x 4, 1/2 left, 3/4 from bottom.
-     *
-     * @return array{
-     *   page_w: float,
-     *   page_h: float,
-     *   panel: float,
-     *   left: float,
-     *   return: array{top: float, h: float, w: float, left: float},
-     *   to: array{top: float, h: float, w: float, left: float}
-     * }|null
      */
-    public static function presetHash10(): ?array
+    public static function presetHash10(?string $paper = null): ?StatementEnvelopeGeometry
     {
-        $size = self::pageSizeInches();
+        $size = self::pageSizeInches($paper);
         if ($size === null) {
             return null;
         }
@@ -742,15 +747,6 @@ body { margin: 0; padding: 0; }
      * Convert carton from-bottom numbers to the top of the folded panel.
      * The panel rests on the bottom of the envelope, so a taller envelope
      * leaves the spare under the flap instead of shifting the windows up.
-     *
-     * @return array{
-     *   page_w: float,
-     *   page_h: float,
-     *   panel: float,
-     *   left: float,
-     *   return: array{top: float, h: float, w: float, left: float},
-     *   to: array{top: float, h: float, w: float, left: float}
-     * }
      */
     private static function fromBottomOrigin(
         float $left,
@@ -762,39 +758,30 @@ body { margin: 0; padding: 0; }
         float $toFromBottom,
         float $pageW = 8.5,
         float $pageH = 11.0
-    ): array {
+    ): StatementEnvelopeGeometry {
         $panel = $pageH / 3.0;
-        return [
-            'page_w' => $pageW,
-            'page_h' => $pageH,
-            'panel' => $panel,
-            'left' => $left,
-            'return' => [
-                'top' => $panel - ($returnFromBottom + $returnH),
-                'h' => $returnH,
-                'w' => $returnW,
-                'left' => $left,
-            ],
-            'to' => [
-                'top' => $panel - ($toFromBottom + $toH),
-                'h' => $toH,
-                'w' => $toW,
-                'left' => $left,
-            ],
-        ];
+
+        return new StatementEnvelopeGeometry(
+            pageW: $pageW,
+            pageH: $pageH,
+            panel: $panel,
+            left: $left,
+            returnWindow: new StatementWindowBox(
+                top: $panel - ($returnFromBottom + $returnH),
+                h: $returnH,
+                w: $returnW,
+                left: $left,
+            ),
+            to: new StatementWindowBox(
+                top: $panel - ($toFromBottom + $toH),
+                h: $toH,
+                w: $toW,
+                left: $left,
+            ),
+        );
     }
 
-    /**
-     * @return array{
-     *   page_w: float,
-     *   page_h: float,
-     *   panel: float,
-     *   left: float,
-     *   return: array{top: float, h: float, w: float, left: float},
-     *   to: array{top: float, h: float, w: float, left: float}
-     * }|null
-     */
-    private function customGeometry(): ?array
+    private function customGeometry(): ?StatementEnvelopeGeometry
     {
         $unit = self::normalizeUnit($this->custom['units'] ?? 'in');
         $envH = self::parseLength($this->custom['envelope_height'] ?? null, $unit);
@@ -820,7 +807,7 @@ body { margin: 0; padding: 0; }
         ) {
             return null;
         }
-        $size = self::pageSizeInches();
+        $size = self::pageSizeInches($this->explicitPaper());
         if ($size === null) {
             return null;
         }
@@ -836,9 +823,15 @@ body { margin: 0; padding: 0; }
             pageW: $pageW,
             pageH: $pageH
         );
-        $g['to']['left'] = $toLeft;
-        $g['left'] = $returnLeft;
-        if ($g['panel'] > $envH + 0.0001) {
+        $g = new StatementEnvelopeGeometry(
+            $g->pageW,
+            $g->pageH,
+            $g->panel,
+            $returnLeft,
+            $g->returnWindow,
+            $g->to->withLeft($toLeft),
+        );
+        if ($g->panel > $envH + 0.0001) {
             return null;
         }
         if (!self::geometryFitsPage($g)) {
@@ -847,36 +840,26 @@ body { margin: 0; padding: 0; }
         return $g;
     }
 
-    /**
-     * @param array{
-     *   page_w: float,
-     *   page_h: float,
-     *   panel: float,
-     *   left: float,
-     *   return: array{top: float, h: float, w: float, left: float},
-     *   to: array{top: float, h: float, w: float, left: float}
-     * } $g
-     */
-    private static function geometryFitsPage(array $g): bool
+    private static function geometryFitsPage(StatementEnvelopeGeometry $g): bool
     {
-        $ret = $g['return'];
-        $to = $g['to'];
-        $top = $ret['top'];
-        $gap = $to['top'] - ($ret['top'] + $ret['h']);
-        $rest = $g['panel'] - ($to['top'] + $to['h']);
+        $ret = $g->returnWindow;
+        $to = $g->to;
+        $top = $ret->top;
+        $gap = $to->top - ($ret->top + $ret->h);
+        $rest = $g->panel - ($to->top + $to->h);
         if ($top < 0.0 || $gap < 0.0 || $rest < 0.0) {
             return false;
         }
-        if ($ret['left'] + $ret['w'] > $g['page_w'] || $to['left'] + $to['w'] > $g['page_w']) {
+        if ($ret->left + $ret->w > $g->pageW || $to->left + $to->w > $g->pageW) {
             return false;
         }
-        if ($ret['top'] + $ret['h'] > $g['panel'] || $to['top'] + $to['h'] > $g['panel']) {
+        if ($ret->top + $ret->h > $g->panel || $to->top + $to->h > $g->panel) {
             return false;
         }
         $minGlyph = self::MIN_ADDRESS_PT / 72.0;
         $minH = $minGlyph + (2.0 * self::WINDOW_INSET_IN);
         $minW = $minGlyph + (2.0 * self::WINDOW_INSET_IN);
-        if ($ret['h'] < $minH || $to['h'] < $minH || $ret['w'] < $minW || $to['w'] < $minW) {
+        if ($ret->h < $minH || $to->h < $minH || $ret->w < $minW || $to->w < $minW) {
             return false;
         }
         return true;
@@ -1121,13 +1104,12 @@ body { margin: 0; padding: 0; }
 
     /**
      * @param list<string> $lines
-     * @param array{top: float, h: float, w: float, left: float} $box
      */
-    private function addrCell(array $lines, array $box, float $maxPt, float $pageW): string
+    private function addrCell(array $lines, StatementWindowBox $box, float $maxPt, float $pageW): string
     {
         $inset = self::WINDOW_INSET_IN;
-        $maxW = $box['w'] - 2 * $inset;
-        $maxH = $box['h'] - 2 * $inset;
+        $maxW = $box->w - 2 * $inset;
+        $maxH = $box->h - 2 * $inset;
         [$pt, $fitted] = self::fitLines($lines, $maxW, $maxH, $maxPt);
         $lh = 1.00;
         $html = [];
@@ -1135,12 +1117,12 @@ body { margin: 0; padding: 0; }
             $html[] = self::esc($ln);
         }
         $inner = implode('<br />', $html);
-        $padL = $box['left'] + $inset;
-        $padR = $pageW - $box['left'] - $box['w'] + $inset;
+        $padL = $box->left + $inset;
+        $padR = $pageW - $box->left - $box->w + $inset;
         $h = static fn(float $n): string => sprintf('%.4fin', $n);
 
-        return '<td height="' . sprintf('%.2f', $box['h'] * 72) . '" align="left" valign="top" style="'
-            . 'height:' . $h($box['h']) . ';'
+        return '<td height="' . sprintf('%.2f', $box->h * 72) . '" align="left" valign="top" style="'
+            . 'height:' . $h($box->h) . ';'
             . 'padding-left:' . $h($padL) . ';'
             . 'padding-right:' . $h($padR) . ';'
             . 'padding-top:' . $h($inset) . ';'
@@ -1243,13 +1225,11 @@ body { margin: 0; padding: 0; }
 
     /**
      * Character capacity between the aligned start and the right inset.
-     *
-     * @param array{left: float, w: float} $box
      */
-    private static function textWindowColumns(array $box): int
+    private static function textWindowColumns(StatementWindowBox $box): int
     {
-        $start = self::textWindowStartColumn($box['left']);
-        $end = (int) floor((($box['left'] + $box['w'] - self::WINDOW_INSET_IN) * 10.0) + 1e-9);
+        $start = self::textWindowStartColumn($box->left);
+        $end = (int) floor((($box->left + $box->w - self::WINDOW_INSET_IN) * 10.0) + 1e-9);
 
         return max(0, $end - $start);
     }
@@ -1867,6 +1847,14 @@ body { margin: 0; padding: 0; }
     }
 
     /**
+     * True when this envelope's paper, or Globals when none was passed, can be measured.
+     */
+    public function sheetCanBeMeasured(): bool
+    {
+        return self::pageSizeInches($this->explicitPaper()) !== null;
+    }
+
+    /**
      * The paper size stored in Globals.
      *
      * Letter is used only when no size is stored. A nonempty value is
@@ -1891,9 +1879,9 @@ body { margin: 0; padding: 0; }
      *
      * @return array{0: float, 1: float}|null
      */
-    private static function pageSizeInches(): ?array
+    private static function pageSizeInches(?string $paper = null): ?array
     {
-        $pdf = self::measurePdf(self::sheetFormat());
+        $pdf = self::measurePdf($paper ?? self::sheetFormat());
         if ($pdf === null) {
             return null;
         }

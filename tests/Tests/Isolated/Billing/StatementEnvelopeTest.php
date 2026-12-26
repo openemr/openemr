@@ -40,15 +40,15 @@ final class StatementEnvelopeTest extends TestCase
     {
         $g = (new StatementEnvelope(StatementEnvelope::PROFILE_HASH9))->geometry();
         $this->assertNotNull($g);
-        $this->assertEqualsWithDelta(0.375, $g['left'], 0.0001);
+        $this->assertEqualsWithDelta(0.375, $g->left, 0.0001);
         // Letter third rests on the envelope bottom: 11/3 - (2 + 1-3/16).
-        $this->assertEqualsWithDelta((11.0 / 3.0) - (2.0 + 1.1875), $g['return']['top'], 0.0001);
-        $this->assertEqualsWithDelta(1.1875, $g['return']['h'], 0.0001);
-        $this->assertEqualsWithDelta(3.5, $g['return']['w'], 0.0001);
-        $this->assertEqualsWithDelta((11.0 / 3.0) - (0.5 + 1.0), $g['to']['top'], 0.0001);
-        $this->assertEqualsWithDelta(1.0, $g['to']['h'], 0.0001);
-        $this->assertEqualsWithDelta(4.0, $g['to']['w'], 0.0001);
-        $this->assertEqualsWithDelta(11.0 / 3.0, $g['panel'], 0.0001);
+        $this->assertEqualsWithDelta((11.0 / 3.0) - (2.0 + 1.1875), $g->returnWindow->top, 0.0001);
+        $this->assertEqualsWithDelta(1.1875, $g->returnWindow->h, 0.0001);
+        $this->assertEqualsWithDelta(3.5, $g->returnWindow->w, 0.0001);
+        $this->assertEqualsWithDelta((11.0 / 3.0) - (0.5 + 1.0), $g->to->top, 0.0001);
+        $this->assertEqualsWithDelta(1.0, $g->to->h, 0.0001);
+        $this->assertEqualsWithDelta(4.0, $g->to->w, 0.0001);
+        $this->assertEqualsWithDelta(11.0 / 3.0, $g->panel, 0.0001);
     }
 
     /**
@@ -58,13 +58,13 @@ final class StatementEnvelopeTest extends TestCase
     {
         $g = (new StatementEnvelope(StatementEnvelope::PROFILE_HASH10))->geometry();
         $this->assertNotNull($g);
-        $this->assertEqualsWithDelta(0.5, $g['left'], 0.0001);
-        $this->assertEqualsWithDelta((11.0 / 3.0) - (2.5 + 1.0), $g['return']['top'], 0.0001);
-        $this->assertEqualsWithDelta(1.0, $g['return']['h'], 0.0001);
-        $this->assertEqualsWithDelta(3.5, $g['return']['w'], 0.0001);
-        $this->assertEqualsWithDelta((11.0 / 3.0) - (0.75 + 1.375), $g['to']['top'], 0.0001);
-        $this->assertEqualsWithDelta(1.375, $g['to']['h'], 0.0001);
-        $this->assertEqualsWithDelta(4.0, $g['to']['w'], 0.0001);
+        $this->assertEqualsWithDelta(0.5, $g->left, 0.0001);
+        $this->assertEqualsWithDelta((11.0 / 3.0) - (2.5 + 1.0), $g->returnWindow->top, 0.0001);
+        $this->assertEqualsWithDelta(1.0, $g->returnWindow->h, 0.0001);
+        $this->assertEqualsWithDelta(3.5, $g->returnWindow->w, 0.0001);
+        $this->assertEqualsWithDelta((11.0 / 3.0) - (0.75 + 1.375), $g->to->top, 0.0001);
+        $this->assertEqualsWithDelta(1.375, $g->to->h, 0.0001);
+        $this->assertEqualsWithDelta(4.0, $g->to->w, 0.0001);
     }
 
     /**
@@ -145,9 +145,9 @@ final class StatementEnvelopeTest extends TestCase
         ]);
         $lg = $legacy->geometry();
         $this->assertNotNull($lg);
-        $this->assertEqualsWithDelta($hash9['return']['top'], $lg['return']['top'], 0.0001);
-        $this->assertEqualsWithDelta($hash9['to']['top'], $lg['to']['top'], 0.0001);
-        $this->assertEqualsWithDelta($hash9['left'], $lg['left'], 0.0001);
+        $this->assertEqualsWithDelta($hash9->returnWindow->top, $lg->returnWindow->top, 0.0001);
+        $this->assertEqualsWithDelta($hash9->to->top, $lg->to->top, 0.0001);
+        $this->assertEqualsWithDelta($hash9->left, $lg->left, 0.0001);
 
         $cm = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, [
             'units' => 'cm',
@@ -163,8 +163,8 @@ final class StatementEnvelopeTest extends TestCase
         ]);
         $cg = $cm->geometry();
         $this->assertNotNull($cg);
-        $this->assertEqualsWithDelta($hash9['left'], $cg['left'], 0.001);
-        $this->assertEqualsWithDelta($hash9['return']['top'], $cg['return']['top'], 0.001);
+        $this->assertEqualsWithDelta($hash9->left, $cg->left, 0.001);
+        $this->assertEqualsWithDelta($hash9->returnWindow->top, $cg->returnWindow->top, 0.001);
 
         $empty = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, [
             'return_width' => 0,
@@ -324,8 +324,8 @@ final class StatementEnvelopeTest extends TestCase
         $g = $env->geometry();
         $this->assertNotNull($g);
         $lpi = 6.0;
-        $toStart = (int) ceil(($g['to']['top'] + StatementEnvelope::WINDOW_INSET_IN) * $lpi);
-        $panelLines = (int) round($g['panel'] * $lpi);
+        $toStart = (int) ceil(($g->to->top + StatementEnvelope::WINDOW_INSET_IN) * $lpi);
+        $panelLines = (int) round($g->panel * $lpi);
         $indexOf = static function (string $text, string $needle): int {
             foreach (explode("\n", $text) as $i => $line) {
                 if (str_contains($line, $needle)) {
@@ -447,8 +447,8 @@ final class StatementEnvelopeTest extends TestCase
         $g = $env->geometry();
         $this->assertNotNull($g);
         $inset = StatementEnvelope::WINDOW_INSET_IN;
-        $maxReturn = (int) floor((($g['return']['w'] - 2.0 * $inset) * 10.0) + 1e-9);
-        $maxTo = (int) floor((($g['to']['w'] - 2.0 * $inset) * 10.0) + 1e-9);
+        $maxReturn = (int) floor((($g->returnWindow->w - 2.0 * $inset) * 10.0) + 1e-9);
+        $maxTo = (int) floor((($g->to->w - 2.0 * $inset) * 10.0) + 1e-9);
         $returnToken = str_repeat('R', 80);
         $toToken = str_repeat('P', 80);
         $block = $env->textAddressBlock('Clinic', $returnToken, 'Town, ND, 00000', [$toToken]);
@@ -571,19 +571,20 @@ final class StatementEnvelopeTest extends TestCase
      */
     public function testHash9FollowsThePdfPaperSize(): void
     {
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         OEGlobalsBag::getInstance()->set('pdf_size', 'A4');
         try {
             $g = StatementEnvelope::presetHash9();
             $this->assertNotNull($g);
-            $this->assertEqualsWithDelta(210 / 25.4, $g['page_w'], 0.01);
-            $this->assertEqualsWithDelta(297 / 25.4, $g['page_h'], 0.01);
-            $this->assertEqualsWithDelta($g['page_h'] / 3.0, $g['panel'], 0.0001);
+            $this->assertEqualsWithDelta(210 / 25.4, $g->pageW, 0.01);
+            $this->assertEqualsWithDelta(297 / 25.4, $g->pageH, 0.01);
+            $this->assertEqualsWithDelta($g->pageH / 3.0, $g->panel, 0.0001);
         } finally {
             self::restorePdfSize($had, $previous);
         }
-        $this->assertSame($had, array_key_exists('pdf_size', $GLOBALS));
+        $this->assertSame($had, OEGlobalsBag::getInstance()->has('pdf_size'));
         if (!$had) {
             $this->assertNull(OEGlobalsBag::getInstance()->get('pdf_size'));
         }
@@ -594,8 +595,9 @@ final class StatementEnvelopeTest extends TestCase
      */
     public function testPresetThatDoesNotFitThePaperIsMisconfigured(): void
     {
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         OEGlobalsBag::getInstance()->set('pdf_size', 'A5');
         try {
             $hash9 = new StatementEnvelope(StatementEnvelope::PROFILE_HASH9);
@@ -610,13 +612,14 @@ final class StatementEnvelopeTest extends TestCase
         } finally {
             self::restorePdfSize($had, $previous);
         }
-        $this->assertSame($had, array_key_exists('pdf_size', $GLOBALS));
+        $this->assertSame($had, OEGlobalsBag::getInstance()->has('pdf_size'));
     }
 
     public function testTextPageLinesFollowThePaperHeight(): void
     {
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'LETTER');
             $this->assertSame(65, StatementEnvelope::textPageLines());
@@ -676,8 +679,9 @@ final class StatementEnvelopeTest extends TestCase
 
     public function testFoldedLegalSheetDoesNotFitTheDefaultEnvelope(): void
     {
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'LETTER');
             $letter = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, self::defaultCarton());
@@ -698,8 +702,9 @@ final class StatementEnvelopeTest extends TestCase
 
     public function testUnsupportedPaperIsRefusedInsteadOfLetter(): void
     {
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         OEGlobalsBag::getInstance()->set('pdf_size', 'A99');
         try {
             $this->assertFalse(StatementEnvelope::paperIsSupported());
@@ -743,10 +748,10 @@ final class StatementEnvelopeTest extends TestCase
             if (!$isReturn && !$isRecipient) {
                 continue;
             }
-            $box = $isReturn ? $g['return'] : $g['to'];
+            $box = $isReturn ? $g->returnWindow : $g->to;
             $pad = strlen($line) - strlen($content);
-            $left = ($box['left'] + $inset) * 10.0;
-            $right = ($box['left'] + $box['w'] - $inset) * 10.0;
+            $left = ($box->left + $inset) * 10.0;
+            $right = ($box->left + $box->w - $inset) * 10.0;
             $this->assertGreaterThanOrEqual($left - 0.001, $pad);
             $this->assertLessThanOrEqual($right + 0.001, $pad + mb_strlen($content, 'UTF-8'));
             ++$checked;
@@ -889,8 +894,9 @@ final class StatementEnvelopeTest extends TestCase
 
     public function testTheFooterContinuesWhenItDoesNotFitUnderTheHeader(): void
     {
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'A5');
             $this->assertTrue(StatementEnvelope::textFooterContinues(35, 25));
@@ -919,15 +925,15 @@ final class StatementEnvelopeTest extends TestCase
 
     public function testAPunctuatedPaperSizeIsNotTreatedAsLetter(): void
     {
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'Letter!');
             $this->assertSame('Letter!', StatementEnvelope::sheetFormat());
             $this->assertFalse(StatementEnvelope::paperIsSupported());
 
             OEGlobalsBag::getInstance()->remove('pdf_size');
-            unset($GLOBALS['pdf_size']);
             $this->assertSame('LETTER', StatementEnvelope::sheetFormat());
             $this->assertTrue(StatementEnvelope::paperIsSupported());
         } finally {
@@ -950,8 +956,9 @@ final class StatementEnvelopeTest extends TestCase
         $short = 'Town, ND 00000 Total: 1.00';
         $this->assertSame(20, StatementEnvelope::textHeaderRows(2, $short));
 
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'A5');
             $long = sprintf('%-30s %-s: %-s', str_repeat('Cityname ', 8), 'Total amount due', '100.00');
@@ -965,8 +972,9 @@ final class StatementEnvelopeTest extends TestCase
 
     public function testAShortSheetIsNotDescribedAsTooTall(): void
     {
-        $had = array_key_exists('pdf_size', $GLOBALS);
-        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'A5');
             $this->assertSame('short', (new StatementEnvelope(StatementEnvelope::PROFILE_HASH9))->presetPaperReason());
@@ -1066,8 +1074,16 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertNotFalse(strpos($out, "\014"));
         $this->assertNotFalse(strpos($out, 'Continued'));
         $this->assertLessThan(strrpos($out, "FOOTER\n"), strpos($out, "\014"));
-        $this->assertStringContainsString("charge 1\n", $out);
-        $this->assertStringContainsString("charge 30\n", $out);
+        $found = [];
+        $cursor = 0;
+        for ($i = 1; $i <= 30; ++$i) {
+            $needle = 'charge ' . $i . "\n";
+            $at = strpos($out, $needle, $cursor);
+            $this->assertNotFalse($at);
+            $found[] = $i;
+            $cursor = $at + strlen($needle);
+        }
+        $this->assertSame(range(1, 30), $found);
         $this->assertStringEndsWith("FOOTER\n", $out);
     }
 
@@ -1190,8 +1206,8 @@ final class StatementEnvelopeTest extends TestCase
     public function testALongSeparatorTakesAnotherHeaderRow(): void
     {
         $line = str_repeat('_', 65);
-        $this->assertSame(2, count(StatementEnvelope::plainTextLines($line, 58)));
-        $this->assertSame(1, count(StatementEnvelope::plainTextLines($line, 85)));
+        $this->assertCount(2, StatementEnvelope::plainTextLines($line, 58));
+        $this->assertCount(1, StatementEnvelope::plainTextLines($line, 85));
     }
 
     public function testAnAmountOfLongWordsTakesARowForEachWord(): void
@@ -1267,7 +1283,6 @@ final class StatementEnvelopeTest extends TestCase
         $bag = OEGlobalsBag::getInstance();
         if (!$had) {
             $bag->remove('pdf_size');
-            unset($GLOBALS['pdf_size']);
             return;
         }
         $bag->set('pdf_size', $previous);

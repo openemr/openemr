@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace OpenEMR\Billing\Statement;
 
 use OpenEMR\Billing\StatementEnvelope;
+use OpenEMR\Billing\StatementEnvelopeProfile;
 use OpenEMR\Billing\TextWindowProblem;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Pdf\ConfigMpdf;
@@ -39,13 +40,13 @@ final class StatementEnvelopeDocuments
      *
      * @return array<string, mixed>
      */
-    public static function pdfConfig(): array
+    public static function pdfConfig(?StatementEnvelope $envelope = null): array
     {
         if (!self::siteSupportsWindows()) {
             return ConfigMpdf::getConfigMpdf();
         }
 
-        return StatementEnvelope::fromGlobals()->mpdfConfig();
+        return ($envelope ?? StatementEnvelope::fromGlobals())->mpdfConfig();
     }
 
     /**
@@ -53,55 +54,60 @@ final class StatementEnvelopeDocuments
      * sheet and a page break before each later one, so a saved or emailed
      * copy needs that CSS and must not open on a blank page.
      */
-    public static function forOnePatient(string $html): string
+    public static function forOnePatient(string $html, ?StatementEnvelope $envelope = null): string
     {
         if (!self::siteSupportsWindows()) {
             return $html;
         }
 
-        return StatementEnvelope::fromGlobals()->individualDocument($html);
+        return ($envelope ?? StatementEnvelope::fromGlobals())->individualDocument($html);
     }
 
     /**
      * A windowed text statement is positioned from the corner of the sheet.
      * The stock text margins push that text out of the windows.
      */
-    public static function textMarginsAreZero(): bool
+    public static function textMarginsAreZero(?StatementEnvelope $envelope = null): bool
     {
-        return self::siteSupportsWindows() && StatementEnvelope::fromGlobals()->isWindowed();
+        $env = $envelope ?? StatementEnvelope::fromGlobals();
+
+        return self::siteSupportsWindows() && $env->isWindowed();
     }
 
     /**
      * Why a run must not print, or null when the profile can be used.
      * None is a valid choice and is not refused here.
      */
-    public static function refusalMessage(?StatementDelivery $delivery = null): ?string
-    {
+    public static function refusalMessage(
+        ?StatementDelivery $delivery = null,
+        ?StatementEnvelope $envelope = null,
+        ?string $appearance = null,
+    ): ?string {
         if (!self::siteSupportsWindows()) {
             return null;
         }
-        $env = StatementEnvelope::fromGlobals();
+        $env = $envelope ?? StatementEnvelope::fromGlobals();
         if (!$env->isWindowed() && !$env->isMisconfigured()) {
             return null;
         }
         $stopped = self::stopped($delivery);
-        if (!StatementEnvelope::paperIsSupported()) {
+        if (!$env->sheetCanBeMeasured()) {
             return xl('The paper size in Globals is not a size this site can print.') . ' ' . $stopped;
         }
         if ($env->isMisconfigured()) {
             $short = $env->presetPaperReason() === 'short';
 
             return match ($env->selectedPreset()) {
-                StatementEnvelope::PROFILE_HASH9 => ($short
+                StatementEnvelopeProfile::Hash9 => ($short
                     ? xl('The paper is too short for a US #9 envelope.')
                     : xl('The paper is too tall for a US #9 envelope.')) . ' ' . $stopped,
-                StatementEnvelope::PROFILE_HASH10 => ($short
+                StatementEnvelopeProfile::Hash10 => ($short
                     ? xl('The paper is too short for a US #10 envelope.')
                     : xl('The paper is too tall for a US #10 envelope.')) . ' ' . $stopped,
-                default => xl('The custom envelope measurements are blank or do not fit the page.') . ' ' . $stopped,
+                StatementEnvelopeProfile::Custom, StatementEnvelopeProfile::Default, null => xl('The custom envelope measurements are blank or do not fit the page.') . ' ' . $stopped,
             };
         }
-        if (self::printsTextStatement()) {
+        if (self::printsTextStatement($appearance)) {
             $problem = $env->textWindowProblem();
             if ($problem !== null) {
                 return match ($problem) {
@@ -130,8 +136,10 @@ final class StatementEnvelopeDocuments
     /**
      * statement_appearance 1 is the HTML statement. Anything else is the text stub.
      */
-    private static function printsTextStatement(): bool
+    private static function printsTextStatement(?string $appearance = null): bool
     {
-        return OEGlobalsBag::getInstance()->getString('statement_appearance') !== '1';
+        $value = $appearance ?? OEGlobalsBag::getInstance()->getString('statement_appearance');
+
+        return $value !== '1';
     }
 }
