@@ -117,6 +117,37 @@ final class StatementRunHandlerTest extends TestCase
         ], $this->output->calls);
     }
 
+    public function testATextDownloadDropsThePageMark(): void
+    {
+        $this->steps->mark = "\x1eS\n";
+
+        try {
+            $this->handle([self::invoice(1, 11)], StatementDelivery::Download);
+            $this->fail('a download ends the request');
+        } catch (DownloadSent) {
+        }
+
+        $stored = file_get_contents($this->batchFile);
+        $this->assertIsString($stored);
+        $this->assertStringNotContainsString("\x1e", $stored);
+        $this->assertStringContainsString('statement 1|', $stored);
+    }
+
+    public function testAPdfBatchKeepsThePageMark(): void
+    {
+        $this->steps->mark = "\x1eW\n";
+
+        try {
+            $this->handle([self::invoice(1, 11)], StatementDelivery::Pdf);
+            $this->fail('a download ends the request');
+        } catch (DownloadSent) {
+        }
+
+        $stored = file_get_contents($this->batchFile);
+        $this->assertIsString($stored);
+        $this->assertStringContainsString("\x1eW\n", $stored);
+    }
+
     public function testAPartialDownloadStillSendsTheFile(): void
     {
         $this->steps->addressFailsFor = [1];

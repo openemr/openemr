@@ -52,12 +52,7 @@ final readonly class StatementFileOutput implements StatementOutput
         if (!is_string($raw) || !str_contains($raw, "\x1e")) {
             self::send($batchFile);
         }
-        $copy = $this->writeCleanCopy(StatementEnvelope::stripTextBatchMarks($raw), 'stmt-download-');
-        if ($copy === null) {
-            $this->logger->error('Statement download kept the batch file: the copy could not be written');
-            throw new \RuntimeException('The statement copy could not be written');
-        }
-        self::send($copy, basename($batchFile));
+        self::sendBody(self::textDownloadBody($raw), basename($batchFile));
     }
 
     public function downloadPdf(string $batchFile, ?array $onlyPatient): never
@@ -88,8 +83,8 @@ final readonly class StatementFileOutput implements StatementOutput
      */
     public function print(string $batchFile): bool
     {
-        $words = preg_split('/\s+/', trim($this->printCommand), -1, PREG_SPLIT_NO_EMPTY);
-        if ($words === false || $words === []) {
+        $words = Preg::split('/\s+/', trim($this->printCommand), -1, PREG_SPLIT_NO_EMPTY);
+        if ($words === []) {
             $this->logger->error("Statements not printed: no print command is set (OPENEMR_PRINT_COMMAND in the site's config.php)");
             return false;
         }
@@ -136,8 +131,7 @@ final readonly class StatementFileOutput implements StatementOutput
      */
     private static function textPdf(string $batch): string
     {
-        $pieces = preg_split("/\014/", $batch);
-        $pieces = $pieces === false ? [] : $pieces;
+        $pieces = Preg::split("/\014/", $batch);
         $pages = [];
         $windowed = [];
         foreach ($pieces as $piece) {
@@ -389,10 +383,42 @@ final readonly class StatementFileOutput implements StatementOutput
         return null;
     }
 
+    /**
+     * A text download does not keep the page marker, and it does not
+     * write a second file to do that.
+     */
+    private static function textDownloadBody(string $raw): string
+    {
+        if (!str_contains($raw, "\x1e")) {
+            return $raw;
+        }
+
+        return StatementEnvelope::stripTextBatchMarks($raw);
+    }
+
     private static function send(string $file, ?string $downloadName = null): never
     {
         self::sendHeaders((int) filesize($file), $downloadName ?? basename($file));
         readfile($file);
+        flush();
+        exit;
+    }
+
+    private static function sendBody(string $body, string $filename): never
+    {
+        self::sendHeaders(strlen($body), $filename);
+        $stream = fopen('php://temp', 'w+b');
+        if ($stream === false) {
+            throw new \RuntimeException('The statement copy could not be written');
+        }
+        $written = fwrite($stream, $body);
+        if ($written !== strlen($body)) {
+            fclose($stream);
+            throw new \RuntimeException('The statement copy could not be written');
+        }
+        rewind($stream);
+        fpassthru($stream);
+        fclose($stream);
         flush();
         exit;
     }

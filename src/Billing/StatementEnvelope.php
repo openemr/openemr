@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace OpenEMR\Billing;
 
 use Composer\Pcre\Preg;
+use OpenEMR\Services\Storage\CacheDirectory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Pdf\ConfigMpdf;
 
@@ -1960,7 +1961,7 @@ body { margin: 0; padding: 0; }
             'mode' => 'utf-8',
             'format' => $format,
             'default_font' => self::WINDOW_FONT,
-            'tempDir' => sys_get_temp_dir(),
+            'tempDir' => (new CacheDirectory())->for('openemr-mpdf'),
         ]);
 
         return $cache[$format];

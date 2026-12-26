@@ -179,6 +179,15 @@ final class StatementFileOutputPrintTest extends TestCase
         $this->assertSame($marked, file_get_contents($batch));
     }
 
+    public function testATextDownloadBodyDropsThePageMark(): void
+    {
+        $marked = StatementEnvelope::markTextPage("Clinic street\n", false) . "\014";
+        $body = (new \ReflectionMethod(StatementFileOutput::class, 'textDownloadBody'))->invoke(null, $marked);
+        $this->assertIsString($body);
+        $this->assertStringNotContainsString("\x1e", $body);
+        $this->assertStringContainsString('Clinic street', $body);
+    }
+
     public function testACleanedCopyIsCreatedOwnerOnly(): void
     {
         $output = new StatementFileOutput('', $this->dir, false, false, '', $this->logger);

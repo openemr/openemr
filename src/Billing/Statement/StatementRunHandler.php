@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\Statement;
 
+use OpenEMR\Billing\StatementEnvelope;
+
 final readonly class StatementRunHandler
 {
     /**
@@ -49,7 +51,11 @@ final readonly class StatementRunHandler
         }
 
         $result = $this->run->run($invoices, $delivery, !$test && !$withoutUpdate, $skipNothingDue, $today);
-        file_put_contents($this->batchFile, $result->output);
+        $written = $result->output;
+        if ($delivery !== StatementDelivery::Pdf) {
+            $written = StatementEnvelope::stripTextBatchMarks($written);
+        }
+        file_put_contents($this->batchFile, $written);
 
         // Patients who got no statement: nothing due after their credits, or under the print minimum.
         $skipped = $result->skippedNothingDue === [] ? '' : xl('No statement for') . ' ' . implode(', ', $result->skippedNothingDue)
