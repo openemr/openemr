@@ -1634,6 +1634,26 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 1,
+    'path' => __DIR__ . '/../../src/Forms/EyeMag/ReportRenderer.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replaceCallback\\(\\) instead of preg_replace_callback\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../src/Forms/EyeMag/ReportRenderer.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replace\\(\\) instead of preg_replace\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../src/Forms/EyeMag/ReportRenderer.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:split\\(\\) instead of preg_split\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Forms/EyeMag/ReportRenderer.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 1,
     'path' => __DIR__ . '/../../src/Forms/PhysicalExam/DiagnosisHelper.php',
 ];
 $ignoreErrors[] = [
@@ -2360,6 +2380,11 @@ $ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:matchAll\\(\\) instead of preg_match_all\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../tests/Tests/Isolated/Forms/EyeMag/NewFormRedirectUrlTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Forms/EyeMag/ReportRendererTest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',

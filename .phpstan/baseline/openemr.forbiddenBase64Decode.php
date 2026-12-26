@@ -26,5 +26,10 @@ $ignoreErrors[] = [
     'count' => 1,
     'path' => __DIR__ . '/../../src/Encryption/Storage/PlaintextKeyOnDisk.php',
 ];
+$ignoreErrors[] = [
+    'message' => '#^Use ParagonIE\\\\ConstantTime\\\\Base64\\:\\:decode\\(\\) instead of base64_decode\\(\\), which returns false on bad input in strict mode and silently drops invalid characters otherwise\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Forms/EyeMag/ReportRendererTest.php',
+];
 
 return ['parameters' => ['ignoreErrors' => $ignoreErrors]];

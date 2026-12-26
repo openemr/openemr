@@ -1648,12 +1648,12 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Inline HTML outside a PHP block is forbidden\\. Render markup with a Twig template\\.$#',
-    'count' => 1933,
+    'count' => 1588,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/report.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
-    'count' => 603,
+    'count' => 547,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/report.php',
 ];
 $ignoreErrors[] = [
@@ -7465,6 +7465,16 @@ $ignoreErrors[] = [
     'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../src/FHIR/SMART/Subscriber/PortalSmartLaunchSubscriber.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Inline HTML outside a PHP block is forbidden\\. Render markup with a Twig template\\.$#',
+    'count' => 51,
+    'path' => __DIR__ . '/../../src/Forms/EyeMag/ReportRenderer.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
+    'count' => 44,
+    'path' => __DIR__ . '/../../src/Forms/EyeMag/ReportRenderer.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
