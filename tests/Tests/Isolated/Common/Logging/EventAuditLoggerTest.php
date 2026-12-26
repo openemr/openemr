@@ -16,7 +16,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Logging;
 
-use Doctrine\DBAL\Exception\InvalidArgumentException;
 use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Common\Database\Middleware\QueryAuditor;
 use OpenEMR\Common\Logging\Audit\Event;
@@ -1196,7 +1195,7 @@ final class EventAuditLoggerTest extends TestCase
             breakglassChecker: $this->breakglassChecker,
             clock: $this->clock,
         );
-        $logger->auditSQLEvent('UPDATE prescriptions SET drug = \'x\' WHERE patient_id = 9', true);
+        $logger->auditSQLEvent("UPDATE prescriptions SET drug = 'x' WHERE patient_id = 9", true);
 
         self::assertSame('order-update', $captured[0]->event);
         self::assertSame(0, $captured[0]->patientId);
