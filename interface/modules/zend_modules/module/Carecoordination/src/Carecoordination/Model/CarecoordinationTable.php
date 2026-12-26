@@ -44,7 +44,10 @@ class CarecoordinationTable
     public $is_unstructured_import = false;
     public $validationIsDisabled = false;
     protected $documentData;
-    protected $validateDocument;
+    protected CdaValidateDocuments $validateDocument;
+
+    /** @var ?array<mixed> what validating the last parsed document found, saved once the document is claimed */
+    private ?array $validationLog;
     private $parseTemplates;
     private $importService;
     public $conditionedXmlContent;
@@ -443,9 +446,7 @@ class CarecoordinationTable
                 }
             }
         }
-        if (!empty($doc_id)) {
-            $this->validateDocument->saveValidationLog($doc_id, $validation_log);
-        }
+        $this->validationLog = $validation_log;
     }
 
     /*
@@ -1113,6 +1114,7 @@ class CarecoordinationTable
             if (!$this->claimForImport($documentId)) {
                 return false;
             }
+            $this->validateDocument->saveValidationLog($documentId, $this->validationLog);
             $audit_master_approval_status = 1;
             $documentationOf = $this->documentData['field_name_value_array']['documentationOf'][1]['assignedPerson'];
             $audit_master_id = CommonPlugin::insert_ccr_into_audit_data($this->documentData, $this->is_qrda_import, $this->is_unstructured_import);
@@ -2108,6 +2110,7 @@ class CarecoordinationTable
         $this->documentData = [];
         $this->is_qrda_import = false;
         $this->is_unstructured_import = false;
+        $this->validationLog = null;
         $this->parseTemplates = new CdaTemplateParse();
     }
 

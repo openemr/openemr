@@ -43,7 +43,7 @@ class CcdaImport extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $documentId = $input->getOption('document_id');
-        if (!is_numeric($documentId) || (int) $documentId <= 0) {
+        if (!is_string($documentId) || !ctype_digit($documentId) || (int) $documentId === 0) {
             $output->writeln('document_id parameter is missing or is not a document id (required), so exiting');
             return 2;
         }

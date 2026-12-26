@@ -38,6 +38,7 @@ final class CarecoordinationImportTypeTest extends TestCase
 {
     private const CCDA = __DIR__ . '/../../../../data/Services/Modules/CareCoordination/Model/CcdaServiceDocumentRequestor/ccda-example-response1.xml';
     private const C32_TEMPLATE = '<templateId root="2.16.840.1.113883.3.88.11.32.1"/>';
+    private const SAVED_REPORT = '{"xsd":["from an earlier import"]}';
     private const SESSION_KEYS = ['authUser', 'authUserID', 'authProvider', 'csrf_private_key'];
 
     /** @var list<int> */
@@ -489,6 +490,7 @@ final class CarecoordinationImportTypeTest extends TestCase
 
         $this->assertSame(1, $this->categoryId($id));
         $this->assertSame($before, $this->countStaged());
+        $this->assertSame(self::SAVED_REPORT, $this->validationReport($id));
         $this->assertNotContains($id, $this->listedIds());
     }
 
@@ -512,6 +514,7 @@ final class CarecoordinationImportTypeTest extends TestCase
         $id = $this->storeCcdaInRoot();
         $this->assertTrue($this->import($id));
         $this->assertSame(['category' => 'CCDA', 'imported' => 1, 'staged' => 1], $this->documentState($id));
+        $this->assertNotSame(self::SAVED_REPORT, $this->validationReport($id));
         $before = $this->countStaged();
 
         $this->assertFalse($this->import($id));
@@ -548,6 +551,7 @@ final class CarecoordinationImportTypeTest extends TestCase
         $this->assertSame(1, $this->categoryId($id));
         $this->assertSame(0, $this->documentState($id)['imported']);
         $this->assertSame($before, $this->countStaged());
+        $this->assertSame(self::SAVED_REPORT, $this->validationReport($id));
     }
 
     private function storeCcdaInRoot(): int
@@ -556,7 +560,13 @@ final class CarecoordinationImportTypeTest extends TestCase
         $this->assertIsString($content);
         $id = $this->storeDocument($content);
         QueryUtils::sqlStatementThrowException('UPDATE categories_to_documents SET category_id = 1 WHERE document_id = ?', [$id]);
+        QueryUtils::sqlStatementThrowException('UPDATE documents SET document_data = ? WHERE id = ?', [self::SAVED_REPORT, $id]);
         return $id;
+    }
+
+    private function validationReport(int $documentId): mixed
+    {
+        return QueryUtils::fetchSingleValue('SELECT document_data FROM documents WHERE id = ?', 'document_data', [$documentId]);
     }
 
     /** @return array{mixed, mixed} how many documents and values are staged */
