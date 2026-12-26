@@ -392,12 +392,10 @@ if (
     // Any other patient field must not blank those columns.
     if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
         $employerUpdate = [];
-        // A layout field that was not posted must not blank the previous value.
-        $posted = \OpenEMR\Common\Http\CurrentRequest::get()->request;
-        if ($posted->has('form_occupation') && array_key_exists('occupation', $newPatientData)) {
+        if (array_key_exists('occupation', $newPatientData)) {
             $employerUpdate['occupation'] = $newPatientData['occupation'];
         }
-        if ($posted->has('form_industry') && array_key_exists('industry', $newPatientData)) {
+        if (array_key_exists('industry', $newPatientData)) {
             $employerUpdate['industry'] = $newPatientData['industry'];
         }
         if ($employerUpdate !== []) {
