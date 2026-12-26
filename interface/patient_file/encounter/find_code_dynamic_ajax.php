@@ -48,6 +48,7 @@ if ($iDisplayStart >= 0 && $iDisplayLength >= 0) {
     $limit = "LIMIT ? OFFSET ?";
     $limitBinds = [$iDisplayLength, $iDisplayStart];
 }
+
 $searchTerm = InputString::of(CurrentRequest::get()->query, 'sSearch') ?? '';
 
 // What we are picking from: codes, fields, lists or groups
@@ -154,6 +155,7 @@ function feSearchSort($search = '', $column = 0, $reverse = false): array
         ) {
             continue;
         }
+
         $feitem['fld_length' ] = 20;
         $feitem['max_length' ] = 0;
         $feitem['titlecols'  ] = 1;
@@ -163,10 +165,12 @@ function feSearchSort($search = '', $column = 0, $reverse = false): array
         $key = $column ? 'title' : 'field_id';
         $arr[$feitem[$key]] = $feitem;
     }
+
     ksort($arr);
     if ($reverse) {
         $arr = array_reverse($arr);
     }
+
     return $arr;
 }
 
@@ -336,6 +340,7 @@ if ($what === 'fields' && $source === 'V') {
         echo json_encode($out);
         exit;
     }
+
     $start = null;
     $number = null;
     // only go out to 500 records for performance reasons, we'll display a message if there are more
@@ -344,6 +349,7 @@ if ($what === 'fields' && $source === 'V') {
         $start  = $iDisplayStart;
         $number = $iDisplayLength;
     }
+
     $res = main_code_set_search(
         $codetype,
         $searchTerm,
@@ -361,10 +367,14 @@ if ($what === 'fields' && $source === 'V') {
     $iTotalRecords = $start;
     if (!empty($res)) {
         while ($count < $number && $row = sqlFetchArray($res)) {// && $iFilteredTotal < $maxCount) {
-            $dynCodeType = $codetype;
-            if (stripos($codetype, 'VALUESET') !== false) {
+            // In a multi-code-set search the row identifies its own code type;
+            // the request's codetype is the whole search list and may include
+            // VALUESET even when this row came from ICD10, SNOMED, etc.
+            $dynCodeType = $row['code_type_name'] ?? $codetype;
+            if (stripos((string) $dynCodeType, 'VALUESET') !== false) {
                 $dynCodeType = $row['valueset_code_type'] ?? 'VALUESET';
             }
+
             $arow = ['DT_RowId' => genFieldIdString([
                 'code' => (string) $row['code'],
                 'description' => $row['code_text'],
@@ -378,11 +388,14 @@ if ($what === 'fields' && $source === 'V') {
             $out['aaData'][] = $arow;
             $count += 1;
         }
+
         while ($count < $maxCount && $row = sqlFetchArray($res)) {
             $count += 1;
         }
+
         $out['iTotalHasMoreRecords'] = (bool) sqlFetchArray($res);
     }
+
     $out['iTotalDisplayRecords'] = min($maxCount, $start + $count);
     $out['iTotalRecords'] = min($maxCount, $start + $count);
 } else {
@@ -400,6 +413,7 @@ if ($what === 'fields' && $source === 'V') {
             $arow[] = attr((string) ($row['description'] ?? ''));
             $arow[] = $row['modifier'] ?? "";
         }
+
         $out['aaData'][] = $arow;
     }
 }
