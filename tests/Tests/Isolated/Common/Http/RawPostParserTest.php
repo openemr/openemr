@@ -159,6 +159,39 @@ final class RawPostParserTest extends TestCase
         $this->assertSame('2', $this->parse($dropped)['c']);
     }
 
+    public function testABracketInsideAnIndexIsNotAnotherLevel(): void
+    {
+        $body = 'a[' . str_repeat('[', 64) . ']=1';
+        parse_str($body, $native);
+
+        $this->assertSame($native, $this->parse($body));
+    }
+
+    public function testAnUnclosedBracketIsStillAName(): void
+    {
+        $body = 'a' . str_repeat('[', 65) . '=1';
+        parse_str($body, $native);
+
+        $this->assertSame($native, $this->parse($body));
+    }
+
+    public function testTextBetweenBracketsEndsTheChain(): void
+    {
+        $body = 'a[b]x' . str_repeat('[c]', 64) . '=1';
+        parse_str($body, $native);
+
+        $this->assertSame($native, $this->parse($body));
+    }
+
+    public function testADeepNameDoesNotEraseAnEarlierField(): void
+    {
+        $configured = ini_get('max_input_nesting_level');
+        $this->assertIsString($configured);
+        $body = 'a[x]=0&a' . str_repeat('[b]', ((int) $configured) + 1) . '=1&c=2';
+
+        $this->assertSame(['a' => ['x' => '0'], 'c' => '2'], $this->parse($body));
+    }
+
     public function testAShortBodyIsRefused(): void
     {
         $this->expectException(RawPostParserException::class);

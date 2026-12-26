@@ -194,16 +194,34 @@ final class RawPostParser
     }
 
     /**
-     * One bracket past `max_input_nesting_level` drops that field.
-     * PHP does the same, and the rest of the body is kept. The cap
-     * also stops a deep name from recursing without a bound.
+     * A run of `[...]` pairs past `max_input_nesting_level` drops that
+     * field. A `[` inside an index, or an unclosed `[`, is not another
+     * level. The rest of the body is kept, and an earlier field of the
+     * same name is kept too.
      */
     private static function nestingExceeds(string $key): bool
     {
         $configured = ini_get('max_input_nesting_level');
         $limit = is_string($configured) && ctype_digit($configured) ? (int) $configured : 64;
+        $start = strpos($key, '[');
+        if ($start === false) {
+            return false;
+        }
+        $depth = 0;
+        $rest = substr($key, $start);
+        while (str_starts_with($rest, '[')) {
+            $end = strpos($rest, ']');
+            if ($end === false) {
+                break;
+            }
+            $depth++;
+            if ($depth > $limit) {
+                return true;
+            }
+            $rest = substr($rest, $end + 1);
+        }
 
-        return substr_count($key, '[') > $limit;
+        return false;
     }
 
     /**
