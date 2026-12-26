@@ -397,10 +397,11 @@ if (
         // If there is an inventory error then no services or products will be saved, and
         // the form will be redisplayed with an error alert and everything else saved.
         if (!$alertmsg) {
-            $codeTypeTable = $GLOBALS['code_types'] ?? [];
+            $codeTypes = OEGlobalsBag::getInstance()->get('code_types');
+            $codeTypeTable = is_array($codeTypes) ? $codeTypes : [];
             $omitted = 0;
             $rejected = 0;
-            if (is_array($bill) && is_array($codeTypeTable)) {
+            if (is_array($bill)) {
                 $bill = \OpenEMR\Billing\FeeLineJustification::apply(
                     $bill,
                     \OpenEMR\Billing\FeeLineJustification::flagsFrom($codeTypeTable)

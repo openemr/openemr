@@ -165,6 +165,39 @@ final class FeeLineJustificationTest extends TestCase
         $this->assertArrayNotHasKey('3', $flags);
     }
 
+    public function testFlagsFromKeepsAJustificationName(): void
+    {
+        $flags = FeeLineJustification::flagsFrom([
+            'CPT4' => ['diag' => '0', 'just' => 'ICD10'],
+            'ICD10' => ['diag' => '1', 'just' => ''],
+        ]);
+
+        $this->assertTrue($flags['CPT4']['just']);
+        $this->assertFalse($flags['CPT4']['diag']);
+        $this->assertTrue($flags['ICD10']['diag']);
+        $this->assertFalse($flags['ICD10']['just']);
+    }
+
+    public function testAMultibyteDiagnosisIsMeasuredInCharacters(): void
+    {
+        $code = str_repeat('ä', 200);
+        $lines = [
+            ['code_type' => 'ICD10', 'code' => $code, 'justify' => ''],
+            ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => false],
+            'CPT4' => ['diag' => false, 'just' => true],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+        $charge = $saved[1] ?? null;
+        $this->assertIsArray($charge);
+
+        $this->assertSame('ICD10|' . $code, $charge['justify']);
+        $this->assertSame(0, FeeLineJustification::omittedCount());
+    }
+
     public function testACodeWithASeparatorIsLeftOff(): void
     {
         $lines = [

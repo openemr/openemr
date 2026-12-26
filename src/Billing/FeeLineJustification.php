@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing;
 
+use OpenEMR\BC\ServiceContainer;
+
 final class FeeLineJustification
 {
     /**
@@ -61,7 +63,7 @@ final class FeeLineJustification
             }
             $codeType = trim(self::text($line['code_type'] ?? null));
             $code = trim(self::text($line['code'] ?? null));
-            if ($codeType === '' || $code === '' || !empty($line['del'])) {
+            if ($codeType === '' || $code === '' || self::marked($line['del'] ?? null)) {
                 continue;
             }
             if (($codeTypes[$codeType]['diag'] ?? false) !== true) {
@@ -93,8 +95,8 @@ final class FeeLineJustification
                 $codeType !== ''
                 && $code !== ''
                 && ($codeTypes[$codeType]['just'] ?? false) === true
-                && empty($line['del'])
-                && empty($line['billed'])
+                && !self::marked($line['del'] ?? null)
+                && !self::marked($line['billed'] ?? null)
                 && $justify === ''
             ) {
                 $line['justify'] = $joined;
@@ -125,8 +127,8 @@ final class FeeLineJustification
                 $codeType !== ''
                 && $code !== ''
                 && ($codeTypes[$codeType]['just'] ?? false) === true
-                && empty($line['del'])
-                && empty($line['billed'])
+                && !self::marked($line['del'] ?? null)
+                && !self::marked($line['billed'] ?? null)
                 && $justify === ''
             ) {
                 return true;
@@ -152,9 +154,9 @@ final class FeeLineJustification
         if (self::$rejected === 0) {
             return;
         }
-        error_log(
-            'Fee justification left off a diagnosis whose code contained a comma, colon, or bar. Count: '
-            . self::$rejected
+        ServiceContainer::getLogger()->warning(
+            'Fee justification left off a diagnosis whose code contained a comma, colon, or bar',
+            ['count' => self::$rejected],
         );
     }
 
@@ -170,8 +172,8 @@ final class FeeLineJustification
                 continue;
             }
             $flags[(string) $key] = [
-                'diag' => !empty($info['diag']),
-                'just' => !empty($info['just']),
+                'diag' => self::diagnosisType($info['diag'] ?? null),
+                'just' => self::acceptsJustify($info['just'] ?? null),
             ];
         }
 
@@ -186,7 +188,7 @@ final class FeeLineJustification
         $kept = [];
         $length = 0;
         foreach ($diagnoses as $pair) {
-            $add = ($kept === [] ? 0 : 1) + strlen($pair);
+            $add = ($kept === [] ? 0 : 1) + mb_strlen($pair, 'UTF-8');
             if ($length + $add + 1 > 255) {
                 self::$omitted++;
                 continue;
@@ -195,10 +197,36 @@ final class FeeLineJustification
             $length += $add;
         }
         if (self::$omitted > 0) {
-            error_log('Fee justification stopped at the column limit. Omitted diagnosis count: ' . self::$omitted);
+            ServiceContainer::getLogger()->warning(
+                'Fee justification stopped at the column limit',
+                ['count' => self::$omitted],
+            );
         }
 
         return implode(',', $kept);
+    }
+
+    private static function marked(mixed $value): bool
+    {
+        return in_array($value, [true, 1, '1'], true);
+    }
+
+    private static function diagnosisType(mixed $value): bool
+    {
+        return in_array($value, [true, 1, '1'], true);
+    }
+
+    /**
+     * `code_types.just` is the justifier's code-type name, or empty.
+     * A test may pass `1` or `true` for the same "present" case.
+     */
+    private static function acceptsJustify(mixed $value): bool
+    {
+        if (is_string($value)) {
+            return $value !== '' && $value !== '0';
+        }
+
+        return $value === true || $value === 1;
     }
 
     private static function text(mixed $value): string
