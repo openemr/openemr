@@ -363,8 +363,9 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                 $providerName = is_string($provider) ? $provider : '';
 
                 if (isset($_POST["main_menu_role"])) {
-                    $mainMenuRole = InputString::of(CurrentRequest::get()->request, 'main_menu_role');
-                    if (is_string($mainMenuRole)) {
+                    $postedMain = InputString::of(CurrentRequest::get()->request, 'main_menu_role');
+                    if (is_string($postedMain)) {
+                        $mainMenuRole = \OpenEMR\Common\Auth\MenuRoleAudit::stored($postedMain);
                         $roleComment = \OpenEMR\Common\Auth\MenuRoleAudit::comment(
                             'Main menu role',
                             $roleUser,
@@ -388,8 +389,9 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                 }
 
                 if (isset($_POST["patient_menu_role"])) {
-                    $patientMenuRole = InputString::of(CurrentRequest::get()->request, 'patient_menu_role');
-                    if (is_string($patientMenuRole)) {
+                    $postedPatient = InputString::of(CurrentRequest::get()->request, 'patient_menu_role');
+                    if (is_string($postedPatient)) {
+                        $patientMenuRole = \OpenEMR\Common\Auth\MenuRoleAudit::stored($postedPatient);
                         $roleComment = \OpenEMR\Common\Auth\MenuRoleAudit::comment(
                             'Patient menu role',
                             $roleUser,
@@ -413,7 +415,6 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                 }
             }
         }
-
         if (isset($_POST["erxprid"])) {
             sqlStatement("update users set weno_prov_id = ? where id = ? ", [$_POST["erxprid"], $_POST["id"]]);
         }

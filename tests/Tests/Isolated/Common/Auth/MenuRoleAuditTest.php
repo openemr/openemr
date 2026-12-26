@@ -30,4 +30,16 @@ final class MenuRoleAuditTest extends TestCase
     {
         $this->assertNull(MenuRoleAudit::comment('Main menu role', 'clerk', 'standard', 'standard'));
     }
+
+    public function testAValuePastTheColumnIsTheStoredRole(): void
+    {
+        $long = str_repeat('a', 55);
+        $stored = str_repeat('a', MenuRoleAudit::COLUMN_LENGTH);
+        $this->assertSame($stored, MenuRoleAudit::stored($long));
+        $this->assertNull(MenuRoleAudit::comment('Main menu role', 'clerk', $stored, $long));
+        $this->assertSame(
+            'Main menu role for clerk changed from standard to ' . $stored,
+            MenuRoleAudit::comment('Main menu role', 'clerk', 'standard', $long)
+        );
+    }
 }

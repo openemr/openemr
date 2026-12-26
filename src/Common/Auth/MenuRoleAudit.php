@@ -17,10 +17,27 @@ namespace OpenEMR\Common\Auth;
 final class MenuRoleAudit
 {
     /**
+     * users.main_menu_role and users.patient_menu_role are varchar(50).
+     * A longer posted name is stored as its first 50 characters.
+     */
+    public const COLUMN_LENGTH = 50;
+
+    public static function stored(string $role): string
+    {
+        if (mb_strlen($role) <= self::COLUMN_LENGTH) {
+            return $role;
+        }
+
+        return mb_substr($role, 0, self::COLUMN_LENGTH);
+    }
+
+    /**
      * Null when the role did not change, so the caller writes no row.
      */
     public static function comment(string $label, string $username, string $from, string $to): ?string
     {
+        $from = self::stored($from);
+        $to = self::stored($to);
         if ($from === $to) {
             return null;
         }
