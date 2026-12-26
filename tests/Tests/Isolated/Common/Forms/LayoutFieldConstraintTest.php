@@ -44,6 +44,9 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertNull(LayoutFieldConstraint::rejects('ada@example.com', ['email' => true]));
         $this->assertSame('email', LayoutFieldConstraint::rejects('not-an-email', ['email' => true]));
         $this->assertSame('email', LayoutFieldConstraint::rejects('a@b..c', ['email' => true]));
+        $this->assertSame('email', LayoutFieldConstraint::rejects("ada@example.com\n", ['email' => true]));
+        $this->assertSame('email', LayoutFieldConstraint::rejects('a..b@example.com', ['email' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('a.b@example.com', ['email' => true]));
         $this->assertSame('email', LayoutFieldConstraint::rejects('"a b"@example.com', ['email' => true]));
     }
 

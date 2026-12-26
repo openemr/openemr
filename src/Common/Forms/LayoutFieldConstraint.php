@@ -20,9 +20,10 @@ use Composer\Pcre\Preg;
 final class LayoutFieldConstraint
 {
     /**
-     * One address shape for the browser and the server. A consecutive dot is not an address.
+     * One address shape for the browser and the server.
+     * A consecutive dot is not an address, and a trailing newline is not the end of it.
      */
-    private const EMAIL_BODY = '^(?:[^\\s@]+)@(?:[^\\s@.]+\\.)+[^\\s@.]+$';
+    private const EMAIL_BODY = '^(?:[^\\s@.]+(?:\\.[^\\s@.]+)*)@(?:[^\\s@.]+\\.)+[^\\s@.]+$';
 
     /**
      * The names rule was stored with a class that includes the characters
@@ -360,7 +361,7 @@ JS;
 
     private static function isEmail(string $value): bool
     {
-        return Preg::isMatch('/' . self::EMAIL_BODY . '/', $value) === true;
+        return Preg::isMatch('/' . self::EMAIL_BODY . '/D', $value) === true;
     }
 
     private static function isDate(string $value): bool
