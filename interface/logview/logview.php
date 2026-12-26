@@ -385,6 +385,13 @@ if (!empty($_GET)) {
                                                     }
                                                     $trans_comments = preg_replace($patterns, $replace, is_string($iter["comments"]) ? $iter["comments"] : '');
                                                 }
+                                                if (is_string($trans_comments)) {
+                                                    $trans_comments = \OpenEMR\Common\Logging\AuditBindRedactor::reveal(
+                                                        $trans_comments,
+                                                        $cryptoGen,
+                                                        \OpenEMR\Common\Acl\AclMain::aclCheckCore('admin', 'users')
+                                                    );
+                                                }
                                                 ?>
                                                 <tr>
                                                     <td><?php echo text(DateFormatterUtils::oeFormatDateTime($iter["date"], 'global', true)); ?></td>
