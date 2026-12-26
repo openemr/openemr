@@ -386,10 +386,11 @@ if (
     // Any other patient field must not blank those columns.
     if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
         $employerUpdate = [];
-        if (array_key_exists('occupation', $newPatientData)) {
+        // A layout field that was not posted must not blank the previous value.
+        if (array_key_exists('form_occupation', $_POST) && array_key_exists('occupation', $newPatientData)) {
             $employerUpdate['occupation'] = $newPatientData['occupation'];
         }
-        if (array_key_exists('industry', $newPatientData)) {
+        if (array_key_exists('form_industry', $_POST) && array_key_exists('industry', $newPatientData)) {
             $employerUpdate['industry'] = $newPatientData['industry'];
         }
         if ($employerUpdate !== []) {
