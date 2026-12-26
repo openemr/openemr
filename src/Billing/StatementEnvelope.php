@@ -1547,8 +1547,8 @@ body { margin: 0; padding: 0; }
      * One windowed detail row that stays inside $columns.
      *
      * The date keeps ten columns and two spaces. The amount keeps the
-     * last columns, and a value wider than eight columns takes that
-     * width from the description so the row does not pass the sheet.
+     * last columns of the first line. A description that is wider wraps
+     * onto following lines instead of being cut off.
      */
     public static function textDetailLine(string $date, string $description, string $amount, int $columns): string
     {
@@ -1558,8 +1558,20 @@ body { margin: 0; padding: 0; }
         if ($descWidth < 1) {
             $descWidth = 1;
         }
+        $parts = self::wrapMonospace($description, $descWidth);
+        if ($parts === []) {
+            $parts = [''];
+        }
+        $blankDate = str_repeat(' ', self::displayColumns($dateField));
+        $blankAmount = str_repeat(' ', self::displayColumns($amountField));
+        $lines = [];
+        foreach ($parts as $index => $part) {
+            $lines[] = ($index === 0 ? $dateField : $blankDate)
+                . self::fitColumns($part, $descWidth)
+                . ($index === 0 ? $amountField : $blankAmount);
+        }
 
-        return $dateField . self::fitColumns($description, $descWidth) . $amountField;
+        return implode("\n", $lines);
     }
 
     /**
