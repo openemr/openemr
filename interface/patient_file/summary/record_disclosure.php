@@ -15,9 +15,11 @@
 require_once("../../globals.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\PhiAccessDisclosureService;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -31,18 +33,28 @@ if (!$authWrite && !$authAddonly) {
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+$editlid = '';
+$description = '';
+$app_event = '';
+$disc_date = '';
+$recipient_name = '';
 // if the edit button for editing disclosure is set.
-if (isset($_GET['editlid'])) {
+$query = CurrentRequest::get()->query;
+if ($query->has('editlid')) {
+    $requestedId = $query->getString('editlid');
     if (!$authWrite) {
         echo xlt('Not Authorized');
         exit;
     }
-    $editlid = $_GET['editlid'];
-    $editRow = (new PhiAccessDisclosureService())->find($editlid, $session->get('pid', 0));
+    $editRow = (new PhiAccessDisclosureService())->find($requestedId, $session->get('pid', 0));
     if ($editRow === null) {
-        echo xlt('That disclosure is not on the open chart.');
+        ServiceContainer::getTwig()->display(
+            'patient/partials/disclosure_notice.html.twig',
+            ['notice' => xl('That disclosure is not on the open chart.')],
+        );
         exit;
     }
+    $editlid = $requestedId;
     $description = $editRow['description'];
     $app_event = $editRow['event'];
     $disc_date = $editRow['date'];
