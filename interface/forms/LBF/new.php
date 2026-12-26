@@ -398,19 +398,23 @@ if (
         // the form will be redisplayed with an error alert and everything else saved.
         if (!$alertmsg) {
             $codeTypeTable = $GLOBALS['code_types'] ?? [];
+            $omitted = 0;
+            $rejected = 0;
             if (is_array($bill) && is_array($codeTypeTable)) {
                 $bill = \OpenEMR\Billing\FeeLineJustification::apply(
                     $bill,
                     \OpenEMR\Billing\FeeLineJustification::flagsFrom($codeTypeTable)
                 );
+                $omitted = \OpenEMR\Billing\FeeLineJustification::omittedCount();
+                $rejected = \OpenEMR\Billing\FeeLineJustification::rejectedCount();
             }
             // The save prices a new line at the patient's level when the user can't see prices.
             $fs->updatePriceLevel($_POST['form_fs_pricelevel']);
             $fs->save($bill, $prod, null, null);
-            if (\OpenEMR\Billing\FeeLineJustification::omittedCount() > 0) {
+            if ($omitted > 0) {
                 $alertmsg = xl('Some diagnoses did not fit on the charge and were left off.');
             }
-            if (\OpenEMR\Billing\FeeLineJustification::rejectedCount() > 0) {
+            if ($rejected > 0) {
                 $sentence = xl('A diagnosis code contained a comma, colon, or bar and was left off the charge.');
                 $alertmsg = is_string($alertmsg) && $alertmsg !== '' ? $alertmsg . ' ' . $sentence : $sentence;
             }

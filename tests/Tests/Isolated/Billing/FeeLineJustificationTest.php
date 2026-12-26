@@ -123,8 +123,10 @@ final class FeeLineJustificationTest extends TestCase
         $saved = FeeLineJustification::apply($lines, $types);
 
         $this->assertIsArray($saved[1]);
+        $this->assertIsArray($saved[2]);
         $this->assertIsArray($saved[3]);
         $this->assertSame('', $saved[1]['justify']);
+        $this->assertSame('', $saved[2]['justify']);
         $this->assertSame('ICD10|E11.9', $saved[3]['justify']);
     }
 
@@ -232,6 +234,8 @@ final class FeeLineJustificationTest extends TestCase
 
         $saved = FeeLineJustification::apply($lines, $types);
 
+        $this->assertIsArray($saved[1]);
+        $this->assertIsArray($saved[2]);
         $this->assertSame('', $saved[1]['justify']);
         $this->assertSame('ICD10|I10', $saved[2]['justify']);
     }
@@ -249,6 +253,7 @@ final class FeeLineJustificationTest extends TestCase
 
         $saved = FeeLineJustification::apply($lines, $types);
 
+        $this->assertIsArray($saved[1]);
         $this->assertSame('', $saved[1]['justify']);
         $this->assertSame(0, FeeLineJustification::omittedCount());
     }
