@@ -137,7 +137,7 @@ echo Header::setupAssets(['select2', 'select2-translated'])
                 if (obj.status_code == '000') {
                     //Success
                     if (is_new_plan) {
-                        $('<option id="' + jsAttr(obj.plan_id) + '" value="' + jsAttr(obj.plan_id) + '">' + jsText(obj.plan_title) + '</option>').insertAfter('#select_plan').insertBefore('#divider').prop('selected', true);
+                        $('<option id="' + jsAttr(obj.plan_id) + '" value="' + jsAttr(obj.plan_id) + '">' + jsText(obj.plan_title) + '</option>').insertAfter('#select_plan').insertBefore('#divider').prop('selected', $('#cdr-plans-select').val() === 'add_new_plan');
                         plan_id = obj.plan_id;
 
                         alert(<?php echo xlj('Plan Added Successfully'); ?>);
@@ -210,7 +210,7 @@ echo Header::setupAssets(['select2', 'select2-translated'])
                 'index.php?action=ajax!getRulesInAndNotInPlan&plan_id=' + encodeURIComponent(selected_plan)
             ).done(function (data) {
                 if (isLatest()) { window.cdrRulePicker.mount(container, data); }
-            }).fail($reportError).always(function () {
+            }).fail(function (jqXHR, textStatus) { if (isLatest()) { $reportError(jqXHR, textStatus); } }).always(function () {
                 if (isLatest()) { $("body").removeClass("loading"); }
             });
         } else {
@@ -233,7 +233,7 @@ echo Header::setupAssets(['select2', 'select2-translated'])
             if (isLatest()) {
                 if (obj.is_plan_active) { $activatePlan(); } else { $deactivatePlan(); }
             }
-        }).fail($reportError);
+        }).fail(function (jqXHR, textStatus) { if (isLatest()) { $reportError(jqXHR, textStatus); } });
     }
 
     $newPlan = function () {
