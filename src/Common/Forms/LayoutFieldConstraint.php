@@ -362,7 +362,11 @@ JS;
 
     private static function isEmail(string $value): bool
     {
-        return Preg::isMatch('/(*UCP)' . self::EMAIL_BODY . '/uD', $value) === true;
+        try {
+            return Preg::isMatch('/(*UCP)' . self::EMAIL_BODY . '/uD', $value) === true;
+        } catch (PcreException) {
+            return false;
+        }
     }
 
     private static function isDate(string $value): bool
