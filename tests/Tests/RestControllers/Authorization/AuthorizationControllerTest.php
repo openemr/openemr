@@ -19,6 +19,7 @@ use OpenEMR\Core\Kernel;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\RestControllers\AuthorizationController;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcher;
@@ -152,15 +153,34 @@ class AuthorizationControllerTest extends TestCase
         $this->assertEquals(Response::HTTP_TEMPORARY_REDIRECT, $response->getStatusCode(), "Expected 407 location redirect");
     }
 
-    public function testOauthAuthorizeTokenMissingGrantType(): void
+    /**
+     * @param array<string, string|list<string>> $grantTypeInput
+     */
+    #[DataProvider('unusableGrantTypeProvider')]
+    public function testOauthAuthorizeTokenRejectsUnusableGrantType(array $grantTypeInput): void
     {
         $request = HttpRestRequest::create('/oauth2/default/token', 'POST');
-        $session = $this->getMockSessionForRequest($request);
-        $request->setSession($session);
-        // Deliberately omit grant_type from the request body
-        $request->request->set('code', 'test_authorization_code');
+        $request->setSession($this->getMockSessionForRequest($request));
+        $request->request->replace(['code' => 'test_authorization_code', ...$grantTypeInput]);
         $authorizationController = $this->getDefaultAuthorizationControllerForRequest($request);
         $response = $authorizationController->oauthAuthorizeToken($request);
-        $this->assertEquals(Response::HTTP_BAD_REQUEST, $response->getStatusCode(), "Expected 400 Bad Request when grant_type is missing");
+        $body = (string) $response->getBody();
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        $this->assertStringContainsString('"error":"invalid_request"', $body);
+        $this->assertStringContainsString('The grant_type parameter is required', $body);
+    }
+
+    /**
+     * @return array<string, array{array<string, string|list<string>>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unusableGrantTypeProvider(): array
+    {
+        return [
+            'missing' => [[]],
+            'empty' => [['grant_type' => '']],
+            'array' => [['grant_type' => ['authorization_code']]],
+        ];
     }
 }
