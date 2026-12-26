@@ -51,12 +51,16 @@ if ($pid) {
     }
 }
 
+$patientFormUnreadable = false;
 try {
     \OpenEMR\Common\Http\RawPostParser::fromGlobals()->applyToGlobals();
 } catch (\OpenEMR\Common\Http\RawPostParserException $rawPostFailure) {
     \OpenEMR\BC\ServiceContainer::getLogger()->error('Patient form could not be read', [
         'exception' => $rawPostFailure,
     ]);
+    $patientFormUnreadable = true;
+}
+if ($patientFormUnreadable) {
     die(xlt('Save did not complete. Please contact your administrator.'));
 }
 

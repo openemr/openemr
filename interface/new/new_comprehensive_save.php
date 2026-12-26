@@ -40,12 +40,16 @@ if (!AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly'])) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: New Patient", xl("New Patient"));
 }
 
+$patientFormUnreadable = false;
 try {
     \OpenEMR\Common\Http\RawPostParser::fromGlobals()->applyToGlobals();
 } catch (\OpenEMR\Common\Http\RawPostParserException $rawPostFailure) {
     \OpenEMR\BC\ServiceContainer::getLogger()->error('Patient form could not be read', [
         'exception' => $rawPostFailure,
     ]);
+    $patientFormUnreadable = true;
+}
+if ($patientFormUnreadable) {
     die(xlt('Save did not complete. Please contact your administrator.'));
 }
 
