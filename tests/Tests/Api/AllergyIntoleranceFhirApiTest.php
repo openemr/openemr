@@ -229,6 +229,27 @@ final class AllergyIntoleranceFhirApiTest extends TestCase
         $this->assertEquals('AllergyIntolerance', $resource['resourceType'] ?? null);
         $this->assertEquals($uuid, $resource['id'] ?? null);
         $this->assertCanonicalPatient($resource);
+
+        $notes = $resource['note'] ?? null;
+        $this->assertIsArray($notes);
+        $this->assertIsArray($notes[0] ?? null);
+        $this->assertSame(
+            'test-fixture allergy intolerance for penicillin',
+            $notes[0]['text'] ?? null,
+            'AllergyIntolerance.note should survive the write/read round trip'
+        );
+
+        $reactions = $resource['reaction'] ?? null;
+        $this->assertIsArray($reactions);
+        $this->assertIsArray($reactions[0] ?? null);
+        $manifestations = $reactions[0]['manifestation'] ?? null;
+        $this->assertIsArray($manifestations);
+        $this->assertIsArray($manifestations[0] ?? null);
+        $codings = $manifestations[0]['coding'] ?? null;
+        $this->assertIsArray($codings);
+        $this->assertIsArray($codings[0] ?? null);
+        $this->assertSame('247472004', $codings[0]['code'] ?? null);
+        $this->assertSame('http://snomed.info/sct', $codings[0]['system'] ?? null);
     }
 
     // ---------------------------------------------------------------------

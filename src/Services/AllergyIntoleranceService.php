@@ -123,6 +123,8 @@ class AllergyIntoleranceService extends BaseService
             }
             if (!empty($row['reaction']) && !empty($row['reaction_codes'])) {
                 $row['reaction'] = $this->addCoding($row['reaction_codes']);
+            } elseif (is_string($row['reaction']) && $this->hasRecognizedReactionCodeType($row['reaction'])) {
+                $row['reaction'] = $this->addCoding($row['reaction']);
             }
             unset($row['allergy_uuid']);
             // only add to processing result if unique
@@ -132,6 +134,11 @@ class AllergyIntoleranceService extends BaseService
             }
         }
         return $processingResult;
+    }
+
+    private function hasRecognizedReactionCodeType(string $reaction): bool
+    {
+        return (new CodeTypesService())->hasSystemForCode($reaction);
     }
 
     /**
