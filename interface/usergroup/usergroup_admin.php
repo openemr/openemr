@@ -346,74 +346,87 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
         $roleRequest = CurrentRequest::get()->request;
         if ($roleRequest->has('main_menu_role') || $roleRequest->has('patient_menu_role')) {
             $roleUserId = $roleRequest->get('id');
-            $roleRow = \OpenEMR\Common\Database\QueryUtils::querySingleRow(
-                "SELECT username, main_menu_role, patient_menu_role FROM users WHERE id = ?",
-                [$roleUserId],
-                false,
-            );
-            if (is_array($roleRow)) {
-                $username = $roleRow['username'] ?? null;
-                $main = $roleRow['main_menu_role'] ?? null;
-                $patient = $roleRow['patient_menu_role'] ?? null;
-                $roleUser = is_string($username) ? $username : '';
-                $oldMain = is_string($main) ? $main : '';
-                $oldPatient = is_string($patient) ? $patient : '';
-                $actor = $session->get('authUser');
-                $provider = $session->get('authProvider');
-                $actorName = is_string($actor) ? $actor : '';
-                $providerName = is_string($provider) ? $provider : '';
-
-                if ($roleRequest->has('main_menu_role')) {
-                    $postedMain = InputString::of($roleRequest, 'main_menu_role');
-                    if (is_string($postedMain)) {
-                        $mainMenuRole = \OpenEMR\Common\Auth\MenuRoleAudit::stored($postedMain);
-                        $roleComment = \OpenEMR\Common\Auth\MenuRoleAudit::comment(
-                            'Main menu role',
-                            $roleUser,
-                            $oldMain,
-                            $mainMenuRole
-                        );
-                        if ($roleComment !== null) {
-                            \OpenEMR\Common\Database\QueryUtils::sqlStatementThrowException(
-                                "update `users` set `main_menu_role` = ? where `id` = ? ",
-                                [$mainMenuRole, $roleUserId],
-                                true,
+            $actor = $session->get('authUser');
+            $provider = $session->get('authProvider');
+            $actorName = is_string($actor) ? $actor : '';
+            $providerName = is_string($provider) ? $provider : '';
+            $roleEvents = \OpenEMR\Common\Database\QueryUtils::inTransaction(
+                static function () use ($roleRequest, $roleUserId): array {
+                    $roleRow = \OpenEMR\Common\Database\QueryUtils::querySingleRow(
+                        "SELECT username, main_menu_role, patient_menu_role FROM users WHERE id = ? FOR UPDATE",
+                        [$roleUserId],
+                        false,
+                    );
+                    if (!is_array($roleRow)) {
+                        return [];
+                    }
+                    $username = $roleRow['username'] ?? null;
+                    $main = $roleRow['main_menu_role'] ?? null;
+                    $patient = $roleRow['patient_menu_role'] ?? null;
+                    $roleUser = is_string($username) ? $username : '';
+                    $oldMain = is_string($main) ? $main : '';
+                    $oldPatient = is_string($patient) ? $patient : '';
+                    $pending = [];
+                    if ($roleRequest->has('main_menu_role')) {
+                        $postedMain = InputString::of($roleRequest, 'main_menu_role');
+                        if (is_string($postedMain)) {
+                            $mainMenuRole = \OpenEMR\Common\Auth\MenuRoleAudit::stored($postedMain);
+                            $roleComment = \OpenEMR\Common\Auth\MenuRoleAudit::comment(
+                                'Main menu role',
+                                $roleUser,
+                                $oldMain,
+                                $mainMenuRole
                             );
-                            \OpenEMR\Common\Logging\EventAuditLogger::getInstance()->newEvent(
-                                'security-administration-update',
-                                $actorName,
-                                $providerName,
-                                1,
-                                $roleComment
-                            );
+                            if ($roleComment !== null) {
+                                \OpenEMR\Common\Database\QueryUtils::sqlStatementThrowException(
+                                    "update `users` set `main_menu_role` = ? where `id` = ? ",
+                                    [$mainMenuRole, $roleUserId],
+                                    true,
+                                );
+                                $pending[] = $roleComment;
+                            }
                         }
                     }
-                }
-
-                if ($roleRequest->has('patient_menu_role')) {
-                    $postedPatient = InputString::of($roleRequest, 'patient_menu_role');
-                    if (is_string($postedPatient)) {
-                        $patientMenuRole = \OpenEMR\Common\Auth\MenuRoleAudit::stored($postedPatient);
-                        $roleComment = \OpenEMR\Common\Auth\MenuRoleAudit::comment(
-                            'Patient menu role',
-                            $roleUser,
-                            $oldPatient,
-                            $patientMenuRole
-                        );
-                        if ($roleComment !== null) {
-                            \OpenEMR\Common\Database\QueryUtils::sqlStatementThrowException(
-                                "update `users` set `patient_menu_role` = ? where `id` = ? ",
-                                [$patientMenuRole, $roleUserId],
-                                true,
+                    if ($roleRequest->has('patient_menu_role')) {
+                        $postedPatient = InputString::of($roleRequest, 'patient_menu_role');
+                        if (is_string($postedPatient)) {
+                            $patientMenuRole = \OpenEMR\Common\Auth\MenuRoleAudit::stored($postedPatient);
+                            $roleComment = \OpenEMR\Common\Auth\MenuRoleAudit::comment(
+                                'Patient menu role',
+                                $roleUser,
+                                $oldPatient,
+                                $patientMenuRole
                             );
-                            \OpenEMR\Common\Logging\EventAuditLogger::getInstance()->newEvent(
-                                'security-administration-update',
-                                $actorName,
-                                $providerName,
-                                1,
-                                $roleComment
-                            );
+                            if ($roleComment !== null) {
+                                \OpenEMR\Common\Database\QueryUtils::sqlStatementThrowException(
+                                    "update `users` set `patient_menu_role` = ? where `id` = ? ",
+                                    [$patientMenuRole, $roleUserId],
+                                    true,
+                                );
+                                $pending[] = $roleComment;
+                            }
                         }
+                    }
+
+                    return $pending;
+                }
+            );
+            $roleLogger = \OpenEMR\Common\Logging\EventAuditLogger::getInstance();
+            if ($roleLogger->recordsSecurityAdministration($actorName)) {
+                foreach ($roleEvents as $roleComment) {
+                    try {
+                        $roleLogger->newEvent(
+                            'security-administration-update',
+                            $actorName,
+                            $providerName,
+                            1,
+                            $roleComment
+                        );
+                    } catch (\Exception $roleAuditFailure) {
+                        \OpenEMR\BC\ServiceContainer::getLogger()->error('Menu role audit was not saved', [
+                            'comment' => $roleComment,
+                            'exception' => $roleAuditFailure,
+                        ]);
                     }
                 }
             }

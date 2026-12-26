@@ -126,6 +126,15 @@ class EventAuditLogger implements AuditLoggerInterface
      * Determines whether a SQL event should be logged based on config settings
      * and breakglass overrides.
      */
+    /**
+     * A menu-role change is a security-administration update.
+     * The same switches that gate a SQL audit of the users table gate this event.
+     */
+    public function recordsSecurityAdministration(string $user): bool
+    {
+        return $this->shouldLogSqlEvent($user, 'update', EventCategory::SecurityAdministration);
+    }
+
     private function shouldLogSqlEvent(string $user, string $querytype, EventCategory $category): bool
     {
         // Selects from uncategorized tables are never logged
