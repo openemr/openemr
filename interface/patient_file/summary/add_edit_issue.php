@@ -4,7 +4,7 @@
  * add or edit a medical problem.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Thomas Pantelis <tompantelis@gmail.com>
@@ -15,47 +15,51 @@
  */
 
 require_once '../../globals.php';
-require_once $GLOBALS['srcdir'] . '/lists.inc.php';
-require_once $GLOBALS['srcdir'] . '/patient.inc.php';
-require_once $GLOBALS['srcdir'] . '/options.inc.php';
-require_once $GLOBALS['fileroot'] . '/custom/code_types.inc.php';
-require_once $GLOBALS['srcdir'] . '/csv_like_join.php';
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+require_once $srcdir . '/options.inc.php';
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
+use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\MedicalDevice\MedicalDevice;
+use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\PatientIssuesService;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
-// TBD - Resolve functional issues if opener is included in Header
-?>
-<script src="<?php echo $webroot ?>/interface/main/tabs/js/include_opener.js?v=<?php echo $v_js_includes; ?>"></script>
-<script>
-    <?php require $GLOBALS['srcdir'] . '/formatting_DateToYYYYMMDD_js.js.php'; ?>
-</script>
-<?php
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$codeTypesService = new CodeTypesService();
+$pid = $session->get('pid', 0);
+$webroot = OEGlobalsBag::getInstance()->getWebRoot();
+$v_js_includes = OEGlobalsBag::getInstance()->getString('v_js_includes');
+$ISSUE_TYPES = IssueTypeRegistry::issueTypes();
+$ISSUE_CLASSIFICATIONS = IssueTypeRegistry::issueClassifications();
 
 if (!empty($_POST['form_save'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     // Following hidden field received in the form will be used to ensure integrity of form values
     // 'issue', 'thispid', 'thisenc'
     $issue = $_POST['issue'];
     $thispid = $_POST['thispid'];
     $thisenc = $_POST['thisenc'];
+    $isSave = true;
 } else {
+    $isSave = false;
     $issue = $_REQUEST['issue'] ?? null;
     $thispid = (int) (empty($_REQUEST['thispid']) ? $pid : $_REQUEST['thispid']);
     // A nonempty thisenc means we are to link the issue to the encounter.
     $thisenc = 0 + (empty($_REQUEST['thisenc']) ? 0 : $_REQUEST['thisenc']);
 }
-// NOTE: $ISSUE_TYPES is defined in lists.inc.php
 if (isset($ISSUE_TYPES['ippf_gcac'])) {
     if ($ISSUE_TYPES['ippf_gcac']) {
         // Similarly for IPPF issues.
-        require_once $GLOBALS['srcdir'] . '/ippf_issues.inc.php';
+        require_once $srcdir . '/ippf_issues.inc.php';
     }
 }
 
@@ -64,60 +68,74 @@ $info_msg = "";
 // A nonempty thistype is an issue type to be forced for a new issue.
 $thistype = empty($_REQUEST['thistype']) ? '' : $_REQUEST['thistype'];
 
-if ($thistype && !$issue && !AclMain::aclCheckIssue($thistype, '', array('write', 'addonly'))) {
-    die(xlt("Add is not authorized!"));
+// Access checks. They all run before any output.
+
+// The form works on the session patient only.
+$sessionPid = PatientSessionUtil::getPid();
+$isSessionPatient = static fn(mixed $value): bool => (is_int($value) || is_string($value)) && (string) $value === (string) $sessionPid;
+if (!$isSessionPatient($thispid)) {
+    AccessDeniedHelper::deny('Issue form requested for a patient other than the session patient');
 }
 
-$tmp = getPatientData($thispid, "squad");
-if ($tmp['squad'] && !AclMain::aclCheckCore('squads', $tmp['squad'])) {
-    die(xlt("Not authorized for this squad!"));
-}
-
-function QuotedOrNull($fld)
-{
-    if ($fld) {
-        return "'" . add_escape_custom($fld) . "'";
+$irow = [];
+$text_type = "unknown";
+if ($issue) {
+    // An existing issue must belong to that patient, and editing needs write access to its type.
+    $irow = (new PatientIssuesService())->getOneById($issue);
+    if (!is_array($irow) || !$isSessionPatient($irow['pid'] ?? null)) {
+        AccessDeniedHelper::deny('Issue not found for the session patient');
     }
-
-    return "NULL";
-}
-
-function rbinput($name, $value, $desc, $colname)
-{
-    global $irow;
-    $ret  = "<input type='radio' name='" . attr($name) . "' value='" . attr($value) . "'";
-    if ($irow[$colname] == $value) {
-        $ret .= " checked";
+    $issueType = $irow['type'] ?? null;
+    if (!is_string($issueType) || !isset($ISSUE_TYPES[$issueType]) || !AclMain::aclCheckIssue($issueType, '', 'write')) {
+        AccessDeniedHelper::deny('Not authorized to edit issue of this type');
     }
-
-    $ret .= " />" . text($desc);
-    return $ret;
 }
 
-// Given an issue type as a string, compute its index.
-function issueTypeIndex($tstr)
-{
-    global $ISSUE_TYPES;
+if ($isSave) {
+    // The type being saved comes from the posted index into the issue types.
     $i = 0;
     foreach ($ISSUE_TYPES as $key => $value) {
-        if ($key == $tstr) {
+        if ($i++ == $_POST['form_type']) {
+            $text_type = $key;
+        }
+    }
+    if (!isset($ISSUE_TYPES[$text_type]) || !AclMain::aclCheckIssue($text_type, '', $issue ? 'write' : ['write', 'addonly'])) {
+        AccessDeniedHelper::deny('Not authorized to save issue of this type');
+    }
+} elseif ($thistype && !$issue) {
+    if (!is_string($thistype) || !isset($ISSUE_TYPES[$thistype]) || !AclMain::aclCheckIssue($thistype, '', ['write', 'addonly'])) {
+        AccessDeniedHelper::deny('Not authorized to add issue of this type');
+    }
+} elseif (!$issue) {
+    // No type chosen yet: the user must be able to add at least one type of issue.
+    $canAddIssue = false;
+    foreach ($ISSUE_TYPES as $key => $value) {
+        if (AclMain::aclCheckIssue($key, '', ['write', 'addonly'])) {
+            $canAddIssue = true;
             break;
         }
-
-        ++$i;
     }
-
-    return $i;
+    if (!$canAddIssue) {
+        AccessDeniedHelper::deny('Not authorized to add issues');
+    }
 }
 
-function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2)
+// TBD - Resolve functional issues if opener is included in Header
+?>
+<script src="<?php echo $webroot ?>/interface/main/tabs/js/include_opener.js?v=<?php echo $v_js_includes; ?>"></script>
+<script>
+    <?php require $srcdir . '/formatting_DateToYYYYMMDD_js.js.php'; ?>
+</script>
+<?php
+
+function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2): void
 {
     ///////////////////////////////////////////////////////////////////////
     // Active Issue Code Recycle Function authored by epsdky (2014-2015) //
     ///////////////////////////////////////////////////////////////////////
 
-    $modeIssueTypes = array();
-    $issueTypeIdx2 = array();
+    $modeIssueTypes = [];
+    $issueTypeIdx2 = [];
     $idx2 = 0;
 
     foreach ($ISSUE_TYPES2 as $issueTypeX => $isJunk) {
@@ -126,11 +144,11 @@ function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2)
         ++$idx2;
     }
 
-    $pe2 = array($thispid2);
+    $pe2 = [$thispid2];
     $qs2 = str_repeat('?, ', count($modeIssueTypes) - 1) . '?';
     $sqlParameters2 = array_merge($pe2, $modeIssueTypes);
 
-    $codeList2 = array();
+    $codeList2 = [];
 
     $issueCodes2 = sqlStatement(
         "SELECT diagnosis FROM lists WHERE pid = ? AND enddate is NULL AND type IN ($qs2)",
@@ -139,33 +157,34 @@ function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2)
 
     while ($issueCodesRow2 = sqlFetchArray($issueCodes2)) {
         if ($issueCodesRow2['diagnosis'] != "") {
-            $someCodes2 = explode(";", $issueCodesRow2['diagnosis']);
+            $someCodes2 = explode(";", (string) $issueCodesRow2['diagnosis']);
             $codeList2 = array_merge($codeList2, $someCodes2);
         }
     }
 
-    if ($codeList2) {
+    if ($codeList2 !== []) {
         $codeList2 = array_unique($codeList2);
         sort($codeList2);
     }
 
-    $memberCodes = array();
-    $memberCodes[0] = array();
-    $memberCodes[1] = array();
-    $memberCodes[2] = array();
+    $memberCodes = [];
+    $memberCodes[0] = [];
+    $memberCodes[1] = [];
+    $memberCodes[2] = [];
 
-    $allowedCodes2 = array();
-    $allowedCodes2[0] = collect_codetypes("medical_problem");
-    $allowedCodes2[1] = collect_codetypes("diagnosis");
-    $allowedCodes2[2] = collect_codetypes("drug");
+    $codeTypesService = new CodeTypesService();
+    $allowedCodes2 = [];
+    $allowedCodes2[0] = $codeTypesService->collectCodeTypes("medical_problem");
+    $allowedCodes2[1] = $codeTypesService->collectCodeTypes("diagnosis");
+    $allowedCodes2[2] = $codeTypesService->collectCodeTypes("drug");
 
     // Test membership of codes to each code type set
     foreach ($allowedCodes2 as $akey1 => $allowCodes2) {
         foreach ($codeList2 as $listCode2) {
-            list($codeTyX,) = explode(":", $listCode2);
+            [$codeTyX, ] = explode(":", $listCode2);
 
             if (in_array($codeTyX, $allowCodes2)) {
-                array_push($memberCodes[$akey1], $listCode2);
+                $memberCodes[$akey1][] = $listCode2;
             }
         }
     }
@@ -181,23 +200,21 @@ function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2)
     foreach ($displayCodeSets as $akey => $displayCodeSet) {
         echo "listBoxOptionSets[" . attr($akey) . "] = new Array();\n";
 
-        if ($displayCodeSet) {
-            foreach ($displayCodeSet as $code) {
-                $text = getCodeText($code);
-                echo "listBoxOptionSets[" .
-                    attr($akey) .
-                    "][listBoxOptionSets[" .
-                    attr($akey) .
-                    "].length] = new Option(" .
-                    js_escape($text) .
-                    ", " . js_escape($code) .
-                    ", false, false);\n";
-            }
+        foreach ($displayCodeSet as $code) {
+            $text = getCodeText($code);
+            echo "listBoxOptionSets[" .
+                attr($akey) .
+                "][listBoxOptionSets[" .
+                attr($akey) .
+                "].length] = new Option(" .
+                js_escape($text) .
+                ", " . js_escape($code) .
+                ", false, false);\n";
         }
     }
 
     // map issues to a set of display options
-    $modeIndexMapping = array();
+    $modeIndexMapping = [];
 
     foreach ($modeIssueTypes as $akey2 => $isJunk) {
         $modeIndexMapping[$akey2] = 3;
@@ -229,17 +246,7 @@ function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2)
 // If we are saving, then save and close the window.
 //
 if (!empty($_POST['form_save'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
-
-    $i = 0;
-    $text_type = "unknown";
-    foreach ($ISSUE_TYPES as $key => $value) {
-        if ($i++ == $_POST['form_type']) {
-            $text_type = $key;
-        }
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     $form_begin = !empty($_POST['form_begin']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_begin']) : null;
     $form_end   = !empty($_POST['form_end']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_end']) : null;
@@ -287,6 +294,7 @@ if (!empty($_POST['form_save'])) {
     // now populate medication
     if (isset($_POST['form_medication'])) {
         $issueRecord['medication'] = $_POST['form_medication'];
+        $issueRecord['medication']['medication_adherence_date_asserted'] = !empty($issueRecord['medication']['medication_adherence_date_asserted']) ? DateTimeToYYYYMMDDHHMMSS($issueRecord['medication']['medication_adherence_date_asserted']) : null;
     }
 
     $patientIssuesService = new PatientIssuesService();
@@ -295,9 +303,10 @@ if (!empty($_POST['form_save'])) {
     } else {
         $issueRecord["date"] = date("Y-m-d H:m:s");
         $issueRecord['activity'] = 1;
-        $issueRecord['user'] = $_SESSION['authUser'];
-        $issueRecord['groupname'] = $_SESSION['authProvider'];
-        $patientIssuesService->createIssue($issueRecord);
+        $issueRecord['user'] = $session->get('authUser');
+        $issueRecord['groupname'] = $session->get('authProvider');
+        $savedRecord = $patientIssuesService->createIssue($issueRecord);
+        $issue = $savedRecord['id'] ?? "";
     }
 
     // For record/reporting purposes, place entry in lists_touch table.
@@ -313,14 +322,11 @@ if (!empty($_POST['form_save'])) {
 
     // If requested, link the issue to a specified encounter.
     if ($thisenc) {
-        $query = "INSERT INTO issue_encounter ( " .
-            "pid, list_id, encounter " .
-            ") VALUES ( ?,?,? )";
-        sqlStatement($query, array($thispid, $issue, $thisenc));
+        $patientIssuesService = new PatientIssuesService();
+        $patientIssuesService->linkIssueToEncounter($thispid, $thisenc, $issue, $session->get('authUserID'));
     }
 
-    $tmp_title = $ISSUE_TYPES[$text_type][2] . ": $form_begin " .
-        substr($_POST['form_title'], 0, 40);
+    $tmp_title = $ISSUE_TYPES[$text_type][2] . ": $form_begin " . substr((string) $_POST['form_title'], 0, 40);
 
     // Close this window and redisplay the updated list of issues.
     //
@@ -339,14 +345,7 @@ if (!empty($_POST['form_save'])) {
     exit();
 }
 
-$irow = array();
-if ($issue) {
-    $patientIssuesService = new PatientIssuesService();
-    $irow = $patientIssuesService->getOneById($issue);
-    if (!AclMain::aclCheckIssue($irow['type'], '', 'write')) {
-        die(xlt("Edit is not authorized!"));
-    }
-} elseif ($thistype) {
+if (!$issue && $thistype) {
     $irow['type'] = $thistype;
 }
 
@@ -362,7 +361,7 @@ if (!empty($irow['type'])) {
     }
 }
 
-$code_texts = array();
+$code_texts = [];
 
 function getCodeText($code)
 {
@@ -383,390 +382,385 @@ function getCodeText($code)
 
 ?>
 <html>
-
 <head>
-    <?php Header::setupHeader(['common', 'datetime-picker', 'select2']); ?>
-    <title><?php echo ($issue) ? xlt('Edit Issue') : xlt('Add New Issue'); ?></title>
+<?php Header::setupHeader(['common', 'datetime-picker', 'select2']); ?>
+<title><?php echo ($issue) ? xlt('Edit Issue') : xlt('Add New Issue'); ?></title>
 
-    <style>
-        div.section {
-            border: 1px solid var(--primary) !important;
-            margin: 0 0 0 13px;
-            padding: 7px;
-        }
+<style>
+    div.section {
+        border: 1px solid var(--primary) !important;
+        margin: 0 0 0 13px;
+        padding: 7px;
+    }
 
-        /* Override theme's selected tab top color so it matches tab contents. */
-        ul.tabNav li.current a {
-            background: var(--white);
-        }
-    </style>
+    /* Override theme's selected tab top color so it matches tab contents. */
+    ul.tabNav li.current a {
+        background: var(--white);
+    }
+</style>
 
-    <script>
-        var aitypes = new Array(); // issue type attributes
-        var aopts = new Array(); // Option objects
-        var codeTexts = new Map()
-        <?php
-        $i = 0;
-        foreach ($ISSUE_TYPES as $key => $value) {
-            echo " aitypes[" . attr($i) . "] = " . js_escape($value[3]) . ";\n";
-            echo " aopts[" . attr($i) . "] = new Array();\n";
-            $qry = sqlStatement(
-                "SELECT * FROM list_options WHERE list_id = ? AND activity = 1",
-                array($key . "_issue_list")
-            );
-            while ($res = sqlFetchArray($qry)) {
-                echo " opt = new Option(" .
-                    js_escape(xl_list_label(trim($res['title']))) .
-                    ", " .
-                    js_escape(trim($res['option_id'])) .
-                    ", false, false);\n";
-                echo " aopts[" . attr($i) . "][aopts[" . attr($i) . "].length] = opt\n";
-                if ($res['codes']) {
-                    $codes = explode(";", $res['codes']);
-                    foreach ($codes as $code) {
-                        $text = getCodeText($code);
-                        echo " codeTexts.set(" . js_escape($code) . ", " . js_escape($text) . ");\n";
-                    }
-                    echo " opt.setAttribute('codes'," . js_escape(trim($res['codes'])) . ");\n";
+<script>
+    var aitypes = new Array(); // issue type attributes
+    var aopts = new Array(); // Option objects
+    var codeTexts = new Map()
+    <?php
+    $i = 0;
+    foreach ($ISSUE_TYPES as $key => $value) {
+        echo " aitypes[" . attr($i) . "] = " . js_escape($value[3]) . ";\n";
+        echo " aopts[" . attr($i) . "] = new Array();\n";
+        $qry = sqlStatement(
+            "SELECT * FROM list_options WHERE list_id = ? AND activity = 1",
+            [$key . "_issue_list"]
+        );
+        while ($res = sqlFetchArray($qry)) {
+            echo " opt = new Option(" .
+                js_escape(xl_list_label(trim((string) $res['title']))) .
+                ", " .
+                js_escape(trim((string) $res['option_id'])) .
+                ", false, false);\n";
+            echo " aopts[" . attr($i) . "][aopts[" . attr($i) . "].length] = opt\n";
+            if ($res['codes']) {
+                $codes = explode(";", (string) $res['codes']);
+                foreach ($codes as $code) {
+                    $text = getCodeText($code);
+                    echo " codeTexts.set(" . js_escape($code) . ", " . js_escape($text) . ");\n";
                 }
+                echo " opt.setAttribute('codes'," . js_escape(trim((string) $res['codes'])) . ");\n";
             }
-
-            ++$i;
         }
 
-        ///////////
-        ActiveIssueCodeRecycleFn($thispid, $ISSUE_TYPES);
-        ///////////
-        ?>
+        ++$i;
+    }
 
-        <?php require $GLOBALS['srcdir'] . "/restoreSession.php"; ?>
+    ///////////
+    ActiveIssueCodeRecycleFn($thispid, $ISSUE_TYPES);
+    ///////////
+    ?>
 
-        ///////////////////////////
-        function onActiveCodeSelected() {
-            var f = document.forms[0];
-            var sel = f.form_active_codes.options[f.form_active_codes.selectedIndex];
-            addSelectedCode(sel.value, sel.text)
-            f.form_active_codes.selectedIndex = -1;
+    <?php require $srcdir . "/restoreSession.php"; ?>
+
+    ///////////////////////////
+    function onActiveCodeSelected() {
+        var f = document.forms[0];
+        var sel = f.form_active_codes.options[f.form_active_codes.selectedIndex];
+        addSelectedCode(sel.value, sel.text)
+        f.form_active_codes.selectedIndex = -1;
+    }
+    ///////////////////////////
+    //
+    // React to selection of an issue type.  This loads the associated
+    // shortcuts into the selection list of titles, and determines which
+    // rows are displayed or hidden.
+    function newtype(index) {
+        var f = document.forms[0];
+        var theopts = f.form_titles.options;
+        theopts.length = 0;
+        var i = 0;
+        for (i = 0; i < aopts[index].length; ++i) {
+            theopts[i] = aopts[index][i];
         }
-        ///////////////////////////
+        document.getElementById('row_titles').style.display = i ? '' : 'none';
+        issueMedicationSearch.showFor(index);
+
         //
-        // React to selection of an issue type.  This loads the associated
-        // shortcuts into the selection list of titles, and determines which
-        // rows are displayed or hidden.
-        function newtype(index) {
-            var f = document.forms[0];
-            var theopts = f.form_titles.options;
-            theopts.length = 0;
-            var i = 0;
-            for (i = 0; i < aopts[index].length; ++i) {
-                theopts[i] = aopts[index][i];
-            }
-            document.getElementById('row_titles').style.display = i ? '' : 'none';
-            //
-            ///////////////////////
-            var listBoxOpts2 = f.form_active_codes.options;
-            listBoxOpts2.length = 0;
-            var ix = 0;
-            for (ix = 0; ix < listBoxOptions2[index].length; ++ix) {
-                listBoxOpts2[ix] = listBoxOptions2[index][ix];
-                listBoxOpts2[ix].title = listBoxOptions2[index][ix].text;
-            }
-            document.getElementById('row_active_codes').style.display = ix ? '' : 'none';
-
-            //////////////////////
-            //
-            // Show or hide various rows depending on issue type, except do not
-            // hide the comments or referred-by fields if they have data.
-
-            $(function() {
-                var comdisp = (aitypes[index] == 1) ? 'none' : '';
-                var revdisp = (aitypes[index] == 1) ? '' : 'none';
-                var injdisp = (aitypes[index] == 2) ? '' : 'none';
-                var nordisp = (aitypes[index] == 0) ? '' : 'none';
-                // reaction row should be displayed only for medication allergy.
-                var alldisp = (index == <?php echo issueTypeIndex('allergy'); ?>) ? '' : 'none';
-                var verificationdisp = (index == <?php echo issueTypeIndex('medical_problem'); ?>) ||
-                    (index == <?php echo issueTypeIndex('allergy'); ?>) ? '' : 'none';
-                document.getElementById('row_enddate').style.display = comdisp;
-                // Note that by default all the issues will not show the active row
-                //  (which is desired functionality, since then use the end date
-                //   to inactivate the item.)
-                document.getElementById('row_active').style.display = revdisp;
-                document.getElementById('row_selected_codes').style.display = comdisp;
-                document.getElementById('row_occurrence').style.display = comdisp;
-                document.getElementById('row_classification').style.display = injdisp;
-                document.getElementById('row_reinjury_id').style.display = injdisp;
-                document.getElementById('row_severity').style.display = alldisp;
-                document.getElementById('row_reaction').style.display = alldisp;
-                document.getElementById('row_verification').style.display = verificationdisp;
-                document.getElementById('row_referredby').style.display = (f.form_referredby.value) ? '' : comdisp;
-                //document.getElementById('row_comments'      ).style.display = (f.form_comments.value) ? '' : revdisp;
-                document.getElementById('row_referredby').style.display = (f.form_referredby.value) ? '' : comdisp;
-            });
-            <?php
-            if (!empty($ISSUE_TYPES['ippf_gcac']) && empty($_POST['form_save'])) {
-                // Generate more of these for gcac and contraceptive fields.
-                if (empty($issue) || $irow['type'] == 'ippf_gcac') {
-                    issue_ippf_gcac_newtype();
-                }
-
-                if (empty($issue) || $irow['type'] == 'contraceptive') {
-                    issue_ippf_con_newtype();
-                }
-            }
-            ?>
+        ///////////////////////
+        var listBoxOpts2 = f.form_active_codes.options;
+        listBoxOpts2.length = 0;
+        var ix = 0;
+        for (ix = 0; ix < listBoxOptions2[index].length; ++ix) {
+            listBoxOpts2[ix] = listBoxOptions2[index][ix];
+            listBoxOpts2[ix].title = listBoxOptions2[index][ix].text;
         }
+        document.getElementById('row_active_codes').style.display = ix ? '' : 'none';
 
-        // If a clickoption title is selected, copy it to the title field.
-        // If it has a code, add that too.
-        function set_text() {
-            var f = document.forms[0];
-            var sel = f.form_titles.options[f.form_titles.selectedIndex];
-            f.form_title.value = sel.text;
-            f.form_title_id.value = sel.value;
-
-            f.form_selected_codes.options.length = 0
-
-            var str = sel.getAttribute('codes')
-            if (str) {
-                var codes = str.split(";")
-                for (i = 0; i < codes.length; i++) {
-                    addSelectedCode(codes[i], codeTexts.has(codes[i]) ? codeTexts.get(codes[i]) : codes[i])
-                }
-            }
-        }
-
-        function closeme() {
-            dlgclose();
-        }
-
-        // Called when the Active checkbox is clicked.  For consistency we
-        // use the existence of an end date to indicate inactivity, even
-        // though the simple verion of the form does not show an end date.
-        function activeClicked(cb) {
-            var f = document.forms[0];
-            if (cb.checked) {
-                f.form_end.value = '';
-            } else {
-                var today = new Date();
-                f.form_end.value = '' + (today.getYear() + 1900) + '-' +
-                    (today.getMonth() + 1) + '-' + today.getDate();
-            }
-        }
-
-        // Called when resolved outcome is chosen and the end date is entered.
-        function outcomeClicked(cb) {
-            var f = document.forms[0];
-            if (cb.value == '1') {
-                var today = new Date();
-                f.form_end.value = '' + (today.getYear() + 1900) + '-' +
-                    ("0" + (today.getMonth() + 1)).slice(-2) + '-' + ("0" + today.getDate()).slice(-2);
-                f.form_end.focus();
-            }
-        }
-
-        // This is for callback by the select codes popup.
-        // Appends to or erases the current list of diagnoses.
-        function OnCodeSelected(codetype, code, selector, codedesc) {
-            var codeKey = codetype + ':' + code
-            addSelectedCode(codeKey, codeKey + ' (' + codedesc + ')')
-
-            var f = document.forms[0]
-            if (f.form_title.value == '') {
-                f.form_title.value = codedesc;
-            }
-        }
-
-        function addSelectedCode(codeKey, codeText) {
-            var f = document.forms[0]
-            var sel = f.form_selected_codes
-            for (i = 0; i < sel.options.length; i++) {
-                if (sel.options[i].value == codeKey) {
-                    return
-                }
-            }
-
-            var option = document.createElement("option");
-            option.value = codeKey
-            option.text = codeText
-            sel.add(option);
-
-            updateDiagnosisFromSelectedCodes()
-        }
-
-        function updateDiagnosisFromSelectedCodes() {
-            var f = document.forms[0]
-            var diag = ''
-            options = f.form_selected_codes.options
-            if (options.length > 0) {
-                diag = options[0].value
-                for (i = 1; i < options.length; i++) {
-                    diag += ';' + options[i].value;
-                }
-            }
-
-            f.form_diagnosis.value = diag;
-        }
-
-        // This invokes the find-code popup.
-        function onAddCode() {
-            <?php
-            $url = '../encounter/select_codes.php?codetype=';
-            if (!empty($irow['type']) && ($irow['type'] == 'medical_problem')) {
-                $url .= urlencode(collect_codetypes("medical_problem", "csv"));
-            } else {
-                $url .= urlencode(collect_codetypes("diagnosis", "csv"));
-                $tmp_csv = collect_codetypes("drug", "csv");
-                $tmp_csv .= "," . collect_codetypes("clinical_term", "csv");
-                $tmp = explode(",", $tmp_csv);
-                if (!empty($irow['type']) && ($irow['type'] == 'allergy')) {
-                    if ($tmp) {
-                        foreach ($tmp as $item) {
-                            $pos = strpos($url, $item);
-                            if ($pos === false) {
-                                $item = urlencode($item);
-                                $url .= ",$item";
-                            }
-                        }
-                    }
-                } elseif (!empty($irow['type']) && ($irow['type'] == 'medication')) {
-                    if ($tmp) {
-                        foreach ($tmp as $item) {
-                            $pos = strpos($url, $item);
-                            if ($pos === false) {
-                                $item = urlencode($item);
-                                $url .= ",$item&default=$item";
-                            }
-                        }
-                    }
-                }
-            }
-            ?>
-            dlgopen(<?php echo js_escape($url); ?>, '_blank', 985, 800, '', <?php echo xlj("Select Codes"); ?>);
-        }
-
-        function onRemoveCode() {
-            var sel = document.forms[0].form_selected_codes
-            for (i = 0; i < sel.options.length; i++) {
-                if (sel.options[i].selected) {
-                    sel.remove(i)
-                    i--
-                }
-            }
-
-            onCodeSelectionChange()
-            updateDiagnosisFromSelectedCodes()
-        }
-
-        function onCodeSelectionChange() {
-            document.forms[0].rem_selected_code.disabled = document.forms[0].form_selected_codes.selectedIndex == -1
-        }
-
-        function processUdiEnter(event) {
-            if (event.key == 'Enter') {
-                event.preventDefault();
-                processUdi(document.getElementById('udi_process_button'));
-                return false;
-            } {
-                return true;
-            }
-        }
-
-        function processUdi(param) {
-            let udi = document.getElementById("form_udi").value;
-            if (!udi) {
-                alert(<?php echo xlj('UDI field is missing'); ?>);
-                document.getElementById('udi_display').innerHTML = <?php echo xlj('A valid UDI has not been processed yet.'); ?>;
-                document.getElementById('udi_data').value = '';
-                return false;
-            }
-
-            originalLabel = param.innerHTML;
-            param.innerHTML = "<i class='fa fa-circle-notch fa-spin'></i> " + jsText(<?php echo xlj('Processing'); ?>);
-
-            top.restoreSession();
-            let url = '../../../library/ajax/udi.php?udi=' + encodeURIComponent(udi) + '&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken('udi')); ?>;
-            fetch(url, {
-                credentials: 'same-origin',
-                method: 'GET',
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.raw_search == null || data.raw_search.udi == null || data.raw_search.udi.udi == null) {
-                    errorMessage = <?php echo xlj('UDI search failed'); ?>;
-                    if (data.raw_search != null && data.raw_search.error != null) {
-                        errorMessage += ': ' + data.raw_search.error;
-                    }
-                    document.getElementById('udi_display').innerHTML = jsText(errorMessage);
-                    document.getElementById('udi_data').value = '';
-                } else {
-                    let dataJSON = JSON.stringify(data);
-                    document.getElementById('udi_data').value = dataJSON;
-                    displayUdi(data);
-                }
-            })
-            .catch(error => console.error(error))
-
-            param.innerHTML = jsText(originalLabel);
-        }
-
-        function displayUdi(data) {
-            let display = '';
-            <?php echo MedicalDevice::fullOutputJavascript('display', 'data', false); ?>
-            document.getElementById('udi_display').innerHTML = display;
-            document.getElementById('form_title').value = data.standard_elements.deviceName;
-        }
-
-        // Check for errors when the form is submitted.
-        function validate() {
-            var f = document.forms[0];
-            var begin_date_val = f.form_begin.value;
-            begin_date_val = begin_date_val ? DateToYYYYMMDD_js(begin_date_val) : begin_date_val;
-            var end_date_val = f.form_end.value;
-            end_date_val = end_date_val ? DateToYYYYMMDD_js(end_date_val) : end_date_val;
-            var begin_date = new Date(begin_date_val);
-            var end_date = new Date(end_date_val);
-
-            if ((end_date_val) && (begin_date > end_date)) {
-                alert(<?php echo xlj('Please Enter End Date greater than Begin Date!'); ?>);
-                return false;
-            }
-            if (!f.form_title.value) {
-                alert(<?php echo xlj('Please enter a title!'); ?>);
-                return false;
-            }
-            top.restoreSession();
-            return true;
-        }
-
-        // Supports customizable forms (currently just for IPPF).
-        function divclick(cb, divid) {
-            var divstyle = document.getElementById(divid).style;
-            if (cb.checked) {
-                divstyle.display = 'block';
-            } else {
-                divstyle.display = 'none';
-            }
-            return true;
-        }
+        //////////////////////
+        //
+        // Show or hide various rows depending on issue type, except do not
+        // hide the comments or referred-by fields if they have data.
 
         $(function() {
-            $('.datepicker').datetimepicker({
-                <?php $datetimepicker_timepicker = true; ?>
-                <?php $datetimepicker_showseconds = false; ?>
-                <?php $datetimepicker_formatInput = true; ?>
-                <?php require $GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
-                <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma
-                ?>
-            });
+            var comdisp = (aitypes[index] == 1) ? 'none' : '';
+            var revdisp = (aitypes[index] == 1) ? '' : 'none';
+            var injdisp = (aitypes[index] == 2) ? '' : 'none';
+            var nordisp = (aitypes[index] == 0) ? '' : 'none';
+            // reaction row should be displayed only for medication allergy.
+            var alldisp = (index == <?php echo issueTypeIndex('allergy'); ?>) ? '' : 'none';
+            var verificationdisp = (index == <?php echo issueTypeIndex('medical_problem'); ?>) ||
+                (index == <?php echo issueTypeIndex('health_concern'); ?>) ||
+                (index == <?php echo issueTypeIndex('allergy'); ?>) ? '' : 'none';
+            document.getElementById('row_enddate').style.display = comdisp;
+            // Note that by default all the issues will not show the active row
+            //  (which is desired functionality, since then use the end date
+            //   to inactivate the item.)
+            document.getElementById('row_active').style.display = revdisp;
+            document.getElementById('row_selected_codes').style.display = comdisp;
+            document.getElementById('row_occurrence').style.display = comdisp;
+            document.getElementById('row_classification').style.display = injdisp;
+            document.getElementById('row_reinjury_id').style.display = injdisp;
+            document.getElementById('row_severity').style.display = alldisp;
+            document.getElementById('row_reaction').style.display = alldisp;
+            document.getElementById('row_verification').style.display = verificationdisp;
+            document.getElementById('row_referredby').style.display = (f.form_referredby.value) ? '' : comdisp;
+            //document.getElementById('row_comments'      ).style.display = (f.form_comments.value) ? '' : revdisp;
+            document.getElementById('row_referredby').style.display = (f.form_referredby.value) ? '' : comdisp;
         });
-        $('div').hide();
-    </script>
+        <?php
+        if (!empty($ISSUE_TYPES['ippf_gcac']) && empty($_POST['form_save'])) {
+            // Generate more of these for gcac and contraceptive fields.
+            if (empty($issue) || $irow['type'] == 'ippf_gcac') {
+                issue_ippf_gcac_newtype();
+            }
 
+            if (empty($issue) || $irow['type'] == 'contraceptive') {
+                issue_ippf_con_newtype();
+            }
+        }
+        ?>
+    }
+
+    // If a clickoption title is selected, copy it to the title field.
+    // If it has a code, add that too.
+    function set_text() {
+        var f = document.forms[0];
+        var sel = f.form_titles.options[f.form_titles.selectedIndex];
+        f.form_title.value = sel.text;
+        f.form_title_id.value = sel.value;
+
+        f.form_selected_codes.options.length = 0
+
+        var str = sel.getAttribute('codes')
+        if (str) {
+            var codes = str.split(";")
+            for (i = 0; i < codes.length; i++) {
+                addSelectedCode(codes[i], codeTexts.has(codes[i]) ? codeTexts.get(codes[i]) : codes[i])
+            }
+        }
+    }
+
+    // Medication issues search the configured drug and clinical terminology code systems:
+    // library/js/issue_medication_search.js wires the widget that medication_search.html.twig renders.
+    let issueMedicationSearchPage = null;
+
+    function closeme() {
+        dlgclose();
+    }
+
+    // Called when the Active checkbox is clicked.  For consistency we
+    // use the existence of an end date to indicate inactivity, even
+    // though the simple version of the form does not show an end date.
+    function activeClicked(cb) {
+        var f = document.forms[0];
+        if (cb.checked) {
+            f.form_end.value = '';
+        } else {
+            var today = new Date();
+            f.form_end.value = '' + (today.getYear() + 1900) + '-' +
+                (today.getMonth() + 1) + '-' + today.getDate();
+        }
+    }
+
+    // Called when resolved outcome is chosen and the end date is entered.
+    function outcomeClicked(cb) {
+        var f = document.forms[0];
+        if (cb.value == '1') {
+            var today = new Date();
+            f.form_end.value = '' + (today.getYear() + 1900) + '-' +
+                ("0" + (today.getMonth() + 1)).slice(-2) + '-' + ("0" + today.getDate()).slice(-2);
+            f.form_end.focus();
+        }
+    }
+
+    // This is for callback by the select codes popup.
+    // Appends to or erases the current list of diagnoses.
+    function OnCodeSelected(codetype, code, selector, codedesc) {
+        issueMedicationSearchPage.onCodeSelected(codetype, code, codedesc);
+    }
+
+    function addSelectedCode(codeKey, codeText) {
+        var f = document.forms[0]
+        var sel = f.form_selected_codes
+        for (i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].value == codeKey) {
+                return
+            }
+        }
+
+        var option = document.createElement("option");
+        option.value = codeKey
+        option.text = codeText
+        sel.add(option);
+
+        updateDiagnosisFromSelectedCodes()
+    }
+
+    function updateDiagnosisFromSelectedCodes() {
+        var f = document.forms[0]
+        var diag = ''
+        options = f.form_selected_codes.options
+        if (options.length > 0) {
+            diag = options[0].value
+            for (i = 1; i < options.length; i++) {
+                diag += ';' + options[i].value;
+            }
+        }
+
+        f.form_diagnosis.value = diag;
+    }
+
+    // This invokes the find-code popup.
+    function onAddCode() {
+        <?php
+        $url = '../encounter/select_codes.php?codetype=';
+        if (!empty($irow['type']) && ($irow['type'] == 'medical_problem')) {
+            $url .= urlencode((string) $codeTypesService->collectCodeTypes("medical_problem", "csv"));
+        } else {
+            $url .= urlencode((string) $codeTypesService->collectCodeTypes("diagnosis", "csv"));
+            $tmp_csv = $codeTypesService->collectCodeTypes("drug", "csv");
+            $tmp_csv .= "," . $codeTypesService->collectCodeTypes("clinical_term", "csv");
+            $tmp = explode(",", $tmp_csv);
+            if (!empty($irow['type']) && ($irow['type'] == 'allergy')) {
+                foreach ($tmp as $item) {
+                    $pos = strpos($url, $item);
+                    if ($pos === false) {
+                        $item = urlencode($item);
+                        $url .= ",$item";
+                    }
+                }
+            } elseif (!empty($irow['type']) && ($irow['type'] == 'medication')) {
+                foreach ($tmp as $item) {
+                    $pos = strpos($url, $item);
+                    if ($pos === false) {
+                        $item = urlencode($item);
+                        // Keep every medication code type inside the codetype query parameter.
+                        $url .= ",$item";
+                    }
+                }
+            }
+        }
+        ?>
+        dlgopen(<?php echo js_escape($url); ?>, '_blank', 985, 800, '', <?php echo xlj("Select Codes"); ?>);
+    }
+
+    function onRemoveCode() {
+        var sel = document.forms[0].form_selected_codes
+        for (i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].selected) {
+                sel.remove(i)
+                i--
+            }
+        }
+
+        onCodeSelectionChange()
+        updateDiagnosisFromSelectedCodes()
+    }
+
+    function onCodeSelectionChange() {
+        document.forms[0].rem_selected_code.disabled = document.forms[0].form_selected_codes.selectedIndex == -1
+    }
+
+    function processUdiEnter(event) {
+        if (event.key == 'Enter') {
+            event.preventDefault();
+            processUdi(document.getElementById('udi_process_button'));
+            return false;
+        } {
+            return true;
+        }
+    }
+
+    function processUdi(param) {
+        let udi = document.getElementById("form_udi").value;
+        if (!udi) {
+            alert(<?php echo xlj('UDI field is missing'); ?>);
+            document.getElementById('udi_display').innerHTML = <?php echo xlj('A valid UDI has not been processed yet.'); ?>;
+            document.getElementById('udi_data').value = '';
+            return false;
+        }
+
+        originalLabel = param.innerHTML;
+        param.innerHTML = "<i class='fa fa-circle-notch fa-spin'></i> " + jsText(<?php echo xlj('Processing'); ?>);
+
+        top.restoreSession();
+        let url = '../../../library/ajax/udi.php?udi=' + encodeURIComponent(udi) + '&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken($session, 'udi')); ?>;
+        fetch(url, {
+            credentials: 'same-origin',
+            method: 'GET',
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.raw_search == null || data.raw_search.udi == null || data.raw_search.udi.udi == null) {
+                errorMessage = <?php echo xlj('UDI search failed'); ?>;
+                if (data.raw_search != null && data.raw_search.error != null) {
+                    errorMessage += ': ' + data.raw_search.error;
+                }
+                document.getElementById('udi_display').innerHTML = jsText(errorMessage);
+                document.getElementById('udi_data').value = '';
+            } else {
+                let dataJSON = JSON.stringify(data);
+                document.getElementById('udi_data').value = dataJSON;
+                displayUdi(data);
+            }
+        })
+        .catch(error => console.error(error))
+
+        param.innerHTML = jsText(originalLabel);
+    }
+
+    function displayUdi(data) {
+        let display = '';
+        <?php echo MedicalDevice::fullOutputJavascript('display', 'data', false); ?>
+        document.getElementById('udi_display').innerHTML = display;
+        document.getElementById('form_title').value = data.standard_elements.deviceName;
+    }
+
+    // Check for errors when the form is submitted.
+    function validate() {
+        var f = document.forms[0];
+        var begin_date_val = f.form_begin.value;
+        begin_date_val = begin_date_val ? DateToYYYYMMDDHHMMSS_js(begin_date_val) : begin_date_val;
+        var end_date_val = f.form_end.value;
+        end_date_val = end_date_val ? DateToYYYYMMDDHHMMSS_js(end_date_val) : end_date_val;
+        var begin_date = new Date(begin_date_val);
+        var end_date = new Date(end_date_val);
+
+        if ((end_date_val) && (begin_date > end_date)) {
+            alert(<?php echo xlj('Please Enter End Date greater than Begin Date!'); ?>);
+            return false;
+        }
+        if (!f.form_title.value) {
+            alert(<?php echo xlj('Please enter a title!'); ?>);
+            return false;
+        }
+        top.restoreSession();
+        return true;
+    }
+
+    // Supports customizable forms (currently just for IPPF).
+    function divclick(cb, divid) {
+        var divstyle = document.getElementById(divid).style;
+        if (cb.checked) {
+            divstyle.display = 'block';
+        } else {
+            divstyle.display = 'none';
+        }
+        return true;
+    }
+
+    $(function() {
+        $('.datepicker').datetimepicker({
+            <?php $datetimepicker_timepicker = true; ?>
+            <?php $datetimepicker_showseconds = false; ?>
+            <?php $datetimepicker_formatInput = true; ?>
+            <?php require $srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
+            <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma
+            ?>
+        });
+    });
+    $('div').hide();
+</script>
 </head>
-
 <body>
-    <div class="container mt-3">
+    <div class="container-fluid mt-3">
         <ul class="tabNav">
             <li class='current'><a href='#'><?php echo xlt('Issue'); ?></a></li>
             <?php
@@ -779,13 +773,13 @@ function getCodeText($code)
                         "f.pid = ? AND f.issue_id = ? AND f.deleted = 0 AND " .
                         "fe.pid = f.pid and fe.encounter = f.encounter " .
                         "ORDER BY fe.date DESC, f.id DESC",
-                    array($thispid, $issue)
+                    [$thispid, $issue]
                 );
                 while ($vrow = sqlFetchArray($vres)) {
                     $formdir = $vrow['formdir'];
                     $formid  = $vrow['form_id'];
                     $visitid = $vrow['encounter'];
-                    echo " <li><a href='#'>" . text(oeFormatShortDate(substr($vrow['date'], 0, 10))) . ' ' .
+                    echo " <li><a href='#'>" . text(oeFormatShortDate(substr((string) $vrow['date'], 0, 10))) . ' ' .
                         text($vrow['form_name']) . "</a></li>\n";
                     $tabcontents .= "<div class='tab' style='height:90%;width:98%;'>\n";
                     $tabcontents .= "<iframe frameborder='0' class='h-100 w-100' " .
@@ -796,252 +790,325 @@ function getCodeText($code)
             }
             ?>
         </ul>
-
-
         <div class="tabContainer">
-            <div class='tab current h-auto' style='width:97%;'>
-                <div class='col-sm-12'>
-                    <form class="form-horizontal" name='theform' method="post" onsubmit='return validate()'>
-                        <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
-                        <?php
-                        // action setting not required in html5.  By default form will submit to itself.
-                        // Provide key values previously passed as part of action string.
-                        foreach (array('issue' => $issue, 'thispid' => $thispid, 'thisenc' => $thisenc) as $fldName => $fldVal) {
-                            printf('<input name="%s" type="hidden" value="%s"/>%s', attr($fldName), attr($fldVal), PHP_EOL);
-                        }
-                        ?>
-                        <div class="form-group col-12">
-                            <label class="col-form-label"><?php echo xlt('Type'); ?>:</label>
-                            <?php
-                            $index = 0;
-                            foreach ($ISSUE_TYPES as $key => $value) {
-                                if ($issue || $thistype) {
-                                    if ($index == $type_index) {
-                                        echo text($value[1]);
-                                        echo "<input type='hidden' name='form_type' value='" . attr($index) . "' />\n";
-                                    }
-                                } else {
-                                    echo "   <input type='radio' name='form_type' value='" . attr($index) . "' onclick='newtype(" . attr_js($index) . ")'";
-                                    if ($index == $type_index) {
-                                        echo " checked";
-                                    }
-
-                                    if (!AclMain::aclCheckIssue($key, '', array('write', 'addonly'))) {
-                                        echo " disabled";
-                                    }
-
-                                    echo " />" . text($value[1]) . "&nbsp;\n";
+            <div class='tab current h-auto'>
+                <form name='theform' method="post" onsubmit='return validate()'>
+                    <div class="container-fluid">
+                        <div class="row">
+                            <div class='col-sm-6'>
+                                <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
+                                <?php
+                                // action setting not required in html5.  By default form will submit to itself.
+                                // Provide key values previously passed as part of action string.
+                                foreach (['issue' => $issue, 'thispid' => $thispid, 'thisenc' => $thisenc] as $fldName => $fldVal) {
+                                    printf('<input name="%s" type="hidden" value="%s"/>%s', attr($fldName), attr($fldVal), PHP_EOL);
                                 }
+                                ?>
+                                    <label><?php echo xlt('Type'); ?>:</label>
+                                    <?php
+                                    $index = 0;
+                                    foreach ($ISSUE_TYPES as $key => $value) {
+                                        if ($issue || $thistype) {
+                                            if ($index == $type_index) {
+                                                echo text($value[1]);
+                                                echo "<input type='hidden' name='form_type' value='" . attr($index) . "' />\n";
+                                            }
+                                        } else {
+                                            $checked = ($index == $type_index) ? " checked" : '';
+                                            $disabled = (!AclMain::aclCheckIssue($key, '', ['write', 'addonly'])) ? " disabled" : '';
+                                            $str = '<input type="radio" name="form_type" value="%s" onclick="newtype(%s)" %s %s>';
+                                            if ($key != 'medical_device') { /* rm/brady millr - medical device does not work correctly */
+                                                echo vsprintf($str, [attr($index), attr_js($index), $checked, $disabled]);
+                                                echo text($value[1] . " "); /* rm - display issue type name */
+                                            }
+                                        }
 
-                                ++$index;
-                            }
-                            ?>
+                                        ++$index;
+                                    }
+                                    ?>
+                            </div>
+                            <div class="col-md-6 d-flex justify-content-end">
+                                <div class="form-check" id='row_active'>
+                                    <input type="checkbox" class="form-check-input" name="form_active" id="form_active" value='1' <?php echo (!empty($irow['enddate'])) ? "" : "checked"; ?> onclick='activeClicked(this);' title='<?php echo xla('Indicates if this issue is currently active'); ?>'>
+                                    <label class="form-check-label" for="form_active"><?php echo xlt('Active{{Issue}}'); ?></label>
+                                </div>
+                            </div>
                         </div>
-                        <div class="form-group col-12" id='row_titles'>
-                            <label for="form_titles" class="col-form-label"> </label>
-                            <select name='form_titles' id='form_titles' class="form-control" multiple size='4' onchange='set_text()'></select>
-                            <p><?php echo xlt('(Select one of these, or type your own title)'); ?></p>
+                        <div class="row">
+                            <div class="form-group col" id='row_titles'>
+                                <div id="standard_issue_titles">
+                                    <label for="form_titles" class=""><?php echo xlt('Select from list or type your own in Title'); ?></label>
+                                    <select name='form_titles' id='form_titles' class="form-control select2" multiple onchange='set_text()'><option></option></select>
+                                </div>
+
+                                <?php
+                                echo ServiceContainer::getTwig()->render('patient/issues/medication_search.html.twig', [
+                                    'medicationIssueTypeIndex' => issueTypeIndex('medication'),
+                                    'medicationCodeTypes' => $codeTypesService->getMedicationSearchCodeTypes(),
+                                    'allMedicationCodeTypes' => $codeTypesService->getAllMedicationCodeTypes(),
+                                    'allSelectableCodeTypes' => $codeTypesService->getIssueSelectableCodeTypes(),
+                                    'csrfToken' => CsrfUtils::collectCsrfToken(session: $session),
+                                    'ajaxUrl' => '../encounter/find_code_dynamic_ajax.php',
+                                    'selectCodesUrl' => '../encounter/select_codes.php?codetype=',
+                                    'messages' => [
+                                        'noResults' => xl('No matching medications found'),
+                                        'selectCodes' => xl('Select Codes'),
+                                    ],
+                                ]);
+                                ?>
+                            </div>
+                            <div class="form-group col">
+                                <label for="title_diagnosis"><?php echo xlt('Title'); ?>:</label>
+                                <div class="input-group">
+                                    <input type='text' class="form-control" name='form_title' id='form_title' value='<?php echo attr($irow['title'] ?? '') ?>' />
+                                    <div class="input-group-append">
+                                        <button type="button" id="btnCodeSearch" class="btn btn-outline-secondary" onclick="issueMedicationSearchPage.openCodeSelector()" title="<?php echo xla("Select a Code"); ?>"><i class="fa fa-sm fa-magnifying-glass"></i></button>
+                                    </div>
+                                </div>
+                                <input type='hidden' name='form_title_id' value='<?php echo attr($irow['list_option_id'] ?? '') ?>'>
+                            </div>
+                            <div class="form-group col-sm-12 col-md-3">
+                                <label for="form_begin"><?php echo xlt('Begin Date and Time'); ?>:</label>
+                                <input type='text' class='datepicker form-control' name='form_begin' id='form_begin' value='<?php echo attr(trim(DateFormatterUtils::oeFormatDateTime($irow['begdate'] ?? ''))) ?>' title='<?php echo xla('yyyy-mm-dd HH:MM date of onset, surgery or start of medication'); ?>' />
+                            </div>
+                            <div class="form-group col-sm-12 col-md-3" id='row_enddate'>
+                                <label for="form_begin"><?php echo xlt('End Date and Time'); ?>:</label>
+                                <input type='text' class='datepicker form-control' placeholder="<?php echo xlt('leave blank if still active'); ?>" name='form_end' id='form_end' value='<?php echo attr(trim(DateFormatterUtils::oeFormatDateTime($irow['enddate'] ?? ''))) ?>' title='<?php echo xla('yyyy-mm-dd HH:MM date of recovery or end of medication'); ?>' />
+                            </div>
                         </div>
-                        <?php if ($thistype == 'medical_device' || (!empty($irow['type']) && $irow['type'] == 'medical_device')) { ?>
+                        <div class="row">
+                            <!-- Reaction For Medication Allergy -->
+                            <div class="form-group col" id='row_reaction'>
+                                <label for="form_reaction"><?php echo xlt('Reaction'); ?>:</label>
+                                <?php
+                                echo generate_select_list('form_reaction', 'reaction', ($irow['reaction'] ?? null), '', '', '', '');
+                                ?>
+                            </div>
+                            <div class="form-group col" id='row_severity'>
+                                <label for="form_severity_id"><?php echo xlt('Severity'); ?>:</label>
+                                <?php
+                                $severity = $irow['severity_al'] ?? null;
+                                generate_form_field(['data_type' => 1, 'field_id' => 'severity_id', 'list_id' => 'severity_ccda', 'empty_title' => 'SKIP'], $severity);
+                                ?>
+                            </div>
+                            <!-- End of reaction -->
+                        </div>
+                        <?php if ($thistype == 'medical_device' || (!empty($irow['type']) && $irow['type'] == 'medical_device')) : ?>
+                        <div class="row">
                             <div class="form-group col-12">
                                 <label class="col-form-label" for="form_udi"><?php echo xlt('UDI{{Unique Device Identifier}}'); ?>:</label>
-                                <input type='text' class="form-control" name='form_udi' id='form_udi' onkeydown="processUdiEnter(event)" value='<?php echo attr($irow['udi'] ?? '') ?>' />
-                                <button type="button" class="btn btn-primary btn-sm" id='udi_process_button' style="margin-right:5px;" onclick='processUdi(this)'><?php echo (!empty($irow['udi_data'])) ? xlt('Re-Process UDI') : xlt('Process UDI'); ?></button>
-                                <div id="udi_display" class="shadow p-3 mb-5 rounded">
-                                    <?php if (!empty($irow['udi_data'])) { ?>
-                                        <?php echo (new MedicalDevice($irow['udi_data']))->fullOutputHtml(false); ?>
-                                    <?php } else { ?>
-                                        <?php echo xlt('A valid UDI has not been processed yet.'); ?>
-                                    <?php } ?>
+                                <div class="input-group">
+                                    <input type='text' class="form-control" name='form_udi' id='form_udi' onkeydown="processUdiEnter(event)" value='<?php echo attr($irow['udi'] ?? '') ?>' />
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-secondary btn-sm" id='udi_process_button' style="margin-right:5px;" onclick='processUdi(this)'><?php echo (!empty($irow['udi_data'])) ? xlt('Re-Process UDI') : xlt('Process UDI'); ?></button>
+                                    </div>
+                                </div>
+                                <div id="udi_display" class="alert alert-info m-2" role="alert">
+                                    <?php echo (!empty($irow['udi_data'])) ? (new MedicalDevice($irow['udi_idata']))->fullOutputHtml(false) : xlt('A valid UDI has not been processed yet'); ?>
                                 </div>
                                 <input type='hidden' name='udi_data' id='udi_data' value='<?php echo attr($irow['udi_data'] ?? '') ?>' />
                             </div>
-                        <?php } ?>
-                        <div class="form-group col-12">
-                            <label class="col-form-label" for="title_diagnosis"><?php echo xlt('Title'); ?>:</label>
-                            <input type='text' class="form-control" name='form_title' id='form_title' value='<?php echo attr($irow['title'] ?? '') ?>' />
-                            <input type='hidden' name='form_title_id' value='<?php echo attr($irow['list_option_id'] ?? '') ?>'>
                         </div>
-                        <div class="form-group col-12" id='row_active_codes'>
-                            <label for="form_active_codes" class="col-form-label"><?php echo xlt('Active Issue Codes'); ?>:</label>
-                            <select name='form_active_codes' id='form_active_codes' class= "form-control" size='4'
-                                onchange="onActiveCodeSelected()"></select>
-                        </div>
-                        <div class="form-group col-12" id='row_selected_codes'>
-                            <label for="form_selected_codes" class="col-form-label"><?php echo xlt('Coding'); ?>:</label>
-                            <select name='form_selected_codes' id='form_selected_codes' class= "form-control" multiple size='4'
-                                onchange="onCodeSelectionChange()">
-                            <?php
-                            if (!empty($irow['diagnosis'])) {
-                                $codes = explode(";", $irow['diagnosis']);
-                                foreach ($codes as $code) {
-                                    echo "   <option value='" . attr($code) . "'>" . text(getCodeText($code)) . "</option>\n";
-                                }
-                            }
-                            ?>
-                            </select>
-                            <div class="btn-group" style="margin-top:3px;">
-                                <button type="button" class="btn btn-primary btn-sm" style="margin-right:5px;" onclick='onAddCode()'><?php echo xlt('Add');?></button>
-                                <button type="button" id="rem_selected_code" class="btn btn-secondary btn-sm" onclick='onRemoveCode()'><?php echo xlt('Remove');?></button>
-                            </div>
-                            <input type='hidden' class="form-control" name='form_diagnosis' id='form_diagnosis'
-                                   value='<?php echo attr($irow['diagnosis'] ?? '') ?>' onclick='onAddCode()'
-                                   title='<?php echo xla('Click to select or change coding'); ?>' readonly />
-                        </div>
-                        <div class="form-group col-12">
-                            <label class="col-form-label" for="form_begin"><?php echo xlt('Begin Date and Time'); ?>:</label>
-                            <input type='text' class='datepicker form-control' name='form_begin' id='form_begin' value='<?php echo attr(trim(oeFormatDateTime($irow['begdate'] ?? ''))) ?>' title='<?php echo xla('yyyy-mm-dd HH:MM date of onset, surgery or start of medication'); ?>' />
-                        </div>
-                        <div class="form-group col-12" id='row_enddate'>
-                            <label class="col-form-label" for="form_begin"><?php echo xlt('End Date and Time'); ?>:</label>
-                            <input type='text' class='datepicker form-control' name='form_end' id='form_end' value='<?php echo attr(trim(oeFormatDateTime($irow['enddate'] ?? ''))) ?>' title='<?php echo xla('yyyy-mm-dd HH:MM date of recovery or end of medication'); ?>' />
-                            &nbsp;(<?php echo xlt('leave blank if still active'); ?>)
-                        </div>
-                        <div class="form-group col-12" id='row_active'>
-                            <label class="col-form-label" for="form_active"><?php echo xlt('Active{{Issue}}'); ?>: </label>
-                            <div class="checkbox">
-                                <label><input type='checkbox' name='form_active' id=='form_active' value='1' <?php echo (!empty($irow['enddate'])) ? "" : "checked"; ?> onclick='activeClicked(this);' title='<?php echo xla('Indicates if this issue is currently active'); ?>'></label>
-                            </div>
-                        </div>
-                        <div class="form-group" id='row_returndate'>
-                            <input type='hidden' name='form_return' id='form_return' />
-                            <input type='hidden' name='row_reinjury_id' id='row_reinjury_id' />
-                            <img id='img_return' />
-                        </div>
-                        <div class="form-group col-12" id='row_subtype'>
-                            <label class="col-form-label" for="form_subtype"><?php echo xlt('Classification Type'); ?>:</label>
-                            <?php
-                            echo generate_select_list('form_subtype', 'issue_subtypes', ($irow['subtype'] ?? null), '', 'NA', '', '');
-                            ?>
-                        </div>
-                        <div class="form-group col-12" id='row_occurrence'>
-                            <label class="col-form-label" for="form_occur"><?php echo xlt('Occurrence'); ?>:</label>
-                            <?php
-                            // Modified 6/2009 by BM to incorporate the occurrence items into the list_options listings
-                            generate_form_field(array('data_type' => 1, 'field_id' => 'occur', 'list_id' => 'occurrence', 'empty_title' => 'SKIP'), ($irow['occurrence'] ?? null));
-                            ?>
-                        </div>
-                        <div class="form-group col-12" id='row_classification'>
-                            <label class="col-form-label" for="form_classification"><?php echo xlt('Classification'); ?>:</label>
-                            <select name='form_classification' id='form_classification' class='form-control'>
-                                <?php
-                                foreach ($ISSUE_CLASSIFICATIONS as $key => $value) {
-                                    echo "   <option value='" . attr($key) . "'";
-                                    if (!empty($irow['classification']) && ($key == $irow['classification'])) {
-                                        echo " selected";
-                                    }
-                                    echo ">" . text($value) . "\n";
-                                }
-                                ?>
-                            </select>
-                        </div>
-                        <!-- Reaction For Medication Allergy -->
-                        <div class="form-group col-12" id='row_severity'>
-                            <label class="col-form-label" for="form_severity_id"><?php echo xlt('Severity'); ?>:</label>
-                            <?php
-                            $severity = $irow['severity_al'] ?? null;
-                            generate_form_field(array('data_type' => 1, 'field_id' => 'severity_id', 'list_id' => 'severity_ccda', 'empty_title' => 'SKIP'), $severity);
-                            ?>
-                        </div>
-                        <div class="form-group col-12" id='row_reaction'>
-                            <label class="col-form-label" for="form_reaction"><?php echo xlt('Reaction'); ?>:</label>
-                            <?php
-                            echo generate_select_list('form_reaction', 'reaction', ($irow['reaction'] ?? null), '', '', '', '');
-                            ?>
-                        </div>
-                        <!-- End of reaction -->
-                        <!-- Verification Status for Medication Allergy -->
-                        <div class="form-group col-12" id='row_verification'>
-                            <label class="col-form-label" for="form_verification"><?php echo xlt('Verification Status'); ?>:</label>
-                            <?php
-                            $codeListName = ($thistype == 'medical_problem') ? 'condition-verification' : 'allergyintolerance-verification';
-                            echo generate_select_list('form_verification', $codeListName, ($irow['verification'] ?? null), '', '', '', '');
-                            ?>
-                        </div>
-                        <!-- End of Verification Status -->
-                        <div class="form-group col-12" id='row_referredby'>
-                            <label class="col-form-label" for="form_referredby"><?php echo xlt('Referred by'); ?>:</label>
-                            <input type='text' name='form_referredby' id='form_referredby' class='form-control' value='<?php echo attr($irow['referredby'] ?? '') ?>' title='<?php echo xla('Referring physician and practice'); ?>' />
-                        </div>
-                        <div class="form-group col-12" id='row_comments'>
-                            <label class="col-form-label" for="form_comments"><?php echo xlt('Comments'); ?>:</label>
-                            <textarea class="form-control" name='form_comments' id='form_comments' rows="4" id='form_comments'><?php echo text($irow['comments'] ?? '') ?></textarea>
-                        </div>
-                        <div class="form-group col-12" <?php
-                        if ($GLOBALS['ippf_specific']) {
-                            echo " style='display:none;'";
-                        } ?>>
-                            <label class="col-form-label" for="form_outcome"><?php echo xlt('Outcome'); ?>:</label>
-                            <?php
-                            echo generate_select_list('form_outcome', 'outcome', ($irow['outcome'] ?? null), '', '', '', 'outcomeClicked(this);');
-                            ?>
-                        </div>
-                        <div class="form-group col-12" <?php
-                        if ($GLOBALS['ippf_specific']) {
-                            echo " style='display:none;'";
-                        } ?>>
-                            <label class="col-form-label" for="form_destination"><?php echo xlt('Destination'); ?>:</label>
-                            <?php if (true) { ?>
-                                <input type='text' class='form-control' name='form_destination' id='form_destination' value='<?php echo attr($irow['destination'] ?? '') ?>' style='width:100%' title='GP, Secondary care specialist, etc.' />
-                            <?php } else { // leave this here for now, please -- Rod
-                                ?>
-                                <?php echo rbinput('form_destination', '1', 'GP', 'destination') ?>&nbsp;
-                                <?php echo rbinput('form_destination', '2', 'Secondary care spec', 'destination') ?>&nbsp;
-                                <?php echo rbinput('form_destination', '3', 'GP via physio', 'destination') ?>&nbsp;
-                                <?php echo rbinput('form_destination', '4', 'GP via podiatry', 'destination') ?>
-                            <?php } ?>
-                        </div>
-
-                        <?php if (($irow['type'] ?? '') == 'medication') : ?>
-                            <!-- any medication specific issue information goes here -->
-                            <?php include "add_edit_issue_medication_fragment.php"; ?>
                         <?php endif; ?>
+                        <div class="row">
+                            <?php if (($irow['type'] ?? '') == 'medication') : ?>
+                                <!-- any medication specific issue information goes here -->
+                                <?php include "add_edit_issue_medication_fragment.php"; ?>
+                            <?php endif; ?>
+                        </div>
+                        <div class="row">
+                            <div class="form-group col-12" id='row_comments'>
+                                <label class="col-form-label" for="form_comments"><?php echo xlt('Comments'); ?>:</label>
+                                <textarea class="form-control" name='form_comments' id='form_comments' rows="2" id='form_comments'><?php echo text($irow['comments'] ?? '') ?></textarea>
+                            </div>
+                        </div>
+                        <div id="expanded_options" class="collapse">
+                            <div class="row">
+                                <div class="form-group col-sm-12 col-md-6" id='row_active_codes'>
+                                    <label for="form_active_codes" class="col-form-label"><?php echo xlt('Active Issue Codes'); ?>:</label>
+                                    <select name='form_active_codes' id='form_active_codes' class= "form-control" size='4'
+                                        onchange="onActiveCodeSelected()"></select>
+                                </div>
+                                <div class="form-group col-sm-12 col-md-6" id='row_selected_codes'>
+                                    <label for="form_selected_codes" class="col-form-label"><?php echo xlt('Coding'); ?>:</label>
+                                    <select name='form_selected_codes' id='form_selected_codes' class= "form-control" multiple size='4'
+                                        onchange="onCodeSelectionChange()">
+                                    <?php
+                                    if (!empty($irow['diagnosis'])) {
+                                        $codes = explode(";", (string) $irow['diagnosis']);
+                                        foreach ($codes as $code) {
+                                            echo "<option value='" . attr($code) . "'>" . text(getCodeText($code)) . "</option>\n";
+                                        }
+                                    }
+                                    ?>
+                                    </select>
+                                    <div class="btn-group mt-1">
+                                        <button type="button" class="btn btn-secondary btn-sm" onclick='onAddCode()'><?php echo xlt('Add');?></button>
+                                        <button type="button" id="rem_selected_code" class="btn btn-secondary btn-sm" onclick='onRemoveCode()'><?php echo xlt('Remove');?></button>
+                                    </div>
+                                    <input type='hidden' class="form-control" name='form_diagnosis' id='form_diagnosis'
+                                        value='<?php echo attr($irow['diagnosis'] ?? '') ?>' onclick='onAddCode()'
+                                        title='<?php echo xla('Click to select or change coding'); ?>' readonly />
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="form-group col-sm-12 col-md-4" id='row_occurrence'>
+                                    <label for="form_occur"><?php echo xlt('Occurrence'); ?>:</label>
+                                    <?php
+                                    // Modified 6/2009 by BM to incorporate the occurrence items into the list_options listings
+                                    generate_form_field(['data_type' => 1, 'field_id' => 'occur', 'list_id' => 'occurrence', 'empty_title' => 'SKIP'], ($irow['occurrence'] ?? null));
+                                    ?>
+                                </div>
+                                <div class="form-group col-sm-12 col-md-4 <?php echo (OEGlobalsBag::getInstance()->get('ippf_specific')) ? 'd-none' : '';?>">
+                                    <label for="form_outcome"><?php echo xlt('Outcome'); ?>:</label>
+                                    <?php
+                                    echo generate_select_list('form_outcome', 'outcome', ($irow['outcome'] ?? null), '', '', '', 'outcomeClicked(this);');
+                                    ?>
+                                </div>
+                                <div class="form-group col-sm-12 col-md-4" id='row_subtype'>
+                                    <label for="form_subtype"><?php echo xlt('Classification Type'); ?>:</label>
+                                    <?php
+                                    // health concerns uses the Observation_Types list which comes from the https://www.hl7.org/fhir/us/core/ValueSet-us-core-simple-observation-category.html
+                                    $subTypeListId = $irow['type'] == 'health_concern' ? 'Observation_Types' : 'issue_subtypes';
+                                    echo generate_select_list('form_subtype', $subTypeListId, ($irow['subtype'] ?? null), '', 'NA', '', '');
+                                    ?>
+                                    <div class="form-group" id='row_classification'>
+                                        <label for="form_classification"><?php echo xlt('Classification'); ?>:</label>
+                                        <select name='form_classification' id='form_classification' class='form-control'>
+                                            <?php
+                                            foreach ($ISSUE_CLASSIFICATIONS as $key => $value) {
+                                                echo "   <option value='" . attr($key) . "'";
+                                                if (!empty($irow['classification']) && ($key == $irow['classification'])) {
+                                                    echo " selected";
+                                                }
+                                                echo ">" . text($value) . "\n";
+                                            }
+                                            ?>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <!-- Verification Status for Medication Allergy -->
+                                <div class="form-group col-sm-12 col-md-4" id='row_verification'>
+                                    <label class="col-form-label" for="form_verification"><?php echo xlt('Verification Status'); ?>:</label>
+                                    <?php
+                                    $codeListName = ($thistype == 'medical_problem') ? 'condition-verification' : 'allergyintolerance-verification';
+                                    echo generate_select_list('form_verification', $codeListName, ($irow['verification'] ?? null), '', '', '', '');
+                                    ?>
+                                </div>
+                                <!-- End of Verification Status -->
+                                <div class="form-group col-sm-12 col-md-4" id='row_referredby'>
+                                    <label class="col-form-label" for="form_referredby"><?php echo xlt('Referred by'); ?>:</label>
+                                    <input type='text' name='form_referredby' id='form_referredby' class='form-control' value='<?php echo attr($irow['referredby'] ?? '') ?>' title='<?php echo xla('Referring physician and practice'); ?>' />
+                                </div>
+                                <div class="form-group col-sm-12 col-md-4 <?php echo (OEGlobalsBag::getInstance()->get('ippf_specific')) ? 'd-none' : ''; ?>">
+                                    <label class="col-form-label" for="form_destination"><?php echo xlt('Destination'); ?>:</label>
+                                    <?php if (true) { ?>
+                                        <input type='text' class='form-control' name='form_destination' id='form_destination' value='<?php echo attr($irow['destination'] ?? '') ?>' style='width:100%' title='GP, Secondary care specialist, etc.' />
+                                    <?php } else { // leave this here for now, please -- Rod
+                                        ?>
+                                        <?php echo rbinput('form_destination', '1', 'GP', 'destination') ?>&nbsp;
+                                        <?php echo rbinput('form_destination', '2', 'Secondary care spec', 'destination') ?>&nbsp;
+                                        <?php echo rbinput('form_destination', '3', 'GP via physio', 'destination') ?>&nbsp;
+                                        <?php echo rbinput('form_destination', '4', 'GP via podiatry', 'destination') ?>
+                                    <?php } ?>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="form-group col" id='row_returndate'>
+                                    <input type='hidden' name='form_return' id='form_return' />
+                                    <input type='hidden' name='row_reinjury_id' id='row_reinjury_id' />
+                                    <img id='img_return' />
+                                </div>
+                            </div>
+                        </div>
+                        <?php if (!empty($irow['id']) && ($irow['type'] ?? '') == 'medication') : ?>
+                        <div class="row">
+                            <div class="col-12">
+                                <h5><?php echo xlt("Medication Adherence"); ?></h5>
+                            </div>
+                        </div>
+                        <div class="row">
 
-                        <br />
-                        <?php //can change position of buttons by creating a class 'position-override' and adding rule text-alig:center or right as the case may be in individual stylesheets
-                        ?>
-                        <div class="form-group clearfix" id="button-container">
-                            <div class="col-sm-12 text-left position-override">
+                            <div class="form-group col-sm-12 col-md-6">
+                                <label class="col-form-label" for="form_medication[medication_adherence_date_asserted]"><?php echo xlt('Date Asserted'); ?>:</label>
+                                <input type="text" class="form-control datepicker" name='form_medication[medication_adherence_date_asserted]' id='form_medication[medication_adherence_date_asserted]'
+                                       value="<?php echo attr(DateFormatterUtils::oeFormatDateTime($irow['medication']['medication_adherence_date_asserted'] ?? date("Y-m-d H:i:s"))); ?>" />
+                            </div>
+                            <div class="form-group col-sm-12 col-md-6">
+                                <label class="col-form-label" for="form_medication[medication_adherence]"><?php echo xlt('Current Adherence to Medication'); ?>:</label>
+                                <?php
+                                generate_form_field(['data_type' => 1, 'field_id' => 'medication[medication_adherence]', 'list_id' => 'medication_adherence'], $irow['medication']['medication_adherence'] ?? null);
+                                ?>
+                            </div>
+                            <div class="form-group col-sm-12 col-md-6">
+                                <label class="col-form-label" for="form_medication[medication_adherence_information_source]"><?php echo xlt('Information Source'); ?>:</label>
+                                <?php
+                                generate_form_field(['data_type' => 1, 'field_id' => 'medication[medication_adherence_information_source]', 'list_id' => 'medication_adherence_information_source'], $irow['medication']['medication_adherence_information_source'] ?? null);
+                                ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+                        <div class="row">
+                            <div class="col d-flex justify-content-end">
+                                <button type="button" class="btn btn-text mr-3" data-toggle="collapse" data-target="#expanded_options" aria-expanded="false" aria-controls="expanded_options"><?php echo xlt("Show More Fields"); ?>&nbsp;<i class="fa fa-angles-down"></i></button>
                                 <div class="btn-group" role="group">
-                                    <button type='submit' name='form_save' class="btn btn-primary btn-save" value='<?php echo xla('Save'); ?>'><?php echo xlt('Save'); ?></button>
+                                    <button type='submit' name='form_save' value="<?php echo xla('Save'); ?>" class="btn btn-primary btn-save"><?php echo xlt('Save'); ?></button>
                                     <button type="button" class="btn btn-secondary btn-cancel" onclick='closeme();'><?php echo xlt('Cancel'); ?></button>
                                 </div>
                             </div>
                         </div>
-                        <?php
-                        if (!empty($ISSUE_TYPES['ippf_gcac'])) {
-                            if (empty($issue) || $irow['type'] == 'ippf_gcac') {
-                                issue_ippf_gcac_form($issue, $thispid);
-                            }
+                        <div class="row">
+                            <?php
+                            if (!empty($ISSUE_TYPES['ippf_gcac'])) {
+                                if (empty($issue) || $irow['type'] == 'ippf_gcac') {
+                                    issue_ippf_gcac_form($issue, $thispid);
+                                }
 
-                            if (empty($issue) || $irow['type'] == 'contraceptive') {
-                                issue_ippf_con_form($issue, $thispid);
+                                if (empty($issue) || $irow['type'] == 'contraceptive') {
+                                    issue_ippf_con_form($issue, $thispid);
+                                }
                             }
-                        }
-                        ?>
-                    </form>
-                </div>
+                            ?>
+                        </div>
+                    </div>
+                </form>
             </div>
             <?php echo $tabcontents; ?>
         </div>
     </div>
+</div>
 
-    <script>
-        newtype(<?php echo js_escape($type_index); ?>);
-        // Set up the tabbed UI.
-        tabbify();
+<script>
+    newtype(<?php echo js_escape($type_index); ?>);
+    // Set up the tabbed UI.
+    tabbify();
 
-        $(function() {
-            // Include bs3 / bs4 classes here.  Keep html tags functional.
-            $('table').addClass('table table-sm');
+    function toggleBtnExpOpts() {
+        const btnExpOpts = document.querySelector('button[data-target="#expanded_options"]');
+        const expanded = $('#expanded_options').hasClass('show'); // Bootstrap tells the truth
+        const txtShowHide = expanded ? <?php echo xlj("Hide More Fields"); ?> : <?php echo xlj("Show More Fields"); ?>;
+        const iconShowHide = expanded ? "fa-angles-up" : "fa-angles-down";
+        btnExpOpts.innerHTML = `${txtShowHide}&nbsp;<i class="fa ${iconShowHide}"></i>`;
+    }
 
-            onCodeSelectionChange()
+    $(function() {
+        // Include bs3 / bs4 classes here.  Keep html tags functional.
+        $('table').addClass('table table-sm');
+        $('.select2').select2({theme: 'bootstrap4'});
+        issueMedicationSearchPage = issueMedicationSearch.init({
+            form: document.forms[0],
+            addSelectedCode: addSelectedCode,
+            updateDiagnosisFromSelectedCodes: updateDiagnosisFromSelectedCodes,
+            onAddCode: onAddCode,
+            dlgopen: dlgopen
         });
-    </script>
+        $('#expanded_options').on('shown.bs.collapse hidden.bs.collapse', toggleBtnExpOpts);
 
-    <?php validateUsingPageRules($_SERVER['PHP_SELF']); ?>
-
-
+        onCodeSelectionChange()
+    });
+</script>
+<?php validateUsingPageRules($_SERVER['PHP_SELF']); ?>
 </body>
-
 </html>

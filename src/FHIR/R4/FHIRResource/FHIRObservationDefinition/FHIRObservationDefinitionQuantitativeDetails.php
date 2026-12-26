@@ -73,25 +73,25 @@ class FHIRObservationDefinitionQuantitativeDetails extends FHIRBackboneElement i
      * Customary unit used to report quantitative results of observations conforming to this ObservationDefinition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $customaryUnit = null;
+    public $customaryUnit;
 
     /**
      * SI unit used to report quantitative results of observations conforming to this ObservationDefinition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $unit = null;
+    public $unit;
 
     /**
      * Factor for converting value expressed with SI unit to value expressed with customary unit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $conversionFactor = null;
+    public $conversionFactor;
 
     /**
      * Number of digits after decimal separator when the results of such observations are of type Quantity.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $decimalPrecision = null;
+    public $decimalPrecision;
 
     /**
      * @var string
@@ -213,7 +213,7 @@ class FHIRObservationDefinitionQuantitativeDetails extends FHIRBackboneElement i
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -221,7 +221,7 @@ class FHIRObservationDefinitionQuantitativeDetails extends FHIRBackboneElement i
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->customaryUnit)) {
@@ -240,15 +240,13 @@ class FHIRObservationDefinitionQuantitativeDetails extends FHIRBackboneElement i
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ObservationDefinitionQuantitativeDetails xmlns="http://hl7.org/fhir"></ObservationDefinitionQuantitativeDetails>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ObservationDefinitionQuantitativeDetails xmlns="http://hl7.org/fhir"></ObservationDefinitionQuantitativeDetails>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->customaryUnit)) {
             $this->customaryUnit->xmlSerialize(true, $sxe->addChild('customaryUnit'));

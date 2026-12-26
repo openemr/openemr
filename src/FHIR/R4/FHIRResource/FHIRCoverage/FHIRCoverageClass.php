@@ -73,19 +73,19 @@ class FHIRCoverageClass extends FHIRBackboneElement implements \JsonSerializable
      * The type of classification for which an insurer-specific class label or number and optional name is provided, for example may be used to identify a class of coverage or employer group, Policy, Plan.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The alphanumeric string value associated with the insurer issued label.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * A short description for the class.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * @var string
@@ -184,7 +184,7 @@ class FHIRCoverageClass extends FHIRBackboneElement implements \JsonSerializable
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return (string)$this->getValue();
     }
@@ -192,7 +192,7 @@ class FHIRCoverageClass extends FHIRBackboneElement implements \JsonSerializable
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->type)) {
@@ -208,15 +208,13 @@ class FHIRCoverageClass extends FHIRBackboneElement implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CoverageClass xmlns="http://hl7.org/fhir"></CoverageClass>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CoverageClass xmlns="http://hl7.org/fhir"></CoverageClass>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

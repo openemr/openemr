@@ -3,28 +3,22 @@
 /**
  * CCR Script.
  *
- * Copyright (C) 2010 Garden State Health Systems <http://www.gshsys.com/>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author  Garden State Health Systems <http://www.gshsys.com/>
- * @link    http://www.open-emr.org
+ * @package   OpenEMR
+ * @author    Garden State Health Systems <http://www.gshsys.com/>
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010 Garden State Health Systems <http://www.gshsys.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
     $result = getProblemData();
     $row = sqlFetchArray($result);
     $pCount = 0;
     //while ($row = sqlFetchArray($result)) {
+
+/**
+ * @var \DOMDocument $ccr (created in createCCR.php)
+ * @var \DOMDocument $e_Problems (created in createCCR.php)
+ */
 
 do {
     $pCount++;
@@ -38,7 +32,7 @@ do {
     $e_DateTime = $ccr->createElement('DateTime');
     $e_Problem->appendChild($e_DateTime);
 
-    $date = date_create($row['date']);
+    $date = date_create($row['date'] ?? '');
 
     $e_ExactDateTime = $ccr->createElement('ExactDateTime', $date->format('Y-m-d\TH:i:s\Z'));
     $e_DateTime->appendChild($e_ExactDateTime);
@@ -46,7 +40,7 @@ do {
     $e_IDs = $ccr->createElement('IDs');
     $e_Problem->appendChild($e_IDs);
 
-    $e_ID = $ccr->createElement('ID', $row['pid']);
+    $e_ID = $ccr->createElement('ID', $row['pid'] ?? '');
     $e_IDs->appendChild($e_ID);
 
     $e_IDs->appendChild(sourceType($ccr, $sourceID));
@@ -61,13 +55,13 @@ do {
     $e_Description = $ccr->createElement('Description');
     $e_Problem->appendChild($e_Description);
 
-    $e_Text = $ccr->createElement('Text', lookup_code_descriptions($row['diagnosis']));
+    $e_Text = $ccr->createElement('Text', lookup_code_descriptions($row['diagnosis'] ?? ''));
     $e_Description->appendChild($e_Text);
 
     $e_Code = $ccr->createElement('Code');
     $e_Description->appendChild($e_Code);
 
-    $e_Value = $ccr->createElement('Value', $row['diagnosis']);
+    $e_Value = $ccr->createElement('Value', $row['diagnosis'] ?? '');
     $e_Code->appendChild($e_Value);
 
     $e_Value = $ccr->createElement('CodingSystem', 'ICD9-CM');
@@ -88,12 +82,12 @@ do {
     $e_Actor = $ccr->createElement('Actor');
     $e_Source->appendChild($e_Actor);
 
-    $e_ActorID = $ccr->createElement('ActorID', $uuid);
+    $e_ActorID = $ccr->createElement('ActorID', $uuid ?? '');
     $e_Actor->appendChild($e_ActorID);
 
     $e_Problem->appendChild($e_Source);
 
-    $e_CommentID = $ccr->createElement('CommentID', $row['comments']);
+    $e_CommentID = $ccr->createElement('CommentID', $row['comments'] ?? '');
     $e_Problem->appendChild($e_CommentID);
 
     $e_Episodes = $ccr->createElement('Episodes');
@@ -124,7 +118,7 @@ do {
     $e_Description = $ccr->createElement('Description');
     $e_HealthStatus->appendChild($e_Description);
 
-    $e_Text = $ccr->createElement('Text', $row['reason']);
+    $e_Text = $ccr->createElement('Text', $row['reason'] ?? '');
     $e_Description->appendChild($e_Text);
 
     $e_HealthStatus->appendChild(sourceType($ccr, $sourceID));

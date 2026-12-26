@@ -2,33 +2,37 @@
 
 /**
  * VitalsService.php
+ *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Forms\FormVitalDetails;
 use OpenEMR\Common\Forms\FormVitals;
 use OpenEMR\Common\Utils\MeasurementUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Services\ServiceSaveEvent;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
-use OpenEMR\Services\Search\NumberSearchField;
 use OpenEMR\Services\Search\SearchModifier;
 use OpenEMR\Services\Search\StringSearchField;
-use OpenEMR\Services\Search\TokenSearchField;
-use OpenEMR\Services\Search\TokenSearchValue;
+use OpenEMR\Services\Traits\ServiceEventTrait;
 use OpenEMR\Validators\ProcessingResult;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class VitalsService extends BaseService
 {
+    use ServiceEventTrait;
+
     const MEASUREMENT_METRIC_ONLY = 4;
     const MEASUREMENT_USA_ONLY = 3;
     const MEASUREMENT_PERSIST_IN_METRIC = 2;
@@ -37,7 +41,7 @@ class VitalsService extends BaseService
     public const TABLE_VITALS = "form_vitals";
 
     /**
-     * @var boolean whether vital measurement for records retrieved should be converted based upon global settings.
+     * @var bool whether vital measurement for records retrieved should be converted based upon global settings.
      */
     private $shouldConvertVitalMeasurements;
 
@@ -49,24 +53,21 @@ class VitalsService extends BaseService
         parent::__construct(self::TABLE_VITALS);
         UuidRegistry::createMissingUuidsForTables([self::TABLE_VITALS]);
         $this->shouldConvertVitalMeasurements = true;
-        if (isset($units_of_measurement)) {
-            $this->units_of_measurement = $units_of_measurement;
-        } else {
-            $this->units_of_measurement = $GLOBALS['units_of_measurement'];
-        }
-        if (!empty($GLOBALS['kernel'])) {
-            $this->dispatcher = $GLOBALS['kernel']->getEventDispatcher();
+        $this->units_of_measurement = $units_of_measurement ?? OEGlobalsBag::getInstance()->get('units_of_measurement');
+        $globalsBag = OEGlobalsBag::getInstance();
+        if ($globalsBag->hasKernel()) {
+            $this->dispatcher = $globalsBag->getKernel()->getEventDispatcher();
         } else {
             $this->dispatcher = new EventDispatcher();
         }
     }
 
-    public function setEventDispatcher(EventDispatcher $dispatcher)
+    public function setEventDispatcher(EventDispatcherInterface $dispatcher)
     {
         $this->dispatcher = $dispatcher;
     }
 
-    public function getEventDispatcher(): EventDispatcher
+    public function getEventDispatcher(): EventDispatcherInterface
     {
         return $this->dispatcher;
     }
@@ -75,6 +76,7 @@ class VitalsService extends BaseService
      * Sets whether the vital measurement records returned should be converted to metric / usa format based on the
      * current unit of measurements setting in the service (either the global flag or what the service was initially created
      * with).
+     *
      * @param bool $shouldConvert True if the measurements should be converted, false if they should be disabled.
      */
     public function setShouldConvertVitalMeasurementsFlag(bool $shouldConvert)
@@ -82,7 +84,7 @@ class VitalsService extends BaseService
         $this->shouldConvertVitalMeasurements = $shouldConvert;
     }
 
-    public function search($search, $isAndCondition = true)
+    public function search($search, $isAndCondition = true): ProcessingResult
     {
         $sqlSelect = "
                     SELECT patients.pid
@@ -115,6 +117,8 @@ class VitalsService extends BaseService
                     ,vitals.ped_bmi
                     ,vitals.ped_head_circ
                     ,vitals.inhaled_oxygen_concentration
+                    ,vitals.last_updated
+                    ,forms.date_created
                     ,details.details_id
                     ,details.interpretation_list_id
                     ,details.interpretation_option_id
@@ -132,6 +136,7 @@ class VitalsService extends BaseService
                         ,bpd,bps,weight,height,temperature,temp_method,pulse,respiration,BMI,BMI_status,waist_circ
                          ,head_circ,oxygen_saturation,oxygen_flow_rate,inhaled_oxygen_concentration
                          , ped_weight_height,ped_bmi,ped_head_circ
+                         , last_updated
                     FROM
                         form_vitals
                  ) vitals
@@ -143,17 +148,20 @@ class VitalsService extends BaseService
                         ,`user`
                         ,deleted
                         ,formdir
+                        ,`date` AS date_created
                     FROM
                         forms
-                ) forms ON vitals.id = forms.form_id
+                ) forms ON vitals.id = forms.form_id AND forms.formdir='vitals'
                 LEFT JOIN (
                     select
                         encounter AS eid
                         ,uuid AS euuid
                         ,`date` AS encounter_date
+                    	,pid AS encounter_pid
                     FROM
                         form_encounter
-                ) encounters ON encounters.eid = forms.encounter
+                -- use both columns in order to leverage the index
+                ) encounters ON encounters.encounter_pid = forms.form_pid AND encounters.eid = forms.encounter
                 LEFT JOIN
                 (
                     SELECT
@@ -169,6 +177,9 @@ class VitalsService extends BaseService
                         ,npi AS user_npi
                         ,id AS uid
                         FROM users
+                        -- Address book entries have no username; vitals a patient entered have
+                        -- no user, and must not match one of them as their performer.
+                        WHERE username <> ''
                 ) users ON vitals.`user` = users.username
                 LEFT JOIN
                 (
@@ -238,11 +249,9 @@ class VitalsService extends BaseService
                 return MeasurementUtils::fhToCelsius($val);
             }
         };
-        $identity = function ($val) {
-            return $val;
-        };
+        $identity = (fn($val) => $val);
 
-        $convertArrayValue = function ($index, $converter, $unit, &$array) {
+        $convertArrayValue = function ($index, $converter, $unit, &$array): void {
             $array[$index] = $converter($array[$index]);
             $array[$index . "_unit"] = $unit;
         };
@@ -320,12 +329,16 @@ class VitalsService extends BaseService
     /**
      * Saves vital information to the vital's form and corresponding vital_form_details records.
      *
-     * @param array $vitalsData
      * @return array
      */
     public function saveVitalsArray(array $vitalsData)
     {
         $vitalsData = $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_PRE_SAVE, $vitalsData);
+
+        // an empty uuid can't be converted below; treat it as "not sent" so an update keeps the stored one
+        if (($vitalsData['uuid'] ?? null) === '') {
+            unset($vitalsData['uuid']);
+        }
 
         // convert any uuids to their proper format for insertion
         foreach ($this->getUuidFields() as $field) {
@@ -336,57 +349,76 @@ class VitalsService extends BaseService
 
         // this only works on MySQL/MariaDB variants
         $id = $vitalsData['id'] ?? null;
+        $isInsert = false;
         $sqlOperation = "UPDATE ";
         if (empty($id)) {
             // verify we have enough to save a form
             if (empty($vitalsData['eid']) && empty($vitalsData['pid'])) {
                 throw new \InvalidArgumentException("encounter eid and patient pid must be populated to insert a new vitals form");
             }
+            $isInsert = true;
             $sqlOperation = "INSERT INTO ";
-            // use our generate_id function here for us to create a new id
-            $vitalsData['id'] = \generate_id();
+            $vitalsData['id'] = null;
             $vitalsData['uuid'] = UuidRegistry::getRegistryForTable(self::TABLE_VITALS)->createUuid();
-            \addForm($vitalsData['eid'], "Vitals", $vitalsData['id'], "vitals", $vitalsData['pid'], $vitalsData['authorized']);
         } else {
             unset($vitalsData['id']);
+            // never blank out an existing row's uuid; FHIR Observation ids hang off it
+            if (!isset($vitalsData['uuid'])) {
+                unset($vitalsData['uuid']);
+            }
         }
-        // clear out encounter and other new form settings
+        // save in temp vars then clear out encounter and other new form settings
+        $eid = $vitalsData['eid'];
+        $authorized = $vitalsData['authorized'];
+        $details = $vitalsData['details'] ?? [];
         unset($vitalsData['eid']);
         unset($vitalsData['authorized']);
-
-        $details = $vitalsData['details'] ?? [];
         unset($vitalsData['details']);
+
+        // set up save columns and binds
         $keys = array_keys($vitalsData);
         $values = array_values($vitalsData);
-        $fields = array_map(function ($val) {
-            return '`' . $val . '` = ?';
-        }, $keys);
+        $fields = array_map(fn($val): string => '`' . $val . '` = ?', $keys);
         $sqlSet = implode(",", $fields);
-
+        // update or insert query
         $sql = $sqlOperation . self::TABLE_VITALS . " SET " . $sqlSet;
 
-        if (!empty($id)) {
-            $sql .= " WHERE `id` = ? ";
-            $values[] = $id;
-            $vitalsData['id'] = $id;
+        if ($isInsert) {
+            $id = QueryUtils::sqlInsert($sql, $values);
+            if ($id) {
+                $vitalsData['eid'] = $eid;
+                $vitalsData['authorized'] = $authorized;
+                $vitalsData['id'] = $id;
+                // add new forms entry with new form_vital reference.
+                (new FormService())->addForm($vitalsData['eid'], "Vitals", $id, "vitals", $vitalsData['pid'], $vitalsData['authorized']);
+            } else { // unsure if will ever get here.
+                throw new \InvalidArgumentException("Insert new record failed.");
+            }
+        } else { // update
+            if (!empty($id)) {
+                $sql .= " WHERE `id` = ? ";
+                $values[] = $id;
+                $vitalsData['id'] = $id;
+            }
+            QueryUtils::sqlStatementThrowException($sql, $values);
+            $vitalsData['eid'] = $eid;
+            $vitalsData['authorized'] = $authorized;
         }
-        QueryUtils::sqlStatementThrowException($sql, $values);
 
         // now go through and update all of our vital details
-
         $updatedDetails = [];
         foreach ($details as $column => $detail) {
             $detail['form_id'] = $vitalsData['id'];
             $updatedDetails[$column] = $this->saveVitalDetails($detail);
         }
         $vitalsData['details'] = $updatedDetails;
-        $vitalsData = $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_POST_SAVE, $vitalsData);
-        return $vitalsData;
+
+        return $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_POST_SAVE, $vitalsData);
     }
 
     /**
      * Given a vitals form object save/create the data and any corresponding vital details into the database.
-     * @param FormVitals $vitals
+     *
      * @return FormVitals
      */
     public function saveVitalsForm(FormVitals $vitals)
@@ -408,9 +440,46 @@ class VitalsService extends BaseService
     }
 
     /**
+     * Finds the vitals form row for an encounter taken at a given time.
+     *
+     * `form_vitals` has no encounter column -- the link is through `forms` -- so the
+     * lookup joins there. The date is part of the key because an encounter can legitimately
+     * carry more than one Vitals form (triage then reassessment, pre- and post-op), and
+     * collapsing those onto a single row would overwrite the earlier reading.
+     *
+     * @param int $encounterId The encounter (forms.encounter) the form belongs to.
+     * @param int $pid The patient the encounter belongs to.
+     * @param string $date The vitals date as stored in form_vitals.date (Y-m-d H:i:s).
+     * @return array{id: int, uuid: string}|null The matching row, or null when there is none.
+     */
+    public function getVitalsFormForEncounterDate(int $encounterId, int $pid, string $date): ?array
+    {
+        $sql = "SELECT vitals.`id`, vitals.`uuid`
+                  FROM `" . self::TABLE_VITALS . "` vitals
+                  JOIN `forms` ON `forms`.`form_id` = vitals.`id` AND `forms`.`formdir` = 'vitals'
+                 WHERE `forms`.`encounter` = ? AND `forms`.`pid` = ? AND vitals.`date` = ?
+                   AND (`forms`.`deleted` IS NULL OR `forms`.`deleted` = 0)
+              ORDER BY vitals.`id` ASC
+                 LIMIT 1";
+        $record = QueryUtils::querySingleRow($sql, [$encounterId, $pid, $date]);
+        if (!is_array($record)) {
+            return null;
+        }
+        $id = $record['id'] ?? null;
+        $uuid = $record['uuid'] ?? null;
+        if (!is_numeric($id) || !is_string($uuid) || $uuid === '') {
+            return null;
+        }
+
+        return [
+            'id' => (int) $id,
+            'uuid' => UuidRegistry::uuidToString($uuid),
+        ];
+    }
+
+    /**
      * Retrieves a list of vital records with the passed in vital form excluded.
-     * @param $pid
-     * @param $excludeVitalFormId
+     *
      * @return array
      */
     public function getVitalsHistoryForPatient($pid, $excludeVitalFormId)
@@ -434,7 +503,7 @@ class VitalsService extends BaseService
 
     /**
      * Retrieves all the vital observation records for the passed in form id.
-     * @param $form_id
+     *
      * @return array|null
      */
     public function getVitalsForForm($form_id)
@@ -452,26 +521,8 @@ class VitalsService extends BaseService
         return null;
     }
 
-
-    /**
-     *
-     * @param string $type The type of save event to dispatch
-     * @param $vitalsData The vitals data to send in the event
-     * @return array
-     */
-    private function dispatchSaveEvent(string $type, $vitalsData)
-    {
-        $saveEvent = new ServiceSaveEvent($this, $vitalsData);
-        $filteredData = $this->getEventDispatcher()->dispatch($saveEvent, $type);
-        if ($filteredData instanceof ServiceSaveEvent) { // make sure whoever responds back gives us the right data.
-            $vitalsData = $filteredData->getSaveData();
-        }
-        return $vitalsData;
-    }
-
     /**
      * Given an array of vitals go through and save it to the database.  Return the created/updated record that was saved
-     * @param array $vitalDetails
      */
     private function saveVitalDetails(array $vitalDetails)
     {
@@ -484,17 +535,18 @@ class VitalsService extends BaseService
         unset($vitalDetails['id']);
         $keys = array_keys($vitalDetails);
         $values = array_values($vitalDetails);
-        $fields = array_map(function ($val) {
-            return '`' . $val . '` = ?';
-        }, $keys);
+        $fields = array_map(fn($val): string => '`' . $val . '` = ?', $keys);
         $sqlSet = implode(",", $fields);
 
         $sql = $sqlOperation . FormVitalDetails::TABLE_NAME . " SET " . $sqlSet;
         if (!empty($id)) {
             $sql .= " WHERE `id` = ? ";
             $values[] = $id;
+            QueryUtils::sqlStatementThrowException($sql, $values);
+        } else {
+            $vitalDetails['id'] = QueryUtils::sqlInsert($sql, $values);
         }
-        QueryUtils::sqlStatementThrowException($sql, $values);
+        return $vitalDetails;
     }
 
     public function getVitalsForPatientEncounter($pid, $eid)

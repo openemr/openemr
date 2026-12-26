@@ -8,7 +8,7 @@
  * run by the user.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -19,33 +19,13 @@ namespace OpenEMR\Billing\BillingProcessor\Tasks;
 use OpenEMR\Billing\BillingProcessor\BillingClaim;
 use OpenEMR\Billing\BillingProcessor\BillingProcessor;
 use OpenEMR\Billing\BillingProcessor\GeneratorCanValidateInterface;
+use OpenEMR\Billing\BillingProcessor\GeneratorInterface;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 
-abstract class AbstractGenerator extends AbstractProcessingTask
+abstract class AbstractGenerator extends AbstractProcessingTask implements GeneratorInterface
 {
-    protected $action = null;
-
-    public function __construct($action)
-    {
-        $this->action = $action;
-    }
-
-    /**
-     * @return mixed
-     */
-    public function getAction()
-    {
-        return $this->action;
-    }
-
-    /**
-     * @param mixed $action
-     */
-    public function setAction($action): void
-    {
-        $this->action = $action;
-    }
-
     /**
      * This abstract class for generators implements the execute method
      * so we can further hone exactly which operation we want to run.
@@ -58,8 +38,6 @@ abstract class AbstractGenerator extends AbstractProcessingTask
      *
      * If the generator doesn't implement validation, and there's
      * no action specified, just run generate()
-     *
-     * @param BillingClaim $claim
      */
     public function execute(BillingClaim $claim)
     {
@@ -90,8 +68,6 @@ abstract class AbstractGenerator extends AbstractProcessingTask
      *
      * If the generator doesn't implement validation, and there's
      * no action specified, just run completeToFile()
-     *
-     * @param array $context
      */
     public function complete(array $context)
     {
@@ -118,17 +94,16 @@ abstract class AbstractGenerator extends AbstractProcessingTask
      * user. This prints javascript that will call the get_claim_file.php
      * endpoint and initiate the download.
      *
-     * @param $filename
-     * @param $location
-     * @param false $delete
+     * @param bool $delete
      */
     public function printDownloadClaimFileJS($filename, $location = '', $delete = false)
     {
-        $url = $GLOBALS['webroot'] . '/interface/billing/get_claim_file.php?' .
-            'key=' . urlencode($filename) .
-            '&location=' . urlencode($location) .
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $url = OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/interface/billing/get_claim_file.php?' .
+            'key=' . urlencode((string) $filename) .
+            '&location=' . urlencode((string) $location) .
             '&delete=' . urlencode($delete) .
-            '&csrf_token_form=' . urlencode(CsrfUtils::collectCsrfToken());
+            '&csrf_token_form=' . urlencode(CsrfUtils::collectCsrfToken(session: $session));
         echo "<script type='text/JavaScript'>window.location = " . js_escape($url) . "</script>";
     }
 }

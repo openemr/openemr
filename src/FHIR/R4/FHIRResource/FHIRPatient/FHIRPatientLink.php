@@ -73,13 +73,13 @@ class FHIRPatientLink extends FHIRBackboneElement implements \JsonSerializable
      * The other patient resource that the link refers to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $other = null;
+    public $other;
 
     /**
      * The type of link between this patient resource and another patient resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRLinkType
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var string
@@ -155,7 +155,7 @@ class FHIRPatientLink extends FHIRBackboneElement implements \JsonSerializable
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -163,7 +163,7 @@ class FHIRPatientLink extends FHIRBackboneElement implements \JsonSerializable
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->other)) {
@@ -176,15 +176,13 @@ class FHIRPatientLink extends FHIRBackboneElement implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<PatientLink xmlns="http://hl7.org/fhir"></PatientLink>');
-        }
+        $sxe ??= new \SimpleXMLElement('<PatientLink xmlns="http://hl7.org/fhir"></PatientLink>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->other)) {
             $this->other->xmlSerialize(true, $sxe->addChild('other'));

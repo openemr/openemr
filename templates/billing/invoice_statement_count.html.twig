@@ -1,0 +1,20 @@
+{#
+ # Invoice page: Statements Sent, shown and never posted (statement runs keep the count).
+ # A count above the statements logged gets a warning: a run counted twice, a count
+ # raised by hand, or statements sent before the log existed.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Stephen Waite <stephen.waite@cmsvt.com>
+ # @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<div class="form-group col-lg">
+    <label class="col-form-label" for="form_stmt_count">{{ "Statements Sent"|xlt }}:</label>
+    <input type="text" id="form_stmt_count" class="form-control" value="{{ history.statementCount|attr }}" disabled />
+    {% if history.countAboveLog() %}
+        <small class="form-text alert alert-warning py-1 px-2 mb-0" id="stmt_count_above_log">
+            {{ "More than the statements listed below: a statement run counted twice, or statements sent before they were logged."|xlt }}
+        </small>
+    {% endif %}
+</div>

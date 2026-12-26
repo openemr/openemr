@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -7,7 +9,7 @@ namespace OpenEMR\Cqm\Qdm;
  *
  * This is a class generated with Laminas\Code\Generator.
  *
- * @QDM Version 5.5
+ * @QDM Version 5.6
  * @author Ken Chapple <ken@mi-squared.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General
  * Public License 3
@@ -17,12 +19,12 @@ class PatientCharacteristicExpired extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $expiredDatetime
      */
-    public $expiredDatetime = null;
+    public $expiredDatetime;
 
     /**
      * @property BaseTypes\Code $cause
      */
-    public $cause = null;
+    public $cause;
 
     /**
      * @property string $qdmTitle
@@ -51,4 +53,3 @@ class PatientCharacteristicExpired extends QDMBaseType
 
     public $_type = 'QDM::PatientCharacteristicExpired';
 }
-

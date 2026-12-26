@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace Comlink\OpenEMR\Modules\TeleHealthModule\Events;
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\Models\NotificationSendAddress;
@@ -15,12 +21,13 @@ class TelehealthNotificationSendEvent
 
     /**
      * Note as this table changes this data record could change.  If you need type safety its recommended to use the pid.
+     *
      * @var array The patient record array from the patient_data table.
      */
     private $patient;
 
     /**
-     * @var The unique pid id of the patient
+     * @var int The unique pid id of the patient
      */
     private $pid;
 
@@ -68,7 +75,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param string $messageId
      * @return TelehealthNotificationSendEvent
      */
     public function setMessageId(string $messageId): TelehealthNotificationSendEvent
@@ -86,7 +92,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param array $patient
      * @return TelehealthNotificationSendEvent
      */
     public function setPatient(array $patient): TelehealthNotificationSendEvent
@@ -96,18 +101,16 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @return The
      */
-    public function getPid(): The
+    public function getPid()
     {
         return $this->pid;
     }
 
     /**
-     * @param The $pid
      * @return TelehealthNotificationSendEvent
      */
-    public function setPid(The $pid): TelehealthNotificationSendEvent
+    public function setPid($pid): TelehealthNotificationSendEvent
     {
         $this->pid = $pid;
         return $this;
@@ -122,7 +125,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param string $subject
      * @return TelehealthNotificationSendEvent
      */
     public function setSubject(string $subject): TelehealthNotificationSendEvent
@@ -140,7 +142,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param string $joinLink
      * @return TelehealthNotificationSendEvent
      */
     public function setJoinLink(string $joinLink): TelehealthNotificationSendEvent
@@ -186,8 +187,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param $destination
-     * @param $name
      * @param string $type
      * @return TelehealthNotificationSendEvent
      */
@@ -216,8 +215,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param $destination
-     * @param $name
      * @param string $type
      * @return TelehealthNotificationSendEvent
      */
@@ -236,7 +233,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param string $textBody
      * @return TelehealthNotificationSendEvent
      */
     public function setTextBody(string $textBody): TelehealthNotificationSendEvent
@@ -254,7 +250,6 @@ class TelehealthNotificationSendEvent
     }
 
     /**
-     * @param string $htmlBody
      * @return TelehealthNotificationSendEvent
      */
     public function setHtmlBody(string $htmlBody): TelehealthNotificationSendEvent

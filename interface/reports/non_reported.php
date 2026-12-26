@@ -6,7 +6,7 @@
  * This implementation is only for the A01 profile which will suffice for MU2 certification.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Tomasz Wyderka <wyderkat@cofoh.com>
  * @author    Ensoftek <rammohan@ensoftek.com>
@@ -19,30 +19,29 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once("../../custom/code_types.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
 if (!AclMain::aclCheckCore('patients', 'med')) {
-    echo (new TwigContainer(null, $GLOBALS['kernel']))->getTwig()->render('core/unauthorized.html.twig', ['pageTitle' => xl("Syndromic Surveillance - Non Reported Issues")]);
-    exit;
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Syndromic Surveillance - Non Reported Issues", xl("Syndromic Surveillance - Non Reported Issues"));
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 // Ensoftek: Jul-2015: Get the facility of the logged in user.
 function getLoggedInUserFacility()
 {
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $sql = "SELECT f.name, f.facility_npi FROM users AS u LEFT JOIN facility AS f ON u.facility_id = f.id WHERE u.id=?";
-    $res = sqlStatement($sql, array($_SESSION['authUserID']));
+    $res = sqlStatement($sql, [$session->get('authUserID')]);
     while ($arow = sqlFetchArray($res)) {
         return $arow;
     }
@@ -51,43 +50,25 @@ function getLoggedInUserFacility()
 }
 
 // Ensoftek: Jul-2015: Map codes to confirm to HL7.
-function mapCodeType($incode)
+function mapCodeType($incode): string
 {
     $outcode = null;
-    $code = explode(":", $incode);
-    switch ($code[0]) {
-        case "ICD9":
-            $outcode = "I9CDX";
-            break;
-        case "ICD10":
-            $outcode = "I10";
-            break;
-        case "SNOMED-CT":
-            $outcode = "SCT";
-            break;
-        case "US Ext SNOMEDCT":
-            $outcode = "SCT";
-            break;
-        default:
-            $outcode = "I9CDX"; // default to ICD9
-            break;
-             // Only ICD9, ICD10 and SNOMED codes allowed in Syndromic Surveillance
-    }
+    $code = explode(":", (string) $incode);
 
-    return $outcode;
+    return match ($code[0]) {
+        "ICD9" => "I9CDX",
+        "ICD10" => "I10",
+        "SNOMED-CT" => "SCT",
+        "US Ext SNOMEDCT" => "SCT",
+        default => "I9CDX",
+    };
 }
 
 
 $from_date = (!empty($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : '';
 $to_date = (!empty($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : '';
 
-//
-function tr($a)
-{
-    return (str_replace(' ', '^', $a));
-}
-
-  $sqlBindArray = array();
+  $sqlBindArray = [];
   $query =
   "select " .
   "l.pid as patientid, " .
@@ -121,7 +102,7 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
   "l.id not in (select lists_id from syndromic_surveillance) and ";
 if (!empty($from_date)) {
     $query .= "l.date >= ? " ;
-    array_push($sqlBindArray, $from_date);
+    $sqlBindArray[] = $from_date;
 }
 
 if (!empty($from_date) && !empty($to_date)) {
@@ -130,21 +111,21 @@ if (!empty($from_date) && !empty($to_date)) {
 
 if (!empty($to_date)) {
     $query .= "l.date <= ? ";
-    array_push($sqlBindArray, $to_date);
+    $sqlBindArray[] = $to_date;
 }
 
 if (!empty($from_date) || !empty($to_date)) {
     $query .= " and " ;
 }
 
-$form_code = isset($_POST['form_code']) ? $_POST['form_code'] : array();
+$form_code = $_POST['form_code'] ?? [];
 if (empty($form_code)) {
     $query_codes = '';
 } else {
     $query_codes = 'c.id in (';
     foreach ($form_code as $code) {
         $query_codes .= '?,';
-        array_push($sqlBindArray, $code);
+        $sqlBindArray[] = $code;
     }
     $query_codes = substr($query_codes, 0, -1);
     $query_codes .= ') and ';
@@ -155,7 +136,7 @@ if (empty($form_code)) {
   "l.diagnosis LIKE 'ICD9:%' and " .
   "substring(l.diagnosis,6) = c.code ";
 
-//echo "<p> DEBUG query: $query </p>\n"; // debugging
+// echo "<p> DEBUG query: $query </p>\n"; // debugging
 
 $D = "\r";
 $nowdate = date('YmdHi');
@@ -175,11 +156,11 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
 
     while ($r = sqlFetchArray($res)) {
         // MSH
-        $content .= "MSH|^~\&|" . strtoupper($openemr_name) .
+        $content .= "MSH|^~\&|" . strtoupper(\OpenEMR\Core\OEGlobalsBag::getInstance()->getString('openemr_name')) .
         "|" . $facility_info['name'] . "^" . $facility_info['facility_npi'] . "^NPI" .
         "|||$now||" .
         "ADT^A01^ADT_A01" . // Hard-code to A01: Patient visits provider/facility
-        "|$nowdate|P^T|2.5.1|||||||||PH_SS-NoAck^SS Sender^2.16.840.1.114222.4.10.3^ISO" . // No acknowlegement
+        "|$nowdate|P^T|2.5.1|||||||||PH_SS-NoAck^SS Sender^2.16.840.1.114222.4.10.3^ISO" . // No acknowledgement
         "$D";
 
         // EVN
@@ -229,7 +210,7 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
         $r['patientid'] . "^^^^MR" . "|" . // 3. (R) Patient identifier list
         "|" . // 4. (B) Alternate PID
         "^^^^^^~^^^^^^S" . "|" . // 5.R. Name
-        "|" . // 6. Mather Maiden Name
+        "|" . // 6. Mother's Maiden Name
         $r['DOB'] . "|" . // 7. Date, time of birth
         $r['sex'] . // 8. Sex
         "|||^^^||||||||||||||||||||||||||||" .
@@ -268,11 +249,11 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
         // mark if issues generated/sent
         $query_insert = "insert into syndromic_surveillance(lists_id, submission_date, filename) " .
          "values (?, ?, ?)";
-        sqlStatement($query_insert, array($r['issueid'], $now1, $filename));
+        sqlStatement($query_insert, [$r['issueid'], $now1, $filename]);
     }
 
   // Ensoftek: Jul-2015: No need to tr the content
-  //$content = tr($content);
+  // $content = strtr($content, ' ', '^');
 
   // send the header here
     header('Content-type: text/plain');
@@ -292,7 +273,7 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
 
     <script>
 
-        <?php require($GLOBALS['srcdir'] . "/restoreSession.php"); ?>
+        <?php require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php"); ?>
 
         $(function () {
             var win = top.printLogSetup ? top : opener.top;
@@ -302,7 +283,7 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
                 <?php $datetimepicker_timepicker = false; ?>
                 <?php $datetimepicker_showseconds = false; ?>
                 <?php $datetimepicker_formatInput = true; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
         });
@@ -347,7 +328,7 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
 </div>
 
 <form name='theform' id='theform' method='post' action='non_reported.php' onsubmit='return top.restoreSession()'>
-<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 <div id="report_parameters">
 <input type='hidden' name='form_refresh' id='form_refresh' value=''/>
 <input type='hidden' name='form_get_hl7' id='form_get_hl7' value=''/>
@@ -368,7 +349,7 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
    " where reportable=1 ORDER BY name";
  $cres = sqlStatement($query1);
  echo "   <select multiple='multiple' size='3' name='form_code[]' class='form-control'>\n";
- //echo "    <option value=''>-- " . xl('All Codes') . " --\n";
+ // echo "    <option value=''>-- " . xl('All Codes') . " --\n";
 while ($crow = sqlFetchArray($cres)) {
     if (convert_type_id_to_key($crow['code_type']) == "ICD9") {
        // This report currently only works for ICD9 codes. Need to make this work for other
@@ -460,7 +441,7 @@ if (!empty($_POST['form_refresh'])) {
 <tbody>
     <?php
     $total = 0;
-//echo "<p> DEBUG query: $query </p>\n"; // debugging
+// echo "<p> DEBUG query: $query </p>\n"; // debugging
     $res = sqlStatement($query, $sqlBindArray);
 
 

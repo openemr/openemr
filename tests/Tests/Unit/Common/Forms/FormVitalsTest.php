@@ -2,8 +2,9 @@
 
 /**
  * FormVitalsTest.php
+ *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -11,8 +12,9 @@
 
 /**
  * FormVitalsTest.php
+ *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -26,8 +28,14 @@ use OpenEMR\Common\Forms\FormVitals;
 use OpenEMR\Services\ListService;
 use PHPUnit\Framework\TestCase;
 
-class FormVitalsTest extends TestCase
+final class FormVitalsTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $GLOBALS['pid'] = 0; // should this be 0?
+    }
+
     const NOTE_UNIT_TEST = "OEUnitTest";
     const VITAL_DETAILS_COLUMN = "bps";
 
@@ -38,7 +46,7 @@ class FormVitalsTest extends TestCase
         QueryUtils::sqlStatementThrowException("DELETE FROM " . FormVitals::TABLE_NAME . " WHERE note=?", [self::NOTE_UNIT_TEST]);
     }
 
-    public function test__construct()
+    public function test__construct(): void
     {
         // make sure we can construct the object and there are no errors
         $formVitals = new FormVitals();
@@ -46,7 +54,7 @@ class FormVitalsTest extends TestCase
         $this->assertIsArray($formVitals->get_vital_details(), "Vital details should be array");
     }
 
-    public function test_set_details_for_column()
+    public function test_set_details_for_column(): void
     {
         $details = new FormVitalDetails();
         $formVitals = new FormVitals();
@@ -56,7 +64,7 @@ class FormVitalsTest extends TestCase
         $this->assertEquals($details, $formVitals->get_details_for_column(self::VITAL_DETAILS_COLUMN));
     }
 
-    public function test_persist()
+    public function test_persist(): void
     {
         $formVitals = new FormVitals();
         $formVitals->note = self::NOTE_UNIT_TEST;
@@ -68,7 +76,7 @@ class FormVitalsTest extends TestCase
         $this->assertNotEmpty($records, "Vital records should have been found");
     }
 
-    public function test_persist_vitals_with_details()
+    public function test_persist_vitals_with_details(): void
     {
         $formVitals = new FormVitals();
         $formVitals->note = self::NOTE_UNIT_TEST;
@@ -93,7 +101,7 @@ class FormVitalsTest extends TestCase
         $this->assertEquals(self::VITAL_DETAILS_COLUMN, $tableDetails['vitals_column'], "Vital detail column should have been persisted");
     }
 
-    public function test_persist_vitals_with_details_interpretation()
+    public function test_persist_vitals_with_details_interpretation(): void
     {
         $formVitals = new FormVitals();
         $formVitals->note = self::NOTE_UNIT_TEST;
@@ -131,7 +139,7 @@ class FormVitalsTest extends TestCase
         $this->assertEquals(self::VITAL_DETAILS_COLUMN, $tableDetails['vitals_column'], "Vital detail column should have been persisted");
     }
 
-    public function test_populate_array()
+    public function test_populate_array(): void
     {
         $vitalsArray = [
             'id' => 5
@@ -150,11 +158,11 @@ class FormVitalsTest extends TestCase
         $vitals = new FormVitals();
         $vitals->populate_array($vitalsArray);
         foreach ($vitalsArray as $key => $value) {
-            if ($key == 'details') {
+            if ($key === 'details') {
                 continue;
             }
             $function = "get_" . $key;
-            $this->assertEquals($vitals->$function(), $value, FormVitals::class . " property '" . $key
+            $this->assertEquals($vitals->{$function}(), $value, FormVitals::class . " property '" . $key
                 . "' should have been populated with array value " . $value);
         }
 
@@ -163,7 +171,7 @@ class FormVitalsTest extends TestCase
 
         foreach ($vitalsArray['details']['pulse'] as $key => $value) {
             $function = "get_" . $key;
-            $this->assertEquals($details->$function(), $value, FormVitalDetails::class . " property '" . $key
+            $this->assertEquals($details->{$function}(), $value, FormVitalDetails::class . " property '" . $key
                 . "' should have been populated with array value " . $value);
         }
     }

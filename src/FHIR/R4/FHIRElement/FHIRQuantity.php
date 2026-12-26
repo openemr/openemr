@@ -74,31 +74,31 @@ class FHIRQuantity extends FHIRElement implements \JsonSerializable
      * The value of the measured amount. The value includes an implicit precision in the presentation of the value.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $value = null;
+    public $value;
 
     /**
      * How the value should be understood and represented - whether the actual value is greater or less than the stated value due to measurement issues; e.g. if the comparator is "<" , then the real value is < stated value.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantityComparator
      */
-    public $comparator = null;
+    public $comparator;
 
     /**
      * A human-readable form of the unit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $unit = null;
+    public $unit;
 
     /**
      * The identification of the system that provides the coded form of the unit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $system = null;
+    public $system;
 
     /**
      * A computer processable form of the unit in some unit representation system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * @var string
@@ -243,7 +243,7 @@ class FHIRQuantity extends FHIRElement implements \JsonSerializable
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return (string)$this->getValue();
     }
@@ -251,7 +251,7 @@ class FHIRQuantity extends FHIRElement implements \JsonSerializable
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->value)) {
@@ -273,15 +273,13 @@ class FHIRQuantity extends FHIRElement implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Quantity xmlns="http://hl7.org/fhir"></Quantity>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Quantity xmlns="http://hl7.org/fhir"></Quantity>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->value)) {
             $this->value->xmlSerialize(true, $sxe->addChild('value'));

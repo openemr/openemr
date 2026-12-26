@@ -65,7 +65,7 @@ namespace OpenEMR\FHIR\R4\FHIRResource\FHIRDocumentReference;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRBackboneElement;
 
 /**
- * A reference to a document of any kind for any purpose. Provides metadata about the document so that the document can be discovered and managed. The scope of a document is any seralized object with a mime-type, so includes formal patient centric documents (CDA), cliical notes, scanned paper, and non-patient specific documents like policy text.
+ * A reference to a document of any kind for any purpose. Provides metadata about the document so that the document can be discovered and managed. The scope of a document is any serialized object with a mime-type, so includes formal patient centric documents (CDA), clinical notes, scanned paper, and non-patient specific documents like policy text.
  */
 class FHIRDocumentReferenceRelatesTo extends FHIRBackboneElement implements \JsonSerializable
 {
@@ -73,13 +73,13 @@ class FHIRDocumentReferenceRelatesTo extends FHIRBackboneElement implements \Jso
      * The type of relationship that this document has with anther document.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDocumentRelationshipType
      */
-    public $code = null;
+    public $code;
 
     /**
      * The target document of this relationship.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $target = null;
+    public $target;
 
     /**
      * @var string
@@ -155,7 +155,7 @@ class FHIRDocumentReferenceRelatesTo extends FHIRBackboneElement implements \Jso
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -163,7 +163,7 @@ class FHIRDocumentReferenceRelatesTo extends FHIRBackboneElement implements \Jso
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->code)) {
@@ -176,15 +176,13 @@ class FHIRDocumentReferenceRelatesTo extends FHIRBackboneElement implements \Jso
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DocumentReferenceRelatesTo xmlns="http://hl7.org/fhir"></DocumentReferenceRelatesTo>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DocumentReferenceRelatesTo xmlns="http://hl7.org/fhir"></DocumentReferenceRelatesTo>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

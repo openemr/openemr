@@ -76,10 +76,10 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
     public $identifier = [];
 
     /**
-     * Type of plan. For example, "Platinum" or "High Deductable".
+     * Type of plan. For example, "Platinum" or "High Deductible".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The geographic region in which a health insurance plan's benefits apply.
@@ -131,7 +131,7 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
     }
 
     /**
-     * Type of plan. For example, "Platinum" or "High Deductable".
+     * Type of plan. For example, "Platinum" or "High Deductible".
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
     public function getType()
@@ -140,7 +140,7 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
     }
 
     /**
-     * Type of plan. For example, "Platinum" or "High Deductable".
+     * Type of plan. For example, "Platinum" or "High Deductible".
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
@@ -301,7 +301,7 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -309,7 +309,7 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (0 < count($this->identifier)) {
@@ -349,43 +349,31 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<InsurancePlanPlan xmlns="http://hl7.org/fhir"></InsurancePlanPlan>');
-        }
+        $sxe ??= new \SimpleXMLElement('<InsurancePlanPlan xmlns="http://hl7.org/fhir"></InsurancePlanPlan>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->coverageArea)) {
-            foreach ($this->coverageArea as $coverageArea) {
-                $coverageArea->xmlSerialize(true, $sxe->addChild('coverageArea'));
-            }
+        foreach ($this->coverageArea as $coverageArea) {
+            $coverageArea->xmlSerialize(true, $sxe->addChild('coverageArea'));
         }
-        if (0 < count($this->network)) {
-            foreach ($this->network as $network) {
-                $network->xmlSerialize(true, $sxe->addChild('network'));
-            }
+        foreach ($this->network as $network) {
+            $network->xmlSerialize(true, $sxe->addChild('network'));
         }
-        if (0 < count($this->generalCost)) {
-            foreach ($this->generalCost as $generalCost) {
-                $generalCost->xmlSerialize(true, $sxe->addChild('generalCost'));
-            }
+        foreach ($this->generalCost as $generalCost) {
+            $generalCost->xmlSerialize(true, $sxe->addChild('generalCost'));
         }
-        if (0 < count($this->specificCost)) {
-            foreach ($this->specificCost as $specificCost) {
-                $specificCost->xmlSerialize(true, $sxe->addChild('specificCost'));
-            }
+        foreach ($this->specificCost as $specificCost) {
+            $specificCost->xmlSerialize(true, $sxe->addChild('specificCost'));
         }
         if ($returnSXE) {
             return $sxe;

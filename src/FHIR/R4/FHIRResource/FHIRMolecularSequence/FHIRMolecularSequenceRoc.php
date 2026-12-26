@@ -70,7 +70,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRBackboneElement;
 class FHIRMolecularSequenceRoc extends FHIRBackboneElement implements \JsonSerializable
 {
     /**
-     * Invidual data point representing the GQ (genotype quality) score threshold.
+     * Individual data point representing the GQ (genotype quality) score threshold.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger[]
      */
     public $score = [];
@@ -117,7 +117,7 @@ class FHIRMolecularSequenceRoc extends FHIRBackboneElement implements \JsonSeria
     private $_fhirElementName = 'MolecularSequence.Roc';
 
     /**
-     * Invidual data point representing the GQ (genotype quality) score threshold.
+     * Individual data point representing the GQ (genotype quality) score threshold.
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger[]
      */
     public function getScore()
@@ -126,7 +126,7 @@ class FHIRMolecularSequenceRoc extends FHIRBackboneElement implements \JsonSeria
     }
 
     /**
-     * Invidual data point representing the GQ (genotype quality) score threshold.
+     * Individual data point representing the GQ (genotype quality) score threshold.
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $score
      * @return $this
      */
@@ -342,7 +342,7 @@ class FHIRMolecularSequenceRoc extends FHIRBackboneElement implements \JsonSeria
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -350,7 +350,7 @@ class FHIRMolecularSequenceRoc extends FHIRBackboneElement implements \JsonSeria
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (0 < count($this->score)) {
@@ -399,50 +399,34 @@ class FHIRMolecularSequenceRoc extends FHIRBackboneElement implements \JsonSeria
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MolecularSequenceRoc xmlns="http://hl7.org/fhir"></MolecularSequenceRoc>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MolecularSequenceRoc xmlns="http://hl7.org/fhir"></MolecularSequenceRoc>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->score)) {
-            foreach ($this->score as $score) {
-                $score->xmlSerialize(true, $sxe->addChild('score'));
-            }
+        foreach ($this->score as $score) {
+            $score->xmlSerialize(true, $sxe->addChild('score'));
         }
-        if (0 < count($this->numTP)) {
-            foreach ($this->numTP as $numTP) {
-                $numTP->xmlSerialize(true, $sxe->addChild('numTP'));
-            }
+        foreach ($this->numTP as $numTP) {
+            $numTP->xmlSerialize(true, $sxe->addChild('numTP'));
         }
-        if (0 < count($this->numFP)) {
-            foreach ($this->numFP as $numFP) {
-                $numFP->xmlSerialize(true, $sxe->addChild('numFP'));
-            }
+        foreach ($this->numFP as $numFP) {
+            $numFP->xmlSerialize(true, $sxe->addChild('numFP'));
         }
-        if (0 < count($this->numFN)) {
-            foreach ($this->numFN as $numFN) {
-                $numFN->xmlSerialize(true, $sxe->addChild('numFN'));
-            }
+        foreach ($this->numFN as $numFN) {
+            $numFN->xmlSerialize(true, $sxe->addChild('numFN'));
         }
-        if (0 < count($this->precision)) {
-            foreach ($this->precision as $precision) {
-                $precision->xmlSerialize(true, $sxe->addChild('precision'));
-            }
+        foreach ($this->precision as $precision) {
+            $precision->xmlSerialize(true, $sxe->addChild('precision'));
         }
-        if (0 < count($this->sensitivity)) {
-            foreach ($this->sensitivity as $sensitivity) {
-                $sensitivity->xmlSerialize(true, $sxe->addChild('sensitivity'));
-            }
+        foreach ($this->sensitivity as $sensitivity) {
+            $sensitivity->xmlSerialize(true, $sxe->addChild('sensitivity'));
         }
-        if (0 < count($this->fMeasure)) {
-            foreach ($this->fMeasure as $fMeasure) {
-                $fMeasure->xmlSerialize(true, $sxe->addChild('fMeasure'));
-            }
+        foreach ($this->fMeasure as $fMeasure) {
+            $fMeasure->xmlSerialize(true, $sxe->addChild('fMeasure'));
         }
         if ($returnSXE) {
             return $sxe;

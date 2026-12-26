@@ -73,19 +73,19 @@ class FHIRSubstanceSpecificationMolecularWeight extends FHIRBackboneElement impl
      * The method by which the molecular weight was determined.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $method = null;
+    public $method;
 
     /**
      * Type of molecular weight such as exact, average (also known as. number average), weight average.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Used to capture quantitative values for a variety of elements. If only limits are given, the arithmetic mean would be the average. If only a single definite value for a given element is given, it would be captured in this field.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * @var string
@@ -184,7 +184,7 @@ class FHIRSubstanceSpecificationMolecularWeight extends FHIRBackboneElement impl
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -192,7 +192,7 @@ class FHIRSubstanceSpecificationMolecularWeight extends FHIRBackboneElement impl
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->method)) {
@@ -208,15 +208,13 @@ class FHIRSubstanceSpecificationMolecularWeight extends FHIRBackboneElement impl
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceSpecificationMolecularWeight xmlns="http://hl7.org/fhir"></SubstanceSpecificationMolecularWeight>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceSpecificationMolecularWeight xmlns="http://hl7.org/fhir"></SubstanceSpecificationMolecularWeight>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->method)) {
             $this->method->xmlSerialize(true, $sxe->addChild('method'));

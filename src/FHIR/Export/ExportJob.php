@@ -2,8 +2,9 @@
 
 /**
  * ExportJob.php
+ *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -11,8 +12,9 @@
 
 /**
  * ExportJob represents a FHIR export job as part of the bulk on fhir specification.
+ *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -20,8 +22,9 @@
 
 namespace OpenEMR\FHIR\Export;
 
-use http\Exception\InvalidArgumentException;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Services\Search\SearchComparator;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
 class ExportJob
 {
@@ -40,7 +43,10 @@ class ExportJob
     const OUTPUT_FORMAT_FHIR_NDJSON = "application/fhir+ndjson";
     const OUTPUT_FORMAT_APPLICATION_NDJSON = "application/ndjson";
     const OUTPUT_FORMAT_NDJSON = "application/ndjson";
-    const ALLOWED_OUTPUT_FORMATS = [self::OUTPUT_FORMAT_FHIR_NDJSON, self::OUTPUT_FORMAT_APPLICATION_NDJSON, self::OUTPUT_FORMAT_NDJSON];
+
+    const OUTPUT_FORMAT_NDJSON_SHORT = "ndjson";
+
+    const ALLOWED_OUTPUT_FORMATS = [self::OUTPUT_FORMAT_FHIR_NDJSON, self::OUTPUT_FORMAT_APPLICATION_NDJSON, self::OUTPUT_FORMAT_NDJSON, self::OUTPUT_FORMAT_NDJSON_SHORT];
 
     const EXPORT_OPERATION_SYSTEM = 'System';
     const EXPORT_OPERATION_GROUP = 'Group';
@@ -66,12 +72,14 @@ class ExportJob
     /**
      * Resources will be included in the export if their state has changed after the supplied time
      * (e.g. if Resource.meta.lastUpdated is later than the supplied
+     *
      * @var \DateTime
      */
     private $resourceIncludeTime;
 
     /**
      * The format to send the resources out in
+     *
      * @var string
      */
     private $outputFormat;
@@ -145,17 +153,11 @@ class ExportJob
         $this->setExportType(self::EXPORT_OPERATION_GROUP);
     }
 
-    /**
-     * @return int
-     */
     public function getId(): int
     {
         return $this->id;
     }
 
-    /**
-     * @param int $id
-     */
     public function setId(int $id): void
     {
         $this->id = $id;
@@ -186,60 +188,49 @@ class ExportJob
         $this->uuid = $uuid;
     }
 
-    /**
-     * @return \DateTime
-     */
     public function getStartTime(): \DateTime
     {
         return $this->startTime;
     }
 
-    /**
-     * @param \DateTime $startTime
-     */
     public function setStartTime(\DateTime $startTime): void
     {
         $this->startTime = $startTime;
     }
 
-    /**
-     * @return \DateTime
-     */
     public function getResourceIncludeTime(): \DateTime
     {
         return $this->resourceIncludeTime;
     }
 
-    /**
-     * @param \DateTime $resourceIncludeTime
-     */
+    public function getResourceIncludeSearchParamValue(): string
+    {
+        return SearchComparator::GREATER_THAN_OR_EQUAL_TO . $this->getResourceIncludeISO8601Date();
+    }
+
+    public function getResourceIncludeISO8601Date(): string
+    {
+        return DateFormatterUtils::getFormattedISO8601DateFromDateTime($this->resourceIncludeTime);
+    }
+
     public function setResourceIncludeTime(\DateTime $resourceIncludeTime): void
     {
         $this->resourceIncludeTime = $resourceIncludeTime;
     }
 
-    /**
-     * @return string
-     */
     public function getOutputFormat(): string
     {
         return $this->outputFormat;
     }
 
-    /**
-     * @param string $outputFormat
-     */
     public function setOutputFormat(string $outputFormat): void
     {
-        if (array_search($outputFormat, self::ALLOWED_OUTPUT_FORMATS) === false) {
+        if (!in_array($outputFormat, self::ALLOWED_OUTPUT_FORMATS)) {
             throw new \InvalidArgumentException("outputFormat is invalid");
         }
         $this->outputFormat = $outputFormat;
     }
 
-    /**
-     * @return array
-     */
     public function getResources(): array
     {
         return $this->resources;
@@ -252,128 +243,86 @@ class ExportJob
     {
         if (\is_string($resources)) {
             $this->resources = explode(",", $resources);
-        } else if (\is_array($resources)) {
+        } elseif (\is_array($resources)) {
             $this->resources = $resources;
         } else {
-            throw new InvalidArgumentException("Resources must be a valid string or array");
+            throw new \InvalidArgumentException("Resources must be a valid string or array");
         }
     }
 
-    public function getResourcesString()
+    public function getResourcesString(): string
     {
         return implode(",", $this->resources);
     }
 
-    /**
-     * @return string
-     */
     public function getClientId(): string
     {
         return $this->clientId;
     }
 
-    /**
-     * @param string $clientId
-     */
     public function setClientId(string $clientId): void
     {
         $this->clientId = $clientId;
     }
 
-    /**
-     * @return string
-     */
     public function getUserId(): string
     {
         return $this->userId;
     }
 
-    /**
-     * @param string $userId
-     */
     public function setUserId(string $userId): void
     {
         $this->userId = $userId;
     }
 
-    /**
-     * @return string
-     */
     public function getRequestURI(): string
     {
         return $this->requestURI;
     }
 
-    /**
-     * @param string $requestURI
-     */
     public function setRequestURI(string $requestURI): void
     {
         $this->requestURI = $requestURI;
     }
 
-    /**
-     * @return string
-     */
     public function getOutput(): string
     {
         return $this->output;
     }
 
-    /**
-     * @param string $output
-     */
     public function setOutput(string $output): void
     {
         $this->output = $output;
     }
 
-    /**
-     * @return string
-     */
     public function getErrors(): string
     {
         return $this->errors;
     }
 
-    /**
-     * @param string $errors
-     */
     public function setErrors(string $errors): void
     {
         $this->errors = $errors;
     }
 
-    /**
-     * @return string
-     */
     public function getStatus(): string
     {
         return $this->status;
     }
 
-    /**
-     * @param string $status
-     */
     public function setStatus(string $status): void
     {
-        if (array_search($status, self::ALLOWED_STATII) === false) {
+        if (!in_array($status, self::ALLOWED_STATII)) {
             throw new \InvalidArgumentException("status is invalid");
         }
         $this->status = $status;
     }
 
-    /**
-     * @return string
-     */
     public function getAccessTokenId(): string
     {
         return $this->accessTokenId;
     }
 
-    /**
-     * @param string $accessTokenId
-     */
     public function setAccessTokenId(string $accessTokenId): void
     {
         $this->accessTokenId = $accessTokenId;
@@ -389,16 +338,13 @@ class ExportJob
         return $this->apiBaseUrl;
     }
 
-    /**
-     * @return string
-     */
-    public function getStatusReportURL()
+    public function getStatusReportURL(): string
     {
         $baseUrl = $this->getApiBaseUrl() ?? "";
         return $baseUrl . self::STATUS_REPORT_PREFIX . $this->getUuidString();
     }
 
-    public function isComplete()
+    public function isComplete(): bool
     {
         return $this->getStatus() === self::STATUS_COMPLETED;
     }
@@ -419,20 +365,14 @@ class ExportJob
         $this->groupId = $groupId;
     }
 
-    /**
-     * @return string
-     */
     public function getExportType(): string
     {
         return $this->exportType;
     }
 
-    /**
-     * @param string $exportType
-     */
     public function setExportType(string $exportType): void
     {
-        if (array_search($exportType, self::ALLOWED_EXPORT_OPERATIONS) === false) {
+        if (!in_array($exportType, self::ALLOWED_EXPORT_OPERATIONS)) {
             throw new \InvalidArgumentException("exportType is invalid");
         }
         $this->exportType = $exportType;

@@ -74,13 +74,13 @@ class FHIRSubstanceAmountReferenceRange extends FHIRBackboneElement implements \
      * Lower limit possible or expected.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $lowLimit = null;
+    public $lowLimit;
 
     /**
      * Upper limit possible or expected.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $highLimit = null;
+    public $highLimit;
 
     /**
      * @var string
@@ -156,7 +156,7 @@ class FHIRSubstanceAmountReferenceRange extends FHIRBackboneElement implements \
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -164,7 +164,7 @@ class FHIRSubstanceAmountReferenceRange extends FHIRBackboneElement implements \
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->lowLimit)) {
@@ -177,15 +177,13 @@ class FHIRSubstanceAmountReferenceRange extends FHIRBackboneElement implements \
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceAmountReferenceRange xmlns="http://hl7.org/fhir"></SubstanceAmountReferenceRange>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceAmountReferenceRange xmlns="http://hl7.org/fhir"></SubstanceAmountReferenceRange>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->lowLimit)) {
             $this->lowLimit->xmlSerialize(true, $sxe->addChild('lowLimit'));

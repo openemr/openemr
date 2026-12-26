@@ -1,0 +1,61 @@
+{#
+Summary form for one external CDR service.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Stephen Nielson <snielson@discoverandchange.com>
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+{# saveAction is URL-encoded but not HTML-escaped; safe_href escapes it. #}
+<form method="post" action="{{ saveAction|safe_href }}">
+{{ csrfToken() }}
+<div class="card">
+    <div class="card-body">
+        {% if saveMessage is not empty %}
+            <div class="row">
+                <div class="col-12">
+                    <div class="alert alert-{{ alertType|attr }}" role="alert">
+                        {{ saveMessage|text }}
+                    </div>
+                </div>
+            </div>
+
+        {% endif %}
+        {#
+        Create a bootstrap form control for each field in the service.fields of type text
+        #}
+        <div class="row">
+            <div class="col-12">
+                {% for field in service.fields %}
+                    {% if field.type == 'text' %}
+                        <div class="form-group">
+                            <label for="{{ field.name|attr }}">{{ field.label|text }}</label>
+                            <input type="text" class="form-control" id="{{ field.name|attr }}" name="{{ field.name|attr }}" value="{{ field.value|attr }}">
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-12">
+                <div class="alert alert-info">
+                    <p>
+                        {{ "New source attributes can be added via Admin -> Forms -> Lists."|xlt }}
+                    </p>
+                    <p>
+                    {% if service.client.hasPredictiveDSI %}
+                        {{ "Edit the Predictive Decision Support Interventions Source Attributes list."|xlt }}
+                        <a href="/interface/super/edit_list.php?list_id={{ predictiveDSIListID|attr_url }}">{{ "Go To List"|xlt }}</a>
+                    {% elseif service.client.hasEvidenceDSI %}
+                        {{ "Edit the Evidence Decision Support Interventions Source Attributes list."|xlt }}
+                        <a href="/interface/super/edit_list.php?list_id={{ evidenceDSIListID|attr_url }}">{{ "Go To List"|xlt }}</a>
+                    {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

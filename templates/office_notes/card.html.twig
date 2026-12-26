@@ -1,0 +1,12 @@
+{#
+ * Compact Office Notes card.
+ *
+ * @package OpenEMR
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+<div class="card panel-default">
+    <div class="card-heading bg-dark text-light">
+        <h6 class="card-title m-0 mt-1 pb-1">{{ timestamp|text }} <strong>({{ user|text }})</strong></h6>
+    </div>
+    <div class="card-body p-2">{{ body|nl2br }}</div>
+</div>

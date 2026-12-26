@@ -19,11 +19,6 @@ namespace OpenEMR\Common\ORDataObject;
 class Contact extends ORDataObject
 {
     /**
-     * @var int
-     */
-    private $id;
-
-    /**
      * @var string
      */
     private $foreign_table_name;
@@ -37,26 +32,28 @@ class Contact extends ORDataObject
     const CONTACT_TYPE_PATIENT = 'Patient';
     const CONTACT_TYPES = [self::CONTACT_TYPE_PATIENT];
 
-    public function __construct($id)
+    /**
+     * @param int $id
+     */
+    public function __construct(private $id = 0)
     {
         parent::__construct("contact");
-        $this->id = $id;
 
-        if (!empty($id)) {
+        if (!empty($this->id)) {
             $this->populate();
         }
     }
 
-    public function setContactRecord(string $foreign_table_name, int $foreign_id): void
+    public function setContactRecord(string $foreign_table, int $foreign_id): void
     {
         // we set our type to be patient_id and our table type here.
-        $this->foreign_table_name = $foreign_table_name;
+        $this->foreign_table_name = $foreign_table;
         $this->foreign_id = $foreign_id;
 
         $this->setContactIdIfExist();
     }
 
-    public function persist()
+    public function persist(): mixed
     {
         if (empty($this->id)) {
             $this->setContactIdIfExist();
@@ -81,10 +78,6 @@ class Contact extends ORDataObject
         return $this->id;
     }
 
-    /**
-     * @param int $id
-     * @return Contact
-     */
     public function set_id(int $id): Contact
     {
         $this->id = $id;
@@ -99,10 +92,6 @@ class Contact extends ORDataObject
         return $this->foreign_table_name;
     }
 
-    /**
-     * @param string $foreign_table_name
-     * @return Contact
-     */
     public function set_foreign_table_name(string $foreign_table_name): Contact
     {
         $this->foreign_table_name = $foreign_table_name;
@@ -117,10 +106,6 @@ class Contact extends ORDataObject
         return $this->foreign_id;
     }
 
-    /**
-     * @param int $foreign_id
-     * @return Contact
-     */
     public function set_foreign_id(int $foreign_id): Contact
     {
         $this->foreign_id = $foreign_id;

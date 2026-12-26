@@ -1,46 +1,34 @@
 <?php
 
 /**
- *
  * CQM NQF 0028(2014) Denominator Exception
- *
- * Copyright (C) 2015 Ensoftek, Inc
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
  *
  * @package OpenEMR
  * @author  Ensoftek
- * @link    http://www.open-emr.org
+ * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2015 Ensoftek, Inc
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class NQF_0028_2014_DenominatorException implements CqmFilterIF
 {
-    public function getTitle()
+    public function getTitle(): string
     {
         return "DenominatorException";
     }
 
-    public function test(CqmPatient $patient, $beginDate, $endDate)
+    public function test(CqmPatient $patient, $beginDate, $endDate): bool
     {
 
         // Diagnosis Limited Life Expectancy
-        $limited_life = array();
+        $limited_life = [];
         foreach (Codes::lookup(Diagnosis::LIMITED_LIFE, 'SNOMED-CT') as $code) {
             $limited_life[] = "SNOMED-CT:" . $code;
         }
 
         $limited_life = "'" . implode("','", $limited_life) . "'";
         $query = "SELECT count(*) as cnt from lists where type ='medical_problem' and pid = ? and diagnosis in ($limited_life) and begdate between ? and ? and (enddate is null or enddate > ? )";
-        $diagnosis = sqlQuery($query, array($patient->id,$beginDate,$endDate,$endDate));
+        $diagnosis = sqlQuery($query, [$patient->id,$beginDate,$endDate,$endDate]);
         if ($diagnosis['cnt'] > 0) {
             return true;
         }
@@ -58,7 +46,7 @@ class NQF_0028_2014_DenominatorException implements CqmFilterIF
                             "AND ( prc.procedure_code = '161590003' OR prc.procedure_code = '183932001' OR prc.procedure_code = '183964008' OR prc.procedure_code = '183966005' OR prc.procedure_code = '216952002' OR prc.procedure_code = '266721009' OR prc.procedure_code = '269191009') " .
                             "AND prc.procedure_order_title = 'Risk Category Assessment'";
 
-        $check = sqlQuery($riskCatAssessQry, array($beginDate, $endDate, $patient->id));
+        $check = sqlQuery($riskCatAssessQry, [$beginDate, $endDate, $patient->id]);
         if ($check['cnt'] > 0) {
             return true;
         } else {

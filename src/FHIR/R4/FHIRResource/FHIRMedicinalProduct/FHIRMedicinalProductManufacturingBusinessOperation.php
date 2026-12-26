@@ -73,25 +73,25 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
      * The type of manufacturing operation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $operationType = null;
+    public $operationType;
 
     /**
      * Regulatory authorization reference number.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $authorisationReferenceNumber = null;
+    public $authorisationReferenceNumber;
 
     /**
      * Regulatory authorization date.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $effectiveDate = null;
+    public $effectiveDate;
 
     /**
-     * To indicate if this proces is commercially confidential.
+     * To indicate if this process is commercially confidential.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $confidentialityIndicator = null;
+    public $confidentialityIndicator;
 
     /**
      * The manufacturer or establishment associated with the process.
@@ -103,7 +103,7 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
      * A regulator which oversees the operation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $regulator = null;
+    public $regulator;
 
     /**
      * @var string
@@ -171,7 +171,7 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
     }
 
     /**
-     * To indicate if this proces is commercially confidential.
+     * To indicate if this process is commercially confidential.
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
     public function getConfidentialityIndicator()
@@ -180,7 +180,7 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
     }
 
     /**
-     * To indicate if this proces is commercially confidential.
+     * To indicate if this process is commercially confidential.
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $confidentialityIndicator
      * @return $this
      */
@@ -277,7 +277,7 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -285,7 +285,7 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->operationType)) {
@@ -313,15 +313,13 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductManufacturingBusinessOperation xmlns="http://hl7.org/fhir"></MedicinalProductManufacturingBusinessOperation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductManufacturingBusinessOperation xmlns="http://hl7.org/fhir"></MedicinalProductManufacturingBusinessOperation>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->operationType)) {
             $this->operationType->xmlSerialize(true, $sxe->addChild('operationType'));
@@ -335,10 +333,8 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
         if (isset($this->confidentialityIndicator)) {
             $this->confidentialityIndicator->xmlSerialize(true, $sxe->addChild('confidentialityIndicator'));
         }
-        if (0 < count($this->manufacturer)) {
-            foreach ($this->manufacturer as $manufacturer) {
-                $manufacturer->xmlSerialize(true, $sxe->addChild('manufacturer'));
-            }
+        foreach ($this->manufacturer as $manufacturer) {
+            $manufacturer->xmlSerialize(true, $sxe->addChild('manufacturer'));
         }
         if (isset($this->regulator)) {
             $this->regulator->xmlSerialize(true, $sxe->addChild('regulator'));

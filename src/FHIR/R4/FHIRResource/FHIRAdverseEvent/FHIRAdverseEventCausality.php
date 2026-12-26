@@ -73,25 +73,25 @@ class FHIRAdverseEventCausality extends FHIRBackboneElement implements \JsonSeri
      * Assessment of if the entity caused the event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $assessment = null;
+    public $assessment;
 
     /**
      * AdverseEvent.suspectEntity.causalityProductRelatedness.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $productRelatedness = null;
+    public $productRelatedness;
 
     /**
      * AdverseEvent.suspectEntity.causalityAuthor.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $author = null;
+    public $author;
 
     /**
      * ProbabilityScale | Bayesian | Checklist.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $method = null;
+    public $method;
 
     /**
      * @var string
@@ -213,7 +213,7 @@ class FHIRAdverseEventCausality extends FHIRBackboneElement implements \JsonSeri
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -221,7 +221,7 @@ class FHIRAdverseEventCausality extends FHIRBackboneElement implements \JsonSeri
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->assessment)) {
@@ -240,15 +240,13 @@ class FHIRAdverseEventCausality extends FHIRBackboneElement implements \JsonSeri
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<AdverseEventCausality xmlns="http://hl7.org/fhir"></AdverseEventCausality>');
-        }
+        $sxe ??= new \SimpleXMLElement('<AdverseEventCausality xmlns="http://hl7.org/fhir"></AdverseEventCausality>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->assessment)) {
             $this->assessment->xmlSerialize(true, $sxe->addChild('assessment'));

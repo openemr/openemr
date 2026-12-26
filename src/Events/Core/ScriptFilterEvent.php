@@ -5,7 +5,7 @@
  * to be included inside a <script src=''> tag.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  *
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
@@ -26,7 +26,6 @@ class ScriptFilterEvent extends TemplatePageEvent
     private $scripts;
 
     /**
-     * ScriptHeadFilterEvent constructor.
      * @param string $pageName Name of the page that is rendering the scripts
      */
     public function __construct(string $pageName)
@@ -35,18 +34,11 @@ class ScriptFilterEvent extends TemplatePageEvent
         $this->scripts = [];
     }
 
-    /**
-     * @return array
-     */
     public function getScripts(): array
     {
         return $this->scripts;
     }
 
-    /**
-     * @param array $scripts
-     * @return ScriptFilterEvent
-     */
     public function setScripts(array $scripts): ScriptFilterEvent
     {
         $safeScripts = ModulesApplication::filterSafeLocalModuleFiles($scripts);

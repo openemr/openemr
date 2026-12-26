@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Services\Qrda\Helpers;
 
 trait Cat3View
@@ -15,13 +21,13 @@ trait Cat3View
             return $type;
         }
         /**
-         *     def population_type
-                self['type'] == 'IPP' ? 'IPOP' : self['type']
-                end
+         * def population_type
+         * self['type'] == 'IPP' ? 'IPOP' : self['type']
+         * end
          */
     }
 
-    public function population_value(\Mustache_Context $context)
+    public function population_value(\Mustache_Context $context): float
     {
         $value = $context->find('value');
         return round($value);
@@ -32,25 +38,25 @@ trait Cat3View
          */
     }
 
-    public function msrpopl(\Mustache_Context $context)
+    public function msrpopl(\Mustache_Context $context): bool
     {
         $type = $context->find('type');
         return $type == 'MSRPOPL';
         /**
-        def msrpopl?
-        self['type'] == 'MSRPOPL'
-        end
+         * def msrpopl?
+         * self['type'] == 'MSRPOPL'
+         * end
          */
     }
 
-    public function not_observ(\Mustache_Context $context)
+    public function not_observ(\Mustache_Context $context): bool
     {
         $type = $context->find('type');
         return $type != 'OBSERV';
         /**
-        def not_observ?
-        self['type'] != 'OBSERV'
-        end
+         * def not_observ?
+         * self['type'] != 'OBSERV'
+         * end
          */
     }
 
@@ -58,9 +64,9 @@ trait Cat3View
     {
         return $context->find('observation');
         /**
-        def stratification_observation
-        self['observation']
-        end
+         * def stratification_observation
+         * self['observation']
+         * end
          */
     }
 
@@ -68,49 +74,46 @@ trait Cat3View
     {
         return $context->find('observation');
         /**
-        def population_observation
-        self['observation']
-        end
+         * def population_observation
+         * self['observation']
+         * end
          */
     }
 
     public function supplemental_template_ids(\Mustache_Context $context): array
     {
         $type = $context->find('type');
-        switch ($type) {
-            case 'RACE':
-                return [
-                    ['tid' => '2.16.840.1.113883.10.20.27.3.8', 'extension' => '2016-09-01']
-                ];
-            case 'ETHNICITY':
-                return [
-                    ['tid' => '2.16.840.1.113883.10.20.27.3.7', 'extension' => '2016-09-01']
-                ];
-            case 'SEX':
-                return [
-                    ['tid' => '2.16.840.1.113883.10.20.27.3.6', 'extension' => '2016-09-01']
-                ];
-            case 'PAYER':
-                return [
-                    ['tid' => '2.16.840.1.113883.10.20.27.3.9', 'extension' => '2016-02-01'],
-                    ['tid' => '2.16.840.1.113883.10.20.27.3.18', 'extension' => '2018-05-01']
-                ];
-        }
-        /**
-        def supplemental_template_ids
-        case self['type']
-        when 'RACE'
-        [{ tid: '2.16.840.1.113883.10.20.27.3.8', extension: '2016-09-01' }]
-        when 'ETHNICITY'
-        [{ tid: '2.16.840.1.113883.10.20.27.3.7', extension: '2016-09-01' }]
-        when 'SEX'
-        [{ tid: '2.16.840.1.113883.10.20.27.3.6', extension: '2016-09-01' }]
-        when 'PAYER'
-        [{ tid: '2.16.840.1.113883.10.20.27.3.9', extension: '2016-02-01' },
-        { tid: '2.16.840.1.113883.10.20.27.3.18', extension: '2018-05-01' }]
-        end
-        end
-         */
+        return match ($type) {
+            'RACE' => [
+                ['tid' => '2.16.840.1.113883.10.20.27.3.8', 'extension' => '2016-09-01']
+            ],
+            'ETHNICITY' => [
+                ['tid' => '2.16.840.1.113883.10.20.27.3.7', 'extension' => '2016-09-01']
+            ],
+            'SEX' => [
+                ['tid' => '2.16.840.1.113883.10.20.27.3.6', 'extension' => '2016-09-01']
+            ],
+            'PAYER' => [
+                ['tid' => '2.16.840.1.113883.10.20.27.3.9', 'extension' => '2016-02-01'],
+                ['tid' => '2.16.840.1.113883.10.20.27.3.18', 'extension' => '2018-05-01']
+            ],
+            /**
+             * def supplemental_template_ids
+             * case self['type']
+             * when 'RACE'
+             * [{ tid: '2.16.840.1.113883.10.20.27.3.8', extension: '2016-09-01' }]
+             * when 'ETHNICITY'
+             * [{ tid: '2.16.840.1.113883.10.20.27.3.7', extension: '2016-09-01' }]
+             * when 'SEX'
+             * [{ tid: '2.16.840.1.113883.10.20.27.3.6', extension: '2016-09-01' }]
+             * when 'PAYER'
+             * [{ tid: '2.16.840.1.113883.10.20.27.3.9', extension: '2016-02-01' },
+             * { tid: '2.16.840.1.113883.10.20.27.3.18', extension: '2018-05-01' }]
+             * end
+             * end
+             */
+            default => [],
+        };
     }
 
     public function cms_payer_code(\Mustache_Context $context): string
@@ -122,9 +125,9 @@ trait Cat3View
             return 'D';
         }
         /**
-        def cms_payer_code
-        PAYER_MAP[self['code'][0]] || 'D'
-        end
+         * def cms_payer_code
+         * PAYER_MAP[self['code'][0]] || 'D'
+         * end
          */
     }
 
@@ -133,76 +136,70 @@ trait Cat3View
         $type = $context->find('type');
         return $type == 'PAYER';
         /**
-        def payer_code?
-        self['type'] == 'PAYER'
-        end
+         * def payer_code?
+         * self['type'] == 'PAYER'
+         * end
          */
     }
 
     public function supplemental_data_code(\Mustache_Context $context): array
     {
         $type = $context->find('type');
-        switch ($type) {
-            case 'RACE':
-                return [
-                    [ "supplemental_data_code" => '72826-1', "supplemental_data_code_system" => '2.16.840.1.113883.6.1' ]
-                ];
-            case 'ETHNICITY':
-                return [
-                    [ "supplemental_data_code" => '69490-1', "supplemental_data_code_system" => '2.16.840.1.113883.6.1' ]
-                ];
-            case 'SEX':
-                return [
-                    [ "supplemental_data_code" => '76689-9', "supplemental_data_code_system" => '2.16.840.1.113883.6.1' ]
-                ];
-            case 'PAYER':
-                return [
-                    ["supplemental_data_code" => '48768-6', "supplemental_data_code_system" => '2.16.840.1.113883.6.1']
-                ];
-        }
-        /**
-        def supplemental_data_code
-        case self['type']
-        when 'RACE'
-        [{ supplemental_data_code: '72826-1', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
-        when 'ETHNICITY'
-        [{ supplemental_data_code: '69490-1', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
-        when 'SEX'
-        [{ supplemental_data_code: '76689-9', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
-        when 'PAYER'
-        [{ supplemental_data_code: '48768-6', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
-        end
-        end
-         */
+        return match ($type) {
+            'RACE' => [
+                [ "supplemental_data_code" => '72826-1', "supplemental_data_code_system" => '2.16.840.1.113883.6.1' ]
+            ],
+            'ETHNICITY' => [
+                [ "supplemental_data_code" => '69490-1', "supplemental_data_code_system" => '2.16.840.1.113883.6.1' ]
+            ],
+            'SEX' => [
+                [ "supplemental_data_code" => '76689-9', "supplemental_data_code_system" => '2.16.840.1.113883.6.1' ]
+            ],
+            'PAYER' => [
+                ["supplemental_data_code" => '48768-6', "supplemental_data_code_system" => '2.16.840.1.113883.6.1']
+            ],
+            /**
+             * def supplemental_data_code
+             * case self['type']
+             * when 'RACE'
+             * [{ supplemental_data_code: '72826-1', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
+             * when 'ETHNICITY'
+             * [{ supplemental_data_code: '69490-1', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
+             * when 'SEX'
+             * [{ supplemental_data_code: '76689-9', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
+             * when 'PAYER'
+             * [{ supplemental_data_code: '48768-6', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
+             * end
+             * end
+             */
+            default => [],
+        };
     }
 
     public function supplemental_data_value_code_system(\Mustache_Context $context): string
     {
         $type = $context->find('type');
-        switch ($type) {
-            case 'RACE':
-                return '2.16.840.1.113883.6.238';
-            case 'ETHNICITY':
-                return '2.16.840.1.113883.6.238';
-            case 'SEX':
-                return '2.16.840.1.113883.5.1';
-            case 'PAYER':
-                return '2.16.840.1.113883.3.221.5';
-        }
-        /**
-        def supplemental_data_value_code_system
-        case self['type']
-        when 'RACE'
-        '2.16.840.1.113883.6.238'
-        when 'ETHNICITY'
-        '2.16.840.1.113883.6.238'
-        when 'SEX'
-        '2.16.840.1.113883.5.1'
-        when 'PAYER'
-        '2.16.840.1.113883.3.221.5'
-        end
-        end
-         */
+        return match ($type) {
+            'RACE' => '2.16.840.1.113883.6.238',
+            'ETHNICITY' => '2.16.840.1.113883.6.238',
+            'SEX' => '2.16.840.1.113883.5.1',
+            'PAYER' => '2.16.840.1.113883.3.221.5',
+            /**
+             * def supplemental_data_value_code_system
+             * case self['type']
+             * when 'RACE'
+             * '2.16.840.1.113883.6.238'
+             * when 'ETHNICITY'
+             * '2.16.840.1.113883.6.238'
+             * when 'SEX'
+             * '2.16.840.1.113883.5.1'
+             * when 'PAYER'
+             * '2.16.840.1.113883.3.221.5'
+             * end
+             * end
+             */
+            default => '',
+        };
     }
 
     public function unknown_supplemental_value(\Mustache_Context $context): bool
@@ -221,15 +218,15 @@ trait Cat3View
     public function population_supplemental_data(\Mustache_Context $context)
     {
         /**
-        def population_supplemental_data
-        reformat_supplemental_data(self['supplemental_data'])
-        end
+         * def population_supplemental_data
+         * reformat_supplemental_data(self['supplemental_data'])
+         * end
          */
         $supplemental_data = $context->find('supplemental_data');
         return $this->reformat_supplemental_data($supplemental_data);
     }
 
-    protected function reformat_supplemental_data($supplemental_data)
+    protected function reformat_supplemental_data($supplemental_data): array
     {
         $supplemental_data_array = [];
         foreach ($supplemental_data as $supplemental_data_key => $counts) {
@@ -240,16 +237,16 @@ trait Cat3View
         }
         return $supplemental_data_array;
         /**
-        def reformat_supplemental_data(supplemental_data)
-        supplemental_data_array = []
-        supplemental_data.each do |supplemental_data_key, counts|
-        counts.each do |key, value|
-        supplemental_data_count = { code: key, value: value, type: supplemental_data_key }
-        supplemental_data_array << supplemental_data_count
-        end
-        end
-        supplemental_data_array
-        end
+         * def reformat_supplemental_data(supplemental_data)
+         * supplemental_data_array = []
+         * supplemental_data.each do |supplemental_data_key, counts|
+         * counts.each do |key, value|
+         * supplemental_data_count = { code: key, value: value, type: supplemental_data_key }
+         * supplemental_data_array << supplemental_data_count
+         * end
+         * end
+         * supplemental_data_array
+         * end
          */
     }
 }

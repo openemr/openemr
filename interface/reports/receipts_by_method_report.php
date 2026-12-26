@@ -11,7 +11,7 @@
  * column of the SQL-Ledger acc_trans table or ar_session table.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
@@ -22,51 +22,48 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/options.inc.php");
-require_once("../../custom/code_types.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
-use OpenEMR\Services\InsuranceCompanyService;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\CodeTypesService;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
 use OpenEMR\Services\InsuranceService;
 
 if (!AclMain::aclCheckCore('acct', 'rep_a')) {
-    echo (new TwigContainer(null, $GLOBALS['kernel']))->getTwig()->render('core/unauthorized.html.twig', ['pageTitle' => xl("Receipts Summary")]);
-    exit;
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep_a: Receipts Summary", xl("Receipts Summary"));
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 // This controls whether we show pt name, policy number and DOS.
 $showing_ppd = true;
 
-$insarray = array();
+$insarray = [];
 
-function bucks($amount)
-{
-    if ($amount) {
-        return oeFormatMoney($amount);
-    }
-}
-
-function thisLineItem(
-    $patient_id,
-    $encounter_id,
-    $memo,
-    $transdate,
-    $rowmethod,
-    $rowpayamount,
-    $rowadjamount,
-    $payer_type = 0,
-    $irnumber = ''
-) {
+/**
+ * Render a line item for the receipts by method html table.
+ */
+function receiptsByMethodLineItem(
+    int $patient_id,
+    int $encounter_id,
+    string $memo,
+    string $transdate,
+    string $rowmethod,
+    float $rowpayamount,
+    float $rowadjamount,
+    int $payer_type = 0,
+    string $irnumber = ''
+): void {
 
     global $form_report_by, $insarray, $grandpaytotal, $grandadjtotal;
 
@@ -89,7 +86,7 @@ function thisLineItem(
   //
     if (!empty($_POST['form_details'])) { // details are wanted
         // Save everything for later sorting.
-        $insarray[] = array(
+        $insarray[] = [
             $patient_id,
             $encounter_id,
             $memo,
@@ -99,10 +96,10 @@ function thisLineItem(
             $rowadjamount,
             $payer_type,
             $irnumber
-        );
+        ];
     } else { // details not wanted
         if (empty($insarray[$rowmethod])) {
-            $insarray[$rowmethod] = array(0, 0);
+            $insarray[$rowmethod] = [0, 0];
         }
 
         $insarray[$rowmethod][0] += $rowpayamount;
@@ -122,7 +119,7 @@ function showLineItem(
     $rowadjamount,
     $payer_type = 0,
     $irnumber = ''
-) {
+): void {
 
     global $paymethod, $paymethodleft, $methodpaytotal, $methodadjtotal,
     $grandpaytotal, $grandadjtotal, $showing_ppd;
@@ -141,10 +138,10 @@ function showLineItem(
                     <?php echo xlt('Total for ') . text($paymethod); ?>
                 </td>
                 <td class="text-right">
-                    <?php echo text(bucks($methodadjtotal)); ?>
+                    <?php echo text(FormatMoney::getBucks($methodadjtotal)); ?>
                 </td>
                 <td class="text-right">
-                    <?php echo text(bucks($methodpaytotal)); ?>
+                    <?php echo text(FormatMoney::getBucks($methodpaytotal)); ?>
                 </td>
             </tr>
             <?php
@@ -174,9 +171,9 @@ function showLineItem(
                 $pferow = sqlQuery("SELECT p.fname, p.mname, p.lname, fe.date, fe.id " .
                 "FROM patient_data AS p, form_encounter AS fe WHERE " .
                 "p.pid = ? AND fe.pid = p.pid AND " .
-                "fe.encounter = ? LIMIT 1", array($patient_id, $encounter_id));
+                "fe.encounter = ? LIMIT 1", [$patient_id, $encounter_id]);
             if (!empty($irnumber)) {
-                echo text($invnumber);
+                echo text($irnumber);
             } else {
                 echo "<input type='button' class='btn btn-sm btn-secondary' value='" .
                       attr($patient_id) . "-" . attr($encounter_id) .
@@ -186,7 +183,7 @@ function showLineItem(
         </td>
         <?php
         if ($showing_ppd) {
-            $dos = substr($pferow['date'], 0, 10);
+            $dos = substr((string) $pferow['date'], 0, 10);
 
             echo "  <td class='font-weight-bold'>\n";
             echo "   " . text($pferow['lname']) . ", " . text($pferow['fname']) . " " . text($pferow['mname']);
@@ -194,14 +191,15 @@ function showLineItem(
 
             echo "  <td class='font-weight-bold'>\n";
             if ($payer_type) {
-                $ptarr = array(1 => 'primary', 2 => 'secondary', 3 => 'tertiary');
-                $insrow = getInsuranceDataByDate(
-                    $patient_id,
-                    $dos,
-                    $ptarr[$payer_type],
-                    "policy_number"
-                );
-                echo "   " . text($insrow['policy_number']);
+                $ptarr = [1 => InsuranceLevel::Primary, 2 => InsuranceLevel::Secondary, 3 => InsuranceLevel::Tertiary];
+                // The policy in force on the date of service at the level that paid; one service for the report.
+                static $insuranceService = null;
+                if (!$insuranceService instanceof InsuranceService) {
+                    $insuranceService = new InsuranceService();
+                }
+                $level = $ptarr[$payer_type] ?? null;
+                $policies = PoliciesOnDay::read($insuranceService, $patient_id, $dos);
+                echo "   " . text($level === null ? '' : $policies->column($level, 'policy_number'));
             }
 
             echo "  </td>\n";
@@ -216,10 +214,10 @@ function showLineItem(
         <?php echo text($memo); ?>
   </td>
   <td align="right">
-        <?php echo text(bucks($rowadjamount)); ?>
+        <?php echo text(FormatMoney::getBucks($rowadjamount)); ?>
   </td>
   <td align="right">
-        <?php echo text(bucks($rowpayamount)); ?>
+        <?php echo text(FormatMoney::getBucks($rowpayamount)); ?>
   </td>
  </tr>
         <?php
@@ -233,9 +231,9 @@ function showLineItem(
 
 // This is called by usort() when reporting by payer with details.
 // Sorts by payer/date/patient/encounter/memo.
-function payerCmp($a, $b)
+function payerCmp($a, $b): int
 {
-    foreach (array(4,3,0,1,2,7) as $i) {
+    foreach ([4,3,0,1,2,7] as $i) {
         if ($a[$i] < $b[$i]) {
             return -1;
         }
@@ -305,7 +303,7 @@ $form_proc_code = $tmp_code_array[1] ?? null;
                 <?php $datetimepicker_timepicker = false; ?>
                 <?php $datetimepicker_showseconds = false; ?>
                 <?php $datetimepicker_formatInput = true; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
         });
@@ -325,7 +323,7 @@ $form_proc_code = $tmp_code_array[1] ?? null;
 
         // This invokes the find-code popup.
         function sel_procedure() {
-            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url(collect_codetypes("procedure", "csv")) ?>', '_blank', 500, 400);
+            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url((new CodeTypesService())->collectCodeTypes("procedure", "csv")) ?>', '_blank', 500, 400);
         }
 
         function editInvoice(e, id) {
@@ -349,7 +347,7 @@ $form_proc_code = $tmp_code_array[1] ?? null;
 <span class='title'><?php echo xlt('Report'); ?> - <?php echo xlt('Receipts Summary'); ?></span>
 
 <form method='post' action='receipts_by_method_report.php' id='theform' onsubmit='return top.restoreSession()'>
-<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 <div id="report_parameters">
     <div class="form-row col-md-6">
         <input type='hidden' name='form_refresh' id='form_refresh' value=''/>
@@ -357,11 +355,11 @@ $form_proc_code = $tmp_code_array[1] ?? null;
             <label for='form_report_by'><?php echo xlt('Report by'); ?></label>
             <?php echo " <select name='form_report_by' id='form_report_by' class='form-control'>\n";
             foreach (
-                    array(
+                    [
                         1 => 'Payer',
                         2 => 'Payment Method',
                         3 => 'Check Number'
-                    ) as $key => $value
+                    ] as $key => $value
             ) {
                 echo "    <option value='" . attr($key) . "'";
                 if ($key == $form_report_by) {
@@ -377,7 +375,7 @@ $form_proc_code = $tmp_code_array[1] ?? null;
         <div class="form-group col-auto">
             <label for='form_facility'><?php echo xlt('Facility'); ?></label>
             <?php dropdown_facility($form_facility, 'form_facility', false); ?>
-        </div>    
+        </div>
     </div>
     <div class="form-row col-md-6">
         <div class="form-group col-auto">
@@ -405,7 +403,7 @@ $form_proc_code = $tmp_code_array[1] ?? null;
 
                         echo "   </select>\n";
                     } else {
-                        echo "<input type='hidden' name='form_provider' value='" . attr($_SESSION['authUserID']) . "'>";
+                        echo "<input type='hidden' name='form_provider' value='" . attr($session->get('authUserID')) . "'>";
                     }
                     ?>
                 </td>
@@ -413,19 +411,19 @@ $form_proc_code = $tmp_code_array[1] ?? null;
         <div class="form-group col-auto">
             <label for="form_proc_codefull">
             <?php
-            if (!$GLOBALS['simplified_demographics']) {
+            if (!OEGlobalsBag::getInstance()->getBoolean('simplified_demographics')) {
                 echo xlt('Procedure/Service');
             }
             ?>
-            </label>   
+            </label>
             <input type='text' name='form_proc_codefull' id='form_proc_codefull' class='form-control' size='12' value='<?php echo attr($form_proc_codefull); ?>' onclick='sel_procedure()'
                 title='<?php echo xla('Click to select optional procedure code'); ?>'
             <?php
-            if ($GLOBALS['simplified_demographics']) {
+            if (OEGlobalsBag::getInstance()->getBoolean('simplified_demographics')) {
                 echo "style='display:none'";
             } ?> />
         </div>
-    </div>    
+    </div>
     <div class="form-row col-md-6">
         <div class="form-group col-auto">
             <label for='form_use_edate'>
@@ -467,7 +465,7 @@ $form_proc_code = $tmp_code_array[1] ?? null;
             </a>
             <?php } ?>
         </div>
-    </div>    
+    </div>
 </div> <!-- end of parameters -->
 
 <?php
@@ -526,7 +524,7 @@ if (!empty($_POST['form_refresh'])) {
         $form_provider = $_POST['form_provider'];
         if (!AclMain::aclCheckCore('acct', 'rep_a')) {
             // only allow user to see their encounter information
-            $form_provider = $_SESSION['authUserID'];
+            $form_provider = $session->get('authUserID');
         }
 
 
@@ -535,7 +533,7 @@ if (!empty($_POST['form_refresh'])) {
         // billing code.
         //
         if (!$form_proc_code || !$form_proc_codetype) {
-            $sqlBindArray = array();
+            $sqlBindArray = [];
             $query = "SELECT b.fee, b.pid, b.encounter, b.code_type, " .
             "fe.date, fe.facility_id, fe.invoice_refno, fe.provider_id " .
             "FROM billing AS b " .
@@ -546,13 +544,13 @@ if (!empty($_POST['form_refresh'])) {
             // If a facility was specified.
             if ($form_facility) {
                 $query .= " AND fe.facility_id = ?";
-                array_push($sqlBindArray, $form_facility);
+                $sqlBindArray[] = $form_facility;
             }
 
             // If a provider was specified.
             if ($form_provider) {
                 $query .= " AND fe.provider_id = ?";
-                array_push($sqlBindArray, $form_provider);
+                $sqlBindArray[] = $form_provider;
             }
 
             $query .= " ORDER BY fe.date, b.pid, b.encounter, fe.id";
@@ -561,11 +559,11 @@ if (!empty($_POST['form_refresh'])) {
 
             while ($row = sqlFetchArray($res)) {
                 $rowmethod = $form_report_by == 1 ? 'Patient' : 'Co-Pay';
-                thisLineItem(
+                receiptsByMethodLineItem(
                     $row['pid'],
                     $row['encounter'],
-                    $row['code_text'],
-                    substr($row['date'], 0, 10),
+                    '', // Reference column: a co-pay's billing row holds none
+                    substr((string) $row['date'], 0, 10),
                     $rowmethod,
                     0 - $row['fee'],
                     0,
@@ -578,7 +576,7 @@ if (!empty($_POST['form_refresh'])) {
         // Get all other payments and adjustments and their dates, corresponding
         // payers and check reference data, and the encounter dates separately.
         //
-        $sqlBindArray = array();
+        $sqlBindArray = [];
         $query = "SELECT a.pid, a.encounter, a.post_time, a.pay_amount, " .
           "a.adj_amount, a.memo, a.session_id, a.code, a.payer_type, fe.id, fe.date, fe.provider_id, fe.id, " .
           "fe.invoice_refno, s.deposit_date, s.payer_id, s.reference, s.payment_method, i.name " .
@@ -613,7 +611,7 @@ if (!empty($_POST['form_refresh'])) {
         // If a facility was specified.
         if ($form_facility) {
             $query .= " AND fe.facility_id = ?";
-            array_push($sqlBindArray, $form_facility);
+            $sqlBindArray[] = $form_facility;
         }
 
         // If a provider was specified.
@@ -631,55 +629,58 @@ if (!empty($_POST['form_refresh'])) {
             $query .= " ORDER BY s.payment_method, s.deposit_date, a.post_time, a.pid, a.encounter, fe.id";
         }
 
+        // Names the payer for payments posted without one; built on the first such payment, once per report.
+        $insuranceService = null;
         //
         $res = sqlStatement($query, $sqlBindArray);
         while ($row = sqlFetchArray($res)) {
             if ($form_use_edate) {
-                $thedate = substr($row['date'], 0, 10);
+                $thedate = substr((string) $row['date'], 0, 10);
             } elseif (!empty($row['deposit_date'])) {
                 $thedate = $row['deposit_date'];
             } else {
-                $thedate = substr($row['post_time'], 0, 10);
+                $thedate = substr((string) $row['post_time'], 0, 10);
             }
 
           // Compute reporting key: insurance company name or payment method.
+            $rowmethod = '';
+            $rowreference = '';
             if ($form_report_by == '1') {
                 if (empty($row['payer_id'])) {
-                    // 'ar_session' is not capturing payer_id when entering payments through invoice or era posting
-                    if ($row['payer_type'] == '1') {
-                        $insurance_id = (new InsuranceService())->getOneByPid($row['pid'], "primary");
-                    } elseif ($row['payer_type'] == '2') {
-                        $insurance_id = (new InsuranceService())->getOneByPid($row['pid'], "secondary");
-                    } elseif ($row['payer_type'] == '3') {
-                        $insurance_id = (new InsuranceService())->getOneByPid($row['pid'], "tertiary");
-                    } elseif ($row['payer_type'] == '0') {
+                    // 'ar_session' is not capturing payer_id when entering payments through invoice or era posting,
+                    // so name the company of the policy in force at the paying level on the date of service.
+                    $payerLevel = InsuranceLevel::fromPayerType(is_numeric($row['payer_type']) ? (int) $row['payer_type'] : -1);
+                    if ($row['payer_type'] == '0') {
                         $rowmethod = xl('Personal pay');
-                        $rowreference = trim($row['reference']);
+                        $rowreference = trim((string) $row['reference']);
+                    } elseif ($payerLevel === null) {
+                        $rowmethod = xl('Unnamed insurance company');
                     } else {
-                        $rowmethod = xl('Unnamed insurance company');
-                    }
-                    if (!empty($insurance_id['provider'])) {
-                        $insurance_company = (new InsuranceCompanyService())->getOneById($insurance_id['provider']) ?? '';
-                        $rowmethod = xl($insurance_company['name']);
-                    } elseif (!($row['payer_type'] == '0')) {
-                        $rowmethod = xl('Unnamed insurance company');
+                        $insuranceService ??= new InsuranceService();
+                        $companyName = PoliciesOnDay::read($insuranceService, $row['pid'], $row['date'])->companyName($payerLevel);
+                        // The name as stored, like payments that carry a payer_id, so one company gets one heading.
+                        // A blank name gets the same label as a payment with no company, so it isn't bucketed as
+                        // "Patient" or "Unknown" downstream.
+                        $rowmethod = trim($companyName) !== '' ? $companyName : xl('Unnamed insurance company');
                     }
                 } else {
-                    $rowmethod = $row['name'];
+                    // The insurer's name as stored; NULL when the company was since deleted (LEFT JOIN).
+                    $storedName = $row['name'];
+                    $rowmethod = is_string($storedName) && trim($storedName) !== '' ? $storedName : xl('Unnamed insurance company');
                 }
             } else {
                 if (empty($row['session_id'])) {
-                    $rowmethod = trim($row['memo']);
+                    $rowmethod = trim((string) $row['memo']);
                 } else {
-                    $rowmethod = trim(getListItemTitle('payment_method', $row['payment_method']));
-                    $rowreference = trim($row['reference']);
+                    $rowmethod = trim((string) getListItemTitle('payment_method', $row['payment_method']));
+                    $rowreference = trim((string) $row['reference']);
                 }
             }
 
-            thisLineItem(
+            receiptsByMethodLineItem(
                 $row['pid'],
                 $row['encounter'],
-                ($rowreference ?? ''),
+                $rowreference,
                 $thedate,
                 $rowmethod,
                 $row['pay_amount'],
@@ -694,8 +695,8 @@ if (!empty($_POST['form_refresh'])) {
             if ($form_report_by == '1') { // by payer with details
                 // Sort and dump saved info, and consolidate items with all key
                 // fields being the same.
-                usort($insarray, 'payerCmp');
-                $b = array();
+                usort($insarray, payerCmp(...));
+                $b = [];
                 foreach ($insarray as $a) {
                     if (empty($a[4])) {
                         $a[4] = xl('Patient');
@@ -705,7 +706,7 @@ if (!empty($_POST['form_refresh'])) {
                         $b = $a;
                     } else {
                         $match = true;
-                        foreach (array(4,3,0,1,2,7) as $i) {
+                        foreach ([4,3,0,1,2,7] as $i) {
                             if ($a[$i] != $b[$i]) {
                                 $match = false;
                             }
@@ -733,10 +734,10 @@ if (!empty($_POST['form_refresh'])) {
                     <?php echo xlt('Total for ') . text($paymethod); ?>
                 </td>
                 <td class="text-right">
-                    <?php echo text(bucks($methodadjtotal)); ?>
+                    <?php echo text(FormatMoney::getBucks($methodadjtotal)); ?>
                 </td>
                 <td class="text-right">
-                    <?php echo text(bucks($methodpaytotal)); ?>
+                    <?php echo text(FormatMoney::getBucks($methodpaytotal)); ?>
                 </td>
             </tr>
             <?php
@@ -752,10 +753,10 @@ if (!empty($_POST['form_refresh'])) {
                         <?php echo text($key); ?>
                     </td>
                     <td class="text-right">
-                        <?php echo text(bucks($value[1])); ?>
+                        <?php echo text(FormatMoney::getBucks($value[1])); ?>
                     </td>
                     <td class="text-right">
-                        <?php echo text(bucks($value[0])); ?>
+                        <?php echo text(FormatMoney::getBucks($value[0])); ?>
                     </td>
                 </tr>
                 <?php
@@ -767,10 +768,10 @@ if (!empty($_POST['form_refresh'])) {
                 <?php echo xlt('Grand Total') ?>
             </td>
             <td class="text-right">
-                <?php echo text(bucks($grandadjtotal)); ?>
+                <?php echo text(FormatMoney::getBucks($grandadjtotal)); ?>
             </td>
             <td class="text-right">
-                <?php echo text(bucks($grandpaytotal)); ?>
+                <?php echo text(FormatMoney::getBucks($grandpaytotal)); ?>
             </td>
         </tr>
 

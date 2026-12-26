@@ -7,6 +7,8 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\PatientFinder;
 
 use OpenEMR\Events\AbstractBoundFilterEvent;
@@ -30,30 +32,16 @@ class PatientFinderFilterEvent extends AbstractBoundFilterEvent
     const EVENT_HANDLE = 'patientFinder.customFilter';
 
     /**
-     * @var array
-     *
-     * Array of columns displayed on the UI of patient finder
+     * @param BoundFilter $boundFilter the filter object to be modified to create custom filter
+     * @param mixed[] $displayedColumns Array of columns displayed on the UI of patient finder
+     * @param mixed[] $userColumnFilters Array of ColumnFilters that the end-user has created through UI
      */
-    private $displayedColumns = [];
-
-    /**
-     * @var array
-     *
-     * Array of ColumnFilters that the end-user has created through UI
-     */
-    private $userColumnFilters = [];
-
-    /**
-     * PatientFinderFilterEvent constructor.
-     * @param BoundFilter the filter object to be modified to create custom filter
-     * @param $displayedColumns
-     * @param array of ColumnFilter objects $userColumnFilters
-     */
-    public function __construct(BoundFilter $boundFilter, $displayedColumns, $userColumnFilters = [])
-    {
+    public function __construct(
+        BoundFilter $boundFilter,
+        private $displayedColumns,
+        private $userColumnFilters = []
+    ) {
         parent::__construct($boundFilter);
-        $this->displayedColumns = $displayedColumns;
-        $this->userColumnFilters = $userColumnFilters;
     }
 
     public function getDisplayedColumns()

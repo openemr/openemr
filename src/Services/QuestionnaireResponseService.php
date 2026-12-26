@@ -6,14 +6,20 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2022 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services;
 
 use Exception;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Events\Services\ServiceSaveEvent;
+use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRQuestionnaire;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRQuestionnaireResponse;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical;
@@ -22,6 +28,10 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRNarrative;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRNarrativeStatus;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
+use OpenEMR\Services\Questionnaire\QuestionnaireAnswerText;
+use OpenEMR\Services\Questionnaire\QuestionnaireCanonical;
+use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
+use OpenEMR\Validators\ProcessingResult;
 
 class QuestionnaireResponseService extends BaseService
 {
@@ -45,8 +55,6 @@ class QuestionnaireResponseService extends BaseService
     }
 
     /**
-     * @param $questionnaire
-     * @return void
      * @throws Exception
      */
     public function setQuestionnaireForms($questionnaire): void
@@ -88,11 +96,6 @@ class QuestionnaireResponseService extends BaseService
         $this->formDisplayNames = $formDisplayNames;
     }
 
-    /**
-     * @param $source
-     * @param $delimiter
-     * @return string
-     */
     public function buildQuestionnaireResponseFlex($source, $delimiter = '|'): string
     {
         $html = <<<head
@@ -103,10 +106,10 @@ class QuestionnaireResponseService extends BaseService
         head;
         $title = true;
         foreach ($source as $k => $value) {
-            $v = explode($delimiter, $k);
+            $v = explode($delimiter, (string) $k);
             $last = count($v ?? []) - 1;
             $item = $v[$last];
-            $margin_count = max(substr_count($k, 'item') - 1, 0);
+            $margin_count = max(substr_count((string) $k, 'item') - 1, 0);
             $margin = attr($margin_count * 2 . 'rem');
             if ($item === 'text') {
                 if ($title) {
@@ -144,10 +147,6 @@ class QuestionnaireResponseService extends BaseService
         return $html;
     }
 
-    /**
-     * @param $response
-     * @return array
-     */
     public function parseQuestionnaireResponseForms($response): array
     {
         $o = $this->parse($response);
@@ -157,7 +156,7 @@ class QuestionnaireResponseService extends BaseService
         $instanceCount = 0;
         $repeatingForms = array_fill_keys($this->repeatingForms, true);
 
-        $parseItems = function ($parent) use (&$parseItems, &$fieldNames, &$data, &$instanceCount, $repeatingForms) {
+        $parseItems = function ($parent) use (&$parseItems, &$fieldNames, &$data, &$instanceCount, $repeatingForms): void {
             foreach ($parent->getItem() as $item) {
                 $answers = $item->getAnswer();
                 $fieldText = $this->getText($item);
@@ -166,7 +165,7 @@ class QuestionnaireResponseService extends BaseService
                 } else {
                     foreach ($answers as $answer) {
                         $fn = $this->getFieldName($item);
-                        $fieldName = $fieldText; //use "$this->getFieldName($item)" if linkId path is wanted
+                        $fieldName = $fieldText; // use "$this->getFieldName($item)" if linkId path is wanted
                         $value = $this->getTypedValue($answer);
                         $formName = $this->getInstrumentName($parent, $item);
                         $repeatInstrument = '';
@@ -230,8 +229,8 @@ class QuestionnaireResponseService extends BaseService
         }
 
         $question_results = [];
-        //rewind($out);
-        //$question_results['csv_dictionary'] = stream_get_contents($out);
+        // rewind($out);
+        // $question_results['csv_dictionary'] = stream_get_contents($out);
         rewind($out);
         $keys = fgetcsv($out, 1000);
         while (($d = fgetcsv($out, 5000)) !== false) {
@@ -244,17 +243,99 @@ class QuestionnaireResponseService extends BaseService
     }
 
     /**
-     * @param       $response
-     * @param       $pid
-     * @param null  $encounter
-     * @param null  $qr_id
-     * @param null  $qr_record_id
-     * @param null  $q
-     * @param null  $q_id
-     * @param null  $form_response
+     * @return string[]
+     */
+    public function getUuidFields(): array
+    {
+        return ['questionnaire_response_uuid', 'encounter_uuid', 'puuid'];
+    }
+
+    public function search($search, $isAndCondition = true): ProcessingResult
+    {
+        $sqlSelectIds = "SELECT DISTINCT qr.questionnaire_response_uuid ";
+        $sqlSelectData = " SELECT qr.*
+        ,fe.encounter_uuid
+        ,pd.puuid ";
+        $sql = "FROM (
+                SELECT
+                    uuid AS questionnaire_response_uuid
+                    ,id AS id
+                    ,response_id
+                    ,questionnaire_foreign_id
+                    ,questionnaire_id
+                    ,questionnaire_name
+                    ,patient_id
+                    ,encounter
+                    ,audit_user_id
+                    ,creator_user_id
+                    ,create_time
+                    ,last_updated
+                    ,version
+                    ,status
+                    ,questionnaire
+                    ,questionnaire_response
+                    ,form_response
+                    ,form_score
+                    ,tscore
+                    ,error
+                FROM questionnaire_response
+             ) qr "
+            . " LEFT JOIN form_questionnaire_assessments fqa ON fqa.response_id = qr.response_id " // TODO: @adunsulag is this field indexed?
+            . " LEFT JOIN (SELECT uuid AS questionnaire_uuid,id AS q_repo_id FROM questionnaire_repository)  q_repo ON qr.questionnaire_foreign_id = q_repo.q_repo_id "
+            . " LEFT JOIN forms f ON fqa.id = f.form_id AND f.formdir='questionnaire_assessments' "
+            . " LEFT JOIN (
+                    SELECT
+                        uuid AS encounter_uuid
+                        ,encounter
+                    FROM form_encounter
+             ) fe ON f.encounter = fe.encounter "
+            . " LEFT JOIN (
+                    SELECT
+                        uuid AS puuid
+                        ,pid
+                    FROM patient_data
+             ) pd ON qr.patient_id = pd.pid "
+            // we only grab users that are actual Practitioners with a valid NPI number
+            . " LEFT JOIN users ON qr.creator_user_id = users.id AND users.username IS NOT NULL and users.npi IS NOT NULL AND users.npi != ''";
+
+        $whereUuidClause = FhirSearchWhereClauseBuilder::build($search, $isAndCondition);
+        $sqlUuids = $sqlSelectIds . " " . $sql . " " . $whereUuidClause->getFragment();
+        $uuidResults = QueryUtils::fetchTableColumn($sqlUuids, 'questionnaire_response_uuid', $whereUuidClause->getBoundValues());
+
+        if (!empty($uuidResults)) {
+            // now we are going to run through this again and grab all of our data w only the uuid search as our filter
+            // this makes sure we grab the entire patient record and associated data
+            $whereClause = " WHERE qr.questionnaire_response_uuid IN (" . implode(",", array_map(fn($uuid): string => "?", $uuidResults)) . ") ORDER BY qr.create_time DESC ";
+            $statementResults = QueryUtils::sqlStatementThrowException($sqlSelectData . $sql . $whereClause, $uuidResults);
+            $processingResult = new ProcessingResult();
+            foreach ($statementResults as $record) {
+                $processingResult->addData($this->createResultRecordFromDatabaseResult($record));
+            }
+            return $processingResult;
+        }
+
+        return new ProcessingResult();
+    }
+
+    /**
+     * @param ?int  $encounter
+     * @param ?string  $qr_id
+     * @param ?int  $qr_record_id
+     * @param string|array|null  $q
+     * @param ?string  $q_id
+     * @param ?string  $form_response
      * @param bool  $add_report
      * @param array $scores
-     * @return array|false|int|mixed
+     * @param ?string $issuedUuid the uuid a new response is created under, when it was issued
+     *                            before the response existed (a patient app write held for
+     *                            review); a new uuid is created when null. Never for an update.
+     * @param bool $writtenByPatient the patient wrote the response, so it has no creating user
+     *                               (a staff approver is recorded by the review queue instead)
+     * @return array{
+     *   id: mixed,
+     *   response_id: mixed,
+     *   new: bool,
+     * }
      * @throws Exception
      */
     public function saveQuestionnaireResponse(
@@ -267,8 +348,10 @@ class QuestionnaireResponseService extends BaseService
         $q_id = null,
         $form_response = null,
         $add_report = false,
-        $scores = []
-    ) {
+        $scores = [],
+        ?string $issuedUuid = null,
+        bool $writtenByPatient = false
+    ): array {
         $q_content = null;
         $q_title = null;
         $q_record_id = null;
@@ -310,20 +393,18 @@ class QuestionnaireResponseService extends BaseService
         }
 
         $version = 1;
-        if (!empty($fhirQuestionnaireOb)) {
-            $q_id = $q_id ?: $this->getValue($fhirQuestionnaireOb->id);
-            $q_title = $this->getValue($fhirQuestionnaireOb->title);
-            $q_name = $this->getValue($fhirQuestionnaireOb->name);
-            if (empty($q_title)) {
-                $q_title = $q_name;
-            }
-            $q_record_id = $this->questionnaireService->getQuestionnaireIdAndVersion($q_title, $q_id)['id'] ?? null;
+        $q_id = $q_id ?: $this->getValue($fhirQuestionnaireOb->id);
+        $q_title = $this->getValue($fhirQuestionnaireOb->title);
+        $q_name = $this->getValue($fhirQuestionnaireOb->name);
+        if (empty($q_title)) {
+            $q_title = $q_name;
         }
+        $q_record_id = $this->questionnaireService->getQuestionnaireIdAndVersion($q_title, $q_id)['id'] ?? null;
 
         if ($add_report) {
             $response_array = $this->fhirObjectToArray($fhirResponseOb);
             $answers = $this->flattenQuestionnaireResponse($response_array, '|', '');
-            $html = $this->buildQuestionnaireResponseHtml($answers, '|');
+            $html = $this->buildQuestionnaireResponseHtml($answers);
             $report = new FHIRNarrative();
             $report->setStatus(new FHIRNarrativeStatus(['value' => 'generated']));
             $report->setDiv($html);
@@ -335,14 +416,27 @@ class QuestionnaireResponseService extends BaseService
         } else {
             $qr_id = $this->getValue($fhirResponseOb->id);
         }
-        if (empty($qr_id)) {
+        if ($issuedUuid !== null && $qr_id !== null && $qr_id !== '') {
+            throw new Exception(xlt("An issued uuid is only for a new questionnaire response"));
+        }
+        if ($issuedUuid !== null) {
+            if (!UuidRegistry::isValidStringUUID($issuedUuid)) {
+                throw new Exception(xlt("Questionnaire response uuid is invalid"));
+            }
+            $qr_uuid = UuidRegistry::uuidToBytes($issuedUuid);
+            (new UuidRegistry(['table_name' => 'questionnaire_response']))->registerIssuedUuid($qr_uuid);
+            $qr_id = UuidRegistry::uuidToString($qr_uuid);
+            $update_flag = false;
+        } elseif (empty($qr_id)) {
             $qr_uuid = (new UuidRegistry(['table_name' => 'questionnaire_response']))->createUuid();
             // unique id for this set of answers
             $qr_id = UuidRegistry::uuidToString($qr_uuid);
             $update_flag = false;
         } else {
+            $qr_uuid = null;
             $update_flag = true;
         }
+        $id = [];
         if ($update_flag) {
             $id = $this->getQuestionnaireResourceIdAndVersion(null, $qr_id, null);
             if (empty($id)) {
@@ -351,70 +445,138 @@ class QuestionnaireResponseService extends BaseService
         }
 
         $fhirResponseOb->setId(new FHIRId($qr_id));
-        $fhirResponseOb->setQuestionnaire(new FHIRCanonical('fhir/Questionnaire/' . $q_id));
+        $serverConfig = new ServerConfig();
+        $fhirResponseOb->setQuestionnaire(new FHIRCanonical(QuestionnaireCanonical::forResponse(
+            $this->getValue($fhirQuestionnaireOb->url),
+            $this->getValue($fhirQuestionnaireOb->version),
+            $serverConfig->getFhirUrl() . '/Questionnaire/' . $q_id
+        )));
+        // the FHIR reference uses the encounter uuid; the encounter column keeps the encounter id
+        $encounterReference = $encounter;
         if (is_numeric($encounter)) {
             $encounter_uuid = $this::getUuidById($encounter, 'form_encounter', 'encounter');
-            if (!empty($encounter_uuid)) {
-                $encounter = UuidRegistry::uuidToString($encounter_uuid) ?: $encounter;
-            } else {
+            if (empty($encounter_uuid)) {
                 $encounter = 0;
+                $encounterReference = 0;
+            } else {
+                $encounterReference = UuidRegistry::uuidToString($encounter_uuid) ?: $encounter;
             }
         }
-        if (!empty($encounter)) {
+        if (!empty($encounterReference)) {
             $encRef = new FHIRReference();
-            $encRef->setReference(new FHIRString('fhir/Encounter/' . $encounter));
+            $encRef->setReference(new FHIRString('fhir/Encounter/' . $encounterReference));
             $fhirResponseOb->setEncounter($encRef);
         }
         $r_status = $fhirResponseOb->getStatus();
         // todo add author and other meta
         $r_content = $this->jsonSerialize($fhirResponseOb);
 
-        $bind = array(
-            $qr_uuid,
-            $qr_id,
-            $q_record_id,
-            $q_id,
-            $q_title,
-            $_SESSION['authUserID'],
-            $pid,
-            $encounter,
-            1,
-            $r_status ?: 'in-progress',
-            $q_content,
-            $r_content,
-            $form_response
-        );
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+        $dataValues = [
+            'uuid' => $qr_uuid
+            , 'response_id' => $qr_id
+            , 'questionnaire_foreign_id' => $q_record_id
+            , 'questionnaire_id' => $q_id
+            , 'questionnaire_name' => $q_title
+            // if its created by a patient we won't have an authUserID
+            , 'audit_user_id' => $update_flag ? $session->get('authUserID') : null
+            , 'creator_user_id' => $writtenByPatient ? null : $session->get('authUserID')
+            , 'version' => $update_flag ? (int)$id['version'] + 1 : 1
+            , 'last_updated' => date("Y-m-d H:i:s")
+            , 'patient_id' => $pid
+            , 'encounter' => $encounter
+            , 'status' => $r_status ?: 'in-progress'
+            , 'questionnaire' => $q_content
+            , 'questionnaire_response' => $r_content
+            , 'form_response' => $form_response
+            , 'form_score' => null
+            , 'tscore' => null
+            , 'error' => null
+            , 'id' => $id['id'] ?? null
+            , 'isNew' => !$update_flag
+        ];
+
 
         $sql_insert = "INSERT INTO `questionnaire_response` (`uuid`, `response_id`, `questionnaire_foreign_id`, `questionnaire_id`, `questionnaire_name`, `audit_user_id`, `creator_user_id`, `create_time`, `last_updated`, `patient_id`,`encounter`, `version`, `status`, `questionnaire`, `questionnaire_response`, `form_response`, `form_score`, `tscore`, `error`) VALUES (?, ?, ?, ?, ?, NULL, ?, current_timestamp(), current_timestamp(), ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL)";
 
         $sql_update = "UPDATE `questionnaire_response` SET `audit_user_id` = ?,`version` = ?, `last_updated` = ?, `status` = ?, `questionnaire_response` = ?, `form_response` = ?, `form_score` = ?, `tscore`= ?, `error` = ? WHERE `id` = ?";
 
+        $preSaveEvent = new ServiceSaveEvent($this, $dataValues);
+        $updatedPreSaveEvent = $this->getEventDispatcher()->dispatch($preSaveEvent, ServiceSaveEvent::EVENT_PRE_SAVE);
+        $dataValues = $updatedPreSaveEvent->getSaveData();
+
         if ($update_flag) {
-            $version_update = (int)$id['version'] + 1;
-            $bind = array(
-                $_SESSION['authUserID'],
-                $version_update,
-                date("Y-m-d H:i:s"),
-                $r_status ?: 'in-progress',
-                $r_content,
-                $form_response, null, null, null,
-                $id['id']
-            );
+            $bind = [
+                $dataValues['audit_user_id']
+            , $dataValues['version']
+            , $dataValues['last_updated']
+            , $dataValues['status']
+            , $dataValues['questionnaire_response']
+            , $dataValues['form_response']
+            , $dataValues['form_score']
+            , $dataValues['tscore']
+            , $dataValues['error']
+            , $dataValues['id']
+            ];
             $result = sqlQuery($sql_update, $bind);
             $id = $id['id'];
         } else {
+            $bind = [
+                $dataValues['uuid'],
+                $dataValues['response_id'],
+                $dataValues['questionnaire_foreign_id'],
+                $dataValues['questionnaire_id'],
+                $dataValues['questionnaire_name'],
+                $dataValues['creator_user_id'],
+                $dataValues['patient_id'],
+                $dataValues['encounter'],
+                $dataValues['version'],
+                $dataValues['status'],
+                $dataValues['questionnaire'],
+                $dataValues['questionnaire_response'],
+                $dataValues['form_response']
+            ];
             $id = sqlInsert($sql_insert, $bind) ?: 0;
+            $dataValues['id'] = $id;
         }
+        $postSaveEvent = new ServiceSaveEvent($this, $dataValues);
+        $this->getEventDispatcher()->dispatch($postSaveEvent, ServiceSaveEvent::EVENT_POST_SAVE);
 
         return ['id' => $id, 'response_id' => $qr_id, 'new' => !$update_flag];
     }
 
-    /**
-     * @param        $items
-     * @param string $delimiter
-     * @param string $prepend
-     * @return array
-     */
+    public function flattenQuestionnaireResponsePairs($items, string $delimiter = '.', string $prepend = ''): array
+    {
+        $flatArray = [];
+
+        foreach ($items as $key => $value) {
+            // If the current item is an array, recursively process it
+            if (is_array($value)) {
+                if ($key === 'answer') {
+                    // Extract answer value
+                    $flatArray[] = ['answer' => $this->setAnswer($value, true)];
+                } elseif ($key === 'item' || $key === 'linkId') {
+                    // Recursively process the items or linkId
+                    $flatArray = array_merge($flatArray, $this->flattenQuestionnaireResponse($value, $delimiter, $prepend));
+                } else {
+                    // Handle other nested arrays
+                    $flatArray = array_merge($flatArray, $this->flattenQuestionnaireResponse($value, $delimiter, $prepend . $key . $delimiter));
+                }
+            } else {
+                // Handle simple key-value pairs
+                if ($key === 'text' && isset($items['answer'])) {
+                    $flatArray[] = ['question' => $value];
+                } elseif ($key !== 'linkId') {
+                    // Exclude 'linkId' from the flat array
+                    $flatArray[] = [$key => $value];
+                }
+            }
+        }
+        // Merge all elements into a flat array
+        return $flatArray;
+    }
+
     public function flattenQuestionnaireResponse($items, string $delimiter = '.', string $prepend = ''): array
     {
         $flatArray = [];
@@ -443,71 +605,120 @@ class QuestionnaireResponseService extends BaseService
         return array_merge_recursive([], ...$flatArray);
     }
 
-    /**
-     * @param $source array - flattened
-     * @param $delimiter
-     * @return string
-     */
-    public function buildQuestionnaireResponseHtml($source, $delimiter = '|'): string
+    public function groupByItemsRecursively(array $flattenedArray): array
     {
-        $html = <<<head
-        <div style="display: flex;flex-direction: column;flex-basis: 100%;">
-        <form>
-        head;
-        $title = true;
-        foreach ($source as $k => $value) {
-            $v = explode($delimiter, $k);
-            $last = count($v ?? []) - 1;
-            $item = $v[$last];
-            $margin_count = max(substr_count($k, 'item') - 1, 0);
-            $margin = attr($margin_count * 1.5 . 'rem');
-            if ($item === 'text') {
-                if ($title) {
-                    $html .= "<h4>" . text($value) . "</h4>\n";
-                    $title = false;
+        $grouped = [];
+
+        foreach ($flattenedArray as $key => $value) {
+            // Split the key by the delimiter to handle nesting
+            $keys = explode('|', (string) $key);
+            $current = &$grouped;
+
+            // Traverse through the key segments and build the nested structure
+            foreach ($keys as $segment) {
+                // If the segment is numeric, treat it as an array index
+                if (is_numeric($segment)) {
+                    $segment = (int)$segment;
+                    $current[$segment] ??= [];
+                    $current = &$current[$segment];
                 } else {
-                    $html .= "<div style='width:100%;margin:0 0;padding:0 0;'>\n<h5 style='margin:0.25rem auto 0.25rem $margin;'>" . text($value) . "</h5></div>\n";
+                    $current[$segment] ??= [];
+                    $current = &$current[$segment];
                 }
             }
-            if ($item === 'question') {
-                $html .= "<div style='margin: 0 auto 0;'>\n<label style='margin: 0 auto 0 $margin;'><strong>" . text($value) . ":</strong></label>\n";
-            }
-            if ($item === 'answer') {
-                if (is_array($value ?? null)) {
-                    if ($value['unit'] ?? null) {
-                        $value = $value['value'] . ' ' . $value['unit'];
-                    } else {
-                        $v = '';
-                        foreach ($value as $a) {
-                            $v .= $a . ' ';
-                        }
-                        $value = trim($v);
-                    }
-                }
-                $html .= "<span style='margin: 0 auto 0 0.5rem;'>" . text($value) . "</span></div>\n";
+
+            // Assign the value to the final key segment
+            $current = $value;
+        }
+
+        return $grouped;
+    }
+
+    public function buildQuestionnaireResponseHtml($response): string
+    {
+        $html = '<div style="display: flex; flex-direction: column; flex-basis: 100%; line-height: 1.2 !important">';
+        $html .= '<form class="form">';
+
+        // Iterate over each top-level item (section)
+        if (isset($response['item']) && is_array($response['item'])) {
+            foreach ($response['item'] as $section) {
+                $html .= $this->renderItem($section, 0, 1);
             }
         }
-        $html .= <<<foot
-        </form>
-        </div>
-        foot;
+
+        $html .= '</form>';
+        $html .= '</div>';
+
+        return $html;
+    }
+
+    public function renderItem($item, $indentLevel = 0, $flag = 0): string
+    {
+        $html = '';
+        // Render item text if it exists
+        if (isset($item['text'])) {
+            $margin = str_repeat('&nbsp;', $indentLevel * 1); // Indent for nested items
+            $html .= "<div style='margin-left: {$indentLevel}rem; margin-top: 0.1rem;'>\n";
+            if ($flag === 1) {
+                $html .= "<span style='font-size: 1.15rem; font-weight: 550;'>{$margin}" . text($item['text']) . "</span>\n";
+            } else {
+                $html .= "<span style='font-size: 1.1rem; font-weight: 505;''>{$margin}" . text($item['text']) . "</span>\n";
+            }
+        }
+        // Render answer if it exists
+        if (isset($item['answer']) && is_array($item['answer'])) {
+            foreach ($item['answer'] as $answer) {
+                $answerValue = text($this->extractAnswerValue($answer));
+                $html .= "<span style='font-size: 1.1rem; font-weight: 500;'>{$answerValue}</span>\n";
+                // Recursively render any nested items within the answer
+                if (isset($answer['item']) && is_array($answer['item'])) {
+                    foreach ($answer['item'] as $subItem) {
+                        $html .= $this->renderItem($subItem, $indentLevel + 1);
+                    }
+                }
+            }
+        }
+        // Level 2 Recursively render any nested items within the current item. Add a 3rd
+        if (isset($item['item']) && is_array($item['item'])) {
+            foreach ($item['item'] as $subItem) {
+                $html .= $this->renderItem($subItem, $indentLevel + 1);
+            }
+        }
+        $html .= "</div>\n"; // Close the current item
 
         return $html;
     }
 
     /**
-     * @param      $name
-     * @param null $q_id
-     * @param null $uuid
-     * @return array
+     * Display text for one QuestionnaireResponse answer; 'N/A' when it is not an answer array.
+     */
+    public function extractAnswerValue(mixed $answer): string
+    {
+        return is_array($answer) ? self::answerText($answer) : 'N/A';
+    }
+
+    /**
+     * The text the encounter view shows for one answer; see QuestionnaireAnswerText.
+     *
+     * @param array<mixed> $answer
+     */
+    public static function answerText(array $answer): string
+    {
+        return QuestionnaireAnswerText::of($answer);
+    }
+
+
+    /**
+     * @param ?string $q_id
+     * @param ?string $uuid
      */
     public function getQuestionnaireResourceIdAndVersion($name, $q_id = null, $uuid = null): array
     {
         $sql = "Select `id`, `uuid`, response_id, `version` From `questionnaire_response` Where ((`questionnaire_name` IS NOT NULL And `questionnaire_name` = ?) Or (`response_id` IS NOT NULL And `response_id` = ?))";
-        $bind = array($name, $q_id);
+        $bind = [$name, $q_id];
         if (!empty($uuid)) {
             $sql = "Select `id`, `uuid`, response_id, `version` From `questionnaire_response` Where `uuid` = ?";
-            $bind = array($uuid);
+            $bind = [$uuid];
         }
         $response = sqlQuery($sql, $bind) ?: [];
         if (is_array($response) && !empty($response['uuid'] ?? null)) {
@@ -516,20 +727,15 @@ class QuestionnaireResponseService extends BaseService
         return $response;
     }
 
-    /**
-     * @param $id
-     * @param $uuid
-     * @return array
-     */
     public function fetchQuestionnaireResponseById($id, $qr_id, $uuid = null): array
     {
         $id = $id ?: 0;
         if (!empty($uuid)) {
             $sql = "Select * From `questionnaire_response` Where `uuid` = ?";
-            $bind = array($uuid);
+            $bind = [$uuid];
         } else {
             $sql = "Select * From `questionnaire_response` Where (`id` = ?) Or (`response_id` IS NOT NULL And `response_id` = ?)";
-            $bind = array($id, $qr_id);
+            $bind = [$id, $qr_id];
         }
         $response = sqlQuery($sql, $bind) ?: [];
         if (is_array($response) && !empty($response['uuid'])) {
@@ -539,18 +745,19 @@ class QuestionnaireResponseService extends BaseService
         return $response;
     }
 
-    /**
-     * @param $pid
-     * @param $id
-     * @param $name
-     * @param $q_id
-     * @return array
-     */
     public function fetchQuestionnaireResponse($record_id = null, $qr_id = null): array
     {
         $sql = "Select * From `questionnaire_response` Where `id` = ? Or `response_id` = ?";
-        $resource = sqlQuery($sql, array($record_id, $qr_id));
+        $resource = sqlQuery($sql, [$record_id, $qr_id]);
 
         return $resource ?: [];
+    }
+
+    /**
+     * @return array
+     */
+    public function fetchQuestionnaireResponseByResponseId($qr_id)
+    {
+        return $this->fetchQuestionnaireResponse(null, $qr_id);
     }
 }

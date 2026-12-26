@@ -19,16 +19,17 @@ use OpenEMR\Services\UserService;
 
 class UuidUserAccount
 {
-    private $userId;   //uuid
-    private $userRole; //user role
+    private $userRole; // user role
 
     const USER_ROLE_USERS = 'users';
     const USER_ROLE_PATIENT = 'patient';
     const USER_ROLE_SYSTEM = 'system';
 
-    public function __construct(string $userId)
+    /**
+     * @param string $userId uuid that identifies the user
+     */
+    public function __construct(private readonly string $userId)
     {
-        $this->userId = $userId;
     }
 
     // get user account information
@@ -47,7 +48,7 @@ class UuidUserAccount
         switch ($this->userRole) {
             case self::USER_ROLE_SYSTEM:
             case self::USER_ROLE_USERS:
-                $account_sql = "SELECT `id`, `username`, `authorized`, `lname` AS lastname, `fname` AS firstname, `mname` AS middlename, `phone`, `email`, `street`, `city`, `state`, `zip`, CONCAT(fname, ' ', lname) AS fullname FROM `users` WHERE `uuid` = ?";
+                $account_sql = "SELECT `id`, `username`, `authorized`, `active`, `lname` AS lastname, `fname` AS firstname, `mname` AS middlename, `phone`, `email`, `street`, `city`, `state`, `zip`, CONCAT(fname, ' ', lname) AS fullname FROM `users` WHERE `uuid` = ?";
                 break;
             case self::USER_ROLE_PATIENT:
                 $account_sql = "SELECT `pid`, `uuid`, `lname` AS lastname, `fname` AS firstname, `mname` AS middlename, `phone_contact` AS phone, `sex` AS gender, `email`, `DOB` AS birthdate, `street`, `postal_code` AS zip, `city`, `state`, CONCAT(fname, ' ', lname) AS fullname FROM `patient_data` WHERE `uuid` = ?";
@@ -65,9 +66,9 @@ class UuidUserAccount
 
         if (!empty($userAccount)) {
             return $userAccount;
-        } else {
-            return null;
         }
+
+        return null;
     }
 
     // get user role
@@ -75,9 +76,9 @@ class UuidUserAccount
     {
         if (!empty($this->userRole)) {
             return $this->userRole;
-        } else {
-            return $this->collectUserRole();
         }
+
+        return $this->collectUserRole();
     }
 
     // collect user role
@@ -107,7 +108,7 @@ class UuidUserAccount
             } else {
                 $this->userRole = self::USER_ROLE_USERS;
             }
-        } else if (!empty($patientRole['pid'])) {
+        } elseif (!empty($patientRole['pid'])) {
             $counter++;
             $this->userRole = self::USER_ROLE_PATIENT;
         }
@@ -122,8 +123,8 @@ class UuidUserAccount
 
         if (!empty($this->userRole)) {
             return $this->userRole;
-        } else {
-            return null;
         }
+
+        return null;
     }
 }

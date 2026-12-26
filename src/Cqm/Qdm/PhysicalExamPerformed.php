@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -7,7 +9,7 @@ namespace OpenEMR\Cqm\Qdm;
  *
  * This is a class generated with Laminas\Code\Generator.
  *
- * @QDM Version 5.5
+ * @QDM Version 5.6
  * @author Ken Chapple <ken@mi-squared.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General
  * Public License 3
@@ -17,54 +19,61 @@ class PhysicalExamPerformed extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\DateTime $relevantDatetime
      */
-    public $relevantDatetime = null;
+    public $relevantDatetime;
 
     /**
      * @property BaseTypes\Interval $relevantPeriod
      */
-    public $relevantPeriod = null;
+    public $relevantPeriod;
 
     /**
      * @property BaseTypes\Code $reason
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * @property BaseTypes\Code $method
      */
-    public $method = null;
+    public $method;
 
     /**
      * @property BaseTypes\Any $result
      */
-    public $result = null;
+    public $result;
 
     /**
      * @property BaseTypes\Code $anatomicalLocationSite
      */
-    public $anatomicalLocationSite = null;
+    public $anatomicalLocationSite;
 
     /**
      * @property BaseTypes\Code $negationRationale
      */
-    public $negationRationale = null;
+    public $negationRationale;
 
     /**
      * @property array $components
      */
     public $components = [
-        
+
     ];
 
     /**
      * @property BaseTypes\Any $performer
      */
-    public $performer = null;
+    public $performer;
+
+    /**
+     * @property array $relatedTo
+     */
+    public $relatedTo = [
+
+    ];
 
     /**
      * @property string $qdmTitle
@@ -93,4 +102,3 @@ class PhysicalExamPerformed extends QDMBaseType
 
     public $_type = 'QDM::PhysicalExamPerformed';
 }
-

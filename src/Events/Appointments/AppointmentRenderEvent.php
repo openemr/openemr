@@ -19,7 +19,6 @@ use Symfony\Contracts\EventDispatcher\Event;
  *
  * @package OpenEMR\Events
  * @subpackage Appointments
- *
  */
 class AppointmentRenderEvent extends Event
 {
@@ -34,18 +33,18 @@ class AppointmentRenderEvent extends Event
     const RENDER_BELOW_PATIENT = 'appointment.render.below.patient';
 
     /**
-     * @var
+     * This event is triggered by allowing module writers to render just before the close of the appointment form.
      */
-    private $appt;
-
-    public function __construct($appt)
-    {
-        $this->appt = $appt;
-    }
+    const RENDER_BEFORE_ACTION_BAR = 'appointment.render.action-bar.before';
 
     /**
-     * @return array
+     * @param mixed $appt
      */
+    public function __construct(
+        private $appt
+    ) {
+    }
+
     public function getAppt(): array
     {
         return $this->appt;

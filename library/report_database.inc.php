@@ -18,25 +18,17 @@
  *   'date_report_complete'       - Set to date of the report completion (date and time)
  * </pre>
  *
- * Copyright (C) 2012 Brady Miller <brady.g.miller@gmail.com>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
  * @package OpenEMR
  * @author  Brady Miller <brady.g.miller@gmail.com>
- * @link    http://www.open-emr.org
+ * @author  Michael A. Smith <michael@opencoreemr.com>
+ * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2012 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 
 /**
  * Return listing of report results.
@@ -49,7 +41,7 @@ function listingReportDatabase($start_date = '', $end_date = '')
 {
 
   // set $end_date to today's date if empty
-    $end_date = ($end_date) ? $end_date : date('Y-m-d H:i:s');
+    $end_date = $end_date ?: date('Y-m-d H:i:s');
 
   // Collect pertinent information as a pivot table (ie. converting vertical to horizontal row)
     if (empty($start_date)) {
@@ -66,7 +58,7 @@ function listingReportDatabase($start_date = '', $end_date = '')
                            GROUP BY `report_id`
                          ) AS pt
                          WHERE pt.date_report < ?
-                         ORDER BY pt.report_id", array($end_date));
+                         ORDER BY pt.report_id", [$end_date]);
     } else {
         $res = sqlStatement("SELECT *, TIMESTAMPDIFF(MINUTE,pt.date_report,pt.date_report_complete) as `report_time_processing`
                          FROM (
@@ -81,7 +73,7 @@ function listingReportDatabase($start_date = '', $end_date = '')
                            GROUP BY `report_id`
                          ) AS pt
                          WHERE pt.date_report > ? AND pt.date_report < ?
-                         ORDER BY pt.report_id", array($start_date,$end_date));
+                         ORDER BY pt.report_id", [$start_date,$end_date]);
     }
 
     return $res;
@@ -90,21 +82,17 @@ function listingReportDatabase($start_date = '', $end_date = '')
 /**
  * Simply reserves a report id for use in the report results tracking/storing/viewing item in database..
  *
- * @return  integer           Report id that was assigned in database
+ * @return int Report id that was assigned in database
  */
 function bookmarkReportDatabase()
 {
 
   // Retrieve a new report id
     $query = sqlQuery("SELECT max(`report_id`) as max_report_id FROM `report_results`");
-    if (empty($query)) {
-        $new_report_id = 1;
-    } else {
-        $new_report_id = $query['max_report_id'] + 1;
-    }
+    $new_report_id = empty($query) ? 1 : $query['max_report_id'] + 1;
 
   // Set the bookmark token
-    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", array ($new_report_id,"bookmark",1));
+    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", [$new_report_id,"bookmark",1]);
 
     return $new_report_id;
 }
@@ -114,8 +102,8 @@ function bookmarkReportDatabase()
  *
  * @param   string   $type       Report type identifier
  * @param   array    $fields     Array containing pertinent report details (Do NOT use 'bookmark', 'progress','type','progress_patients', 'data', 'date_report' or 'no_json_support' as keys in array; they will be ignored)
- * @param   integer  $report_id  Report id (if have already bookmarked a report id)
- * @return  integer              Report id that is assigned to the report
+ * @param int $report_id Report id (if have already bookmarked a report id)
+ * @return int Report id that is assigned to the report
  */
 function beginReportDatabase($type, $fields, $report_id = null)
 {
@@ -123,41 +111,30 @@ function beginReportDatabase($type, $fields, $report_id = null)
   // Retrieve a new report id, if needed.
     if (empty($report_id)) {
         $query = sqlQuery("SELECT max(`report_id`) as max_report_id FROM `report_results`");
-        if (empty($query)) {
-            $new_report_id = 1;
-        } else {
-            $new_report_id = $query['max_report_id'] + 1;
-        }
+        $new_report_id = empty($query) ? 1 : $query['max_report_id'] + 1;
     } else {
         $new_report_id = $report_id;
     }
 
   // Set the required tokens
-    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", array ($new_report_id,"progress","pending"));
-    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", array ($new_report_id,"type",$type));
-    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", array ($new_report_id,"progress_items","0"));
-    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", array ($new_report_id,"data",""));
-    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", array ($new_report_id,"date_report",date("Y-m-d H:i:s")));
+    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", [$new_report_id,"progress","pending"]);
+    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", [$new_report_id,"type",$type]);
+    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", [$new_report_id,"progress_items","0"]);
+    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", [$new_report_id,"data",""]);
+    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", [$new_report_id,"date_report",date("Y-m-d H:i:s")]);
 
   // Set the fields tokens
     if (!empty($fields)) {
         foreach ($fields as $key => $value) {
             // skip the special tokens
             if (
-                ($key == "type") ||
-                ($key == "data") ||
-                ($key == "progress") ||
-                ($key == "progress_items") ||
-                ($key == "total_items") ||
-                ($key == "date_report") ||
-                ($key == "date_report_complete") ||
-                ($key == "bookmark")
+                in_array($key, ["type", "data", "progress", "progress_items", "total_items", "date_report", "date_report_complete", "bookmark"])
             ) {
                 continue;
             }
 
             // place the token
-            sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", array ($new_report_id,$key,$value));
+            sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", [$new_report_id,$key,$value]);
         }
     }
 
@@ -169,26 +146,26 @@ function beginReportDatabase($type, $fields, $report_id = null)
  * Insert total items to process in database.
  * For performance reasons, it is assumed that the total_items does not already exists in current database entry.
  *
- * @param   integer  $report_id    Report id
- * @param   integer  $total_items  Total number of items that will be processed
+ * @param int $report_id Report id
+ * @param int $total_items Total number of items that will be processed
  */
-function setTotalItemsReportDatabase($report_id, $total_items)
+function setTotalItemsReportDatabase($report_id, $total_items): void
 {
   // Insert the total items that are to be processed
-    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", array ($report_id,"total_items",$total_items));
+    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", [$report_id,"total_items",$total_items]);
 }
 
 /**
  * Update report results in database(basically update number of items (patients) that has been processed in pending reports).
  * For performance reasons, it is assumed that the progress_items token already exists in current database entry.
  *
- * @param   integer  $report_id           Report id
- * @param   integer  $items_processed  Number of items that have been processed
+ * @param int $report_id Report id
+ * @param int $items_processed Number of items that have been processed
  */
-function updateReportDatabase($report_id, $items_processed)
+function updateReportDatabase($report_id, $items_processed): void
 {
   // Update the items that have been processed
-    sqlStatement("UPDATE `report_results` SET `field_value`=? WHERE `report_id`=? AND `field_id`='progress_items'", array($items_processed,$report_id));
+    sqlStatement("UPDATE `report_results` SET `field_value`=? WHERE `report_id`=? AND `field_id`='progress_items'", [$items_processed,$report_id]);
 }
 
 /**
@@ -196,38 +173,38 @@ function updateReportDatabase($report_id, $items_processed)
  * For performance reasons, it is assumed that the data and progress tokens already exists in current database entry.
  * For performance reasons, it is assumed that the date_report_complete does not already exists in current database entry.
  *
- * @param   integer  $report_id  Report id
+ * @param int $report_id Report id
  * @param   string   $data       Report results/data
  */
-function finishReportDatabase($report_id, $data)
+function finishReportDatabase($report_id, $data): void
 {
 
   // Record the data
-    sqlStatement("UPDATE `report_results` SET `field_value`=? WHERE `report_id`=? AND `field_id`='data'", array($data,$report_id));
+    sqlStatement("UPDATE `report_results` SET `field_value`=? WHERE `report_id`=? AND `field_id`='data'", [$data,$report_id]);
 
   // Record the finish date/time
-    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", array ($report_id,"date_report_complete",date("Y-m-d H:i:s")));
+    sqlStatement("INSERT INTO `report_results` (`report_id`,`field_id`,`field_value`) VALUES (?,?,?)", [$report_id,"date_report_complete",date("Y-m-d H:i:s")]);
 
   // Set progress to complete
-    sqlStatement("UPDATE `report_results` SET `field_value`='complete' WHERE `report_id`=? AND `field_id`='progress'", array($report_id));
+    sqlStatement("UPDATE `report_results` SET `field_value`='complete' WHERE `report_id`=? AND `field_id`='progress'", [$report_id]);
 }
 
 /**
  * Collect report results from database.
  *
- * @param   integer  $report_id  Report id
+ * @param int $report_id Report id
  * @return  array                Array of id/values for a report
  */
-function collectReportDatabase($report_id)
+function collectReportDatabase($report_id): array
 {
 
   // Collect the rows of data
-    $res = sqlStatement("SELECT * FROM `report_results` WHERE `report_id`=?", array($report_id));
+    $res = sqlStatement("SELECT * FROM `report_results` WHERE `report_id`=?", [$report_id]);
 
   // Convert data into an array
-    $final_array = array();
+    $final_array = [];
     while ($row = sqlFetchArray($res)) {
-        $final_array = array_merge($final_array, array($row['field_id'] => $row['field_value']));
+        $final_array = array_merge($final_array, [$row['field_id'] => $row['field_value']]);
     }
 
     return $final_array;
@@ -236,31 +213,31 @@ function collectReportDatabase($report_id)
 /**
  * Get status of report from database.
  *
- * @param   integer  $report_id  Report id
+ * @param int $report_id Report id
  * @return  string               Status report (PENDING, COMPLETE, or return a string with progress)
  */
-function getStatusReportDatabase($report_id)
+function getStatusReportDatabase($report_id): string
 {
 
   // Collect the pertinent rows of data
-    $res = sqlStatement("SELECT `field_id`, `field_value` FROM `report_results` WHERE `report_id`=? AND (`field_id`='progress' OR `field_id`='total_items' OR `field_id`='progress_items')", array($report_id));
+    $res = sqlStatement("SELECT `field_id`, `field_value` FROM `report_results` WHERE `report_id`=? AND (`field_id`='progress' OR `field_id`='total_items' OR `field_id`='progress_items')", [$report_id]);
 
-  // If empty, then just return Pending, since stil haven't likely created the entries yet
+  // If empty, then just return Pending, since still haven't likely created the entries yet
     if (sqlNumRows($res) < 1) {
         return "PENDING";
     }
 
   // Place into an array for quick processing
-    $final_array = array();
+    $final_array = [];
     while ($row = sqlFetchArray($res)) {
-        $final_array = array_merge($final_array, array($row['field_id'] => $row['field_value']));
+        $final_array = array_merge($final_array, [$row['field_id'] => $row['field_value']]);
     }
 
     if ($final_array['progress'] == "complete") {
         // return COMPLETE
         return "COMPLETE";
     } else {
-        $final_array['progress_items'] = ($final_array['progress_items']) ? $final_array['progress_items'] : 0;
+        $final_array['progress_items'] = $final_array['progress_items'] ?: 0;
         return $final_array['progress_items'] . " / " . $final_array['total_items'] . " " . xl("Patients");
     }
 }
@@ -268,34 +245,34 @@ function getStatusReportDatabase($report_id)
 /**
  * Insert itemization item into database.
  *
- * @param   integer  $report_id         Report id
- * @param   integer  $itemized_test_id  Itemized test id
- * @param   integer  $pass              0 is fail, 1 is pass, 2 is exclude
- * @param   integer  $patient_id        Patient pid
+ * @param int $report_id Report id
+ * @param int $itemized_test_id Itemized test id
+ * @param int $pass 0 is fail, 1 is pass, 2 is exclude
+ * @param int $patient_id Patient pid
  * @param   string   $numerator_label  Numerator label (if applicable)
  * @param   string   $rule_id  The name of the rule that was used to generate this item
  * @param   string   $itemized_details  JSON of itemized details about this rule (if applicable)
  */
-function insertItemReportTracker($report_id, $itemized_test_id, $pass, $patient_id, $numerator_label = '', $rule_id = '', $itemizedDetails = '')
+function insertItemReportTracker($report_id, $itemized_test_id, $pass, $patient_id, $numerator_label = '', $rule_id = '', $itemizedDetails = ''): void
 {
-    $sqlParameters = array($report_id,$itemized_test_id,$numerator_label,$pass,$patient_id, $rule_id, $itemizedDetails);
+    $sqlParameters = [$report_id,$itemized_test_id,$numerator_label,$pass,$patient_id, $rule_id, $itemizedDetails];
     sqlStatementCdrEngine("INSERT INTO `report_itemized` (`report_id`,`itemized_test_id`,`numerator_label`,`pass`,`pid`,`rule_id`,`item_details`) VALUES (?,?,?,?,?,?,?)", $sqlParameters);
 }
 
 /**
  * Collect a rules display title for itemized report.
  *
- * @param   integer  $report_id         Report id
- * @param   integer  $itemized_test_id  Itemized test id
- * @param   integer  $numerator_label   Numerator label (if applicable)
- * @return  string/boolean              Rule title for itemization display (false if nothing found)
+ * @param int $report_id Report id
+ * @param int $itemized_test_id Itemized test id
+ * @param string $numerator_label Numerator label (if applicable)
+ * @return string|bool Rule title for itemization display (false if nothing found)
  */
 function collectItemizedRuleDisplayTitle($report_id, $itemized_test_id, $numerator_label = '')
 {
     $dispTitle = "";
     $report_view = collectReportDatabase($report_id);
     $type_report = $report_view['type'];
-    $dataSheet = json_decode($report_view['data'], true);
+    $dataSheet = json_decode((string) $report_view['data'], true);
     $display_group_provider_info = false;
     $group_label = '';
     $group_provider_label = '';
@@ -310,28 +287,24 @@ function collectItemizedRuleDisplayTitle($report_id, $itemized_test_id, $numerat
                 $group_label = xlt('Group') . ': ' . text($row['name']) . ' ( ' . xlt('TIN') . ' '
                     . text($row['federaltaxid']) . ' )';
                 $group_provider_label = $group_label;
-            } else if (isset($row['is_provider'])) {
+            } elseif (isset($row['is_provider'])) {
                 $provider_label = ' ' . xlt('Provider') . ': ' . text($row['prov_fname']) . ',' . text($row['prov_lname'])
                     . ' ( ' . xlt('NPI') . ' ' . text($row['npi']) . ' ) ';
-                if (isset($row['is_provider_in_group'])) {
-                    $group_provider_label = $group_label . ' ' . $provider_label;
-                } else {
-                    $group_provider_label = $provider_label;
-                }
+                $group_provider_label = isset($row['is_provider_in_group']) ? $group_label . ' ' . $provider_label : $provider_label;
             }
         }
 
         if (isset($row['is_main']) || isset($row['is_sub'])) {
             if (isset($row['is_main'])) {
                 // Store this
-                $dispTitle = $group_provider_label . ' ' . generate_display_field(array('data_type' => '1','list_id' => 'clinical_rules'), $row['id']);
+                $dispTitle = $group_provider_label . ' ' . generate_display_field(['data_type' => '1','list_id' => 'clinical_rules'], $row['id']);
             }
 
             if (($row['itemized_test_id'] == $itemized_test_id) && (($row['numerator_label'] ?? '') == $numerator_label)) {
                 // We have a hit, build on the $dispTitle created above
                 if (isset($row['is_main'])) {
                     $tempCqmAmcString = "";
-                    if (($type_report == "cqm") || ($type_report == "cqm_2011") || ($type_report == "cqm_2014")) {
+                    if (in_array($type_report, ["cqm", "cqm_2011", "cqm_2014"])) {
                         if (!empty($row['cqm_pqri_code'])) {
                             $tempCqmAmcString .= " " . xlt('PQRI') . ":" . text($row['cqm_pqri_code']) . " ";
                         }
@@ -377,8 +350,8 @@ function collectItemizedRuleDisplayTitle($report_id, $itemized_test_id, $numerat
                         $dispTitle .= ", " . xlt($row['concatenated_label']) . " ";
                     }
                 } else { // isset($row['is_sub']
-                    $dispTitle .= " - " .  generate_display_field(array('data_type' => '1','list_id' => 'rule_action_category'), $row['action_category']);
-                    $dispTitle .= ": " . generate_display_field(array('data_type' => '1','list_id' => 'rule_action'), $row['action_item']);
+                    $dispTitle .= " - " .  generate_display_field(['data_type' => '1','list_id' => 'rule_action_category'], $row['action_category']);
+                    $dispTitle .= ": " . generate_display_field(['data_type' => '1','list_id' => 'rule_action'], $row['action_item']);
                 }
 
                 return $dispTitle;
@@ -392,13 +365,13 @@ function collectItemizedRuleDisplayTitle($report_id, $itemized_test_id, $numerat
 /**
  * Collect patient listing from CDR reports itemization.
  *
- * @param   integer  $report_id         Report id
- * @param   integer  $itemized_test_id  Itemized test id
+ * @param int $report_id Report id
+ * @param int $itemized_test_id Itemized test id
  * @param   string   $pass              options are 'fail', 'pass', 'exclude', 'init_patients', 'exception' and 'all'
- * @param   integer  $numerator_label   Numerator label (if applicable)
- * @param   integer  $sqllimit          Sql query pagination info
- * @param   integer  $fstart            Sql query pagination info
- * @return  array/integer               Array list or a count
+ * @param string $numerator_label Numerator label (if applicable)
+ * @param int $sqllimit Sql query pagination info
+ * @param int $fstart Sql query pagination info
+ * @return array|int Array list or a count
  */
 function collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass = 'all', $numerator_label = '', $count = false, $sqllimit = 'all', $fstart = 0)
 {
@@ -430,12 +403,12 @@ function collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass =
             break;
     }
 
-    $sqlParameters = array($report_id,$itemized_test_id,$numerator_label);
+    $sqlParameters = [$report_id,$itemized_test_id,$numerator_label];
 
     if ($pass == "all") {
         $sql_where = " WHERE `report_itemized`.`pass` != 3 AND `report_itemized`.`report_id` = ? AND `report_itemized`.`itemized_test_id` = ? AND `report_itemized`.`numerator_label` = ? ";
     } elseif ($pass == "fail") {
-        $exlPidArr = array();
+        $exlPidArr = [];
         $exludeResult = collectItemizedPatientsCdrReport($report_id, $itemized_test_id, 'exclude', $numerator_label, false, $sqllimit, $fstart);
         foreach ($exludeResult as $exlResArr) {
             $exlPidArr[] = $exlResArr['pid'];
@@ -457,7 +430,8 @@ function collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass =
     $sql_query = "SELECT " . $given . " FROM `patient_data` JOIN `report_itemized` ON `patient_data`.`pid` = `report_itemized`.`pid` " . $sql_where . " ORDER BY " . $orderby;
 
     if ($sqllimit != "all") {
-        $sql_query .= " limit " . escape_limit($fstart) . ", " . escape_limit($sqllimit);
+        $sql_query .= " LIMIT ? OFFSET ?";
+        array_push($sqlParameters, max(0, (int) $sqllimit), max(0, (int) $fstart));
     }
 
     if ($count) {
@@ -466,7 +440,7 @@ function collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass =
     } else {
         $rez = sqlStatementCdrEngine($sql_query, $sqlParameters);
         // create array of listing for return
-        $returnval = array();
+        $returnval = [];
         for ($iter = 0; $row = sqlFetchArray($rez); $iter++) {
             $returnval[$iter] = $row;
         }
@@ -477,6 +451,7 @@ function collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass =
 
 /**
  * Formats the report data into a format that can be consumed by the twig rendering output.
+ *
  * @param $report_id The report that we are formatting
  * @param $data string json encoded report data retrieved from the database
  * @param $is_amc boolean True if this is an AMC report
@@ -485,14 +460,15 @@ function collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass =
  * @param $amc_report_types If an AMC report, the specific AMC report type
  * @return array A formatted array of record rows to be used for displaying a CQM/AMC/Standard report.
  */
-function formatReportData($report_id, &$data, $is_amc, $is_cqm, $type_report, $amc_report_types = array())
+function formatReportData($report_id, &$data, $is_amc, $is_cqm, $type_report, $amc_report_types = []): array
 {
-    $dataSheet = json_decode($data, true) ?? [];
+    $dataSheet = (json_decode((string) $data, true)) ?? [];
     $formatted = [];
     $main_pass_filter = 0;
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
     foreach ($dataSheet as $row) {
         $row['type'] = $type_report;
-        $row['total_patients'] = $row['total_patients'] ?? 0;
+        $row['total_patients'] ??= 0;
         $failed_items = null;
         $displayFieldSubHeader = "";
 
@@ -505,7 +481,7 @@ function formatReportData($report_id, &$data, $is_amc, $is_cqm, $type_report, $a
             if (isset($row['cqm_nqf_code'])) {
                 $displayFieldSubHeader .= " " . xl('NQF') . ":" . $row['cqm_nqf_code'] . " ";
             }
-        } else if ($is_amc) {
+        } elseif ($is_amc) {
             $row['type'] = 'amc';
             if (!empty($amc_report_types[$type_report]['code_col'])) {
                 $code_col = $amc_report_types[$type_report]['code_col'];
@@ -517,7 +493,7 @@ function formatReportData($report_id, &$data, $is_amc, $is_cqm, $type_report, $a
         if (isset($row['is_main'])) {
             // note that the is_main record must always come before is_sub in the report or the data will not work.
             $main_pass_filter = $row['pass_filter'] ?? 0;
-            $row['display_field'] = generate_display_field(array('data_type' => '1','list_id' => 'clinical_rules'), $row['id']);
+            $row['display_field'] = generate_display_field(['data_type' => '1','list_id' => 'clinical_rules'], $row['id']);
             if ($type_report == "standard") {
                 // Excluded is not part of denominator in standard rules so do not use in calculation
                 $failed_items = $row['pass_filter'] - $row['pass_target'];
@@ -525,23 +501,23 @@ function formatReportData($report_id, &$data, $is_amc, $is_cqm, $type_report, $a
                 $failed_items = $row['pass_filter'] - $row['pass_target'] - $row['excluded'];
             }
             $row['display_field_sub'] = ($displayFieldSubHeader != "") ? "($displayFieldSubHeader)" : null;
-        } else if (isset($row['is_sub'])) {
-            $row['display_field'] = generate_display_field(array('data_type' => '1','list_id' => 'rule_action_category'), $row['action_category'])
-                . ': ' . generate_display_field(array('data_type' => '1','list_id' => 'rule_action'), $row['action_item']);
+        } elseif (isset($row['is_sub'])) {
+            $row['display_field'] = generate_display_field(['data_type' => '1','list_id' => 'rule_action_category'], $row['action_category'])
+                . ': ' . generate_display_field(['data_type' => '1','list_id' => 'rule_action'], $row['action_item']);
             // Excluded is not part of denominator in standard rules so do not use in calculation
             $failed_items = $main_pass_filter - $row['pass_target'];
-        } else if (isset($row['is_plan'])) {
-            $row['display_field'] = generate_display_field(array('data_type' => '1','list_id' => 'clinical_plans'), $row['id']);
+        } elseif (isset($row['is_plan'])) {
+            $row['display_field'] = generate_display_field(['data_type' => '1','list_id' => 'clinical_plans'], $row['id']);
         }
 
         if (isset($row['itemized_test_id'])) {
-            $csrf_token = CsrfUtils::collectCsrfToken();
+            $csrf_token = CsrfUtils::collectCsrfToken(session: $session);
 
             $base_link = sprintf(
                 "../main/finder/patient_select.php?from_page=cdr_report&report_id=%d"
                 . "&itemized_test_id=%d&numerator_label=%s&csrf_token_form=%s",
-                urlencode($report_id),
-                urlencode($row['itemized_test_id']),
+                urlencode((string) $report_id),
+                urlencode((string) $row['itemized_test_id']),
                 urlencode($row['numerator_label'] ?? ''),
                 urlencode($csrf_token)
             );

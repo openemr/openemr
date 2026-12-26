@@ -1,0 +1,100 @@
+<?php declare(strict_types = 1);
+
+$ignoreErrors = [];
+$ignoreErrors[] = [
+    'message' => '#^Call to function convertWeightToUs\\(\\) with incorrect case\\: convertWeightToUS$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/vitals/growthchart/chart.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function header\\(\\) with incorrect case\\: Header$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../interface/login/login.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function getFacility\\(\\) with incorrect case\\: getfacility$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/pnuserapi.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function header\\(\\) with incorrect case\\: Header$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-weno/templates/weno_users.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function ctGenCbox\\(\\) with incorrect case\\: ctGenCBox$#',
+    'count' => 12,
+    'path' => __DIR__ . '/../../interface/super/edit_list.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function gettype\\(\\) with incorrect case\\: GetType$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../library/classes/smtp/sasl.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function key\\(\\) with incorrect case\\: Key$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../library/classes/smtp/sasl.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function next\\(\\) with incorrect case\\: Next$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/smtp/sasl.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function reset\\(\\) with incorrect case\\: Reset$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/smtp/sasl.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function gettype\\(\\) with incorrect case\\: GetType$#',
+    'count' => 4,
+    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function htmlentities\\(\\) with incorrect case\\: HtmlEntities$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function key\\(\\) with incorrect case\\: Key$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function ksort\\(\\) with incorrect case\\: KSort$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function next\\(\\) with incorrect case\\: Next$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function reset\\(\\) with incorrect case\\: Reset$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function define\\(\\) with incorrect case\\: DEFINE$#',
+    'count' => 7,
+    'path' => __DIR__ . '/../../portal/account/index_reset.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function header\\(\\) with incorrect case\\: Header$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../portal/index.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function getPatientAge\\(\\) with incorrect case\\: getpatientAge$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../sites/default/LBF/LBFathbf.plugin.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to function getPatientAge\\(\\) with incorrect case\\: getpatientAge$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../sites/default/LBF/LBFvbf.plugin.php',
+];
+
+return ['parameters' => ['ignoreErrors' => $ignoreErrors]];

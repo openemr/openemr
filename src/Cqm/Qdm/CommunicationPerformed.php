@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -7,7 +9,7 @@ namespace OpenEMR\Cqm\Qdm;
  *
  * This is a class generated with Laminas\Code\Generator.
  *
- * @QDM Version 5.5
+ * @QDM Version 5.6
  * @author Ken Chapple <ken@mi-squared.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General
  * Public License 3
@@ -17,49 +19,49 @@ class CommunicationPerformed extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\Code $category
      */
-    public $category = null;
+    public $category;
 
     /**
      * @property BaseTypes\Code $medium
      */
-    public $medium = null;
+    public $medium;
 
     /**
      * @property BaseTypes\Any $sender
      */
-    public $sender = null;
+    public $sender;
 
     /**
      * @property BaseTypes\Any $recipient
      */
-    public $recipient = null;
+    public $recipient;
 
     /**
      * @property array $relatedTo
      */
     public $relatedTo = [
-        
+
     ];
 
     /**
      * @property BaseTypes\DateTime $sentDatetime
      */
-    public $sentDatetime = null;
+    public $sentDatetime;
 
     /**
      * @property BaseTypes\DateTime $receivedDatetime
      */
-    public $receivedDatetime = null;
+    public $receivedDatetime;
 
     /**
      * @property BaseTypes\Code $negationRationale
      */
-    public $negationRationale = null;
+    public $negationRationale;
 
     /**
      * @property string $qdmTitle
@@ -88,4 +90,3 @@ class CommunicationPerformed extends QDMBaseType
 
     public $_type = 'QDM::CommunicationPerformed';
 }
-

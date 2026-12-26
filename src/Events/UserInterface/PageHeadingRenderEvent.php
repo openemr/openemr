@@ -2,32 +2,29 @@
 
 /**
  * PageHeadingRenderEvent class is fired from the OemrUI class prior to rendering the page-level action buttons, allowing
- * event listeners to render action buttons into the list with limited UI flexability.
+ * event listeners to render action buttons into the list with limited UI flexibility.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  *
  * @author    Robert Down <robertdown@live.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2023 Providence Healthtech
  * @copyright Copyright (c) 2023 Robert Down <robertdown@live.com>
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Events\UserInterface;
 
-use OpenEMR\Menu\MenuItems;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Menu\MenuItemInterface;
+use OpenEMR\Menu\MenuItems;
+use Symfony\Contracts\EventDispatcher\Event;
 
-class PageHeadingRenderEvent
+class PageHeadingRenderEvent extends Event
 {
     const EVENT_PAGE_HEADING_RENDER = 'oemrui.page.header.render';
-
-    /**
-     * The PageID being rendered
-     *
-     * @var string
-     */
-    private string $page_id;
 
     private array $actions;
 
@@ -36,25 +33,27 @@ class PageHeadingRenderEvent
      *
      * @var MenuItems
      */
-    private MenuItems $primary_menu;
+    private readonly MenuItems $primary_menu;
 
     /**
-     * UserEditRenderEvent constructor.
-     * @param string $pageName
-     * @param int|null $userId The userid that is being edited, null if this is a brand new user
-     * @param array $context
+     * HTML content to inject into the title nav area (between page title and action buttons)
+     *
+     * @var string
      */
-    public function __construct(string $page_id)
-    {
-        $this->page_id = $page_id;
+    private string $titleNavContent = '';
+
+    /**
+     * @param string $page_id The PageID being rendered
+     */
+    public function __construct(
+        private readonly string $page_id
+    ) {
         $this->actions = [];
         $this->primary_menu = new MenuItems();
     }
 
     /**
      * Return the page ID being rendered
-     *
-     * @return string
      */
     public function getPageId(): string
     {
@@ -71,7 +70,6 @@ class PageHeadingRenderEvent
      *
      * @param MenuItemInterface $item The item to add
      * @param integer|null $position The position to push the item too. Optional, default behavior appends. Must be position
-     * @return PageHeadingRenderEvent
      */
     public function setPrimaryMenuItem(MenuItemInterface $item, ?int $position = null): PageHeadingRenderEvent
     {
@@ -98,21 +96,29 @@ class PageHeadingRenderEvent
 
     public function getPrimaryMenuItems(): MenuItems
     {
-        return $this->primary_menu;
+        $items = $this->primary_menu;
+
+        foreach ($items as $k => $i) {
+            // No check if ACL element is absent
+            if (count($i->getAcl()) == 0) {
+                continue;
+            }
+
+            // Unset the item if the user does not have access
+            $acl = $i->getAcl();
+            $rv = (count($acl) > 2) ? $acl[2] : '';
+            if (AclMain::aclCheckCore($acl[0], $acl[1], '', $rv) === false) {
+                unset($items[$k]);
+            }
+        }
+        return $items;
     }
 
-    /**
-     * @return array|null
-     */
     public function getActions(): array
     {
         return $this->actions;
     }
 
-    /**
-     * @param array
-     * @return UserEditRenderEvent
-     */
     public function setActions(array $actions): PageHeadingRenderEvent
     {
         foreach ($actions as $action) {
@@ -122,6 +128,37 @@ class PageHeadingRenderEvent
         }
 
         $this->actions = $actions;
+        return $this;
+    }
+
+    /**
+     * Get HTML content to be injected into the title nav area
+     * (between the page title and the action buttons)
+     */
+    public function getTitleNavContent(): string
+    {
+        return $this->titleNavContent;
+    }
+
+    /**
+     * Set HTML content to be injected into the title nav area
+     *
+     * @param string $content HTML content to inject
+     */
+    public function setTitleNavContent(string $content): PageHeadingRenderEvent
+    {
+        $this->titleNavContent = $content;
+        return $this;
+    }
+
+    /**
+     * Append HTML content to the title nav area
+     *
+     * @param string $content HTML content to append
+     */
+    public function appendTitleNavContent(string $content): PageHeadingRenderEvent
+    {
+        $this->titleNavContent .= $content;
         return $this;
     }
 }

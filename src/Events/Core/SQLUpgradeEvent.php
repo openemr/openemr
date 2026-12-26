@@ -6,7 +6,7 @@
  * need to handle this use case.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  *
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Discover and Change, Inc. <snielson@discoverandchange.com>
@@ -15,9 +15,10 @@
 
 namespace OpenEMR\Events\Core;
 
-use OpenEMR\Services\Utils\SQLUpgradeService;
+use OpenEMR\Services\Utils\Interfaces\ISQLUpgradeService;
+use Symfony\Contracts\EventDispatcher\Event;
 
-class SQLUpgradeEvent
+class SQLUpgradeEvent extends Event
 {
     /**
      * This event is triggered just before the upgrade starts processing the upgrade file
@@ -30,76 +31,45 @@ class SQLUpgradeEvent
     const EVENT_UPGRADE_POST = 'core.upgrade.sql.post';
 
     /**
-     * @var string The filename that was executed to upgrade the database
+     * @param string $filename The filename that was executed to upgrade the database
+     * @param string $path The path to the filename that was executed.
+     * @param ISQLUpgradeService $sqlUpgradeService The sql upgrade service object
      */
-    private $filename;
-
-    /**
-     * @var string The path to the filename that was executed.
-     */
-    private $path;
-
-    /**
-     * @var SQLUpgradeService The sql upgrade service object
-     */
-    private $sqlUpgradeService;
-
-    public function __construct($filename, $path, SQLUpgradeService $upgradeService)
-    {
-        $this->filename = $filename;
-        $this->path = $path;
-        $this->sqlUpgradeService = $upgradeService;
+    public function __construct(
+        private $filename,
+        private $path,
+        private ISQLUpgradeService $sqlUpgradeService
+    ) {
     }
 
-    /**
-     * @return string
-     */
     public function getFilename(): string
     {
         return $this->filename;
     }
 
-    /**
-     * @param string $filename
-     * @return SQLUpgradeEvent
-     */
     public function setFilename(string $filename): SQLUpgradeEvent
     {
         $this->filename = $filename;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getPath(): string
     {
         return $this->path;
     }
 
-    /**
-     * @param string $path
-     * @return SQLUpgradeEvent
-     */
     public function setPath(string $path): SQLUpgradeEvent
     {
         $this->path = $path;
         return $this;
     }
 
-    /**
-     * @return SQLUpgradeService
-     */
-    public function getSqlUpgradeService(): SQLUpgradeService
+    public function getSqlUpgradeService(): ISQLUpgradeService
     {
         return $this->sqlUpgradeService;
     }
 
-    /**
-     * @param SQLUpgradeService $sqlUpgradeService
-     * @return SQLUpgradeEvent
-     */
-    public function setSqlUpgradeService(SQLUpgradeService $sqlUpgradeService): SQLUpgradeEvent
+    public function setSqlUpgradeService(ISQLUpgradeService $sqlUpgradeService): SQLUpgradeEvent
     {
         $this->sqlUpgradeService = $sqlUpgradeService;
         return $this;

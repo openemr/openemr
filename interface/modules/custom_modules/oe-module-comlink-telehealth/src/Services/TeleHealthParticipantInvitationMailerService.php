@@ -4,7 +4,7 @@
  * Handles participant invitation emails sent out for inviting third party patients to a telehealth session.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Comlink Inc <https://comlinkinc.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -16,10 +16,10 @@ use Comlink\OpenEMR\Modules\TeleHealthModule\Events\TelehealthNotificationSendEv
 use Comlink\OpenEMR\Modules\TeleHealthModule\Models\NotificationSendAddress;
 use Comlink\OpenEMR\Modules\TeleHealthModule\TelehealthGlobalConfig;
 use MyMailer;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OneTimeAuth;
-use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\Services\LogoService;
-use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Twig\Environment;
 
 class TeleHealthParticipantInvitationMailerService
@@ -27,29 +27,9 @@ class TeleHealthParticipantInvitationMailerService
     const MESSAGE_ID_TELEHEALTH_EXISTING_PATIENT = 'comlink-telehealth-invitation-existing-patient';
 
     const MESSAGE_ID_TELEHEALTH_NEW_PATIENT = 'comlink-telehealth-invitation-new-patient';
-    private $publicPathFQDN;
 
-    /**
-     * @var Environment
-     */
-    private $twig;
-
-    /**
-     * @var TelehealthGlobalConfig
-     */
-    private $config;
-
-    /**
-     * @var EventDispatcher
-     */
-    private $dispatcher;
-
-    public function __construct(EventDispatcher $dispatcher, Environment $twig, $publicPathFQDN, TelehealthGlobalConfig $config)
+    public function __construct(private readonly EventDispatcherInterface $dispatcher, private readonly Environment $twig, private $publicPathFQDN, private readonly TelehealthGlobalConfig $config)
     {
-        $this->dispatcher = $dispatcher;
-        $this->twig = $twig;
-        $this->publicPathFQDN = $publicPathFQDN;
-        $this->config = $config;
     }
 
     public function sendInvitationToExistingPatient($patient, $session, $thirdPartyLaunchAction)
@@ -69,15 +49,12 @@ class TeleHealthParticipantInvitationMailerService
     /**
      * Returns the data that for the mailer invitation that can be used to manually send the invitation outside of
      * the OpenEMR mailer system. IE a user could take the html or link properties and send them via their own email.
-     * @param $patient
-     * @param $session
-     * @param $thirdPartyLaunchAction
-     * @return array
+     *
      * @throws \Twig\Error\LoaderError
      * @throws \Twig\Error\RuntimeError
      * @throws \Twig\Error\SyntaxError
      */
-    public function getMailerInvitationForManualSend($patient, $session, $thirdPartyLaunchAction)
+    public function getMailerInvitationForManualSend($patient, $session, $thirdPartyLaunchAction): array
     {
         $data = $this->getInvitationData($patient, $session, $thirdPartyLaunchAction);
         $htmlMsg = $this->twig->render('comlink/emails/telehealth-invitation-existing.html.twig', $data);
@@ -106,12 +83,12 @@ class TeleHealthParticipantInvitationMailerService
         );
     }
 
-    private function getInvitationData($patient, $session, $thirdPartyLaunchAction)
+    private function getInvitationData($patient, $session, $thirdPartyLaunchAction): array
     {
         $logoService = new LogoService();
         $logoPath = $this->config->getQualifiedSiteAddress() . $logoService->getLogo('core/login/primary');
         $name = $this->config->getOpenEMRName();
-        $data = [
+        return [
             'url' => $this->getJoinLink($patient, $session, $thirdPartyLaunchAction)
             ,'pc_eid' => $session['pc_eid']
             ,'launchAction' => $thirdPartyLaunchAction
@@ -120,7 +97,6 @@ class TeleHealthParticipantInvitationMailerService
             ,'logoAlt' => $name ?? 'OpenEMR'
             ,'title' => $name ?? 'OpenEMR'
         ];
-        return $data;
     }
 
     private function getJoinLink($patient, $session, $thirdPartyLaunchAction)
@@ -138,8 +114,8 @@ class TeleHealthParticipantInvitationMailerService
         if ($this->config->isOneTimePasswordLoginEnabled()) {
             $parameters = [
                 'pid' => $patient['pid']
-                ,'redirect_link' => $this->publicPathFQDN . "index-portal.php?action=" . urlencode($thirdPartyLaunchAction)
-                    . "&pc_eid=" . urlencode($session['pc_eid'])
+                ,'redirect_link' => $this->publicPathFQDN . "index-portal.php?action=" . urlencode((string) $thirdPartyLaunchAction)
+                    . "&pc_eid=" . urlencode((string) $session['pc_eid'])
                 ,'email' => $patient['email']
                 ,'expiry_interval' => $this->config->getOneTimePasswordTimeoutSetting()
             ];
@@ -147,25 +123,25 @@ class TeleHealthParticipantInvitationMailerService
             $oneTime = $service->createPortalOneTime($parameters);
             if (isset($oneTime['encoded_link'])) {
                 return $oneTime['encoded_link'];
-            } else {
-                (new SystemLogger())->errorLogCaller("Failed to generate encoded_link with onetime service");
-                return $this->publicPathFQDN . "index-portal.php";
             }
-        } else {
-            // the index-portal will redirect the person to login before completing the action
-            return $this->publicPathFQDN . "index-portal.php?action=" . urlencode($thirdPartyLaunchAction)
-                . "&pc_eid=" . urlencode($session['pc_eid']);
+
+            ServiceContainer::getLogger()->error("TeleHealthParticipantInvitationMailerService: Failed to generate encoded_link with onetime service");
+            return $this->publicPathFQDN . "index-portal.php";
         }
+
+        // the index-portal will redirect the person to login before completing the action
+        return $this->publicPathFQDN . "index-portal.php?action=" . urlencode((string) $thirdPartyLaunchAction)
+            . "&pc_eid=" . urlencode((string) $session['pc_eid']);
 
         return $oneTime;
     }
 
-    private function sendMessageToPatient($htmlMsg, $plainMsg, $patient, $joinLink, $messageId)
+    private function sendMessageToPatient(string $htmlMsg, string $plainMsg, $patient, $joinLink, string $messageId): void
     {
         // TODO: @adunsulag need to check to see if the SMTP notifications are configured.  If they are not we need to
         // skip over the email notifications.
         if (!$this->config->isEmailNotificationsConfigured()) {
-            (new SystemLogger())->info(
+            ServiceContainer::getLogger()->info(
                 self::class
                 . "->sendMessageToPatient() skipping email notification as email notifications are not configured",
                 ['pid' => $patient['pid'], 'messageId' => $messageId]

@@ -2,7 +2,7 @@
 
 /**
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Comlink Inc <https://comlinkinc.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -40,9 +40,6 @@ class TeleHealthPersonSettings
      */
     private $appRegistrationCode;
 
-    /**
-     * TeleHealthPersonSettings constructor.
-     */
     public function __construct()
     {
     }
@@ -101,54 +98,33 @@ class TeleHealthPersonSettings
         return $this;
     }
 
-    /**
-     * @return \DateTime
-     */
     public function getDateCreated(): \DateTime
     {
         return $this->dateCreated;
     }
 
-    /**
-     * @param \DateTime $dateCreated
-     * @return TeleHealthPersonSettings
-     */
     public function setDateCreated(\DateTime $dateCreated): TeleHealthPersonSettings
     {
         $this->dateCreated = $dateCreated;
         return $this;
     }
 
-    /**
-     * @return \DateTime
-     */
     public function getDateRegistered(): \DateTime
     {
         return $this->dateRegistered;
     }
 
-    /**
-     * @param \DateTime $dateRegistered
-     * @return TeleHealthPersonSettings
-     */
     public function setDateRegistered(\DateTime $dateRegistered): TeleHealthPersonSettings
     {
         $this->dateRegistered = $dateRegistered;
         return $this;
     }
 
-    /**
-     * @return \DateTime
-     */
     public function getDateUpdated(): \DateTime
     {
         return $this->dateUpdated;
     }
 
-    /**
-     * @param \DateTime $dateUpdated
-     * @return TeleHealthPersonSettings
-     */
     public function setDateUpdated(\DateTime $dateUpdated): TeleHealthPersonSettings
     {
         $this->dateUpdated = $dateUpdated;
@@ -173,18 +149,11 @@ class TeleHealthPersonSettings
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getAppRegistrationCode(): string
     {
         return $this->appRegistrationCode;
     }
 
-    /**
-     * @param string $appRegistrationCode
-     * @return TeleHealthPersonSettings
-     */
     public function setAppRegistrationCode(string $appRegistrationCode): TeleHealthPersonSettings
     {
         $this->appRegistrationCode = $appRegistrationCode;

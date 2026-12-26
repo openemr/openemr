@@ -2,8 +2,9 @@
 
 /**
  * AccessDeniedException represents a system exception that access was denied due to a ACL Violation
+ *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2020 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -16,36 +17,28 @@ use Throwable;
 class AccessDeniedException extends \Exception
 {
     /**
-     * @var string
+     * @param string $subCategory
+     * @param string $message
+     * @param int $code
      */
-    private $requiredSection;
-
-    /**
-     * @var string;
-     */
-    private $subCategory;
-
-    public function __construct(string $requiredSection, $subCategory = '', $message = "", $code = 0, Throwable $previous = null)
-    {
-        $this->requiredSection = $requiredSection;
-        $this->subCategory = $subCategory;
+    public function __construct(
+        private readonly string $requiredSection,
+        private $subCategory = '',
+        $message = "",
+        $code = 0,
+        ?Throwable $previous = null
+    ) {
         if (empty($message)) {
             $message = xlt('ACL check failed');
         }
         parent::__construct($message, $code, $previous);
     }
 
-    /**
-     * @return string
-     */
     public function getRequiredSection(): string
     {
         return $this->requiredSection;
     }
 
-    /**
-     * @return string
-     */
     public function getSubCategory(): string
     {
         return $this->subCategory;

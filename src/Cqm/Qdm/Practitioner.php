@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -7,7 +9,7 @@ namespace OpenEMR\Cqm\Qdm;
  *
  * This is a class generated with Laminas\Code\Generator.
  *
- * @QDM Version 5.5
+ * @QDM Version 5.6
  * @author Ken Chapple <ken@mi-squared.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General
  * Public License 3
@@ -17,17 +19,17 @@ class Practitioner extends Entity
     /**
      * @property BaseTypes\Code $role
      */
-    public $role = null;
+    public $role;
 
     /**
      * @property BaseTypes\Code $specialty
      */
-    public $specialty = null;
+    public $specialty;
 
     /**
      * @property BaseTypes\Code $qualification
      */
-    public $qualification = null;
+    public $qualification;
 
     /**
      * @property string $hqmfOid
@@ -41,4 +43,3 @@ class Practitioner extends Entity
 
     public $_type = 'QDM::Practitioner';
 }
-

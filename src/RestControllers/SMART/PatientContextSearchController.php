@@ -2,8 +2,9 @@
 
 /**
  * PatientContextSearchController.php
+ *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -15,30 +16,16 @@ use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\UserService;
-use Psr\Log\LoggerInterface;
 
 class PatientContextSearchController
 {
-    /**
-     * @var PatientService
-     */
-    private $service;
-
-    /**
-     * @var LoggerInterface
-     */
-    private $logger;
-
-    public function __construct(PatientService $service, LoggerInterface $logger)
+    public function __construct(private readonly PatientService $service)
     {
-        $this->service = $service;
-        $this->logger = $logger;
     }
 
     /**
      * Retrieves a patient if the passed in user has access to that point.
-     * @param $patientUUID
-     * @param $userUUID
+     *
      * @return array
      * @throws AccessDeniedException
      */
@@ -49,6 +36,9 @@ class PatientContextSearchController
         }
         $user = new UserService();
         $user = $user->getUserByUUID($userUUID);
+        if (empty($user)) {
+            throw new AccessDeniedException('patients', 'demo', "Illegal access to patients requested");
+        }
 
         $this->checkUserAccessPatientData($user);
         $result = $this->service->getOne($patientUUID);
@@ -56,12 +46,9 @@ class PatientContextSearchController
     }
 
     /**
-     * @param $searchParams
-     * @param $userUUID
-     * @return array
      * @throws AccessDeniedException
      */
-    public function searchPatients($searchParams, $userUUID)
+    public function searchPatients($searchParams, $userUUID): array
     {
 
         // our ACL's rely on a username which seems silly, but we'll convert from UUID to username here so we can
@@ -87,12 +74,11 @@ class PatientContextSearchController
     }
 
     /**
-     * @param $user
      * @throws AccessDeniedException If the user fails to have permissions to patient data
      */
-    private function checkUserAccessPatientData($user)
+    private function checkUserAccessPatientData($user): void
     {
-        if (empty($user) || AclMain::aclCheckCore('patients', 'demo', $user['username']) !== true) {
+        if (empty($user) || !AclMain::aclCheckCore('patients', 'demo', $user['username'])) {
             throw new AccessDeniedException('patients', 'demo', "Illegal access to patients requested");
         }
     }

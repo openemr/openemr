@@ -2,8 +2,9 @@
 
 /**
  * CreateAPIDocumentation.php
+ *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -11,50 +12,93 @@
 
 namespace OpenEMR\Common\Command;
 
-use OpenEMR\Common\Command\Runner\CommandContext;
+use OpenApi\Analysers\AttributeAnnotationFactory;
+use OpenApi\Analysers\ReflectionAnalyser;
+use OpenApi\Generator;
+use OpenApi\Processors\DocBlockDescriptions;
+use OpenApi\Processors\OperationId;
+use OpenApi\Utils\SourceFinder;
+use OpenEMR\Core\OEGlobalsBag;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputDefinition;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Yaml\Yaml;
 
-class CreateAPIDocumentationCommand implements IOpenEMRCommand
+class CreateAPIDocumentationCommand extends Command
 {
-    /**
-     * Prints the instructions on how to use this command
-     * @param CommandContext $context All the context about the command environment.
-     */
-    public function printUsage(CommandContext $context)
+    protected function configure()
     {
-        echo "Command Usage: " . $context->getScriptName() . " -c CreateAPIDocumentation" . "\n";
+        $this
+            ->setName('openemr:create-api-documentation')
+            ->setDescription("Generates an OpenAPI swagger file that documents the OpenEMR API")
+            ->addUsage('--site=default')
+            ->setDefinition(
+                new InputDefinition([
+                    new InputOption('site', null, InputOption::VALUE_REQUIRED, 'Name of site', 'default'),
+                ])
+            );
     }
-
-    /**
-     * Returns a description of the command
-     * @return string
-     */
-    public function getDescription(CommandContext $context): string
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        return "Generates an OpenAPI swagger file that documents the OpenEMR API";
-    }
-
-    /**
-     * Execute the command and spit any output to STDOUT and errors to STDERR
-     * @param CommandContext $context All the context information needed for the CLI Command to execute
-     */
-    public function execute(CommandContext $context)
-    {
-        $routesLocation = $context->getRootPath() . "_rest_routes.inc.php";
-        $fileDestinationFolder = $context->getRootPath() . "swagger" . DIRECTORY_SEPARATOR;
+        $fileroot = OEGlobalsBag::getInstance()->getProjectDir();
+        $fileDestinationFolder = $fileroot . DIRECTORY_SEPARATOR . "swagger" . DIRECTORY_SEPARATOR;
         $fileDestinationYaml =  $fileDestinationFolder . "openemr-api.yaml";
 
-        $openapi = \OpenApi\Generator::scan([$routesLocation]);
+        $generator = new Generator();
+        // Use only AttributeAnnotationFactory to avoid picking up docblock comments as summaries
+        $analyser = new ReflectionAnalyser([
+            new AttributeAnnotationFactory(),
+        ]);
+        $analyser->setGenerator($generator);
 
-        $resultYaml = file_put_contents($fileDestinationYaml, $openapi->toYaml());
+        // Remove processors that add fields not in the original swagger output
+        $generator->getProcessorPipeline()->remove(DocBlockDescriptions::class);
+        $generator->getProcessorPipeline()->remove(OperationId::class);
+
+        $openapi = $generator
+            ->setAnalyser($analyser)
+            ->generate(new SourceFinder([
+                $fileroot . '/apis/routes',
+                $fileroot . '/src/RestControllers',
+            ]));
+
+        if ($openapi === null) {
+            $output->writeln("Failed to generate OpenAPI documentation");
+            return Command::FAILURE;
+        }
+
+        // To have smaller diffs - we force stable order here
+        $data = json_decode($openapi->toJson(), true);
+
+        foreach (['paths', 'components'] as $section) {
+            ksort($data[$section]);
+            foreach ($data[$section] as &$sectionItem) {
+                ksort($sectionItem);
+            }
+        }
+
+        if (isset($data['tags'])) {
+            usort(
+                $data['tags'],
+                static fn($a, $b): int => strcmp((string) $a['name'], (string) $b['name'])
+            );
+        }
+
+        $resultYaml = file_put_contents(
+            $fileDestinationYaml,
+            Yaml::dump($data, 20, 2)
+        );
 
         if ($resultYaml === false) {
-            echo "No write access to " . $fileDestinationYaml . "\n";
-            $this->printUsage($context);
-            return;
-        } else {
-            echo "API file generated at " . $fileDestinationYaml . "\n";
-            echo "Your API documentation can now be viewed by going to <SITE_URL>/swagger/\n";
-            echo "For example on the easy docker installation this would be https://localhost:9300/swagger/\n";
+            $output->writeln("No write access to " . $fileDestinationYaml);
+            return Command::FAILURE;
         }
+
+        $output->writeln("API file generated at " . $fileDestinationYaml);
+        $output->writeln("Your API documentation can now be viewed by going to <webroot>/swagger/");
+        $output->writeln("For example on the easy docker installation this would be https://localhost:9300/swagger/");
+        return Command::SUCCESS;
     }
 }

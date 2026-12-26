@@ -73,13 +73,13 @@ class FHIRTerminologyCapabilitiesSoftware extends FHIRBackboneElement implements
      * Name the software is known by.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * The version identifier for the software covered by this statement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * @var string
@@ -155,7 +155,7 @@ class FHIRTerminologyCapabilitiesSoftware extends FHIRBackboneElement implements
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -163,7 +163,7 @@ class FHIRTerminologyCapabilitiesSoftware extends FHIRBackboneElement implements
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->name)) {
@@ -176,15 +176,13 @@ class FHIRTerminologyCapabilitiesSoftware extends FHIRBackboneElement implements
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TerminologyCapabilitiesSoftware xmlns="http://hl7.org/fhir"></TerminologyCapabilitiesSoftware>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TerminologyCapabilitiesSoftware xmlns="http://hl7.org/fhir"></TerminologyCapabilitiesSoftware>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));

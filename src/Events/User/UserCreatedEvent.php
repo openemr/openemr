@@ -1,10 +1,8 @@
 <?php
 
 /**
- * UserCreatedEvent
- *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2020 Ken Chapple <ken@mi-squared.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -22,15 +20,8 @@ class UserCreatedEvent extends Event
      */
     const EVENT_HANDLE = 'user.created';
 
-    private $userData;
-
-    /**
-     * UserCreatedEvent constructor.
-     * @param $userData
-     */
-    public function __construct($userData)
+    public function __construct(private $userData)
     {
-        $this->userData = $userData;
     }
 
     /**
@@ -51,7 +42,7 @@ class UserCreatedEvent extends Event
 
     public function getUsername(): ?string
     {
-        // the username is a wierd post data from the usergroup_admin.php file and so we return that username
+        // the username is a weird post data from the usergroup_admin.php file and so we return that username
         // this is for legacy modules unfortunately as the naming convention violates the element of least surprise
         // principle
         return $this->userData['username'] ?? $this->userData['rumple'] ?? null;

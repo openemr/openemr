@@ -6,16 +6,20 @@
  * the pre install event and post install event.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  *
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Discover and Change, Inc. <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\Codes;
 
-class CodeTypeInstalledEvent
+use Symfony\Contracts\EventDispatcher\Event;
+
+class CodeTypeInstalledEvent extends Event
 {
     /**
      * This event is triggered before the code system is installed
@@ -28,33 +32,20 @@ class CodeTypeInstalledEvent
     const EVENT_INSTALLED_POST = 'external_codes.installed.post';
 
     /**
-     * @var string The code type system that was installed
+     * @param string $code_type The code type system that was installed
+     * @param array<string, mixed> $details Additional details for the specific code type that was installed.
      */
-    private $code_type;
-
-    /**
-     * @var array Additional details for the specific code type that was installed.
-     */
-    private $details;
-
-    public function __construct($code_type, $details)
-    {
-        $this->code_type = $code_type;
-        $this->details = $details;
+    public function __construct(
+        private string $code_type,
+        private array $details
+    ) {
     }
 
-    /**
-     * @return string
-     */
     public function getCodeType(): string
     {
         return $this->code_type;
     }
 
-    /**
-     * @param string $code_type
-     * @return CodeTypeInstalledEvent
-     */
     public function setCodeType(string $code_type): CodeTypeInstalledEvent
     {
         $this->code_type = $code_type;
@@ -62,7 +53,7 @@ class CodeTypeInstalledEvent
     }
 
     /**
-     * @return array
+     * @return array<string, mixed>
      */
     public function getDetails(): array
     {
@@ -70,8 +61,7 @@ class CodeTypeInstalledEvent
     }
 
     /**
-     * @param array $details
-     * @return CodeTypeInstalledEvent
+     * @param array<string, mixed> $details
      */
     public function setDetails(array $details): CodeTypeInstalledEvent
     {

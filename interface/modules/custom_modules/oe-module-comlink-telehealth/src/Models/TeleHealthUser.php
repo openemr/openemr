@@ -4,7 +4,7 @@
  * Represents a TeleHealth Provisioned User on the Comlink api.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Comlink Inc <https://comlinkinc.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -140,9 +140,6 @@ class TeleHealthUser
         return $this;
     }
 
-    /**
-     * @return mixed
-     */
     public function getDateCreated(): \DateTime
     {
         return $this->dateCreated;
@@ -168,7 +165,6 @@ class TeleHealthUser
 
     /**
      * @param mixed $dateRegistered
-     * @return TeleHealthUser
      */
     public function setDateRegistered($dateRegistered): TeleHealthUser
     {
@@ -176,9 +172,6 @@ class TeleHealthUser
         return $this;
     }
 
-    /**
-     * @return mixed
-     */
     public function getDateUpdated(): \DateTime
     {
         return $this->dateUpdated;
@@ -222,7 +215,6 @@ class TeleHealthUser
 
     /**
      * @param string $registrationCode
-     * @return TeleHealthUser
      */
     public function setRegistrationCode(?string $registrationCode): TeleHealthUser
     {

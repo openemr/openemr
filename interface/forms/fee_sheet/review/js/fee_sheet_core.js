@@ -2,10 +2,12 @@
  * Core javascript functions for the fee sheet review features
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
+ * @link      https://www.open-emr.org/wiki/index.php/OEMR_wiki_page OEMR
  * @author    Kevin Yeh <kevin.y@integralemr.com>
  * @author    Rod Roark <rod@sunsetsystems.com>
- * @copyright Copyright (c) 2013-2014 Kevin Yeh <kevin.y@integralemr.com> and OEMR <www.oemr.org>
+ * @copyright Copyright (c) 2013-2014 Kevin Yeh <kevin.y@integralemr.com>
+ * @copyright Copyright (c) 2013-2014 OEMR
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -48,15 +50,21 @@ function update_display_table(data)
     }
 
     // need refresh the diagnosis list
-    var diag_regex=new RegExp("diags.push(.*);\n","g");
-    var diags_matches=data.match(diag_regex);
-    if(diags_matches!=null)
+    /* eslint-disable-next-line no-control-regex */
+    var diag_regex=new RegExp("diags\\.push\\((.*)\\);\n","g");
+    var diag_match;
+    diags=new Array(); // clear the existing diags array
+    while((diag_match=diag_regex.exec(data))!==null)
     {
-        diags=new Array(); // clear the existing diags array
-        for(var i=0;i<diags_matches.length;i++)
-            {
-                eval(diags_matches[i]);
-            }
+        // Parse the argument from diags.push(...) without using eval
+        try {
+            var arg=JSON.parse(diag_match[1]);
+            diags.push(arg);
+        } catch(e) {
+            // If JSON.parse fails, use the raw string (strip surrounding quotes)
+            var raw=diag_match[1].replace(/^["']|["']$/g,'');
+            diags.push(raw);
+        }
     }
     var justifications=$("select[onchange='setJustify(this)']");
     justifications.change();
@@ -137,6 +145,14 @@ function justify_start(evt) {
             top.restoreSession();
         }
     }).done(function (data) {
+        const response = new DOMParser().parseFromString(data, 'text/html');
+        const message = response.querySelector('input[name="form_alertmsg"]');
+        if (!message || message.value) {
+            $("#wait").remove();
+            const fallback = 'Unable to confirm the save. Reload the fee sheet before continuing.';
+            window.alert(message ? message.value : (typeof window.top.xl === 'function' ? window.top.xl(fallback) : fallback));
+            return;
+        }
         // now init justify
         let parent = jqElem.parent();
         let template_div = parent.find("div.justify_template");
@@ -151,6 +167,8 @@ function justify_start(evt) {
         let justify_model = new fee_sheet_justify_view_model(parent.attr("billing_id"), enc, pid, current_justify_choices);
         ko.cleanNode(template_div.get(0));
         ko.applyBindings(justify_model, template_div.get(0));
+        $("#wait").remove();
+    }).fail(function () {
         $("#wait").remove();
     });
 }
@@ -173,7 +191,6 @@ function tag_justify_rows(display) {
             var html = jqElem.html().substr(label.length);
             jqElem.html(html);
             $("<a class='justify_label'>" + label + "</a>").appendTo(jqElem).on({click: justify_start}).attr("title", justify_click_title);
-            ;
         }
     });
     var id_fields = justify_rows.find("input[type='hidden'][name$='[id]']");

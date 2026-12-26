@@ -73,25 +73,25 @@ class FHIRStructureMapInput extends FHIRBackboneElement implements \JsonSerializ
      * Name for this instance of data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $name = null;
+    public $name;
 
     /**
      * Type for this instance of data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $type = null;
+    public $type;
 
     /**
      * Mode for this instance of data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRStructureMapInputMode
      */
-    public $mode = null;
+    public $mode;
 
     /**
      * Documentation for this instance of data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * @var string
@@ -213,7 +213,7 @@ class FHIRStructureMapInput extends FHIRBackboneElement implements \JsonSerializ
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -221,7 +221,7 @@ class FHIRStructureMapInput extends FHIRBackboneElement implements \JsonSerializ
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->name)) {
@@ -240,15 +240,13 @@ class FHIRStructureMapInput extends FHIRBackboneElement implements \JsonSerializ
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<StructureMapInput xmlns="http://hl7.org/fhir"></StructureMapInput>');
-        }
+        $sxe ??= new \SimpleXMLElement('<StructureMapInput xmlns="http://hl7.org/fhir"></StructureMapInput>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));

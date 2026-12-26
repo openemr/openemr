@@ -11,6 +11,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\Qrda\QrdaReportService;
 
 $status_title = array('0' => 'Pending', '1' => 'Completed', '2' => 'Secure Transfer', '3' => 'View');
@@ -18,35 +19,40 @@ $status_details = array();
 foreach ($this->status_details as $row_status) {
     $status_details[$row_status['pid']][] = $row_status;
 }
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <style>
-    .ap-st-st-13.search_date_type_container input {
-        width: 2vw;
-        height: 2.5vh;
-        border: none;
-        box-shadow: none;
-    }
-    .search_date_type_container {
-        display: flex;
-        line-height: 3vh;
-        text-align: center;
-    }
-    .d-none {
-        display: none;
-    }
-    .advanced-button-toggle {
-        cursor: pointer;
-    }
-    .advance-opt-icon {
-        height: 12px;
-        width: 24px;
-        background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQAQMAAAAlPW0iAAAABlBMVEX///9mZmaO7mygAAAAAXRSTlMAQObYZgAAABtJREFUCB1jwATyPxj4PzCwP2BgPsDA2MCACgBiNwRCJW+9iwAAAABJRU5ErkJggg==) right center no-repeat;
-        display: inline-block;
-    }
+  .ap-st-st-13.search_date_type_container input {
+    width: 2vw;
+    height: 2.5vh;
+    border: none;
+    box-shadow: none;
+  }
+
+  .search_date_type_container {
+    display: flex;
+    line-height: 3vh;
+    text-align: center;
+  }
+
+  .d-none {
+    display: none;
+  }
+
+  .advanced-button-toggle {
+    cursor: pointer;
+  }
+
+  .advance-opt-icon {
+    height: 12px;
+    width: 24px;
+    background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQAQMAAAAlPW0iAAAABlBMVEX///9mZmaO7mygAAAAAXRSTlMAQObYZgAAABtJREFUCB1jwATyPxj4PzCwP2BgPsDA2MCACgBiNwRCJW+9iwAAAABJRU5ErkJggg==) right center no-repeat;
+    display: inline-block;
+  }
 </style>
 <script>
     $(function () {
-        srcset = false;
         $('.sendto').on("click", function () {
             $('.new_wrapper').toggle().css({
                 "margin-left": "30%"
@@ -75,15 +81,6 @@ foreach ($this->status_details as $row_status) {
             $('.main-tab-head li').removeClass("main_active");
             $(this).addClass("main_active");
             $('.child-all').hide();
-            data_type = $(this).data('type');
-            if (data_type == 'import') {
-                if (srcset == false) {
-                    var src = $('#ccd_iframe').data('src');
-                    $('#ccd_iframe').attr('src', src);
-                    $('.import-child-tab-1').show();
-                    srcset = true;
-                }
-            }
             $('.child-tab-1').show();
             var mainIndex = $(this).index() + 1;
             $('.main-all').hide();
@@ -143,6 +140,7 @@ foreach ($this->status_details as $row_status) {
 
         $("#download_qrda").click(function () {
             $('#downloadqrda3').val('');
+            $('#downloadqrda3_consolidated_input').val('');
             $('#downloadqrda').val('download_qrda');
             $('#theform').submit();
         });
@@ -150,17 +148,15 @@ foreach ($this->status_details as $row_status) {
         $("#download_qrda3").click(function () {
             $('#downloadqrda').val('');
             $('#downloadqrda3').val('download_qrda3');
+            $('#downloadqrda3_consolidated_input').val('');
             $('#theform').submit();
         });
 
-        $("#download_ccr").click(function () {
-            $("#downloadccr").val('download_ccr');
-            $("#theform").submit();
-        });
-
-        $("#download_ccd").click(function () {
-            $("#downloadccd").val('download_ccd');
-            $("#theform").submit();
+        $("#downloadqrda3_consolidated").click(function () {
+            $('#downloadqrda').val('');
+            $('#downloadqrda3').val('');
+            $('#downloadqrda3_consolidated_input').val('download_qrda3_consolidated');
+            $('#theform').submit();
         });
 
     });
@@ -207,8 +203,8 @@ foreach ($this->status_details as $row_status) {
                                             $from_format = $this->commonplugin->date_format($this->form_data['from_date'], $GLOBALS['date_display_format'], 'yyyy-mm-dd');
                                             $to_format = $this->commonplugin->date_format($this->form_data['to_date'], $GLOBALS['date_display_format'], 'yyyy-mm-dd');
                                             ?>
-                                            $( "#form_date_from" ).datepicker( "option", "dateFormat", "<?php echo $display_format;?>" );
-                                            $( "#form_date_to" ).datepicker( "option", "dateFormat", "<?php echo $display_format;?>" );
+                                            $("#form_date_from").datepicker("option", "dateFormat", "<?php echo $display_format;?>");
+                                            $("#form_date_to").datepicker("option", "dateFormat", "<?php echo $display_format;?>");
                                             $("#form_date_from").datepicker("setDate", '<?php echo $from_format;?>');
                                             $("#form_date_to").datepicker("setDate", '<?php echo $to_format;?>');
                                         });
@@ -260,11 +256,11 @@ foreach ($this->status_details as $row_status) {
                                         <label for="form_search_type_date_encounter">
                                             <?php echo $this->listenerObject->z_xlt('Encounter Date'); ?>
                                         </label>
-                                        <input type="radio" id="form_search_type_date_encounter" name="form_search_type_date" value="encounter" <?php echo ($this->form_data['search_type_date'] == "encounter" ? "checked": ""); ?> />
+                                        <input type="radio" id="form_search_type_date_encounter" name="form_search_type_date" value="encounter" <?php echo($this->form_data['search_type_date'] == "encounter" ? "checked" : ""); ?> />
                                         <label for="form_search_type_date_patient_creation">
                                             <?php echo $this->listenerObject->z_xlt('Patient Creation Date'); ?>
                                         </label>
-                                        <input type="radio" id="form_search_type_date_patient_creation" name="form_search_type_date" value="date_patient_creation" <?php echo ($this->form_data['search_type_date'] == "date_patient_creation" ? "checked": ""); ?> />
+                                        <input type="radio" id="form_search_type_date_patient_creation" name="form_search_type_date" value="date_patient_creation" <?php echo($this->form_data['search_type_date'] == "date_patient_creation" ? "checked" : ""); ?> />
                                     </div>
                                 </td>
                             </tr>
@@ -274,12 +270,12 @@ foreach ($this->status_details as $row_status) {
                                     <select id="form_encounter_provider" name="form_provider_id">
                                         <option value="">--<?php echo xlt("All providers"); ?>--</option>
                                         <?php foreach ($this->providers as $provider) : ?>
-                                        <option value="<?php echo attr($provider['id']); ?>"
-                                        <?php echo text(($this->form_data['provider_id'] == $provider['id'] ? "selected" : "")); ?>
-                                        ><?php
-                                            echo text(implode(",", [$provider['lname'] ?? "", $provider['fname'] ?? ""]));
-                                        ?> (<?php echo xlt("NPI"); ?>: <?php echo text($provider['npi'] ?? ""); ?>)
-                                        </option>
+                                            <option value="<?php echo attr($provider['id']); ?>"
+                                                <?php echo text(($this->form_data['provider_id'] == $provider['id'] ? "selected" : "")); ?>
+                                            ><?php
+                                                echo text(implode(",", [$provider['lname'] ?? "", $provider['fname'] ?? ""]));
+                                                ?> (<?php echo xlt("NPI"); ?>: <?php echo text($provider['npi'] ?? ""); ?>)
+                                            </option>
                                         <?php endforeach; ?>
                                     </select>
                                 </td>
@@ -291,7 +287,7 @@ foreach ($this->status_details as $row_status) {
                                         <option value="">--<?php echo xlt("All Facilities"); ?>--</option>
                                         <?php foreach ($this->billing_facilities as $facility) : ?>
                                             <option value="<?php echo attr($facility['id']); ?>"
-                                                <?php echo ($this->form_data['billing_facility_id'] == $facility['id'] ? "selected" : ""); ?>
+                                                <?php echo($this->form_data['billing_facility_id'] == $facility['id'] ? "selected" : ""); ?>
                                             ><?php echo text($facility['name'] ?? ""); ?> (<?php echo xlt("TIN"); ?>: <?php echo text($facility['federal_ein'] ?? ""); ?>)
                                             </option>
                                         <?php endforeach; ?>
@@ -317,11 +313,9 @@ foreach ($this->status_details as $row_status) {
                                 <input type="hidden" name="downloadqrda" id="downloadqrda" value="">
                                 <div id="download_qrda3" style="display: none;"><?php echo $this->listenerObject->z_xlt('DOWNLOAD'); ?></div>&nbsp;&nbsp;
                                 <input type="hidden" name="downloadqrda3" id="downloadqrda3" value="">
+                                <div id="downloadqrda3_consolidated" style="display: none;"><?php echo $this->listenerObject->z_xlt('DOWNLOAD'); ?></div>&nbsp;&nbsp;
+                                <input type="hidden" name="downloadqrda3_consolidated" id="downloadqrda3_consolidated_input" value="">
                                 <input type="hidden" name="components" id="components" value="">
-                                <div style="display:none;" id="download_ccr"><?php echo $this->listenerObject->z_xlt('DOWNLOAD'); ?></div>&nbsp;&nbsp;
-                                <input type="hidden" name="downloadccr" id="downloadccr" value="">
-                                <div style="display:none;" id="download_ccd"><?php echo $this->listenerObject->z_xlt('DOWNLOAD'); ?></div>&nbsp;&nbsp;
-                                <input type="hidden" name="downloadccd" id="downloadccd" value="">
                                 <input type="hidden" name="pid_ccda" id="pid_ccda" value="">
                                 <input type="hidden" name="latestccda" id="latestccda" value="">
                                 <?php
@@ -444,10 +438,10 @@ foreach ($this->status_details as $row_status) {
                                             <?php } ?>
                                         </td>
                                         <td style="padding: 5px;">
-                                            <a href="<?php echo $this->basePath(); ?>/encounterccdadispatch/index?combination=<?php echo $this->escapeHtml($row['pid']); ?>&view=1&doctype=ccda&recipient=self&param=<?php echo $_SESSION['authUserID']; ?>" rel="noopener" target="_blank" style="text-decoration: none;">
+                                            <a href="<?php echo $this->basePath(); ?>/encounterccdadispatch/index?combination=<?php echo $this->escapeHtml($row['pid']); ?>&view=1&doctype=ccda&recipient=self&param=<?php echo $session->get('authUserID'); ?>" rel="noopener" target="_blank" style="text-decoration: none;">
                                                 <img style="height:20px; cursor: pointer;" src="<?php echo $this->basePath(); ?>/css/icons/view.png" title="<?php echo $this->listenerObject->z_xlt('View CCDA'); ?>">
                                             </a>
-                                            <a href="<?php echo $this->basePath(); ?>/encounterccdadispatch/index?combination=<?php echo $this->escapeHtml($row['pid']); ?>&view=1&doctype=qrda&recipient=self&param=<?php echo $_SESSION['authUserID']; ?>" rel="noopener" target="_blank" style="text-decoration: none;">
+                                            <a href="<?php echo $this->basePath(); ?>/encounterccdadispatch/index?combination=<?php echo $this->escapeHtml($row['pid']); ?>&view=1&doctype=qrda&recipient=self&param=<?php echo $session->get('authUserID'); ?>" rel="noopener" target="_blank" style="text-decoration: none;">
                                                 <img style="height:20px; cursor: pointer;" src="<?php echo $this->basePath(); ?>/css/icons/view.png" title="<?php echo $this->listenerObject->z_xlt('View QRDA'); ?>">
                                             </a>
                                         </td>
@@ -538,24 +532,13 @@ foreach ($this->status_details as $row_status) {
     </div><!-- third tab -->
     <div class="main-tab-2 main-all" style="display: none;">
         <ul class="child-tab-head-import">
-            <li class='child_active'><?php echo $this->listenerObject->z_xlt('CCD'); ?></li>
-            <li><?php echo $this->listenerObject->z_xlt('CCR'); ?></li>
-            <li id="import_start"><?php echo $this->listenerObject->z_xlt('CCDA or QRDA Cat I'); ?></li>
+            <li class="child_active" id="import_start"><?php echo $this->listenerObject->z_xlt('CCDA or QRDA Cat I'); ?></li>
         </ul>
         <div class="clear"></div>
-        <!--CCD Tab-->
-        <div class="import-child-tab-1 child-all-import">
-            <iframe id="ccd_iframe" border="0" width="100%" src="" data-src="<?php echo $GLOBALS['web_root'] ?>/interface/modules/zend_modules/public/ccd/upload"></iframe>
-        </div>
-        <!--CCR Tab-->
-        <div class="import-child-tab-2 child-all-import">
-            <iframe id="ccr_iframe" border="0" width="100%" src="" data-src="<?php echo $GLOBALS['web_root'] ?>/interface/modules/zend_modules/public/ccr/index"></iframe>
-        </div>
         <!--CCDA Tab-->
-        <div class="import-child-tab-3 child-all-import">
+        <div class="import-child-tab-1 child-all-import">
             <iframe id="ccda_iframe" border="0" width="100%" src="" data-src="<?php echo $GLOBALS['web_root'] ?>/interface/modules/zend_modules/public/carecoordination/upload?id=1"></iframe>
         </div>
     </div>
     <div class="clear"></div>
 </div> <!-- New Wrapper ends-->
-

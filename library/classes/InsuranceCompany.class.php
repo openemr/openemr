@@ -7,92 +7,93 @@
  * @link      https://www.open-emr.org
  * @author    duhlman
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) duhlman
  * @copyright Copyright (c) 2021 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2024 Care Management Solutions, Inc. <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use OpenEMR\Common\ORDataObject\ORDataObject;
-use OpenEMR\Services\InsuranceCompanyService;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\ORDataObject\Address;
-
-/**
- * class Insurance Company
- *
- */
+use OpenEMR\Common\ORDataObject\ORDataObject;
+use OpenEMR\Common\ValueObjects\TypedPhoneNumber;
+use OpenEMR\Services\InsuranceCompanyService;
+use OpenEMR\Services\PhoneNumberService;
+use OpenEMR\Services\PhoneType;
 
 class InsuranceCompany extends ORDataObject
 {
-    var $id;
-    var $name;
-    var $phone_numbers;
-    var $attn;
-    var $cms_id;
-    var $alt_cms_id;
-    var $eligibility_id;
-    var $x12_receiver_id;
-    var $x12_default_partner_id;
-    var $x12_default_eligibility_id;
-    var $inactive;
-    var $InsuranceCompany;
+    public $name;
+    /** @var list<TypedPhoneNumber> */
+    public array $phone_numbers = [];
+    public $attn;
+    public $cms_id;
+    public $alt_cms_id;
+    public $eligibility_id;
+    public $x12_receiver_id;
+    public $x12_default_partner_id;
+    public $x12_default_eligibility_id;
+    public $inactive;
+    public $InsuranceCompany;
     /*
     *   OpenEMR can use this value to determine special formatting for the specified type of payer.
     *   It is the key to the array returned by the InsuranceCompanyService
     *   getInsuranceTypes and getInsuranceClaimTypes methods.
     *   @var int Holds constant for type of payer
     */
-    var $ins_type_code;
+    public $ins_type_code;
 
     /*
     *   Array used to populate select dropdowns or other form elements
     *   It is the value of the array returned by the InsuranceCompanyService->getInsuranceTypes() method.
     */
-    var $ins_type_code_array;
+    public $ins_type_code_array;
 
     /*
     *   Array used with electronic claim submissions and
     *   corresponds with $ins_type_code_array
     *   It is the value of the array returned by the InsuranceCompanyService->getInsuranceClaimTypes() method.
     */
-    var $ins_claim_type_array;
+    public $ins_claim_type_array;
 
-    var $address;
+    public $address;
 
-    var $X12Partner;
+    public $X12Partner;
 
     /**
-     * @var Integer CQM SOP, Source of Payment, from HL7
+     * @var int CQM SOP, Source of Payment, from HL7
      */
-    var $cqm_sop;
+    public $cqm_sop;
 
     /**
      * @var Array contains code and description of above
      */
-    var $cqm_sop_array;
+    public $cqm_sop_array;
 
     /**
      * Constructor sets all Insurance Company attributes to their default value
      */
-    public function __construct($id = "", $prefix = "")
+    public function __construct(public $id = "", ?InsuranceCompanyService $insuranceCompanyService = null)
     {
-        $this->id = $id;
         $this->name = "";
         $this->_table = "insurance_companies";
-        $phone = new PhoneNumber();
-        $phone->set_type(TYPE_WORK);
-        $fax = new PhoneNumber();
-        $fax->set_type(TYPE_FAX);
         $this->address = new Address();
-        $this->phone_numbers = array($phone, $fax);
-        $this->InsuranceCompany = new InsuranceCompanyService();
-        $this->ins_type_code_array = $this->InsuranceCompany->getInsuranceTypes();
+        if ($insuranceCompanyService === null) {
+            $this->InsuranceCompany = new InsuranceCompanyService();
+        } else {
+            $this->InsuranceCompany = $insuranceCompanyService;
+        }
+        $this->ins_type_code_array = $this->InsuranceCompany->getInsuranceTypesCached();
         $this->ins_claim_type_array = $this->InsuranceCompany->getInsuranceClaimTypes();
-        if ($id != "") {
+        if ($this->id != "") {
             $this->populate();
         }
 
         $this->X12Partner = new X12Partner();
-        $this->cqm_sop_array = $this->InsuranceCompany->getInsuranceCqmSop();
+        $this->cqm_sop_array = $this->InsuranceCompany->getInsuranceCqmSopCached();
     }
 
     public function set_id($id = "")
@@ -107,8 +108,8 @@ class InsuranceCompany extends ORDataObject
     // special function that the html forms use to prepopulate which allows for partial edits and wizard functionality
     public function set_form_id($id = "")
     {
-        if (!empty($id)) {
-            $this->populate($id);
+        if ($id !== '') {
+            $this->populate();
         }
     }
 
@@ -156,6 +157,19 @@ class InsuranceCompany extends ORDataObject
     public function get_name()
     {
         return $this->name;
+    }
+
+    public function get_display_name(): string
+    {
+        return InsuranceCompanyService::getDisplayNameForInsuranceRecord([
+            'name' => $this->name,
+            'line1' => $this->address->get_line1(),
+            'line2' => $this->address->get_line2(),
+            'city' => $this->address->get_city(),
+            'state' => $this->address->get_state(),
+            'zip' => $this->address->get_zip(),
+            'cms_id' => $this->cms_id
+        ]);
     }
     public function set_attn($attn)
     {
@@ -219,46 +233,56 @@ class InsuranceCompany extends ORDataObject
     public function get_phone()
     {
         foreach ($this->phone_numbers as $phone) {
-            if ($phone->type == TYPE_WORK) {
-                return $phone->get_phone_display();
+            if ($phone->type === PhoneType::WORK) {
+                return $phone->formatLocal();
             }
         }
-
         return "";
     }
-    public function set_number($num, $type)
+
+    public function set_number(string $num, PhoneType $type): void
     {
-        $found = false;
-        for ($i = 0; $i < count($this->phone_numbers); $i++) {
-            if ($this->phone_numbers[$i]->type == $type) {
-                $found = true;
-                $this->phone_numbers[$i]->set_phone($num);
-            }
+        // persist() clears only the WORK and FAX rows before it re-inserts, so a
+        // number of any other type would gain a copy on every save.
+        if ($type !== PhoneType::WORK && $type !== PhoneType::FAX) {
+            throw new \InvalidArgumentException("Only WORK and FAX numbers can be set, not {$type->name}");
+        }
+        $typed = TypedPhoneNumber::tryCreate($num, $type);
+        if ($typed === null) {
+            return;
+        }
+        // persist() deletes the saved row before it writes this one, and it
+        // cannot store a number without a 10-digit national number, so keep
+        // the saved number rather than lose it.
+        if ($typed->phoneNumber->getNationalDigits() === null) {
+            return;
         }
 
-        if ($found == false) {
-            $p = new PhoneNumber("", $this->id);
-            $p->set_type($type);
-            $p->set_phone($num);
-            $this->phone_numbers[] = $p;
+        // Replace existing phone of same type, or add new
+        foreach ($this->phone_numbers as $i => $phone) {
+            if ($phone->type === $type) {
+                $this->phone_numbers[$i] = $typed;
+                return;
+            }
         }
+        $this->phone_numbers[] = $typed;
     }
 
     public function set_phone($phone)
     {
-        $this->set_number($phone, TYPE_WORK);
+        $this->set_number($phone, PhoneType::WORK);
     }
 
     public function set_fax($fax)
     {
-        $this->set_number($fax, TYPE_FAX);
+        $this->set_number($fax, PhoneType::FAX);
     }
 
     public function get_fax()
     {
         foreach ($this->phone_numbers as $phone) {
-            if ($phone->type == TYPE_FAX) {
-                return $phone->get_phone_display();
+            if ($phone->type === PhoneType::FAX) {
+                return $phone->formatLocal();
             }
         }
 
@@ -301,52 +325,78 @@ class InsuranceCompany extends ORDataObject
     {
         parent::populate();
         $this->address = Address::factory_address($this->id);
-        $this->phone_numbers = PhoneNumber::factory_phone_numbers($this->id);
+        // persist() rewrites only the work and fax rows, so load no other
+        // type, or the next save would insert a copy of that row.
+        $id = filter_var($this->id, FILTER_VALIDATE_INT);
+        $this->phone_numbers = $id === false ? [] : (new PhoneNumberService())->getWorkAndFaxNumbers($id);
     }
 
-    public function persist()
+    public function persist(): mixed
     {
-        parent::persist();
-        $this->address->persist($this->id);
-        foreach ($this->phone_numbers as $phone) {
-            $phone->persist($this->id);
-        }
+        // Wrap the whole logical save (parent row, address row, phone_numbers
+        // delete + re-insert) in a single transaction. The delete-then-insert
+        // below is what stops the duplicate-phone-row accumulation that PR
+        // #10326 introduced; without the transaction, a connection drop
+        // between the DELETE and the final INSERT would leave the record
+        // with partial or no phone data instead of just the buggy duplicates.
+        return QueryUtils::inTransaction(function (): mixed {
+            $ret = parent::persist();
+            $this->address->persist($this->id);
+            // Without the per-type clear in replaceNumbers(), every save would
+            // add a fresh WORK + FAX row, and the list-view LEFT JOINs on
+            // phone_numbers would multiply each company across
+            // (work_count * fax_count) result rows. set_number() admits only
+            // WORK and FAX, so rows of other types, written by other code,
+            // are never touched.
+            $id = filter_var($this->id, FILTER_VALIDATE_INT);
+            if ($id === false) {
+                throw new \UnexpectedValueException('The saved insurance company has no integer id');
+            }
+            (new PhoneNumberService())->replaceNumbers($id, $this->phone_numbers);
+            return $ret;
+        });
     }
 
-    public function insurance_companies_factory()
+    /**
+     * @return InsuranceCompany[]
+     */
+    public function insurance_companies_factory(): array
     {
-        $p = new InsuranceCompany();
-        $icompanies = array();
-        $sql = "SELECT p.id, a.city " .
-            "FROM " . escape_table_name($p->_table) . " AS p " .
-            "INNER JOIN addresses as a on p.id = a.foreign_id ORDER BY name, id";
+        $insuranceCompanyService = new InsuranceCompanyService();
+        $icompanies = [];
 
-        //echo $sql . "<bR />";
-        $results = sqlQ($sql);
-        //echo "sql: $sql";
-        //print_r($results);
-        while ($row = sqlFetchArray($results)) {
-                $icompanies[] = new InsuranceCompany($row['id']);
+        $listAll = $insuranceCompanyService->search([]);
+        if ($listAll->hasData()) {
+            $data = $listAll->getData();
+            foreach ($data as $record) {
+                // we pass in the service array so we don't recreate it each time
+                $company = new InsuranceCompany("", $insuranceCompanyService);
+                $company->populate_array($record);
+                if (($record['work_id'] ?? null) !== null) {
+                    $company->set_phone($record['work_number']);
+                }
+                if (($record['fax_id'] ?? null) !== null) {
+                    $company->set_fax($record['fax_number']);
+                }
+                $icompanies[] = $company;
+            }
         }
+        // sort by name since we don't know that the sql query will return them in the correct order
+        usort($icompanies, fn($a, $b): int => strcasecmp((string) $a->name, (string) $b->name));
 
         return $icompanies;
     }
 
-    public function toString($html = false)
+    public function toString($html = false): string
     {
-        $string .= "\n"
+        $string = "\n"
         . "ID: " . $this->id . "\n"
         . "Name: " . $this->name . "\n"
         . "Attn:" . $this->attn . "\n"
         . "Payer ID:" . $this->cms_id . "\n"
         . "ALT Payer ID:" . $this->alt_cms_id . "\n"
-        //. "Phone: " . $this->phone_numbers[0]->toString($html) . "\n"
+        // . "Phone: " . $this->phone_numbers[0]->toString($html) . "\n"
         . "Address: " . $this->address->toString($html) . "\n";
-
-        if ($html) {
-            return nl2br($string);
-        } else {
-            return $string;
-        }
+        return $html ? nl2br($string) : $string;
     }
 }

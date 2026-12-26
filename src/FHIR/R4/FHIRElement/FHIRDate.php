@@ -73,7 +73,7 @@ class FHIRDate extends FHIRElement implements \JsonSerializable
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -121,7 +121,7 @@ class FHIRDate extends FHIRElement implements \JsonSerializable
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return (string)$this->getValue();
     }
@@ -129,21 +129,19 @@ class FHIRDate extends FHIRElement implements \JsonSerializable
     /**
      * @return mixed
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         return $this->value;
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<date xmlns="http://hl7.org/fhir"></date>');
-        }
+        $sxe ??= new \SimpleXMLElement('<date xmlns="http://hl7.org/fhir"></date>');
         $sxe->addAttribute('value', $this->value);
         if ($returnSXE) {
             return $sxe;

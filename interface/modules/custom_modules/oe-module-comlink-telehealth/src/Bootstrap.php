@@ -4,7 +4,7 @@
  * This bootstrap file connects the module to the OpenEMR system hooking to the API, api scopes, and event notifications
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Comlink Inc <https://comlinkinc.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -29,17 +29,17 @@ use Comlink\OpenEMR\Modules\TeleHealthModule\Services\TeleHealthParticipantInvit
 use Comlink\OpenEMR\Modules\TeleHealthModule\Services\TeleHealthProvisioningService;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Services\TelehealthRegistrationCodeService;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Services\TeleHealthRemoteRegistrationService;
-use Laminas\Form\Element\Tel;
-use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Common\Utils\CacheUtils;
 use OpenEMR\Core\Kernel;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Appointments\AppointmentSetEvent;
 use OpenEMR\Events\Core\TwigEnvironmentEvent;
 use OpenEMR\Events\Globals\GlobalsInitializedEvent;
 use OpenEMR\Events\Main\Tabs\RenderEvent;
-use OpenEMR\Services\Globals\GlobalSetting;
-use Symfony\Component\EventDispatcher\EventDispatcher;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
@@ -51,23 +51,16 @@ class Bootstrap
     const MODULE_NAME = "";
     const MODULE_MENU_NAME = "TeleHealth";
 
-    /**
-     * @var EventDispatcherInterface The object responsible for sending and subscribing to events through the OpenEMR system
-     */
-    private $eventDispatcher;
-
     private $moduleDirectoryName;
 
     /**
      * The OpenEMR Twig Environment
+     *
      * @var Environment
      */
     private $twig;
 
-    /**
-     * @var TelehealthGlobalConfig
-     */
-    private $globalsConfig;
+    private readonly TelehealthGlobalConfig $globalsConfig;
 
     const COMLINK_VIDEO_TELEHEALTH_API = 'comlink_telehealth_video_uri';
 
@@ -101,10 +94,7 @@ class Bootstrap
      */
     private $providerRepository;
 
-    /**
-     * @var SystemLogger
-     */
-    private $logger;
+    private readonly LoggerInterface $logger;
 
     /**
      * @var TeleHealthCalendarController
@@ -116,21 +106,22 @@ class Bootstrap
      */
     private $serviceRegistry = [];
 
-    public function __construct(EventDispatcher $dispatcher, ?Kernel $kernel = null)
-    {
-        global $GLOBALS;
-
-        if (empty($kernel)) {
-            $kernel = new Kernel();
-        }
-        $this->eventDispatcher = $dispatcher;
+    /**
+     * @param EventDispatcherInterface $eventDispatcher The object responsible for sending and subscribing to events through the OpenEMR system
+     */
+    public function __construct(
+        private readonly EventDispatcherInterface $eventDispatcher,
+        ?Kernel $kernel = null,
+        ?LoggerInterface $logger = null,
+    ) {
+        $kernel ??= OEGlobalsBag::getInstance()->getKernel();
         $twig = new TwigContainer($this->getTemplatePath(), $kernel);
         $twigEnv = $twig->getTwig();
         $this->twig = $twigEnv;
 
         $this->moduleDirectoryName = basename(dirname(__DIR__));
-        $this->logger = new SystemLogger();
-        $this->globalsConfig = new TelehealthGlobalConfig($this->getURLPath(), $this->moduleDirectoryName, $this->twig);
+        $this->logger = $logger ?? ServiceContainer::getLogger();
+        $this->globalsConfig = new TelehealthGlobalConfig($this->getURLPath(), $this->twig);
     }
 
     public function getGlobalConfig(): TelehealthGlobalConfig
@@ -138,14 +129,14 @@ class Bootstrap
         return $this->globalsConfig;
     }
 
-    public function getTemplatePath()
+    public function getTemplatePath(): string
     {
         return \dirname(__DIR__) . DIRECTORY_SEPARATOR . "templates" . DIRECTORY_SEPARATOR;
     }
 
-    public function getURLPath()
+    public function getURLPath(): string
     {
-        return $GLOBALS['webroot'] . self::MODULE_INSTALLATION_PATH . $this->moduleDirectoryName . "/public/";
+        return OEGlobalsBag::getInstance()->getWebRoot() . self::MODULE_INSTALLATION_PATH . $this->moduleDirectoryName . "/public/";
     }
 
     /**
@@ -192,12 +183,13 @@ class Bootstrap
 
     public function getCurrentLoggedInUser()
     {
-        return $_SESSION['authUserID'] ?? null;
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        return $session->get('authUserID');
     }
 
     public function subscribeToProviderEvents()
     {
-        $this->eventDispatcher->addListener(AppointmentSetEvent::EVENT_HANDLE, [$this, 'createSessionRecord'], 10);
+        $this->eventDispatcher->addListener(AppointmentSetEvent::EVENT_HANDLE, $this->createSessionRecord(...), 10);
     }
 
     public function createSessionRecord(AppointmentSetEvent $event)
@@ -215,8 +207,8 @@ class Bootstrap
 
     public function subscribeToTemplateEvents()
     {
-        $this->eventDispatcher->addListener(TwigEnvironmentEvent::EVENT_CREATED, [$this, 'addTemplateOverrideLoader']);
-        $this->eventDispatcher->addListener(RenderEvent::EVENT_BODY_RENDER_POST, [$this, 'renderMainBodyTelehealthScripts']);
+        $this->eventDispatcher->addListener(TwigEnvironmentEvent::EVENT_CREATED, $this->addTemplateOverrideLoader(...));
+        $this->eventDispatcher->addListener(RenderEvent::EVENT_BODY_RENDER_POST, $this->renderMainBodyTelehealthScripts(...));
     }
 
 
@@ -234,14 +226,14 @@ class Bootstrap
         }
     }
 
-    private function getPublicPathFQDN()
+    private function getPublicPathFQDN(): string
     {
         // return the public path with the fully qualified domain name in it
         // qualified_site_addr already has the webroot in it.
-        return $GLOBALS['qualified_site_addr'] . self::MODULE_INSTALLATION_PATH . ($this->moduleDirectoryName ?? '') . '/' . 'public' . '/';
+        return OEGlobalsBag::getInstance()->get('qualified_site_addr') . self::MODULE_INSTALLATION_PATH . ($this->moduleDirectoryName ?? '') . '/' . 'public' . '/';
     }
 
-    private function getAssetPath()
+    private function getAssetPath(): string
     {
         return $this->getURLPath() . 'assets' . '/';
     }
@@ -259,7 +251,7 @@ class Bootstrap
 
     public function addGlobalSettings()
     {
-        $this->eventDispatcher->addListener(GlobalsInitializedEvent::EVENT_HANDLE, [$this, 'addGlobalTeleHealthSettings']);
+        $this->eventDispatcher->addListener(GlobalsInitializedEvent::EVENT_HANDLE, $this->addGlobalTeleHealthSettings(...));
     }
 
     public function addGlobalTeleHealthSettings(GlobalsInitializedEvent $event)
@@ -268,12 +260,11 @@ class Bootstrap
         $this->globalsConfig->setupConfiguration($service);
     }
 
-    public function getTeleconferenceRoomController($isPatient): TeleconferenceRoomController
+    public function getTeleconferenceRoomController(bool $isPatient): TeleconferenceRoomController
     {
         return new TeleconferenceRoomController(
             $this->getTwig(),
-            new SystemLogger(),
-            $this->getRegistrationController(),
+            $this->logger,
             $this->getMailerService(),
             $this->getFrontendSettingsController(),
             $this->globalsConfig,
@@ -284,27 +275,29 @@ class Bootstrap
         );
     }
 
-    public function getProvisioningService()
+    public function getProvisioningService(): TeleHealthProvisioningService
     {
         $service = $this->getService(TeleHealthProvisioningService::class);
-        if (empty($service)) {
-            $service = new TeleHealthProvisioningService(
-                $this->getUserRepository(),
-                $this->getProviderRepository(),
-                $this->getRemoteRegistrationService()
-            );
-            $this->storeService(TeleHealthProvisioningService::class, $service);
+        if ($service instanceof TeleHealthProvisioningService) {
+            return $service;
         }
+        $service = new TeleHealthProvisioningService(
+            $this->getUserRepository(),
+            $this->getProviderRepository(),
+            $this->getRemoteRegistrationService()
+        );
+        $this->storeService(TeleHealthProvisioningService::class, $service);
         return $service;
     }
 
-    public function getParticipantListService()
+    public function getParticipantListService(): ParticipantListService
     {
         $service = $this->getService(ParticipantListService::class);
-        if (empty($service)) {
-            $service = new ParticipantListService($this->getTwig(), $this->getProvisioningService(), $this->getPublicPathFQDN());
-            $this->storeService(ParticipantListService::class, $service);
+        if ($service instanceof ParticipantListService) {
+            return $service;
         }
+        $service = new ParticipantListService($this->getTwig(), $this->getProvisioningService(), $this->getPublicPathFQDN());
+        $this->storeService(ParticipantListService::class, $service);
         return $service;
     }
 
@@ -367,55 +360,56 @@ class Bootstrap
         return $this->providerRepository;
     }
 
-    private function getRegistrationCodeService()
+    private function getRegistrationCodeService(): TelehealthRegistrationCodeService
     {
         $service = $this->getService(TelehealthRegistrationCodeService::class);
-        if (empty($service)) {
-            $service = new TelehealthRegistrationCodeService($this->globalsConfig, $this->getUserRepository());
-            $this->storeService(TelehealthRegistrationCodeService::class, $service);
+        if ($service instanceof TelehealthRegistrationCodeService) {
+            return $service;
         }
+        $service = new TelehealthRegistrationCodeService($this->globalsConfig, $this->getUserRepository());
+        $this->storeService(TelehealthRegistrationCodeService::class, $service);
         return $service;
     }
 
-    private function getMailerService()
+    private function getMailerService(): TeleHealthParticipantInvitationMailerService
     {
         return new TeleHealthParticipantInvitationMailerService($this->eventDispatcher, $this->getTwig(), $this->getPublicPathFQDN(), $this->globalsConfig);
     }
 
-    private function getFrontendSettingsController()
+    private function getFrontendSettingsController(): TeleHealthFrontendSettingsController
     {
         return new TeleHealthFrontendSettingsController($this->getAssetPath(), $this->getTwig(), $this->globalsConfig);
     }
 
-    private function getRemoteRegistrationService()
+    private function getRemoteRegistrationService(): TeleHealthRemoteRegistrationService
     {
         $service = $this->getService(TeleHealthRemoteRegistrationService::class);
-        if (empty($service)) {
-            $service = new TeleHealthRemoteRegistrationService($this->globalsConfig, $this->getRegistrationCodeService());
-            $this->storeService(TeleHealthRemoteRegistrationService::class, $service);
+        if ($service instanceof TeleHealthRemoteRegistrationService) {
+            return $service;
         }
-        return $service;
-    }
-    private function getUserRepository()
-    {
-        $service = $this->getService(TeleHealthUserRepository::class);
-        if (empty($service)) {
-            $service = new TeleHealthUserRepository();
-            $this->storeService(TeleHealthUserRepository::class, $service);
-        }
+        $service = new TeleHealthRemoteRegistrationService($this->globalsConfig, $this->getRegistrationCodeService());
+        $this->storeService(TeleHealthRemoteRegistrationService::class, $service);
         return $service;
     }
 
-    private function storeService($className, $obj)
+    private function getUserRepository(): TeleHealthUserRepository
+    {
+        $service = $this->getService(TeleHealthUserRepository::class);
+        if ($service instanceof TeleHealthUserRepository) {
+            return $service;
+        }
+        $service = new TeleHealthUserRepository();
+        $this->storeService(TeleHealthUserRepository::class, $service);
+        return $service;
+    }
+
+    private function storeService(string $className, TeleHealthProvisioningService|ParticipantListService|TelehealthRegistrationCodeService|TeleHealthRemoteRegistrationService|TeleHealthUserRepository $obj): void
     {
         $this->serviceRegistry[$className] = $obj;
     }
 
-    private function getService($className)
+    private function getService(string $className)
     {
-        if (isset($this->serviceRegistry[$className])) {
-            return $this->serviceRegistry[$className];
-        }
-        return null;
+        return $this->serviceRegistry[$className] ?? null;
     }
 }

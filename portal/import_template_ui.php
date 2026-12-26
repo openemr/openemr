@@ -1,7 +1,7 @@
 <?php
 
 /**
- * import_template_ui.php
+ * import_template_ui.php - Patient Portal Template Maintenance
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -12,44 +12,101 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once("../interface/globals.php");
-
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Messaging\SendNotificationEvent;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
+use OpenEMR\Services\PatientPortalService;
 use OpenEMR\Services\QuestionnaireService;
-use OpenEMR\Events\Messaging\SendSmsEvent;
-use Symfony\Component\EventDispatcher\GenericEvent;
 
+// Need access to classes, so run autoloader now instead of in globals.php.
+require_once(__DIR__ . "/../vendor/autoload.php");
+$globalsBag = OEGlobalsBag::getInstance();
 
-if (!(isset($GLOBALS['portal_onsite_two_enable'])) || !($GLOBALS['portal_onsite_two_enable'])) {
+require_once("../interface/globals.php");
+
+// The patient list and search take demographics (the chart's portal card opens this page)
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::deny('Portal templates: patients/demo required');
+}
+
+if (!$globalsBag->getBoolean('portal_onsite_two_enable')) {
     echo xlt('Patient Portal is turned off');
     exit;
 }
 
-$eventDispatcher = $GLOBALS['kernel']->getEventDispatcher();
-$authUploadTemplates = AclMain::aclCheckCore('admin', 'forms');
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// Service
+$eventDispatcher = $globalsBag->getKernel()->getEventDispatcher();
+$portalService = new PatientPortalService();
+// auto allow if a portal user else must be an admin
+$authUploadTemplates = $portalService::authPortalUser('admin', 'forms');
 
 $templateService = new DocumentTemplateService();
 $from_demo_pid = $_GET['from_demo_pid'] ?? '0';
 $patient = $_REQUEST['selected_patients'] ?? null;
 $patient = $patient ?: ($_REQUEST['upload_pid'] ?? 0);
-
+// our lists
 $category = $_REQUEST['template_category'] ?? '';
 $category_list = $templateService->fetchDefaultCategories();
 $profile_list = $templateService->fetchDefaultProfiles();
 $group_list = $templateService->fetchDefaultGroups();
-
+// for empty lists
 $none_message = xlt("Nothing to show for current actions.");
+// init status array
+$audit_status_blank = [
+    'audit_id' => null,
+    'pid' => null,
+    'create_date' => null,
+    'doc_type' => null,
+    'id' => null,
+    'facility' => null,
+    'provider' => null,
+    'encounter' => null,
+    'patient_signed_status' => null,
+    'patient_signed_time' => null,
+    'authorize_signed_time' => null,
+    'accept_signed_status' => null,
+    'authorizing_signator' => null,
+    'review_date' => null,
+    'denial_reason' => null,
+    'authorized_signature' => null,
+    'patient_signature' => null,
+    'full_document' => null,
+    'file_name' => null,
+    'file_path' => null,
+    'template_data' => null,
+    'date' => null,
+    'patient_id' => null,
+    'activity' => null,
+    'require_audit' => null,
+    'pending_action' => null,
+    'action_taken' => null,
+    'status' => null,
+    'narrative' => null,
+    'table_action' => null,
+    'table_args' => null,
+    'action_user' => null,
+    'action_taken_time' => null,
+    'checksum' => null,
+];
 
+$searchTerm = '';
+if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
+    $searchTerm = $_GET['search_term'] ?? $_GET['search'];
+}
 ?>
 <!DOCTYPE html>
 <head>
     <meta charset="UTF-8">
     <title><?php echo xlt('Portal'); ?> | <?php echo xlt('Templates'); ?></title>
     <meta name="description" content="Developed By sjpadgett@gmail.com">
-    <?php Header::setupHeader(['datetime-picker', 'select2', 'ckeditor']); ?>
+    <?php Header::setupHeader(['datetime-picker', 'select2', 'summernote']); ?>
     <script>
         const profiles = <?php echo js_escape($profile_list); ?>;
         let currentEdit = "";
@@ -57,36 +114,215 @@ $none_message = xlt("Nothing to show for current actions.");
         let callBackCmd = null;
 
         <?php
-        $eventDispatcher->dispatch(new SendSmsEvent(), SendSmsEvent::JAVASCRIPT_READY_SMS_POST);
+        $eventDispatcher->dispatch(new SendNotificationEvent($pid ?? 0, ['is_onetime' => 1]), SendNotificationEvent::JAVASCRIPT_READY_NOTIFICATION_POST);
         ?>
-        // a callback from dlgclose(fn) in render form
-        function doImportSubmit() {
-            // todo add message to user
-            top.restoreSession();
-            document.getElementById('form_upload').submit();
-            return false;
-        }
+        $(document).ready(function () {
+            let selectDropdown = $('.select-dropdown');
+            selectDropdown.select2({
+                multiple: true,
+                placeholder: 'Type to search.',
+                theme: 'bootstrap4',
+                dropdownAutoWidth: true,
+                width: '100%',
+                closeOnSelect: false
+            });
 
-        function resolveImport(mode = 'render_import') {
-            if (mode === 'render_import') {
-                const file = document.getElementById("fetch_files").files.item(0);
-                if (file.name.toLowerCase().indexOf('.json') === -1 && file.type !== 'application/json') {
+            let searchBox = document.querySelector('.select2-search__field');
+
+            searchBox.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    $('#selectSearch').trigger('click');
+                }
+            });
+            searchBox.addEventListener('input', function (event) {
+                let currentValue = event.target.value;
+                $('#search_term').val(currentValue);
+            });
+
+            // Set the search term in the search box after the page reloads
+            let searchTerm = <?php echo js_escape($searchTerm); ?>;
+            if (searchTerm) {
+                let searchBox = document.querySelector('.select2-search__field');
+                $(searchBox).val(searchTerm).trigger('input');
+            }
+
+            document.querySelector('.select2-search__field').focus();
+            // When the search box is opened update the hidden input
+            selectDropdown.on('select2:open', function () {
+                let searchBox = document.querySelector('.select2-search__field');
+                $(searchBox).val($('#search_term').val()).trigger('input');
+                $(searchBox).on('input', function () {
+                    let searchTerm = $(this).val();
+                    $('#search_term').val(searchTerm);
+                });
+            });
+            // Get selected templates before the form is submitted
+            $('#edit_form').on('submit', function (e) {
+                e.preventDefault();
+                let checked = getSendChecks();
+                if (checked.length > 0) {
                     return false;
                 }
-            }
+                this.submit();
+            });
+
+            $("#selectSearch").on('click', function () {
+                $('#edit_form').submit();
+            });
+
+            document.getElementById('clearSelection').addEventListener('click', function () {
+                let selectedPatients = $('#selected_patients');
+                selectedPatients.val(null).trigger('change');
+                let searchBox = document.querySelector('.select2-search__field');
+                $(searchBox).val(null).trigger('input');
+                $('#search_term').val("");
+                $('#edit_form').submit();
+            });
+
+            $('#selected_patients').on('change', function () {
+                let selectedValues = [];
+                $(this).find('option:selected').each(function () {
+                    selectedValues.push({
+                        pid: $(this).val(),
+                        ptname: $(this).text()
+                    });
+                });
+                $('#persist_checks').val(JSON.stringify(selectedValues));
+            });
+
+            $('#selected_patients').trigger('change');
+        });
+
+        $(function () {
+            let ourSelect = $('.select-questionnaire');
+            /* Questionnaires */
+            ourSelect.select2({
+                multiple: false,
+                placeholder: xl('Type to search Questionnaire Repository.'),
+                theme: 'bootstrap4',
+                dropdownAutoWidth: true,
+                width: 'resolve',
+                closeOnSelect: true,
+                <?php require($globalsBag->getString('srcdir') . '/js/xl/select2.js.php'); ?>
+            });
+            $(document).on('select2:open', () => {
+                document.querySelector('.select2-search__field').focus();
+            });
+            ourSelect.on("change", function (e) {
+                let data = $('#select_item').select2('data');
+                if (data) {
+                    document.getElementById('upload_name').value = data[0].text;
+                }
+                $('#repository-submit').removeClass('d-none');
+            });
+
+            $("#repository-submit").on("click", function (e) {
+                top.restoreSession();
+                let data = $('#select_item').select2('data');
+                if (data) {
+                    document.getElementById('upload_name').value = data[0].text;
+                } else {
+                    alert(xl("Missing Template name."))
+                    return false;
+                }
+                return true;
+            });
+
+            $('#fetch_files').on('click touchstart', function () {
+                $(this).val('');
+            });
+
+            $('#fetch_files').change(function (e) {
+                const files = Array.from(document.getElementById("fetch_files").files);
+                const isJson = (file) => file.name.toLowerCase().endsWith('.json') || file.type === 'application/json';
+                $('#upload_submit').toggleClass('d-none', files.every(isJson));
+                $('#upload_submit_questionnaire').toggleClass('d-none', !files.some(isJson));
+                if (files.length > 0 && files.every(isJson)) {
+                    resolveImport('file');
+                }
+                return false;
+            });
+
+            $('input:checkbox[name=send]').change(function () {
+                let checked = getSendChecks();
+                if (checked.length > 0) {
+                    $('#send-button').removeClass('d-none');
+                    $('#category_group').addClass('d-none');
+                    $('#send-profile-hide').addClass('d-none');
+                } else {
+                    $('#send-button').addClass('d-none');
+                    $('#category_group').removeClass('d-none');
+                }
+            });
+
+            $('input:checkbox[name=send_profile]').change(function () {
+                $('#send-profile-hide').removeClass('d-none');
+                $('#category_group').addClass('d-none');
+                $('input:checkbox[name=send]').addClass('d-none');
+            });
+
+            $('#upload-nav').on('hidden.bs.collapse', function () {
+                $('#upload-nav-value').val('collapse');
+            });
+            $('#upload-nav').on('show.bs.collapse', function () {
+                $('#upload-nav-value').val('show');
+                //$('#edit_form').submit();
+            });
+
+            $("#template_category").change(function () {
+                $('#edit_form').submit();
+            });
+
+            $('#template-collapse').on('show.bs.collapse', function () {
+                $('#edit_form #all_state').val('show');
+            });
+            $('#template-collapse').on('hidden.bs.collapse', function () {
+                $('#edit_form #all_state').val('collapse');
+            });
+
+            $('#assigned_collapse').on('show.bs.collapse', function () {
+                $('#repository-collapse').collapse('hide');
+                $('#template-collapse').collapse('hide');
+                $('#edit_form #assigned_state').val('show');
+            });
+            $('#assigned_collapse').on('hidden.bs.collapse', function () {
+                $('#edit_form #assigned_state').val('collapse');
+            });
+
+            $('#repository-collapse').on('show.bs.collapse', function () {
+                $('#edit_form #repository_send_state').val('show');
+            });
+            $('#repository-collapse').on('hidden.bs.collapse', function () {
+                $('#edit_form #repository_send_state').val('collapse');
+            });
+
+            let selText = '';
+            let selCat = $('#template_category').find(':selected').text();
+            let ids = $('#selected_patients').find(':selected').each(function () {
+                selText += $(this).text() + '; ';
+            });
+            $('#upload_scope_category').empty().append(' ' + xl('For Category') + ': ' + selCat);
+        });
+
+        // a callback from dlgclose(fn) in the importer, so the repository picker lists the import
+        // Called by the importer dialog when it closes after an import; reloads the template lists.
+        function questionnaireImportDone() {
+            document.edit_form.submit();
+        }
+
+        // Open the questionnaire importer in a dialog, starting on the file or paste source.
+        function resolveImport(source = 'file') {
             top.restoreSession();
-            callBack = '';
-            let url = './questionnaire_render.php?mode=' + encodeURIComponent(mode);
-            dlgopen(url, 'pop-questionnaire', 'modal-lg', 850, '', '', {
+            const url = '../interface/super/manage_questionnaire_availability.php?view=import&dialog=1'
+                + '&source=' + encodeURIComponent(source)
+                + '&template_category=' + encodeURIComponent($('#template_category').val());
+            dlgopen(url, 'pop-questionnaire', 'modal-xl', 850, '', '', {
                 allowDrag: true,
                 allowResize: true,
                 sizeHeight: 'full',
-                resolvePromiseOn: 'close',
-            }).then(() => {
-                // set callBackCmd from iframe then eval here
-                // currently using callback from dlgclose();
-                return false;
             });
+            return false;
         }
 
         let questionnaireViewCurrent = function (encounter, flag = '') {
@@ -101,16 +337,11 @@ $none_message = xlt("Nothing to show for current actions.");
             return false;
         };
 
-        let templateSave = function () {
-            let markup = CKEDITOR.instances.templateContent.getData();
-            handleTemplate(currentEdit, 'save', markup);
-        };
-
         let templateDelete = function (id, template = '') {
             let delok = confirm(<?php echo xlj('You are about to delete a template'); ?> +
                 ": " + "\n" + <?php echo xlj('Is this Okay?'); ?>);
             if (delok === true) {
-                handleTemplate(id, 'delete', '', false, template, <?php echo js_escape(CsrfUtils::collectCsrfToken('import-template-delete')); ?>)
+                handleTemplate(id, 'delete', '', false, template, <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-delete')); ?>)
             }
             return false;
         };
@@ -142,6 +373,7 @@ $none_message = xlt("Nothing to show for current actions.");
             return checked;
         }
 
+        // Move a template to the category chosen in its row's list.
         function updateCategory(id) {
             top.restoreSession();
             let url = 'import_template.php';
@@ -150,10 +382,12 @@ $none_message = xlt("Nothing to show for current actions.");
             data.append('docid', id);
             data.append('category', category);
             data.append('mode', 'update_category');
+            data.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-send')); ?>);
             fetch(url, {
                 method: 'POST',
                 body: data,
             }).then(rtn => rtn.text()).then((rtn) => {
+                rtn = jsText(rtn);
                 (async (time) => {
                     await asyncAlertMsg(rtn, time, 'success', 'lg');
                 })(2000).then(rtn => {
@@ -164,6 +398,7 @@ $none_message = xlt("Nothing to show for current actions.");
             });
         }
 
+        // Send the ticked templates and profiles to the selected patients or groups.
         function sendTemplate(mode = 'send', content = '') {
             top.restoreSession();
             let url = 'import_template.php';
@@ -176,10 +411,12 @@ $none_message = xlt("Nothing to show for current actions.");
             data.append('checked', JSON.stringify(checked));
             data.append('mode', mode);
             data.append('content', content);
+            data.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-send')); ?>);
             fetch(url, {
                 method: 'POST',
                 body: data,
             }).then(rtn => rtn.text()).then((rtn) => {
+                rtn = jsText(rtn);
                 (async (time) => {
                     await asyncAlertMsg(rtn, time, 'success', 'lg');
                 })(1500).then(rtn => {
@@ -190,6 +427,7 @@ $none_message = xlt("Nothing to show for current actions.");
             });
         }
 
+        // Make the ticked profiles active in the portal.
         function sendProfiles() {
             top.restoreSession();
             let mode = 'send_profiles'
@@ -198,10 +436,12 @@ $none_message = xlt("Nothing to show for current actions.");
             const data = new FormData();
             data.append('checked', JSON.stringify(checked));
             data.append('mode', mode);
+            data.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-send')); ?>);
             fetch(url, {
                 method: 'POST',
                 body: data,
             }).then(rtn => rtn.text()).then((rtn) => {
+                rtn = jsText(rtn);
                 (async (time) => {
                     await asyncAlertMsg(rtn, time, 'success', 'lg');
                 })(1500).then(rtn => {
@@ -290,154 +530,31 @@ $none_message = xlt("Nothing to show for current actions.");
             $("#upload_name").val(name);
             return true;
         }
-
-        $(function () {
-            let ourSelect = $('.select-questionnaire');
-            ourSelect.select2({
-                multiple: false,
-                placeholder: xl('Type to search Questionnaire Repository.'),
-                theme: 'bootstrap4',
-                dropdownAutoWidth: true,
-                width: 'resolve',
-                closeOnSelect: true,
-                <?php require($GLOBALS['srcdir'] . '/js/xl/select2.js.php'); ?>
-            });
-            $(document).on('select2:open', () => {
-                document.querySelector('.select2-search__field').focus();
-            });
-            ourSelect.on("change", function (e) {
-                let data = $('#select_item').select2('data');
-                if (data) {
-                    document.getElementById('upload_name').value = data[0].text;
-                }
-                $('#repository-submit').removeClass('d-none');
-            });
-
-            $("#repository-submit").on("click", function (e) {
-                top.restoreSession();
-                let data = $('#select_item').select2('data');
-                if (data) {
-                    document.getElementById('upload_name').value = data[0].text;
-                } else {
-                    alert(xl("Missing Template name."))
-                    return false;
-                }
-                return true;
-            });
-
-            $('.select-dropdown').removeClass('d-none');
-            $('.select-dropdown').select2({
-                multiple: true,
-                placeholder: xl('Type to search.'),
-                theme: 'bootstrap4',
-                dropdownAutoWidth: true,
-                width: 'resolve',
-                closeOnSelect: false,
-                <?php require($GLOBALS['srcdir'] . '/js/xl/select2.js.php'); ?>
-            });
-
-            $('#fetch_files').on('click touchstart', function () {
-                $(this).val('');
-            });
-
-            $('#fetch_files').change(function (e) {
-                const file = document.getElementById("fetch_files").files.item(0);
-                const fileName = file.name;
-                let howManyFiles = document.getElementById("fetch_files").files.length;
-                $('#upload_submit').removeClass('d-none');
-                if (howManyFiles === 1 && document.getElementById("upload_scope").checked) {
-                    if (fileName.toLowerCase().indexOf('.json') > 0 || file.type === 'application/json') {
-                        $('#upload_submit_questionnaire').removeClass('d-none');
-                        resolveImport();
-                    }
-                } else {
-                    if (fileName.toLowerCase().indexOf('.json') > 0 || file.type === 'application/json') {
-                        document.getElementById("upload_submit_questionnaire").type = 'submit';
-                        document.getElementById("upload_submit_questionnaire").removeAttribute("onclick");
-                        document.getElementById("upload_submit_questionnaire").innerText = xl("Questionnaires Repository All")
-                        $('#upload_submit_questionnaire').removeClass('d-none');
-                    }
-                }
-                return false;
-            });
-
-            $('input:checkbox[name=send]').change(function () {
-                let checked = getSendChecks();
-                if (checked.length > 0) {
-                    $('#send-button').removeClass('d-none');
-                    $('#category_group').addClass('d-none');
-                    $('#send-profile-hide').addClass('d-none');
-                } else {
-                    $('#send-button').addClass('d-none');
-                    $('#category_group').removeClass('d-none');
-                }
-            });
-
-            $('input:checkbox[name=send_profile]').change(function () {
-                $('#send-profile-hide').removeClass('d-none');
-                $('#category_group').addClass('d-none');
-                $('input:checkbox[name=send]').addClass('d-none');
-            });
-
-            $('#selected_patients').on('select2:close', function () {
-                let checked = getSendChecks();
-                if (checked.length > 0) {
-                    return false;
-                }
-                $('#edit_form').submit();
-            });
-
-            $('#upload-nav').on('hidden.bs.collapse', function () {
-                $('#upload-nav-value').val('collapse');
-            });
-            $('#upload-nav').on('show.bs.collapse', function () {
-                $('#upload-nav-value').val('show');
-                //$('#edit_form').submit();
-            });
-
-            $("#template_category").change(function () {
-                $('#edit_form').submit();
-            });
-
-            $('#template-collapse').on('show.bs.collapse', function () {
-                $('#edit_form #all_state').val('show');
-            });
-            $('#template-collapse').on('hidden.bs.collapse', function () {
-                $('#edit_form #all_state').val('collapse');
-            });
-
-            $('#assigned_collapse').on('show.bs.collapse', function () {
-                $('#repository-collapse').collapse('hide');
-                $('#template-collapse').collapse('hide');
-                $('#edit_form #assigned_state').val('show');
-            });
-            $('#assigned_collapse').on('hidden.bs.collapse', function () {
-                $('#edit_form #assigned_state').val('collapse');
-            });
-
-            $('#repository-collapse').on('show.bs.collapse', function () {
-                $('#edit_form #repository_send_state').val('show');
-            });
-            $('#repository-collapse').on('hidden.bs.collapse', function () {
-                $('#edit_form #repository_send_state').val('collapse');
-            });
-
-            let selText = '';
-            let selCat = $('#template_category').find(':selected').text();
-            let ids = $('#selected_patients').find(':selected').each(function () {
-                selText += $(this).text() + '; ';
-            });
-            $('#upload_scope_category').empty().append(' ' + xl('For Category') + ': ' + selCat);
-
-            $(document).on('select2:open', () => {
-                document.querySelector('.select2-search__field').focus();
-            });
-        });
-        
     </script>
     <style>
+      .select2-container .select2-search--inline .select2-search__field {
+        min-width: 5vw !important;
+        padding: 2px 2px;
+        color: var(--light);
+        background-color: var(--dark);
+      }
+
+      .select2-container {
+        max-width: 50% !important;
+      }
+
+      .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice__remove {
+        color: #dc3545;
+        font-size: 1rem;
+        line-height: revert !important;
+      }
+
       caption {
         caption-side: top !important;
+      }
+
+      .note-editor.dragover .note-dropzone {
+        display: none
       }
     </style>
 </head>
@@ -466,31 +583,10 @@ $none_message = xlt("Nothing to show for current actions.");
             <nav class='navbar navbar-dark bg-dark text-light sticky-top'>
                 <form id="edit_form" name="edit_form" class="row form-inline w-100" action="" method="get">
                     <a class='navbar-brand ml-1'><?php echo xlt('Scope'); ?></a>
-                    <div class="form-group">
-                        <label class='font-weight-bold mx-1' for='selected_patients'><?php echo xlt('Location'); ?></label>
-                        <?PHP
-                        $ppt = $templateService->fetchPortalAuthUsers();
-                        $auth = '';
-                        foreach ($ppt as $pt) {
-                            if (!empty($from_demo_pid)) {
-                                $patient = [$from_demo_pid];
-                            }
-                            if ((is_array($patient) && !in_array($pt['pid'], $patient)) || empty($patient)) {
-                                $auth .= '<option value=' . attr($pt['pid']) . '>' . text($pt['ptname']) . '</option>';
-                            } else {
-                                $auth .= "<option value='" . attr($pt['pid']) . "' selected='selected'>" . text($pt['ptname'] . ' ') . '</option>';
-                            }
-                        }
-                        ?>
-                        <select class="form-control select-dropdown d-none" id="selected_patients" name="selected_patients[]" multiple="multiple">
-                            <?php echo $auth ?>
-                        </select>
-                        <a class='btn-refresh ml-1' onclick="$('#selected_patients').val(null).trigger('change');" role="button"></a>
-                    </div>
                     <?php
                     $select_cat_options = '<option value="">' . xlt('General') . "</option>\n";
                     foreach ($category_list as $option_category) {
-                        if (stripos($option_category['option_id'], 'repository') !== false) {
+                        if (stripos((string) $option_category['option_id'], 'repository') !== false) {
                             continue;
                         }
                         if ($category === $option_category['option_id']) {
@@ -506,9 +602,9 @@ $none_message = xlt("Nothing to show for current actions.");
                             <?php echo $select_cat_options ?>
                         </select>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group mx-2">
                         <div class='btn-group ml-1'>
-                            <button type='submit' class='btn btn-search btn-light'><i class="btn-refresh"></i></button>
+                            <button type='submit' class='btn btn-save btn-primary'><?php echo xlt("Submit"); ?></i></button>
                             <button type='button' id="send-button" class='btn btn-transmit btn-success d-none' onclick="return sendTemplate()">
                                 <?php echo xlt('Send'); ?>
                             </button>
@@ -517,11 +613,60 @@ $none_message = xlt("Nothing to show for current actions.");
                             <button type='button' class='btn btn-primary' onclick='return popGroupsDialog()'><?php echo xlt('Assign') ?></button>
                         </div>
                     </div>
+                    <div class="form-row form-inline mx-1 w-100">
+                        <!--<label class='font-weight-bold mx-1' for='selected_patients'><?php /* echo xlt('Location'); */ ?></label>-->
+                        <?PHP
+                        $searchTerm = '';
+                        $ppt = [
+                            ['pid' => '0', 'ptname' => 'All Patients'],
+                            ['pid' => '-1', 'ptname' => 'Repository'],
+                        ];
+                        if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
+                            $searchTerm = $_GET['search_term'] ?? $_GET['search'];
+                        }
+                        if (!empty($searchTerm)) {
+                            $ppt = $templateService->searchPatients($searchTerm);
+                        }
+                        $auth = '';
+                        if (!empty($_REQUEST['persist_checks'])) {
+                            $persist_checks = json_decode((string) $_REQUEST['persist_checks'], true);
+                            if (is_array($persist_checks)) {
+                                foreach ($persist_checks as $pt) {
+                                    foreach ($ppt as $k => $pc) {
+                                        if ($pc['pid'] == $pt['pid']) {
+                                            unset($ppt[$k]);
+                                            break;
+                                        }
+                                    }
+                                    if (isset($pt['pid']) && isset($pt['ptname'])) {
+                                        $auth .= "<option value='" . attr($pt['pid']) . "' selected='selected'>" . text($pt['ptname']) . '</option>';
+                                    }
+                                }
+                            }
+                        }
+                        foreach ($ppt as $pt) {
+                            if (!empty($from_demo_pid)) {
+                                $patient = [$from_demo_pid];
+                            }
+                            if ((is_array($patient) && !in_array($pt['pid'], $patient)) || empty($patient)) {
+                                $auth .= '<option value=' . attr($pt['pid']) . '>' . text($pt['ptname']) . '</option>';
+                            } else {
+                                $auth .= "<option value='" . attr($pt['pid']) . "' selected='selected'>" . text($pt['ptname'] . ' ') . '</option>';
+                            }
+                        }
+                        ?>
+                        <select class="form-control select-dropdown d-none" id="selected_patients" name="selected_patients[]" multiple="multiple" value="<?php echo attr($searchTerm); ?>">
+                            <?php echo $auth ?>
+                        </select>
+                        <button id="selectSearch" class='btn btn-search btn-primary' role="button"><?php echo xlt("Search"); ?></button>
+                        <button id="clearSelection" class='btn btn-secondary btn-cancel' type="button"><?php echo xlt("Clear"); ?></button>
+                    </div>
                     <input type='hidden' id='upload-nav-value' name='upload-nav-value' value='<?php echo attr($_REQUEST['upload-nav-value'] ?? 'collapse') ?>' />
                     <input type='hidden' id='persist_checks' name='persist_checks' value='' />
                     <input type='hidden' id='all_state' name='all_state' value='<?php echo attr($_REQUEST['all_state'] ?? 'collapse') ?>' />
                     <input type='hidden' id='assigned_state' name='assigned_state' value='<?php echo attr($_REQUEST['assigned_state'] ?? 'collapse') ?>' />
                     <input type='hidden' id='repository_send_state' name='repository_send_state' value='<?php echo attr($_REQUEST['repository_send_state'] ?? 'collapse') ?>' />
+                    <input type='hidden' id='search_term' name='search_term' value="<?php echo attr($searchTerm); ?>" />
                 </form>
             </nav>
             <!-- Upload -->
@@ -529,23 +674,19 @@ $none_message = xlt("Nothing to show for current actions.");
                 <div class='col col-12'>
                     <?php if ($authUploadTemplates) { ?>
                         <form id='form_upload' class='form-inline row' action='import_template.php' method='post' enctype='multipart/form-data'>
-                            <input type="hidden" name="csrf_token_form" id="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken('import-template-upload')); ?>" />
+                            <input type="hidden" name="csrf_token_form" id="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken($session, 'import-template-upload'); ?>" />
                             <hr />
                             <div class='col'>
                                 <div id='upload_scope_category'></div>
-                                <div class="input-group">
-                                    <label class="form-check"><?php echo xlt('If questionnaire import, use Questionnaire tool'); ?>
-                                        <input type="checkbox" class='form-check-inline ml-1' id='upload_scope' checked>
-                                </div>
                             </div>
                             <div class='form-group col'>
                                 <input type='file' class='btn btn-outline-info mr-1 mt-1' id="fetch_files" name='template_files[]' multiple />
                                 <div class="mt-1">
-                                    <button class='btn btn-outline-success d-none' type='submit' name='upload_submit' id='upload_submit' title="<?php echo xla("Import a template file or if a Questionnaire then auto create a questionnaire template."); ?>">
+                                    <button class='btn btn-outline-success d-none' type='submit' name='upload_submit' id='upload_submit' title="<?php echo xla("Import a template file."); ?>">
                                         <i class='fa fa-upload mr-1' aria-hidden='true'></i><?php echo xlt("Templates"); ?></button>
-                                    <button class='btn btn-outline-success d-none' type='button' name='upload_submit_questionnaire' id='upload_submit_questionnaire' title="<?php echo xla("Import to the questionnaire repository for later use in encounters or FHIR API"); ?>" onclick="return resolveImport();">
-                                        <i class='fa fa-upload mr-1' aria-hidden='true'></i><?php echo xlt("Questionnaires Repository"); ?></button>
-                                    <button type='button' id='render-nav-button' name='render-nav-button' class='btn btn-save btn-outline-primary' onclick="return resolveImport('render_import_manual');" title="<?php echo xla('Used to cut and paste Questionnaire or LHC Form json. Will then convert and import to questionnaire repository.') ?>"><?php echo xlt('Manual Questionnaire') ?></button>
+                                    <button class='btn btn-outline-success d-none' type='button' name='upload_submit_questionnaire' id='upload_submit_questionnaire' title="<?php echo xla("Review and import to the questionnaire repository. Can also create a portal template."); ?>" onclick="return resolveImport('file');">
+                                        <i class='fa fa-upload mr-1' aria-hidden='true'></i><?php echo xlt("Import Questionnaires"); ?></button>
+                                    <button type='button' id='render-nav-button' name='render-nav-button' class='btn btn-save btn-outline-primary' onclick="return resolveImport('paste');" title="<?php echo xla('Paste FHIR Questionnaire JSON to review and import to the questionnaire repository.') ?>"><?php echo xlt('Manual Questionnaire') ?></button>
                                     <button type='submit' id='blank-nav-button' name='blank-nav-button' class='btn btn-save btn-outline-primary' onclick="return createBlankTemplate();" title="<?php echo xla('Use this to create a new empty template for use with built in editor.') ?>"><?php echo xlt('New Empty Template') ?></button>
                                 </div>
                             </div>
@@ -574,9 +715,6 @@ $none_message = xlt("Nothing to show for current actions.");
                             <input type='hidden' name='upload_pid' value='<?php echo attr(json_encode([-1])); ?>' />
                             <input type='hidden' name="template_category" value='<?php echo attr($category); ?>' />
                             <input type='hidden' name='upload_name' id='upload_name' value='<?php echo attr(json_encode([-1])); ?>' />
-                            <input type="hidden" id="q_mode" name="q_mode" value="" />
-                            <input type="hidden" id="lform" name="lform" value="" />
-                            <input type="hidden" id="questionnaire" name="questionnaire" value="" />
                         </form>
                     <?php } else { ?>
                         <div class="alert alert-danger"><?php echo xlt("Not Authorized to Upload Templates") ?></div>
@@ -586,8 +724,8 @@ $none_message = xlt("Nothing to show for current actions.");
             <hr />
             <!-- Repository -->
             <div class='row'>
-                <div class='col col-12'>
-                    <div class="h5"><i class='fa fa-eye mr-1' data-toggle='collapse' data-target='#repository-collapse' role='button' title="<?php echo xla('Click to expand or collapse Repository templates panel.'); ?>"></i><?php echo xlt('Template Repository') ?>
+                <div class='col col-12' data-toggle='collapse' data-target='#repository-collapse' role='button'>
+                    <div class="h5"><i class='fa fa-eye mr-1' title="<?php echo xla('Click to expand or collapse Repository templates panel.'); ?>"></i><?php echo xlt('Template Repository') ?>
                         <span>
                         <button type='button' id='upload-nav-button' name='upload-nav-button' class='btn btn-sm btn-primary' data-toggle='collapse' data-target='#upload-nav'>
                             <i class='fa fa-upload mr-1' aria-hidden='true'></i><?php echo xlt('Upload') ?></button>
@@ -625,7 +763,7 @@ $none_message = xlt("Nothing to show for current actions.");
                             $notify_flag = false;
                             $select_cat_options = '<option value="">' . xlt('General') . "</option>\n";
                             foreach ($category_list as $option_category) {
-                                if (stripos($option_category['option_id'], 'repository') !== false) {
+                                if (stripos((string) $option_category['option_id'], 'repository') !== false) {
                                     continue;
                                 }
                                 if ($this_cat === $option_category['option_id']) {
@@ -657,7 +795,7 @@ $none_message = xlt("Nothing to show for current actions.");
                             }
                             echo "</td>";
                             echo "<td>" . text($file['size']) . "</td>";
-                            echo "<td>" . text(date('m/d/Y H:i:s', strtotime($file['modified_date']))) . "</td>";
+                            echo "<td>" . text(date('m/d/Y H:i:s', strtotime((string) $file['modified_date']))) . "</td>";
                             echo "</tr>";
                             ?>
                             <?php
@@ -690,7 +828,7 @@ $none_message = xlt("Nothing to show for current actions.");
                                 continue;
                             }
                             $total = 0;
-                            foreach ($profile_items_list as $key => $files) {
+                            foreach ($profile_items_list as $files) {
                                 $total += count($files ?? []);
                                 foreach ($files as $file) {
                                     if (is_array($file)) {
@@ -700,7 +838,7 @@ $none_message = xlt("Nothing to show for current actions.");
                             }
                             $template_list = substr($template_list, 0, -2);
                             $profile_esc = attr($profile);
-                            foreach ($group_items_list as $key => $groups) {
+                            foreach ($group_items_list as $groups) {
                                 foreach ($groups as $group) {
                                     if (is_array($group)) {
                                         $group_list_text .= $group_list[$group['member_of']]['title'] . ', ';
@@ -753,6 +891,7 @@ $none_message = xlt("Nothing to show for current actions.");
                         '<th>' . xlt('Category') . '</th>' .
                         '<th>' . xlt('Template Actions') . '</th>' .
                         '<th>' . xlt('Size') . '</th>' .
+                        '<th>' . xlt('Created') . '</th>' .
                         '<th>' . xlt('Last Modified') . '</th>' .
                         "</tr>\n";
                     echo "</thead>\n";
@@ -764,8 +903,8 @@ $none_message = xlt("Nothing to show for current actions.");
                         foreach ($files as $file) {
                             $template_id = $file['id'];
                             echo '<tr>';
-                            /*echo "<td><input type='checkbox' class='form-check-inline' id='send' name='send' value='" . attr($template_id) . "' /></td>";*/
-                            echo '<td>' . text(ucwords($cat)) . '</td><td>';
+                            /* echo "<td><input type='checkbox' class='form-check-inline' id='send' name='send' value='" . attr($template_id) . "' /></td>"; */
+                            echo '<td>' . text(ucwords((string) $cat)) . '</td><td>';
                             echo '<button id="templateEdit' . attr($template_id) .
                                 '" class="btn btn-sm btn-outline-primary" onclick="templateEdit(' . attr_js($template_id) . ')" type="button">' . text($file['template_name']) . '</button>';
                             if ($authUploadTemplates) {
@@ -773,7 +912,7 @@ $none_message = xlt("Nothing to show for current actions.");
                                     '" class="btn btn-sm btn-outline-danger" onclick="templateDelete(' . attr_js($template_id) . ')" type="button">' . xlt('Delete') . '</button>';
                             }
                             echo '<td>' . text($file['size']) . '</td>';
-                            echo '<td>' . text(date('m/d/Y H:i:s', strtotime($file['modified_date']))) . '</td>';
+                            echo '<td>' . text(date('m/d/Y H:i:s', strtotime((string) $file['modified_date']))) . '</td>';
                             echo '</tr>';
                             ?>
                             <?php
@@ -790,8 +929,8 @@ $none_message = xlt("Nothing to show for current actions.");
             <hr />
             <div class='row'>
                 <div class='col col-12'>
-                    <div class='h5'>
-                        <i class='fa fa-eye mr-1' data-toggle='collapse' data-target='#assigned_collapse' role='button' title="<?php echo xla('Click to expand or collapse Assigned Patients panel.'); ?>"></i><?php echo xlt('Patient Assigned Templates') ?>
+                    <div class='h5' data-toggle='collapse' data-target='#assigned_collapse' role='button'>
+                        <i class='fa fa-eye mr-1' title="<?php echo xla('Click to expand or collapse Assigned Patients panel.'); ?>"></i><?php echo xlt('Patient Assigned Templates') ?>
                     </div>
                 </div>
                 <!-- Assigned table -->
@@ -810,8 +949,9 @@ $none_message = xlt("Nothing to show for current actions.");
                     $idcnt = 0;
                     foreach ($patient_templates as $name => $templates) {
                         $count = 0;
-                        $fetched_groups = $fetch_pid = null;
-                        foreach ($templates as $c => $t) {
+                        $fetched_groups = null;
+                        $fetch_pid = null;
+                        foreach ($templates as $t) {
                             if (is_array($t)) {
                                 $fetch_pid = $t[0]['pid'];
                                 if (empty($fetched_groups)) {
@@ -825,16 +965,16 @@ $none_message = xlt("Nothing to show for current actions.");
                             attr('#id' . ++$idcnt) . "' role='button'>" . text($name) .
                             " (" . text($count . ' ' . xl('Templates')) . ") in " . text($fetched_groups) . "</td></tr>";
                         echo "<td class='collapse' id='" . attr('id' . $idcnt) . "'><table class='table table-sm table-striped table-bordered'>\n";
-                        //echo '<caption><h5>' . text($name) . '</h5></caption>';
+                        // echo '<caption><h5>' . text($name) . '</h5></caption>';
                         echo "<thead>\n";
                         echo "<tr>\n" .
                             '<th>' . xlt('Category') . '</th>' .
                             '<th>' . xlt('Profile') . '</th>' .
                             '<th>' . xlt('Template Actions') . '</th>' .
-                            '<th>' . xlt('Status') .
-                            '</th><th>' . xlt('Last Action') . '</th>' .
-                            '<th>' . xlt('Next Due') .
-                            "</th></tr>\n";
+                            '<th>' . xlt('Status') . '</th>' .
+                            '<th>' . xlt('Last Action') . '</th>' .
+                            '<th>' . xlt('Next Due') . '</th>' .
+                            "</tr>\n";
                         echo "</thead>\n";
                         echo "<tbody>\n";
                         foreach ($templates as $cat => $files) {
@@ -843,41 +983,30 @@ $none_message = xlt("Nothing to show for current actions.");
                             }
                             foreach ($files as $file) {
                                 $template_id = $file['id'];
-                                $audit_status = array(
-                                    'pid' => '',
-                                    'create_date' => (($file['profile_date'] ?? null) ?: $file['modified_date']) ?? '',
-                                    'doc_type' => '',
-                                    'patient_signed_time' => '',
-                                    'authorize_signed_time' => '',
-                                    'patient_signed_status' => '',
-                                    'review_date' => '',
-                                    'denial_reason' => $file['status'] ?? '',
-                                    'file_name' => '',
-                                    'file_path' => '',
-                                );
-                                $audit_status_fetch = $templateService->fetchTemplateStatus($file['pid'], $file['id']);
+
+                                $audit_status = $audit_status_blank;
+                                $audit_status_fetch = $templateService->fetchPatientDocumentStatus($file['pid'], $file['id']);
                                 if (is_array($audit_status_fetch)) {
-                                    $audit_status = $audit_status_fetch;
+                                    $audit_status = array_merge($audit_status_blank, $file, $audit_status_fetch);
+                                } else {
+                                    $audit_status = array_merge($audit_status_blank, $file);
                                 }
+                                $last_date = $audit_status['create_date'] ?? '' ?: $file['modified_date'] ?? '';
                                 $next_due = $templateService->showTemplateFromEvent($file, true);
+                                $action_status = '';
                                 if ($next_due > 1) {
-                                    if ($audit_status['denial_reason'] === 'In Review') {
-                                        $audit_status['denial_reason'] = xl('Scheduled') . ' ' . xl('but Needs Review');
-                                    } else {
-                                        $audit_status['denial_reason'] = xl('Scheduled');
-                                    }
+                                    $action_status = $audit_status['denial_reason'] === 'In Review' ? xl('Scheduled but Needs Review') : xl('Scheduled');
                                     $next_due = date('m/d/Y', $next_due);
                                 } elseif ($next_due === 1 || ($next_due === true && ($file['recurring'] ?? 0))) {
-                                    $audit_status['denial_reason'] = xl('Recurring');
+                                    $action_status = $audit_status['denial_reason'] === 'In Review' ? xl('In audit. Needs Review') : xl('Recurring');
                                     $next_due = xl('Active');
                                 } elseif ($next_due === 0) {
-                                    $audit_status['denial_reason'] = xl('Completed');
+                                    $action_status = xl('Completed');
                                     $next_due = xl('Inactive');
                                 } elseif ($next_due === true && empty($file['recurring'] ?? 0)) {
                                     $next_due = xl('Active');
                                 }
-
-                                echo '<tr><td>' . text(ucwords($cat)) . '</td>';
+                                echo '<tr><td>' . text(ucwords((string) $cat)) . '</td>';
                                 echo '<td>' . text($profile_list[$file['profile']]['title'] ?? '') . '</td>';
                                 echo '<td>' .
                                     '<button type="button" id="patientEdit' . attr($template_id) .
@@ -892,10 +1021,20 @@ $none_message = xlt("Nothing to show for current actions.");
                                     echo '<button type="button" id="patientDelete' . attr($template_id) .
                                         '" class="btn btn-sm btn-outline-danger" onclick="templateDelete(' . attr_js($template_id) . ')">' . xlt('Delete') . "</button>\n";
                                 }
-                                $eventDispatcher->dispatch(new SendSmsEvent($fetch_pid, $file['template_name']), SendSmsEvent::ACTIONS_RENDER_SMS_POST);
+                                // onetime button for template.
+                                $file['onetime_period'] = "P2D";
+                                $file['is_onetime'] = 1;
+                                $file['audit_id'] = 0;
+                                if ($audit_status['denial_reason'] == 'In Review' || $audit_status['denial_reason'] == 'Editing') {
+                                    $file['audit_id'] = $audit_status['audit_id'] ?? 0;
+                                }
+                                $e_pid = $fetch_pid ?: $file['pid'];
+                                if (!empty($e_pid)) {
+                                    $eventDispatcher->dispatch(new SendNotificationEvent($e_pid, $file), SendNotificationEvent::ACTIONS_RENDER_NOTIFICATION_POST);
+                                }
 
-                                echo '</td><td>' . text($audit_status['denial_reason']) . '</td>';
-                                echo '<td>' . text(date('m/d/Y H:i:s', strtotime($audit_status['create_date']))) . '</td>';
+                                echo '</td><td>' . text($action_status) . '</td>';
+                                echo '<td>' . text(date('m/d/Y H:i:s', strtotime($last_date))) . '</td>';
                                 echo '<td>' . text($next_due) . '</td>';
                                 echo "</tr>\n";
                             }

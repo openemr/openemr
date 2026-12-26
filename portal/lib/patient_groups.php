@@ -8,16 +8,38 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once('./../../interface/globals.php');
-require_once("$srcdir/patient.inc.php");
-
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
+
+require_once('./../../interface/globals.php');
+$globalsBag = OEGlobalsBag::getInstance();
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// Patient lists and search take demographics; saving takes the permission of what is saved
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::deny('Patient groups: patients/demo required');
+}
+$postMode = CurrentRequest::get()->request->getString('mode');
+if ($postMode !== '') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+}
+if ($postMode === 'save_profile_groups' && !AclMain::aclCheckCore('admin', 'forms', '', 'write')) {
+    AccessDeniedHelper::deny('Patient groups: admin/forms write required to save profile groups');
+}
+if ($postMode === 'save_groups' && !AclMain::aclCheckCore('patients', 'demo', '', 'write')) {
+    AccessDeniedHelper::deny('Patient groups: patients/demo write required to save patient groups');
+}
 
 $templateService = new DocumentTemplateService();
 $group_list =  $templateService->fetchDefaultGroups();
 $profile_list = $templateService->fetchDefaultProfiles();
-$_POST['mode'] = $_POST['mode'] ?? null;
+$_POST['mode'] ??= null;
 
 if ($_POST['mode'] === 'save_profile_groups') {
     $groups = json_decode(($_POST['patient_groups'] ?? ''), true, 512, JSON_THROW_ON_ERROR);
@@ -42,7 +64,8 @@ if ($_POST['mode'] === 'save_profile_groups') {
 
 if ($_POST['mode'] === 'save_groups') {
     $groups = json_decode(($_POST['groups'] ?? ''), true, 512, JSON_THROW_ON_ERROR);
-    $master_ids = $work_ids = [];
+    $master_ids = [];
+    $work_ids = [];
     foreach ($groups as $group) {
         if (empty($group)) {
             continue;
@@ -96,11 +119,11 @@ if (!isset($_GET['render_group_assignments'])) {
 <html>
 <head>
     <?php
-    if (empty($GLOBALS['openemr_version'] ?? null)) {
+    if (empty($globalsBag->get('openemr_version') ?? null)) {
         Header::setupHeader(['opener','datetime-picker', 'sortablejs']);
     } else {
         Header::setupHeader(['opener','datetime-picker']); ?>
-        <script src="<?php echo $GLOBALS['web_root']; ?>/portal/public/assets/sortablejs/Sortable.min.js?v=<?php echo $GLOBALS['v_js_includes']; ?>"></script>
+        <script src="<?php echo $globalsBag->getString('web_root'); ?>/portal/public/assets/sortablejs/Sortable.min.js?v=<?php echo $globalsBag->get('v_js_includes'); ?>"></script>
     <?php } ?>
 </head>
 <style>
@@ -120,7 +143,7 @@ if (!isset($_GET['render_group_assignments'])) {
 </style>
 <script>
     const groups = <?php echo js_escape($group_list); ?>;
-    const profiles = <?php echo js_escape($profile_list); ?>;
+    const profiles = <?php echo js_escape($profile_list) . ";\n    const csrfTokenForm = " . js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>;
     const demoPatient = <?php echo js_escape($_REQUEST['from_demo_pid'] ?? '0'); ?>;
     document.addEventListener('DOMContentLoaded', function () {
         // init drag and drop
@@ -191,7 +214,7 @@ if (!isset($_GET['render_group_assignments'])) {
                     <?php $datetimepicker_timepicker = false; ?>
                     <?php $datetimepicker_showseconds = false; ?>
                     <?php $datetimepicker_formatInput = true; ?>
-                    <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                    <?php require($globalsBag->getString('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 });
             } else {
                 $('#searchparm').datetimepicker("destroy");
@@ -201,7 +224,7 @@ if (!isset($_GET['render_group_assignments'])) {
 
     function submitGroups() {
         top.restoreSession();
-        document.getElementById('search_spinner').classList.toggle('d-none');
+        document.getElementById('search_spinner').classList.remove('d-none');
         let target = document.getElementById('edit-groups');
         let groupTarget = target.querySelectorAll('ul');
         let groupArray = [];
@@ -224,12 +247,12 @@ if (!isset($_GET['render_group_assignments'])) {
         });
         const data = new FormData();
         data.append('groups', JSON.stringify(groupArray));
-        data.append('mode', 'save_groups');
+        data.append('mode', 'save_groups'); data.append('csrf_token_form', csrfTokenForm);
         fetch('./patient_groups.php', {
             method: 'POST',
             body: data,
-        }).then(rtn => rtn.text()).then((rtn) => {
-            document.getElementById('search_spinner').classList.toggle('d-none');
+        }).then(rtn => rtn.ok ? rtn.text() : Promise.reject(new Error(rtn.statusText))).then((rtn) => {
+            document.getElementById('search_spinner').classList.add('d-none');
             (async (time) => {
                 await asyncAlertMsg(rtn, time, 'success', 'lg');
             })(1500).then(rtn => {
@@ -239,7 +262,7 @@ if (!isset($_GET['render_group_assignments'])) {
                 dlgclose();
             });
         }).catch((error) => {
-            console.error('Error:', error);
+            document.getElementById('search_spinner').classList.add('d-none'); console.error('Error:', error);
         });
     }
 
@@ -306,14 +329,14 @@ if (!isset($_GET['render_group_assignments'])) {
                 <nav id='dispose' class='navbar navbar-light bg-light sticky-top'>
                     <div class='btn-group ml-auto'>
                         <button type='button' class='btn btn-primary btn-save btn-sm' onclick='return submitGroups();'><?php echo xlt('Save'); ?></button>
-                        <button type='button' class='btn btn-secondary btn-cancel btn-sm' onclick='dlgclose();'><?php /*echo xlt('Quit'); */?></button>
+                        <button type='button' class='btn btn-secondary btn-cancel btn-sm' onclick='dlgclose();'><?php /* echo xlt('Quit'); */?></button>
                         <span id='search_spinner' class="d-none"><i class='fa fa-spinner fa-spin fa-2x ml-1'></i></span>
                     </div>
                 </nav>
                 <div id="edit-groups" class='control-group mx-1 border-left border-right'>
                     <?php
                     $result = $templateService->getPatientsByAllGroups();
-                    foreach ($group_list as $group => $groups) {
+                    foreach ($group_list as $groups) {
                         $group_esc = attr($groups['option_id']);
                         $groups_esc = attr($groups['option_id']);
                         echo "<h5 class='bg-dark text-light text-center' data-toggle='collapse' data-target='#$group_esc' role='button'><i class='fa fa-eye mr-1'></i>" . text($groups['title']) . "</h5>\n";
@@ -348,11 +371,11 @@ if (!isset($_GET['render_group_assignments'])) {
 <html>
 <head>
     <?php
-    if (empty($GLOBALS['openemr_version'] ?? null)) {
+    if (empty($globalsBag->get('openemr_version') ?? null)) {
         Header::setupHeader(['opener','datetime-picker', 'sortablejs']);
     } else {
         Header::setupHeader(['opener','datetime-picker']); ?>
-        <script src="<?php echo $GLOBALS['web_root']; ?>/portal/public/assets/sortablejs/Sortable.min.js?v=<?php echo $GLOBALS['v_js_includes']; ?>"></script>
+        <script src="<?php echo $globalsBag->getString('web_root'); ?>/portal/public/assets/sortablejs/Sortable.min.js?v=<?php echo $globalsBag->get('v_js_includes'); ?>"></script>
     <?php } ?>
 </head>
 <style>
@@ -372,7 +395,7 @@ if (!isset($_GET['render_group_assignments'])) {
 </style>
 <script>
 const groups = <?php echo js_escape($group_list); ?>;
-const profiles = <?php echo js_escape($profile_list); ?>;
+const profiles = <?php echo js_escape($profile_list) . ";\nconst csrfTokenForm = " . js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>;
 const demoPatient = <?php echo js_escape($_REQUEST['from_demo_pid'] ?? '0'); ?>;
 
 function thisPopPatientDialog() {
@@ -412,11 +435,11 @@ function submitPatientGroups() {
     });
     const data = new FormData();
     data.append('patient_groups', JSON.stringify(groupArray));
-    data.append('mode', 'save_profile_groups');
+    data.append('mode', 'save_profile_groups'); data.append('csrf_token_form', csrfTokenForm);
     fetch('./patient_groups.php', {
         method: 'POST',
         body: data,
-    }).then(rtn => rtn.text()).then((rtn) => {
+    }).then(rtn => rtn.ok ? rtn.text() : Promise.reject(new Error(rtn.statusText))).then((rtn) => {
         (async (time) => {
             await asyncAlertMsg(rtn, time, 'success', 'lg');
         })(1500).then(rtn => {
@@ -540,16 +563,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     $profile_items_list = $templateService->getPatientGroupsByProfile($profile);
                     $active = $templateService->getProfileActiveStatus($profile);
                     $active_esc = attr($active);
-                    if (!empty($active)) {
-                        $active_text = '<span class="small float-left">' . xlt('Active') . '</span>';
-                    } else {
-                        $active_text = '';
-                    }
+                    $active_text = !empty($active) ? '<span class="small float-left">' . xlt('Active') . '</span>' : '';
                     $profile_esc = attr($profile);
                     echo "<h5 class='text-center bg-dark text-light p-1 mt-1 mb-0'>" . $active_text . text($profiles['title']) .
                         "<i class='fa fa-eye float-right my-1 mr-2' data-toggle='collapse' data-target='#$profile_esc' role='button'></i></h5>\n";
                     echo "<ul id='$profile_esc' class='list-group-flush m-1 p-1 show' data-profile='$profile_esc' data-active='$active_esc'>\n";
-                    foreach ($profile_items_list as $grp_profile => $groups) {
+                    foreach ($profile_items_list as $groups) {
                         foreach ($groups as $group) {
                             $group_esc = attr($group['member_of']);
                             $title = $group_list[$group['member_of']]['title'] ?: $group['member_of'];

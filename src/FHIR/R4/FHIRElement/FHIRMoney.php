@@ -74,13 +74,13 @@ class FHIRMoney extends FHIRElement implements \JsonSerializable
      * Numerical value (with implicit precision).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $value = null;
+    public $value;
 
     /**
      * ISO 4217 Currency Code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $currency = null;
+    public $currency;
 
     /**
      * @var string
@@ -156,7 +156,7 @@ class FHIRMoney extends FHIRElement implements \JsonSerializable
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return (string)$this->getValue();
     }
@@ -164,7 +164,7 @@ class FHIRMoney extends FHIRElement implements \JsonSerializable
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->value)) {
@@ -177,15 +177,13 @@ class FHIRMoney extends FHIRElement implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Money xmlns="http://hl7.org/fhir"></Money>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Money xmlns="http://hl7.org/fhir"></Money>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->value)) {
             $this->value->xmlSerialize(true, $sxe->addChild('value'));

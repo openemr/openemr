@@ -73,19 +73,19 @@ class FHIRMeasureReportPopulation1 extends FHIRBackboneElement implements \JsonS
      * The type of the population.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The number of members of the population in this stratum.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $count = null;
+    public $count;
 
     /**
      * This element refers to a List of subject level MeasureReport resources, one for each subject in this population in this stratum.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subjectResults = null;
+    public $subjectResults;
 
     /**
      * @var string
@@ -184,7 +184,7 @@ class FHIRMeasureReportPopulation1 extends FHIRBackboneElement implements \JsonS
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -192,7 +192,7 @@ class FHIRMeasureReportPopulation1 extends FHIRBackboneElement implements \JsonS
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->code)) {
@@ -208,15 +208,13 @@ class FHIRMeasureReportPopulation1 extends FHIRBackboneElement implements \JsonS
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MeasureReportPopulation1 xmlns="http://hl7.org/fhir"></MeasureReportPopulation1>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MeasureReportPopulation1 xmlns="http://hl7.org/fhir"></MeasureReportPopulation1>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

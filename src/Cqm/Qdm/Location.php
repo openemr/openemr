@@ -1,11 +1,6 @@
 <?php
-/**
- * @package OpenEMR
- * @link      http://www.open-emr.org
- * @author    Ken Chapple <ken@mi-squared.com>
- * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
- */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Cqm\Qdm;
 
@@ -24,7 +19,7 @@ class Location extends Entity
     /**
      * @property BaseTypes\Code $locationType
      */
-    public $locationType = null;
+    public $locationType;
 
     /**
      * @property string $hqmfOid
@@ -38,4 +33,3 @@ class Location extends Entity
 
     public $_type = 'QDM::Location';
 }
-

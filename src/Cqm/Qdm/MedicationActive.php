@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -7,7 +9,7 @@ namespace OpenEMR\Cqm\Qdm;
  *
  * This is a class generated with Laminas\Code\Generator.
  *
- * @QDM Version 5.5
+ * @QDM Version 5.6
  * @author Ken Chapple <ken@mi-squared.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General
  * Public License 3
@@ -17,32 +19,32 @@ class MedicationActive extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $relevantDatetime
      */
-    public $relevantDatetime = null;
+    public $relevantDatetime;
 
     /**
      * @property BaseTypes\Interval $relevantPeriod
      */
-    public $relevantPeriod = null;
+    public $relevantPeriod;
 
     /**
      * @property BaseTypes\Quantity $dosage
      */
-    public $dosage = null;
+    public $dosage;
 
     /**
      * @property BaseTypes\Code $frequency
      */
-    public $frequency = null;
+    public $frequency;
 
     /**
      * @property BaseTypes\Code $route
      */
-    public $route = null;
+    public $route;
 
     /**
      * @property BaseTypes\Any $recorder
      */
-    public $recorder = null;
+    public $recorder;
 
     /**
      * @property string $qdmTitle
@@ -71,4 +73,3 @@ class MedicationActive extends QDMBaseType
 
     public $_type = 'QDM::MedicationActive';
 }
-

@@ -16,50 +16,70 @@
 namespace OpenEMR\Common\Twig;
 
 use OpenEMR\Core\Kernel;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\TwigEnvironmentEvent;
-use OpenEMR\Services\Globals\GlobalsService;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 use Twig\Environment;
+use Twig\Extension\CoreExtension;
 use Twig\Extension\DebugExtension;
 use Twig\Loader\FilesystemLoader;
 
 class TwigContainer
 {
-    private $paths = [];  // path in /templates
-
     /**
-     * Instance of Kernel
+     * Paths in /templates
+     *
+     * @var list<string>
      */
-    private $kernel = null;
+    private array $paths = [];
+
+    private ?Kernel $kernel = null;
 
     /**
      * Create a new Twig superclass holding a twig environment
      *
-     * @var string|null $path   Additional path to add to $fileroot/templates string
-     * @var Kernel|null $kernel An instance of Kernel to test if the environment is dev vs prod
+     * @param string|null $path   Additional path to add to $fileroot/templates string
+     * @param Kernel|null $kernel An instance of Kernel to test if the environment is dev vs prod
      */
-    public function __construct(string $path = null, Kernel $kernel = null)
+    public function __construct(?string $path = null, ?Kernel $kernel = null)
     {
-        $this->paths[] = $GLOBALS['fileroot'] . '/templates';
-        if (!empty($path)) {
-            $this->paths[] = $path;
-        }
-
-        if ($kernel) {
+        if (null !== $kernel) {
             $this->kernel = $kernel;
         }
+
+        $globalsBag = OEGlobalsBag::getInstance();
+        $templateRoot = $this->kernel?->getProjectDir() ?? $globalsBag->getProjectDir();
+        $this->paths[] = $templateRoot . '/templates';
+
+        if (!in_array($path, [null, '', '0'], true)) {
+            $this->addPath($path);
+        }
+    }
+
+    public function addPath(string $path): void
+    {
+        $this->paths[] = $path;
     }
 
     /**
      * Get the Twig Environment.
-     *
-     * @return Environment The twig environment
      */
     public function getTwig(): Environment
     {
         $twigLoader = new FilesystemLoader($this->paths);
         $twigEnv = new Environment($twigLoader, ['autoescape' => false]);
-        $globalsService = new GlobalsService($GLOBALS, [], []);
-        $twigEnv->addExtension(new TwigExtension($globalsService, $this->kernel));
+
+        $twigEnv->addExtension(new TwigExtension(
+            OEGlobalsBag::getInstance(),
+            $this->kernel,
+        ));
+
+        $coreExtension = $twigEnv->getExtension(CoreExtension::class);
+        // set our default date() twig render function if no format is specified
+        // we set our default date format to be the localized version of our dates and our time formats
+        // by default Twig uses 'F j, Y H:i' for the format which doesn't match our OpenEMR dates as configured from the globals
+        $dateFormat = DateFormatterUtils::getShortDateFormat() . " " . DateFormatterUtils::getTimeFormat();
+        $coreExtension->setDateFormat($dateFormat);
 
         if ($this->kernel) {
             if ($this->kernel->isDev()) {
@@ -67,7 +87,7 @@ class TwigContainer
                 $twigEnv->enableDebug();
             }
             $event = new TwigEnvironmentEvent($twigEnv);
-            $this->kernel->getEventDispatcher()->dispatch($event, TwigEnvironmentEvent::EVENT_CREATED, 10);
+            $this->kernel->getEventDispatcher()->dispatch($event, TwigEnvironmentEvent::EVENT_CREATED);
         }
 
         return $twigEnv;

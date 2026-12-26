@@ -73,7 +73,7 @@ class FHIRProvenanceAgent extends FHIRBackboneElement implements \JsonSerializab
      * The participation the agent had with respect to the activity.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The function of the agent with respect to the activity. The security role enabling the agent with respect to the activity.
@@ -85,13 +85,13 @@ class FHIRProvenanceAgent extends FHIRBackboneElement implements \JsonSerializab
      * The individual, device or organization that participated in the event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $who = null;
+    public $who;
 
     /**
      * The individual, device, or organization for whom the change was made.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $onBehalfOf = null;
+    public $onBehalfOf;
 
     /**
      * @var string
@@ -219,7 +219,7 @@ class FHIRProvenanceAgent extends FHIRBackboneElement implements \JsonSerializab
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -227,7 +227,7 @@ class FHIRProvenanceAgent extends FHIRBackboneElement implements \JsonSerializab
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->type)) {
@@ -249,23 +249,19 @@ class FHIRProvenanceAgent extends FHIRBackboneElement implements \JsonSerializab
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ProvenanceAgent xmlns="http://hl7.org/fhir"></ProvenanceAgent>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ProvenanceAgent xmlns="http://hl7.org/fhir"></ProvenanceAgent>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->role)) {
-            foreach ($this->role as $role) {
-                $role->xmlSerialize(true, $sxe->addChild('role'));
-            }
+        foreach ($this->role as $role) {
+            $role->xmlSerialize(true, $sxe->addChild('role'));
         }
         if (isset($this->who)) {
             $this->who->xmlSerialize(true, $sxe->addChild('who'));

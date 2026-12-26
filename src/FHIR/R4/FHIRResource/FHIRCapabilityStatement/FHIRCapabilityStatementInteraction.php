@@ -73,13 +73,13 @@ class FHIRCapabilityStatementInteraction extends FHIRBackboneElement implements 
      * Coded identifier of the operation, supported by the system resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTypeRestfulInteraction
      */
-    public $code = null;
+    public $code;
 
     /**
      * Guidance specific to the implementation of this operation, such as 'delete is a logical delete' or 'updates are only allowed with version id' or 'creates permitted from pre-authorized certificates only'.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * @var string
@@ -155,7 +155,7 @@ class FHIRCapabilityStatementInteraction extends FHIRBackboneElement implements 
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -163,7 +163,7 @@ class FHIRCapabilityStatementInteraction extends FHIRBackboneElement implements 
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->code)) {
@@ -176,15 +176,13 @@ class FHIRCapabilityStatementInteraction extends FHIRBackboneElement implements 
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CapabilityStatementInteraction xmlns="http://hl7.org/fhir"></CapabilityStatementInteraction>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CapabilityStatementInteraction xmlns="http://hl7.org/fhir"></CapabilityStatementInteraction>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

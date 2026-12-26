@@ -73,19 +73,19 @@ class FHIRDeviceVersion extends FHIRBackboneElement implements \JsonSerializable
      * The type of the device version.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * A single component of the device version.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $component = null;
+    public $component;
 
     /**
      * The version text.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -184,7 +184,7 @@ class FHIRDeviceVersion extends FHIRBackboneElement implements \JsonSerializable
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return (string)$this->getValue();
     }
@@ -192,7 +192,7 @@ class FHIRDeviceVersion extends FHIRBackboneElement implements \JsonSerializable
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->type)) {
@@ -208,15 +208,13 @@ class FHIRDeviceVersion extends FHIRBackboneElement implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DeviceVersion xmlns="http://hl7.org/fhir"></DeviceVersion>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DeviceVersion xmlns="http://hl7.org/fhir"></DeviceVersion>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

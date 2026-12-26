@@ -4,8 +4,12 @@
  * This report shows upcoming appointments with filtering and
  * sorting by patient, practitioner, appointment type, and date.
  *
+ * RM headings in csv file are the same as headings in the report
+ * RM optionally display patients' address
+ * RM choose a selection of providers from the drop down menu
+ *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Ron Pulcer <rspulcer_2k@yahoo.com>
@@ -22,36 +26,45 @@
 //         that does not require sessions
 $sessionAllowWrite = true;
 require_once("../globals.php");
-require_once("../../library/patient.inc.php");
-require_once "$srcdir/options.inc.php";
-require_once "$srcdir/appointments.inc.php";
-require_once "$srcdir/clinical_rules.php";
+/**
+ * @global $srcdir
+ */
+$srcDir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+require_once $srcDir . '/options.inc.php';
+require_once $srcDir . '/appointments.inc.php';
+require_once $srcDir . '/clinical_rules.php';
 
 use OpenEMR\Common\{
+    Acl\AccessDeniedHelper,
     Acl\AclMain,
     Csrf\CsrfUtils,
-    Twig\TwigContainer,
+    Logging\SystemLogger,
+    Session\SessionUtil,
+    Session\SessionWrapperFactory,
 };
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Core\Header;
+use OpenEMR\Reports\Appointments\AppointmentsReportFormatter;
 use OpenEMR\Services\SpreadSheetService;
+use OpenEMR\Services\Utils\DateFormatterUtils;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\BC\ServiceContainer;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 if (!AclMain::aclCheckCore('patients', 'appt')) {
-    echo (new TwigContainer(null, $GLOBALS['kernel']))->getTwig()->render('core/unauthorized.html.twig', ['pageTitle' => xl("Appointments Report")]);
-    exit;
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/appt: Appointments Report", xl("Appointments Report"));
 }
 
 # Clear the pidList session whenever load this page.
 # This session will hold array of patients that are listed in this
 # report, which is then used by the 'Superbills' and 'Address Labels'
 # features on this report.
-unset($_SESSION['pidList']);
-unset($_SESSION['apptdateList']);
+SessionUtil::unsetSession(['pidList', 'apptdateList']);
 
 $alertmsg = ''; // not used yet but maybe later
 $patient = $_REQUEST['patient'] ?? null;
@@ -86,29 +99,50 @@ if (!empty($_POST['with_day_of_week'])) {
     $chk_day_of_week = true;
 }
 
+$chk_with_canceled_appt = false;
+if (!empty($_POST['with_canceled_appt'])) {
+    $chk_with_canceled_appt = true;
+}
+
+$chk_show_address = false;
+if (!empty($_POST['show_address'])) {
+    $chk_show_address = true;
+}
+
+$chk_show_dob = CurrentRequest::get()->request->getBoolean('show_dob');
+
 $provider  = $_POST['form_provider'] ?? null;
-$facility  = $_POST['form_facility'] ?? null;  //(CHEMED) facility filter
+// RM if 'all' selected set to null
+if ($provider[0] == '') {
+    $provider = null;
+}
+
+$facility  = $_POST['form_facility'] ?? null;  // (CHEMED) facility filter
 $form_orderby = (!empty($_REQUEST['form_orderby']) && getComparisonOrder($_REQUEST['form_orderby'])) ?  $_REQUEST['form_orderby'] : 'date';
 
 // Reminders related stuff
 $incl_reminders = isset($_POST['incl_reminders']) ? 1 : 0;
-function fetch_rule_txt($list_id, $option_id)
+function fetch_rule_txt($list_id, $option_id): array|false
 {
     $rs = sqlQuery(
         'SELECT title, seq from list_options WHERE list_id = ? AND option_id = ? AND activity = 1',
-        array($list_id, $option_id)
+        [$list_id, $option_id]
     );
+    if (!$rs) {
+        return false;
+    }
     $rs['title'] = xl_list_label($rs['title']);
     return $rs;
 }
-function fetch_reminders($pid, $appt_date)
+function appointments_fetch_reminders($pid, $appt_date): array
 {
     $rems = test_rules_clinic('', 'passive_alert', $appt_date, 'reminders-due', $pid);
-    $seq_due = array();
-    $seq_cat = array();
-    $seq_act = array();
+    $seq_due = [];
+    $seq_cat = [];
+    $seq_act = [];
+    $rems_out = [];
     foreach ($rems as $ix => $rem) {
-        $rem_out = array();
+        $rem_out = [];
         $rule_txt = fetch_rule_txt('rule_reminder_due_opt', $rem['due_status']);
         $seq_due[$ix] = $rule_txt['seq'];
         $rem_out['due_txt'] = $rule_txt['title'];
@@ -122,8 +156,8 @@ function fetch_reminders($pid, $appt_date)
     }
 
     array_multisort($seq_due, SORT_DESC, $seq_cat, SORT_ASC, $seq_act, SORT_ASC, $rems_out);
-    $rems = array();
-    foreach ($rems_out as $ix => $rem) {
+    $rems = [];
+    foreach ($rems_out as $rem) {
         $rems[$rem['due_txt']] .= (isset($rems[$rem['due_txt']]) ? ', ' : '') .
             $rem['act_txt'] . ' ' . $rem['cat_txt'];
     }
@@ -151,7 +185,7 @@ if (empty($_POST['form_csvexport'])) {
                 <?php $datetimepicker_timepicker = false; ?>
                 <?php $datetimepicker_showseconds = false; ?>
                 <?php $datetimepicker_formatInput = true; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
 
@@ -182,7 +216,7 @@ if (empty($_POST['form_csvexport'])) {
                 display: inline;
             }
             #report_results table {
-                margin-top: 0px;
+                margin-top: 0;
             }
         }
 
@@ -208,7 +242,7 @@ if (empty($_POST['form_csvexport'])) {
 </div>
 
 <form method='post' name='theform' id='theform' action='appointments_report.php' onsubmit='return top.restoreSession()'>
-<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <div id="report_parameters">
 
@@ -220,7 +254,7 @@ if (empty($_POST['form_csvexport'])) {
         <table class='text'>
             <tr>
                 <td class='col-form-label'><?php echo xlt('Facility'); ?>:</td>
-                <td><?php dropdown_facility($facility, 'form_facility'); ?>
+                <td><?php dropdown_facility($facility); ?>
                 </td>
                 <td class='col-form-label'><?php echo xlt('Provider'); ?>:</td>
                 <td><?php
@@ -229,17 +263,20 @@ if (empty($_POST['form_csvexport'])) {
                 //
 
                 $query = "SELECT id, lname, fname FROM users WHERE " .
-                  "authorized = 1 ORDER BY lname, fname"; //(CHEMED) facility filter
+                  "authorized = 1 ORDER BY lname, fname"; // (CHEMED) facility filter
 
                 $ures = sqlStatement($query);
-
-                echo "   <select name='form_provider' class='form-control'>\n";
-                echo "    <option value=''>-- " . xlt('All') . " --\n";
-
+                // RM select multiple providers - rather than one or all
+                echo "   <select name='form_provider[]' class='form-control'  multiple >\n";
+                echo "    <option value='' ";
+                if (!empty($_POST['form_provider']) && (in_array('', $_POST['form_provider']))) { // RM
+                        echo " selected";
+                }
+                echo ">  -- " . xlt('All') . " --\n";
                 while ($urow = sqlFetchArray($ures)) {
                     $provid = $urow['id'];
                     echo "    <option value='" . attr($provid) . "'";
-                    if (!empty($_POST['form_provider']) && ($provid == $_POST['form_provider'])) {
+                    if (!empty($_POST['form_provider']) && (in_array($provid, $_POST['form_provider']))) { // RM
                         echo " selected";
                     }
 
@@ -261,8 +298,8 @@ if (empty($_POST['form_csvexport'])) {
 
             <tr>
                 <td class='col-form-label'><?php echo xlt('Status'); # status code drop down creation ?>:</td>
-                <td><?php generate_form_field(array('data_type' => 1,'field_id' => 'apptstatus','list_id' => 'apptstat','empty_title' => 'All'), ($_POST['form_apptstatus'] ?? ''));?></td>
-                <td><?php echo xlt('Category') #category drop down creation ?>:</td>
+                <td><?php generate_form_field(['data_type' => 1,'field_id' => 'apptstatus','list_id' => 'apptstat','empty_title' => 'All'], ($_POST['form_apptstatus'] ?? ''));?></td>
+                <td><?php echo xlt('Category') # category drop down creation ?>:</td>
                 <td>
                                     <select id="form_apptcat" name="form_apptcat" class="form-control">
                                         <?php
@@ -303,7 +340,7 @@ if (empty($_POST['form_csvexport'])) {
                 <?php # these two selects will show entries that do not have a facility or a provider ?>
                 <td>
                     <div class="checkbox">
-                        <label><input type="checkbox" name="with_out_provider" id="with_out_provider" <?php echo ($chk_with_out_provider) ? "checked" : ""; ?>><?php echo xlt('Without Provider'); ?>
+                        <label><input type="checkbox" name="with_out_provider" id="with_out_provider" <?php echo ($chk_with_out_provider) ? "checked" : ""; ?>>&nbsp;<?php echo xlt('Without Provider'); ?>
                         </label>
                     </div>
                 </td>
@@ -323,6 +360,30 @@ if (empty($_POST['form_csvexport'])) {
                         <label><input type="checkbox" name="with_day_of_week" id="with_day_of_week"
                         <?php echo ($chk_day_of_week ? ' checked' : ''); ?>>
                         <?php echo xlt('Show Day of Week'); ?>
+                        </label>
+                    </div>
+                </td>
+
+                <td></td>
+                <td>
+                    <div class="checkbox">
+                        <label><input type="checkbox" name="with_canceled_appt" id="with_canceled_appt" <?php echo ($chk_with_canceled_appt) ? "checked" : ""; ?>>&nbsp;<?php echo xlt('With Canceled Appointments'); ?>
+                        </label>
+                    </div>
+                </td>
+              </tr>
+              <tr>
+                <td></td>
+                 <td>
+                    <div class="checkbox">
+                        <label><input type="checkbox" name="show_address" id="show_address" <?php echo ($chk_show_address) ? "checked" : ""; ?>>&nbsp;<?php echo xlt('Show Patient Address'); ?>
+                        </label>
+                    </div>
+                </td>
+                <td></td>
+                <td>
+                    <div class="checkbox">
+                        <label><input type="checkbox" name="show_dob" id="show_dob" <?php echo $chk_show_dob ? "checked" : ""; ?>>&nbsp;<?php echo xlt('Show Patient DOB'); ?>
                         </label>
                     </div>
                 </td>
@@ -367,7 +428,7 @@ if (empty($_POST['form_csvexport'])) {
 </table>
 
 </div>
-<!-- end of search parameters --> 
+<!-- end of search parameters -->
 <?php } // end not form_csvexport
 
 if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
@@ -379,7 +440,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
 
     <thead class='thead-light'>
         <th><a href="nojs.php" onclick="return dosort('doctor')"
-        <?php echo ($form_orderby == "doctor") ? " style=\"color: var(--success)\"" : ""; ?>><?php echo xlt('Provider'); ?>
+        <?php echo ($form_orderby == "doctor") ? ' style="color: var(--success)"' : ""; ?>><?php echo xlt('Provider'); ?>
         </a></th>
 
         <th <?php echo $chk_day_of_week ? '' : 'style="display:none;"' ?>>
@@ -389,38 +450,46 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         </th>
 
         <th <?php echo $showDate ? '' : 'style="display:none;"' ?>><a href="nojs.php" onclick="return dosort('date')"
-        <?php echo ($form_orderby == "date") ? " style=\"color: var(--success)\"" : ""; ?>><?php echo xlt('Date'); ?></a>
+        <?php echo ($form_orderby == "date") ? ' style="color: var(--success)"' : ""; ?>><?php echo xlt('Date'); ?></a>
         </th>
 
         <th><a href="nojs.php" onclick="return dosort('time')"
-        <?php echo ($form_orderby == "time") ? " style=\"color: var(--success)\"" : ""; ?>><?php echo xlt('Time'); ?></a>
+        <?php echo ($form_orderby == "time") ? ' style="color: var(--success)"' : ""; ?>><?php echo xlt('Time'); ?></a>
         </th>
 
         <th><a href="nojs.php" onclick="return dosort('patient')"
-        <?php echo ($form_orderby == "patient") ? " style=\"color: var(--success)\"" : ""; ?>><?php echo xlt('Patient'); ?></a>
+        <?php echo ($form_orderby == "patient") ? ' style="color: var(--success)"' : ""; ?>><?php echo xlt('Patient'); ?></a>
         </th>
+
+        <?php if ($chk_show_dob) { ?>
+        <th><?php echo xlt('DOB'); ?></th>
+        <?php } ?>
+        <?php if ($chk_show_address) {
+              echo "<th>";  echo xlt('Address') . "</a>
+        </th>";
+        } ?>
 
         <th><a href="nojs.php" onclick="return dosort('pubpid')"
-        <?php echo ($form_orderby == "pubpid") ? " style=\"color: var(--success)\"" : ""; ?>><?php echo xlt('ID'); ?></a>
+        <?php echo ($form_orderby == "pubpid") ? ' style="color: var(--success)"' : ""; ?>><?php echo xlt('ID'); ?></a>
         </th>
 
-            <th><?php echo xlt('Home'); //Sorting by phone# not really useful ?></th>
+            <th><?php echo xlt('Home'); // Sorting by phone# not really useful ?></th>
 
-                <th><?php echo xlt('Cell'); //Sorting by phone# not really useful ?></th>
+                <th><?php echo xlt('Cell'); // Sorting by phone# not really useful ?></th>
 
         <th><a href="nojs.php" onclick="return dosort('type')"
-        <?php echo ($form_orderby == "type") ? " style=\"color: var(--success)\"" : ""; ?>><?php echo xlt('Type'); ?></a>
+        <?php echo ($form_orderby == "type") ? ' style="color: var(--success)"' : ""; ?>><?php echo xlt('Type'); ?></a>
         </th>
 
         <th><a href="nojs.php" onclick="return dosort('status')"
-        <?php echo ($form_orderby == "status") ? " style=\"color: var(--success)\"" : ""; ?>><?php  echo xlt('Status'); ?></a>
+        <?php echo ($form_orderby == "status") ? ' style="color: var(--success)"' : ""; ?>><?php  echo xlt('Status'); ?></a>
         </th>
     </thead>
     <tbody>
         <!-- added for better print-ability -->
     <?php } // end not csv export
     $lastdocname = "";
-    //Appointment Status Checking
+    // Appointment Status Checking
     $form_apptstatus = $_POST['form_apptstatus'];
     $form_apptcat = null;
     if (isset($_POST['form_apptcat'])) {
@@ -429,7 +498,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         }
     }
 
-    //Without provider and facility data checking
+    // Without provider and facility data checking
     $with_out_provider = null;
     $with_out_facility = null;
 
@@ -448,23 +517,50 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         $appointments = array_merge($appointments, $availableSlots);
     }
 
+    /** @var array<int, array<string, mixed>> $appointments */
     $appointments = sortAppointments($appointments, $form_orderby);
     if (!empty($_POST['form_csvexport'])) {
-        $fields = ['pc_eventDate', 'pc_startTime', 'fname', 'lname', 'DOB'];
-        $spreadsheet = new SpreadSheetService($appointments, $fields, 'appts');
-        if (!empty($spreadsheet->buildSpreadsheet())) {
-            $spreadsheet->downloadSpreadsheet('Csv');
+        // include provider as well
+        // RM generate csv file with same column headers row as used in the report itself
+        $csvFormatter = new AppointmentsReportFormatter(
+            $chk_show_address,
+            xl_appt_category(...),
+            static fn(string $status): string => LayoutsUtils::getListItemTitle('apptstat', $status) ?? '',
+        );
+        $csvfields = $csvFormatter->csvRows($appointments);
+        $fields = AppointmentsReportFormatter::CSV_FIELDS;
+        try {
+            $spreadsheet = new SpreadSheetService($csvfields, $fields, 'appts');
+            if (!empty($spreadsheet->buildSpreadsheet())) {
+                $spreadsheet->downloadSpreadsheet();
+            }
+        } catch (RuntimeException $e) {
+            $logger = ServiceContainer::getLogger();
+            $logger->logError($e->getMessage());
         }
     } else {
-        $pid_list = array();  // Initialize list of PIDs for Superbill option
-        $apptdate_list = array(); // same as above for the appt details
-        $totalAppontments = count($appointments);
+        $pid_list = [];  // Initialize list of PIDs for Superbill option
+        $apptdate_list = []; // same as above for the appt details
+        $totalAppointments = count($appointments);
+        $canceledAppointments = 0;
 
         $cntr = 1; // column labels above start at 1
         foreach ($appointments as $appointment) {
+            if (
+                $appointment['pc_apptstatus'] == "x"
+                && empty($chk_with_canceled_appt)
+            ) {
+                $canceledAppointments++;
+                continue;
+            } elseif (
+                $appointment['pc_apptstatus'] == "x"
+                && !empty($chk_with_canceled_appt)
+            ) {
+                $canceledAppointments++;
+            }
             $cntr++;
-            array_push($pid_list, $appointment['pid']);
-            array_push($apptdate_list, $appointment['pc_eventDate']);
+            $pid_list[] = $appointment['pid'];
+            $apptdate_list[] = $appointment['pc_eventDate'];
             $patient_id = $appointment['pid'];
             $docname  = $appointment['ulname'] . ', ' . $appointment['ufname'] . ' ' . $appointment['umname'];
 
@@ -478,7 +574,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
 
             <td class="detail" <?php echo $chk_day_of_week ? '' : 'style="display:none;"' ?>>
                 <?php
-                    echo date('D', strtotime($appointment['pc_eventDate']));
+                    echo text(date('D', strtotime((string) $appointment['pc_eventDate'])));
                 ?>
             </td>
 
@@ -488,11 +584,18 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
                 ?>
             </td>
 
-            <td class="detail"><?php echo text(oeFormatTime($appointment['pc_startTime'])) ?>
+            <td class="detail"><?php echo text(DateFormatterUtils::oeFormatTime($appointment['pc_startTime'])) ?>
             </td>
 
             <td class="detail">&nbsp;<?php echo text($appointment['fname'] . " " . $appointment['lname']) ?>
             </td>
+
+            <?php if ($chk_show_dob) { ?>
+            <td class="detail">&nbsp;<?php echo text(AppointmentsReportFormatter::displayDob($appointment)) ?></td>
+            <?php } ?>
+            <?php if ($chk_show_address) { ?>
+            <td class="detail">&nbsp;<?php echo text(AppointmentsReportFormatter::address($appointment)) ?></td>
+            <?php } ?>
 
             <td class="detail">&nbsp;<?php echo text($appointment['pubpid']) ?></td>
 
@@ -504,7 +607,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
 
             <td class="detail">&nbsp;
                 <?php
-                    //Appointment Status
+                    // Appointment Status
                 if ($pc_apptstatus != "") {
                     echo text(getListItemTitle('apptstat', $pc_apptstatus));
                 }
@@ -513,18 +616,19 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         </tr>
 
                 <?php
+                $rems = [];
                 if ($patient_id && $incl_reminders) {
                     // collect reminders first, so can skip it if empty
-                    $rems = fetch_reminders($patient_id, $appointment['pc_eventDate']);
+                    $rems = appointments_fetch_reminders($patient_id, $appointment['pc_eventDate']);
                 }
                 ?>
                 <?php
                 if ($patient_id && (!empty($rems) || !empty($appointment['pc_hometext']))) { // Not display of available slot or not showing reminders and comments empty ?>
         <tr valign='top' id='p2.<?php echo attr($patient_id) ?>' >
             <td colspan='<?php echo $showDate ? '"3"' : '"2"' ?>' class="detail"></td>
-        <td colspan='<?php echo ($incl_reminders ? "3" : "6") ?>' class="detail" align='left'>
+        <td colspan='<?php echo attr((string) (($incl_reminders ? 3 : 6) + ($chk_show_dob ? 1 : 0))) ?>' class="detail" align='left'>
                     <?php
-                    if (trim($appointment['pc_hometext'])) {
+                    if (trim((string) $appointment['pc_hometext'])) {
                         echo '<strong>' . xlt('Comments') . '</strong>: ' . text($appointment['pc_hometext']);
                     }
 
@@ -547,13 +651,14 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
                 $lastdocname = $docname;
         }
     // assign the session key with the $pid_list array - note array might be empty -- handle on the printed_fee_sheet.php page.
-        $_SESSION['pidList'] = $pid_list;
-        $_SESSION['apptdateList'] = $apptdate_list;
+        $session->set('pidList', $pid_list);
+        $session->set('apptdateList', $apptdate_list);
     } // end not form_csvexport
 
     if (empty($_POST['form_csvexport'])) { ?>
     <tr>
-        <td colspan="10" align="left"><?php echo xlt('Total number of appointments'); ?>:&nbsp;<?php echo text($totalAppontments);?></td>
+        <td colspan="2" align="left"><?php echo xlt('Total number of appointments'); ?>:&nbsp;<?php echo text($totalAppointments ?? 0);?></td>
+        <td colspan="2" align="left"><?php echo xlt('Total number of canceled appointments'); ?>:&nbsp;<?php echo text($canceledAppointments ?? 0);?></td>
     </tr>
     </tbody>
 </table>

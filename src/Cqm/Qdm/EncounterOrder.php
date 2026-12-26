@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -7,7 +9,7 @@ namespace OpenEMR\Cqm\Qdm;
  *
  * This is a class generated with Laminas\Code\Generator.
  *
- * @QDM Version 5.5
+ * @QDM Version 5.6
  * @author Ken Chapple <ken@mi-squared.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General
  * Public License 3
@@ -17,32 +19,32 @@ class EncounterOrder extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\Code $reason
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * @property BaseTypes\Code $facilityLocation
      */
-    public $facilityLocation = null;
+    public $facilityLocation;
 
     /**
      * @property BaseTypes\Code $negationRationale
      */
-    public $negationRationale = null;
+    public $negationRationale;
 
     /**
      * @property BaseTypes\Any $requester
      */
-    public $requester = null;
+    public $requester;
 
     /**
      * @property BaseTypes\Code $priority
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * @property string $qdmTitle
@@ -71,4 +73,3 @@ class EncounterOrder extends QDMBaseType
 
     public $_type = 'QDM::EncounterOrder';
 }
-

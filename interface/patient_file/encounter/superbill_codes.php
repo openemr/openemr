@@ -4,20 +4,41 @@
  * superbill_codes.php
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../../globals.php");
-require_once("../../../custom/code_types.inc.php");
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$encounter = $session->get('encounter', 0);
+$pid = $session->get('pid', 0);
+$userauthorized = $session->get('userauthorized', 0);
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\Header;
 
-//the number of rows to display before resetting and starting a new column:
+// Coding for any encounter, or for the user's own encounter with the narrower permission (as in diagnosis.php)
+if (!AclMain::aclCheckCore('encounters', 'coding_a')) {
+    $encounterOwner = QueryUtils::querySingleRow("SELECT user FROM forms WHERE encounter = ? AND formdir = 'newpatient' LIMIT 1", [$encounter]);
+    $ownEncounter = is_array($encounterOwner) && ($encounterOwner['user'] ?? null) === $session->get('authUser');
+    if (!$ownEncounter || !AclMain::aclCheckCore('encounters', 'coding')) {
+        AccessDeniedHelper::deny('Coding not authorized');
+    }
+}
+
+$code_types = CodeTypeRegistry::codeTypes();
+$tback = '';
+$tmore = '';
+
+
+// the number of rows to display before resetting and starting a new column:
 $N = 10;
 
 $mode     = $_GET['mode'];
@@ -29,17 +50,15 @@ $code     = $_GET['code'];
 $text     = $_GET['text'];
 
 if (isset($mode)) {
-    if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
     if ($mode == "add") {
-        if (strtolower($type) == "copay") {
-            BillingUtilities::addBilling($encounter, $type, sprintf("%01.2f", $code), $text, $pid, $userauthorized, $_SESSION['authUserID'], $modifier, $units, sprintf("%01.2f", 0 - $code));
-        } elseif (strtolower($type) == "other") {
-            BillingUtilities::addBilling($encounter, $type, $code, $text, $pid, $userauthorized, $_SESSION['authUserID'], $modifier, $units, sprintf("%01.2f", $fee));
+        if (strtolower((string) $type) === "copay") {
+            BillingUtilities::addBilling($encounter, $type, sprintf("%01.2f", $code), $text, $pid, $userauthorized, $session->get('authUserID'), $modifier, $units, sprintf("%01.2f", 0 - $code));
+        } elseif (strtolower((string) $type) === "other") {
+            BillingUtilities::addBilling($encounter, $type, $code, $text, $pid, $userauthorized, $session->get('authUserID'), $modifier, $units, sprintf("%01.2f", $fee));
         } else {
-            BillingUtilities::addBilling($encounter, $type, $code, $text, $pid, $userauthorized, $_SESSION['authUserID'], $modifier, $units, $fee);
+            BillingUtilities::addBilling($encounter, $type, $code, $text, $pid, $userauthorized, $session->get('authUserID'), $modifier, $units, $fee);
         }
     }
 }
@@ -72,10 +91,10 @@ if (isset($mode)) {
 <?php
 $res = sqlStatement("select * from codes where superbill = 1 order by code_type, code, code_text");
 
-$codes = array();
+$codes = [];
 echo " <tr>\n";
 foreach ($code_types as $key => $value) {
-    $codes[$key] = array();
+    $codes[$key] = [];
     echo "  <th class='text-left'>" . text($key) . " Codes</th>\n";
 }
 
@@ -111,7 +130,7 @@ while ($index < $numlines) {
                 "&fee="      . attr_url($code["fee"]) .
                 "&code="     . attr_url($code["code"]) .
                 "&text="     . attr_url($code["code_text"]) .
-                "&csrf_token_form=" . attr_url(CsrfUtils::collectCsrfToken()) .
+                "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) .
             "' onclick='top.restoreSession()'>";
             echo "<b>" . text($code['code']) . "</b>" . "&nbsp;" . text($code['modifier']) . "&nbsp;" . text($code['code_text']);
             echo "</a></dd>\n";

@@ -73,25 +73,25 @@ class FHIRSpecimenDefinitionHandling extends FHIRBackboneElement implements \Jso
      * It qualifies the interval of temperature, which characterizes an occurrence of handling. Conditions that are not related to temperature may be handled in the instruction element.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $temperatureQualifier = null;
+    public $temperatureQualifier;
 
     /**
      * The temperature interval for this set of handling instructions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $temperatureRange = null;
+    public $temperatureRange;
 
     /**
      * The maximum time interval of preservation of the specimen with these conditions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $maxDuration = null;
+    public $maxDuration;
 
     /**
      * Additional textual instructions for the preservation or transport of the specimen. For instance, 'Protect from light exposure'.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $instruction = null;
+    public $instruction;
 
     /**
      * @var string
@@ -213,7 +213,7 @@ class FHIRSpecimenDefinitionHandling extends FHIRBackboneElement implements \Jso
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -221,7 +221,7 @@ class FHIRSpecimenDefinitionHandling extends FHIRBackboneElement implements \Jso
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->temperatureQualifier)) {
@@ -240,15 +240,13 @@ class FHIRSpecimenDefinitionHandling extends FHIRBackboneElement implements \Jso
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SpecimenDefinitionHandling xmlns="http://hl7.org/fhir"></SpecimenDefinitionHandling>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SpecimenDefinitionHandling xmlns="http://hl7.org/fhir"></SpecimenDefinitionHandling>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->temperatureQualifier)) {
             $this->temperatureQualifier->xmlSerialize(true, $sxe->addChild('temperatureQualifier'));

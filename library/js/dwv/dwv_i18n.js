@@ -4,7 +4,7 @@
 var dwv = dwv || {};
 // external
 var i18next = i18next || {};
-var i18nextXHRBackend = i18nextXHRBackend || {};
+var i18nextHttpBackend = i18nextHttpBackend || {};
 var i18nextBrowserLanguageDetector = i18nextBrowserLanguageDetector || {};
 
 // This is mainly a wrapper around the i18next object.
@@ -19,7 +19,7 @@ dwv.i18nLocalesPath = null;
  *   gets the language from the browser.
  * @param {String} localesPath Path to the locales directory.
  * @external i18next
- * @external i18nextXHRBackend
+ * @external i18nextHttpBackend
  * @external i18nextBrowserLanguageDetector
  */
 dwv.i18nInitialise = function (language, localesPath)
@@ -35,8 +35,8 @@ dwv.i18nInitialise = function (language, localesPath)
         load: "languageOnly",
         backend: { loadPath: lpath + "/locales/{{lng}}/{{ns}}.json" }
     };
-    // use the XHR backend to get translation files
-    var i18n = i18next.use(i18nextXHRBackend);
+    // use the HTTP backend to get translation files
+    var i18n = i18next.use(i18nextHttpBackend);
     // use browser language or the specified one
     if (lng === "auto") {
         i18n.use(i18nextBrowserLanguageDetector);
@@ -49,7 +49,7 @@ dwv.i18nInitialise = function (language, localesPath)
 };
 
 /**
- * Initialise i18n with recources as input.
+ * Initialise i18n with resources as input.
  * @param {String} language The language to translate to. Defaults to 'auto' and
  *   gets the language from the browser.
  * @param {Object} resources Languages provided as object.
@@ -142,7 +142,7 @@ dwv.i18nExists = function (key, options) {
 dwv.i18nPage = function () {
     // get all elements
     var elements = document.getElementsByTagName("*");
-    // if the element defines data-i18n, replace its content with the tranlation
+    // if the element defines data-i18n, replace its content with the translation
     for (var i = 0; i < elements.length; ++i) {
         if (typeof elements[i].dataset.i18n !== "undefined") {
             elements[i].innerHTML = dwv.i18n(elements[i].dataset.i18n);

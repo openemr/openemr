@@ -1,16 +1,24 @@
 {
-    "plugins": ["stylelint-order", "stylelint-scss"],
-    "extends": "stylelint-config-standard",
-    "extends": "stylelint-config-sass-guidelines",
-    "ignoreFiles": [
-        "swagger/*.css",
-        "interface/forms/questionnaire_assessments/lforms/webcomponent/styles.css"
+    "plugins": [
+        "stylelint-order",
+        "stylelint-scss"
+    ],
+    "extends": [
+        "stylelint-config-standard",
+        "stylelint-config-sass-guidelines"
     ],
     "rules": {
-        "selector-no-qualifying-type": [true, {
-            "ignore": ["attribute", "class", "id"]
-        }],
-        "string-quotes": null,
+        "selector-id-pattern": null,
+        "selector-no-qualifying-type": [
+            true,
+            {
+                "ignore": [
+                    "attribute",
+                    "class",
+                    "id"
+                ]
+            }
+        ],
         "selector-class-pattern": null,
         "selector-max-id": null,
         "selector-max-compound-selectors": null,
@@ -19,6 +27,7 @@
         "at-rule-empty-line-before": null,
         "scss/at-mixin-pattern": null,
         "max-nesting-depth": null,
-        "scss/at-extend-no-missing-placeholder": null
+        "scss/at-extend-no-missing-placeholder": null,
+        "keyframes-name-pattern": null
     }
 }

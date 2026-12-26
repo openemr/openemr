@@ -1,10 +1,8 @@
 <?php
 
 /**
- * LocationService
- *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -13,9 +11,10 @@
 namespace OpenEMR\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Common\Uuid\UuidMapping;
+use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
+use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Validators\BaseValidator;
 use OpenEMR\Validators\ProcessingResult;
 
@@ -29,9 +28,6 @@ class LocationService extends BaseService
     const TYPE_USER = "user";
     const TYPE_PATIENT = "patient";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         UuidRegistry::createMissingUuidsForTables([self::PATIENT_TABLE, self::PRACTITIONER_TABLE, self::FACILITY_TABLE]);
@@ -50,20 +46,20 @@ class LocationService extends BaseService
      * Search criteria is conveyed by array where key = field/column name, value = field value.
      * If no search criteria is provided, all records are returned.
      *
-     * @param  $search search array parameters
+     * @param array<string, ISearchField|string> $search search array parameters
      * @param  $isAndCondition specifies if AND condition is used for multiple criteria. Defaults to true.
-     * @return ProcessingResult which contains validation messages, internal error messages, and the data
-     * payload.
      */
-    public function getAll($search = array(), $isAndCondition = true)
+    public function getAll(array $search = [], $isAndCondition = true): ProcessingResult
     {
-        $sqlBindArray = array();
+        $sqlBindArray = [];
 
         // TODO: @adunsulag we need to add the contact,contact_address,address records to this Location service which requires uuids in the tables
         $sql = 'SELECT location.*, uuid_mapping.uuid FROM
                 (SELECT
                     uuid as table_uuid,
                     "Home Address" as name,
+                    \'\' AS identifier,
+                    \'none\' AS identifier_type,
                     street,
                     city,
                     postal_code,
@@ -73,12 +69,16 @@ class LocationService extends BaseService
                     null as fax,
                     null as website,
                     email,
-                    "' . self::TYPE_PATIENT . '" AS `type`
-                from 
+                    `date` AS last_updated,
+                    "' . self::TYPE_PATIENT . '" AS `type`,
+                    \'\' AS location_role_type
+                from
                     patient_data
                 UNION SELECT
                     uuid as table_uuid,
                     name,
+                    facility_npi AS identifier,
+                    \'npi\' AS identifier_type,
                     street,
                     city,
                     postal_code,
@@ -88,23 +88,29 @@ class LocationService extends BaseService
                     fax,
                     website,
                     email,
-                   "' . self::TYPE_FACILITY . '" AS `type`
-                from 
+                    last_updated,
+                   "' . self::TYPE_FACILITY . '" AS `type`,
+                    pos_code AS location_role_type
+                from
                      facility
                 UNION SELECT
                     uuid as table_uuid,
                     "Home Address" as name,
+                    \'\' AS identifier,
+                    \'none\' AS identifier_type,
                     street,
                     city,
                     zip as postal_code,
                     state,
-                    null as country_code,
+                    country_code,
                     phone,
                     fax,
                     url as website,
                     email,
-                    "' . self::TYPE_USER . '" AS `type`
-                from 
+                    last_updated,
+                    "' . self::TYPE_USER . '" AS `type`,
+                    \'\' AS location_role_type
+                from
                      users
             ) as location
             LEFT JOIN uuid_mapping ON uuid_mapping.target_uuid=location.table_uuid AND uuid_mapping.resource="Location"';
@@ -127,11 +133,10 @@ class LocationService extends BaseService
 
     /**
      * Returns a single location record by id.
+     *
      * @param $uuid - The location uuid identifier in string format.
-     * @return ProcessingResult which contains validation messages, internal error messages, and the data
-     * payload.
      */
-    public function getOne($uuid)
+    public function getOne($uuid): ProcessingResult
     {
         $processingResult = new ProcessingResult();
 

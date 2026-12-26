@@ -14,14 +14,24 @@
 
 require_once(__DIR__ . "/../../interface/globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Services\PatientService;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\PatientNameHistoryService;
 
-if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
-}
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 $post_items = $_POST;
+
+// Mirror the hosting demographics edit page ACL (demographics_full.php):
+// saving previous names requires write or addonly; deleting requires write.
+$requiredAccess = (($post_items['task_name_history'] ?? '') === 'delete') ? 'write' : ['write', 'addonly'];
+if (!AclMain::aclCheckCore('patients', 'demo', '', $requiredAccess)) {
+    AccessDeniedHelper::deny('Updating patient name history is not authorized');
+}
+
 if ($post_items['task_name_history'] === 'save') {
     nameHistorySave($post_items);
 }
@@ -29,26 +39,26 @@ if ($post_items['task_name_history'] === 'delete') {
     nameHistoryDelete($post_items['id']);
 }
 
-function nameHistoryDelete($id)
+function nameHistoryDelete($id): never
 {
-    $patientService = new PatientService();
-    $is_ok = $patientService->deletePatientNameHistoryById($id);
+    $patientNameService = new PatientNameHistoryService();
+    $is_ok = $patientNameService->deletePatientNameHistoryById($id);
     $is_ok =  empty($is_ok) ? xlt("Success") : xlt("Failed");
     echo js_escape($is_ok);
     exit;
 }
 
-function nameHistorySave($post_items)
+function nameHistorySave($post_items): void
 {
     if (!empty($post_items['previous_name_enddate'])) {
         $date = new DateTime($post_items['previous_name_enddate']);
         $post_items['previous_name_enddate'] = $date->format('Y-m-d');
     }
-    $patientService = new PatientService('patient_history');
-    $is_new = $patientService->createPatientNameHistory($post_items['pid'], $post_items);
-    $name = $patientService->formatPreviousName($post_items);
+    $patientNameService = new PatientNameHistoryService();
+    $is_new = $patientNameService->createPatientNameHistory($post_items['pid'], $post_items);
+    $name = $patientNameService->formatPreviousName($post_items);
 
-    $ret = array();
+    $ret = [];
     if (!empty($is_new)) {
         $ret['id'] = $is_new;
         $ret['name'] = $name;

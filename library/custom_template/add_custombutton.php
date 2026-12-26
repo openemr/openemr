@@ -1,36 +1,21 @@
 <?php
 
-// +-----------------------------------------------------------------------------+
-// Copyright (C) 2011 Z&H Consultancy Services Private Limited <sam@zhservices.com>
-//
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-//
-// A copy of the GNU General Public License is included along with this program:
-// openemr/interface/login/GnuGPL.html
-// For more information write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-//
-// Author:   Eldho Chacko <eldho@zhservices.com>
-//           Jacob T Paul <jacob@zhservices.com>
-//
-// +------------------------------------------------------------------------------+
-
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Eldho Chacko <eldho@zhservices.com>
+ * @author    Jacob T Paul <jacob@zhservices.com>
+ * @copyright Copyright (c) 2011 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once("../../interface/globals.php");
 
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$authUserID = $session->get('authUserID');
 if ((isset($_POST['form_save']) && $_POST['form_save'] == 'Save') || (isset($_POST['form_delete']) && $_POST['form_delete'] == 'Delete')) {
     $count = $_POST['count'];
     $k = 1;
@@ -38,26 +23,26 @@ if ((isset($_POST['form_save']) && $_POST['form_save'] == 'Save') || (isset($_PO
     $end = $st + $count;
     for ($cnt = $sta; $cnt <= $end; $cnt++) {
         if ($_POST['hidid' . $cnt]) {
-            if (trim(formData('inshort' . $cnt)) == '' && trim(formdata('designation' . $cnt)) == '') {
-                sqlStatement("UPDATE customlists SET cl_deleted=1 WHERE cl_list_slno=?", array($_POST['hidid' . $cnt]));
-                sqlStatement("DELETE FROM template_users WHERE tu_template_id=? AND tu_user_id=?", array($_POST['hidid' . $cnt], $_SESSION['authUserID']));
+            if (trimPost('inshort' . $cnt) == '' && trimPost('designation' . $cnt) == '') {
+                sqlStatement("UPDATE customlists SET cl_deleted=1 WHERE cl_list_slno=?", [$_POST['hidid' . $cnt]]);
+                sqlStatement("DELETE FROM template_users WHERE tu_template_id=? AND tu_user_id=?", [$_POST['hidid' . $cnt], $authUserID]);
             } else {
                 $sql = "UPDATE customlists SET cl_list_item_short=?,cl_list_item_long=?,cl_order=? WHERE cl_list_slno=?";
-                sqlStatement($sql, array($_POST['inshort' . $cnt], $_POST['designation' . $cnt], $_POST['level' . $cnt], $_POST['hidid' . $cnt]));
+                sqlStatement($sql, [$_POST['inshort' . $cnt], $_POST['designation' . $cnt], $_POST['level' . $cnt], $_POST['hidid' . $cnt]]);
             }
         } else {
-            if (trim(formData('inshort' . $cnt)) != '' || trim(formdata('designation' . $cnt)) != '') {
+            if (trimPost('inshort' . $cnt) != '' || trimPost('designation' . $cnt) != '') {
                 $rowID = sqlQuery("SELECT MAX(cl_list_item_id)+1 as maxID FROM customlists WHERE cl_list_type=6");
-                $itemID = $rowID['maxID'] ? $rowID['maxID'] : 1;
+                $itemID = $rowID['maxID'] ?: 1;
                 $sql = "INSERT INTO customlists (cl_list_item_id,cl_list_type,cl_list_item_short,cl_list_item_long,cl_order) VALUES(?,?,?,?,?)";
-                $newid = sqlInsert($sql, array($itemID, 6, $_POST['inshort' . $cnt], $_POST['designation' . $cnt], $_POST['level' . $cnt]));
-                sqlStatement("INSERT INTO template_users (tu_user_id,tu_template_id) VALUES (?,?)", array($_SESSION['authUserID'], $newid));
+                $newid = sqlInsert($sql, [$itemID, 6, $_POST['inshort' . $cnt], $_POST['designation' . $cnt], $_POST['level' . $cnt]]);
+                sqlStatement("INSERT INTO template_users (tu_user_id,tu_template_id) VALUES (?,?)", [$authUserID, $newid]);
             }
         }
         if ($_POST['form_delete'] == 'Delete') {
             if ($_POST['chk' . $cnt]) {
-                sqlStatement("UPDATE customlists SET cl_deleted=1 WHERE cl_list_slno=?", array($_POST['chk' . $cnt]));
-                sqlStatement("DELETE FROM template_users WHERE tu_template_id=? AND tu_user_id=?", array($_POST['chk' . $cnt], $_SESSION['authUserID']));
+                sqlStatement("UPDATE customlists SET cl_deleted=1 WHERE cl_list_slno=?", [$_POST['chk' . $cnt]]);
+                sqlStatement("DELETE FROM template_users WHERE tu_template_id=? AND tu_user_id=?", [$_POST['chk' . $cnt], $authUserID]);
             }
         }
     }
@@ -109,26 +94,26 @@ if ((isset($_POST['form_save']) && $_POST['form_save'] == 'Save') || (isset($_PO
         <?php
         $i = 1;
         $res = sqlStatement("SELECT * FROM template_users AS tu LEFT OUTER JOIN customlists AS cl ON cl.cl_list_slno=tu.tu_template_id
-                           WHERE tu.tu_user_id = ? AND cl.cl_list_type = 6 AND cl.cl_deleted = 0 ORDER BY cl.cl_order", array($_SESSION['authUserID']));
+                           WHERE tu.tu_user_id = ? AND cl.cl_list_type = 6 AND cl.cl_deleted = 0 ORDER BY cl.cl_order", [$authUserID]);
         $sl = 1;
         $start = 1;
         while ($row = sqlFetchArray($res)) {
-            if ($sl == 1) {
+            if ($sl === 1) {
                 $start = $row['cl_list_slno'];
             }
             $i = $row['cl_list_slno'];
             $class = 'class1';
             ?>
             <tr class='<?php echo htmlspecialchars($class, ENT_QUOTES); ?> text-center'>
-              <input type='hidden' name='<?php echo htmlspecialchars("hidid" . $i, ENT_QUOTES); ?>' value='<?php echo htmlspecialchars($row['cl_list_slno'], ENT_QUOTES); ?>' />
+              <input type='hidden' name='<?php echo htmlspecialchars("hidid" . $i, ENT_QUOTES); ?>' value='<?php echo htmlspecialchars((string) $row['cl_list_slno'], ENT_QUOTES); ?>' />
                 <td><input type='text' class="form-control" name="<?php echo htmlspecialchars("sl" . $i, ENT_QUOTES); ?>" value="<?php echo htmlspecialchars($sl, ENT_QUOTES); ?>" readonly="" style="width:25px; background-color:#C9C9C9" /></td>
-                <td><input type='text' class="form-control" name="<?php echo htmlspecialchars("inshort" . $i, ENT_QUOTES); ?>" size="10" value="<?php echo htmlspecialchars($row['cl_list_item_short'], ENT_QUOTES); ?>"/>
+                <td><input type='text' class="form-control" name="<?php echo htmlspecialchars("inshort" . $i, ENT_QUOTES); ?>" size="10" value="<?php echo htmlspecialchars((string) $row['cl_list_item_short'], ENT_QUOTES); ?>"/>
                 </td>
-                <td><input type='text' class="form-control" name="<?php echo htmlspecialchars("designation" . $i, ENT_QUOTES); ?>" value="<?php echo htmlspecialchars($row['cl_list_item_long'], ENT_QUOTES); ?>"/>
+                <td><input type='text' class="form-control" name="<?php echo htmlspecialchars("designation" . $i, ENT_QUOTES); ?>" value="<?php echo htmlspecialchars((string) $row['cl_list_item_long'], ENT_QUOTES); ?>"/>
                 </td>
-                <td><input type='text' class="form-control" name='<?php echo htmlspecialchars("level" . $i, ENT_QUOTES); ?>' value="<?php echo htmlspecialchars($row['cl_order'], ENT_QUOTES); ?>" size='1'>
+                <td><input type='text' class="form-control" name='<?php echo htmlspecialchars("level" . $i, ENT_QUOTES); ?>' value="<?php echo htmlspecialchars((string) $row['cl_order'], ENT_QUOTES); ?>" size='1'>
                 </td>
-                <td><input type='checkbox' name='<?php echo htmlspecialchars("chk" . $i, ENT_QUOTES); ?>' value='<?php echo htmlspecialchars($row['cl_list_slno'], ENT_QUOTES); ?>'>
+                <td><input type='checkbox' name='<?php echo htmlspecialchars("chk" . $i, ENT_QUOTES); ?>' value='<?php echo htmlspecialchars((string) $row['cl_list_slno'], ENT_QUOTES); ?>'>
                 </td>
             </tr>
             <?php

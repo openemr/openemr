@@ -4,7 +4,7 @@
  * This reports checkins and checkouts for a specified patient's chart.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2008-2010 Rod Roark <rod@sunsetsystems.com>
@@ -13,10 +13,19 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\Header;
 use OpenEMR\Services\PatientService;
+use OpenEMR\Services\Utils\DateFormatterUtils;
+
+// Chart-tracker output cross-references patient pubpid with the borrowing
+// clinician; gate on the appointment ACL used by the sibling scheduling
+// reports.
+if (!AclMain::aclCheckCore('patients', 'appt')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/appt: Charts Checked Out", xl("Charts Checked Out"));
+}
 
 ?>
 <html>
@@ -71,7 +80,7 @@ $query = "SELECT ct.ct_when, " .
   "(SELECT ct_pid, MAX(ct_when) FROM chart_tracker GROUP BY ct_pid) " .
   "AND ct.ct_userid != 0 " .
   "ORDER BY p.pubpid";
-*********************************************************************/
+ *********************************************************************/
 
 // Oops, the above requires MySQL 4.1 or later and so it was rewritten
 // as follows to use a temporary table.
@@ -105,7 +114,7 @@ while ($row = sqlFetchArray($res)) {
     <?php echo text($row['ulname'] . ', ' . $row['ufname'] . ' ' . $row['umname']); ?>
   </td>
   <td>
-    <?php echo text(oeFormatDateTime($row['ct_when'], "global", true)); ?>
+    <?php echo text(DateFormatterUtils::oeFormatDateTime($row['ct_when'], "global", true)); ?>
   </td>
  </tr>
     <?php

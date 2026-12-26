@@ -8,23 +8,20 @@
  * actions.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\PatientCreatedEvent;
 use OpenEMR\Events\Patient\PatientUpdatedEvent;
-use Symfony\Contracts\EventDispatcher\Event;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Get new or updated patient data and do something with it
- *
- * @param $patientData
  */
-function send_patient_data_to_remote_system($patientData)
+function send_patient_data_to_remote_system($patientData): void
 {
     // This is just a stub for example only
     // For example, you could write data to a file and send to a remote SFTP server
@@ -33,14 +30,13 @@ function send_patient_data_to_remote_system($patientData)
 }
 
 /**
-* This function is called when a patient is created, so we can do
+ * This function is called when a patient is created, so we can do
  * any additional processing that a 3rd party may require. For example,
  * sending data to another system like Quickbooks
  *
- * @param PatientCreatedEvent $patientCreatedEvent
- * @return mixed
+ * @return PatientCreatedEvent
  */
-function oe_module_custom_patient_created_action(PatientCreatedEvent $patientCreatedEvent)
+function oe_module_custom_patient_created_action(PatientCreatedEvent $patientCreatedEvent): PatientCreatedEvent
 {
     $patientData = $patientCreatedEvent->getPatientData();
     send_patient_data_to_remote_system($patientData);
@@ -52,10 +48,9 @@ function oe_module_custom_patient_created_action(PatientCreatedEvent $patientCre
  * any additional processing that a 3rd party may require. For example,
  * sending data to another system like Quickbooks
  *
- * @param PatientUpdatedEvent $patientUpdatedEvent
  * @return PatientUpdatedEvent
  */
-function oe_module_custom_patient_update_action(PatientUpdatedEvent $patientUpdatedEvent)
+function oe_module_custom_patient_update_action(PatientUpdatedEvent $patientUpdatedEvent): PatientUpdatedEvent
 {
     $patientData = $patientUpdatedEvent->getNewPatientData();
     send_patient_data_to_remote_system($patientData);
@@ -63,6 +58,6 @@ function oe_module_custom_patient_update_action(PatientUpdatedEvent $patientUpda
 }
 
 // Listen for the patient update and create events
-$eventDispatcher = $GLOBALS['kernel']->getEventDispatcher();
+$eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
 $eventDispatcher->addListener(PatientCreatedEvent::EVENT_HANDLE, 'oe_module_custom_patient_created_action');
 $eventDispatcher->addListener(PatientUpdatedEvent::EVENT_HANDLE, 'oe_module_custom_patient_update_action');

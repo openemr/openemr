@@ -3,7 +3,6 @@
 /**
  * How to present clinical parameter.
  *
- *
  * this script needs $pid to run...
  *
  * if you copy this file to another place,
@@ -25,27 +24,36 @@
  *    b) the lab data are missing 'result_code'-entries in table 'procedure_results'
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Joe Slam <trackanything@produnis.de>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2014 Joe Slam <trackanything@produnis.de>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once("../../globals.php");
-require_once("../../../library/options.inc.php");
-require_once($GLOBALS["srcdir"] . "/api.inc.php");
+declare(strict_types=1);
 
+require_once("../../globals.php");
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
+require_once("../../../library/options.inc.php");
+
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+
 
 if (!AclMain::aclCheckCore('patients', 'lab')) {
-    echo (new TwigContainer(null, $GLOBALS['kernel']))->getTwig()->render('core/unauthorized.html.twig', ['pageTitle' => xl("Labs")]);
-    exit;
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/lab: Labs", xl("Labs"));
 }
+
+$rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
+$web_root = OEGlobalsBag::getInstance()->getWebRoot();
 
 // Set the path to this script
 $path_to_this_script = $rootdir . "/patient_file/summary/labdata.php";
@@ -79,14 +87,14 @@ $main_spell .= "ORDER BY procedure_report.date_collected DESC ";
 <head>
 <title><?php echo xlt("Labs"); ?></title>
 
-<?php require $GLOBALS['srcdir'] . '/js/xl/dygraphs.js.php'; ?>
+<?php require OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/dygraphs.js.php'; ?>
 
 <?php Header::setupHeader('dygraphs'); ?>
 
-<?php if ($_SESSION['language_direction'] == "rtl") { ?>
-  <link rel="stylesheet" href="<?php echo $GLOBALS['themes_static_relative']; ?>/misc/rtl_labdata.css?v=<?php echo $GLOBALS['v_js_includes']; ?>" />
+<?php if ($session->get('language_direction') === "rtl") { ?>
+  <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getThemesRelative(); ?>/misc/rtl_labdata.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
 <?php } else { ?>
-  <link rel="stylesheet" href="<?php echo $GLOBALS['themes_static_relative']; ?>/misc/labdata.css?v=<?php echo $GLOBALS['v_js_includes']; ?>" />
+  <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getThemesRelative(); ?>/misc/labdata.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
 <?php } ?>
 
 <script>
@@ -126,7 +134,7 @@ function checkAll(bx) {
                 $spell .= "FROM patient_data ";
                 $spell .= "WHERE pid = ?";
                 //---
-                $myrow = sqlQuery($spell, array($pid));
+                $myrow = sqlQuery($spell, [$pid]);
                 $lastname = $myrow["lname"];
                 $firstname  = $myrow["fname"];
                 $DOB  = $myrow["DOB"];
@@ -166,7 +174,7 @@ function checkAll(bx) {
                                         <?php
                                         // What items are there for patient $pid?
                                         // -----------------------------------------------
-                                        $value_list = array();
+                                        $value_list = [];
                                         $value_select = $_POST['value_code'] ?? null; // what items are checkedboxed?
                                         $tab = 0;
                                         echo "<td>";
@@ -181,12 +189,12 @@ function checkAll(bx) {
                                         $spell .= "AND procedure_result.result IS NOT NULL ";
                                         $spell .= "AND procedure_result.result != ''";
                                         $spell .= "ORDER BY procedure_result.result_code ASC ";
-                                        $query  = sqlStatement($spell, array($pid));
+                                        $query  = sqlStatement($spell, [$pid]);
 
                                         // Select which items to view...
                                         $i = 0;
                                         while ($myrow = sqlFetchArray($query)) {
-                                            echo "<input type='checkbox' name='value_code[]' value=" . attr($myrow['value_code']) . " ";
+                                            echo "<input type='checkbox' name='value_code[]' value='" . attr($myrow['value_code']) . "' ";
                                             if ($value_select) {
                                                 if (in_array($myrow['value_code'], $value_select)) {
                                                     echo "checked='checked' ";
@@ -197,7 +205,7 @@ function checkAll(bx) {
                                             $value_list[$i]['value_code'] = $myrow['value_code'];
                                             $i++;
                                             $tab++;
-                                            if ($tab == 10) {
+                                            if ($tab === 10) {
                                                 echo "</td><td>";
                                                 $tab = 0;
                                             }
@@ -244,6 +252,7 @@ function checkAll(bx) {
                 //-------------------------------------------
                 $mode = $_POST['mode'] ?? null;
                 $value_select = $_POST['value_code'] ?? null;
+                $nothing = false;
                 // are some Items selected?
                 if ($value_select) {
                     // print in List-Mode
@@ -253,7 +262,7 @@ function checkAll(bx) {
                         $rowspan = count($value_select);
                         echo "<div class='table-responsive'><table class='border table'>";
                         echo "<tr>";
-                        #echo "<th class='list'>Item</td>";
+                        # echo "<th class='list'>Item</td>";
                         echo "<th class='list'>" . xlt('Name') . "</th> ";
                         echo "<th class='list'>&nbsp;" . xlt('Result') . "&nbsp;</th> ";
                         echo "<th class='list'>" . xlt('Range') . "</th> ";
@@ -261,19 +270,20 @@ function checkAll(bx) {
                         echo "<th class='list'>" . xlt('Date') . "</th> ";
                         echo "<th class='list'>" . xlt('Review') . "</th> ";
                         echo "<th class='list'>" . xlt('Enc') . "</th> ";
-                        #echo "<th class='list'>resultID</th> ";
+                        # echo "<th class='list'>resultID</th> ";
                         echo "</tr>";
                         // get complete data of each item
                         foreach ($value_select as $this_value) {
                             // set a plot-spacer
                             echo "<tr><td colspan='7'><div id='graph_item_" . attr($item_graph) . "' class='chart-dygraphs'></div></td></tr>";
                             $value_count = 0;
-                            $value_array = array(); // reset local array
-                            $date_array  = array();//  reset local array
+                            $value_array = []; // reset local array
+                            $date_array  = [];//  reset local array
 
                             // get data from db
                             $spell  = $main_spell;
-                            $query  = sqlStatement($spell, array($this_value,$pid));
+                            $query  = sqlStatement($spell, [$this_value,$pid]);
+                            $the_item = '';
                             while ($myrow = sqlFetchArray($query)) {
                                 $value_array[0][$value_count]   = $myrow['result'];
                                 $date_array[$value_count]   = $myrow['date_collected'];
@@ -282,7 +292,7 @@ function checkAll(bx) {
                                 echo "<td class='list_item'>" . text($myrow['result_text']) . "</td>";
 
 
-                                if ($myrow['abnormal'] == 'No' || $myrow['abnormal'] == 'no'  || $myrow['abnormal'] == '' || $myrow['abnormal'] == null) {
+                                if (in_array($myrow['abnormal'], ['No', 'no', '', null])) {
                                     echo "<td class='list_result'>&nbsp;&nbsp;&nbsp;" . text($myrow['result']) . "&nbsp;&nbsp;</td>";
                                 } else {
                                     echo "<td class='list_result_abnorm'>&nbsp;" ;
@@ -306,7 +316,8 @@ function checkAll(bx) {
                                 echo "<td class='list_log'>"  . text($myrow['review_status']) . "</td>";
                                 echo "<td class='list_log'>";
                                 if (!$printable) {
-                                    echo "<a href='../../patient_file/encounter/encounter_top.php?set_encounter=" . attr_url($myrow['encounter_id']) . "' target='RBot'>";
+                                    $encounterQuery = http_build_query(['set_encounter' => $myrow['encounter_id'], 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]);
+                                    echo "<a href='../../patient_file/encounter/encounter_top.php?" . attr($encounterQuery) . "' target='RBot'>";
                                     echo text($myrow['encounter_id']);
                                     echo "</a>";
                                 } else {
@@ -320,7 +331,7 @@ function checkAll(bx) {
 
                             if ($value_count > 1 && !$printable) {
                                 echo "<tr><td colspan='7' class='text-center'>";
-                                echo "<input type='button' class='graph_button btn btn-secondary' onclick='get_my_graph" . attr($item_graph) . "()' name='' value='" . xla('Plot item') . " \"" . attr($the_item) . "\"'>";
+                                echo "<input type='button' class='graph_button btn btn-secondary' onclick='get_my_graph" . attr($item_graph) . "()' name='' value='" . xla('Plot item') . ' "' . attr($the_item) . "\"'>";
                                 echo "</td></tr>";
                             }
                             ?>
@@ -330,9 +341,9 @@ function checkAll(bx) {
                             function get_my_graph<?php echo attr($item_graph) ?>(){
                                 var thedates = JSON.stringify(<?php echo js_escape($date_array); ?>);
                                 var thevalues =  JSON.stringify(<?php echo js_escape($value_array); ?>);
-                                var theitem = JSON.stringify(<?php echo js_escape(array($the_item)); ?>);
+                                var theitem = JSON.stringify(<?php echo js_escape([$the_item]); ?>);
                                 var thetitle = JSON.stringify(<?php echo js_escape($the_item); ?>);
-                                var checkboxfake = JSON.stringify(<?php echo js_escape(array(0)); ?>);
+                                var checkboxfake = JSON.stringify(<?php echo js_escape([0]); ?>);
 
                                 $.ajax({ url: '<?php echo $web_root; ?>/library/ajax/graph_track_anything.php',
                                         type: 'POST',
@@ -341,7 +352,7 @@ function checkAll(bx) {
                                                 track:  thetitle,
                                                 items:  theitem,
                                                 thecheckboxes: checkboxfake,
-                                                csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+                                                csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
                                             },
                                         dataType: "json",
                                         success: function(returnData){
@@ -374,13 +385,13 @@ function checkAll(bx) {
 
                     //##########################################################################################################################
                     if ($mode == 'matrix') {
-                        $value_matrix = array();
-                        $datelist = array();
+                        $value_matrix = [];
+                        $datelist = [];
                         $i = 0;
                         // get all data of patient's items
                         foreach ($value_select as $this_value) {
                             $spell  = $main_spell;
-                            $query  = sqlStatement($spell, array($this_value,$pid));
+                            $query  = sqlStatement($spell, [$this_value,$pid]);
 
                             while ($myrow = sqlFetchArray($query)) {
                                 $value_matrix[$i]['procedure_result_id']  = $myrow['procedure_result_id'];
@@ -406,12 +417,14 @@ function checkAll(bx) {
                         rsort($datelist);
 
                         // sort item-data
+                        $result_code = [];
+                        $date_collected = [];
                         foreach ($value_matrix as $key => $row) {
                             $result_code[$key] = $row['result_code'];
                             $date_collected[$key] = $row['date_collected'];
                         }
 
-                        array_multisort(array_map('strtolower', $result_code), SORT_ASC, $date_collected, SORT_DESC, $value_matrix);
+                        array_multisort(array_map(strtolower(...), $result_code), SORT_ASC, $date_collected, SORT_DESC, $value_matrix);
 
                         $cellcount = count($datelist);
                         $itemcount = count($value_matrix);
@@ -419,7 +432,7 @@ function checkAll(bx) {
                         // print matrix
                         echo "<div class='table-responsive'><table class='border table' cellpadding='2'>";
                         echo "<tr>";
-                        #echo "<th class='matrix'>Item</th>";
+                        # echo "<th class='matrix'>Item</th>";
                         echo "<th class='matrix'>" . xlt('Name') . "</th>";
                         echo "<th class='matrix'>" . xlt('Range') . "</th>";
                         echo "<th class='matrix'>" . xlt('Unit') . "</th>";
@@ -432,9 +445,9 @@ function checkAll(bx) {
 
                         $i = 0;
                         $a = true;
-                        while ($a == true) {
+                        while ($a) {
                             echo "<tr>";
-                            #echo "<td class='matrix_item'>" . text($value_matrix[$i]['result_code']) . "</td>";
+                            # echo "<td class='matrix_item'>" . text($value_matrix[$i]['result_code']) . "</td>";
                             echo "<td class='matrix_item'>" . text($value_matrix[$i]['result_text']) . "</td>";
                             echo "<td class='matrix_item'>" . text($value_matrix[$i]['range']) . "</td>";
                             echo "<td class='matrix_item'>" . text($value_matrix[$i]['units']) . "</td>";
@@ -446,7 +459,7 @@ function checkAll(bx) {
                                     if ($value_matrix[$i]['result'] == null) {
                                         echo "<td class='matrix_result'> </td>";
                                     } else {
-                                        if ($value_matrix[$i]['abnormal'] == 'No' || $value_matrix[$i]['abnormal'] == 'no'  || $value_matrix[$i]['abnormal'] == '' || $value_matrix[$i]['abnormal'] == null) {
+                                        if (in_array($value_matrix[$i]['abnormal'], ['No', 'no', '', null])) {
                                             echo "<td class='matrix_result'>&nbsp;&nbsp;&nbsp;" . text($value_matrix[$i]['result']) . "&nbsp;&nbsp;</td>";
                                         } else {
                                             echo "<td class='matrix_result_abnorm'>&nbsp;&nbsp;" ;
@@ -505,4 +518,3 @@ function checkAll(bx) {
     </div>
 </body>
 </html>
-

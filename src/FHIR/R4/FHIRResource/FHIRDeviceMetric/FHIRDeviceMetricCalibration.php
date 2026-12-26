@@ -73,19 +73,19 @@ class FHIRDeviceMetricCalibration extends FHIRBackboneElement implements \JsonSe
      * Describes the type of the calibration method.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDeviceMetricCalibrationType
      */
-    public $type = null;
+    public $type;
 
     /**
      * Describes the state of the calibration.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDeviceMetricCalibrationState
      */
-    public $state = null;
+    public $state;
 
     /**
      * Describes the time last calibration has been performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $time = null;
+    public $time;
 
     /**
      * @var string
@@ -184,7 +184,7 @@ class FHIRDeviceMetricCalibration extends FHIRBackboneElement implements \JsonSe
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -192,7 +192,7 @@ class FHIRDeviceMetricCalibration extends FHIRBackboneElement implements \JsonSe
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->type)) {
@@ -208,15 +208,13 @@ class FHIRDeviceMetricCalibration extends FHIRBackboneElement implements \JsonSe
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DeviceMetricCalibration xmlns="http://hl7.org/fhir"></DeviceMetricCalibration>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DeviceMetricCalibration xmlns="http://hl7.org/fhir"></DeviceMetricCalibration>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

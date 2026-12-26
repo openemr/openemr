@@ -73,13 +73,13 @@ class FHIRBundleSearch extends FHIRBackboneElement implements \JsonSerializable
      * Why this entry is in the result set - whether it's included as a match or because of an _include requirement, or to convey information or warning information about the search process.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSearchEntryMode
      */
-    public $mode = null;
+    public $mode;
 
     /**
      * When searching, the server's search ranking score for the entry.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $score = null;
+    public $score;
 
     /**
      * @var string
@@ -155,7 +155,7 @@ class FHIRBundleSearch extends FHIRBackboneElement implements \JsonSerializable
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -163,7 +163,7 @@ class FHIRBundleSearch extends FHIRBackboneElement implements \JsonSerializable
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->mode)) {
@@ -176,15 +176,13 @@ class FHIRBundleSearch extends FHIRBackboneElement implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<BundleSearch xmlns="http://hl7.org/fhir"></BundleSearch>');
-        }
+        $sxe ??= new \SimpleXMLElement('<BundleSearch xmlns="http://hl7.org/fhir"></BundleSearch>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->mode)) {
             $this->mode->xmlSerialize(true, $sxe->addChild('mode'));

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -7,7 +9,7 @@ namespace OpenEMR\Cqm\Qdm;
  *
  * This is a class generated with Laminas\Code\Generator.
  *
- * @QDM Version 5.5
+ * @QDM Version 5.6
  * @author Ken Chapple <ken@mi-squared.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General
  * Public License 3
@@ -17,56 +19,63 @@ class EncounterPerformed extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\Code $admissionSource
      */
-    public $admissionSource = null;
+    public $admissionSource;
+
+    /**
+     * @property BaseTypes\Code $class
+     */
+    public $class;
 
     /**
      * @property BaseTypes\Interval $relevantPeriod
      */
-    public $relevantPeriod = null;
+    public $relevantPeriod;
 
     /**
      * @property BaseTypes\Code $dischargeDisposition
      */
-    public $dischargeDisposition = null;
+    public $dischargeDisposition;
 
     /**
      * @property array $facilityLocations
      */
     public $facilityLocations = [
-        
+
     ];
 
     /**
      * @property array $diagnoses
      */
     public $diagnoses = [
-        
-    ];
 
-    /**
-     * @property BaseTypes\Code $negationRationale
-     */
-    public $negationRationale = null;
+    ];
 
     /**
      * @property BaseTypes\Quantity $lengthOfStay
      */
-    public $lengthOfStay = null;
+    public $lengthOfStay;
 
     /**
      * @property BaseTypes\Code $priority
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * @property BaseTypes\Any $participant
      */
-    public $participant = null;
+    public $participant;
+
+    /**
+     * @property array $relatedTo
+     */
+    public $relatedTo = [
+
+    ];
 
     /**
      * @property string $qdmTitle
@@ -94,5 +103,6 @@ class EncounterPerformed extends QDMBaseType
     public $qdmStatus = 'performed';
 
     public $_type = 'QDM::EncounterPerformed';
-}
 
+    public $negationRationale;
+}

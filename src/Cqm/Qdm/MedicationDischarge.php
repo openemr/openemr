@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -7,7 +9,7 @@ namespace OpenEMR\Cqm\Qdm;
  *
  * This is a class generated with Laminas\Code\Generator.
  *
- * @QDM Version 5.5
+ * @QDM Version 5.6
  * @author Ken Chapple <ken@mi-squared.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General
  * Public License 3
@@ -17,52 +19,52 @@ class MedicationDischarge extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\Integer $refills
      */
-    public $refills = null;
+    public $refills;
 
     /**
      * @property BaseTypes\Quantity $dosage
      */
-    public $dosage = null;
+    public $dosage;
 
     /**
      * @property BaseTypes\Quantity $supply
      */
-    public $supply = null;
+    public $supply;
 
     /**
      * @property BaseTypes\Code $frequency
      */
-    public $frequency = null;
+    public $frequency;
 
     /**
      * @property BaseTypes\Integer $daysSupplied
      */
-    public $daysSupplied = null;
+    public $daysSupplied;
 
     /**
      * @property BaseTypes\Code $route
      */
-    public $route = null;
+    public $route;
 
     /**
      * @property BaseTypes\Code $negationRationale
      */
-    public $negationRationale = null;
+    public $negationRationale;
 
     /**
      * @property BaseTypes\Any $prescriber
      */
-    public $prescriber = null;
+    public $prescriber;
 
     /**
      * @property BaseTypes\Any $recorder
      */
-    public $recorder = null;
+    public $recorder;
 
     /**
      * @property string $qdmTitle
@@ -91,4 +93,3 @@ class MedicationDischarge extends QDMBaseType
 
     public $_type = 'QDM::MedicationDischarge';
 }
-

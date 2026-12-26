@@ -1,19 +1,18 @@
 <?php
 
 /**
- *
  * Modified from main codebase for the patient portal.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Ian Jardine ( github.com/epsdky )
- * @copyright Copyright (C) 2005-2013 Rod Roark <rod@sunsetsystems.com>
- * @copyright Copyright (C) 2016-2017 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2005-2013 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2016-2017 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2019 Ian Jardine ( github.com/epsdky )
+ * @copyright Copyright (c) 2019 Ian Jardine ( github.com/epsdky )
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -25,21 +24,27 @@
 // Rod mentioned in the previous comment that the code "does not support exception dates for repeating events".
 // This issue no longer exists - epsdky 2019
 
-//continue session
-// Will start the (patient) portal OpenEMR session/cookie.
-require_once(dirname(__FILE__) . "/../src/Common/Session/SessionUtil.php");
-OpenEMR\Common\Session\SessionUtil::portalSessionStart();
-//
+use OpenEMR\Common\Calendar\ConfiguredScheduleHours;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
-//landing page definition -- where to go if something goes wrong
-$landingpage = "index.php?site=" . urlencode($_SESSION['site_id']);
-//
+// continue session
+// Will start the (patient) portal OpenEMR session/cookie.
+// Need access to classes, so run autoloader now instead of in globals.php.
+require_once(__DIR__ . "/../vendor/autoload.php");
+$globalsBag = OEGlobalsBag::getInstance();
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 // kick out if patient not authenticated
-if (isset($_SESSION['pid']) && isset($_SESSION['patient_portal_onsite_two'])) {
-    $pid = $_SESSION['pid'];
+if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_two'))) {
+    $pid = $session->get('pid');
 } else {
-    OpenEMR\Common\Session\SessionUtil::portalSessionCookieDestroy();
+    $site_id = $session->get('site_id');
+    SessionWrapperFactory::getInstance()->destroyPortalSession();
+    // landing page definition -- where to go if something goes wrong
+    $landingpage = "index.php?site=" . urlencode((string) $site_id);
     header('Location: ' . $landingpage . '&w');
     exit();
 }
@@ -49,18 +54,26 @@ if (isset($_SESSION['pid']) && isset($_SESSION['patient_portal_onsite_two'])) {
 $ignoreAuth_onsite_portal = true;
 
 require_once("../interface/globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once(dirname(__FILE__) . "/../library/appointments.inc.php");
+require_once(__DIR__ . "/../library/appointments.inc.php");
 
-use OpenEMR\Core\Header;
 
 $input_catid = $_REQUEST['catid'];
+$providerid = '';
+$slots = [];
 
-// Record an event into the slots array for a specified day.
-function doOneDay($catid, $udate, $starttime, $duration, $prefcatid)
+/**
+ * Record an event into the slots array for a specified day.
+ *
+ * @param int|string $catid
+ * @param int $udate
+ * @param string $starttime
+ * @param int|string $duration
+ * @param int|string $prefcatid
+ */
+function portal_doOneDay($catid, $udate, $starttime, $duration, $prefcatid): void
 {
     global $slots, $slotsecs, $slotstime, $slotbase, $slotcount, $input_catid;
-    $udate = strtotime($starttime, $udate);
+    $udate = strtotime((string) $starttime, $udate);
     if ($udate < $slotstime) {
         return;
     }
@@ -98,20 +111,29 @@ function doOneDay($catid, $udate, $starttime, $duration, $prefcatid)
         } elseif ($catid == 3) { // out of office
             $slots[$i] |= 2;
             break; // ignore any positive duration for OUT
-        } else { // all other events reserve time
-            $slots[$i] |= 4;
         }
+
+        // all other events reserve time
+        $slots[$i] |= 4;
     }
 }
 
 // seconds per time slot
-$slotsecs = $GLOBALS['calendar_interval'] * 60;
+$slotsecs = $globalsBag->getInt('calendar_interval') * 60;
+
+// Clinic day window from Admin -> Config -> Calendar (same as day/week grid).
+// schedule_end is exclusive for slot start/end fitting (Ending Hour 5 PM =>
+// last 30-min start is 4:30).
+[$scheduleStartHour, $scheduleEndHour] = ConfiguredScheduleHours::normalizeWindow(
+    $globalsBag->getInt('schedule_start'),
+    $globalsBag->getInt('schedule_end')
+);
 
 $catslots = 1;
 if ($input_catid) {
-    $srow = sqlQuery("SELECT pc_duration FROM openemr_postcalendar_categories WHERE pc_catid = ?", array($input_catid));
-    if ($srow['pc_duration']) {
-        $catslots = ceil($srow['pc_duration'] / $slotsecs);
+    $srow = sqlQuery("SELECT pc_duration FROM openemr_postcalendar_categories WHERE pc_catid = ?", [$input_catid]);
+    if (isset($srow['pc_duration']) && is_numeric($srow['pc_duration']) && (float) $srow['pc_duration'] > 0) {
+        $catslots = (int) ceil((float) $srow['pc_duration'] / $slotsecs);
     }
 }
 
@@ -123,20 +145,14 @@ if ($_REQUEST['searchdays'] ?? null) {
 }
 
 // Get a start date.
-if (
-    $_REQUEST['startdate'] && preg_match(
-        "/(\d\d\d\d)\D*(\d\d)\D*(\d\d)/",
-        $_REQUEST['startdate'],
-        $matches
-    )
-) {
-    $sdate = $matches[1] . '-' . $matches[2] . '-' . $matches[3];
+if (!empty($_REQUEST['startdate'])) {
+    $sdate = DateFormatterUtils::DateToYYYYMMDD($_REQUEST['startdate']);
 } else {
     $sdate = date("Y-m-d");
 }
 
 // Get an end date - actually the date after the end date.
-preg_match("/(\d\d\d\d)\D*(\d\d)\D*(\d\d)/", $sdate, $matches);
+preg_match("/(\d\d\d\d)\D*(\d\d)\D*(\d\d)/", (string) $sdate, $matches);
 $edate = date(
     "Y-m-d",
     mktime(0, 0, 0, $matches[2], $matches[3] + $searchdays, $matches[1])
@@ -156,16 +172,15 @@ $slotsperday = (int)(60 * 60 * 24 / $slotsecs);
 
 // If we have a provider, search.
 //
-if ($_REQUEST['providerid']) {
-    $providerid = $_REQUEST['providerid'];
-
+$providerid = $_REQUEST['providerid'] ?? '';
+if ($providerid) {
     // Create and initialize the slot array. Values are bit-mapped:
     //   bit 0 = in-office occurs here
     //   bit 1 = out-of-office occurs here
     //   bit 2 = reserved
     // So, values may range from 0 to 7.
     //
-    $slots = array_pad(array(), $slotcount, 0);
+    $slots = array_pad([], $slotcount, 0);
 
     // Note there is no need to sort the query results.
     //  echo $sdate." -- ".$edate;
@@ -174,15 +189,15 @@ if ($_REQUEST['providerid']) {
         "FROM openemr_postcalendar_events " .
         "WHERE pc_aid = ? AND " .
         "((pc_endDate >= ? AND pc_eventDate < ?) OR " .
-        "(pc_endDate = '0000-00-00' AND pc_eventDate >= ? AND pc_eventDate < ?))";
+        "(pc_endDate IS NULL AND pc_eventDate >= ? AND pc_eventDate < ?))";
 
-    $sqlBindArray = array();
+    $sqlBindArray = [];
     array_push($sqlBindArray, $providerid, $sdate, $edate, $sdate, $edate);
     //////
     $events2 = fetchEvents($sdate, $edate, null, null, false, 0, $sqlBindArray, $query);
     foreach ($events2 as $row) {
         $thistime = strtotime($row['pc_eventDate'] . " 00:00:00");
-        doOneDay(
+        portal_doOneDay(
             $row['pc_catid'],
             $thistime,
             $row['pc_startTime'],
@@ -218,7 +233,7 @@ if ($_REQUEST['providerid']) {
 <html>
 <head>
     <title><?php echo xlt('Find Available Appointments'); ?></title>
-    <?php Header::setupHeader(['no_main-theme', 'datetime-picker', 'opener']); ?>
+    <?php Header::setupHeader(['no_main-theme',  'portal-theme', 'datetime-picker', 'opener']); ?>
     <script>
 
         function setappt(year, mon, mday, hours, minutes) {
@@ -287,7 +302,7 @@ if ($_REQUEST['providerid']) {
             <div class="form-row mx-0 align-items-center">
                 <label for="startdate" class="col-1 mx-2 col-form-label"><?php echo xlt('Start date:'); ?></label>
                 <div class="col-auto">
-                    <input type='text' class='datepicker form-control' name='startdate' id='startdate' size='10' value='<?php echo attr($sdate); ?>' title='yyyy-mm-dd starting date for search' />
+                    <input type='text' class='datepicker form-control' name='startdate' id='startdate' size='10' value='<?php echo attr(DateFormatterUtils::oeFormatShortDate($sdate)); ?>' title='starting date for search' />
                 </div>
                 <label for="searchdays" class="col-auto col-form-label"><?php echo xlt('for'); ?></label>
                 <div class="col-auto">
@@ -322,7 +337,7 @@ if ($_REQUEST['providerid']) {
                     for ($i = 0; $i < $slotcount; ++$i) {
                         $available = true;
                         for ($j = $i; $j < $i + $catslots; ++$j) {
-                            if ($slots[$j] >= 4) {
+                            if (($slots[$j] ?? 0) >= 4) {
                                 $available = false;
                             }
                         }
@@ -332,6 +347,18 @@ if ($_REQUEST['providerid']) {
                         }
 
                         $utime = ($slotbase + $i) * $slotsecs;
+                        // Honor Admin -> Config -> Calendar start/end hours.
+                        if (
+                            !ConfiguredScheduleHours::containsSlot(
+                                $utime,
+                                $catslots,
+                                $slotsecs,
+                                $scheduleStartHour,
+                                $scheduleEndHour
+                            )
+                        ) {
+                            continue;
+                        }
                         $thisdate = date("Y-m-d", $utime);
                         if ($thisdate != $lastdate) {
                             // if a new day, start a new row
@@ -410,8 +437,8 @@ if ($_REQUEST['providerid']) {
 
             $('.datepicker').datetimepicker({
                 <?php $datetimepicker_timepicker = false; ?>
-                <?php $datetimepicker_formatInput = false; ?>
-                <?php require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php $datetimepicker_formatInput = true; ?>
+                <?php require($globalsBag->getString('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
 

@@ -6,7 +6,7 @@
  * engine, events can be removed, rearranged, etc.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  *
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
@@ -15,7 +15,9 @@
 
 namespace OpenEMR\Events\Appointments;
 
-class CalendarUserGetEventsFilter
+use Symfony\Contracts\EventDispatcher\Event;
+
+class CalendarUserGetEventsFilter extends Event
 {
     /**
      * @var array
@@ -54,18 +56,11 @@ class CalendarUserGetEventsFilter
 
     public const EVENT_NAME = "postcalendar_userapi_pcGetEvents.filter";
 
-    /**
-     * @return array
-     */
     public function getEventsByDays(): array
     {
         return $this->eventsByDays;
     }
 
-    /**
-     * @param array $eventsByDays
-     * @return CalendarUserGetEventsFilter
-     */
     public function setEventsByDays(array $eventsByDays): CalendarUserGetEventsFilter
     {
         $this->eventsByDays = $eventsByDays;
@@ -82,7 +77,6 @@ class CalendarUserGetEventsFilter
 
     /**
      * @param string $viewType
-     * @return CalendarUserGetEventsFilter
      */
     public function setViewType(?string $viewType): CalendarUserGetEventsFilter
     {
@@ -100,7 +94,6 @@ class CalendarUserGetEventsFilter
 
     /**
      * @param string $keywords
-     * @return CalendarUserGetEventsFilter
      */
     public function setKeywords(?string $keywords): CalendarUserGetEventsFilter
     {
@@ -118,7 +111,6 @@ class CalendarUserGetEventsFilter
 
     /**
      * @param string $category
-     * @return CalendarUserGetEventsFilter
      */
     public function setCategory(?string $category): CalendarUserGetEventsFilter
     {
@@ -136,7 +128,6 @@ class CalendarUserGetEventsFilter
 
     /**
      * @param string $startDate
-     * @return CalendarUserGetEventsFilter
      */
     public function setStartDate(?string $startDate): CalendarUserGetEventsFilter
     {
@@ -154,7 +145,6 @@ class CalendarUserGetEventsFilter
 
     /**
      * @param string $endDate
-     * @return CalendarUserGetEventsFilter
      */
     public function setEndDate(?string $endDate): CalendarUserGetEventsFilter
     {
@@ -172,7 +162,6 @@ class CalendarUserGetEventsFilter
 
     /**
      * @param string $providerID
-     * @return CalendarUserGetEventsFilter
      */
     public function setProviderID(?string $providerID): CalendarUserGetEventsFilter
     {

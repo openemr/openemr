@@ -4,7 +4,7 @@
  * Contains all of the translations used by the client side portion of the TeleHealth.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Comlink Inc <https://comlinkinc.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -14,25 +14,19 @@ namespace Comlink\OpenEMR\Modules\TeleHealthModule\Controller;
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\TelehealthGlobalConfig;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use Twig\Environment;
 
 class TeleHealthFrontendSettingsController
 {
     /**
-     * @var Environment The twig environment
+     * @param Environment $twig The twig environment
      */
-    private $twig;
-
-    /**
-     * @var TelehealthGlobalConfig
-     */
-    private $config;
-
-    public function __construct(string $assetPath, Environment $twig, TelehealthGlobalConfig $config)
-    {
-        $this->assetPath = $assetPath;
-        $this->twig = $twig;
-        $this->config = $config;
+    public function __construct(
+        private readonly string $assetPath,
+        private readonly Environment $twig,
+        private readonly TelehealthGlobalConfig $config
+    ) {
     }
 
     public function renderFrontendSettings($isPatient = true)
@@ -40,7 +34,7 @@ class TeleHealthFrontendSettingsController
         $assetPath = $this->assetPath;
         // strip off the assets, and public folder to get to the base of our module directory
         // assetPath is a url path but dirname still operates fine on both / and \ characters so we are fine here.
-        $modulePath = dirname(dirname($assetPath)) . "/"; // make sure to end with a path
+        $modulePath = dirname($assetPath, 2) . "/"; // make sure to end with a path
         $data = [
             'settings' => [
                 'translations' => $this->getTranslationSettings()
@@ -61,13 +55,14 @@ class TeleHealthFrontendSettingsController
         // if we ever need to allow local OpenEMR api access to patients we can remove this check, but to minimize api attack surface
         // we will prohibit it for now until a better threat analysis has been done.
         if (!$isPatient) {
-            $data['settings']['apiCSRFToken'] = CsrfUtils::collectCsrfToken('api');
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            $data['settings']['apiCSRFToken'] = CsrfUtils::collectCsrfToken($session, 'api');
         }
         echo $this->twig->render("comlink/telehealth-frontend-settings.js.twig", $data);
     }
-    public function getTranslationSettings()
+    public function getTranslationSettings(): array
     {
-        $translations = [
+        return [
                 'CALL_CONNECT_FAILED' => xl("Failed to connect the call."),
                 'BRIDGE_FAILED' => xl("Failed to establish a connection with the telehealth service provider.  Check your internet connection or contact support to verify the service is setup correctly."),
                 'SESSION_LAUNCH_FAILED' => xl("There was an error in launching your telehealth session.  Please try again or contact support"),
@@ -106,6 +101,5 @@ class TeleHealthFrontendSettingsController
                 'PATIENT_SETUP_FOR_TELEHEALTH_FAILED' => xl("Patient is missing portal credentials, has not authorized the portal, or has not verified their email address."),
                 'PATIENT_SETUP_FOR_TELEHEALTH_VALIDATING' => xl("Checking if patient is setup for telehealth appointment...")
         ];
-        return $translations;
     }
 }

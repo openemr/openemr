@@ -73,25 +73,25 @@ class FHIREffectEvidenceSynthesisResultsByExposure extends FHIRBackboneElement i
      * Human-readable summary of results by exposure state.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Whether these results are for the exposure state or alternative exposure state.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExposureState
      */
-    public $exposureState = null;
+    public $exposureState;
 
     /**
      * Used to define variant exposure states such as low-risk state.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $variantState = null;
+    public $variantState;
 
     /**
      * Reference to a RiskEvidenceSynthesis resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $riskEvidenceSynthesis = null;
+    public $riskEvidenceSynthesis;
 
     /**
      * @var string
@@ -213,7 +213,7 @@ class FHIREffectEvidenceSynthesisResultsByExposure extends FHIRBackboneElement i
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -221,7 +221,7 @@ class FHIREffectEvidenceSynthesisResultsByExposure extends FHIRBackboneElement i
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->description)) {
@@ -240,15 +240,13 @@ class FHIREffectEvidenceSynthesisResultsByExposure extends FHIRBackboneElement i
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<EffectEvidenceSynthesisResultsByExposure xmlns="http://hl7.org/fhir"></EffectEvidenceSynthesisResultsByExposure>');
-        }
+        $sxe ??= new \SimpleXMLElement('<EffectEvidenceSynthesisResultsByExposure xmlns="http://hl7.org/fhir"></EffectEvidenceSynthesisResultsByExposure>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));

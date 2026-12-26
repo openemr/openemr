@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Finds or creates the telehealth registration for providers and patients.
+ *
+ * @package openemr
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2023 Comlink Inc <https://comlinkinc.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace Comlink\OpenEMR\Modules\TeleHealthModule\Services;
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\Exception\TelehealthProviderNotEnrolledException;
@@ -10,27 +20,8 @@ use Comlink\OpenEMR\Modules\TeleHealthModule\Repository\TeleHealthUserRepository
 
 class TeleHealthProvisioningService
 {
-    /**
-     * @var TeleHealthUserRepository
-     */
-    private $telehealthUserRepo;
-
-    /**
-     * @var TeleHealthProviderRepository
-     */
-    private $providerRepository;
-
-    /**
-     * @var TeleHealthRemoteRegistrationService
-     */
-    private $telehealthRegistration;
-
-
-    public function __construct(TeleHealthUserRepository $userRepo, TeleHealthProviderRepository $providerRepo, TeleHealthRemoteRegistrationService $registrationService)
+    public function __construct(private readonly TeleHealthUserRepository $telehealthUserRepo, private readonly TeleHealthProviderRepository $providerRepository, private readonly TeleHealthRemoteRegistrationService $telehealthRegistration)
     {
-        $this->telehealthUserRepo = $userRepo;
-        $this->providerRepository = $providerRepo;
-        $this->telehealthRegistration = $registrationService;
     }
 
     /**
@@ -45,7 +36,7 @@ class TeleHealthProvisioningService
      * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
-    public function getOrCreateTelehealthProvider($user)
+    public function getOrCreateTelehealthProvider($user): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         $providerTelehealthSettings = $this->telehealthUserRepo->getUser($user['uuid']);
         if (empty($providerTelehealthSettings)) {
@@ -59,7 +50,7 @@ class TeleHealthProvisioningService
                 // we should never hit this situation as we are supposed to prevent launching of appointments on the client side of things.
                 throw new TelehealthProviderNotEnrolledException("Provider is either suspended or not enrolled in telehealth. Cannot create telehealth registration for user " . $user['uuid']);
             }
-        } else if (!$providerTelehealthSettings->getIsActive()) {
+        } elseif (!$providerTelehealthSettings->getIsActive()) {
             // provider is disabled... can't launch settings with this provider
             throw new TeleHealthProviderSuspendedException("Provider's telehealth subscription is suspended for user " . $user['uuid']);
         }
@@ -71,7 +62,7 @@ class TeleHealthProvisioningService
      * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
-    public function getOrCreateTelehealthPatient($patient)
+    public function getOrCreateTelehealthPatient($patient): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         $telehealthSettings = $this->telehealthUserRepo->getUser($patient['uuid']);
         if (empty($telehealthSettings)) {

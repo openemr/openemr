@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -26,4 +28,3 @@ class NegativeDeviceApplied extends DeviceApplied
 
     public $_type = 'QDM::NegativeDeviceApplied';
 }
-

@@ -2,9 +2,11 @@
  * Calendar TeleHealth javascript library for interacting with the OpenEMR calendar tab.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2022 Comlink Inc <https://comlinkinc.com/>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 (function(window, comlink) {
@@ -13,6 +15,8 @@
      * @type {string} The path of where the module is installed at.  In a multisite we pull this from the server configuration, otherwise we default here
      */
     let moduleLocation = comlink.settings.modulePath || '/interface/modules/custom_modules/oe-module-comlink-telehealth/';
+
+    let csrfToken = comlink.settings.apiCSRFToken || "";
 
     let defaultTranslations = {
         'SESSION_LAUNCH_FAILED': "There was an error in launching your telehealth session.  Please try again or contact support",
@@ -40,7 +44,14 @@
     function setCurrentEncounterForAppointment(pid, appointmentId)
     {
         window.top.restoreSession();
-        return window.fetch(moduleLocation + 'public/index.php?action=set_current_appt_encounter&pc_eid=' + encodeURIComponent(appointmentId), {redirect: "manual"})
+        const params = new URLSearchParams({
+            action: 'set_current_appt_encounter',
+            pc_eid: appointmentId
+        });
+        return window.fetch(moduleLocation + 'public/index.php?' + params, {
+            redirect: "manual"
+            ,headers: {'apicsrftoken': csrfToken}
+        })
             .then(response => {
                 if (!response.ok)
                 {
@@ -159,8 +170,13 @@
          */
         window.top.window.parent.left_nav.setPatientEncounter(encounterData.encounterList.ids, encounterData.encounterList.dates, encounterData.encounterList.categories);
         window.top.left_nav.setEncounter(encounterData.selectedEncounter.dateStr, encounterData.selectedEncounter.id, "");
-        window.top.RTop.location = '../../patient_file/encounter/encounter_top.php?set_pid=' + encodeURIComponent(pid)
-            + '&set_encounter=' + encodeURIComponent(encounterData.selectedEncounter.id) + '&launch_telehealth=1';
+        const params = new URLSearchParams({
+            launch_telehealth: 1,
+            set_encounter: encounterData.selectedEncounter.id,
+            set_pid: pid,
+            csrf_token_form: window.top.csrf_token_js
+        });
+        window.top.RTop.location = '../../patient_file/encounter/encounter_top.php?' + params;
         if (window.top.comlink && window.top.comlink.telehealth && window.top.comlink.telehealth.launchProviderVideoMessage) {
             window.top.comlink.telehealth.launchProviderVideoMessage({
                 pc_eid: pc_eid

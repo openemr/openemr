@@ -1,0 +1,15 @@
+<?php declare(strict_types = 1);
+
+$ignoreErrors = [];
+$ignoreErrors[] = [
+    'message' => '#^Dead catch \\- RingCentral\\\\SDK\\\\Http\\\\ApiException is never thrown in the try block\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-faxsms/src/Controller/RCFaxClient.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Dead catch \\- Throwable is never thrown in the try block\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/RestControllers/Authorization/BearerTokenAuthorizationStrategy.php',
+];
+
+return ['parameters' => ['ignoreErrors' => $ignoreErrors]];

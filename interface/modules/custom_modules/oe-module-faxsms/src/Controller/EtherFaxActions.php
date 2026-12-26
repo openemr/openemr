@@ -1,635 +1,801 @@
 <?php
 
 /**
- * Twilio Fax SMS Controller
+ * Fax SMS Module Member
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (c) 2019 Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2023-2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Modules\FaxSMS\Controller;
 
-use DateTime;
 use Document;
 use Exception;
-use OpenEMR\Common\Crypto\CryptoGen;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Modules\FaxSMS\Contracts\FaxChannelInterface;
+use OpenEMR\Modules\FaxSMS\Contracts\FaxDocumentDisposalInterface;
 use OpenEMR\Modules\FaxSMS\EtherFax\EtherFaxClient;
 use OpenEMR\Modules\FaxSMS\EtherFax\FaxResult;
-use Symfony\Component\HttpClient\HttpClient;
+use OpenEMR\Modules\FaxSMS\Exception\FaxDocumentAccessException;
+use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
+use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
+use OpenEMR\Services\ImageUtilities\HandleImageService;
+use Symfony\Component\HttpFoundation\Request;
 
-class EtherFaxActions extends AppDispatch
+class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDocumentDisposalInterface
 {
-    public static $timeZone;
-    public $baseDir;
-    public $uriDir;
-    public $serverUrl;
-    public $credentials;
-    public string $portalUrl;
-    protected $crypto;
-    private EtherFaxClient $client;
+    use FaxDocumentDisposalTrait;
 
-    public function __construct()
+    public static $timeZone;
+    protected string $baseDir = '';
+    protected $credentials;
+    public string $portalUrl;
+    protected CryptoInterface $crypto;
+    private readonly EtherFaxClient $client;
+    private readonly FaxUploadStaging $uploadStaging;
+
+    public function __construct(Request $request)
     {
-        if (empty($GLOBALS['oefax_enable_fax'] ?? null)) {
-            throw new \RuntimeException(xlt("Access denied! Module not enabled"));
+        if (empty(OEGlobalsBag::getInstance()->get('oefax_enable_fax') ?? null)) {
+            throw new \Exception(xlt("Access denied! Module not enabled"));
         }
-        $this->crypto = new CryptoGen();
-        $this->baseDir = $GLOBALS['temporary_files_dir'];
-        $this->uriDir = $GLOBALS['OE_SITE_WEBROOT'];
+
+        $this->crypto = ServiceContainer::getCrypto();
+        $this->uploadStaging = FaxUploadStaging::create();
+        $this->baseDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
         $this->credentials = $this->getCredentials();
         $this->client = new EtherFaxClient();
         $this->client->setCredentials(
-            $this->credentials['account'],
-            $this->credentials['username'],
-            $this->credentials['password'],
-            $this->credentials['appKey']
+            $this->credentials['account'] ?? '',
+            $this->credentials['username'] ?? '',
+            $this->credentials['password'] ?? '',
+            $this->credentials['appKey'] ?? ''
         );
         $this->portalUrl = "https://clients.connect.etherfax.net/Account/Login";
-        parent::__construct();
+        parent::__construct($request);
     }
 
-    /**
-     * @return array|mixed
-     */
     public function getCredentials(): mixed
     {
-        $credentials = appDispatch::getSetup();
-
-        $this->sid = $credentials['username'];
-        $this->appKey = $credentials['appKey'];
-        $this->appSecret = $credentials['appSecret'];
-        $this->serverUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ?
-                "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
-        $this->uriDir = $this->serverUrl . $this->uriDir;
-
-        return $credentials;
+        return AppDispatch::getSetup();
     }
 
     /**
-     * @return bool|string
+     * Count of inbound faxes waiting to be read, for the main menu badge.
+     *
+     * Read live from the EtherFax inbox (unread), the same thing the other
+     * fax vendors report, so the count is current without downloading the
+     * faxes. If the account cannot be reached or the inbox request fails,
+     * the count of received faxes still in the local queue is returned
+     * instead (sent faxes are not counted).
+     * A real unread count of 0 is returned as 0.
      */
-    public function fetchReminderCount(): bool|string
+    public function fetchReminderCount(): string
     {
+        if ($this->authenticate()) {
+            $unread = $this->client->getUnreadFaxCount();
+            if ($unread !== null) {
+                return (string)$unread;
+            }
+        }
+
+        return (string)$this->fetchQueueCount();
+    }
+
+    public function pollAndInsertAllPendingFax(): int
+    {
+        // authenticate and return if not successful. security measure
+        if (!$this->authenticate()) {
+            error_log('Error: Authentication failed polling fax server.');
+            return 0;
+        }
         $c = 0;
-        while (1) {
-            $fax = $this->client->getNextUnreadFax(true);
-            if (empty($fax)) {
+        while ($fax = $this->client->getNextUnreadFax(true)) {
+            $c++;
+            if ($c > 20) {
                 break;
             }
-            $c++;
-            // insert to queue
             if (!empty($fax->JobId)) {
-                $this->insertFaxQueue($fax);
-                // mark fax received. as good as delete.
-                $this->client->setFaxReceived($fax->JobId);
+                if ($this->client->setFaxReceived($fax->JobId)) {
+                    $this->insertFaxQueue($fax);
+                }
             }
         }
-
-        $cnt = $this->fetchQueueCount();
-
-        return json_encode($cnt);
+        // return the count of faxes processed
+        return $c;
     }
 
-    /**
-     * @return string
-     */
     public function faxProcessUploads(): string
     {
-        if (!empty($_FILES)) {
-            $name = $_FILES['fax']['name'];
-            $tmp_name = $_FILES['fax']['tmp_name'];
-        } else {
-            return 'Error:';
-        }
-        if (!file_exists($this->baseDir . '/send')) {
-            mkdir($this->baseDir . '/send', 0777, true);
-        }
-        // add to fax queue
-        ['basename' => $basename, 'dirname' => $dirname] = pathinfo($tmp_name);
-        $filepath = $this->baseDir . "/send/" . $name;
-
-        move_uploaded_file($tmp_name, $filepath);
-
-        return $filepath;
+        $upload = $_FILES['fax'] ?? null;
+        return is_array($upload)
+            ? $this->uploadStaging->processUpload($this->baseDir, $upload)
+            : '';
     }
 
     /**
-     * @return string
+     * TODO: decrypt document
+     *
+     * @throws \PHPMailer\PHPMailer\Exception
      */
-    public function sendSMS(): string
-    {
-        // dummy function
-        return text("Not implemented");
-    }
-
-    /**
-     * @return mixed|string
-     */
-    public function sendFax(): string|bool
+    public function sendFax(): string
     {
         if (!$this->authenticate()) {
             return $this->authErrorDefault;
         }
         $isContent = $this->getRequest('isContent');
         $file = $this->getRequest('file');
-        $docid = $this->getRequest('docid');
-        $mime = $this->getRequest('mime');
-        $phone = $this->getRequest('phone');
-        $isDocuments = (int)$this->getRequest('isDocuments');
-        $isQueue = $this->getRequest('isQueue');
-        $comments = $this->getRequest('comments');
-        $phone = $this->formatPhone($phone);
-        $from = $this->formatPhone($this->credentials['phone']);
+        $docId = $this->getRequest('docid');
+        $phone = $this->formatPhone($this->getRequest('phone', ''));
+        $isDocuments = (bool)$this->getRequest('isDocuments');
+        $email = $this->getRequest('email');
+        $hasEmail = $this->validEmail($email);
+        $smtpEnabled = !empty(OEGlobalsBag::getInstance()->getString('SMTP_PASS') ?? null) && !empty(OEGlobalsBag::getInstance()->getString('SMTP_USER') ?? null);
+
         $user = $this::getLoggedInUser();
-        $csid = $user['facility'];
-        $tag = $user['username'];
-        $status = [];
-        if (empty($isContent)) {
-            $file = str_replace("file://", '', $file);
-            $file = str_replace("\\", "/", realpath($file)); // normalize requested path
-            if (!$file) {
-                return xlt('Error: No content');
+        $facility = substr((string)($user['facility'] ?? ''), 0, 20);
+        $csid = $this->formatPhone($this->credentials['phone'] ?? '');
+        $tag = $user['username'] ?? '';
+        $fileName = '';
+
+        // Validate the file path. Every existing file the request names must
+        // be under send/, whatever flags come with it: inline content
+        // (`isContent`) is bytes, never a path, so it can't exempt a path. A
+        // patient document send names the document's own storage path, which
+        // is never under send/; it is read by document id below, so the path
+        // isn't used.
+        $allowedTempDir = realpath($this->baseDir . '/send/');
+        if (!$isDocuments) {
+            if (str_starts_with((string)$file, 'file://')) {
+                $file = substr((string)$file, 7);
+            }
+            if (is_string($file) && is_file($file)) {
+                $realPath = realpath($file);
+                $allowedRoot = $allowedTempDir !== false
+                    ? rtrim($allowedTempDir, DIRECTORY_SEPARATOR)
+                    : false;
+                // Require an exact match or a true child path; a bare prefix
+                // check would let a sibling like ".../send_evil" slip through.
+                $withinAllowed = $realPath !== false
+                    && $allowedRoot !== false
+                    && ($realPath === $allowedRoot
+                        || str_starts_with($realPath, $allowedRoot . DIRECTORY_SEPARATOR));
+                if ($realPath === false || !$withinAllowed) {
+                    error_log("Path traversal blocked: " . ($realPath === false ? $file : $realPath));
+                    return xlt('Error: Invalid file location');
+                }
+                $file = str_replace("\\", "/", $realPath);
+                $fileName = pathinfo($file, PATHINFO_BASENAME);
+            } elseif (empty($isContent)) {
+                return xlt('Error: No Fax content');
             }
         }
-        ['basename' => $basename, 'dirname' => $dirname] = pathinfo($file);
-        if ($isContent) {
-            $basename = 'content.pdf';
+
+        // Decrypt the staged upload to a per-request plaintext tempnam
+        // and continue with that as $file. Pattern guard scopes the
+        // cleanup we'll do below to files this controller staged via
+        // FaxUploadStaging, leaving caller-managed temp files alone.
+        $stagedPath = null;
+        $plainStagePath = null;
+        if (
+            empty($isContent)
+            && !$isDocuments
+            && is_string($file)
+            && is_file($file)
+            && $this->uploadStaging->isStagedUploadPath($file)
+        ) {
+            $plainStagePath = $this->uploadStaging->decryptStagedToTemp($file);
+            if ($plainStagePath === null) {
+                return xlt('Error: Failed to read fax content');
+            }
+            $stagedPath = $file;
+            $file = $plainStagePath;
+            $fileName = pathinfo($file, PATHINFO_BASENAME);
         }
+
+        // If document mode, load from Document table instead, enforcing the
+        // document ACLs and patient ownership for the request-supplied id.
         if ($isDocuments) {
-            $file = (new Document($docid))->get_data();
-        }
-        try {
-            $fax = $this->client->sendFax($phone, $file, null, $from, $csid, $tag, $isDocuments, $basename);
-            if (!$fax->FaxResult) {
-                return 'Error: ' . json_encode($fax->Message);
+            try {
+                $document = $this->readAuthorizedFaxDocument($docId);
+            } catch (FaxDocumentAccessException $e) {
+                return $e->getMessage();
             }
-            if ($fax->FaxResult == FaxResult::InProgress) {
-                while (true) {
-                    $status = $this->client->getFaxStatus($fax->JobId);
-                    if ($status == null || $status->FaxResult != FaxResult::InProgress) {
-                        break;
+            $file = $document['content'];
+            $fileName = $document['name'];
+        }
+
+        // Optional email copy. $file is raw bytes when either the
+        // patient-document branch above set it from Document::get_data
+        // ($isDocuments) or the caller indicated the payload is already
+        // content ($isContent). The staged-upload branch left $file
+        // pointing at a plaintext path, so the else branch in
+        // mailUploadedDocument sends it directly.
+        $emailPath = null;
+        if ($hasEmail && $smtpEnabled) {
+            $payloadIsContent = $isDocuments || !empty($isContent);
+            $emailPath = FaxMailer::mailUploadedDocument(
+                $email,
+                '',
+                $file,
+                $user,
+                $payloadIsContent,
+            );
+        }
+
+        try {
+            $fax = $this->client->etherFaxSend(
+                $phone,
+                $file,
+                null,
+                $facility,
+                $csid,
+                $tag,
+                $isDocuments,
+                $fileName
+            );
+            // FaxResult::Success = 0, FaxResult::InProgress = 2
+            if (!is_object($fax) || !property_exists($fax, 'FaxResult')) {
+                return 'Error: ' . json_encode(xlt('Unable to send fax (no response)'));
+            }
+            $status = $fax;
+            // If InProgress, poll for a short time to catch early failure/success,
+            // but do NOT block indefinitely.
+            if (!empty($fax->JobId) && ($fax->FaxResult == FaxResult::InProgress)) {
+                $jobId = $fax->JobId;
+                $maxSeconds = 15; // keep short to avoid blocking request
+                $deadline = time() + $maxSeconds;
+                $sleep = 2;
+                $maxSleep = 8;
+                $nullCount = 0;
+                while (time() < $deadline) {
+                    $polled = $this->client->getFaxStatus($jobId);
+                    $http = (int)($this->client->getHttpCode() ?? 0);
+                    if (!empty($polled) && isset($polled->FaxResult)) {
+                        $status = $polled;
+                        $nullCount = 0;
+                        if ($status->FaxResult != FaxResult::InProgress) {
+                            break;
+                        }
+                    } else {
+                        // If HTTP was a hard failure (4xx/5xx), stop
+                        $nullCount++;
+                        if ($http >= 400) {
+                            break;
+                        }
+                        if ($nullCount >= 3) {
+                            break;
+                        }
                     }
-                    sleep(5);
+                    sleep($sleep);
+                    $sleep = min($sleep + 2, $maxSleep);
                 }
             }
-        } catch (Exception $e) {
-            $message = $e->getMessage();
-            return 'Error: ' . json_encode($message);
+            // Always store sent fax in queue for tracking (even if still InProgress)
+            // Use JobId from initial response if polling didn't return a JobId
+            if (!empty($fax->JobId)) {
+                $status->JobId ??= $fax->JobId;
+                // Preserve the FaxImage from initial response (status response may not include it)
+                if (!empty($fax->FaxImage)) {
+                    $status->FaxImage = $fax->FaxImage;
+                }
+                $this->insertSentFaxQueue($status, $phone, $csid, $tag, $fileName);
+            }
+        } catch (\Throwable $e) {
+            error_log('EtherFaxActions: ' . $e->getMessage());
+            return xlt('Error: fax operation failed');
+        } finally {
+            $this->uploadStaging->removeStagedArtifacts(
+                $stagedPath,
+                $plainStagePath,
+                $emailPath
+            );
         }
-        $error = FaxResult::getFaxResult($status->FaxResult);
-        if ($status->FaxResult ?? null) {
-            return 'Error: ' . json_encode($error);
+        $resultName = FaxResult::getFaxResult($status->FaxResult ?? null);
+        // Treat InProgress as non-error (queued for tracking)
+        if (($status->FaxResult ?? null) === FaxResult::InProgress) {
+            return json_encode($resultName);
         }
-
-        return json_encode($error);
+        // Success => OK
+        if (($status->FaxResult ?? null) === FaxResult::Success) {
+            return json_encode($resultName);
+        }
+        // Everything else => Error (include mapped name)
+        return 'Error: ' . json_encode($resultName);
     }
 
-    /**
-     * @param $acl
-     * @return int
-     */
-    public function authenticate($acl = ['admin', 'doc']): int
+    public function authenticate($acl = ['patients', 'appt']): int
     {
-        // did construct happen...
         if (empty($this->credentials)) {
             $this->credentials = $this->getCredentials();
         }
-        $check = $this->client->getFaxAccount();
-        if (!$check) {
+
+        if (!$this->client->getFaxAccount()) {
             return 0;
         }
-        self::$timeZone = $check->TimeZone ?? null;
 
-        list($s, $v) = $acl;
-        return $this->verifyAcl($s, $v);
+        self::$timeZone = $this->client->getFaxAccount()->TimeZone ?? null;
+
+        return $this->verifyAcl($acl[0], $acl[1]);
     }
 
-    /**
-     * @param $number
-     * @return string
-     */
-    public function formatPhone($number): string
+    public function validatePhone($n): bool
     {
-        $n = preg_replace('/[^0-9]/', '', $number);
-        if (stripos($n, '1') === 0) {
-            $n = '+' . $n;
-        } elseif (!empty($n)) {
-            $n = '+1' . $n;
-        }
-        if (!$this->validatePhone($n)) {
-            $n = '';
-        }
-        return $n;
+        return preg_match("/^\+[1-9]\d{10,14}$/", (string)$n);
     }
 
     /**
-     * @param $n
-     * @return bool|int
-     */
-    public function validatePhone($n): bool|int
-    {
-        $regEx = "/^\+[1-9]\d{10,14}$/";
-        return preg_match($regEx, $n);
-    }
-
-    /**
-     * Credit to Stephen Neilson
-     *
-     * @param $email
-     * @return bool
-     */
-    private function validEmail($email): bool
-    {
-        if (preg_match("/^[_a-z0-9-]+(\.[_a-z0-9-\+]+)*@[a-z0-9-]+(\.[a-z0-9-]+)*(\.[a-z]{2,3})$/i", $email)) {
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * @return string
+     * @throws \PHPMailer\PHPMailer\Exception
      */
     public function forwardFax(): string
     {
-        $fax = $content = $filepath = null;
-        $statusMsg = xlt("Forwarding Requests") . "<br />";
-        $comment = $this->getRequest('comments');
         $jobId = $this->getRequest('docid');
         $email = $this->getRequest('email');
-        $faxNumber = $this->formatPhone($this->getRequest('phone'));
+        $faxNumber = $this->formatPhone($this->getRequest('phone', ''));
         $hasEmail = $this->validEmail($email);
-        $smtpEnabled = !empty($GLOBALS['SMTP_PASS'] ?? null) && !empty($GLOBALS["SMTP_USER"] ?? null);
-        $from = $this->formatPhone($this->credentials['phone']);
+        $smtpEnabled = !empty(OEGlobalsBag::getInstance()->getString('SMTP_HOST') ?? null);
         $user = $this::getLoggedInUser();
-        $csid = $user['facility'];
+        $facility = substr((string)$user['facility'], 0, 20);
+        $csid = $this->formatPhone($this->credentials['phone']);
         $tag = xlt("Forwarded");
+        $statusMsg = xlt("Forwarding Requests") . "<br />";
+
+        if (!$hasEmail && empty($faxNumber)) {
+            return js_escape(xlt("Error: Nothing to forward. Try again."));
+        }
+
+        $fax = $this->fetchFaxFromQueue($jobId);
+        if (empty($fax)) {
+            return js_escape('Error: ' . xlt("Fax fetch failed."));
+        }
+
+        $content = $fax->FaxImage;
+        $c_header = (string)$fax->DocumentParams->Type;
+        $stagedPath = $this->uploadStaging->stageInternalPayload(
+            $this->baseDir,
+            \OpenEMR\Common\Utils\LenientBase64::decode((string)$content),
+            (string)$jobId,
+            $c_header
+        );
+        if ($stagedPath === '') {
+            return js_escape('Error: ' . xlt('Failed to stage fax payload for forwarding'));
+        }
+
+        $plainPath = null;
         try {
-            if (!$hasEmail && empty($faxNumber)) {
-                return js_escape(xlt("Error: Nothing to forward. Try again."));
+            $plainPath = $this->uploadStaging->decryptStagedToTemp($stagedPath);
+            if ($plainPath === null) {
+                return js_escape('Error: ' . xlt('Failed to prepare fax payload for forwarding'));
             }
-            if ($hasEmail || !empty($faxNumber)) {
-                $fax = $this->fetchFaxFromQueue($jobId);
-                if (empty($fax)) {
-                    $statusMsg .= 'Error: ' . xlt("Fax fetch failed.");
-                    return js_escape($statusMsg);
-                }
-                $content = $fax->FaxImage;
-                if (!file_exists($this->baseDir . '/send')) {
-                    mkdir($this->baseDir . '/send', 0777, true);
-                }
-                $filepath = $this->baseDir . "/send/" . ($jobId . '.pdf');
-                file_put_contents($filepath, base64_decode($content));
+
+            if ($hasEmail && $smtpEnabled && is_string($email)) {
+                $statusMsg .= FaxMailer::send($email, (string)$this->getRequest('comments'), $plainPath, $user) . "<br />";
             }
-            if ($hasEmail) {
-                if ($smtpEnabled) {
-                    $statusMsg .= $this->emailDocument($email, $comment, $filepath, $user) . "<br />";
-                } else {
-                    $statusMsg .= 'Error: ' . xlt("Fax was not forwarded. A SMTP client is not set up in Config Notifications!.");
-                    return js_escape($statusMsg);
-                }
-            }
-            // forward to new fax number.
+
             if ($faxNumber) {
-                $fax = $this->client->sendFax($faxNumber, $filepath, null, $from, $csid, $tag, false);
-                if (!$fax->FaxResult) {
-                    $statusMsg .= 'Error: ' . $fax->Message . ' ' . FaxResult::getFaxResult($fax->Result);
-                    // give up
-                    return js_escape($statusMsg);
-                }
-                if ($fax->FaxResult == FaxResult::InProgress) {
-                    while (true) {
-                        $status = $this->client->getFaxStatus($fax->JobId);
-                        if ($status == null || $status->FaxResult != FaxResult::InProgress) {
-                            break;
-                        }
-                        sleep(5);
+                try {
+                    $fax = $this->client->etherFaxSend($faxNumber, $plainPath, null, $facility, $csid, $tag, false);
+                    if (!$fax->FaxResult) {
+                        return js_escape('Error: ' . $fax->Message . ' ' . FaxResult::getFaxResult($fax->Result));
                     }
-                }
-                $error = FaxResult::getFaxResult($status->FaxResult);
-                if ($status->FaxResult ?? null) {
-                    $statusMsg .= 'Error: ' . $error;
-                    return js_escape($statusMsg);
-                } else {
+                    if ($fax->FaxResult == FaxResult::InProgress) {
+                        while (true) {
+                            $status = $this->client->getFaxStatus($fax->JobId);
+                            if (!$status || $status->FaxResult != FaxResult::InProgress) {
+                                break;
+                            }
+                            sleep(5);
+                        }
+                    }
                     $statusMsg .= xlt("Successfully forwarded fax to") . ' ' . text($faxNumber) . "<br />";
+                } catch (\Throwable $e) {
+                    error_log('EtherFaxActions: ' . $e->getMessage());
+                    return js_escape('Error: ' . xlt('fax operation failed'));
                 }
             }
-            if ($filepath) {
-                unlink($filepath);
-            }
-            // TODO TBD Should fax be deleted after being forwarded? For now no.
-            /*$this->setFaxDeleted($jobId);
-            $statusMsg .= xlt("Fax Deleted.");*/
-            $statusMsg .= xlt("Fax was not deleted for further processing.");
-        } catch (\Exception $e) {
-            $message = $e->getMessage();
-            $statusMsg = 'Error: ' . $message;
+        } finally {
+            $this->uploadStaging->removeStagedArtifacts($stagedPath, $plainPath);
         }
 
         return js_escape($statusMsg);
     }
 
     /**
-     * @return string|void
+     * Rest Endpoint
      */
-    public function getPending()
+    public function getPending(): string
     {
-        $dateFrom = trim($this->getRequest('datefrom'));
-        $dateTo = trim($this->getRequest('dateto'));
-
         if (!$this->authenticate()) {
             return $this->authErrorDefault;
-        };
-        $pull = $this->fetchReminderCount();
-        try {
-            // dateFrom and dateTo
-            $timeFrom = 'T00:00:01';
-            $timeTo = 'T23:59:59';
-            $dateFrom = date("Y-m-d H:i:s", strtotime(($dateFrom . $timeFrom)));
-            $dateTo = date("Y-m-d H:i:s", strtotime(($dateTo . $timeTo)));
-            ;
-            $faxStore = $this->fetchFaxQueue($dateFrom, $dateTo);
-            $responseMsgs = [];
-            $responseMsgs[2] = xlt('Not Implemented');
-            $direction = 'inbound';
-            foreach ($faxStore as $faxDetails) {
-                $id = $faxDetails->JobId;
-                $record_id = $faxDetails->RecordId;
-                $ReceivedOn = $faxDetails->ReceivedOn;
-                $faxDate = strtotime($ReceivedOn . ' UTC');
-                $to = $faxDetails->CalledNumber;
-                $from = $faxDetails->CallingNumber;
-                $params = $faxDetails->DocumentParams;
-                $form = '';
-                $docType = null;
-                $id_esc = text($id);
-                $showFlag = 0;
-                $recog = $faxDetails->AnalyzeFormResult->AnalyzeResult->DocumentResults;
-                foreach ($recog as $r) {
-                    $details = null;
-                    $form = "<tr id='$id_esc' class='d-none collapse-all'><td colspan='12'>\n" .
-                        "<div class='container table-responsive'>\n" .
-                        "<table class='table table-sm table-bordered table-dark'>\n";
-                    $form .= "<thead><tr><th>\n" .
-                        xlt("Parameter") . "\n</th><th>\n" .
-                        xlt("Value") . "</th><th>\n" .
-                        xlt("Confidence") . " : " . text($r->DocTypeConfidence * 100) .
-                        "\n</th></tr></thead>\n";
-                    $form .= "<tbody>\n";
-                    $parse = $this->parseValidators($r->Fields);
-                    $pid_assumed = '';
-                    if (!empty($parse['DOB']) && !empty($parse['fname']) && !empty($parse['lname'])) {
-                        $pid_assumed = sqlQuery(
-                            "Select pid From patient_data Where fname = ? And lname = ? And DOB = ?",
-                            array($parse['fname'], $parse['lname'], date("Y-m-d", strtotime(($parse['DOB']))))
-                        )['pid'];
-                    }
-                    $pid_assumed = $pid_assumed ?: 'No';
-                    foreach ($r->Fields as $field) {
-                        if ($field->Text == 'unselected' || empty($field->Text)) {
-                            continue;
-                        }
-                        $showFlag++;
-                        $form .= "<tr>\n";
-                        $form .= '<td>' . text(str_replace(" - ", "-", $field->Name)) . "</td>\n";
-                        $form .= '<td>' . text($field->Text) . "</td>\n";
-                        $form .= '<td>' . text($field->Confidence * 100) . "</td>\n";
-                        $form .= "</tr>\n";
-                        $table[$field->Name] = ['name' => $field->Name, 'value' => $field->Text];
-                        $details['dob'] = $field->Name == "Patient Date of Birth" ? $field->Text : $details['dob'];
-                        if (preg_match('/(Patient First Name)(Patient Last Name)/', $field->Name)) {
-                            $details['name'][$field->Name] = $field->Text;
-                        }
-                        $details['gender'] = $field->Text == "selected" && (stripos($field->Name, 'Male') !== false) ? 'Male' : $details['gender'];
-                        $details['gender'] = $field->Text == "selected" && (stripos($field->Name, 'Female') !== false) ? 'Female' : $details['gender'];
-                    }
-                    $form .= "</tbody>\n</table>\n</div>\n</td>\n</tr>\n";
-                }
-                $parse = json_encode($parse);
-                $patientLink = "<a role='button' href='javascript:void(0)' onclick=\"createPatient(event, " . attr_js($id) . ", " . attr_js($record_id) . ", " . attr_js($parse) . ")\"> <i class='fa fa-chart-simple mr-2' title='" . xla("Chart fax or Create patient and chart fax to documents.") . "'></i></a>";
-                $messageLink = "<a role='button' href='javascript:void(0)' onclick=\"notifyUser(event, " . attr_js($id) . ", " . attr_js($record_id) . ", " . attr_js(($pid ?? 0)) . ")\"> <i class='fa fa-paper-plane mr-2' title='" . xla("Notify a user and attach this fax to message.") . "'></i></a>";
-                $downloadLink = "<a role='button' href='javascript:void(0)' onclick=\"getDocument(event, null, " . attr_js($id) . ", 'true')\"> <i class='fa fa-file-download mr-2' title='" . xla("Download and delete fax") . "'></i></a>";
-                $viewLink = "<a role='button' href='javascript:void(0)' onclick=\"getDocument(event, null, " . attr_js($id) . ", 'false')\"> <i class='fa fa-file-pdf mr-2' title='" . xla("View fax document") . "'></i></a>";
-                $deleteLink = "<a role='button' href='javascript:void(0)' onclick=\"getDocument(event, null, " . attr_js($id) . ", 'false', 'true')\"> <i class='text-danger fa fa-trash mr-2' title='" . xla("Delete this fax document") . "'></i></a>";
-                $forwardLink = "<a role='button' href='javascript:void(0)' onclick=\"forwardFax(event, " . attr_js($id) . ")\"> <i class='fa fa-forward mr-2' title='" . xla("Forward fax to new fax recipient or email attachment.") . "'></i></a>";
-                $detailLink = '';
-                if ($showFlag) {
-                    $showFlag = text($showFlag) . ' ' . xlt("Items");
-                    $detailLink = "<a role='button' href='javascript:void(0)' class='btn btn-link fa fa-eye' onclick='toggleDetail(\"#$id_esc\")' " . xla("") . "'></a>$showFlag";
-                }
-                $faxFormattedDate = date('M j, Y g:i:sa T', $faxDate);
-                $docLen = text(round($params->Length / 1000, 2)) . "KB";
-                if (strtolower($direction) == "inbound") {
-                    $responseMsgs[0] .= "<tr><td>" . text($faxFormattedDate) .
-                        "</td><td>" . text($from) . "</td><td>" . text($to) .
-                        "</td><td>" . text($faxDetails->PagesReceived) .
-                        "</td><td>" . text($docLen) .
-                        "</td><td class='text-left'>" . $detailLink .
-                        "</td><td class='text-center'>" . text($pid_assumed) .
-                        "</td><td class='text-left'>" . $patientLink . $messageLink . $forwardLink . $viewLink . $downloadLink . $deleteLink .
-                        "</td></tr>";
-                    $responseMsgs[0] .= $form;
-                }
-            }
-        } catch (\RuntimeException $e) {
-            $message = $e->getMessage();
-            $responseMsgs = "<tr><td>" . $message . " : " . xlt('Ensure account credentials are correct.') . "</td></tr>";
-            echo json_encode(array('error' => $responseMsgs));
-            exit();
-        }
-        if (empty($responseMsgs)) {
-            $responseMsgs = [xlt("Currently inbox is empty.")];
         }
 
-        echo json_encode($responseMsgs);
+        $this->pollAndInsertAllPendingFax();
+        $dateFrom = date("Y-m-d H:i:s", strtotime($this->getRequest('datefrom') . 'T00:00:01'));
+        $dateTo = date("Y-m-d H:i:s", strtotime($this->getRequest('dateto') . 'T23:59:59'));
+        $faxStore = $this->fetchFaxQueue($dateFrom, $dateTo, false);
+
+        $responseMsg = [0 => '', 1 => '', 2 => xlt('Not Implemented')];
+
+        foreach ($faxStore as $faxDetails) {
+            $id = $faxDetails->JobId;
+            $record_id = $faxDetails->RecordId;
+            $faxDate = strtotime(($faxDetails->ReceivedOn ?? '') . ' UTC');
+            $formattedDate = date('M j, Y g:i:sa T', $faxDate);
+            $docLen = round($faxDetails->DocumentParams->Length / 1000, 2) . "KB";
+            $transaction = 0;
+            if (!empty($faxDetails->SentOn ?? null)) {
+                $transaction = 1;
+                $faxDate = strtotime($faxDetails->SentOn . ' UTC');
+                $formattedDate = date('M j, Y g:i:sa T', $faxDate);
+            }
+            $transactionType = $this->getTransactionTypeWord($transaction);
+
+            $recognizeResult = $faxDetails->AnalyzeFormResult->AnalyzeResult->DocumentResults ?? [];
+            $form = $this->generateFaxForm($id, $recognizeResult);
+
+            $pid_assumed = $this->getAssumedPatientId($recognizeResult);
+
+            $actionLinks = $this->generateActionLinks($id, $record_id, $pid_assumed);
+            $detailLink = $this->generateDetailLink($id, $recognizeResult);
+
+            if ($transaction == 0) {
+                $faxRow = "<tr>
+                <td>" . text($formattedDate) . "</td>
+                <td>" . text($faxDetails->CallingNumber) . "</td>
+                <td>" . text($faxDetails->RemoteId) . "</td>
+                <td>" . text($faxDetails->CalledNumber) . "</td>
+                <td>" . text($faxDetails->PagesReceived) . "</td>
+                <td>" . text($docLen) . "</td>
+                <td>" . text($transactionType) . "</td>
+                <td class='text-left'>" . $detailLink . "</td>
+                <td class='text-center'>" . text($pid_assumed) . "</td>
+                <td class='text-left'>" . $actionLinks . "</td>
+                <td class='text-center'><input type='checkbox' class='delete-fax-checkbox' value='" . attr($id) . "'></td></tr>";
+            } else {
+                $faxRow = "<tr>
+                <td>" . text($formattedDate) . "</td>
+                <td>" . text($faxDetails->CallingNumber) . "</td>
+                <td>" . text($faxDetails->RemoteId) . "</td>
+                <td>" . text($faxDetails->CalledNumber) . "</td>
+                <td>" . text($faxDetails->PagesDelivered) . "</td>
+                <td>" . text($faxDetails->DocumentParams->Name ?? '') . "</td>
+                <td>" . text($transactionType) . "</td>
+                <td class='text-left'>" . $actionLinks . "</td>
+                <td class='text-center'><input type='checkbox' class='delete-fax-checkbox' value='" . attr($id) . "'></td></tr>";
+            }
+            $responseMsg[$transaction] .= $faxRow . $form;
+        }
+
+        if (empty($responseMsg[0])) {
+            $responseMsg[0] = xlt("Currently inbox is empty.");
+        }
+
+        echo json_encode($responseMsg);
         exit();
     }
 
+    private function getTransactionTypeWord(int $transactionType): string
+    {
+        $transactionTypes = [
+            '0' => xlt('Received'),
+            '1' => xlt('Sent'),
+            '2' => xlt('Forwarded'),
+            '3' => xlt('Failed')
+            // Add more as needed
+        ];
+
+        return $transactionTypes[$transactionType] ?? xlt('Unknown');
+    }
+
+    private function getAssumedPatientId($recognized)
+    {
+        foreach ($recognized as $r) {
+            $parse = $this->parseValidators($r->Fields) ?? [];
+            return sqlQuery(
+                "SELECT pid FROM patient_data WHERE fname = ? AND lname = ? AND DOB = ?",
+                [$parse['fname'] ?? '', $parse['lname'] ?? '', date("Y-m-d", strtotime($parse['DOB'] ?? ''))]
+            )['pid'] ?? 'No';
+        }
+        return 'No';
+    }
+
+    private function generateFaxForm($id, $recognized): string
+    {
+        if (empty($recognized)) {
+            return '';
+        }
+
+        $form = "<tr id='" . attr($id) . "' class='d-none collapse-all'><td colspan='12'><div class='container table-responsive'><table class='table table-sm table-bordered table-dark'>";
+        $form .= "<thead><tr><th>" . xlt("Parameter") . "</th><th>" . xlt("Value") . "</th><th>" . xlt("Confidence") . "</th></tr></thead><tbody>";
+
+        foreach ($recognized as $r) {
+            foreach ($r->Fields as $field) {
+                if ($field->Text == 'unselected' || empty($field->Text)) {
+                    continue;
+                }
+
+                $form .= "<tr><td>" . text(str_replace(" - ", "-", $field->Name)) . "</td><td>" . text($field->Text) . "</td><td>" . text($field->Confidence * 100) . "</td></tr>";
+            }
+        }
+
+        $form .= "</tbody></table></div></td></tr>";
+        return $form;
+    }
+
+    private function generateActionLinks($id, $record_id, $pid_assumed): string
+    {
+        return "<a role='button' href='#' onclick=\"createPatient(event, " . attr_js($id) . ", " . attr_js($record_id) . ", " . attr_js(json_encode([])) . ")\">
+                <i class='fa fa-chart-simple mr-2' title='" . xla("Chart fax or Create patient and chart fax to documents.") . "'></i>
+            </a>
+            <a role='button' href='#' onclick=\"notifyUser(event, " . attr_js($id) . ", " . attr_js($record_id) . ", " . attr_js($pid_assumed) . ")\">
+                <i class='fa fa-paper-plane mr-2' title='" . xla("Notify a user and attach this fax to message.") . "'></i>
+            </a>
+            <a role='button' href='#' onclick=\"getDocument(event, null, " . attr_js($id) . ", 'true')\">
+                <i class='fa fa-file-download mr-2' title='" . xla("Download and delete fax") . "'></i>
+            </a>
+            <a role='button' href='#' onclick=\"getDocument(event, null, " . attr_js($id) . ", 'false')\">
+                <i class='fa fa-file-pdf mr-2' title='" . xla("View fax document") . "'></i>
+            </a>
+            <a role='button' href='#' onclick=\"getDocument(event, null, " . attr_js($id) . ", 'false', 'true')\">
+                <i class='text-danger fa fa-trash mr-2' title='" . xla("Delete this fax document") . "'></i>
+            </a>
+            <a role='button' href='#' onclick=\"forwardFax(event, " . attr_js($id) . ")\">
+                <i class='fa fa-forward mr-2' title='" . xla("Forward fax to new fax recipient or email attachment.") . "'></i>
+            </a>";
+    }
+
+    private function generateDetailLink($id, $recognized): string
+    {
+        $showFlag = count($recognized);
+        return $showFlag ? "<a role='button' href='#' class='btn btn-link fa fa-eye' onclick='toggleDetail(\"#" . text($id) . "\")'></a>" . text($showFlag) . ' ' . xlt("Items") : '';
+    }
+
     /**
-     * Endpoint for fax view setup.
-     * @return string
+     * @throws Exception
      */
     public function viewFax(): string
     {
-        $formatted_document = null;
-        $docid = $this->getRequest('docid');
-        $isDownload = $this->getRequest('download');
-        $isDownload = $isDownload == 'true' ? 1 : 0;
-        $isDelete = $this->getRequest('delete');
-
         if ($this->authenticate() !== 1) {
             return $this->authErrorDefault;
         }
 
-        $faxStoreDir = $this->baseDir;
+        $docId = $this->getRequest('docid');
+        // A queue row id or an etherFax job id; either way it becomes part of
+        // the saved file name, so it may hold nothing that changes the path.
+        if (!is_string($docId) || !ctype_alnum(str_replace('-', '', $docId))) {
+            return Json::encode(['error' => xlt('Fax not found')]);
+        }
+        $isDownload = $this->getRequest('download') == 'true';
+        $isDelete = $this->getRequest('delete');
 
         try {
-            if (is_numeric($docid)) {
-                $apiResponse = $this->fetchFaxFromQueue(null, $docid);
-            } else {
-                $apiResponse = $this->fetchFaxFromQueue($docid);
-            }
-        } catch (\Exception $e) {
-            $message = $e->getMessage();
-            $r = "Error: Retrieving Fax:\n" . $message;
-            return $r;
+            $apiResponse = is_numeric($docId) ? $this->fetchFaxFromQueue(null, $docId) : $this->fetchFaxFromQueue($docId);
+        } catch (\Throwable $e) {
+            error_log('EtherFaxActions: ' . $e->getMessage());
+            return 'Error: ' . xlt('Could not retrieve fax');
         }
-        if (!empty($isDelete && !empty($apiResponse->JobId ?? null))) {
+        if (!$apiResponse instanceof \stdClass) {
+            return Json::encode(['error' => xlt('Fax not found')]);
+        }
+
+        if ($isDelete && !empty($apiResponse->JobId)) {
             $this->setFaxDeleted($apiResponse->JobId);
             return json_encode('success');
         }
+
         $faxImage = $apiResponse->FaxImage;
-        $raw = base64_decode($faxImage);
         $c_header = $apiResponse->DocumentParams->Type;
-        if ($c_header == 'application/pdf') {
-            $ext = 'pdf';
-            $type = 'Fax';
-            $formatted_document = 'data:application/pdf;base64, ' . $faxImage;
-        } elseif ($c_header == 'image/tiff' || $c_header == 'image/tif') {
-            $ext = 'tiff';
-            $type = 'Fax';
-            $formatted_document = 'data:image/tiff;base64, ' . $faxImage;
-        } else {
-            $ext = 'txt';
-            $type = 'Text';
-            $formatted_document = "data:text/plain, " . $faxImage;
+
+        if ($c_header == 'image/tiff' || $c_header == 'image/tif') {
+            // imagick if installed
+            $formattedImage = $this->formatFax($faxImage);
+            $c_header = $formattedImage ? 'application/pdf' : 'image/tiff';
+            $faxImage = $formattedImage ?: $faxImage;
         }
-        // Set up to download file.
+
+        $dataUrl = $c_header == 'application/pdf' ? 'data:application/pdf;base64,' . $faxImage : ($c_header == 'image/tiff' ? 'data:image/tiff;base64,' . $faxImage : 'data:text/plain,' . $faxImage);
+
         if ($isDownload) {
-            if (!file_exists($faxStoreDir) && !mkdir($faxStoreDir, 0777, true) && !is_dir($faxStoreDir)) {
-                throw new \RuntimeException(sprintf('Directory "%s" was not created', $faxStoreDir));
+            $faxStoreDir = $this->baseDir;
+            if (!is_dir($faxStoreDir) && !mkdir($faxStoreDir, 0700, true)) {
+                throw new Exception(sprintf('Directory "%s" was not created', $faxStoreDir));
             }
-            $file_name = "${faxStoreDir}/${type}_${docid}.${ext}";
-            file_put_contents($file_name, $raw);
+            chmod($faxStoreDir, 0700);
+
+            $file_name = "{$faxStoreDir}/Fax_{$docId}" . ($c_header == 'application/pdf' ? '.pdf' : ($c_header == 'image/tiff' ? '.tiff' : '.txt'));
+            // Write encrypted-at-rest; disposeDocument's download branch
+            // decrypts via FaxUploadStaging::decryptFileBytes when streaming
+            // the file to the browser.
+            file_put_contents($file_name, $this->crypto->encryptForFilesystem(\OpenEMR\Common\Utils\LenientBase64::decode((string)$faxImage)));
             $this->setSession('where', $file_name);
             $this->setFaxDeleted($apiResponse->JobId);
-            return json_encode($file_name);
+
+            return json_encode(['base64' => $faxImage, 'mime' => $c_header, 'path' => $file_name]);
         }
-        // base64 formatted for view in iframe.
+
         return json_encode(['base64' => $faxImage, 'mime' => $c_header]);
     }
 
     /**
-     * @param $content
-     * @return void
+     * @throws Exception
      */
-    public function disposeDoc($content = ''): void
+    public function formatFax($encodedFax): string
     {
-        $where = $this->getRequest('file_path', null);
-        if (empty($where)) {
-            $where = $this->getSession('where');
-        }
-        if (file_exists($where)) {
-            ob_clean();
-            header("Cache-Control: public");
-            header("Content-Description: File Transfer");
-            header("Content-Disposition: attachment; filename=" . basename($where));
-            header("Content-Type: application/download");
-            header("Content-Transfer-Encoding: binary");
-            header('Content-Length: ' . filesize($where));
+        $control = new HandleImageService();
+        $formatted_document = $control->convertImageToPdf($encodedFax, '');
 
-            readfile($where);
-            unlink($where);
-            exit;
-        }
-
-        die(xlt('Problem with download. Use browser back button'));
+        return $formatted_document ? base64_encode($formatted_document) : false;
     }
 
-    /**
-     * @return false|string
-     */
-    public function getUser(): bool|string
+    public function getUser(): string
     {
         $id = $this->getRequest('uid');
-        $query = "SELECT * FROM users WHERE id = ?";
-        $result = sqlStatement($query, array($id));
-        $u = array();
-        foreach ($result as $row) {
-            $u[] = $row;
-        }
-        $u = $u[0];
-        $r = array($u['fname'], $u['lname'], $u['fax'], $u['facility'], $u['email']);
+        $result = sqlStatement("SELECT * FROM users WHERE id = ?", [$id]);
+        $user = sqlFetchArray($result);
 
-        return json_encode($r);
+        return json_encode([$user['fname'], $user['lname'], $user['fax'], $user['facility'], $user['email']]);
     }
 
-    /**
-     * @return string
-     */
     public function getNotificationLog(): string
     {
-        $type = $this->getRequest('type');
         $fromDate = $this->getRequest('datefrom');
         $toDate = $this->getRequest('dateto');
 
         try {
-            $query = "SELECT notification_log.* FROM notification_log WHERE notification_log.dSentDateTime > ? AND notification_log.dSentDateTime < ?";
-            $res = sqlStatement($query, array($fromDate, $toDate));
-            $row = array();
-            $cnt = 0;
-            while ($nrow = sqlFetchArray($res)) {
-                $row[] = $nrow;
-                $cnt++;
-            }
+            $query = "SELECT * FROM notification_log WHERE dSentDateTime > ? AND dSentDateTime < ?";
+            $result = sqlStatement($query, [$fromDate, $toDate]);
+            $rows = sqlFetchArray($result);
             $responseMsgs = '';
-            foreach ($row as $value) {
-                $adate = ($value['pc_eventDate'] . '::' . $value['pc_startTime']);
-                $pinfo = str_replace("|||", " ", $value['patient_info']);
-                $responseMsgs .= "<tr><td>" . text($value["pc_eid"]) . "</td><td>" . text($value["dSentDateTime"]) .
-                    "</td><td>" . text($adate) . "</td><td>" . text($pinfo) . "</td><td>" . text($value["message"]) . "</td></tr>";
+
+            foreach ($rows as $row) {
+                $adate = $row['pc_eventDate'] . '::' . $row['pc_startTime'];
+                $pinfo = str_replace("|||", " ", $row['patient_info']);
+                $responseMsgs .= "<tr><td>" . text($row["pc_eid"]) . "</td><td>" . text($row["dSentDateTime"]) . "</td><td>" . text($adate) . "</td><td>" . text($pinfo) . "</td><td>" . text($row["message"]) . "</td></tr>";
             }
-        } catch (Exception $e) {
-            $message = $e->getMessage();
-            return 'Error: ' . text($message) . PHP_EOL;
+        } catch (\Throwable $e) {
+            error_log('EtherFaxActions: ' . $e->getMessage());
+            return 'Error: ' . xlt('fax operation failed') . PHP_EOL;
         }
 
         return $responseMsgs;
     }
 
-    /**
-     * @return string
-     */
-    public function getCallLogs()
+    public function getCallLogs(): string
     {
         return xlt('Not Implemented');
     }
 
-    /**
-     * @param $faxDetails
-     * @return int
-     */
     public function insertFaxQueue($faxDetails): int
     {
         $account = $this->credentials['account'];
-        $uid = $_SESSION['authUserID'];
-        $jobId = $faxDetails->JobId;
-        $to = $faxDetails->CalledNumber;
-        $from = $faxDetails->CallingNumber;
-        $received = date('Y-m-d H:i:s', strtotime($faxDetails->ReceivedOn . ' UTC'));
-        $docType = $faxDetails->DocumentParams->Type;
-        $details_encoded = json_encode($faxDetails); // is object
-        $binds = array($uid, $account, $jobId, $received, $from, $to, $docType, $details_encoded);
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $uid = (int)($session->get('authUserID') ?? 0);
+        $jobId = (string)($faxDetails->JobId ?? '');
+        $to = (string)($faxDetails->CalledNumber ?? '');
+        $from = (string)($faxDetails->CallingNumber ?? '');
+        $received = date('Y-m-d H:i:s', strtotime(($faxDetails->ReceivedOn ?? '') . ' UTC'));
+        $docType = (string)($faxDetails->DocumentParams->Type ?? '');
+        $details_encoded = json_encode($faxDetails);
+        if ($details_encoded === false) {
+            $details_encoded = '{}';
+        }
 
-        $sql = "INSERT INTO `oe_faxsms_queue` (`id`, `uid`, `account`, `job_id`, `date`, `receive_date`, `calling_number`, `called_number`, `mime`, `details_json`) VALUES (NULL, ?, ?, ?, current_timestamp(), ?, ?, ?, ?, ?)";
+        $sql = <<<SQL
+INSERT INTO `oe_faxsms_queue`
+    (`id`, `uid`, `account`, `job_id`, `date`, `receive_date`, `calling_number`, `called_number`, `mime`, `details_json`)
+VALUES
+    (NULL, ?, ?, ?, CURRENT_TIMESTAMP(), ?, ?, ?, ?, ?)
+ON DUPLICATE KEY UPDATE
+    `id` = LAST_INSERT_ID(`id`),
+    `uid` = VALUES(`uid`),
+    `receive_date` = VALUES(`receive_date`),
+    `calling_number` = VALUES(`calling_number`),
+    `called_number` = VALUES(`called_number`),
+    `mime` = VALUES(`mime`),
+    `details_json` = VALUES(`details_json`)
+SQL;
 
-        return sqlInsert($sql, $binds);
+        return (int)sqlInsert($sql, [
+            $uid,
+            $account,
+            $jobId,
+            $received,
+            $from,
+            $to,
+            $docType,
+            $details_encoded
+        ]);
     }
 
     /**
-     * @param $start
-     * @param $end
-     * @return array
+     * Insert a sent fax into the queue for status tracking.
+     * TransactionType 0 = Received, 1 = Sent
+     *
+     * @param object $faxStatus  The FaxStatus object returned from sendFax
+     * @param string $dialNumber The destination fax number
+     * @param string $callerId   The sender's caller ID
+     * @param string $tag        Optional tag for the fax
+     * @param string $fileName   Original filename
+     * @return int The inserted record ID
      */
-    public function fetchFaxQueue($start, $end): array
+    public function insertSentFaxQueue($faxStatus, string $dialNumber, string $callerId, string $tag = '', string $fileName = ''): int
     {
+        $account = $this->credentials['account'];
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $uid = $session->get('authUserID');
+        $jobId = $faxStatus->JobId;
+
+        // Build a details object similar to received faxes but for sent
+        $details = new \stdClass();
+        $details->JobId = $jobId;
+        $details->TransactionType = 1; // 1 = Sent
+        $details->CalledNumber = $dialNumber;
+        $details->CallingNumber = $callerId;
+        $details->Tag = $tag;
+        $details->FaxResult = $faxStatus->FaxResult ?? FaxResult::InProgress;
+        $details->FaxResultText = FaxResult::getFaxResult($details->FaxResult);
+        $details->SentOn = date('c'); // ISO 8601 format
+        $details->CompletedOn = $faxStatus->CompletedOn ?? '';
+        $details->PagesDelivered = $faxStatus->PagesDelivered ?? 0;
+        $details->RemoteId = $faxStatus->RemoteId ?? '';
+        $details->FaxImage = $faxStatus->FaxImage ?? '';
+        // DocumentParams for consistency
+        $details->DocumentParams = new \stdClass();
+        $details->DocumentParams->Name = $fileName;
+        $details->DocumentParams->Type = 'application/pdf';
+        $details->DocumentParams->Length = strlen($details->FaxImage);
+
+        $details_encoded = json_encode($details);
+        $sentDate = date('Y-m-d H:i:s');
+
+        // direction defaults to 'inbound', so a sent fax must say so.
+        $sql = "INSERT INTO `oe_faxsms_queue` (`id`, `uid`, `account`, `job_id`, `date`, `receive_date`, `calling_number`, `called_number`, `mime`, `details_json`, `direction`)
+        VALUES (NULL, ?, ?, ?, current_timestamp(), ?, ?, ?, 'application/pdf', ?, 'outbound')";
+
+        return sqlInsert($sql, [$uid, $account, $jobId, $sentDate, $callerId, $dialNumber, $details_encoded]);
+    }
+
+    /**
+     * @param bool $pollForNew
+     */
+    public function fetchFaxQueue($start, $end, $pollForNew = false): array
+    {
+        if ($pollForNew) {
+            $this->pollAndInsertAllPendingFax();
+        }
+
         $rows = [];
-        $res = sqlStatement("SELECT `id`, `details_json` FROM `oe_faxsms_queue` WHERE `deleted` = '0' AND (`receive_date` > ? AND `receive_date` < ?)", [$start, $end]);
-        while ($row = sqlFetchArray($res)) {
-            $detail = json_decode($row['details_json']);
+
+        $sql = <<< 'QUERY'
+            SELECT
+                `id`,
+                CASE
+                    WHEN JSON_VALID(`details_json`)
+                        THEN JSON_REMOVE(`details_json`, '$.FaxImage')
+                    ELSE `details_json`
+                END AS `details_json`,
+                `receive_date`
+            FROM `oe_faxsms_queue`
+            WHERE `deleted` = '0'
+              AND (`receive_date` > ? AND `receive_date` < ?)
+            QUERY;
+
+        $result = sqlStatement($sql, [$start, $end]);
+        while ($row = sqlFetchArray($result)) {
+            $detail = json_decode((string)$row['details_json']);
+            if (json_last_error()) {
+                continue;
+            }
+
             $detail->RecordId = $row['id'];
             $rows[] = $detail;
         }
@@ -637,134 +803,77 @@ class EtherFaxActions extends AppDispatch
         return $rows;
     }
 
-    /**
-     * @param $jobId
-     * @param $id
-     * @return mixed
-     */
-    public function fetchFaxFromQueue($jobId, $id = null)
+    public function fetchFaxFromQueue($jobId, $id = null): mixed
     {
-        if (!empty($jobId)) {
-            $row = sqlQuery("SELECT `id`, `details_json` FROM `oe_faxsms_queue` WHERE `job_id` = ? LIMIT 1", [$jobId]);
-        } else {
-            $row = sqlQuery("SELECT `id`, `details_json` FROM `oe_faxsms_queue` WHERE `id` = ? LIMIT 1", [$id]);
+        $row = $jobId ? sqlQuery("SELECT `id`, `details_json` FROM `oe_faxsms_queue` WHERE `job_id` = ? AND `deleted` = '0' ORDER BY `date` DESC LIMIT 1", [$jobId]) : sqlQuery("SELECT `id`, `details_json` FROM `oe_faxsms_queue` WHERE `id` = ? AND `deleted` = '0' ORDER BY `date` DESC LIMIT 1", [$id]);
+        if (empty($row)) {
+            error_log("Fax not found or corrupt: " . text($jobId));
+            return [];
         }
-        $detail = json_decode($row['details_json']);
-        $detail->RecordId = $row['id'];
+        $detail = json_decode((string)$row['details_json']);
+        $detail->RecordId = $row['id'] ?? 0;
 
         return $detail;
     }
 
     /**
-     * @return int
+     * Received faxes still in the local queue (not deleted). Sent faxes
+     * share the table and are left out.
      */
     public function fetchQueueCount(): int
     {
-        return  (int)sqlQuery("SELECT COUNT(id) as count FROM `oe_faxsms_queue` WHERE deleted = 0")['count'] ?? 0;
+        return (int)sqlQuery("SELECT COUNT(id) as count FROM `oe_faxsms_queue` WHERE deleted = 0 AND direction = 'inbound'")['count'] ?? 0;
     }
 
-    /**
-     * @param $jobId
-     * @return bool|array|null
-     */
-    public function setFaxDeleted($jobId): bool|array|null
+    public function setFaxDeleted($jobId): bool
     {
         return sqlQuery("UPDATE `oe_faxsms_queue` SET `deleted` = '1' WHERE `job_id` = ?", [$jobId]);
     }
 
-    /**
-     * @return string
-     */
     public function chartDocument(): string
     {
         $pid = $this->getRequest('pid');
-        $docid = $this->getRequest('docid');
+        $docId = $this->getRequest('docid') ?? $this->getRequest('docId');
         $fileName = $this->getRequest('file_name');
-        $mime = $this->getRequest('mime');
 
-        $result = $this->chartFaxDocument($pid, $docid, $fileName);
-
-        return $result;
+        return $this->chartFaxDocument($pid, $docId, $fileName);
     }
 
-    /**
-     * @param $pid
-     * @param $docid
-     * @param $fileName
-     * @return string
-     */
-    public function chartFaxDocument($pid, $docid, $fileName = null): string
+    public function chartFaxDocument($pid, $docId, $fileName = null): string
     {
-        $catid = sqlQuery("SELECT id FROM `categories` WHERE `name` = 'FAX'")['id'];
-        if (empty($catid)) {
-            $catid = sqlQuery("SELECT id FROM `categories` WHERE `name` = 'Medical Record'")['id'];
-        }
-        $fax = $this->fetchFaxFromQueue($docid);
+        $catid = sqlQuery("SELECT id FROM `categories` WHERE `name` = 'FAX'")['id'] ?? sqlQuery("SELECT id FROM `categories` WHERE `name` = 'Medical Record'")['id'];
+        $fax = $this->fetchFaxFromQueue($docId);
         $mime = $fax->DocumentParams->Type;
-        if ($mime == 'application/pdf') {
-            $ext = '.pdf';
-        } elseif ($mime == 'image/tiff' || $mime == 'image/tif') {
-            $ext = '.tiff';
-        } else {
-            $ext = '.txt';
-        }
-        if (empty($fileName)) {
-            $fileName = xlt("fax") . '_' . text($docid) . $ext;
-        }
-        $content = base64_decode($fax->FaxImage);
+        $ext = $mime == 'application/pdf' ? '.pdf' : ($mime == 'image/tiff' || $mime == 'image/tif' ? '.tiff' : '.txt');
+        $fileName ??= xlt("fax") . '_' . text($docId) . $ext;
+        $content = \OpenEMR\Common\Utils\LenientBase64::decode((string)$fax->FaxImage);
         $document = new Document();
-        $result = $document->createDocument(
-            $pid,
-            $catid,
-            $fileName,
-            $mime,
-            $content
-        );
-        if (!empty($result)) {
-            $err = xlt("Error: Failed to save document. Category Fax");
-            error_log($err  . ' ' . text($result));
-            return $err;
-        } else {
-            $result = xlt("Chart Success");
-        }
-        return $result;
+
+        $result = $document->createDocument($pid, $catid, $fileName, $mime, $content);
+
+        return $result ? xlt("Error: Failed to save document. Category Fax") : xlt("Chart Success");
     }
 
     /**
-     * @param $source
-     * @return array
+     * @return string[]
      */
     public function parseValidators($source): array
     {
-        $rtn = null;
-        $rtn['fname'] = '';
-        $rtn['lname'] = '';
-        $rtn['DOB'] = '';
-        $rtn['sex'] = '';
-        $val['fname'] = array("First Name", "first", "Patient.name", "Patient.given");
-        $val['lname'] = array("Last Name", "last", "Patient.name", "Patient.family");
-        $val['DOB'] = array("dob", "Date of Birth", "Birth", "Birthdate", "Patient.birthDate");
-        $val['sex'] = array("gender", "sex", "male", "female", "Sexual Orientation", "Patient.gender");
+        $rtn = ['fname' => '', 'lname' => '', 'DOB' => '', 'sex' => ''];
+        $val = [
+            'fname' => ["First Name", "first", "Patient.name", "Patient.given"],
+            'lname' => ["Last Name", "last", "Patient.name", "Patient.family"],
+            'DOB' => ["dob", "Date of Birth", "Birth", "Birthdate", "Patient.birthDate"],
+            'sex' => ["gender", "sex", "male", "female", "Sexual Orientation", "Patient.gender"]
+        ];
+
         foreach ($source as $src) {
             foreach ($val as $k => $v) {
                 foreach ($v as $s) {
-                    if (stripos($src->Name, $s) !== false) {
-                        if ($k == "sex") {
-                            $src->Text = ucfirst($src->Text);
-                            if (stripos($src->Name, 'Male') !== false) {
-                                $src->Text = 'Male';
-                            }
-                            if (stripos($src->Name, 'Female') !== false) {
-                                $src->Text = 'Female';
-                            }
-                            switch ($src->Text) {
-                                case 'M':
-                                    $src->Text = 'Male';
-                                    break;
-                                case 'F':
-                                    $src->Text = 'Female';
-                                    break;
-                            }
+                    if (stripos((string)$src->Name, $s) !== false) {
+                        if ($k === "sex") {
+                            $src->Text = ucfirst((string)$src->Text);
+                            $src->Text = stripos((string)$src->Name, 'Male') !== false ? 'Male' : (stripos((string)$src->Name, 'Female') !== false ? 'Female' : ($src->Text === 'M' ? 'Male' : ($src->Text === 'F' ? 'Female' : $src->Text)));
                         }
                         $rtn[$k] = $src->Text;
                     }
@@ -776,17 +885,10 @@ class EtherFaxActions extends AppDispatch
     }
 
     /**
-     * @return null
+     * @return void
      */
     protected function index()
     {
-        if (!$this->getSession('pid', '')) {
-            $pid = $this->getRequest('patient_id');
-            $this->setSession('pid', $pid);
-        } else {
-            $pid = $this->getSession('pid', '');
-        }
-
-        return null;
+        $this->openRequestedPatient();
     }
 }

@@ -1,26 +1,27 @@
 <?php
 
 /**
- * package   OpenEMR
- *  link      http://www.open-emr.org
- *  author    Sherwin Gaddis <sherwingaddis@gmail.com>
- *  copyright Copyright (c )2021. Sherwin Gaddis <sherwingaddis@gmail.com>
- *  license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * Comlink telehealth module welcome page.
  *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-
-use OpenEMR\Core\Header;
-
-require_once dirname(__FILE__, 4) . "/globals.php";
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\Bootstrap;
 use Comlink\OpenEMR\Modules\TeleHealthModule\TelehealthGlobalConfig;
+use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
-$kernel = $GLOBALS['kernel'];
+require_once dirname(__FILE__, 4) . "/globals.php";
+
+$kernel = OEGlobalsBag::getInstance()->getKernel();
 $bootstrap = new Bootstrap($kernel->getEventDispatcher(), $kernel);
 $globalConfig = $bootstrap->getGlobalConfig();
 $subscriptionId = $globalConfig->getGlobalSetting(TelehealthGlobalConfig::COMLINK_TELEHEALTH_PAYMENT_SUBSCRIPTION_ID) ?? '';
-$isCoreConfigured = $globalConfig->isTelehealthCoreSettingsConfigured() === true;
+$isCoreConfigured = $globalConfig->isTelehealthCoreSettingsConfigured();
 
 ?>
 <!DOCTYPE html>
@@ -206,7 +207,7 @@ $isCoreConfigured = $globalConfig->isTelehealthCoreSettingsConfigured() === true
                 <div class="col">
                     <h4><?php echo xlt('Questions'); ?></h4>
                     <p>
-                        <?php echo xlt("Email support"); ?>: <a href="mailto:sherwin@affordablecustomehr.com">sherwin@affordablecustomehr.com</a>
+                        <?php echo xlt("Email support"); ?>: <a href="mailto:support@ehrcommunityhelpdesk.com">EHR Community Help Desk</a>
                     </p>
                 </div>
             </div>

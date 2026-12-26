@@ -4,7 +4,7 @@
  * PatientView is a mustache helper trait with various helper methods dealing specifically with the patient entity.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Discover and Change, Inc <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -102,7 +102,7 @@ trait PatientView
         }
     }
 
-    public function familyName(Mustache_Context $context)
+    public function familyName(Mustache_Context $context): string
     {
         $family = $context->find('patientName');
         if (is_object($family)) {
@@ -115,108 +115,94 @@ trait PatientView
     {
         $gender_elements = array_filter(
             $this->patient->dataElements,
-            function ($de) {
-                return $de->_type == "QDM::PatientCharacteristicSex";
-            }
+            fn($de): bool => $de->_type == "QDM::PatientCharacteristicSex"
         );
         if (empty($gender_elements)) {
             return false;
-        } else if (empty($gender_elements[0]->dataElementCodes)) {
+        } elseif (empty($gender_elements[0]->dataElementCodes)) {
             return false;
-        } else {
-            return $gender_elements[0]->dataElementCodes[0]['code'];
         }
+
+        return $gender_elements[0]->dataElementCodes[0]['code'];
     }
 
     public function birthdate()
     {
         $birthdate_elements = array_filter(
             $this->patient->dataElements,
-            function ($de) {
-                return $de->_type == "QDM::PatientCharacteristicBirthdate";
-            }
+            fn($de): bool => $de->_type == "QDM::PatientCharacteristicBirthdate"
         );
         if (empty($birthdate_elements)) {
             return "None";
-        } else {
-            return $birthdate_elements[0]['expiredDateTime'];
         }
+
+        return $birthdate_elements[0]['expiredDateTime'];
     }
 
     public function expiration()
     {
         $elements = array_filter(
             $this->patient->dataElements,
-            function ($de) {
-                return $de->_type == "QDM::PatientCharacteristicExpired";
-            }
+            fn($de): bool => $de->_type == "QDM::PatientCharacteristicExpired"
         );
         if (empty($elements)) {
             return "None";
-        } else {
-            return $elements[0]['expiredDatetime'];
         }
+
+        return $elements[0]['expiredDatetime'];
     }
 
     public function race()
     {
         $elements = array_filter(
             $this->patient->dataElements,
-            function ($de) {
-                return $de->_type == "QDM::PatientCharacteristicRace";
-            }
+            fn($de): bool => $de->_type == "QDM::PatientCharacteristicRace"
         );
         if (empty($elements)) {
             return false;
-        } else if (empty($elements[0]->dataElementCodes)) {
+        } elseif (empty($elements[0]->dataElementCodes)) {
             return false;
-        } else {
-            return $elements[0]->dataElementCodes[0]['code'];
         }
+
+        return $elements[0]->dataElementCodes[0]['code'];
     }
 
     public function ethnic_group()
     {
         $elements = array_filter(
             $this->patient->dataElements,
-            function ($de) {
-                return $de->_type == "QDM::PatientCharacteristicEthnicity";
-            }
+            fn($de): bool => $de->_type == "QDM::PatientCharacteristicEthnicity"
         );
         if (empty($elements)) {
             return false;
-        } else if (empty($elements[0]->dataElementCodes)) {
+        } elseif (empty($elements[0]->dataElementCodes)) {
             return false;
-        } else {
-            return $elements[0]->dataElementCodes[0]['code'];
         }
+
+        return $elements[0]->dataElementCodes[0]['code'];
     }
 
     public function payer()
     {
         $elements = array_filter(
             $this->patient->dataElements,
-            function ($de) {
-                return $de->_type == "QDM::PatientCharacteristicPayer";
-            }
+            fn($de): bool => $de->_type == "QDM::PatientCharacteristicPayer"
         );
         if (empty($elements)) {
             return false;
-        } else if (empty($elements[0]->dataElementCodes)) {
+        } elseif (empty($elements[0]->dataElementCodes)) {
             return false;
-        } else {
-            return $elements[0]->dataElementCodes[0]['code'];
         }
+
+        return $elements[0]->dataElementCodes[0]['code'];
     }
 
     /**
      * Given a list of ids and an oid to filter on, return all of the ids that match this filter
      *
-     * @param  $ids
-     * @param  $oid
      * @return array|null
      */
-    private function get_ids_for_oids($ids, $oid)
+    private function get_ids_for_oids($ids, $oid): ?array
     {
         if (!empty($ids)) {
             $mappedIds = [];

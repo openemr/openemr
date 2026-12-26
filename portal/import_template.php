@@ -6,33 +6,45 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (c) 2016-2021 Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2016-2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once("../interface/globals.php");
-
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
-use OpenEMR\Services\QuestionnaireService;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
-if (!(isset($GLOBALS['portal_onsite_two_enable'])) || !($GLOBALS['portal_onsite_two_enable'])) {
+// Need access to classes, so run autoloader now instead of in globals.php.
+require_once(__DIR__ . "/../vendor/autoload.php");
+$globalsBag = OEGlobalsBag::getInstance();
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+require_once("../interface/globals.php");
+if (!$globalsBag->getBoolean('portal_onsite_two_enable')) {
     echo xlt('Patient Portal is turned off');
     exit;
 }
 
 $authUploadTemplates = AclMain::aclCheckCore('admin', 'forms');
-
+if (!$authUploadTemplates) {
+    AccessDeniedHelper::deny('Not authorized to access document template management');
+}
 $templateService = new DocumentTemplateService();
-
 $patient = json_decode($_POST['upload_pid'] ?? '');
-
 $template_content = null;
 
 if (($_POST['mode'] ?? null) === 'save_profiles') {
-    $profiles = json_decode($_POST['profiles'], true);
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-profiles', dieOnFail: true);
+    $profiles = json_decode((string)$_POST['profiles'], true);
     $rtn = $templateService->saveAllProfileTemplates($profiles);
     if ($rtn) {
         echo xlt("Profiles successfully saved.");
@@ -43,14 +55,15 @@ if (($_POST['mode'] ?? null) === 'save_profiles') {
 }
 
 if (($_REQUEST['mode'] ?? null) === 'render_profile') {
-    echo renderProfileHtml();
+    renderProfileHtml();
     exit;
 }
 
 if (($_REQUEST['mode'] ?? null) === 'getPdf') {
     if ($_REQUEST['docid']) {
         $template = $templateService->fetchTemplate($_REQUEST['docid']);
-        echo "data:application/pdf;base64," . base64_encode($template['template_content']);
+        $dataUrl = 'data:application/pdf;base64,' . base64_encode((string)$template['template_content']);
+        echo attr($dataUrl);
         exit();
     }
     die(xlt('Invalid File'));
@@ -66,8 +79,9 @@ if (($_POST['mode'] ?? null) === 'get') {
 }
 
 if (($_POST['mode'] ?? null) === 'send_profiles') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-send', dieOnFail: true);
     if (!empty($_POST['checked'])) {
-        $profiles = json_decode($_POST['checked']) ?: [];
+        $profiles = json_decode((string)$_POST['checked']) ?: [];
         $last_id = $templateService->setProfileActiveStatus($profiles);
         if ($last_id) {
             echo xlt('Profile Templates Successfully set to Active in portal.');
@@ -80,10 +94,11 @@ if (($_POST['mode'] ?? null) === 'send_profiles') {
 }
 
 if (($_POST['mode'] ?? null) === 'send') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-send', dieOnFail: true);
     if (!empty($_POST['docid'])) {
-        $pids_array = json_decode($_POST['docid']) ?: ['0'];
+        $pids_array = json_decode((string)$_POST['docid']) ?: ['0'];
         // profiles are in an array with flag to indicate a group of template id's
-        $ids = json_decode($_POST['checked']) ?: [];
+        $ids = json_decode((string)$_POST['checked']) ?: [];
         $master_ids = [];
         foreach ($ids as $id) {
             if (is_array($id)) {
@@ -92,7 +107,7 @@ if (($_POST['mode'] ?? null) === 'send') {
                 }
                 $profile = $id[0];
                 // get all template ids for this profile
-                $rtn_ids = sqlStatement('SELECT `template_id` as id FROM `document_template_profiles` WHERE `profile` = ? AND `template_id` > "0"', array($profile));
+                $rtn_ids = sqlStatement('SELECT `template_id` as id FROM `document_template_profiles` WHERE `profile` = ? AND `template_id` > "0"', [$profile]);
                 while ($rtn_id = sqlFetchArray($rtn_ids)) {
                     $master_ids[$rtn_id['id']] = $profile;
                 }
@@ -112,14 +127,9 @@ if (($_POST['mode'] ?? null) === 'send') {
 }
 
 if (($_POST['mode'] ?? null) === 'save') {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'import-template-save')) {
-        CsrfUtils::csrfNotVerified();
-    }
-    if (!$authUploadTemplates) {
-        die(xlt('Not authorized to edit template'));
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-save', dieOnFail: true);
     if ($_POST['docid']) {
-        if (stripos($_POST['content'], "<?php") === false) {
+        if (stripos((string)$_POST['content'], "<?php") === false) {
             $template = $templateService->updateTemplateContent($_POST['docid'], $_POST['content']);
             if ($_POST['service'] === 'window') {
                 echo "<script>if (typeof parent.dlgopen === 'undefined') window.close(); else parent.dlgclose();</script>";
@@ -131,18 +141,14 @@ if (($_POST['mode'] ?? null) === 'save') {
         die(xlt('Invalid File'));
     }
 } elseif (($_POST['mode'] ?? null) === 'delete') {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'import-template-delete')) {
-        CsrfUtils::csrfNotVerified();
-    }
-    if (!$authUploadTemplates) {
-        die(xlt('Not authorized to delete template'));
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-delete', dieOnFail: true);
     if ($_POST['docid']) {
         $template = $templateService->deleteTemplate($_POST['docid'], ($_POST['template'] ?? null));
         exit($template);
     }
     die(xlt('Invalid File'));
 } elseif (($_POST['mode'] ?? null) === 'update_category') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-send', dieOnFail: true);
     if ($_POST['docid']) {
         $template = $templateService->updateTemplateCategory($_POST['docid'], $_POST['category']);
         echo xlt('Template Category successfully changed to new Category') . ' ' . text($_POST['category']);
@@ -152,19 +158,13 @@ if (($_POST['mode'] ?? null) === 'save') {
 }
 
 if (isset($_POST['blank-nav-button'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'import-template-upload')) {
-        CsrfUtils::csrfNotVerified();
-    }
-    if (!$authUploadTemplates) {
-        xlt("Not Authorized to Upload Templates");
-        exit;
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-upload', dieOnFail: true);
     $is_blank = isset($_POST['blank-nav-button']);
     $upload_name = $_POST['upload_name'] ?? '';
     $category = $_POST['template_category'] ?? '';
     $patient = '-1';
     if (!empty($upload_name)) {
-        $name = preg_replace("/[^A-Z0-9.]/i", " ", $upload_name);
+        $name = preg_replace("/[^A-Z0-9.]/i", " ", (string)$upload_name);
         try {
             $content = "{ParseAsHTML}";
             $success = $templateService->insertTemplate($patient, $category, $upload_name, $content, 'application/text');
@@ -173,42 +173,10 @@ if (isset($_POST['blank-nav-button'])) {
                 echo "<h4 style='color:red;'>" . xlt("New template save failed. Try again.") . "</h4>";
                 exit;
             }
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             header('refresh:3;url= import_template_ui.php');
             echo '<h3>' . xlt('Error') . "</h3><h4 style='color:red;'>" .
                 text($e->getMessage()) . '</h4>';
-            exit;
-        }
-    }
-    header("location: " . $_SERVER['HTTP_REFERER']);
-    die();
-}
-
-if (isset($_REQUEST['q_mode']) && !empty($_REQUEST['q_mode'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'import-template-upload')) {
-        CsrfUtils::csrfNotVerified();
-    }
-    if (!$authUploadTemplates) {
-        xlt("Not Authorized to Upload Templates");
-        exit;
-    }
-    $id = 0;
-    $q = $_POST['questionnaire'] ?? '';
-    $l = $_POST['lform'] ?? '';
-    if (!empty($q)) {
-        $service = new QuestionnaireService();
-        try {
-            $id = $service->saveQuestionnaireResource($q, null, null, null, $l);
-        } catch (Exception $e) {
-            header('refresh:3;url= import_template_ui.php');
-            echo '<h3>' . xlt('Error') . "</h3><h4 style='color:red;'>" .
-                text($e->getMessage()) . '</h4>';
-            exit;
-        }
-        if (empty($id)) {
-            header('refresh:3;url= import_template_ui.php');
-            echo '<h3>' . xlt('Error') . "</h3><h4 style='color:red;'>" .
-                xlt("Import failed to save.") . '</h4>';
             exit;
         }
     }
@@ -218,16 +186,20 @@ if (isset($_REQUEST['q_mode']) && !empty($_REQUEST['q_mode'])) {
 
 // templates file import
 if ((count($_FILES['template_files']['name'] ?? []) > 0) && !empty($_FILES['template_files']['name'][0] ?? '')) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'import-template-upload')) {
-        CsrfUtils::csrfNotVerified();
-    }
-    if (!$authUploadTemplates) {
-        xlt("Not Authorized to Upload Templates");
-        exit;
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-upload', dieOnFail: true);
     // so it is a template file import. create record(s).
     $import_files = $_FILES["template_files"];
     $total = count($_FILES['template_files']['name']);
+    // Check every file before saving any, so a JSON file in the selection refuses it whole
+    // rather than leaving the templates before it saved and the ones after it not.
+    foreach (CurrentRequest::get()->files->all('template_files') as $upload) {
+        if ($upload instanceof UploadedFile && DocumentTemplateService::isJsonFile($upload->getPathname())) {
+            header('refresh:3;url= import_template_ui.php');
+            echo '<h3>' . xlt('Error') . "</h3><h4 style='color:red;'>" .
+                xlt('JSON files are not templates. Use Import Questionnaires for a FHIR Questionnaire.') . '</h4>';
+            exit;
+        }
+    }
     for ($i = 0; $i < $total; $i++) {
         if ($_FILES['template_files']['error'][$i] !== UPLOAD_ERR_OK) {
             header('refresh:3;url= import_template_ui.php');
@@ -236,23 +208,23 @@ if ((count($_FILES['template_files']['name'] ?? []) > 0) && !empty($_FILES['temp
             exit;
         }
         // parse out what we need
-        $name = preg_replace("/[^A-Z0-9.]/i", " ", $_FILES['template_files']['name'][$i]);
-        if (preg_match("/(.*)\.(php|php7|php8|doc|docx)$/i", $name) !== 0) {
+        $name = preg_replace("/[^A-Z0-9.]/i", " ", (string)$_FILES['template_files']['name'][$i]);
+        $parts = pathinfo((string)$name);
+        if (in_array(strtolower($parts['extension'] ?? ''), ['php', 'php7', 'php8', 'doc', 'docx'], true)) {
             die(xlt('Invalid file type.'));
         }
-        $parts = pathinfo($name);
         $name = ucwords(strtolower($parts["filename"]));
         if (empty($patient)) {
             $patient = ['-1'];
         }
         // get em and dispose
         try {
-            $success = $templateService->uploadTemplate($name, $_POST['template_category'], $_FILES['template_files']['tmp_name'][$i], $patient, isset($_POST['upload_submit_questionnaire']));
+            $success = $templateService->uploadTemplate($name, $_POST['template_category'], $_FILES['template_files']['tmp_name'][$i], $patient);
             if (!$success) {
                 echo "<p>" . xlt("Unable to save files. Use back button!") . "</p>";
                 exit;
             }
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             header('refresh:3;url= import_template_ui.php');
             echo '<h3>' . xlt('Error') . "</h3><h4 style='color:red;'>" .
                 text($e->getMessage()) . '</h4>';
@@ -264,13 +236,7 @@ if ((count($_FILES['template_files']['name'] ?? []) > 0) && !empty($_FILES['temp
 }
 
 if (isset($_POST['repository-submit']) && !empty($_POST['upload_name'] ?? '')) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], 'import-template-upload')) {
-        CsrfUtils::csrfNotVerified();
-    }
-    if (!$authUploadTemplates) {
-        xlt("Not Authorized to Upload Templates");
-        exit;
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'import-template-upload', dieOnFail: true);
     $selected_q = (int)($_POST['select_item'] ?? 0);
     $upload_name = $_POST['upload_name'] ?? '';
     $category = $_POST['template_category'] ?? '';
@@ -291,7 +257,7 @@ if (isset($_POST['repository-submit']) && !empty($_POST['upload_name'] ?? '')) {
                 echo "<h4 style='color:red;'>" . xlt("New template save failed. Try again.") . "</h4>";
                 exit;
             }
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             header('refresh:3;url= import_template_ui.php');
             echo '<h3>' . xlt('Error') . "</h3><h4 style='color:red;'>" .
                 text($e->getMessage()) . '</h4>';
@@ -308,7 +274,7 @@ if (($_REQUEST['mode'] ?? '') === 'editor_render_html') {
         $template_content = $content['template_content'];
         if ($content['mime'] === 'application/pdf') {
             $content = "<iframe width='100%' height='100%' src='data:application/pdf;base64, " .
-                attr(base64_encode($template_content)) . "'></iframe>";
+                attr(base64_encode((string)$template_content)) . "'></iframe>";
             echo $content;
             exit;
         }
@@ -316,26 +282,28 @@ if (($_REQUEST['mode'] ?? '') === 'editor_render_html') {
     } else {
         die(xlt('Invalid File'));
     }
-} elseif (!empty($_GET['templateHtml'] ?? null)) {
-    renderEditorHtml($_REQUEST['docid'], $_GET['templateHtml']);
 }
 
-/**
- * @param $template_id
- * @param $content
- */
-function renderEditorHtml($template_id, $content)
+function renderEditorHtml($template_id, $content): void
 {
     global $authUploadTemplates;
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+    // Purify on render as well as on write — Summernote loads the textarea
+    // value as HTML, and older rows may pre-date write-time purification.
+    // Look up the stored mime so PDF and other binary templates skip HTML sanitization.
+    $existing = QueryUtils::querySingleRow('SELECT `mime` FROM `document_templates` WHERE `id` = ?', [$template_id]);
+    $mimetype = is_array($existing) && is_string($existing['mime'] ?? null) ? $existing['mime'] : null;
+    $content = DocumentTemplateService::purifyTemplateContent((string) $content, $mimetype);
 
     $lists = [
-        '{ParseAsHTML}', '{SignaturesRequired}', '{TextInput}', '{sizedTextInput:120px}', '{smTextInput}', '{TextBox:03x080}', '{CheckMark}', '{ynRadioGroup}', '{TrueFalseRadioGroup}', '{DatePicker}', '{DateTimePicker}', '{StandardDatePicker}', '{CurrentDate:"global"}', '{CurrentTime}', '{DOS}', '{ReferringDOC}', '{PatientID}', '{PatientName}', '{PatientSex}', '{PatientDOB}', '{PatientPhone}', '{Address}', '{City}', '{State}', '{Zip}', '{PatientSignature}', '{AdminSignature}', '{WitnessSignature}', '{AcknowledgePdf:pdf name or id:title}', '{EncounterForm:LBF}', '{Questionnaire:name or id}', '{Medications}', '{ProblemList}', '{Allergies}', '{ChiefComplaint}', '{DEM: }', '{HIS: }', '{LBF: }', '{GRP}{/GRP}'
+        '{ParseAsHTML}', '{ParseAsText}', '{styleBlockStart}', '{styleBlockEnd}', '{SignaturesRequired}', '{TextInput}', '{sizedTextInput:120px}', '{smTextInput}', '{TextBox:03x080}', '{CheckMark}', '{RadioGroup:option1_many...}', '{RadioGroupInline:option1_many...}', '{ynRadioGroup}', '{TrueFalseRadioGroup}', '{DatePicker}', '{DateTimePicker}', '{StandardDatePicker}', '{CurrentDate:"global"}', '{CurrentTime}', '{DOS}', '{ReferringDOC}', '{ProviderName}', '{ProviderSpecialty}', '{PatientID}', '{PatientName}', '{PatientSex}', '{PatientDOB}', '{PatientAge}', '{PatientWeight}', '{PatientHeight}', '{PatientBMI}', '{PatientPhone}', '{Address}', '{City}', '{State}', '{Zip}', '{PatientSignature}', '{AdminSignature}', '{WitnessSignature}', '{AcknowledgePdf:pdf name or id:title}', '{EncounterForm:LBF}', '{Questionnaire:name or id}', '{Medications}', '{ProblemList}', '{Allergies}', '{ChiefComplaint}', '{DEM: }', '{HIS: }', '{LBF: }', '{GRP}{/GRP}'
     ];
     ?>
     <!DOCTYPE html>
     <html>
     <head>
-        <?php Header::setupHeader(['ckeditor']); ?>
+        <?php Header::setupHeader(['summernote']); ?>
     </head>
     <style>
       input:focus,
@@ -349,7 +317,7 @@ function renderEditorHtml($template_id, $content)
         font-size: .9rem;
       }
 
-      .cke_contents {
+      .note-editable {
         height: 78vh !important;
       }
     </style>
@@ -358,7 +326,7 @@ function renderEditorHtml($template_id, $content)
             <div class="row">
                 <div class="col-10 px-1 sticky-top">
                     <form class="sticky-top" action='./import_template.php' method='post'>
-                        <input type="hidden" name="csrf_token_form" id="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken('import-template-save')); ?>" />
+                        <input type="hidden" name="csrf_token_form" id="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken($session, 'import-template-save'); ?>" />
                         <input type="hidden" name="docid" value="<?php echo attr($template_id) ?>">
                         <input type='hidden' name='mode' value="save">
                         <input type='hidden' name='service' value='window'>
@@ -380,11 +348,17 @@ function renderEditorHtml($template_id, $content)
                     <ul class='list-group list-group-flush pl-1 mb-5'>
                         <?php
                         foreach ($lists as $list) {
-                            echo '<input class="list-group-item p-1" value="' . attr($list) . '">';
+                            // list item is both clickable and draggable
+                            echo '<li class="list-group-item p-1 directive-item"'
+                                . ' draggable="true"'
+                                . ' data-directive="' . attr($list) . '">'
+                                . text($list)
+                                . '</li>';
                         }
                         ?>
                     </ul>
                 </div>
+
             </div>
         </div>
     </body>
@@ -406,38 +380,124 @@ function renderEditorHtml($template_id, $content)
                     input.select();
                 })
             })
-            editor = CKEDITOR.instances['templateContent'];
-            if (editor) {
-                editor.destroy(true);
-            }
-            CKEDITOR.disableAutoInline = true;
-            CKEDITOR.config.extraPlugins = "preview,save,docprops,justify";
-            CKEDITOR.config.allowedContent = true;
-            //CKEDITOR.config.fullPage = true;
-            CKEDITOR.config.height = height;
-            CKEDITOR.config.width = '100%';
-            CKEDITOR.config.resize_dir = 'both';
-            CKEDITOR.config.resize_minHeight = max / 2;
-            CKEDITOR.config.resize_maxHeight = max;
-            CKEDITOR.config.resize_minWidth = '50%';
-            CKEDITOR.config.resize_maxWidth = '100%';
-            CKEDITOR.config.enterMode = CKEDITOR.ENTER_BR;
-            CKEDITOR.config.shiftEnterMode = CKEDITOR.ENTER_P;
-            CKEDITOR.config.autoParagraph = false;
-            editor = CKEDITOR.replace('templateContent', {
-                removeButtons: 'PasteFromWord'
+        });
+        $(function () {
+            $('#templateContent').summernote({
+                placeholder: 'Start typing here...',
+                height: 550,
+                minHeight: 300,
+                maxHeight: 800,
+                width: '100%',
+                tabsize: 4,
+                focus: true,
+                disableDragAndDrop: true,
+                dialogsInBody: true,
+                dialogsFade: true
             });
         });
     </script>
+    <script>
+        // … your existing JS (dialogs, Summernote init, etc.) …
+
+        function initDirectiveHelpers() {
+            var $template = $('#templateContent');
+
+            if (!$template.length) {
+                return;
+            }
+
+            /**
+             * Insert a directive string at the current caret position.
+             * Uses Summernote if active, else falls back to plain textarea insertion.
+             */
+            function insertDirective(text) {
+                if (!text) {
+                    return;
+                }
+
+                // Summernote active: use its editor API
+                if ($template.next('.note-editor').length && $template.data('summernote')) {
+                    $template.summernote('focus');
+                    $template.summernote('editor.insertText', text);
+                    return;
+                }
+
+                // Fallback: plain textarea
+                var el = $template.get(0);
+                if (!el) {
+                    return;
+                }
+
+                var start = el.selectionStart || 0;
+                var end = el.selectionEnd || 0;
+                var value = el.value || '';
+
+                el.value = value.substring(0, start) + text + value.substring(end);
+                var caret = start + text.length;
+                el.selectionStart = el.selectionEnd = caret;
+                el.focus();
+            }
+
+            // CLICK: insert on click for accessibility / speed
+            $(document).on('click', '.directive-item', function (e) {
+                e.preventDefault();
+                var text = $(this).data('directive') || '';
+                insertDirective(text);
+            });
+
+            // DRAG: start dragging directive text
+            $(document).on('dragstart', '.directive-item', function (e) {
+                var text = $(this).data('directive') || '';
+                if (!text) {
+                    return;
+                }
+
+                var dt = e.originalEvent.dataTransfer;
+                dt.setData('text/plain', text);
+                dt.effectAllowed = 'copy';
+            });
+
+            // Fallback: drop directly on the underlying textarea (if visible)
+            $template.on('dragover', function (e) {
+                e.preventDefault();
+            }).on('drop', function (e) {
+                e.preventDefault();
+                var dt = e.originalEvent.dataTransfer;
+                var text = dt.getData('text/plain');
+                insertDirective(text);
+            });
+
+            // Summernote editor surface: accept drops on the content area
+            $template.on('summernote.init', function () {
+                var $editable = $(this).next('.note-editor').find('.note-editable');
+
+                $editable.on('dragover', function (e) {
+                    e.preventDefault();
+                }).on('drop', function (e) {
+                    e.preventDefault();
+                    var dt = e.originalEvent.dataTransfer;
+                    var text = dt.getData('text/plain');
+                    insertDirective(text);
+                });
+            });
+        }
+
+        $(function () {
+            // Ensure this runs after Summernote init code
+            initDirectiveHelpers();
+        });
+    </script>
+
     </html>
 <?php }
 
 /**
  *
  */
-function renderProfileHtml()
+function renderProfileHtml(): void
 {
-    global $templateService;
+    global $templateService, $globalsBag;
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
     $category_list = $templateService->fetchDefaultCategories();
     $profile_list = $templateService->fetchDefaultProfiles();
@@ -446,11 +506,11 @@ function renderProfileHtml()
     <html>
     <head>
         <?php
-        if (empty($GLOBALS['openemr_version'] ?? null)) {
+        if (empty($globalsBag->get('openemr_version'))) {
             Header::setupHeader(['opener', 'sortablejs']);
         } else {
             Header::setupHeader(['opener']); ?>
-            <script src="<?php echo $GLOBALS['web_root']; ?>/portal/public/assets/sortablejs/Sortable.min.js?v=<?php echo $GLOBALS['v_js_includes']; ?>"></script>
+            <script src="<?php echo $globalsBag->getString('web_root'); ?>/portal/public/assets/sortablejs/Sortable.min.js?v=<?php echo $globalsBag->get('v_js_includes'); ?>"></script>
         <?php } ?>
     </head>
     <style>
@@ -470,6 +530,10 @@ function renderProfileHtml()
         max-height: 95vh;
         overflow-y: auto;
         overflow-x: hidden;
+      }
+
+      .note-editor.dragover .note-dropzone {
+        display: none
       }
     </style>
     <script>
@@ -508,11 +572,17 @@ function renderProfileHtml()
                             return true
                         },
                     },
+                    onAdd: function (evt) {
+                        let el = evt.item;
+                        el.getElementsByTagName('form')[0].classList.remove("d-none");
+                    },
                     animation: 150
                 });
             });
         });
+        top.restoreSession();
 
+        // Save every profile's template list and options, then reload the opener.
         function submitProfiles() {
             top.restoreSession();
             let target = document.getElementById('edit-profiles');
@@ -524,7 +594,7 @@ function renderProfileHtml()
                 let lists = ulItem.querySelectorAll('li');
                 lists.forEach((item, index) => {
                     //console.log({index, item})
-                    let pform = document.getElementById(ulItem.dataset.profile + '-form');
+                    let pform = item.getElementsByTagName('form')[0];
                     let formData = $(pform).serializeArray();
                     listData = {
                         'form': formData,
@@ -539,6 +609,7 @@ function renderProfileHtml()
             const data = new FormData();
             data.append('profiles', JSON.stringify(profileArray));
             data.append('mode', 'save_profiles');
+            data.append('csrf_token_form', <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'import-template-profiles')); ?>);
             fetch('./import_template.php', {
                 method: 'POST',
                 body: data,
@@ -559,7 +630,7 @@ function renderProfileHtml()
             <?php
             // exclude templates sent to all patients(defaults)
             $templates = $templateService->getTemplateListAllCategories(-1, true);
-            //$templates = $templateService->getTemplateListUnique(); // Reserved TBD future use
+            // $templates = $templateService->getTemplateListUnique(); // Reserved TBD future use
             ?>
             <div class='row'>
                 <div class='col-6 col-height'>
@@ -570,7 +641,7 @@ function renderProfileHtml()
                         </div>
                     </nav>
                     <div class="border-left border-right">
-                        <div class='bg-dark text-light py-1 text-center'><?php echo xlt('Available Templates'); ?></div>
+                        <div class='bg-dark text-light py-1 mb-2 text-center'><?php echo xlt('Available Templates'); ?></div>
                         <ul id='drag_repository' class='list-group mx-2 mb-2'>
                             <?php
                             foreach ($templates as $cat => $files) {
@@ -585,10 +656,55 @@ function renderProfileHtml()
                                     if ($file['mime'] === 'application/pdf') {
                                         continue;
                                     }
-                                    echo "<li class='list-group-item px-1 py-1 mb-2' data-id='$template_id' data-name='$this_name' data-category='$title_esc'>" .
+                                    /* The drag container */
+                                    echo "<li class='list-group-item px-1 py-1 mb-1 bg-primary' data-id='$template_id' data-name='$this_name' data-category='$title_esc'>" .
                                         "<strong>" . text($file['template_name']) .
                                         '</strong>' . ' ' . xlt('in category') . ' ' .
-                                        '<strong>' . text($title) . '</strong>' . '</li>' . "\n";
+                                        '<strong>' . text($title) . '</strong>';
+                                    ?>
+                                    <form class='form form-inline bg-light text-dark py-1 pl-1 d-none'>
+                                        <div class='input-group-sm input-group-prepend'>
+                                            <label class="form-check-inline d-none"><?php echo xlt('OneTime') ?>
+                                                <input name="onetimeIsOkay" type='checkbox' class="input-control-sm ml-1 mt-1" title="<?php echo xla('Enable Auto Portal log in for presenting document to patient.') ?>" />
+                                            </label>
+                                        </div>
+                                        <label class='font-weight-bold mr-1 d-none'><?php echo xlt('Notify') ?></label>
+                                        <div class='input-group-sm input-group-prepend d-none'>
+                                            <input name="notify_days" type="text" style="width: 50px;" class='input-control-sm ml-1' placeholder="<?php echo xla('days') ?>" value="" />
+                                            <label class="mx-1"><?php echo xlt('Days') ?></label>
+                                        </div>
+                                        <div class='input-group-sm input-group-prepend'>
+                                            <select name="notify_when" class='input-control-sm mx-1 d-none'>
+                                                <option value=""><?php echo xlt('Unassigned'); ?></option>
+                                                <option value="new"><?php echo xlt('New'); ?></option>
+                                                <option value='before_appointment'><?php echo xlt('Before Appointment'); ?></option>
+                                                <option value='after_appointment'><?php echo xlt('After Appointment'); ?></option>
+                                                <option value="before_expires"><?php echo xlt('Before Expires'); ?></option>
+                                                <option value="in_edit"><?php echo xlt('In Edit'); ?></option>
+                                            </select>
+                                        </div>
+                                        <div class='input-group-sm input-group-prepend'>
+                                            <label class="form-check-inline"><?php echo xlt('Recurring') ?>
+                                                <input name="recurring" type='checkbox' class="input-control-sm ml-1 mt-1" />
+                                            </label>
+                                        </div>
+                                        <div class='input-group-sm input-group-prepend'>
+                                            <label><?php echo xlt('On') ?></label>
+                                            <select name="when" class='input-control-sm mx-1'>
+                                                <!--<option value=""><?php /* echo xlt('Unassigned') */ ?></option>-->
+                                                <option value="completed"><?php echo xlt('Completed') ?></option>
+                                                <option value='always'><?php echo xlt('Always') ?></option>
+                                                <option value='once'><?php echo xlt('One time') ?></option>
+                                            </select>
+                                        </div>
+                                        <div class='input-group-sm input-group-prepend'>
+                                            <label><?php echo xlt('Every') ?></label>
+                                            <input name="days" type="text" style="width: 50px;" class='input-control-sm ml-1' placeholder="<?php echo xla('days') ?>" value="" />
+                                            <label class="mx-1"><?php echo xlt('Days') ?></label>
+                                        </div>
+                                    </form>
+                                    <?php
+                                    echo '</li>' . "\n";
                                 }
                             }
                             ?>
@@ -601,34 +717,8 @@ function renderProfileHtml()
                         foreach ($profile_list as $profile => $profiles) {
                             $profile_items_list = $templateService->getTemplateListByProfile($profile);
                             $profile_esc = attr($profile);
-                            $events = $templateService->fetchAllProfileEvents();
-                            $recurring = attr($events[$profile]['recurring'] ?? '');
-                            $trigger = attr($events[$profile]['event_trigger'] ?? '');
-                            $days = attr($events[$profile]['period'] ?? '');
                             ?>
-                            <form id="<?php echo $profile_esc ?>-form" name="<?php echo $profile_esc; ?>" class='form form-inline bg-dark text-light py-1 pl-1'>
-                                <label class='mr-1'><?php echo xlt($profiles['title']) ?></label>
-                                <div class='input-group-prepend ml-auto'>
-                                    <label for="<?php echo $profile_esc ?>-recurring" class="form-check-inline"><?php echo xlt('Recurring') ?>
-                                        <input <?php echo $recurring ? 'checked' : '' ?> name="recurring" type='checkbox' class="input-control ml-1 mt-1" id="<?php echo $profile_esc ?>-recurring" />
-                                    </label>
-                                </div>
-                                <!-- @TODO Hide for now until sensible events can be determined. -->
-                                <div class='input-group-prepend d-none'>
-                                    <label for="<?php echo $profile_esc ?>-when"><?php echo xlt('On') ?></label>
-                                    <select name="when" class='input-control-sm mx-1' id="<?php echo $profile_esc ?>-when">
-                                        <!--<option value=""><?php /*echo xlt('Unassigned') */ ?></option>-->
-                                        <option <?php echo $trigger === 'completed' ? 'selected' : ''; ?> value="completed"><?php echo xlt('Completed') ?></option>
-                                        <option <?php echo $trigger === 'always' ? 'selected' : ''; ?> value='always'><?php echo xlt('Always') ?></option>
-                                        <option <?php echo $trigger === 'once' ? 'selected' : ''; ?> value='once'><?php echo xlt('One time') ?></option>
-                                    </select>
-                                </div>
-                                <div class='input-group-prepend'>
-                                    <label for="<?php echo $profile_esc ?>-days"><?php echo xlt('Every') ?></label>
-                                    <input name="days" type="text" style="width: 50px" class='input-control-sm ml-1' id="<?php echo $profile_esc ?>-days" placeholder="<?php echo xla('days') ?>" value="<?php echo $days ?>" />
-                                    <label class="mx-1" for="<?php echo $profile_esc ?>-days"><?php echo xlt('Days') ?></label>
-                                </div>
-                            </form>
+                            <div class='bg-dark text-light mb-1 py-1 pl-1'><?php echo xlt($profiles['title']) ?></div>
                             <?php
                             echo "<ul id='$profile_esc' class='list-group mx-2 mb-2' data-profile='$profile_esc'>\n";
                             foreach ($profile_items_list as $cat => $files) {
@@ -640,11 +730,63 @@ function renderProfileHtml()
                                     $this_cat = attr($file['category']);
                                     $title = $category_list[$file['category']]['title'] ?: $cat;
                                     $this_name = attr($file['template_name']);
+                                    $events = $templateService->fetchTemplateEvent($profile, $template_id);
+                                    $recurring = attr($events['recurring'] ?? '');
+                                    $trigger = attr($events['event_trigger'] ?? ''); // max 32 char
+                                    $notify_trigger = attr($events['notify_trigger'] ?? ''); // max 32 char
+                                    $days = attr($events['period'] ?? '');
+                                    $notify_days = attr($events['notify_period'] ?? '');
                                     if ($file['mime'] === 'application/pdf') {
                                         continue;
                                     }
-                                    echo "<li class='list-group-item px-1 py-1 mb-2' data-id='$template_id' data-name='$this_name' data-category='$this_cat'>" .
-                                        text($file['template_name']) . ' ' . xlt('in category') . ' ' . text($title) . "</li>\n";
+                                    ?>
+                                    <li class='list-group-item bg-warning text-light px-1 py-1 mb-1' data-id="<?php echo $template_id; ?>" data-name="<?php echo $this_name; ?>" data-category="<?php echo $this_cat; ?>">
+                                        <span class="p-1 font-weight-bold"><?php echo text($file['template_name']) . ' ' . xlt('in category') . ' ' . text($title); ?></span>
+                                        <!-- Notice! The notify event input is patched out until I get around to it. -->
+                                        <form class='form form-inline bg-light text-dark py-1 pl-1'>
+                                            <div class='input-group-sm input-group-prepend d-none'>
+                                                <label class="form-check-inline"><?php echo xlt('OneTime') ?>
+                                                    <input name="onetimeIsOkay" type='checkbox' class="input-control-sm ml-1 mt-1" title="<?php echo xla('Enable Auto Portal log in for presenting document to patient.') ?>" />
+                                                </label>
+                                            </div>
+                                            <label class='font-weight-bold mr-1 d-none'><?php echo xlt('Notify') ?></label>
+                                            <div class='input-group-sm input-group-prepend d-none'>
+                                                <input name="notify_days" type="text" style="width: 50px;" class='input-control-sm ml-1' placeholder="<?php echo xla('days') ?>" value="<?php echo $notify_days ?>" />
+                                                <label class="mx-1"><?php echo xlt('Days') ?></label>
+                                            </div>
+                                            <div class='input-group-sm input-group-prepend d-none'>
+                                                <select name="notify_when" class='input-control-sm mx-1'>
+                                                    <option value=""><?php echo xlt('Unassigned'); ?></option>
+                                                    <option <?php echo $notify_trigger === 'new' ? 'selected' : ''; ?> value="new"><?php echo xlt('New'); ?></option>
+                                                    <option <?php echo $notify_trigger === 'before_appointment' ? 'selected' : ''; ?> value='before_appointment'><?php echo xlt('Before Appointment'); ?></option>
+                                                    <option <?php echo $notify_trigger === 'after_appointment' ? 'selected' : ''; ?> value='after_appointment'><?php echo xlt('After Appointment'); ?></option>
+                                                    <option <?php echo $notify_trigger === 'before_expires' ? 'selected' : ''; ?> value="before_expires"><?php echo xlt('Before Expires'); ?></option>
+                                                    <option <?php echo $notify_trigger === 'in_edit' ? 'selected' : ''; ?> value="in_edit"><?php echo xlt('In Edit'); ?></option>
+                                                </select>
+                                            </div>
+                                            <div class='input-group-sm input-group-prepend'>
+                                                <label class="form-check-inline"><?php echo xlt('Recurring') ?>
+                                                    <input <?php echo $recurring ? 'checked' : '' ?> name="recurring" type='checkbox' class="input-control-sm ml-1 mt-1" />
+                                                </label>
+                                            </div>
+                                            <div class='input-group-sm input-group-prepend'>
+                                                <label><?php echo xlt('On') ?></label>
+                                                <select name="when" class='input-control-sm mx-1'>
+                                                    <!--<option value=""><?php /* echo xlt('Unassigned') */ ?></option>-->
+                                                    <option <?php echo $trigger === 'completed' ? 'selected' : ''; ?> value="completed"><?php echo xlt('Completed') ?></option>
+                                                    <option <?php echo $trigger === 'always' ? 'selected' : ''; ?> value='always'><?php echo xlt('Always') ?></option>
+                                                    <option <?php echo $trigger === 'once' ? 'selected' : ''; ?> value='once'><?php echo xlt('One time') ?></option>
+                                                    <option <?php echo $trigger === '30:90:365' ? 'selected' : ''; ?> value='30:90:365'><?php echo xlt('30-90-365') ?></option>
+                                                </select>
+                                            </div>
+                                            <div class='input-group-sm input-group-prepend'>
+                                                <label><?php echo xlt('Every') ?></label>
+                                                <input name="days" type="text" style="width: 50px;" class='input-control-sm ml-1' placeholder="<?php echo xla('days') ?>" value="<?php echo $days ?>" />
+                                                <label class="mx-1" for="<?php echo $profile_esc ?>-days"><?php echo xlt('Days') ?></label>
+                                            </div>
+                                        </form>
+                                    </li>
+                                    <?php
                                 }
                             }
                             echo "</ul>\n";

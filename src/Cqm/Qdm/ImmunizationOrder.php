@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -7,7 +9,7 @@ namespace OpenEMR\Cqm\Qdm;
  *
  * This is a class generated with Laminas\Code\Generator.
  *
- * @QDM Version 5.5
+ * @QDM Version 5.6
  * @author Ken Chapple <ken@mi-squared.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General
  * Public License 3
@@ -17,42 +19,42 @@ class ImmunizationOrder extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $activeDatetime
      */
-    public $activeDatetime = null;
+    public $activeDatetime;
 
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\Quantity $dosage
      */
-    public $dosage = null;
+    public $dosage;
 
     /**
      * @property BaseTypes\Quantity $supply
      */
-    public $supply = null;
+    public $supply;
 
     /**
      * @property BaseTypes\Code $reason
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * @property BaseTypes\Code $route
      */
-    public $route = null;
+    public $route;
 
     /**
      * @property BaseTypes\Code $negationRationale
      */
-    public $negationRationale = null;
+    public $negationRationale;
 
     /**
      * @property BaseTypes\Any $requester
      */
-    public $requester = null;
+    public $requester;
 
     /**
      * @property string $qdmTitle
@@ -81,4 +83,3 @@ class ImmunizationOrder extends QDMBaseType
 
     public $_type = 'QDM::ImmunizationOrder';
 }
-

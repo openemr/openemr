@@ -75,13 +75,13 @@ class FHIRAccountCoverage extends FHIRBackboneElement implements \JsonSerializab
 A coverage may only be responsible for specific types of charges, and the sequence of the coverages in the account could be important when processing billing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $coverage = null;
+    public $coverage;
 
     /**
      * The priority of the coverage in the context of this account.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * @var string
@@ -161,7 +161,7 @@ A coverage may only be responsible for specific types of charges, and the sequen
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -169,7 +169,7 @@ A coverage may only be responsible for specific types of charges, and the sequen
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->coverage)) {
@@ -182,15 +182,13 @@ A coverage may only be responsible for specific types of charges, and the sequen
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<AccountCoverage xmlns="http://hl7.org/fhir"></AccountCoverage>');
-        }
+        $sxe ??= new \SimpleXMLElement('<AccountCoverage xmlns="http://hl7.org/fhir"></AccountCoverage>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->coverage)) {
             $this->coverage->xmlSerialize(true, $sxe->addChild('coverage'));

@@ -73,13 +73,13 @@ class FHIRCapabilityStatementEndpoint extends FHIRBackboneElement implements \Js
      * A list of the messaging transport protocol(s) identifiers, supported by this endpoint.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $protocol = null;
+    public $protocol;
 
     /**
      * The network address of the endpoint. For solutions that do not use network addresses for routing, it can be just an identifier.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $address = null;
+    public $address;
 
     /**
      * @var string
@@ -155,7 +155,7 @@ class FHIRCapabilityStatementEndpoint extends FHIRBackboneElement implements \Js
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -163,7 +163,7 @@ class FHIRCapabilityStatementEndpoint extends FHIRBackboneElement implements \Js
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->protocol)) {
@@ -176,15 +176,13 @@ class FHIRCapabilityStatementEndpoint extends FHIRBackboneElement implements \Js
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CapabilityStatementEndpoint xmlns="http://hl7.org/fhir"></CapabilityStatementEndpoint>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CapabilityStatementEndpoint xmlns="http://hl7.org/fhir"></CapabilityStatementEndpoint>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->protocol)) {
             $this->protocol->xmlSerialize(true, $sxe->addChild('protocol'));

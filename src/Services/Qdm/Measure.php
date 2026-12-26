@@ -2,23 +2,22 @@
 
 /**
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qdm;
 
 use OpenEMR\Cqm\Qdm\BaseTypes\AbstractType;
-use OpenEMR\Cqm\Qdm\Identifier;
 
 class Measure extends AbstractType
 {
     /**
      * @var string
      */
-    public $id;
+    public $_id;
 
     /**
      * @var string
@@ -64,7 +63,7 @@ class Measure extends AbstractType
     /**
      * @var PopulationSet[]
      */
-    public $population_sets;
+    public ?array $population_sets;
 
     /**
      * @var string
@@ -73,37 +72,38 @@ class Measure extends AbstractType
 
     public $calculation_method;
 
+    protected $_measure;
+
+    public $calculate_sdes;
+    public ?array $cql_libraries = null;
+
+    public $created_at;
+    public $updated_at;
+
+    public ?array $measure_attributes = null;
+
+    public ?array $measure_period = null;
+
+    public ?string $measure_scoring = null;
+
+    public ?array $population_criteria = null;
+
+    public ?array $source_data_criteria = null;
+
+    public ?array $value_set_ids = null;
+
     /**
-     * Measure constructor.
-     *
-     * @param $measure
-     *
      * wrap a CQM measure with some extra functionality for reports
      */
     public function __construct($measure)
     {
         parent::__construct($measure);
-        //$this->id = ($measure['_id'] ?? [])['oid'] ?? '';
+        // $this->id = ($measure['_id'] ?? [])['oid'] ?? '';
+        // calculation_method is the bundle's own, which says PATIENT for every measure. MeasureCalculator
+        // does not rely on it: it tells from the CQL whether a measure counts patients or visits.
 
-        $this->calculation_method = 'EPISODE_OF_CARE';
-        // CMS22v10 is EPISODE_OF_CARE, which seems to be default in measure file, but these measures
-        // require PATIENT
-        if (
-            $measure['cms_id'] == 'CMS122v10' ||
-            $measure['cms_id'] == 'CMS69v10' ||
-            $measure['cms_id'] == 'CMS124v10' ||
-            $measure['cms_id'] == 'CMS125v10' ||
-            $measure['cms_id'] == 'CMS127v10' ||
-            $measure['cms_id'] == 'CMS130v10' ||
-            $measure['cms_id'] == 'CMS138v10' ||
-            $measure['cms_id'] == 'CMS147v11' ||
-            $measure['cms_id'] == 'CMS165v10'
-        ) {
-            $this->calculation_method = 'PATIENT';
-        }
-
-        //$this->_measure = $measure;
-        $this->population_sets  = [];
+        // $this->_measure = $measure;
+        $this->population_sets = [];
         if ($measure['population_sets']) {
             foreach ($measure['population_sets'] as $population_set) {
                 $this->population_sets[] = new PopulationSet($population_set);
@@ -115,52 +115,63 @@ class Measure extends AbstractType
     {
         $hashIdsSeen = [];
         $population_set_array = [];
+
         foreach ($this->population_sets as $population_set) {
             // got a duplicate population set so we skip
-            // we do it this way since we can't compare object references like ruby include? can do.
             if (!empty($hashIdsSeen[$population_set->population_set_id])) {
                 continue;
             }
 
-            // TODO: do we need to convert population_set
             $population_set_hash = ["population_set_id" => $population_set->population_set_id];
             $hashIdsSeen[$population_set->population_set_id] = $population_set->population_set_id;
-
             $population_set_array[] = $population_set_hash;
-            foreach ($population_set->stratifications as $stratification) {
-                $population_set_stratification_hash = [
-                    'population_set_id' => $population_set->population_set_id
-                    // TODO: change this if we move stratification to an object
-                    ,'stratification_id' => $stratification['stratification_id']
-                ];
-                $population_set[] = $population_set_stratification_hash;
+
+            // SAFE: Check if stratifications exists and handle different data types
+            if (property_exists($population_set, 'stratifications') && $population_set->stratifications !== null) {
+                $stratifications = $population_set->stratifications;
+
+                // Handle if it's an array
+                if (is_array($stratifications)) {
+                    foreach ($stratifications as $stratification) {
+                        $this->addStratificationToArray($stratification, $population_set->population_set_id, $population_set_array);
+                    }
+                } elseif (is_object($stratifications) && is_iterable($stratifications)) {
+                    foreach ($stratifications as $stratification) {
+                        $this->addStratificationToArray($stratification, $population_set->population_set_id, $population_set_array);
+                    }
+                } elseif (is_object($stratifications)) {
+                    $this->addStratificationToArray($stratifications, $population_set->population_set_id, $population_set_array);
+                }
             }
         }
+
         return $population_set_array;
+    }
 
-        /*
-         *     # A measure may have 1 or more population sets that may have 1 or more stratifications
-        # This method returns an array of hashes with the population_set and stratification_id for every combindation
-        def population_sets_and_stratifications_for_measure
-        population_set_array = []
-        population_sets.each do |population_set|
-        population_set_hash = { population_set_id: population_set.population_set_id }
-        next if population_set_array.include? population_set_hash
+    private function addStratificationToArray($stratification, $population_set_id, &$population_set_array): void
+    {
+        $stratification_id = null;
 
-        population_set_array << population_set_hash
-        population_set.stratifications.each do |stratification|
-          population_set_stratification_hash = { population_set_id: population_set.population_set_id,
-                                                 stratification_id: stratification.stratification_id }
-          population_set_array << population_set_stratification_hash
-        end
-        end
-        population_set_array
-        end
-         */
+        if (is_array($stratification)) {
+            $stratification_id = $stratification['stratification_id'] ??
+                $stratification['id'] ??
+                $stratification['hqmf_id'] ?? null;
+        } elseif (is_object($stratification)) {
+            $stratification_id = $stratification->stratification_id ??
+                $stratification->id ??
+                $stratification->hqmf_id ?? null;
+        }
+
+        if ($stratification_id !== null) {
+            $population_set_stratification_hash = [
+                'population_set_id' => $population_set_id,
+                'stratification_id' => $stratification_id
+            ];
+            $population_set_array[] = $population_set_stratification_hash;
+        }
     }
 
     /**
-     * @param  string $population_set_key
      * @return PopulationSet[]
      */
     public function population_set_for_key(string $population_set_key): ?array
@@ -201,7 +212,7 @@ class Measure extends AbstractType
         $population_set_hash = $this->population_sets_and_stratifications_for_measure();
         $filtered_set_hash = array_filter(
             $population_set_hash,
-            function ($ps) use ($population_set_key) {
+            function ($ps) use ($population_set_key): bool {
                 $set_id = $ps['population_set_id'] ?? null;
                 $strat_id = $ps['stratification_id'] ?? null;
                 return $set_id == $population_set_key || $strat_id == $population_set_key;
@@ -230,7 +241,10 @@ class Measure extends AbstractType
          */
     }
 
-    public function population_keys()
+    /**
+     * @return list<('DENEX' | 'DENEXCEP' | 'DENOM' | 'IPP' | 'MSRPOPL' | 'MSRPOPLEX' | 'NUMER' | 'NUMEX')>
+     */
+    public function population_keys(): array
     {
         // we could probably cache this call if we needed to optimize...
         $popKeys = [];
@@ -251,8 +265,14 @@ class Measure extends AbstractType
         end
          */
     }
+    public function jsonSerialize(): mixed
+    {
+        $serialized = parent::jsonSerialize(); // TODO: Change the autogenerated stub
+        $serialized['id'] = $this->_id; // backwards compatibility
+        return $serialized;
+    }
 
-    public function getJsonArrayDefinition()
+    public function getJsonArrayDefinition(): bool
     {
         // get our populated measure if we have one or return the json.
         return $this->_measure || $this->jsonSerialize();

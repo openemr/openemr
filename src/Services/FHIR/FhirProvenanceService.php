@@ -2,8 +2,9 @@
 
 /**
  * FhirProvenanceService handles all data model operations against a FHIR provenance resource.
+ *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -11,39 +12,34 @@
 
 namespace OpenEMR\Services\FHIR;
 
-use OpenEMR\Common\Logging\SystemLogger;
-use OpenEMR\Common\System\System;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\FHIR\Export\ExportCannotEncodeException;
 use OpenEMR\FHIR\Export\ExportException;
 use OpenEMR\FHIR\Export\ExportJob;
 use OpenEMR\FHIR\Export\ExportStreamWriter;
 use OpenEMR\FHIR\Export\ExportWillShutdownException;
-use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganization;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRProvenance\FHIRProvenanceAgent;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\FHIR\Traits\BulkExportSupportAllOperationsTrait;
-use OpenEMR\Services\FHIR\Traits\FhirBulkExportDomainResourceTrait;
 use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
+use OpenEMR\Services\FHIR\Traits\VersionedProfileTrait;
 use OpenEMR\Services\FHIR\Utils\FhirServiceLocator;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
-use OpenEMR\Services\Search\ReferenceSearchValue;
 use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldType;
-use OpenEMR\Services\Search\ServiceField;
-use OpenEMR\Services\Search\TokenSearchField;
+use OpenEMR\Services\SessionAwareInterface;
 use OpenEMR\Validators\ProcessingResult;
-use Exception;
 
 class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGProfileService, IFhirExportableResourceService
 {
     use FhirServiceBaseEmptyTrait;
     use BulkExportSupportAllOperationsTrait;
+    use VersionedProfileTrait;
 
     // Note: FHIR 4.0.1 id columns put a constraint on ids such that:
     // Ids can be up to 64 characters long, and contain any combination of upper and lowercase ASCII letters,
@@ -64,34 +60,24 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-provenance';
 
-
     /**
-     * @var FhirServiceLocator
-     */
-    private $serviceLocator;
-
-    /**
-     * @var
+     * @var mixed
      */
     private $accessTokenScopes;
-
-    public function __construct($fhirApiURL = null, $serviceLocator = null)
-    {
-        parent::__construct($fhirApiURL);
-        $this->serviceLocator = $serviceLocator;
-    }
 
     /**
      * @param FhirServiceLocator $serviceLocator
      */
+    public function __construct($fhirApiURL = null, private $serviceLocator = null)
+    {
+        parent::__construct($fhirApiURL);
+    }
+
     public function setServiceLocator(FhirServiceLocator $serviceLocator): void
     {
         $this->serviceLocator = $serviceLocator;
     }
 
-    /**
-     * @return FhirServiceLocator
-     */
     public function getServiceLocator(): FhirServiceLocator
     {
         return $this->serviceLocator;
@@ -101,11 +87,12 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
      * Given a FHIR domain object (such as Patient/AllergyIntolerance,etc), grab the provenance record for that resource.
      * If there is a connected user object to the resource attempt to create the provenance record using that individual.
      * Otherwise the provenance is tied to the main business organization designated in the system.
+     *
      * @param FHIRDomainResource $resource The resource we are retrieving the provenance for
      * @param FHIRReference|null $userWHO The user that will be the provenance agent
      * @return FHIRProvenance|null
      */
-    public function createProvenanceForDomainResource(FHIRDomainResource $resource, FHIRReference $userWHO = null)
+    public function createProvenanceForDomainResource(FHIRDomainResource $resource, ?FHIRReference $userWHO = null): ?\OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance
     {
 
         $fhirProvenance = new FHIRProvenance();
@@ -124,7 +111,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
         } else {
             // we should ALWAYS have a last updated date... but we will log this if we don't
             $fhirProvenance->setRecorded(UtilsService::createDataMissingExtension());
-            (new SystemLogger())->error("Meta element was missing to populate recorded date in " . self::class . "->createProvenanceForDomainResource()", [
+            ServiceContainer::getLogger()->error("Meta element was missing to populate recorded date in " . self::class . "->createProvenanceForDomainResource()", [
                 "resource" => $resource->get_fhirElementName() . "/" . $resource->getId()
             ]);
         }
@@ -133,14 +120,14 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
         $primaryBusinessEntity = $fhirOrganizationService->getPrimaryBusinessEntityReference();
         if (empty($primaryBusinessEntity)) {
             if (!empty($userWHO)) {
-                (new SystemLogger())->debug(self::class . "->createProvenanceForDomainResource() primary business entity not found, attempting to find user organization");
+                ServiceContainer::getLogger()->debug(self::class . "->createProvenanceForDomainResource() primary business entity not found, attempting to find user organization");
                 $primaryBusinessEntity = $fhirOrganizationService->getOrganizationReferenceFromUserReference($userWHO);
             }
         }
 
         if (empty($primaryBusinessEntity)) {
             // see if we can get this from the who if we
-            (new SystemLogger())->debug(self::class . "->createProvenanceForDomainResource() could not find organization reference");
+            ServiceContainer::getLogger()->debug(self::class . "->createProvenanceForDomainResource() could not find organization reference");
             return null;
         }
 
@@ -162,7 +149,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
         return $fhirProvenance;
     }
 
-    protected function createAgentAuthorForResource(FHIRDomainResource $resource, FHIRReference $primaryBusinessEntity, FHIRReference $who = null)
+    protected function createAgentAuthorForResource(FHIRDomainResource $resource, FHIRReference $primaryBusinessEntity, ?FHIRReference $who = null): FHIRProvenanceAgent
     {
         $agent = new FHIRProvenanceAgent();
         $agentConcept = new FHIRCodeableConcept();
@@ -182,7 +169,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
         return $agent;
     }
 
-    protected function createAgentTransmitterForResource(FHIRDomainResource $resource, FHIRReference $primaryBusinessEntity)
+    protected function createAgentTransmitterForResource(FHIRDomainResource $resource, FHIRReference $primaryBusinessEntity): FHIRProvenanceAgent
     {
         // agent:ProvenanceTransmitter - must support
         // agent:provenanceAuthor.type.coding.system=http://hl7.org/fhir/us/core/CodeSystem/us-core-provenance-participant-type - required
@@ -204,7 +191,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, ['_id']),
@@ -218,7 +205,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
      * @param $encode Indicates if the returned resource is encoded into a string. Defaults to True.
      * @return the FHIR Resource. Returned format is defined using $encode parameter.
      */
-    public function parseOpenEMRRecord($dataRecord = array(), $encode = false)
+    public function parseOpenEMRRecord($dataRecord = [], $encode = false)
     {
         return $dataRecord; //
     }
@@ -230,11 +217,11 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
             if (!empty($fhirSearchParameters['_id'])) {
                 $fhirSearchResult = $this->getProvenanceRecordsForId($fhirSearchParameters['_id'], $puuidBind);
             } else {
-                $fhirSearchResult = $this->getAllProvenanceRecordsFromServices($puuidBind);
+                $fhirSearchResult = $this->getAllProvenanceRecordsFromServices($fhirSearchParameters, $puuidBind);
             }
         } catch (SearchFieldException $exception) {
-            $systemLogger = new SystemLogger();
-            $systemLogger->error(get_class($this) . "->getAll() exception thrown", ['message' => $exception->getMessage(),
+            $systemLogger = ServiceContainer::getLogger();
+            $systemLogger->error(static::class . "->getAll() exception thrown", ['message' => $exception->getMessage(),
                 'field' => $exception->getField(), 'trace' => $exception->getTraceAsString()]);
             // put our exception information here
             $fhirSearchResult->setValidationMessages([$exception->getField() => $exception->getMessage()]);
@@ -242,12 +229,14 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
         return $fhirSearchResult;
     }
 
-    private function getAllProvenanceRecordsFromServices($puuidBind = null)
+    private function getAllProvenanceRecordsFromServices(array $fhirSearchParameters, $puuidBind = null): ProcessingResult
     {
         $processingResult = new ProcessingResult();
         if (empty($this->serviceLocator)) {
-            (new SystemLogger())->errorLogCaller("class was not properly configured with the service locator");
+            ServiceContainer::getLogger()->error("FhirProvenanceService was not properly configured with the service locator");
         }
+
+        $searchParams = $this->filterSupportedSearchParams($fhirSearchParameters);
 
         // we only return provenances for
         $servicesByResource = $this->serviceLocator->findServices(IResourceUSCIGProfileService::class);
@@ -258,18 +247,18 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
                 continue;
             }
             try {
-                $this->addAllProvenanceRecordsForService($processingResult, $service, [], $puuidBind);
+                $this->addAllProvenanceRecordsForService($processingResult, $service, $searchParams, $puuidBind);
             } catch (SearchFieldException $ex) {
-                $systemLogger = new SystemLogger();
-                $systemLogger->error(get_class($this) . "->getAll() exception thrown", ['message' => $exception->getMessage(),
-                    'field' => $exception->getField(), 'trace' => $exception->getTraceAsString()]);
+                $systemLogger = ServiceContainer::getLogger();
+                $systemLogger->error(static::class . "->getAll() exception thrown", ['message' => $ex->getMessage(),
+                    'field' => $ex->getField(), 'trace' => $ex->getTraceAsString()]);
                 // put our exception information here
-                $processingResult->setValidationMessages([$exception->getField() => $exception->getMessage()]);
+                $processingResult->setValidationMessages([$ex->getField() => $ex->getMessage()]);
                 return $processingResult;
-            } catch (Exception $ex) {
-                $systemLogger = new SystemLogger();
+            } catch (\Throwable $ex) {
+                $systemLogger = ServiceContainer::getLogger();
                 $processingResult->addInternalError("Failed to process provenance search");
-                $systemLogger->error(get_class($this) . "->getAll() exception thrown", ['message' => $ex->getMessage(),
+                $systemLogger->error(static::class . "->getAll() exception thrown", ['message' => $ex->getMessage(),
                     'trace' => $ex->getTraceAsString()]);
                 return $processingResult;
             }
@@ -277,10 +266,19 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
         return $processingResult;
     }
 
-    private function addAllProvenanceRecordsForService(ProcessingResult $processingResult, $service, array $searchParams, $puuidBind = null)
+    private function addAllProvenanceRecordsForService(ProcessingResult $processingResult, IResourceReadableService $service, array $searchParams, $puuidBind = null): void
     {
         $searchParams['_revinclude'] = 'Provenance:target';
+        if ($service instanceof SessionAwareInterface) {
+            $service->setSession($this->getSession());
+        }
         $serviceResult = $service->getAll($searchParams, $puuidBind);
+        // A _lastUpdated that didn't parse is marked in the service's result; keep the mark, so the search answers
+        // 400 instead of an empty Bundle. A service's other errors are still ignored, as before.
+        if (FhirSearchSyntaxError::find($serviceResult) !== null) {
+            $processingResult->addProcessingResult($serviceResult);
+            return;
+        }
         // now loop through and grab all of our provenance resources
         if ($serviceResult->hasData()) {
             foreach ($serviceResult->getData() as $record) {
@@ -293,11 +291,11 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
 
     /**
      * Given a provenance record id retrieve the provenance record for the given resource and its uuid
+     *
      * @param $id string in the format of <resource>:<uuid>
      * @param $puuidBind string The patient uuid we will bind requests to in order to avoid patient data leaking
-     * @return ProcessingResult
      */
-    private function getProvenanceRecordsForId($id, $puuidBind)
+    private function getProvenanceRecordsForId($id, $puuidBind): ProcessingResult
     {
         $processingResult = new ProcessingResult();
         $idParts = $this->splitSurrogateKeyIntoParts($id);
@@ -311,6 +309,9 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
 
         try {
             $newServiceClass = new $className();
+            if ($newServiceClass instanceof SessionAwareInterface) {
+                $newServiceClass->setSession($this->getSession());
+            }
             if ($newServiceClass instanceof IResourceReadableService) {
                 $searchParams = [
                     '_id' => $innerId
@@ -327,59 +328,8 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
                     $processingResult->addProcessingResult($results);
                 }
             }
-        } catch (Exception $exception) {
+        } catch (\Throwable) {
             $processingResult->addInternalError("Server error occurred in returning provenance for _id " . $id);
-        }
-        return $processingResult;
-    }
-
-    /**
-     * Searches for OpenEMR records using OpenEMR search parameters
-     * @param openEMRSearchParameters OpenEMR search fields
-     * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
-     * @return OpenEMR records
-     */
-    protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
-    {
-        $patientToken = $openEMRSearchParameters['patient'] ?? new TokenSearchField('patient', []);
-        $patientBinding = !empty($patientToken->getValues()) ? $patientToken->getValues()[0]->getCode() : null;
-        /**
-         * @var TokenSearchField
-         */
-        $id = $openEMRSearchParameters['_id'] ?? new TokenSearchField('_id', []);
-        $processingResult = new ProcessingResult();
-        foreach ($id->getValues() as $value) {
-            // should be in format of ResourceType/uuid
-            $code = $value->getCode() ?? "";
-            try {
-                $idParts = explode(":", $code);
-                $resourceName = array_shift($idParts);
-
-                $innerId = implode(":", $idParts);
-                $className = RestControllerHelper::FHIR_SERVICES_NAMESPACE . $resourceName . "Service";
-                if (class_exists($className)) {
-                    $newServiceClass = new $className();
-                    if ($newServiceClass instanceof IResourceReadableService) {
-                        $searchParams = [
-                            '_id' => $innerId
-                            ,'_revinclude' => 'Provenance:target'
-                        ];
-                        $results = $newServiceClass->getAll($searchParams, $patientBinding);
-                        if ($results->hasData()) {
-                            foreach ($results->getData() as $datum) {
-                                if ($datum instanceof  FHIRProvenance) {
-                                    $processingResult->addData($datum);
-                                }
-                            }
-                        } else {
-                            $processingResult->addProcessingResult($results);
-                        }
-                    }
-                }
-            } catch (\Exception $exception) {
-                // TODO: @adunsulag log the exception
-                $processingResult->addInternalError("Server error occurred in returning provenance for _id " . $code);
-            }
         }
         return $processingResult;
     }
@@ -388,37 +338,41 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
-    function getProfileURIs(): array
+    public function getProfileURIs(): array
     {
-        return [self::USCGI_PROFILE_URI];
+        return $this->getProfileForVersions(self::USCGI_PROFILE_URI, $this->getSupportedVersions());
     }
 
     /**
      * Given a FHIRDomainResource resource generate the surrogate key.  If either column is empty it uses an empty string as the value.
+     *
      * @param array $resource The domain resource
      * @return string The surrogate key.
      */
-    public function getSurrogateKeyForResource(FHIRDomainResource $resource)
+    public function getSurrogateKeyForResource(FHIRDomainResource $resource): string
     {
         $separator = self::SURROGATE_KEY_SEPARATOR_V2;
 
         // lastUpdated is a timesecond instant so we are going to get int value for comparison
         if (empty($resource->getMeta())) {
-            (new SystemLogger())->errorLogCaller(
-                "Resource missing required Meta field",
+            ServiceContainer::getLogger()->error(
+                "Resource {resource} of type {type} missing required Meta field",
                 ['resource' => $resource->getId(), 'type' => $resource->get_fhirElementName()]
             );
-        } else if (empty($resource->getMeta()->getLastUpdated())) {
-            (new SystemLogger())->errorLogCaller(
-                "Resource missing required Meta->lastUpdated field",
+        } elseif (empty($resource->getMeta()->getLastUpdated())) {
+            ServiceContainer::getLogger()->error(
+                "Resource {resource} of type {type} missing required Meta->lastUpdated field",
                 ['resource' => $resource->getId(), 'type' => $resource->get_fhirElementName()]
             );
-        } else {
+        // patients were the only ones who actually were tracking a valid last updated date instead of the most
+        // current timestamp for V1 so we need to check for that, everything else is V2 as last updated wasn't really tracked.
+        } elseif ($resource->get_fhirElementName() === 'Patient') {
             // we use DATE_ATOM to get an ISO8601 compatible date as DATE_ISO8601 does not actually conform to an ISO8601 date for php legacy purposes
-            $lastUpdated = \DateTime::createFromFormat(DATE_ATOM, $resource->getMeta()->getLastUpdated());
+            $lastUpdated = \DateTime::createFromFormat(DATE_ATOM, (string) $resource->getMeta()->getLastUpdated());
 
             if ($lastUpdated !== false && $lastUpdated->getTimestamp() < self::V2_TIMESTAMP) {
                 $separator = self::SURROGATE_KEY_SEPARATOR_V1;
@@ -430,30 +384,30 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
 
     /**
      * Given the surrogate key representing a Provenance, split the key into its component parts.
+     *
      * @param $key string the key to parse
      * @return array The broken up key parts.
      */
-    public function splitSurrogateKeyIntoParts($key)
+    public function splitSurrogateKeyIntoParts($key): array
     {
         $delimiter = self::SURROGATE_KEY_SEPARATOR_V2;
-        if (strpos($key, self::SURROGATE_KEY_SEPARATOR_V1) !== false) {
+        if (str_contains((string) $key, self::SURROGATE_KEY_SEPARATOR_V1)) {
             $delimiter = self::SURROGATE_KEY_SEPARATOR_V1;
         }
-        $parts = explode($delimiter, $key);
-        $key = [
+        $parts = explode($delimiter, (string) $key);
+        return [
             "resource" => $parts[0] ?? ""
             ,"id" => $parts[1] ?? ""
         ];
-        return $key;
     }
     /**
      * Grabs all the objects in my service that match the criteria specified in the ExportJob.  If a
      * $lastResourceIdExported is provided, The service executes the same data collection query it used previously and
      * startes processing at the resource that is immediately after (ordered by date) the resource that matches the id of
      * $lastResourceIdExported.  This allows processing of the service to be resumed or paused.
+     *
      * @param ExportStreamWriter $writer Object that writes out to a stream any object that extend the FhirResource object
      * @param ExportJob $job The export job we are processing the request for.  Holds all of the context information needed for the export service.
-     * @return void
      * @throws ExportWillShutdownException  Thrown if the export is about to be shutdown and all processing must be halted.
      * @throws ExportException  If there is an error in processing the export
      * @throws ExportCannotEncodeException Thrown if the resource cannot be properly converted into the right format (ie JSON).
@@ -473,13 +427,19 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
 
         $servicesByResource = $this->serviceLocator->findServices(IResourceUSCIGProfileService::class);
 
-        $patientUuids = $job->getPatientUuidsToExport();
+        $patientUuids = [];
+        if ($type == ExportJob::EXPORT_OPERATION_GROUP) {
+            $patientUuids = $job->getPatientUuidsToExport();
+        }
 
         foreach ($job->getResources() as $resource) {
             $searchParams = [];
             $searchParams['_revinclude'] = 'Provenance:target';
             if ($resource != "Provenance" && isset($servicesByResource[$resource]) && $servicesByResource[$resource] instanceof IResourceReadableService) {
                 $service = $servicesByResource[$resource];
+                if ($service instanceof SessionAwareInterface) {
+                    $service->setSession($this->getSession());
+                }
                 if ($type == ExportJob::EXPORT_OPERATION_GROUP) {
                     // service supports filtering by patients so let's do that
                     if ($service instanceof IPatientCompartmentResourceService) {
@@ -487,23 +447,43 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
                         $searchParams[$searchField->getName()] = implode(",", $patientUuids);
                     }
                 }
-
-                $serviceResult = $service->getAll($searchParams);
-                // now loop through and grab all of our provenance resources
-                if ($serviceResult->hasData()) {
-                    foreach ($serviceResult->getData() as $record) {
-                        if (!($record instanceof FHIRDomainResource)) {
-                            throw new ExportException(self::class . " returned records that are not a valid fhir resource type for this class", 0, $lastResourceIdExported);
+                $searchParams['_lastUpdated'] = $job->getResourceIncludeSearchParamValue();
+                try {
+                    $serviceResult = $service->getAll($searchParams);
+                    // now loop through and grab all of our provenance resources
+                    if ($serviceResult->hasData()) {
+                        foreach ($serviceResult->getData() as $record) {
+                            if (!($record instanceof FHIRDomainResource)) {
+                                throw new ExportException(self::class . " returned records that are not a valid fhir resource type for this class", 0, $lastResourceIdExported);
+                            }
+                            // we only want to write out provenance records
+                            if (!($record instanceof FHIRProvenance)) {
+                                continue;
+                            }
+                            $writer->append($record);
+                            $lastResourceIdExported = $record->getId();
                         }
-                        // we only want to write out provenance records
-                        if (!($record instanceof FHIRProvenance)) {
-                            continue;
-                        }
-                        $writer->append($record);
-                        $lastResourceIdExported = $record->getId();
                     }
+                } catch (SearchFieldException $exception) {
+                    $message = $exception->getMessage() . " Search Field " . $exception->getField();
+                    throw new ExportException($message, 0, $lastResourceIdExported);
                 }
             }
         }
+    }
+
+    public function getLastModifiedSearchField(): ?FhirSearchParameterDefinition
+    {
+        // nothing to really do here as we handle it internally in the export operation
+        return null;
+    }
+
+    private function filterSupportedSearchParams(array $fhirSearchParameters): array
+    {
+        $supportedParams = [];
+        if (isset($fhirSearchParameters['_lastUpdated'])) {
+            $supportedParams['_lastUpdated'] = $fhirSearchParameters['_lastUpdated'];
+        }
+        return $supportedParams;
     }
 }

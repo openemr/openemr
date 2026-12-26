@@ -73,19 +73,19 @@ class FHIRCoverageEligibilityRequestSupportingInfo extends FHIRBackboneElement i
      * A number to uniquely identify supporting information entries.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $sequence = null;
+    public $sequence;
 
     /**
      * Additional data or information such as resources, documents, images etc. including references to the data or the actual inclusion of the data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $information = null;
+    public $information;
 
     /**
-     * The supporting materials are applicable for all detail items, product/servce categories and specific billing codes.
+     * The supporting materials are applicable for all detail items, product/service categories and specific billing codes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $appliesToAll = null;
+    public $appliesToAll;
 
     /**
      * @var string
@@ -133,7 +133,7 @@ class FHIRCoverageEligibilityRequestSupportingInfo extends FHIRBackboneElement i
     }
 
     /**
-     * The supporting materials are applicable for all detail items, product/servce categories and specific billing codes.
+     * The supporting materials are applicable for all detail items, product/service categories and specific billing codes.
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
     public function getAppliesToAll()
@@ -142,7 +142,7 @@ class FHIRCoverageEligibilityRequestSupportingInfo extends FHIRBackboneElement i
     }
 
     /**
-     * The supporting materials are applicable for all detail items, product/servce categories and specific billing codes.
+     * The supporting materials are applicable for all detail items, product/service categories and specific billing codes.
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $appliesToAll
      * @return $this
      */
@@ -184,7 +184,7 @@ class FHIRCoverageEligibilityRequestSupportingInfo extends FHIRBackboneElement i
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -192,7 +192,7 @@ class FHIRCoverageEligibilityRequestSupportingInfo extends FHIRBackboneElement i
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->sequence)) {
@@ -208,15 +208,13 @@ class FHIRCoverageEligibilityRequestSupportingInfo extends FHIRBackboneElement i
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CoverageEligibilityRequestSupportingInfo xmlns="http://hl7.org/fhir"></CoverageEligibilityRequestSupportingInfo>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CoverageEligibilityRequestSupportingInfo xmlns="http://hl7.org/fhir"></CoverageEligibilityRequestSupportingInfo>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->sequence)) {
             $this->sequence->xmlSerialize(true, $sxe->addChild('sequence'));

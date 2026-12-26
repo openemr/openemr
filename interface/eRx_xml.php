@@ -1,10 +1,10 @@
 <?php
 
 /**
- * interface/eRx_xml.php Functions for interacting with NewCrop communications.
+ * interface/eRx_xml.php Functions for interacting with Ensora eRx communications.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Eldho Chacko <eldho@zhservices.com>
  * @author    Vinish K <vinish@zhservices.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
@@ -13,29 +13,30 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use OpenEMR\Common\Crypto\CryptoGen;
+use Composer\Pcre\Preg;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\VersionService;
 
-$facilityService = new FacilityService();
-
-function getErxPath()
+function getErxPath(): string
 {
-    return $GLOBALS['erx_newcrop_path'];
+    return OEGlobalsBag::getInstance()->getString('erx_newcrop_path');
 }
 
-function getErxSoapPath()
+function getErxSoapPath(): string
 {
-    return $GLOBALS['erx_newcrop_path_soap'];
+    return OEGlobalsBag::getInstance()->getString('erx_newcrop_path_soap');
 }
 
-function getErxCredentials()
+function getErxCredentials(): array
 {
-    $cred = array();
-    $cred[] = $GLOBALS['erx_account_partner_name'];
-    $cred[] = $GLOBALS['erx_account_name'];
-    $cryptoGen = new CryptoGen();
-    $cred[] = $cryptoGen->decryptStandard($GLOBALS['erx_account_password']);
+    $cred = [];
+    $cred[] = OEGlobalsBag::getInstance()->getString('erx_account_partner_name');
+    $cred[] = OEGlobalsBag::getInstance()->getString('erx_account_name');
+    $cryptoGen = ServiceContainer::getCrypto();
+    $cred[] = $cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('erx_account_password'));
 
     return $cred;
 }
@@ -49,51 +50,47 @@ function validation($val_check, $val, $msg)
     return $msg;
 }
 
-function stripSpecialCharacterFacility($str)
+function stripSpecialCharacterFacility($str): string
 {
-    $str = preg_replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", $str);
-    return $str;
+    return Preg::replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
 }
 
-function stripSpecialCharacter($str)
+function stripSpecialCharacter($str): string
 {
-    $str = preg_replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", $str);
-    return $str;
+    return Preg::replace("/[^a-zA-Z0-9 '().,#:\/\-@_%]/", "", (string) $str);
 }
 
-function stripPhoneSlashes($str)
+function stripPhoneSlashes($str): string
 {
-    $str = preg_replace('/-/', '', $str);
-    return $str;
+    return Preg::replace('/-/', '', (string) $str);
 }
 
-function trimData($str, $length)
+function trimData($str, $length): string
 {
-    $str = substr($str, 0, ($length - 1));
-    return $str;
+    return substr((string) $str, 0, ($length - 1));
 }
 
-function stringToNumeric($str)
+/**
+ * @return array{mixed, mixed}
+ */
+function stringToNumeric($str): array
 {
     if (is_numeric($str)) {
-        return array($str,"");
-    } else {
-        for ($i = 0; $i < strlen($str); $i++) {
-            $x = substr($str, $i, 1);
-            if (is_numeric($x) && !$txt) {
-                $num .= $x;
-            } else {
-                $txt .= $x;
-            }
-        }
-
-        return array($num,$txt);
+        return [$str,""];
     }
 
-    $str = substr($str, 0, ($length - 1));
-    return $str;
+    for ($i = 0; $i < strlen((string) $str); $i++) {
+        $x = substr((string) $str, $i, 1);
+        if (is_numeric($x) && !$txt) {
+            $num .= $x;
+        } else {
+            $txt .= $x;
+        }
+    }
+
+    return [$num,$txt];
 }
-function credentials($doc, $r)
+function credentials($doc, $r): void
 {
     global $msg;
     $cred = getErxCredentials();
@@ -123,25 +120,26 @@ function credentials($doc, $r)
     $b->appendChild($productName);
     $productVersion = $doc->createElement("productVersion");
     $productVersion->appendChild(
-        $doc->createTextNode((new VersionService())->asString())
+        $doc->createTextNode((string) (new VersionService())->getSoftwareVersion())
     );
     $b->appendChild($productVersion);
     $r->appendChild($b);
 }
 
-function user_role($doc, $r)
+function user_role($doc, $r): void
 {
     global $msg;
-    $userRole = sqlQuery("select * from users where username=?", array($_SESSION['authUser']));
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $userRole = sqlQuery("select * from users where username=?", [$session->get('authUser')]);
     if (!$userRole['newcrop_user_role']) {
         echo xlt('Unauthorized access to ePrescription');
         die;
     }
 
-    $userRole['newcrop_user_role'] = preg_replace('/erx/', '', $userRole['newcrop_user_role']);
+    $userRole['newcrop_user_role'] = preg_replace('/erx/', '', (string) $userRole['newcrop_user_role']);
     if ($userRole['newcrop_user_role'] == 'doctor') {
         $userRole['eRxUser'] = 'LicensedPrescriber';
-    } elseif ($userRole['newcrop_user_role'] == 'admin' || $userRole['newcrop_user_role'] == 'manager' || $userRole['newcrop_user_role'] == 'nurse') {
+    } elseif (in_array($userRole['newcrop_user_role'], ['admin', 'manager', 'nurse'])) {
         $userRole['eRxUser'] = 'Staff';
     } elseif ($userRole['newcrop_user_role'] == 'midlevelPrescriber') {
         $userRole['eRxUser'] = 'MidlevelPrescriber';
@@ -165,11 +163,12 @@ function user_role($doc, $r)
     $r->appendChild($b);
 }
 
-function destination($doc, $r, string $page = null, $pid)
+function destination($doc, $r, ?string $page = null, $pid = null): void
 {
     global $msg,$page;
-    $userRole = sqlQuery("select * from users where username=?", array($_SESSION['authUser']));
-    $userRole['newcrop_user_role'] = preg_replace('/erx/', '', $userRole['newcrop_user_role']);
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $userRole = sqlQuery("select * from users where username=?", [$session->get('authUser')]);
+    $userRole['newcrop_user_role'] = preg_replace('/erx/', '', (string) $userRole['newcrop_user_role']);
     if (!$page) {
         $page = 'compose';
         if ($userRole['newcrop_user_role'] == 'admin') {
@@ -188,17 +187,18 @@ function destination($doc, $r, string $page = null, $pid)
     $r->appendChild($b);
 }
 
-function account($doc, $r)
+function account($doc, $r): void
 {
-    global $msg, $facilityService;
-    $erxSiteID = $facilityService->getPrimaryBusinessEntity();
+    global $msg;
+    $erxSiteID = (new FacilityService())->getPrimaryBusinessEntity();
     if (!$erxSiteID['federal_ein']) {
-        echo xlt("Please select a Primary Business Entity facility with 'Tax ID' as your facility Tax ID. If you are an individual practitioner, use your tax id. This is used for identifying you in the NewCrop system.");
+        echo xlt("Please select a Primary Business Entity facility with 'Tax ID' as your facility Tax ID. If you are an individual practitioner, use your tax id. This is used for identifying you in the Ensora system.");
         die;
     }
 
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $b = $doc->createElement("Account");
-    $b->setAttribute('ID', $GLOBALS['erx_account_id']);
+    $b->setAttribute('ID', OEGlobalsBag::getInstance()->getString('erx_account_id'));
     $erxSiteID['name'] = stripSpecialCharacterFacility($erxSiteID['name']);
     $erxSiteID['name'] = trimData($erxSiteID['name'], 35);
     $msg = validation(xl('Account Name'), $erxSiteID['name'], $msg);
@@ -207,7 +207,7 @@ function account($doc, $r)
         $doc->createTextNode($erxSiteID['name'])
     );
     $b->appendChild($accountName);
-    $msg = validation(xl('Site ID'), $_SESSION['site_id'], $msg);
+    $msg = validation(xl('Site ID'), $session->get('site_id'), $msg);
     $siteID = $doc->createElement("siteID");
     $siteID->appendChild(
         $doc->createTextNode($erxSiteID['federal_ein'])
@@ -235,10 +235,10 @@ function account($doc, $r)
         );
         $AccountAddress->appendChild($state);
         $jasonbigzip = $erxSiteID['postal_code'];
-    $jasonbigzip = preg_replace('/[^0-9]/', '', $jasonbigzip);
-    if (strlen($jasonbigzip) >= 5) {
-        $jasonzip = substr($jasonbigzip, 0, 5);
-        $zip4 = substr($jasonbigzip, 5, 4);
+    $jasonbigzip = preg_replace('/[^0-9]/', '', (string) $jasonbigzip);
+    if (strlen((string) $jasonbigzip) >= 5) {
+        $jasonzip = substr((string) $jasonbigzip, 0, 5);
+        $zip4 = substr((string) $jasonbigzip, 5, 4);
     } else {
         $msg = validation(xl('Facility Zip'), $jasonzip, $msg);
     }
@@ -248,7 +248,7 @@ function account($doc, $r)
             $doc->createTextNode($jasonzip)
         );
         $AccountAddress->appendChild($zip);
-    if (strlen($zip4) == 4) {
+    if (strlen($zip4) === 4) {
         $zipFour = $doc->createElement("zip4");
         $zipFour->appendChild(
             $doc->createTextNode($zip4)
@@ -257,7 +257,7 @@ function account($doc, $r)
     }
 
         $msg = validation(xl('Facility Country code'), $erxSiteID['country_code'], $msg);
-        $county_code = substr($erxSiteID['country_code'], 0, 2);
+        $county_code = substr((string) $erxSiteID['country_code'], 0, 2);
         $country = $doc->createElement("country");
         $country->appendChild(
             $doc->createTextNode($county_code)
@@ -281,10 +281,11 @@ function account($doc, $r)
     $r->appendChild($b);
 }
 
-function location($doc, $r)
+function location($doc, $r): void
 {
     global $msg;
-    $userRole = sqlQuery("SELECT * FROM users AS u LEFT JOIN facility AS f ON f.id=u.facility_id WHERE u.username=?", array($_SESSION['authUser']));
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $userRole = sqlQuery("SELECT * FROM users AS u LEFT JOIN facility AS f ON f.id=u.facility_id WHERE u.username=?", [$session->get('authUser')]);
     $b = $doc->createElement("Location");
     $b->setAttribute('ID', $userRole['id']);
     $userRole['name'] = stripSpecialCharacterFacility($userRole['name']);
@@ -322,10 +323,10 @@ function location($doc, $r)
     }
 
     $jasonbigzip = $userRole['postal_code'];
-    $jasonbigzip = preg_replace('/[^0-9]/', '', $jasonbigzip);
-    if (strlen($jasonbigzip) >= 5) {
-        $jasonzip = substr($jasonbigzip, 0, 5);
-        $zip4 = substr($jasonbigzip, 5, 4);
+    $jasonbigzip = preg_replace('/[^0-9]/', '', (string) $jasonbigzip);
+    if (strlen((string) $jasonbigzip) >= 5) {
+        $jasonzip = substr((string) $jasonbigzip, 0, 5);
+        $zip4 = substr((string) $jasonbigzip, 5, 4);
     } else {
         $msg = validation(xl('Facility Zip'), $jasonzip, $msg);
     }
@@ -335,7 +336,7 @@ function location($doc, $r)
             $doc->createTextNode($jasonzip)
         );
         $LocationAddress->appendChild($zip);
-    if (strlen($zip4) == 4) {
+    if (strlen($zip4) === 4) {
         $zipFour = $doc->createElement("zip4");
         $zipFour->appendChild(
             $doc->createTextNode($zip4)
@@ -344,7 +345,7 @@ function location($doc, $r)
     }
 
     if ($userRole['country_code']) {
-        $county_code = substr($userRole['country_code'], 0, 2);
+        $county_code = substr((string) $userRole['country_code'], 0, 2);
         $country = $doc->createElement('country');
         $country->appendChild(
             $doc->createTextNode($county_code)
@@ -379,10 +380,11 @@ function location($doc, $r)
     $r->appendChild($b);
 }
 
-function LicensedPrescriber($doc, $r)
+function LicensedPrescriber($doc, $r): void
 {
     global $msg;
-    $user_details = sqlQuery("SELECT * FROM users WHERE id = ?", array($_SESSION['authUserID']));
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $user_details = sqlQuery("SELECT * FROM users WHERE id = ?", [$session->get('authUserID')]);
     $b = $doc->createElement("LicensedPrescriber");
     $b->setAttribute('ID', $user_details['npi']);
     $LicensedPrescriberName = $doc->createElement("LicensedPrescriberName");
@@ -435,10 +437,11 @@ function LicensedPrescriber($doc, $r)
     $r->appendChild($b);
 }
 
-function Staff($doc, $r)
+function Staff($doc, $r): void
 {
     global $msg;
-    $user_details = sqlQuery("SELECT * FROM users WHERE id = ?", array($_SESSION['authUserID']));
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $user_details = sqlQuery("SELECT * FROM users WHERE id = ?", [$session->get('authUserID')]);
     $b = $doc->createElement("Staff");
     $b->setAttribute('ID', $user_details['username']);
     $StaffName = $doc->createElement("StaffName");
@@ -469,10 +472,11 @@ function Staff($doc, $r)
     $r->appendChild($b);
 }
 
-function SupervisingDoctor($doc, $r)
+function SupervisingDoctor($doc, $r): void
 {
     global $msg;
-    $user_details = sqlQuery("SELECT * FROM users WHERE id = ?", array($_SESSION['authUserID']));
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $user_details = sqlQuery("SELECT * FROM users WHERE id = ?", [$session->get('authUserID')]);
     $b = $doc->createElement("SupervisingDoctor");
     $b->setAttribute('ID', $user_details['npi']);
     $LicensedPrescriberName = $doc->createElement("LicensedPrescriberName");
@@ -525,10 +529,11 @@ function SupervisingDoctor($doc, $r)
     $r->appendChild($b);
 }
 
-function MidlevelPrescriber($doc, $r)
+function MidlevelPrescriber($doc, $r): void
 {
     global $msg;
-    $user_details = sqlQuery("SELECT * FROM users WHERE id = ?", array($_SESSION['authUserID']));
+    $session = SessionWrapperFactory::getInstance()->getActiveSession();
+    $user_details = sqlQuery("SELECT * FROM users WHERE id = ?", [$session->get('authUserID')]);
     $b = $doc->createElement("MidlevelPrescriber");
     $b->setAttribute('ID', $user_details['npi']);
     $LicensedPrescriberName = $doc->createElement("LicensedPrescriberName");
@@ -584,16 +589,16 @@ function MidlevelPrescriber($doc, $r)
     $r->appendChild($b);
 }
 
-function Patient($doc, $r, $pid)
+function Patient($doc, $r, $pid): array
 {
     global $msg,$warning_msg,$dem_check;
-    $patient_data = sqlQuery("select *, DATE_FORMAT(DOB,'%Y%m%d') AS date_of_birth from patient_data where pid=?", array($pid));
+    $patient_data = sqlQuery("select *, DATE_FORMAT(DOB,'%Y%m%d') AS date_of_birth from patient_data where pid=?", [$pid]);
     $b = $doc->createElement("Patient");
     $b->setAttribute('ID', $patient_data['pid']);
     $PatientName = $doc->createElement("PatientName");
         $patient_data['lname'] = stripSpecialCharacter($patient_data['lname']);
         $patient_data['lname'] = trimData($patient_data['lname'], 35);
-        //$msg = validation(xl('Patient Last name'),$patient_data['lname'],$msg);
+        // $msg = validation(xl('Patient Last name'),$patient_data['lname'],$msg);
     if ($patient_data['lname'] == '') {
         $dem_check .= xlt("Patient Last name is missing") . "<br />";
     }
@@ -605,7 +610,7 @@ function Patient($doc, $r, $pid)
         $PatientName->appendChild($last);
         $patient_data['fname'] = stripSpecialCharacter($patient_data['fname']);
         $patient_data['fname'] = trimData($patient_data['fname'], 35);
-        //$msg = validation(xl('Patient First name'),$patient_data['fname'],$msg);
+        // $msg = validation(xl('Patient First name'),$patient_data['fname'],$msg);
     if ($patient_data['fname'] == '') {
         $dem_check .= xlt("Patient First name is missing") . "<br />";
     }
@@ -627,7 +632,7 @@ function Patient($doc, $r, $pid)
         $patient_data['street'] = stripSpecialCharacter($patient_data['street']);
         $patient_data['street'] = trimData($patient_data['street'], 35);
         $msg = validation(xl('Patient Address'), $patient_data['street'], $msg);
-    if (trim($patient_data['street']) == '') {
+    if (trim((string) $patient_data['street']) == '') {
         $warning_msg .= "<br />" . xlt("Patient Address is missing");
     }
 
@@ -636,7 +641,7 @@ function Patient($doc, $r, $pid)
             $doc->createTextNode($patient_data['street'])
         );
         $PatientAddress->appendChild($address1);
-        //$msg = validation(xl('Patient City'),$patient_data['city'],$msg);
+        // $msg = validation(xl('Patient City'),$patient_data['city'],$msg);
     if ($patient_data['city'] == '') {
         $dem_check .= xlt("Patient City is missing") . "<br />";
     }
@@ -662,14 +667,14 @@ function Patient($doc, $r, $pid)
         $PatientAddress->appendChild($zip);
     }
 
-        //$msg = validation(xl('Patient Country'),$patient_data['country_code'],$msg);
-    if (trim($patient_data['country_code']) == '' && $GLOBALS['erx_default_patient_country'] == '') {
+        // $msg = validation(xl('Patient Country'),$patient_data['country_code'],$msg);
+    if (trim((string) $patient_data['country_code']) == '' && OEGlobalsBag::getInstance()->get('erx_default_patient_country') == '') {
         $dem_check .= xlt("Patient Country is missing. Also you have not set default Patient Country in Global Settings") . "<br />";
-    } elseif (trim($patient_data['country_code']) == '') {
-        $patient_data['country_code'] = $GLOBALS['erx_default_patient_country'];
+    } elseif (trim((string) $patient_data['country_code']) == '') {
+        $patient_data['country_code'] = OEGlobalsBag::getInstance()->get('erx_default_patient_country');
     }
 
-        $county_code = substr($patient_data['country_code'], 0, 2);
+        $county_code = substr((string) $patient_data['country_code'], 0, 2);
         $country = $doc->createElement("country");
         $country->appendChild(
             $doc->createTextNode($county_code)
@@ -688,7 +693,7 @@ function Patient($doc, $r, $pid)
 
     $b->appendChild($PatientContact);
     $PatientCharacteristics = $doc->createElement("PatientCharacteristics");
-    if (trim($patient_data['date_of_birth']) == '' || $patient_data['date_of_birth'] == '00000000') {
+    if (trim((string) $patient_data['date_of_birth']) == '' || $patient_data['date_of_birth'] == '00000000') {
         $warning_msg .= "<br />" . xlt("Patient Date Of Birth is missing");
     }
 
@@ -700,12 +705,12 @@ function Patient($doc, $r, $pid)
         $PatientCharacteristics->appendChild($dob);
     }
 
-    if (trim($patient_data['sex']) == '') {
+    if (trim((string) $patient_data['sex']) == '') {
         $warning_msg .= "<br />" . xlt("Patient Gender is missing");
     }
 
     if ($patient_data['sex']) {
-        $gender_val = substr($patient_data['sex'], 0, 1);
+        $gender_val = substr((string) $patient_data['sex'], 0, 1);
         $gender = $doc->createElement("gender");
         $gender->appendChild(
             $doc->createTextNode($gender_val)
@@ -720,7 +725,7 @@ function Patient($doc, $r, $pid)
     return $allergyId;
 }
 
-function OutsidePrescription($doc, $r, $pid, $prescid)
+function OutsidePrescription($doc, $r, $pid, $prescid): void
 {
     global $msg;
     if ($prescid) {
@@ -732,7 +737,7 @@ function OutsidePrescription($doc, $r, $pid, $prescid)
             LEFT JOIN list_options AS l2 ON l2.list_id = 'drug_route'    AND l2.option_id = p.route    AND l2.activity = 1
             LEFT JOIN list_options AS l3 ON l3.list_id = 'drug_interval' AND l3.option_id = p.interval AND l3.activity = 1
             LEFT JOIN list_options AS l4 ON l4.list_id = 'drug_units'    AND l4.option_id = p.unit     AND l4.activity = 1
-            WHERE p.drug <> '' and p.id = ?", array($prescid));
+            WHERE p.drug <> '' and p.id = ?", [$prescid]);
         $b = $doc->createElement("OutsidePrescription");
             $externalId = $doc->createElement("externalId");
             $externalId->appendChild(
@@ -783,17 +788,17 @@ function OutsidePrescription($doc, $r, $pid, $prescid)
     }
 }
 
-function PatientMedication($doc, $r, $pid, $med_limit)
+function PatientMedication($doc, $r, $pid, $med_limit): array
 {
     global $msg;
     $active = '';
-    if ($GLOBALS['erx_upload_active'] == 1) {
-        $active = " and (enddate is null or enddate = '' or enddate = '0000-00-00' )";
+    if (OEGlobalsBag::getInstance()->getBoolean('erx_upload_active')) {
+        $active = " and (enddate is null or enddate = '0000-00-00' )";
     }
 
     $res_med = sqlStatement("select * from lists where type='medication' and pid=? and title<>''
-	and erx_uploaded='0' $active order by enddate limit 0," . escape_limit($med_limit), array($pid));
-    $uploaded_med_arr = "";
+	and erx_uploaded='0' $active order by enddate limit 0, ?", [$pid, (is_numeric($med_limit) ? (int) $med_limit : 0)]);
+    $uploaded_med_arr = [];
     while ($row_med = sqlFetchArray($res_med)) {
         $uploaded_med_arr[] = $row_med['id'];
         $b = $doc->createElement("OutsidePrescription");
@@ -844,14 +849,14 @@ function PatientMedication($doc, $r, $pid, $med_limit)
     return $uploaded_med_arr;
 }
 
-function PatientFreeformAllergy($doc, $r, $pid)
+function PatientFreeformAllergy($doc, $r, $pid): array
 {
     $res = sqlStatement("SELECT id,l.title as title1,lo.title as title2,comments FROM lists AS l
     LEFT JOIN list_options AS lo ON l.outcome = lo.option_id AND lo.list_id = 'outcome' AND lo.activity = 1
-	WHERE `type`='allergy' AND pid=? AND erx_source='0' and erx_uploaded='0' AND (enddate is null or enddate = '' or enddate = '0000-00-00')", array($pid));
-    $allergyId = array();
+	WHERE `type`='allergy' AND pid=? AND erx_source='0' and erx_uploaded='0' AND (enddate is null or enddate = '0000-00-00')", [$pid]);
+    $allergyId = [];
     while ($row = sqlFetchArray($res)) {
-        $val = array();
+        $val = [];
         $val['id'] = $row['id'];
         $val['title1'] = $row['title1'];
         $val['title2'] = $row['title2'];
@@ -866,7 +871,7 @@ function PatientFreeformAllergy($doc, $r, $pid)
             $b->appendChild($allergyName);
         }
 
-        if ($val['title2'] && ($val['title2'] == 'Mild' || $val['title2'] == 'Moderate' || $val['title2'] == 'Severe')) {
+        if ($val['title2'] && (in_array($val['title2'], ['Mild', 'Moderate', 'Severe']))) {
             $allergySeverityTypeID = $doc->createElement("allergySeverityTypeID");
             $allergySeverityTypeID->appendChild(
                 $doc->createTextNode($val['title2'])
@@ -889,7 +894,7 @@ function PatientFreeformAllergy($doc, $r, $pid)
     return $allergyId;
 }
 
-function PatientFreeformHealthplans($doc, $r, $pid)
+function PatientFreeformHealthplans($doc, $r, $pid): void
 {
     $resource = sqlStatement(
         'SELECT
@@ -906,7 +911,7 @@ function PatientFreeformHealthplans($doc, $r, $pid)
             ORDER BY `id`.`date` DESC
         ) AS `ins`
         GROUP BY `ins`.`type`;',
-        array($pid)
+        [$pid]
     );
 
     while ($row = sqlFetchArray($resource)) {
@@ -922,7 +927,7 @@ function PatientFreeformHealthplans($doc, $r, $pid)
     }
 }
 
-function PrescriptionRenewalResponse($doc, $r, $pid)
+function PrescriptionRenewalResponse($doc, $r, $pid): void
 {
     $b = $doc->createElement("PrescriptionRenewalResponse");
         $renewalRequestIdentifier = $doc->createElement("renewalRequestIdentifier");
@@ -938,19 +943,20 @@ function PrescriptionRenewalResponse($doc, $r, $pid)
     $r->appendChild($b);
 }
 
-function checkError($xml)
+function checkError($xml): string
 {
+    $httpVerifySsl = (bool) (OEGlobalsBag::getInstance()->get('http_verify_ssl') ?? true);
     $ch = curl_init($xml);
 
-    $data = array('RxInput' => $xml);
+    $data = ['RxInput' => $xml];
 
     curl_setopt($ch, CURLOPT_URL, getErxPath());
     curl_setopt($ch, CURLOPT_POST, 1);
     curl_setopt($ch, CURLOPT_POSTFIELDS, "RxInput=" . $xml);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $httpVerifySsl);
     curl_setopt($ch, CURLOPT_FOLLOWLOCATION, 1);
     curl_setopt($ch, CURLOPT_COOKIESESSION, true);
-    //curl_setopt($ch, CURLOPT_HEADER, 0);
+    // curl_setopt($ch, CURLOPT_HEADER, 0);
     curl_setopt($ch, CURLOPT_COOKIEFILE, "cookiefile");
     curl_setopt($ch, CURLOPT_COOKIEJAR, "cookiefile");
     curl_setopt($ch, CURLOPT_COOKIE, session_name() . '=' . session_id());
@@ -965,9 +971,9 @@ function checkError($xml)
     }
 
     $arr = explode('Error', $error_message[1]);
-    //echo "Te: ".count($arr);
-    //print_r($arr);
-    if (count($arr) == 1) {
+    // echo "Te: ".count($arr);
+    // print_r($arr);
+    if (count($arr) === 1) {
         echo nl2br($error_message[1]);
     } else {
         for ($i = 1; $i < count($arr); $i++) {
@@ -978,19 +984,19 @@ function checkError($xml)
     curl_close($ch);
     if (strpos($result, 'RxEntry.aspx')) {
         return '1';
-    } else {
-        return '0';
     }
+
+    return '0';
 }
 
-function erx_error_log($message)
+function erx_error_log($message): void
 {
     $date = date("Y-m-d");
-    if (!is_dir($GLOBALS['OE_SITE_DIR'] . '/documents/erx_error')) {
-        mkdir($GLOBALS['OE_SITE_DIR'] . '/documents/erx_error', 0777, true);
+    if (!is_dir(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/erx_error')) {
+        mkdir(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/erx_error', 0777, true);
     }
 
-    $filename = $GLOBALS['OE_SITE_DIR'] . "/documents/erx_error/erx_error" . "-" . $date . ".log";
+    $filename = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/erx_error/erx_error" . "-" . $date . ".log";
     $f = fopen($filename, 'a');
     fwrite($f, date("Y-m-d H:i:s") . " ==========> " . $message . "\r\n");
     fclose($f);
@@ -1000,7 +1006,7 @@ function stripStrings($str, $pattern)
 {
     $result = $str;
     foreach ($pattern as $key => $value) {
-        $result = preg_replace("/$key/", $value, $result);
+        $result = preg_replace("/$key/", (string) $value, (string) $result);
     }
 
     return $result;

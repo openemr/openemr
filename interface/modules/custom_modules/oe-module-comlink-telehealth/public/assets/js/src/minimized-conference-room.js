@@ -3,7 +3,7 @@
  * session room.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2023 Comlink Inc <https://comlinkinc.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -60,7 +60,7 @@ export class MinimizedConferenceRoom {
         let conferenceVideoBar = this.minimizedConferenceNode.querySelector(".telehealth-button-bar");
         this.videoBar = new VideoBar(conferenceVideoBar, minimizedSettings);
         return this.videoBar;
-    };
+    }
 
     minimizeConferenceRoom(minimizedVideoButtonSettings) {
 

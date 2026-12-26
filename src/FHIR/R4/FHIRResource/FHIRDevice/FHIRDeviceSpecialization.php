@@ -73,13 +73,13 @@ class FHIRDeviceSpecialization extends FHIRBackboneElement implements \JsonSeria
      * The standard that is used to operate and communicate.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $systemType = null;
+    public $systemType;
 
     /**
      * The version of the standard that is used to operate and communicate.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * @var string
@@ -155,7 +155,7 @@ class FHIRDeviceSpecialization extends FHIRBackboneElement implements \JsonSeria
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -163,7 +163,7 @@ class FHIRDeviceSpecialization extends FHIRBackboneElement implements \JsonSeria
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->systemType)) {
@@ -176,15 +176,13 @@ class FHIRDeviceSpecialization extends FHIRBackboneElement implements \JsonSeria
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DeviceSpecialization xmlns="http://hl7.org/fhir"></DeviceSpecialization>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DeviceSpecialization xmlns="http://hl7.org/fhir"></DeviceSpecialization>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->systemType)) {
             $this->systemType->xmlSerialize(true, $sxe->addChild('systemType'));

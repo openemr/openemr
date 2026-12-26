@@ -1,36 +1,24 @@
 <?php
 
 /**
- *
  * CQM NQF 0101 Denominator Exception
- *
- * Copyright (C) 2015 Ensoftek, Inc
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
  *
  * @package OpenEMR
  * @author  Ensoftek
- * @link    http://www.open-emr.org
+ * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2015 Ensoftek, Inc
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 
 class NQF_0101_DenominatorException implements CqmFilterIF
 {
-    public function getTitle()
+    public function getTitle(): string
     {
         return "DenominatorException";
     }
 
-    public function test(CqmPatient $patient, $beginDate, $endDate)
+    public function test(CqmPatient $patient, $beginDate, $endDate): bool
     {
         //Risk Category Assessment not done: Medical Reasons and Risk Category Assessment: Patient Not Ambulatory with their identifying
         //SNOMEDCT(160685001) code to support a Denominator Exception in the measure when chosen for a patient.
@@ -48,7 +36,7 @@ class NQF_0101_DenominatorException implements CqmFilterIF
                             "AND ( prc.procedure_code = '160685001' OR  prc.procedure_code = '161590003' OR prc.procedure_code = '183932001' OR prc.procedure_code = '183964008' OR prc.procedure_code = '183966005' OR prc.procedure_code = '216952002' OR prc.procedure_code = '266721009' OR prc.procedure_code = '269191009' ) " .
                             "AND prc.procedure_order_title = 'Risk Category Assessment'";
 
-        $check = sqlQuery($riskCatAssessQry, array($beginDate, $endDate, $patient->id));
+        $check = sqlQuery($riskCatAssessQry, [$beginDate, $endDate, $patient->id]);
         if ($check['cnt'] > 0) {
             return true;
         } else {

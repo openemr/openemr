@@ -73,13 +73,13 @@ class FHIRMedicinalProductPharmaceuticalCharacteristics extends FHIRBackboneElem
      * A coded characteristic.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The status of characteristic e.g. assigned or pending.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $status = null;
+    public $status;
 
     /**
      * @var string
@@ -155,7 +155,7 @@ class FHIRMedicinalProductPharmaceuticalCharacteristics extends FHIRBackboneElem
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -163,7 +163,7 @@ class FHIRMedicinalProductPharmaceuticalCharacteristics extends FHIRBackboneElem
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->code)) {
@@ -176,15 +176,13 @@ class FHIRMedicinalProductPharmaceuticalCharacteristics extends FHIRBackboneElem
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductPharmaceuticalCharacteristics xmlns="http://hl7.org/fhir"></MedicinalProductPharmaceuticalCharacteristics>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductPharmaceuticalCharacteristics xmlns="http://hl7.org/fhir"></MedicinalProductPharmaceuticalCharacteristics>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

@@ -1,11 +1,11 @@
 <?php
 
-// Copyright (C) 2009, 2015 Rod Roark <rod@sunsetsystems.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2009, 2015 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 // This provides enhancement functions for the referral (REF) form.
 // It is invoked by interface/patient_file/transaction/add_transaction.php.
@@ -14,7 +14,7 @@
 // section of the page.  This in turn defines desired javaScript
 // functions.
 //
-function LBTref_javascript()
+function LBTref_javascript(): void
 {
   // This JavaScript function is to reload the "Refer To" options when
   // the "External Referral" selection changes.
@@ -48,7 +48,7 @@ function external_changed() {
 // The purpose of this function is to create JavaScript that is run
 // once when the page is loaded.
 //
-function LBTref_javascript_onload()
+function LBTref_javascript_onload(): void
 {
     echo "
 external_changed();

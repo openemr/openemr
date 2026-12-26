@@ -1,0 +1,121 @@
+<?php
+
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squred.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
+
+use OpenEMR\ClinicalDecisionRules\Interface\Common;
+use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria;
+use OpenEMR\ClinicalDecisionRules\Interface\RuleTemplateExtension;
+
+/**
+ * @author aron
+ */
+class RuleCriteriaDatabaseBucket extends RuleCriteria
+{
+    public $categoryLbl;
+    public $itemLbl;
+
+    public function __construct(
+        public $category,
+        public $item,
+        public $completed,
+        public $frequencyComparator,
+        public $frequency
+    ) {
+        $this->categoryLbl = $this->getLabel($this->category, 'rule_action_category');
+        $this->itemLbl = $this->getLabel($this->item, 'rule_action');
+    }
+
+    public function getRequirements(): string
+    {
+        $requirements = xl("Completed") . ": ";
+        $requirements .= $this->completed ? xl("Yes") : xl("No");
+        $requirements .= " | ";
+        $requirements .= xl("Frequency") . ": ";
+        $requirements .= $this->decodeComparator($this->frequencyComparator) . " "
+            . $this->frequency . " ";
+        return $requirements;
+    }
+
+    public function getTitle(): string
+    {
+        return $this->getCategoryLabel() . " - " . $this->getItemLabel();
+    }
+
+    public function getCategoryLabel()
+    {
+        return $this->categoryLbl;
+    }
+
+    public function getItemLabel()
+    {
+        return $this->itemLbl;
+    }
+
+    public function getView(): string
+    {
+        return "bucket.php";
+    }
+
+    public function getDbView()
+    {
+        $dbView = parent::getDbView();
+
+        $dbView->method = "database";
+        $dbView->methodDetail = "";
+        $dbView->value =
+            "CUSTOM::"
+            . $this->category . "::" . $this->item . "::"
+            . ($this->completed ? "YES" : "NO") . "::"
+            . $this->frequencyComparator . "::" . $this->frequency;
+
+        return $dbView;
+    }
+
+    public function updateFromRequest()
+    {
+        parent::updateFromRequest();
+
+        $category = Common::post("fld_category");
+        $categoryLbl = Common::post("fld_category_lbl");
+        $item = Common::post("fld_item");
+        $itemLbl = Common::post("fld_item_lbl");
+        $completed = Common::post("fld_completed");
+        $frequency = Common::post("fld_frequency");
+        $frequencyComparator = Common::post("fld_frequency_comparator");
+
+        $this->completed = $completed == 'yes';
+        $this->frequency = $frequency;
+        $this->frequencyComparator = $frequencyComparator;
+
+        // update labels
+        // xxx todo abstract this out to a manager (which may or may not defer to core options handling code)!
+        // xxx this belongs more in the rule manager
+        $dbLbl = RuleTemplateExtension::getLabel($category, 'rule_action_category');
+        if ($category && $dbLbl != $categoryLbl) {
+            // update
+            sqlStatement("UPDATE list_options SET title = ? WHERE list_id = 'rule_action_category' AND option_id = ?", [
+                $categoryLbl,
+                $category]);
+        }
+
+        $dbLbl = RuleTemplateExtension::getLabel($item, 'rule_action');
+        if ($item && $dbLbl != $itemLbl) {
+            // update
+            sqlStatement("UPDATE list_options SET title = ? WHERE list_id = 'rule_action' AND option_id = ?", [
+                $itemLbl,
+                $item]);
+        }
+
+        $this->category = $category;
+        $this->item = $item;
+        $this->itemLbl = $itemLbl;
+        $this->categoryLbl = $categoryLbl;
+    }
+}

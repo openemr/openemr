@@ -73,13 +73,13 @@ class FHIREncounterStatusHistory extends FHIRBackboneElement implements \JsonSer
      * planned | arrived | triaged | in-progress | onleave | finished | cancelled +.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIREncounterStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The time that the episode was in the specified status.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string
@@ -155,7 +155,7 @@ class FHIREncounterStatusHistory extends FHIRBackboneElement implements \JsonSer
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -163,7 +163,7 @@ class FHIREncounterStatusHistory extends FHIRBackboneElement implements \JsonSer
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->status)) {
@@ -176,15 +176,13 @@ class FHIREncounterStatusHistory extends FHIRBackboneElement implements \JsonSer
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<EncounterStatusHistory xmlns="http://hl7.org/fhir"></EncounterStatusHistory>');
-        }
+        $sxe ??= new \SimpleXMLElement('<EncounterStatusHistory xmlns="http://hl7.org/fhir"></EncounterStatusHistory>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));

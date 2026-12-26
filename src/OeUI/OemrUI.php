@@ -6,18 +6,25 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ranganath Pathak <pathak@scrs1.org>
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
  * @copyright Copyright (c) 2018 Ranganath Pathak <pathak@scrs1.org>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\OeUI;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\UserInterface\BaseActionButtonHelper;
 use OpenEMR\Events\UserInterface\PageHeadingRenderEvent;
-use Symfony\Component\EventDispatcher\EventDispatcher;
+use OpenEMR\Menu\MenuItems;
+use OpenEMR\Services\Globals\UserSettingsService;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Twig\Environment;
 
 // Special case where not setting up the header for a script, so using setupAssets function,
 //  which does not autoload anything. The actual header is set up in another script.
@@ -57,38 +64,39 @@ class OemrUI
     private $print;
     private $target;
     private $web_root;
-    private $ed;
-    private $twig;
+    private readonly EventDispatcherInterface $ed;
+    private readonly Environment $twig;
     private $page_id;
 
     /**
-    * Create the html string that will display the formatted heading with selected icons - expandable,
-    * action and help and generate the html code for the help modal and output all the jQuery needed to make it work.
-    *
-    * @param array $arrOeUiSettings is an associative array that contains 9 elements, string 'heading_title',
-    * int|bool 'include_patient_name', int|bool 'expandable', array 'expandable_files', string 'action', string 'action_title',
-    * string 'action_href', int|bool 'show_help_icon' and string 'help_file_name'.
-    * The int|bool 'current_state' (expanded = 1, centered = 0) value is obtained from function collectAndOrganizeExpandSetting(array("")),
-    * this function needs an indexed array as an argument (array ('expandable_files')) that contains the file name
-    * of the current file as the first element, the name of any other file that needs to open in a similar state
-    * needs to be included in this array,all names must be unique and have a '_xpd' suffix.
-    * It will be used to generate up to 4 values - string $heading, string $expandable_icon, string $action_icon and string $help_icon
-    * that will form the html string used to output the formatted heading of the page.
-    * If a feature is not required set the corresponding element in the array to an empty string
-    */
-    public function __construct($arrOeUiSettings = array())
+     * Create the html string that will display the formatted heading with selected icons - expandable,
+     * action and help and generate the html code for the help modal and output all the jQuery needed to make it work.
+     *
+     * @param array $arrOeUiSettings is an associative array that contains 9 elements, string 'heading_title',
+     *                               int|bool 'include_patient_name', int|bool 'expandable', array 'expandable_files', string 'action', string 'action_title',
+     *                               string 'action_href', int|bool 'show_help_icon' and string 'help_file_name'.
+     *                               The int|bool 'current_state' (expanded = 1, centered = 0) value is obtained from function collectAndOrganizeExpandSetting(array("")),
+     *                               this function needs an indexed array as an argument (array ('expandable_files')) that contains the file name
+     *                               of the current file as the first element, the name of any other file that needs to open in a similar state
+     *                               needs to be included in this array,all names must be unique and have a '_xpd' suffix.
+     *                               It will be used to generate up to 4 values - string $heading, string $expandable_icon, string $action_icon and string $help_icon
+     *                               that will form the html string used to output the formatted heading of the page.
+     *                               If a feature is not required set the corresponding element in the array to an empty string
+     */
+    public function __construct($arrOeUiSettings = [])
     {
         global $v_js_includes;
 
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $this->page_id = $arrOeUiSettings['page_id'] ?? 'unknown';
-        $this->heading = (!empty($arrOeUiSettings['include_patient_name']) && !empty($arrOeUiSettings['heading_title'])) ? ($arrOeUiSettings['heading_title'] ?? '') . " - " . getPatientFullNameAsString($_SESSION['pid']) : ($arrOeUiSettings['heading_title'] ?? '');
+        $this->heading = (!empty($arrOeUiSettings['include_patient_name']) && !empty($arrOeUiSettings['heading_title'])) ? ($arrOeUiSettings['heading_title'] ?? '') . " - " . getPatientFullNameAsString($session->get('pid')) : ($arrOeUiSettings['heading_title'] ?? '');
         $this->expandable = $arrOeUiSettings['expandable'] ?? null;
         $this->arrFiles = $arrOeUiSettings['expandable_files'] ?? null;
-        $this->arrAction = array(($arrOeUiSettings['action'] ?? null), ($arrOeUiSettings['action_title'] ?? null), ($arrOeUiSettings['action_href'] ?? null));
+        $this->arrAction = [($arrOeUiSettings['action'] ?? null), ($arrOeUiSettings['action_title'] ?? null), ($arrOeUiSettings['action_href'] ?? null)];
         $this->display_help_icon = $arrOeUiSettings['show_help_icon'] ?? null;
         $this->help_file = $arrOeUiSettings['help_file_name'] ?? null;
         if (!empty($arrOeUiSettings['expandable']) && !empty($arrOeUiSettings['expandable_files'])) {
-            $this->current_state = collectAndOrganizeExpandSetting($arrOeUiSettings['expandable_files']);
+            $this->current_state = UserSettingsService::collectAndOrganizeExpandSetting($arrOeUiSettings['expandable_files']);
         }
 
         $act = $this->arrAction;
@@ -98,61 +106,106 @@ class OemrUI
             $this->action = true;
         }
 
-        /**
-         * @var EventDispatcher
-         */
-        $this->ed = $GLOBALS['kernel']->getEventDispatcher();
-
-        /**
-         * @var TwigEnvironment
-         */
-        $twigContainer = new TwigContainer(null, $GLOBALS['kernel']);
-        $this->twig = $twigContainer->getTwig();
+        $kernel = OEGlobalsBag::getInstance()->getKernel();
+        $this->ed = $kernel->getEventDispatcher();
+        $this->twig = ServiceContainer::getTwig();
 
         if ($this->expandable) {
-            $this->ed->addListener(PageHeadingRenderEvent::EVENT_PAGE_HEADING_RENDER, [$this, 'expandIconListener']);
+            $this->ed->addListener(PageHeadingRenderEvent::EVENT_PAGE_HEADING_RENDER, $this->expandIconListener(...));
         }
 
         if ($this->action) {
-            $this->ed->addListener(PageHeadingRenderEvent::EVENT_PAGE_HEADING_RENDER, [$this, 'actionIconListener']);
+            $this->ed->addListener(PageHeadingRenderEvent::EVENT_PAGE_HEADING_RENDER, $this->actionIconListener(...));
         }
 
-        if ($GLOBALS['enable_help'] !== 0 && $this->display_help_icon) {
-            $this->ed->addListener(PageHeadingRenderEvent::EVENT_PAGE_HEADING_RENDER, [$this, 'helpIconListener']);
+        if (OEGlobalsBag::getInstance()->get('enable_help') !== 0 && $this->display_help_icon) {
+            $this->ed->addListener(PageHeadingRenderEvent::EVENT_PAGE_HEADING_RENDER, $this->helpIconListener(...));
         }
     }
 
+
     /**
-    * Returns the page heading based on the options passed into the constructor.
-    *
-    * @var bool $render If true, will echo the results from within this function
-    * @return string The Twig-rendered html content, suitable for simply echo'ing
-    *
-    */
-    public function pageHeading(bool $render = false): null|string
+     * Returns a default settings array that can be used with the OemrUI class
+     *
+     * @param $headingTitle  The page title to use.
+     */
+    public static function getDefaultSettings($headingTitle = ''): array
     {
-        /**
-         * @var PageHeadingRenderEvent
-         */
-        $pageHeadingEvent = $this->ed->dispatch(new PageHeadingRenderEvent($this->page_id), PageHeadingRenderEvent::EVENT_PAGE_HEADING_RENDER);
-        $vars = [
-            "primaryMenu" => $pageHeadingEvent->getPrimaryMenu(),
-            "buttonList" => $pageHeadingEvent->getActions(),
-            "heading" => $this->heading,
+        return [
+            'heading_title' => $headingTitle,
+            'include_patient_name' => false,
+            'expandable' => false,
+            'expandable_files' => [],
+            'action' => '',
+            'action_title' => '',
+            'action_href' => '',
+            'show_help_icon' => false,
+            'help_file_name' => '',
         ];
+    }
 
-        $html = $this->twig->render("oemr_ui/page_heading/partials/page_heading.html.twig", $vars);
 
-        if ($render) {
-            echo $html;
-        } else {
-            return $html;
-        }
+    /**
+     * Returns the page heading based on the options passed into the constructor.
+     *
+     * @return string The Twig-rendered html content, suitable for simply echo'ing
+     */
+    public function pageHeading(): string
+    {
+        return $this->twig->render("oemr_ui/page_heading/partials/page_heading.html.twig", $this->headingVars());
     }
 
     /**
-    * Creates the html string that will display the formatted expandable icon - fa-expand or fa-compress.
-    */
+     * Returns the page title as a heading only screen readers announce, for pages whose patient
+     * tab row names the section. It goes before the tab row, outside the collapsible part.
+     *
+     * @return string The Twig-rendered html content, suitable for PatientMenuRole::displayHorizNavBarMenu()
+     */
+    public function screenReaderHeading(): string
+    {
+        return $this->twig->render("oemr_ui/page_heading/partials/sr_heading.html.twig", [
+            "heading" => is_string($this->heading) ? $this->heading : '',
+        ]);
+    }
+
+    /**
+     * Returns the heading's controls (title nav content and action icons) without the visible
+     * title, for the right-hand end of the patient tab row. Pages that show the patient tab row
+     * use this and screenReaderHeading() instead of pageHeading(), since the active tab already
+     * names the section.
+     *
+     * @return string The Twig-rendered html content, suitable for PatientMenuRole::displayHorizNavBarMenu()
+     */
+    public function tabRowControls(): string
+    {
+        return $this->twig->render("oemr_ui/page_heading/partials/tab_row_controls.html.twig", $this->headingVars());
+    }
+
+    /**
+     * Collect the heading pieces from PageHeadingRenderEvent listeners.
+     *
+     * @return array{primaryMenu: MenuItems, buttonList: array<mixed>, heading: string, titleNavContent: string}
+     */
+    private function headingVars(): array
+    {
+        $pageHeadingEvent = $this->ed->dispatch(
+            new PageHeadingRenderEvent($this->page_id),
+            PageHeadingRenderEvent::EVENT_PAGE_HEADING_RENDER
+        );
+
+        return [
+            "primaryMenu" => $pageHeadingEvent->getPrimaryMenuItems(),
+            "buttonList" => $pageHeadingEvent->getActions(),
+            "heading" => is_string($this->heading) ? $this->heading : '',
+            // Title/Patient ---------- Context Dropdown when enabled --------- Action Buttons
+            "titleNavContent" => $pageHeadingEvent->getTitleNavContent()
+        ];
+    }
+
+
+    /**
+     * Creates the html string that will display the formatted expandable icon - fa-expand or fa-compress.
+     */
     public function expandIconListener(PageHeadingRenderEvent $e): PageHeadingRenderEvent
     {
         $current_state = $this->current_state;
@@ -167,8 +220,10 @@ class OemrUI
             'title' => $title,
             'href' => "#",
             'iconClass' => "fa fa-fw fa-lg $icon",
+            // The link is the control screen readers announce; its icon is decoration.
             'attributes' => [
-                'aria-hidden' => 'true',
+                'role' => 'button',
+                'aria-label' => $title,
             ],
             'anchorClasses' => [
                 $anchor_class,
@@ -183,27 +238,25 @@ class OemrUI
     }
 
     /**
-    * Will return the container class value either 'container' or 'container-fluid'
-    *
-    * @return string $container that will reflect the current state of the page i.e. expanded = 'container-fluid' or centered = 'container'
-    */
-    public function oeContainer()
+     * Will return the container class value either 'container' or 'container-fluid'
+     *
+     * @return string $container that will reflect the current state of the page i.e. expanded = 'container-fluid' or centered = 'container'
+     */
+    public function oeContainer(): string
     {
-        $container = ($this->current_state) ? 'container-fluid' : 'container';
-        return $container;
+        return ($this->current_state) ? 'container-fluid' : 'container';
     }
 
     /**
-    * Creates the html string that will display the formatted action/re-direction icon - for conceal, reveal, search, reset, link and back.
-    *
-    * Considers the following
-    * * $action (reset/conceal/reveal/search/link/back), what kind of action is being taken
-    * * $action_title, the Tooltip title, optional
-    * * $action_href, the HREF (used only for reset, link, and back)
-    *
-    * @TBD this was narrowly scoped when introduced. These actions should probably be there own separate buttons with custom listeners
-    *
-    */
+     * Creates the html string that will display the formatted action/re-direction icon - for conceal, reveal, search, reset, link and back.
+     *
+     * Considers the following
+     * * $action (reset/conceal/reveal/search/link/back), what kind of action is being taken
+     * * $action_title, the Tooltip title, optional
+     * * $action_href, the HREF (used only for reset, link, and back)
+     *
+     * @TBD this was narrowly scoped when introduced. These actions should probably be there own separate buttons with custom listeners
+     */
     public function actionIconListener(PageHeadingRenderEvent $e)
     {
         $arrAction = $this->arrAction;
@@ -217,11 +270,11 @@ class OemrUI
             return;
         }
 
-        $action_href = ($action_href) ? $action_href : "#";
+        $action_href = $action_href ?: "#";
         $id = "advanced-action";
         switch ($action) {
             case "reset":
-                $action_title = ($action_title) ? $action_title : xl("Reset");
+                $action_title = $action_title ?: xl("Reset");
                 $icon = "fa-undo";
                 break;
             case "conceal":
@@ -243,13 +296,14 @@ class OemrUI
                 $action_href = "#";
                 break;
             case "link":
-                $target = (strpos($action_href, 'http') !== false) ? "_blank" : "_self";
-                $action_title = ($action_title) ? $action_title : xl("Click to go to page");
+                $target = (str_contains((string)$action_href, 'http')) ? "_blank" : "_self";
+                $action_title = $action_title ?: xl("Click to go to page");
                 $icon = "fa-external-link-alt";
                 break;
             case "back":
-                $action_title = ($action_title) ? $action_title : xl("Go Back");
-                $arrow_direction = ($_SESSION['language_direction'] == 'rtl') ? "fa-arrow-circle-right" : "fa-arrow-circle-left";
+                $action_title = $action_title ?: xl("Go Back");
+                $session = SessionWrapperFactory::getInstance()->getActiveSession();
+                $arrow_direction = ($session->get('language_direction') === 'rtl') ? "fa-arrow-circle-right" : "fa-arrow-circle-left";
                 $icon = $arrow_direction;
                 break;
             default:
@@ -277,20 +331,19 @@ class OemrUI
     }
 
     /**
-    * Creates the html string that will display the formatted help icon - fa-question-circle.
-    *
-    * @param int|bool  $display_help_icon
-    *
-    * @return string $help_icon that will output the help icon html string
-    *
-    */
+     * Creates the html string that will display the formatted help icon - fa-question-circle.
+     *
+     * @param int|bool $display_help_icon
+     *
+     * @return string $help_icon that will output the help icon html string
+     */
     public function helpIconListener(PageHeadingRenderEvent $e)
     {
         $title = "";
-        if ($GLOBALS['enable_help'] == "1") {
+        if (OEGlobalsBag::getInstance()->get('enable_help') == "1") {
             $title = xl("Click to view Help");
-        } elseif ($GLOBALS['enable_help'] == "2") {
-            $title = xl("Enable help under your User Menu > Settings > Featurees > Enable Help Modal");
+        } elseif (OEGlobalsBag::getInstance()->get('enable_help') == "2") {
+            $title = xl("Enable help under your User Menu > Settings > Features > Enable Help Modal");
         }
 
         $id = 'help-href';
@@ -316,28 +369,27 @@ class OemrUI
     }
 
     /**
-    * Output the help modal html along with the jQuery to make it work.
-    *
-    * $param string $help_file - name of the help file to be displayed, must exists in Documentation/help_files
-    * will echo the entire html string of the help modal and the jQuery, needs to be used as the first line after the container div
-    *
-    * @todo Move this to a twig file, RD 1/12/2023
-    *
-    * @return void
-    *
-    */
-    private function helpFileModal($help_file = '')
+     * Output the help modal html along with the jQuery to make it work.
+     *
+     * @param string $help_file - name of the help file to be displayed, must exists in Documentation/help_files
+     * will echo the entire html string of the help modal and the jQuery, needs to be used as the first line after the container div
+     *
+     * @return void
+     *
+     * @todo Move this to a twig file, RD 1/12/2023
+     */
+    private function helpFileModal($help_file = ''): void
     {
         $help_file = $this->help_file;
         $close = xla("Close");
         $print = xla("Print");
         if ($help_file) {
             $help_file = attr($help_file);
-            $help_file = $GLOBALS['webroot'] . "/Documentation/help_files/$help_file";
-            $modal_body = "<iframe src=\"$help_file\" id='targetiframe' class='w-100 h-100 border-0' style='overflow-x: hidden;'
+            $help_file = OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . "/Documentation/help_files/$help_file";
+            $modal_body = "<iframe src='' data-src='$help_file' id='targetiframe' class='w-100 h-100 border-0' style='overflow-x: hidden;'
                                 allowtransparency='true'></iframe>";
         } else {
-            $modal_body = "<h3> <i class='fa fa-exclamation-triangle  oe-text-red' aria-hidden='true'></i> " . xlt("Check if a help file exists for this page in") . " " . text("Documentation/help_files") . ".<br /><br />" . xlt("Then pass it's name as a value to the element" . " " . text("'help_file_name'") . " "  .  "in the associative array") . " " . text("\$arrOeUiSettings") . ".<br /><br />" . xlt("If the help file does not exist create one and place it in") . " " . text("Documentation/help_files") . ".<br />" . "</h3>";
+            $modal_body = "<h3> <i class='fa fa-exclamation-triangle  oe-text-red' aria-hidden='true'></i> " . xlt("Check if a help file exists for this page in") . " " . text("Documentation/help_files") . ".<br /><br />" . xlt("Then pass it's name as a value to the element" . " " . text("'help_file_name'") . " " . "in the associative array") . " " . text("\$arrOeUiSettings") . ".<br /><br />" . xlt("If the help file does not exist create one and place it in") . " " . text("Documentation/help_files") . ".<br />" . "</h3>";
         }
         $help_modal = <<<HELP
         <div class="row">
@@ -367,6 +419,14 @@ class OemrUI
             $(".modal-dialog").addClass('drag-action');
             $(".modal-content").addClass('resize-action');
             var helpTitle = $('#help-href').prop('title');
+            // Load the help iframe on first open, not at page render.
+            // Delegated to document because #myModal is replaced after page load.
+            $(document).on('click', '#help-href', function () {
+                var iframe = $('#targetiframe');
+                if (!iframe.attr('src') && iframe.data('src')) {
+                    iframe.attr('src', iframe.data('src'));
+                }
+            });
             $('#myModal').on('hidden.bs.modal', function (e) {
                 $('#help-href').prop('title', '');
             });
@@ -380,23 +440,23 @@ class OemrUI
     }
 
     /**
-    * Generates the jQuery for the form to toggle between 'expanded' and 'centered' states.
-    *
-    * @todo Move this to a twig file, RD 1/12/2023
-    *
-    * @param array $arrFiles - that contains the files names that need to be toggled between 'expanded' and 'centered' states
-    * will generate the jQuery that will be outputted on the page by function oeBelowContainerDiv()
-    *
-    * @return void
-    *
-    */
-    private function headerExpandJs($arrFiles = array())
+     * Generates the jQuery for the form to toggle between 'expanded' and 'centered' states.
+     *
+     * @param array $arrFiles - that contains the files names that need to be toggled between 'expanded' and 'centered' states
+     *                        will generate the jQuery that will be outputted on the page by function oeBelowContainerDiv()
+     *
+     * @return void
+     *
+     * @todo Move this to a twig file, RD 1/12/2023
+     */
+    private function headerExpandJs($arrFiles = []): void
     {
         $expandTitle = xlj("Click to Contract and set to henceforth open in Centered mode");
         $contractTitle = xlj("Click to Expand and set to henceforth open in Expanded mode");
         $arrFiles = json_encode($this->arrFiles);
-        $web_root = $GLOBALS['webroot'];
-        $collectToken = js_escape(CsrfUtils::collectCsrfToken());
+        $web_root = OEGlobalsBag::getInstance()->getKernel()->getWebRoot();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $collectToken = js_escape(CsrfUtils::collectCsrfToken(session: $session));
         $header_expand_js = <<<EXP
         <script>
         $(window).on('resize', function() {//hide icon on smaller devices as width is almost 100%
@@ -412,6 +472,16 @@ class OemrUI
         });
 
         $(function () {
+            // The link is announced as a button, so Space works it as Enter does, without scrolling the page.
+            $('.expand_contract').on('keydown', function (e) {
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    // Held down, Space repeats: toggle once per press.
+                    if (!e.originalEvent || !e.originalEvent.repeat) {
+                        $(this).trigger('click');
+                    }
+                }
+            });
             $('.expand_contract').click(function () {
                 var elementTitle;
                 var expandTitle = {$expandTitle};
@@ -452,7 +522,7 @@ class OemrUI
                         });
                     }
                 }
-                $(this).prop('title', elementTitle);
+                $(this).prop('title', elementTitle).attr('aria-label', elementTitle);
             });
         });
         </script>
@@ -462,17 +532,16 @@ class OemrUI
     }
 
     /**
-    * Generates the jQuery to enable an element to toggle between hidden and revealed states.
-    *
-    * @todo Move this to a twig file, RD 1/12/2023
-    *
-    * @param array $arrAction - first element contains the string for type of action - needed only for actions search, reveal and conceal
-    * will generate the jQuery that will be outputted on the page by function oeBelowContainerDiv()
-    *
-    * @return void
-    *
-    */
-    private function headerActionJs($arrAction = array())
+     * Generates the jQuery to enable an element to toggle between hidden and revealed states.
+     *
+     * @param array $arrAction - first element contains the string for type of action - needed only for actions search, reveal and conceal
+     *                         will generate the jQuery that will be outputted on the page by function oeBelowContainerDiv()
+     *
+     * @return void
+     *
+     * @todo Move this to a twig file, RD 1/12/2023
+     */
+    private function headerActionJs($arrAction = []): void
     {
         $arrAction = $this->arrAction;
         $page = attr(str_replace(" ", "", $this->heading));
@@ -480,10 +549,10 @@ class OemrUI
         // Build the labels for when the icon is moused-over
         $labels = "";
         if ($arrAction[0] == 'search') {
-            $labels .= "var showTitle = " .  xlj('Click to show search') . "\r\n;";
+            $labels .= "var showTitle = " . xlj('Click to show search') . "\r\n;";
             $labels .= "var hideTitle = " . xlj('Click to hide search') . "\r\n;";
         } elseif ($arrAction[0] == 'reveal' || $arrAction[0] == 'conceal') {
-            $labels .= "var hideTitle = " .  xlj('Click to Hide') . "\r\n;";
+            $labels .= "var hideTitle = " . xlj('Click to Hide') . "\r\n;";
             $labels .= "var showTitle = " . xlj('Click to Show') . "\r\n;";
         }
 
@@ -512,9 +581,9 @@ class OemrUI
                 let element = document.querySelector('a#show_hide i');
                 let elementIcon = document.querySelector('a#show_hide i');
         SHWTOP;
-            echo $action_top_js . "\r\n";
+        echo $action_top_js . "\r\n";
 
-                $action_bot_js = <<<SHWBOT
+        $action_bot_js = <<<SHWBOT
 
                 elementIcon.classList.toggle(showActionClass);
                 elementIcon.classList.toggle(hideActionClass);
@@ -548,7 +617,7 @@ class OemrUI
             if (shouldDisplay) {
                 if (document.querySelector('.hideaway')) {
                     document.querySelector('.hideaway').classList.remove('d-none');
-                }    
+                }
                 if (document.getElementById(showActionClass) && document.getElementById(hideActionClass)) {
                     elementIcon.classList.remove(showActionClass);
                     elementIcon.classList.add(hideActionClass);
@@ -562,15 +631,14 @@ class OemrUI
     }
 
     /**
-    * Output the help modal html with needed jQuery, jQuery to enable an element to toggle between 'hidden' and 'revealed states'
-    * and/or 'expand' and 'centered' states.
-    *
-    * based on the values in the associative array $arrOeUiSettings the relevant code will be outputted to the page
-    * for consistency always call this function just below the container div on the page
-    *
-    * @return void
-    *
-    */
+     * Output the help modal html with needed jQuery, jQuery to enable an element to toggle between 'hidden' and 'revealed states'
+     * and/or 'expand' and 'centered' states.
+     *
+     * based on the values in the associative array $arrOeUiSettings the relevant code will be outputted to the page
+     * for consistency always call this function just below the container div on the page
+     *
+     * @return void
+     */
     public function oeBelowContainerDiv()
     {
         $this->display_help_icon ? $this->helpFileModal() : '';

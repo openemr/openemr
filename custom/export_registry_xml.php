@@ -1,26 +1,32 @@
 <?php
 
- // Copyright (C) 2011 Ensoftek
- //
- // This program is free software; you can redistribute it and/or
- // modify it under the terms of the GNU General Public License
- // as published by the Free Software Foundation; either version 2
- // of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Ensoftek
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
  // This program exports report to PQRI 2009 XML format.
 
 
 require_once("../interface/globals.php");
-require_once("../library/patient.inc.php");
 require_once "../library/options.inc.php";
 require_once("../library/clinical_rules.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
-if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"])) {
-    CsrfUtils::csrfNotVerified();
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Export Registry XML", xl("Export Registry XML"));
 }
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
 //Remove time limit, since script can take many minutes
 set_time_limit(0);
@@ -29,20 +35,20 @@ set_time_limit(0);
 // is increased, these cpu intensive reports will have less affect on the performance
 // of other server activities, albeit it may negatively impact the performance
 // of this report (note this is only applicable for linux).
-if (!empty($GLOBALS['cdr_report_nice'])) {
-    proc_nice($GLOBALS['cdr_report_nice']);
+if (!empty(OEGlobalsBag::getInstance()->get('cdr_report_nice'))) {
+    proc_nice(OEGlobalsBag::getInstance()->get('cdr_report_nice'));
 }
 
-function getLabelNumber($label)
+function getLabelNumber($label): string
 {
 
-    if (strlen($label) == 0) {
+    if (strlen((string) $label) == 0) {
         return "1";
     }
 
-    $tokens = explode(" ", $label);
+    $tokens = explode(" ", (string) $label);
 
-    $num_tokens = sizeof($tokens);
+    $num_tokens = count($tokens);
     if ($tokens[$num_tokens - 1] != null) {
         if (is_numeric($tokens[$num_tokens - 1])) {
             return $tokens[$num_tokens - 1];
@@ -69,8 +75,8 @@ function getMeasureNumber($row)
 
 
 // Collect parameters (set defaults if empty)
-$target_date = (isset($_GET['target_date'])) ? trim($_GET['target_date']) : date('Y-m-d H:i:s');
-$nested = (isset($_GET['nested'])) ? trim($_GET['nested']) : 'false';
+$target_date = (isset($_GET['target_date'])) ? trim((string) $_GET['target_date']) : date('Y-m-d H:i:s');
+$nested = (isset($_GET['nested'])) ? trim((string) $_GET['nested']) : 'false';
 $xml = new PQRIXml();
 
 // Add the XML parent tag.
@@ -80,7 +86,7 @@ $xml->open_submission();
 $xml->add_file_audit_data();
 
 // Add the registry entries
-if ($nested == 'false') {
+if ($nested === 'false') {
     $xml->add_registry('A');
 } else {
     $xml->add_registry('E');
@@ -88,7 +94,7 @@ if ($nested == 'false') {
 
 
 // Add the measure groups.
-if ($nested == 'false') {
+if ($nested === 'false') {
         // Collect results (note using the batch method to decrease memory overhead and improve performance)
     $dataSheet = test_rules_clinic_batch_method('collate_outer', 'cqm_2011', $target_date, 'report', '', '');
 } else {
@@ -100,7 +106,7 @@ $firstProviderFlag = true;
 $firstPlanFlag = true;
 $existProvider = false;
 
-if ($nested == 'false') {
+if ($nested === 'false') {
      $xml->open_measure_group('X');
 }
 
@@ -109,7 +115,7 @@ foreach ($dataSheet as $row) {
     if (isset($row['is_main']) || isset($row['is_sub'])) {
         if (isset($row['is_main'])) {
             // Add PQRI measures
-            $pqri_measures = array();
+            $pqri_measures = [];
             $pqri_measures['pqri-measure-number'] =  getMeasureNumber($row);
             $pqri_measures['patient-population'] = getLabelNumber($row['population_label']);
             $pqri_measures['numerator'] = getLabelNumber($row['numerator_label']);
@@ -120,7 +126,7 @@ foreach ($dataSheet as $row) {
             $pqri_measures['performance-not-met-instances'] = (string)$performance_not_met_instances;
             $pqri_measures['performance-rate'] = $row['percentage'];
             $pqri_measures['reporting-rate'] = (($row['pass_filter'] - $row['excluded']) / $row['pass_filter']) * 100;
-                $pqri_measures['reporting-rate'] = $pqri_measures['reporting-rate'] . '%';
+                $pqri_measures['reporting-rate'] .= '%';
             $xml->add_pqri_measures($pqri_measures);
         } else { // $row[0] == "sub"
         }
@@ -130,7 +136,7 @@ foreach ($dataSheet as $row) {
         }
 
          // Add the provider
-        $physician_ids = array();
+        $physician_ids = [];
         if (!empty($row['npi']) || !empty($row['federaltaxid'])) {
             if (!empty($row['npi'])) {
                 $physician_ids['npi'] = $row['npi'];
@@ -153,12 +159,12 @@ foreach ($dataSheet as $row) {
                 $xml->close_provider();
             }
 
-            if ($nested == 'true') {
+            if ($nested === 'true') {
                 $xml->close_measure_group();
             }
         }
 
-        if ($nested == 'true') {
+        if ($nested === 'true') {
             $xml->open_measure_group($row['cqm_measure_group']);
         }
 
@@ -167,7 +173,7 @@ foreach ($dataSheet as $row) {
     }
 }
 
-if ($existProvider == true) {
+if ($existProvider) {
     $xml->close_provider();
     $xml->close_measure_group();
 }

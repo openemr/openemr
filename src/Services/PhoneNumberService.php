@@ -6,12 +6,20 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2023 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2024 Care Management Solutions, Inc. <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services;
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\ValueObjects\PhoneNumber;
+use OpenEMR\Common\ValueObjects\TypedPhoneNumber;
 use Particle\Validator\Validator;
 
 class PhoneNumberService extends BaseService
@@ -20,8 +28,8 @@ class PhoneNumberService extends BaseService
     public string $area_code;
     public string $prefix;
     public string $number;
-    public int    $type;
-    private int   $foreignId;
+    public int $type;
+    private int $foreignId;
 
     public function __construct()
     {
@@ -46,7 +54,10 @@ class PhoneNumberService extends BaseService
         return $validator->validate($phoneNumber);
     }
 
-    public function insert($data, $foreignId)
+    /**
+     * @param ?PhoneType $type the number's type; null stores it as $this->type (work, unless set)
+     */
+    public function insert($data, $foreignId, ?PhoneType $type = null): int
     {
         $freshId = $this->getFreshId("id", "phone_numbers");
         $this->foreignId = $foreignId;
@@ -62,22 +73,18 @@ class PhoneNumberService extends BaseService
         $phoneNumbersSql .= "     type=?,";
         $phoneNumbersSql .= "     foreign_id=?";
 
-        $phoneNumbersSqlResults = sqlInsert(
+        QueryUtils::sqlInsert(
             $phoneNumbersSql,
-            array(
+            [
                 $freshId,
                 self::COUNTRY_CODE,
                 $this->area_code,
                 $this->prefix,
                 $this->number,
-                $this->type,
+                $type->value ?? $this->type,
                 $this->foreignId
-            )
+            ]
         );
-
-        if (!$phoneNumbersSqlResults) {
-            return false;
-        }
 
         return $freshId;
     }
@@ -91,29 +98,28 @@ class PhoneNumberService extends BaseService
         $phoneNumbersSql .= "     country_code=?,";
         $phoneNumbersSql .= "     area_code=?,";
         $phoneNumbersSql .= "     prefix=?,";
-        $phoneNumbersSql .= "     number=?,";
-        $phoneNumbersSql .= "     type=?";
-        $phoneNumbersSql .= "     WHERE foreign_id=?";
+        $phoneNumbersSql .= "     number=? ";
+        $phoneNumbersSql .= "     WHERE foreign_id=? AND type=?";
 
         $phoneNumbersSqlResults = sqlStatement(
             $phoneNumbersSql,
-            array(
+            [
                 self::COUNTRY_CODE,
                 $this->area_code ,
                 $this->prefix,
                 $this->number,
-                $this->type,
-                $this->foreignId
-            )
+                $this->foreignId,
+                $this->type
+            ]
         );
 
         if (!$phoneNumbersSqlResults) {
             return false;
         }
 
-        $phoneNumbersIdSqlResults = sqlQuery("SELECT id FROM phone_numbers WHERE foreign_id=?", $this->foreignId);
+        $phoneNumbersIdSqlResults = sqlQuery("SELECT id FROM phone_numbers WHERE foreign_id=?", [$this->foreignId]);
 
-        if (empty($phoneNumbersIdSqlResults)) {
+        if (!$phoneNumbersIdSqlResults) {
             $this->insert($data, $foreignId);
         }
         return $phoneNumbersIdSqlResults["id"] ?? null;
@@ -121,7 +127,7 @@ class PhoneNumberService extends BaseService
 
     public function getPhoneParts(string $phone_number)
     {
-        $phone_parts = array();
+        $phone_parts = [];
         preg_match(
             "/(\d\d\d)\D*(\d\d\d)\D*(\d\d\d\d)/",
             $phone_number,
@@ -136,6 +142,103 @@ class PhoneNumberService extends BaseService
     public function getOneByForeignId($foreignId)
     {
         $sql = "SELECT * FROM phone_numbers WHERE foreign_id=?";
-        return sqlQuery($sql, array($foreignId));
+        return sqlQuery($sql, [$foreignId]);
+    }
+
+    /**
+     * Get all phone numbers for a given foreign ID.
+     *
+     * @param int $foreignId The foreign ID to search for
+     * @return list<array<mixed>> Array of phone number records ordered by type, then id
+     */
+    public function getPhonesByForeignId(int $foreignId): array
+    {
+        $sql = 'SELECT * FROM phone_numbers WHERE foreign_id = ? ORDER BY type, id';
+        return QueryUtils::fetchRecords($sql, [$foreignId]);
+    }
+
+    /**
+     * The newest saved WORK and FAX number of a record, at most one of each.
+     *
+     * Older saves could leave several rows of a type; only the newest counts.
+     * A type whose newest row has no 10-digit national number is left out
+     * rather than answered with an older row, so replaceNumbers() keeps that
+     * type's saved rows instead of overwriting the newest with an older one.
+     *
+     * @return list<TypedPhoneNumber>
+     */
+    public function getWorkAndFaxNumbers(int $foreignId): array
+    {
+        $newest = [];
+        foreach ($this->getPhonesByForeignId($foreignId) as $record) {
+            $type = is_int($record['type']) ? PhoneType::tryFrom($record['type']) : null;
+            if ($type !== PhoneType::WORK && $type !== PhoneType::FAX) {
+                continue;
+            }
+            $parts = '';
+            foreach (['area_code', 'prefix', 'number'] as $column) {
+                $parts .= is_string($record[$column] ?? null) ? $record[$column] : '';
+            }
+            // Rows arrive in id order within a type, so the last one wins.
+            $newest[$type->value] = [$type, $parts];
+        }
+        $numbers = [];
+        foreach ($newest as [$type, $parts]) {
+            $typed = TypedPhoneNumber::tryCreate($parts, $type);
+            if ($typed?->phoneNumber->getNationalDigits() !== null) {
+                $numbers[] = $typed;
+            }
+        }
+        return $numbers;
+    }
+
+    /**
+     * Replace a record's saved rows of each type in $numbers with that number.
+     *
+     * Each type's rows are cleared before its number is inserted, which
+     * collapses duplicate rows that older saves left. A type with no entry
+     * in $numbers keeps its rows, as does an entry with no 10-digit national
+     * number, which the area_code/prefix/number columns cannot store.
+     *
+     * @param list<TypedPhoneNumber> $numbers at most one per type
+     */
+    public function replaceNumbers(int $foreignId, array $numbers): void
+    {
+        foreach ($numbers as $phone) {
+            $nationalDigits = $phone->phoneNumber->getNationalDigits();
+            if ($nationalDigits === null) {
+                continue;
+            }
+            QueryUtils::sqlStatementThrowException(
+                'DELETE FROM phone_numbers WHERE foreign_id = ? AND type = ?',
+                [$foreignId, $phone->type->value]
+            );
+            $this->type = $phone->type->value;
+            $this->insert(['phone' => $nationalDigits], $foreignId);
+        }
+    }
+
+    /**
+     * Try to format a phone number, returning original with warning on failure.
+     *
+     * Use this when you want to display a formatted phone number but need to
+     * preserve the original input if formatting fails.
+     *
+     * @param string $phone The phone number to format
+     * @param string $defaultRegion Default region code (default: 'US')
+     * @return string Formatted phone number or original if formatting fails
+     */
+    public static function tryFormatPhone(string $phone, string $defaultRegion = 'US'): string
+    {
+        if ($phone === '') {
+            return '';
+        }
+        $parsed = PhoneNumber::tryParse($phone, $defaultRegion);
+        $formatted = $parsed?->isPossible() ? $parsed->formatLocal() : '';
+        if ($formatted === '') {
+            ServiceContainer::getLogger()->warning("Could not format phone number", ['phone' => $phone]);
+            return $phone;
+        }
+        return $formatted;
     }
 }

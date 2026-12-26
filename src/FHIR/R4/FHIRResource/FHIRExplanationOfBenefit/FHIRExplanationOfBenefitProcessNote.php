@@ -73,25 +73,25 @@ class FHIRExplanationOfBenefitProcessNote extends FHIRBackboneElement implements
      * A number to uniquely identify a note entry.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $number = null;
+    public $number;
 
     /**
      * The business purpose of the note text.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRNoteType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The explanation or description associated with the processing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * A code to define the language used in the text of the note.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $language = null;
+    public $language;
 
     /**
      * @var string
@@ -213,7 +213,7 @@ class FHIRExplanationOfBenefitProcessNote extends FHIRBackboneElement implements
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -221,7 +221,7 @@ class FHIRExplanationOfBenefitProcessNote extends FHIRBackboneElement implements
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->number)) {
@@ -240,15 +240,13 @@ class FHIRExplanationOfBenefitProcessNote extends FHIRBackboneElement implements
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ExplanationOfBenefitProcessNote xmlns="http://hl7.org/fhir"></ExplanationOfBenefitProcessNote>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ExplanationOfBenefitProcessNote xmlns="http://hl7.org/fhir"></ExplanationOfBenefitProcessNote>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->number)) {
             $this->number->xmlSerialize(true, $sxe->addChild('number'));

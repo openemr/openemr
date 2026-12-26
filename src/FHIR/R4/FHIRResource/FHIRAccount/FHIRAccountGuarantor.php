@@ -73,19 +73,19 @@ class FHIRAccountGuarantor extends FHIRBackboneElement implements \JsonSerializa
      * The entity who is responsible.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $party = null;
+    public $party;
 
     /**
      * A guarantor may be placed on credit hold or otherwise have their role temporarily suspended.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $onHold = null;
+    public $onHold;
 
     /**
      * The timeframe during which the guarantor accepts responsibility for the account.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string
@@ -184,7 +184,7 @@ class FHIRAccountGuarantor extends FHIRBackboneElement implements \JsonSerializa
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -192,7 +192,7 @@ class FHIRAccountGuarantor extends FHIRBackboneElement implements \JsonSerializa
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->party)) {
@@ -208,15 +208,13 @@ class FHIRAccountGuarantor extends FHIRBackboneElement implements \JsonSerializa
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<AccountGuarantor xmlns="http://hl7.org/fhir"></AccountGuarantor>');
-        }
+        $sxe ??= new \SimpleXMLElement('<AccountGuarantor xmlns="http://hl7.org/fhir"></AccountGuarantor>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->party)) {
             $this->party->xmlSerialize(true, $sxe->addChild('party'));

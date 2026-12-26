@@ -1,17 +1,17 @@
 <?php
 
 /**
- * DateSearchField.php  Holds the DateSearchField class which is represents a date/datetime search field on a piece of
+ * DateSearchField.php  Holds the DateSearchField class which represents a date/datetime search field on a piece of
  * data contained in the OpenEMR system.  The search field will take in an array of values that are in the ISO8601 format
  * and parse them.  Fuzzy matching is supporting from left to right matching (in order of specificity ie a fuzzy search on
- * month must be preceeded by year).  If a time component is specified both hours and minutes are required with seconds
- * being optional.  Currently Timezone parsing is not supported.
+ * month must be preceded by year).  If a time component is specified both hours and minutes are required with seconds
+ * being optional.  A value with no timezone is read in the server's timezone.
  *
  * In order to support fuzzy matching (equality, greater than, greater than or equal to, etc) each value being searched
  * on is converted into a DatePeriod with a start and end date component.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -36,7 +36,29 @@ class DateSearchField extends BasicSearchField
     // This regex pattern was adopted from the Asymmetrik/node-fhir-server-mongo project.  It can be seen here
     // https://github.com/Asymmetrik/node-fhir-server-mongo/blob/104037de07a1a1a49adb3de45beb1ae1283f67bb/src/utils/querybuilder.util.js#L273
     // This line is licensed under the MIT license and was last accessed on April 20th 2021
-    private const COMPARATOR_MATCH = "/^(\D{2})?(\d{4})(-\d{2})?(-\d{2})?(?:(T\d{2}:\d{2})(:\d{2})?)?(Z|(\+|-)(\d{2}):(\d{2}))?$/";
+    // This line was updated on July 6th 2023 to support the fractional seconds (represented in milliseconds) component of the ISO8601 standard
+    // per the https://build.fhir.org/search.html#date parameter format yyyy-mm-ddThh:mm:ss.ssss[Z|(+|-)hh:mm]
+    private const COMPARATOR_MATCH = "/^(\D{2})?(\d{4})(-\d{2})?(-\d{2})?(?:(T\d{2}:\d{2})(?:(:\d{2})(\.\d{1,9})?)?)?(Z|(\+|-)(\d{2}):(\d{2}))?$/";
+
+    // php's DATE_ATOM does not handle milliseconds so we have to add them in manually
+    public const DATE_ATOM_MILLISECONDS = 'Y-m-d\TH:i:s.uP';
+
+    // the same format for a value that has no timezone
+    private const DATE_LOCAL_MILLISECONDS = 'Y-m-d\TH:i:s.u';
+
+    private const COMPARATOR_INDEX_FULL = 0;
+
+    private const COMPARATOR_INDEX_COMPARATOR = 1;
+    private const COMPARATOR_INDEX_YEAR = 2;
+    private const COMPARATOR_INDEX_MONTH = 3;
+    private const COMPARATOR_INDEX_DAY = 4;
+    private const COMPARATOR_INDEX_HOUR_MINUTE = 5;
+    private const COMPARATOR_INDEX_SECONDS = 6;
+    private const COMPARATOR_INDEX_MILLISECONDS = 7;
+    private const COMPARATOR_INDEX_TIMEZONE = 8;
+    private const COMPARATOR_INDEX_TIMEZONE_SIGN = 9;
+    private const COMPARATOR_INDEX_TIMEZONE_HOUR = 10;
+    private const COMPARATOR_INDEX_TIMEZONE_MINUTE = 11;
 
     /**
      * The different types of dates that are available
@@ -51,8 +73,7 @@ class DateSearchField extends BasicSearchField
     /**
      * DateSearchField constructor.  Constructs the object and parses all values into valid SearchFieldComparableValue objects
      * that can be used by OpenEMR services to perform searches.
-     * @param $field
-     * @param $values
+     *
      * @param bool $isAnd
      */
     public function __construct($field, $values, $dateType = self::DATE_TYPE_DATETIME, $isAnd = false)
@@ -71,7 +92,7 @@ class DateSearchField extends BasicSearchField
 
     public function setDateType($dateType)
     {
-        if (array_search($dateType, self::DATE_TYPES) === false) {
+        if (!in_array($dateType, self::DATE_TYPES)) {
             throw new \InvalidArgumentException("Invalid date type found '$dateType'");
         }
         $this->dateType = $dateType;
@@ -90,7 +111,7 @@ class DateSearchField extends BasicSearchField
 
             $convertedFields[] = $this->createDateComparableValue($value);
         }
-        parent::setValues($convertedFields);
+        return parent::setValues($convertedFields);
     }
 
     /**
@@ -103,7 +124,6 @@ class DateSearchField extends BasicSearchField
 
 
     /**
-     * @param $value
      * @return SearchFieldComparableValue The created comparable value that will be used for querying against this search field.
      * @throws \InvalidArgumentException if the date format is not a valid ISO8610 format or if the date format does not follow FHIR spec.
      */
@@ -114,37 +134,33 @@ class DateSearchField extends BasicSearchField
         // unfortunately php will fill in the date with the current date which does not conform to spec.
         // spec requires that we fill in missing values with the lowest bounds of missing parameters.
 
-        if (preg_match(self::COMPARATOR_MATCH, $value, $matches, PREG_UNMATCHED_AS_NULL) !== 1) {
-            throw new \InvalidArgumentException("Date format invalid must match ISO8610 format and values SHALL be populated from left to right");
+        if (preg_match(self::COMPARATOR_MATCH, (string) $value, $matches, PREG_UNMATCHED_AS_NULL) !== 1) {
+            throw new \InvalidArgumentException("Date format invalid must match ISO8601 format and values SHALL be populated from left to right");
         }
-        if (empty($matches[2])) {
+        if (empty($matches[self::COMPARATOR_INDEX_YEAR])) {
             throw new \InvalidArgumentException("Date format requires the year to be specified");
         }
 
-        if (!empty($matches[5]) && empty($matches[6])) {
-            throw new \InvalidArgumentException("Date format requires minutes to be specified if an hour is provided");
-        }
-
-        $comparator = $matches[1] ?? SearchComparator::EQUALS;
+        $comparator = $matches[self::COMPARATOR_INDEX_COMPARATOR] ?? SearchComparator::EQUALS;
         if (!SearchComparator::isValidComparator($comparator)) {
             // TODO: adunsulag should we make this a specific Search Exception so we can report back an Operation Outcome?
             throw new \InvalidArgumentException("Invalid comparator found for value " . $value);
         }
 
-        $lowerBoundRange = ['y' => $matches[2], 'm' => 1, 'd' => 1, 'H' => 0, 'i' => 0, 's' => 0, 'tz' => date('P')];
-        $upperBoundRange = ['y' => $matches[2], 'm' => 12, 'd' => 31, 'H' => 23, 'i' => 59, 's' => 59, 'tz' => date('P')];
+        $lowerBoundRange = ['y' => $matches[self::COMPARATOR_INDEX_YEAR], 'm' => 1, 'd' => 1, 'H' => 0, 'i' => 0, 's' => 0, 'ms' => 0];
+        $upperBoundRange = ['y' => $matches[self::COMPARATOR_INDEX_YEAR], 'm' => 12, 'd' => 31, 'H' => 23, 'i' => 59, 's' => 59, 'ms' => 999];
 
         // month
-        if (!empty($matches[3])) {
-            $month = intval(substr($matches[3], 1));
+        if (!empty($matches[self::COMPARATOR_INDEX_MONTH])) {
+            $month = intval(substr($matches[self::COMPARATOR_INDEX_MONTH], 1));
             $month = min([max([$month, 1]), 12]);
             $lowerBoundRange['m'] = $month;
             $upperBoundRange['m'] = $month;
         }
 
         // day
-        if (!empty($matches[4])) {
-            $day = intval(substr($matches[4], 1));
+        if (!empty($matches[self::COMPARATOR_INDEX_DAY])) {
+            $day = intval(substr($matches[self::COMPARATOR_INDEX_DAY], 1));
             $day = min([max([$day, 1]), cal_days_in_month(CAL_GREGORIAN, $upperBoundRange['m'], $upperBoundRange['y'])]);
             $lowerBoundRange['d'] = $day;
             $upperBoundRange['d'] = $day;
@@ -153,8 +169,8 @@ class DateSearchField extends BasicSearchField
         }
 
         // hour:minutes
-        if (!empty($matches[5])) {
-            $parts = explode(":", $matches[5]);
+        if (!empty($matches[self::COMPARATOR_INDEX_HOUR_MINUTE])) {
+            $parts = explode(":", $matches[self::COMPARATOR_INDEX_HOUR_MINUTE]);
             // remove the T and grab the value for the hour
             $hour = intval(substr($parts[0], 1));
             // hours: 0 <= hours <= 23
@@ -170,23 +186,29 @@ class DateSearchField extends BasicSearchField
         }
 
         // seconds
-        if (!empty($matches[6])) {
+        if (!empty($matches[self::COMPARATOR_INDEX_SECONDS])) {
             // remove the ':'
-            $seconds = intval(substr($matches[6], 1));
+            $seconds = intval(substr($matches[self::COMPARATOR_INDEX_SECONDS], 1));
             $seconds = min([max([$seconds, 0]), 59]);
             $lowerBoundRange['s'] = $seconds;
             $upperBoundRange['s'] = $seconds;
         }
 
-        // we need to handle the timezone component if they send it, otherwise it defaults to the local timezone
-        if (!empty($matches[7])) {
-            $lowerBoundRange['tz'] = $matches[7];
-            $upperBoundRange['tz'] = $matches[7];
+        if (!empty($matches[self::COMPARATOR_INDEX_MILLISECONDS])) {
+            // remove the '.' and read the digits as a fraction of a second, so '.5' covers .500 to .599
+            $fraction = substr($matches[self::COMPARATOR_INDEX_MILLISECONDS], 1, 3);
+            $lowerBoundRange['ms'] = intval(str_pad($fraction, 3, '0'));
+            $upperBoundRange['ms'] = intval(str_pad($fraction, 3, '9'));
         }
 
-        $startRange = $this->createDateTimeFromArray($lowerBoundRange);
-        $endRange = $this->createDateTimeFromArray($upperBoundRange);
+        // a value with no timezone component is in the server timezone
+        $timezone = $matches[self::COMPARATOR_INDEX_TIMEZONE];
 
+        $startRange = $this->createDateTimeFromArray($lowerBoundRange, $timezone);
+        $endRange = $this->createDateTimeFromArray($upperBoundRange, $timezone);
+        if ($startRange === false || $endRange === false) {
+            throw new \InvalidArgumentException("Invalid ISO8601 date");
+        }
         // not sure if the date period lazy creates the interval traversal or not so we will go with the maximum interval
         // we can think of.  We just are leveraging an existing PHP object that represents a pair of start/end dates
         $datePeriod = new \DatePeriod($startRange, new \DateInterval('P1Y'), $endRange);
@@ -194,14 +216,16 @@ class DateSearchField extends BasicSearchField
         return new SearchFieldComparableValue($datePeriod, $comparator);
     }
 
-    private function createDateTimeFromArray(array $datetime)
+    private function createDateTimeFromArray(array $datetime, ?string $timezone)
     {
         // Not sure how we want to handle timezone
         // we create a DateTime object as not all search fields are a DateTime so we go as precise as we can
         // and let the services go more imprecise if needed.
-        $stringDate = sprintf("%d-%02d-%02dT%02d:%02d:%02d%s", $datetime['y'], $datetime['m'], $datetime['d'], $datetime['H'], $datetime['i'], $datetime['s'], $datetime['tz']);
-        // 'n' & 'j' don't have leading zeros
-        $dateValue = \DateTime::createFromFormat(DATE_ATOM, $stringDate);
-        return $dateValue;
+        $stringDate = sprintf("%d-%02d-%02dT%02d:%02d:%02d.%03d", $datetime['y'], $datetime['m'], $datetime['d'], $datetime['H'], $datetime['i'], $datetime['s'], $datetime['ms']);
+        if ($timezone === null) {
+            // a named timezone gives the offset in force on the searched date, which a fixed offset does not
+            return \DateTime::createFromFormat(self::DATE_LOCAL_MILLISECONDS, $stringDate, new \DateTimeZone(date_default_timezone_get()));
+        }
+        return \DateTime::createFromFormat(self::DATE_ATOM_MILLISECONDS, $stringDate . $timezone);
     }
 }

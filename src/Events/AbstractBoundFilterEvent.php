@@ -7,6 +7,8 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -20,33 +22,16 @@ use Symfony\Contracts\EventDispatcher\Event;
  */
 abstract class AbstractBoundFilterEvent extends Event
 {
-    /**
-     * @var string
-     *
-     * This is the custom filter that can add to the appointment fetching query
-     */
-    private $boundFilter = null;
-
-    /**
-     * AppointmentsFilterEvent constructor.
-     * @param string $boundFilter
-     */
-    public function __construct(BoundFilter $boundFilter)
+    public function __construct(private BoundFilter $boundFilter)
     {
-        $this->boundFilter = $boundFilter;
     }
 
-    /**
-     * @return string
-     */
-    public function getBoundFilter()
+    public function getBoundFilter(): BoundFilter
     {
         return $this->boundFilter;
     }
 
     /**
-     * @param $customWhereFilter
-     *
      * Add a custom filter to the WHERE clause of patient finder query
      */
     public function setBoundFilter(BoundFilter $boundFilter)

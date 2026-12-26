@@ -74,13 +74,13 @@ class FHIRElementDefinitionDiscriminator extends FHIRBackboneElement implements 
      * How the element value is interpreted when discrimination is evaluated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDiscriminatorType
      */
-    public $type = null;
+    public $type;
 
     /**
      * A FHIRPath expression, using [the simple subset of FHIRPath](fhirpath.html#simple), that is used to identify the element on which discrimination is based.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $path = null;
+    public $path;
 
     /**
      * @var string
@@ -156,7 +156,7 @@ class FHIRElementDefinitionDiscriminator extends FHIRBackboneElement implements 
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -164,7 +164,7 @@ class FHIRElementDefinitionDiscriminator extends FHIRBackboneElement implements 
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->type)) {
@@ -177,15 +177,13 @@ class FHIRElementDefinitionDiscriminator extends FHIRBackboneElement implements 
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ElementDefinitionDiscriminator xmlns="http://hl7.org/fhir"></ElementDefinitionDiscriminator>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ElementDefinitionDiscriminator xmlns="http://hl7.org/fhir"></ElementDefinitionDiscriminator>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

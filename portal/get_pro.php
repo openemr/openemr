@@ -4,7 +4,7 @@
  * Easipro class
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Cassian LUP <cassi.lup@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Shiqiang Tao <StrongTSQ@gmail.com>
@@ -24,7 +24,7 @@ $records = Easipro::assessmentsForPatient($pid);
 
 if (!empty($records)) { ?>
 <div class="font-weight-bold m-1" onclick="$('.assessment-row').toggleClass('d-none');" role="button">
-    <i class="font-weight-bold fa fa-eye mr-1"></i><?php echo xlt("My Assessments") ?>
+    <i class="font-weight-bold fa fa-eye mr-1"></i><?php echo xlt("Assessments") ?>
 </div>
 <div class="table-responsive">
     <table class="table table-sm table-striped">
@@ -43,7 +43,7 @@ if (!empty($records)) { ?>
             echo "<td>" . text($row['deadline']) . "</td>";
             echo "<td id='asst_status_" . attr($row['assessment_oid']) . "'>" . text($row['status']) . "</td>";
             if ($row['status'] == 'ordered') {
-                echo "<td id='asst_" . attr($row['assessment_oid']) . "'><button class='btn btn-sm btn-primary' onclick=\"startAssessment(this," . attr_js($row['assessment_oid']) . ")\">" . xlt('Start Assessment') . "</button></td>";
+                echo "<td id='asst_" . attr($row['assessment_oid']) . "'><button class='btn btn-sm btn-primary' onclick=\"startAssessment(this," . attr_js($row['assessment_oid']) . ')">' . xlt('Start Assessment') . "</button></td>";
             } elseif ($row['status'] == 'in-progress') {
                 echo "<td>" . xlt('Continue Assessment') . "</td>";
             } elseif ($row['status'] == 'completed') {

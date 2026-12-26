@@ -73,19 +73,19 @@ class FHIRCodeSystemDesignation extends FHIRBackboneElement implements \JsonSeri
      * The language this designation is defined for.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $language = null;
+    public $language;
 
     /**
      * A code that details how this designation would be used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $use = null;
+    public $use;
 
     /**
      * The text value for this designation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -184,7 +184,7 @@ class FHIRCodeSystemDesignation extends FHIRBackboneElement implements \JsonSeri
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return (string)$this->getValue();
     }
@@ -192,7 +192,7 @@ class FHIRCodeSystemDesignation extends FHIRBackboneElement implements \JsonSeri
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->language)) {
@@ -208,15 +208,13 @@ class FHIRCodeSystemDesignation extends FHIRBackboneElement implements \JsonSeri
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CodeSystemDesignation xmlns="http://hl7.org/fhir"></CodeSystemDesignation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CodeSystemDesignation xmlns="http://hl7.org/fhir"></CodeSystemDesignation>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->language)) {
             $this->language->xmlSerialize(true, $sxe->addChild('language'));

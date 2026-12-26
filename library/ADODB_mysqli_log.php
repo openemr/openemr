@@ -11,7 +11,9 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Database\AdodbTransactionCommit;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Core\OEGlobalsBag;
 
 class ADODB_mysqli_log extends ADODB_mysqli
 {
@@ -19,20 +21,20 @@ class ADODB_mysqli_log extends ADODB_mysqli
      * ADODB Execute function wrapper to ensure proper auditing in OpenEMR.
      *
      * @param  string  $sql         query
-     * @param  array   $inputarr    binded variables array (optional)
-     * @return boolean              returns false if error
+     * @param  array|bool $inputarr    binded variables array (optional)
+     * @return ADORecordSet|false   returns false if error
      */
-    function Execute($sql, $inputarr = false, $insertNeedReturn = false)
+    public function Execute($sql, $inputarr = false, $insertNeedReturn = false)
     {
         $retval = parent::Execute($sql, $inputarr);
         if ($retval === false) {
             $outcome = false;
             // Stash the error into last_mysql_error so it doesn't get clobbered when
             // we insert into the audit log.
-            $GLOBALS['last_mysql_error'] = $this->ErrorMsg();
+            OEGlobalsBag::getInstance()->set('last_mysql_error', $this->ErrorMsg());
 
             // Last error no
-            $GLOBALS['last_mysql_error_no'] = $this->ErrorNo();
+            OEGlobalsBag::getInstance()->set('last_mysql_error_no', $this->ErrorNo());
         } else {
             $outcome = true;
         }
@@ -40,10 +42,39 @@ class ADODB_mysqli_log extends ADODB_mysqli
         // Stash the insert ID into lastidado so it doesn't get clobbered when
         // we insert into the audit log.
         if ($insertNeedReturn) {
-            $GLOBALS['lastidado'] = $this->Insert_ID();
+            OEGlobalsBag::getInstance()->set('lastidado', $this->Insert_ID());
         }
-        EventAuditLogger::instance()->auditSQLEvent($sql, $outcome, $inputarr);
+
+        // Skip SQL audit logging if $skipAuditLog is set (e.g., health checks)
+        global $skipAuditLog;
+        if (empty($skipAuditLog)) {
+            EventAuditLogger::getInstance()->auditSQLEvent($sql, $outcome, $inputarr);
+        }
         return $retval;
+    }
+
+    /**
+     * Commits the transaction, returning false when the COMMIT fails
+     * (see AdodbTransactionCommit). Smart transactions and $ok = false are
+     * left to the driver.
+     *
+     * @param bool $ok false rolls the transaction back instead of committing it
+     * @return bool whether the transaction was committed
+     */
+    public function CommitTrans($ok = true)
+    {
+        if ($this->transOff || !$ok) {
+            return parent::CommitTrans($ok);
+        }
+        return AdodbTransactionCommit::commit($this);
+    }
+
+    /**
+     * Turns autocommit back on when a transaction ends, as the driver does.
+     */
+    public function restoreAutocommit(): void
+    {
+        mysqli_autocommit($this->_connectionID, true);
     }
 
     /**
@@ -51,11 +82,11 @@ class ADODB_mysqli_log extends ADODB_mysqli
      *
      * Bypasses the OpenEMR auditing engine.
      *
-     * @param  string  $sql         query
-     * @param  array   $inputarr    binded variables array (optional)
-     * @return boolean              returns false if error
+     * @param string $sql query
+     * @param array|bool $inputarr binded variables array (optional)
+     * @return ADORecordSet|false false if error
      */
-    function ExecuteNoLog($sql, $inputarr = false)
+    public function ExecuteNoLog($sql, $inputarr = false)
     {
         return parent::Execute($sql, $inputarr);
     }

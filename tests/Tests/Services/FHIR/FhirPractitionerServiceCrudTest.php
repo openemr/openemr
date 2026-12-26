@@ -2,43 +2,37 @@
 
 namespace OpenEMR\Tests\Services\FHIR;
 
-use OpenEMR\Services\FHIR\Serialization\FhirPractitionerSerializer;
-use PHPUnit\Framework\TestCase;
-use OpenEMR\Tests\Fixtures\PractitionerFixtureManager;
-use OpenEMR\Services\FHIR\FhirPractitionerService;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitioner;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\Services\FHIR\FhirPractitionerService;
+use OpenEMR\Services\FHIR\Serialization\FhirPractitionerSerializer;
+use OpenEMR\Tests\Fixtures\PractitionerFixtureManager;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Practitioner Service Crud Tests
- * @coversDefaultClass OpenEMR\Services\FHIR\FhirPractitionerService
- *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirPractitionerServiceCrudTest extends TestCase
-{
-    private $fixtureManager;
-    private $practitionerFixture;
-    /**
-     * @var FHIRPractitioner
-     */
-    private $fhirPractitionerFixture;
 
-    /**
-     * @var FhirPractitionerService
-     */
-    private $fhirPractitionerService;
+final class FhirPractitionerServiceCrudTest extends TestCase
+{
+    private PractitionerFixtureManager $fixtureManager;
+    private FHIRPractitioner $fhirPractitionerFixture;
+
+    private FhirPractitionerService $fhirPractitionerService;
 
     protected function setUp(): void
     {
         $this->fixtureManager = new PractitionerFixtureManager();
-        $this->practitionerFixture = (array) $this->fixtureManager->getSinglePractitionerFixture();
         $fixture = (array) $this->fixtureManager->getSingleFhirPractitionerFixture();
         $this->fhirPractitionerFixture = FhirPractitionerSerializer::deserialize($fixture);
         $this->fhirPractitionerService = new FhirPractitionerService();
+        $this->fhirPractitionerService->setLogger($this->createMock(LoggerInterface::class));
     }
 
     protected function tearDown(): void
@@ -46,12 +40,8 @@ class FhirPractitionerServiceCrudTest extends TestCase
         $this->fixtureManager->removePractitionerFixtures();
     }
 
-    /**
-     * Tests a successful insert operation
-     * @covers ::insert
-     * @covers ::insertOpenEMRRecord
-     */
-    public function testInsert()
+    #[Test]
+    public function testInsert(): void
     {
         $this->fhirPractitionerFixture->setId(null);
         $processingResult = $this->fhirPractitionerService->insert($this->fhirPractitionerFixture);
@@ -63,12 +53,8 @@ class FhirPractitionerServiceCrudTest extends TestCase
         $this->assertIsString($dataResult['uuid']);
     }
 
-    /**
-     * Tests an insert operation where an error occurs
-     * @covers ::insert
-     * @covers ::insertOpenEMRRecord
-     */
-    public function testInsertWithErrors()
+    #[Test]
+    public function testInsertWithErrors(): void
     {
         $this->fhirPractitionerFixture->name = []; // clear the names TODO: I don't like this public accessor, can we fix it?s
         $processingResult = $this->fhirPractitionerService->insert($this->fhirPractitionerFixture);
@@ -76,12 +62,8 @@ class FhirPractitionerServiceCrudTest extends TestCase
         $this->assertEquals(0, count($processingResult->getData()));
     }
 
-    /**
-     * Tests a successful update operation
-     * @covers ::update
-     * @covers ::updateOpenEMRRecord
-     */
-    public function testUpdate()
+    #[Test]
+    public function testUpdate(): void
     {
         $this->fhirPractitionerFixture->setId(null);
         $processingResult = $this->fhirPractitionerService->insert($this->fhirPractitionerFixture);
@@ -103,17 +85,28 @@ class FhirPractitionerServiceCrudTest extends TestCase
         $this->assertEquals($fhirId, $actualFhirRecord->getId());
     }
 
-    /**
-     * Tests an update operation where an error occurs
-     * @covers ::update
-     * @covers ::updateOpenEMRRecord
-     */
-    public function testUpdateWithErrors()
+    #[Test]
+    public function testUpdateWithErrors(): void
     {
         $actualResult = $this->fhirPractitionerService->update('bad-uuid', $this->fhirPractitionerFixture);
         $this->assertFalse($actualResult->isValid());
         $this->assertGreaterThan(0, count($actualResult->getValidationMessages()));
         $this->assertEquals(0, count($actualResult->getInternalErrors()));
         $this->assertEquals(0, count($actualResult->getData()));
+    }
+
+    #[Test]
+    public function testSearchByName(): void
+    {
+        $this->fhirPractitionerFixture->setId(new FHIRId());
+        $inserted = $this->fhirPractitionerService->insert($this->fhirPractitionerFixture);
+        $this->assertTrue($inserted->isValid());
+        $lname = (string) $this->fhirPractitionerFixture->getName()[0]->getFamily();
+
+        // name spans users.title, which also exists on the joined list_options tables
+        $result = $this->fhirPractitionerService->getAll(['name' => $lname]);
+
+        $this->assertTrue($result->isValid());
+        $this->assertEmpty($result->getInternalErrors());
     }
 }

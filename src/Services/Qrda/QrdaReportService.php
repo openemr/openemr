@@ -5,7 +5,7 @@
  * Several methods borrowed or refactored from Ken's CQM Tool.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
@@ -15,7 +15,7 @@
 
 namespace OpenEMR\Services\Qrda;
 
-use OpenEMR\Cqm\CqmServiceManager;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Qdm\CqmCalculator;
 use OpenEMR\Services\Qdm\MeasureService;
 use OpenEMR\Services\Qdm\QdmBuilder;
@@ -34,50 +34,32 @@ class QrdaReportService
 
     public function __construct()
     {
-        // first thing, ensure have a node service.
-        $this->client = CqmServiceManager::makeCqmClient();
-        if (empty($this->client->getHealth()['uptime'] ?? null)) {
-            $this->client->start();
-            sleep(2); // give cpu a rest
-        }
-        if (empty($this->client->getHealth()['uptime'] ?? null)) {
-            $msg = xlt("Can not complete report request. Node Service is not running.");
-            throw new \RuntimeException($msg);
-        }
         $this->builder = new QdmBuilder();
         $this->calculator = new CqmCalculator();
         $this->measuresPath = MeasureService::fetchMeasuresPath();
         $this->patientJson = "";
-        $this->effectiveDate = trim($GLOBALS['cqm_performance_period'] ?? '2022') . '-01-01 00:00:00';
-        $this->effectiveDateEnd = trim($GLOBALS['cqm_performance_period'] ?? '2022') . '-12-31 23:59:59';
+        $this->effectiveDate = trim(OEGlobalsBag::getInstance()->getString('cqm_performance_period') ?? '2022') . '-01-01 00:00:00';
+        $this->effectiveDateEnd = trim(OEGlobalsBag::getInstance()->getString('cqm_performance_period') ?? '2022') . '-12-31 23:59:59';
     }
 
-    /**
-     * @param $scope
-     * @return array
-     */
-    function fetchCurrentMeasures($scope = 'active'): array
+    public function fetchCurrentMeasures($scope = 'active'): array
     {
         $measures = [];
-        $year = trim($GLOBALS['cqm_performance_period'] ?: '2022');
+        $year = trim(OEGlobalsBag::getInstance()->getString('cqm_performance_period') ?: '2022');
         $list = 'ecqm_' . $year . '_reporting';
         $active = $scope == 'active' ? 1 : 0;
-        $results = sqlStatement("SELECT `option_id` as measure_id, `title`, `activity` as active FROM `list_options` WHERE `list_id` = ? AND `activity` >= ?", array($list, $active));
+        $results = sqlStatement("SELECT `option_id` as measure_id, `title`, `activity` as active FROM `list_options` WHERE `list_id` = ? AND `activity` >= ?", [$list, $active]);
         while ($row = sqlFetchArray($results)) {
             $measures[] = $row;
         }
         return $measures;
     }
 
-    /**
-     * @param  $measures
-     * @return array
-     */
-    function resolveMeasuresPath($measures): array
+    public function resolveMeasuresPath($measures): array
     {
         $resolved = [];
         $result = [];
-        if (empty($measures)) {
+        if ($measures === '' || $measures === null || (is_array($measures) && count($measures) === 0)) {
             $measures = $this->fetchCurrentMeasures('active');
         }
         if (is_array($measures)) {
@@ -100,9 +82,7 @@ class QrdaReportService
     }
 
     /**
-     * @param       $pid
      * @param array $measures
-     * @return string
      */
     public function generateCategoryIXml($pid, $measures = []): string
     {
@@ -110,47 +90,28 @@ class QrdaReportService
             'performance_period_start' => $this->effectiveDate,
             'performance_period_end' => $this->effectiveDateEnd
         ];
-        if ($pid) {
-            $request = new QdmRequestOne($pid);
-        } else {
-            $request = new QdmRequestAll();
-        }
+        $request = $pid ? new QdmRequestOne($pid) : new QdmRequestAll();
 
         $exportService = new ExportCat1Service($this->builder, $request);
-        $xml = $exportService->export($measures, $options);
 
-        return $xml;
+        return $exportService->export($measures, $options);
     }
 
-    /**
-     * @param $pid
-     * @param $measures
-     * @return bool
-     */
     public function qualifyPatientMeasure($pid, $measures): bool
     {
-        if ($pid) {
-            $request = new QdmRequestOne($pid);
-        } else {
-            $request = new QdmRequestAll();
-        }
+        $request = $pid ? new QdmRequestOne($pid) : new QdmRequestAll();
 
         $exportService = new ExportCat3Service($this->builder, $this->calculator, $request);
         $result = $exportService->export($measures, true);
         $include = array_shift($result);
         if ((int)$include[0]->IPP === 0) {
-            error_log(errorLogEscape(xlt('Patient did not qualify') . ' pid: ' . $pid . ' Measures: ' . text(basename($measures[0]))));
+            error_log(errorLogEscape(xlt('Patient did not qualify') . ' pid: ' . $pid . ' Measures: ' . text(basename((string) $measures[0]))));
             return false;
         }
 
         return true;
     }
 
-    /**
-     * @param $pid
-     * @param $measures
-     * @return string
-     */
     public function generateCategoryIIIXml($pid, $measures): string
     {
         if (empty($pid)) {
@@ -161,14 +122,56 @@ class QrdaReportService
             $request = new QdmRequestOne($pid);
         }
 
-        if (!empty($this->client->getHealth()['uptime'] ?? null)) {
-            $exportService = new ExportCat3Service($this->builder, $this->calculator, $request);
-            $xml = $exportService->export($measures);
+        $exportService = new ExportCat3Service($this->builder, $this->calculator, $request);
+        return $exportService->export($measures);
+    }
+
+    /**
+     * NEW METHOD: Generate consolidated QRDA Category III XML for all measures
+     *
+     * @param mixed $pid Patient ID(s) - if empty, uses all patients
+     * @param array $measures Array of measures - if empty, uses all active measures
+     * @return string Consolidated QRDA III XML
+     */
+    public function generateConsolidatedCategoryIIIXml($pid = null, $measures = []): string
+    {
+        // Determine request type based on patient parameter
+        if (empty($pid)) {
+            $request = new QdmRequestAll();
+        } elseif (is_array($pid)) {
+            $request = new QdmRequestSome($pid);
         } else {
-            $msg = xlt("Can not complete report request. Node Service is not running.");
-            throw new \RuntimeException($msg);
+            $request = new QdmRequestOne($pid);
         }
 
-        return $xml ?? '';
+        // Resolve measures - use active measures if none specified
+        if ($measures === '' || $measures === null || (is_array($measures) && count($measures) === 0)) {
+            $activeMeasures = $this->fetchCurrentMeasures('active');
+            $measures = $this->resolveMeasuresPath($activeMeasures);
+        } else {
+            $measures = $this->resolveMeasuresPath($measures);
+        }
+
+        // Generate consolidated report
+        $exportService = new ExportCat3Service($this->builder, $this->calculator, $request);
+        return $exportService->exportConsolidated($measures);
+    }
+
+    /**
+     * Get the filename for consolidated QRDA III download
+     *
+     * @param string $reportingPeriod
+     */
+    public function getConsolidatedFilename($reportingPeriod = null): string
+    {
+        if (!$reportingPeriod) {
+            $reportingPeriod = trim(OEGlobalsBag::getInstance()->getString('cqm_performance_period') ?? '2023');
+        }
+
+        $orgName = OEGlobalsBag::getInstance()->getString('openemr_name') ?? 'OpenEMR_Practice';
+        $orgName = preg_replace('/[^a-zA-Z0-9]/', '_', $orgName);
+        $timestamp = date('Ymd_His');
+
+        return "{$orgName}_QRDA_III_Consolidated_{$reportingPeriod}_{$timestamp}.xml";
     }
 }

@@ -5,7 +5,7 @@
  * Available from Administration->Addr Book in the concurrent layout.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    tony@mi-squared.com
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -16,22 +16,22 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/options.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
 if (!AclMain::aclCheckCore('admin', 'practice')) {
-    echo (new TwigContainer(null, $GLOBALS['kernel']))->getTwig()->render('core/unauthorized.html.twig', ['pageTitle' => xl("Address Book")]);
-    exit;
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/practice: Address Book", xl("Address Book"));
 }
 
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 $popup = empty($_GET['popup']) ? 0 : 1;
@@ -48,43 +48,43 @@ $form_npi = trim($_POST['form_npi'] ?? '');
 $form_abook_type = trim($_REQUEST['form_abook_type'] ?? '');
 $form_external = !empty($_POST['form_external']) ? 1 : 0;
 
-$sqlBindArray = array();
+$sqlBindArray = [];
 $query = "SELECT u.*, lo.option_id AS ab_name, lo.option_value as ab_option FROM users AS u " .
   "LEFT JOIN list_options AS lo ON " .
   "list_id = 'abook_type' AND option_id = u.abook_type AND activity = 1 " .
-  "WHERE u.active = 1 AND ( u.authorized = 1 OR u.username = '' ) ";
+  "WHERE u.active = 1 AND ( u.authorized = 1 OR ( u.username = '' OR u.username IS NULL )) ";
 if ($form_organization) {
     $query .= "AND u.organization LIKE ? ";
-    array_push($sqlBindArray, $form_organization . "%");
+    $sqlBindArray[] = $form_organization . "%";
 }
 
 if ($form_lname) {
     $query .= "AND u.lname LIKE ? ";
-    array_push($sqlBindArray, $form_lname . "%");
+    $sqlBindArray[] = $form_lname . "%";
 }
 
 if ($form_fname) {
     $query .= "AND u.fname LIKE ? ";
-    array_push($sqlBindArray, $form_fname . "%");
+    $sqlBindArray[] = $form_fname . "%";
 }
 
 if ($form_specialty) {
     $query .= "AND u.specialty LIKE ? ";
-    array_push($sqlBindArray, "%" . $form_specialty . "%");
+    $sqlBindArray[] = "%" . $form_specialty . "%";
 }
 
 if ($form_npi) {
     $query .= "AND u.npi LIKE ? ";
-    array_push($sqlBindArray, "%" . $form_npi . "%");
+    $sqlBindArray[] = "%" . $form_npi . "%";
 }
 
 if ($form_abook_type) {
     $query .= "AND u.abook_type LIKE ? ";
-    array_push($sqlBindArray, $form_abook_type);
+    $sqlBindArray[] = $form_abook_type;
 }
 
 if ($form_external) {
-    $query .= "AND u.username = '' ";
+    $query .= "AND u.abook_type = 'external_provider' ";
 }
 
 if ($form_lname) {
@@ -120,7 +120,7 @@ $res = sqlStatement($query, $sqlBindArray);
             <h3><?php echo xlt('Address Book'); ?></h3>
 
         <form class='navbar-form' method='post' action='addrbook_list.php' onsubmit='return top.restoreSession()'>
-            <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+            <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
             <input type="hidden" name="popup" value="<?php echo attr($rtn_selection); ?>" />
 
                 <div class="form-group">
@@ -207,7 +207,7 @@ while ($row = sqlFetchArray($res)) {
     echo "  <td>" . text($row['organization']) . "</td>\n";
     echo "  <td>" . text($displayName) . "</td>\n";
     echo "  <td>" . ($username ? '*' : '') . "</td>\n";
-    echo "  <td>" . generate_display_field(array('data_type' => '1','list_id' => 'abook_type'), $row['ab_name']) . "</td>\n";
+    echo "  <td>" . generate_display_field(['data_type' => '1','list_id' => 'abook_type'], $row['ab_name']) . "</td>\n";
     echo "  <td>" . text($row['specialty']) . "</td>\n";
     echo "  <td>" . text($row['npi'])       . "</td>\n";
     echo "  <td>" . text($row['phonew1'])   . "</td>\n";
@@ -225,12 +225,12 @@ while ($row = sqlFetchArray($res)) {
 </div>
 
 <?php if ($popup) { ?>
-    <?php Header::setupAssets('topdialog'); ?>
+    <?php echo Header::setupAssets(['topdialog']); ?>
 <?php } ?>
 <script>
 
 <?php if ($popup) {
-    require($GLOBALS['srcdir'] . "/restoreSession.php");
+    require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php");
 } ?>
 
 // Callback from popups to refresh this display.
@@ -242,7 +242,12 @@ function refreshme() {
 // Process click to pop up the add window.
 function doedclick_add(type) {
  top.restoreSession();
- dlgopen('addrbook_edit.php?type=' + encodeURIComponent(type), '_blank', 650, (screen.availHeight * 75/100));
+ let url = 'addrbook_edit.php?type=' + encodeURIComponent(type);
+ const urlParams = new URLSearchParams(window.location.search);
+ if (urlParams.has("popup")) {
+    url += "&popup=" + urlParams.get("popup");
+ }
+ dlgopen(url, '_blank', 650, (screen.availHeight * 75/100));
 }
 
 // Process click to pop up the edit window.

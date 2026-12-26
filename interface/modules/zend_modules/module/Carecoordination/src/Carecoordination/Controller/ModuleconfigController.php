@@ -12,29 +12,23 @@
 
 namespace Carecoordination\Controller;
 
+use Carecoordination\Form\ModuleconfigForm;
+use Laminas\InputFilter\InputFilter;
+use Laminas\InputFilter\InputFilterInterface;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
-use Laminas\Filter\Compress\Zip;
-use Carecoordination\Form\ModuleconfigForm;
 
 class ModuleconfigController extends AbstractActionController
 {
-    protected $inputFilter;
-
-    public function __construct()
-    {
-    }
+    protected InputFilterInterface $inputFilter;
 
     public function indexAction()
     {
-        // TODO: how does this even work?? It's constructor expects an adapter class and it's not used...
         $form = new ModuleconfigForm();
-        $form->get('hie_author_id')->setAttribute('options', array('user 1','user 2'));
-
-        $view =  new ViewModel(array(
+        $form->get('hie_author_id')->setAttribute('options', ['user 1','user 2']);
+        return new ViewModel([
             'form' => $form,
-        ));
-        return $view;
+        ]);
     }
 
     public function exchangeArray($data)
@@ -44,7 +38,7 @@ class ModuleconfigController extends AbstractActionController
     {
         return get_object_vars($this);
     }
-    public function setInputFilter(InputFilterInterface $inputFilter)
+    public function setInputFilter(InputFilterInterface $inputFilter): never
     {
         throw new \Exception("Not used");
     }
@@ -53,51 +47,46 @@ class ModuleconfigController extends AbstractActionController
     {
         if (!$this->inputFilter) {
             $inputFilter = new InputFilter();
-            $factory     = new InputFactory();
-
-
             $this->inputFilter = $inputFilter;
         }
 
         return $this->inputFilter;
     }
 
-    public function getHookConfig()
+    public function getHookConfig(): array
     {
-    //SOECIFY HOOKS DETAILS OF A MODULE IN AN ARRAY, WITH MODULE NAME AS KEY
-    //SHOULD SPECIFY THE CONTROLLER AND ITS ACTION IN THE PATH, INCLUDING INDEX ACTION
-        $hooks  =  array(
-                '0' => array(
+    // SOECIFY HOOKS DETAILS OF A MODULE IN AN ARRAY, WITH MODULE NAME AS KEY
+    // SHOULD SPECIFY THE CONTROLLER AND ITS ACTION IN THE PATH, INCLUDING INDEX ACTION
+        $hooks  =  [
+                '0' => [
                         'name'  => "send_to_hie",
                         'title' => "Send To HIE",
                         'path'  => "encountermanager",
-                    ),
-               );
+                    ],
+               ];
 
         return $hooks;
     }
 
-    public function getDependedModulesConfig()
+    public function getDependedModulesConfig(): array
     {
         // these modules need to be activated before this module can be installed
-        $dependedModules = array(
-            'Ccr'
-            ,'Immunization'
+        $dependedModules = [
+            'Immunization'
             ,'Syndromicsurveillance'
             , 'Documents'       // Handles the saving and retrieving of embedded documents in this module.
-        );
+        ];
         return $dependedModules;
     }
 
-    public function getAclConfig()
+    public function getAclConfig(): array
     {
-        $acl = array(
-        array(
+        return [
+        [
         'section_id' => 'send_to_hie',
         'section_name' => 'Send To HIE',
         'parent_section' => 'carecoordination',
-        ),
-        );
-        return $acl;
+        ],
+        ];
     }
 }

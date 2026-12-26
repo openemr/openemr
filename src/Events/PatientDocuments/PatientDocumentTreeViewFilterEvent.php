@@ -3,10 +3,11 @@
 /**
  * PatientDocumentTreeViewFilterEvent is fired when patient documents are rendered in the html tree view widget.  It
  * enables event listeners to modify the html element that is displayed for each patient document.
+ *
  * @see Carecoordination\Listener\CCDAEventsSubscriber::onPatientDocumentTreeViewFilter for an example.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Discover and Change <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -14,10 +15,11 @@
 
 namespace OpenEMR\Events\PatientDocuments;
 
-use HTML_TreeNode;
 use CategoryTree;
+use HTML_TreeNode;
+use Symfony\Contracts\EventDispatcher\Event;
 
-class PatientDocumentTreeViewFilterEvent
+class PatientDocumentTreeViewFilterEvent extends Event
 {
     const EVENT_NAME = "patient.document.tree.view.filter";
 
@@ -60,36 +62,22 @@ class PatientDocumentTreeViewFilterEvent
     {
     }
 
-    /**
-     * @return CategoryTree
-     */
     public function getCategoryTreeNode(): CategoryTree
     {
         return $this->categoryTreeNode;
     }
 
-    /**
-     * @param CategoryTree $categoryTreeNode
-     * @return PatientDocumentTreeViewFilterEvent
-     */
     public function setCategoryTreeNode(CategoryTree $categoryTreeNode): PatientDocumentTreeViewFilterEvent
     {
         $this->categoryTreeNode = $categoryTreeNode;
         return $this;
     }
 
-    /**
-     * @return HTML_TreeNode
-     */
     public function getHtmlTreeNode(): HTML_TreeNode
     {
         return $this->htmlTreeNode;
     }
 
-    /**
-     * @param HTML_TreeNode $htmlTreeNode
-     * @return PatientDocumentTreeViewFilterEvent
-     */
     public function setHtmlTreeNode(HTML_TreeNode $htmlTreeNode): PatientDocumentTreeViewFilterEvent
     {
         $this->htmlTreeNode = $htmlTreeNode;
@@ -168,18 +156,11 @@ class PatientDocumentTreeViewFilterEvent
         return $this;
     }
 
-    /**
-     * @return array
-     */
     public function getCategoryInfo(): array
     {
         return $this->categoryInfo;
     }
 
-    /**
-     * @param array $categoryInfo
-     * @return PatientDocumentTreeViewFilterEvent
-     */
     public function setCategoryInfo(array $categoryInfo): PatientDocumentTreeViewFilterEvent
     {
         $this->categoryInfo = $categoryInfo;

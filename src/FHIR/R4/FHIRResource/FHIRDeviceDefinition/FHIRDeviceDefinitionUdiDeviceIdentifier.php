@@ -70,22 +70,22 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRBackboneElement;
 class FHIRDeviceDefinitionUdiDeviceIdentifier extends FHIRBackboneElement implements \JsonSerializable
 {
     /**
-     * The identifier that is to be associated with every Device that references this DeviceDefintiion for the issuer and jurisdication porvided in the DeviceDefinition.udiDeviceIdentifier.
+     * The identifier that is to be associated with every Device that references this DeviceDefinition for the issuer and jurisdiction provided in the DeviceDefinition.udiDeviceIdentifier.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $deviceIdentifier = null;
+    public $deviceIdentifier;
 
     /**
      * The organization that assigns the identifier algorithm.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $issuer = null;
+    public $issuer;
 
     /**
      * The jurisdiction to which the deviceIdentifier applies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $jurisdiction = null;
+    public $jurisdiction;
 
     /**
      * @var string
@@ -93,7 +93,7 @@ class FHIRDeviceDefinitionUdiDeviceIdentifier extends FHIRBackboneElement implem
     private $_fhirElementName = 'DeviceDefinition.UdiDeviceIdentifier';
 
     /**
-     * The identifier that is to be associated with every Device that references this DeviceDefintiion for the issuer and jurisdication porvided in the DeviceDefinition.udiDeviceIdentifier.
+     * The identifier that is to be associated with every Device that references this DeviceDefinition for the issuer and jurisdiction provided in the DeviceDefinition.udiDeviceIdentifier.
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
     public function getDeviceIdentifier()
@@ -102,7 +102,7 @@ class FHIRDeviceDefinitionUdiDeviceIdentifier extends FHIRBackboneElement implem
     }
 
     /**
-     * The identifier that is to be associated with every Device that references this DeviceDefintiion for the issuer and jurisdication porvided in the DeviceDefinition.udiDeviceIdentifier.
+     * The identifier that is to be associated with every Device that references this DeviceDefinition for the issuer and jurisdiction provided in the DeviceDefinition.udiDeviceIdentifier.
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $deviceIdentifier
      * @return $this
      */
@@ -184,7 +184,7 @@ class FHIRDeviceDefinitionUdiDeviceIdentifier extends FHIRBackboneElement implem
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -192,7 +192,7 @@ class FHIRDeviceDefinitionUdiDeviceIdentifier extends FHIRBackboneElement implem
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->deviceIdentifier)) {
@@ -208,15 +208,13 @@ class FHIRDeviceDefinitionUdiDeviceIdentifier extends FHIRBackboneElement implem
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DeviceDefinitionUdiDeviceIdentifier xmlns="http://hl7.org/fhir"></DeviceDefinitionUdiDeviceIdentifier>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DeviceDefinitionUdiDeviceIdentifier xmlns="http://hl7.org/fhir"></DeviceDefinitionUdiDeviceIdentifier>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->deviceIdentifier)) {
             $this->deviceIdentifier->xmlSerialize(true, $sxe->addChild('deviceIdentifier'));

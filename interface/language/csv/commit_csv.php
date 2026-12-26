@@ -2,7 +2,7 @@
 
 /*
  * @package OpenEMR
- * @link    http://www.open-emr.org
+ * @link    https://www.open-emr.org
  * @author  Kevin Yeh <kevin.y@integralemr.com>
  * @author  Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2014 Kevin Yeh <kevin.y@integralemr.com>
@@ -17,20 +17,37 @@ header('Content-Type: application/json');
 require_once("../../globals.php");
 require_once("translation_utilities.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AccessDeniedResponseFormat;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Translation\TranslationCache;
+
+if (!AclMain::aclCheckCore('admin', 'language')) {
+    AccessDeniedHelper::deny(
+        'commit_csv: admin/language',
+        format: AccessDeniedResponseFormat::Json
+    );
+}
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
+// validate_csv.php sends every field with $.post(), so read the request body.
+$body = CurrentRequest::get()->request;
 $errmsg = '';
 
-if (!$errmsg && !isset($_REQUEST['translations'])) {
+if (!$body->has('translations')) {
     $errmsg = xlt("No translations!");
 }
 
-if (!$errmsg && !isset($_REQUEST['lang_id'])) {
+if (!$errmsg && !$body->has('lang_id')) {
     $errmsg = xlt("No Language ID specified");
 }
 
-if (!isset($_REQUEST['preview'])) {
+if (!$body->has('preview')) {
     $preview = true;
 } else {
-    $preview = $_REQUEST['preview'];
+    $preview = $body->getString('preview');
     if ($preview === "false") {
         $preview = false;
     }
@@ -38,13 +55,13 @@ if (!isset($_REQUEST['preview'])) {
 
 $unchanged = 0;
 $empty = 0;
-$changed = array();
-$created = array();
-$updated = array();
+$changed = [];
+$created = [];
+$updated = [];
 
 if (!$errmsg) {
-    $lang_id = $_REQUEST['lang_id'];
-    $translations = json_decode($_REQUEST['translations']);
+    $lang_id = $body->getString('lang_id');
+    $translations = json_decode($body->getString('translations'));
     foreach ($translations as $translation) {
         $result = verify_translation(
             str_replace("\r\n", "\n", $translation[0]),
@@ -54,14 +71,14 @@ if (!$errmsg) {
             "",
             $preview
         );
-        if (strpos($result, '[2]') !== 0) { // Definition Exists
-            if (strpos($result, '[1]') !== 0) { // Empty Definition
+        if (!str_starts_with((string) $result, '[2]')) { // Definition Exists
+            if (!str_starts_with((string) $result, '[1]')) { // Empty Definition
                 if ($result) {
-                    array_push($changed, $result);
-                    if (strpos($result, '[3]') === 0) {
-                        array_push($updated, substr($result, 3));
-                    } else if (strpos($result, '[5]') === 0) {
-                        array_push($created, substr($result, 3));
+                    $changed[] = $result;
+                    if (str_starts_with((string) $result, '[3]')) {
+                        $updated[] = substr((string) $result, 3);
+                    } elseif (str_starts_with((string) $result, '[5]')) {
+                        $created[] = substr((string) $result, 3);
                     }
                 }
             } else {
@@ -71,13 +88,17 @@ if (!$errmsg) {
             $unchanged++;
         }
     }
+    // verify_translation() may have inserted, updated or deleted definitions.
+    // Bump even in preview: its duplicate-constant cleanup deletes rows
+    // regardless of the preview flag.
+    TranslationCache::bumpSharedVersion();
 }
 
 if ($errmsg) {
     $created[] = xl('ERROR') . ': ' . $errmsg;
 }
 
-$retval = array();
+$retval = [];
 $retval['changed'] = $changed;
 $retval['unchanged'] = $unchanged;
 $retval['empty'] = $empty;

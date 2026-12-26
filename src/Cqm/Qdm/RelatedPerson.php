@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -7,7 +9,7 @@ namespace OpenEMR\Cqm\Qdm;
  *
  * This is a class generated with Laminas\Code\Generator.
  *
- * @QDM Version 5.5
+ * @QDM Version 5.6
  * @author Ken Chapple <ken@mi-squared.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General
  * Public License 3
@@ -17,7 +19,7 @@ class RelatedPerson extends QDMBaseType
     /**
      * @property BaseTypes\Identifier $identifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * @property string $linkedPatientId
@@ -51,4 +53,3 @@ class RelatedPerson extends QDMBaseType
 
     public $_type = 'QDM::RelatedPerson';
 }
-

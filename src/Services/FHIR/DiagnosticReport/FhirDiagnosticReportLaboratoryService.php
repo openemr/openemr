@@ -2,17 +2,22 @@
 
 /**
  * FhirDiagnosticReportLaboratoryService.php
+ *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\FHIR\DiagnosticReport;
 
+use BadMethodCallException;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDiagnosticReport;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment;
+use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
@@ -21,14 +26,15 @@ use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 use OpenEMR\Services\FHIR\FhirOrganizationService;
 use OpenEMR\Services\FHIR\FhirProvenanceService;
 use OpenEMR\Services\FHIR\FhirServiceBase;
-use OpenEMR\Services\FHIR\Indicates;
-use OpenEMR\Services\FHIR\OpenEMR;
-use OpenEMR\Services\FHIR\openEMRSearchParameters;
+use OpenEMR\Services\FHIR\IPatientCompartmentResourceService;
+use OpenEMR\Services\FHIR\IResourceUSCIGProfileService;
 use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
 use OpenEMR\Services\FHIR\Traits\PatientSearchTrait;
+use OpenEMR\Services\FHIR\Traits\VersionedProfileTrait;
 use OpenEMR\Services\FHIR\UtilsService;
 use OpenEMR\Services\ProcedureService;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
+use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Services\Search\SearchFieldType;
 use OpenEMR\Services\Search\SearchModifier;
 use OpenEMR\Services\Search\ServiceField;
@@ -36,15 +42,18 @@ use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Validators\ProcessingResult;
 
-class FhirDiagnosticReportLaboratoryService extends FhirServiceBase
+class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements IResourceUSCIGProfileService, IPatientCompartmentResourceService
 {
     use FhirServiceBaseEmptyTrait;
     use PatientSearchTrait;
+    use VersionedProfileTrait;
+
+    const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-diagnosticreport-lab';
 
     /**
      * @var ProcedureService
      */
-    private $service;
+    private readonly ProcedureService $service;
 
     const LAB_CATEGORY = "LAB";
 
@@ -62,7 +71,7 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             'patient' => $this->getPatientContextSearchField(),
@@ -71,16 +80,22 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase
             'category' => new FhirSearchParameterDefinition('category', SearchFieldType::TOKEN, ['category']),
             'date' => new FhirSearchParameterDefinition('date', SearchFieldType::DATETIME, ['report_date']),
             '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, [new ServiceField('report_uuid', ServiceField::TYPE_UUID)]),
+            '_lastUpdated' => $this->getLastModifiedSearchField(),
         ];
     }
 
-    public function supportsCategory($category)
+    public function getLastModifiedSearchField(): ?FhirSearchParameterDefinition
+    {
+        return new FhirSearchParameterDefinition('_lastUpdated', SearchFieldType::DATETIME, ['report_date']);
+    }
+
+    public function supportsCategory($category): string
     {
         return $category === self::LAB_CATEGORY;
     }
 
 
-    public function supportsCode($code)
+    public function supportsCode($code): bool
     {
         // we'll let them search on any LOINC code, technically we could just search procedure_codes for a valid code
         // and return false if there is nothing there... but unless the queries get really inefficient, we can just
@@ -88,17 +103,11 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase
         return true;
     }
 
-    public function parseOpenEMRRecord($dataRecord = array(), $encode = false)
+    public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRDiagnosticReport
     {
         $report = new FHIRDiagnosticReport();
-        $meta = new FHIRMeta();
-        $meta->setVersionId('1');
-        $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
-        $report->setMeta($meta);
-
-
         $dataRecordReport = array_pop($dataRecord['reports']);
-
+        $this->populateMeta($report, $dataRecordReport);
 
         $id = new FHIRId();
         $id->setValue($dataRecordReport['uuid']);
@@ -109,7 +118,7 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase
             $report->setEffectiveDateTime(new FHIRDateTime($utcDate));
             $report->setIssued(new FHIRInstant($utcDate));
         } else {
-            $report->setDate(UtilsService::createDataMissingExtension());
+            $report->setEffectiveDateTime(UtilsService::createDataMissingExtension());
         }
 
         if (!empty($dataRecord['euuid'])) {
@@ -122,14 +131,24 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase
             $orgReference = UtilsService::createRelativeReference("Organization", $dataRecord['lab']['uuid']);
             $report->addPerformer($orgReference);
         } else {
-            $report->addPerformer($fhirOrganizationService->getPrimaryBusinessEntityReference());
+            $orgReference = $fhirOrganizationService->getPrimaryBusinessEntityReference();
+            if ($orgReference !== null) {
+                $report->addPerformer($orgReference);
+            }
+        }
+        // director is stored in the users table and linked via procedure_providers.lab_director
+        if (!empty($dataRecord['lab']['director_uuid'])) {
+            $practitionerReference = UtilsService::createRelativeReference("Practitioner", $dataRecord['lab']['director_uuid']);
+            $report->addPerformer($practitionerReference);
         }
 
         if (!empty($dataRecordReport['results'])) {
             foreach ($dataRecordReport['results'] as $result) {
                 $obsReference = UtilsService::createRelativeReference("Observation", $result['uuid']);
-                if (!empty($result['text'])) {
-                    $obsReference->setDisplay(xlt($result['text']));
+                $resultText = is_string($result['text'] ?? null) ? $result['text'] : '';
+                if ($resultText !== '') {
+                    // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
+                    $obsReference->setDisplay(xl($resultText));
                 }
                 $report->addResult($obsReference);
             }
@@ -143,6 +162,18 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase
 
         if (!empty($dataRecord['encounter']['uuid'])) {
             $report->setEncounter(UtilsService::createRelativeReference('Encounter', $dataRecord['encounter']['uuid']));
+        }
+        // Add basedOn to link to the originating order (REQUIRED per US Core 8.0)
+        if (!empty($dataRecord['order_uuid'])) {
+            $report->addBasedOn(
+                UtilsService::createRelativeReference('ServiceRequest', $dataRecord['order_uuid'])
+            );
+        }
+        // Add resultsInterpreter (for provenance - US Core 8.0)
+        if (!empty($dataRecord['provider']['uuid'])) {
+            $report->addResultsInterpreter(
+                UtilsService::createRelativeReference('Practitioner', $dataRecord['provider']['uuid'])
+            );
         }
 
         if (!empty($dataRecordReport['status'])) {
@@ -168,9 +199,9 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
-     * @param openEMRSearchParameters OpenEMR search fields
-     * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
-     * @return OpenEMR records
+     *
+     * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
+     * @return ProcessingResult OpenEMR records
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -186,13 +217,24 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase
         }
 
         if (isset($openEMRSearchParameters['standard_code']) && $openEMRSearchParameters['standard_code'] instanceof TokenSearchField) {
+            $values = [];
+            $modifier = null;
             foreach ($openEMRSearchParameters['standard_code']->getValues() as $value) {
                 // TODO: @adunsulag do we need to handle unknowable codes across all FHIR code systems?
                 if ($value->getCode() == UtilsService::UNKNOWNABLE_CODE_DATA_ABSENT) {
-                    $openEMRSearchParameters['standard_code'] = new TokenSearchField('standard_code', new TokenSearchValue(true));
-                    $openEMRSearchParameters['standard_code']->setModifier(SearchModifier::MISSING);
+                    $values = [new TokenSearchValue(true)];
+                    $modifier = SearchModifier::MISSING;
                     break;
+                } elseif ($value->getSystem() == FhirCodeSystemConstants::LOINC) {
+                    // remove the system as procedure service only cares about the code itself
+                    $values[] = new TokenSearchValue($value->getCode());
+                } else {
+                    $values[] = $value;
                 }
+            }
+            $openEMRSearchParameters['standard_code'] = new TokenSearchField('standard_code', $values);
+            if (!empty($modifier)) {
+                $openEMRSearchParameters['standard_code']->setModifier($modifier);
             }
         }
         $openEMRSearchParameters['procedure_type'] = new TokenSearchField('procedure_type', [new TokenSearchValue(self::PROCEDURE_ORDER_TEST_TYPE)]);
@@ -202,21 +244,62 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase
     /**
      * Creates the Provenance resource  for the equivalent FHIR Resource
      *
-     * @param $dataRecord The source OpenEMR data record
-     * @param $encode Indicates if the returned resource is encoded into a string. Defaults to True.
-     * @return the FHIR Resource. Returned format is defined using $encode parameter.
+     * @param FHIRDiagnosticReport $dataRecord The source OpenEMR data record
+     * @param bool $encode Indicates if the returned resource is encoded into a string. Defaults to True.
+     * @return FHIRProvenance|string|false the FHIR Resource. Returned format is defined using $encode parameter.
      */
-    public function createProvenanceResource($dataRecord, $encode = false)
+    public function createProvenanceResource($dataRecord, $encode = false): FHIRProvenance|string|false
     {
         if (!($dataRecord instanceof FHIRDiagnosticReport)) {
-            throw new \BadMethodCallException("Data record should be correct instance class");
+            throw new BadMethodCallException("Data record should be correct instance class");
         }
-        $fhirProvenanceService = new FhirProvenanceService();
-        $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord);
-        if ($encode) {
-            return json_encode($fhirProvenance);
+        $fhirProvenance = $this->getFhirProvenanceService()->createProvenanceForDomainResource($dataRecord);
+        if ($fhirProvenance === null) {
+            // Provenance can legitimately be unavailable (e.g. no resolvable organization/author
+            // reference); FhirServiceBase::getAll() treats a falsy return as "no provenance
+            // available" and continues (see issue #13054).
+            return false;
+        }
+        return $encode ? json_encode($fhirProvenance) : $fhirProvenance;
+    }
+
+    /**
+     * Seam so unit tests can substitute the provenance factory.
+     */
+    protected function getFhirProvenanceService(): FhirProvenanceService
+    {
+        return new FhirProvenanceService();
+    }
+
+    protected function populateMeta(FHIRDiagnosticReport $report, array $dataRecordReport): void
+    {
+        $fhirMeta = new FHIRMeta();
+        $fhirMeta->setVersionId('1');
+        if (!empty($dataRecordReport['date'])) {
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecordReport['date'])));
         } else {
-            return $fhirProvenance;
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
+        // Set profile (required, mustSupport)
+        $this->addProfilesToMeta($fhirMeta, $dataRecordReport);
+        $report->setMeta($fhirMeta);
+    }
+
+    /**
+     * @param FHIRMeta $meta
+     * @param array $dataRecord
+     */
+    protected function addProfilesToMeta(FHIRMeta $fhirMeta, array $dataRecordReport): void
+    {
+        $profiles = $this->getProfileForVersions(self::USCGI_PROFILE_URI, $this->getSupportedVersions());
+        foreach ($profiles as $profileUrl) {
+            $profile = new FHIRCanonical();
+            $profile->setValue($profileUrl);
+            $fhirMeta->addProfile($profile);
+        }
+    }
+    public function getProfileURIs(): array
+    {
+        return $this->getProfileForVersions(self::USCGI_PROFILE_URI, $this->getSupportedVersions());
     }
 }

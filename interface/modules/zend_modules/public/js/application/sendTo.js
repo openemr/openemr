@@ -29,10 +29,14 @@ var check_count = 0;
             if (typeof styles === "string") return styles;
             var clone = "";
             for (var prop in styles) {
-                if (styles.hasOwnProperty(prop)) {
+                if (Object.prototype.hasOwnProperty.call(styles, prop)) {
                     var val = styles[prop];
                     prop = prop.replace(/([A-Z])/g, "-$1").toLowerCase(); // convert to dash-case
-                    clone += prop + ":" + (prop === "content" ? '"' + val + '"' : val) + "; ";
+                    clone +=
+                        prop +
+                        ":" +
+                        (prop === "content" ? '"' + val + '"' : val) +
+                        "; ";
                 }
             }
             return clone;
@@ -173,14 +177,22 @@ $(function () {
         if (qrda == 'qrda') {
             $("#componentsForCCDA").hide('slow');
             $("#componentsForQRDA3").hide('slow');
+            $("#componentsForQRDA3Consolidated").hide('slow');
             $("#componentsForQRDA").show('slow');
         } else if (qrda == 'qrda3') {
             $("#componentsForCCDA").hide('slow');
             $("#componentsForQRDA").hide('slow');
+            $("#componentsForQRDA3Consolidated").hide('slow');
             $("#componentsForQRDA3").show('slow');
+        } else if (qrda == 'qrda3_consolidated') {
+            $("#componentsForCCDA").hide('slow');
+            $("#componentsForQRDA").hide('slow');
+            $("#componentsForQRDA3").hide('slow');
+            $("#componentsForQRDA3Consolidated").show('slow');
         } else {
             $("#componentsForQRDA").hide('slow');
             $("#componentsForQRDA3").hide('slow');
+            $("#componentsForQRDA3Consolidated").hide('slow');
             $("#componentsForCCDA").show('slow');
         }
     });
@@ -190,14 +202,22 @@ $(function () {
         if (qrda === 'qrda') {
             $("#componentsForCCDA").hide('slow');
             $("#componentsForQRDA3").hide('slow');
+            $("#componentsForQRDA3Consolidated").hide('slow');
             $("#componentsForQRDA").toggle('slow');
         } else if (qrda === 'qrda3') {
             $("#componentsForCCDA").hide('slow');
             $("#componentsForQRDA").hide('slow');
+            $("#componentsForQRDA3Consolidated").hide('slow');
             $("#componentsForQRDA3").toggle('slow');
+        } else if (qrda === 'qrda3_consolidated') {
+            $("#componentsForCCDA").hide('slow');
+            $("#componentsForQRDA").hide('slow');
+            $("#componentsForQRDA3").hide('slow');
+            $("#componentsForQRDA3Consolidated").toggle('slow');
         } else {
             $("#componentsForQRDA").hide('slow');
             $("#componentsForQRDA3").hide('slow');
+            $("#componentsForQRDA3Consolidated").hide('slow');
             $("#componentsForCCDA").toggle('slow');
         }
     });
@@ -269,6 +289,56 @@ function getComponents(val) {
     });
 }
 
+// The one patient selected to send for, or '' with none or several: one referral can't speak for several.
+function singleCcdaPid() {
+    var selected = $("#ccda_pid").val()
+        ? [$("#ccda_pid").val()]
+        : $('input[name="ccda_pid[]"]:checked').map(function () { return this.value; }).get();
+    return selected.length === 1 ? String(selected[0]).split('_')[0] : '';
+}
+
+// Counts referral fetches, so only the latest one may fill or reset the picker.
+var ccdaReferralFetch = 0;
+
+// Offers the selected patient's referrals, so a C-CDA goes with the one staff mean.
+function refreshCcdaReferrals() {
+    var pid = singleCcdaPid();
+    var picker = $("#ccda_referral");
+    // Same patient as last time: keep the list, and the referral staff picked from it.
+    if (picker.data("pid") === pid) {
+        return;
+    }
+    picker.data("pid", pid);
+    picker.find("option:not(:first)").remove();
+    picker.val('');
+    $("#ccda_referral_row").hide();
+    var fetch = ++ccdaReferralFetch;
+    if (pid === '') {
+        return;
+    }
+    $.getJSON(APP_URL + "/encountermanager/referrals?" + new URLSearchParams({pid: pid}), function (referrals) {
+        if (fetch !== ccdaReferralFetch || singleCcdaPid() !== pid) {
+            return;
+        }
+        referrals.forEach(function (referral) {
+            picker.append($("<option>").val(referral.id).text(referral.label));
+        });
+        $("#ccda_referral_row").toggle(referrals.length > 0);
+    }).fail(function (xhr) {
+        // No list means the send links the most recent referral; let the next click try again,
+        // unless a later fetch has taken over the picker since.
+        if (fetch === ccdaReferralFetch && picker.data("pid") === pid) {
+            picker.removeData("pid");
+        }
+        console.error("Could not load the patient's referrals", xhr.status);
+    });
+}
+
+$(function () {
+    $(document).on("change", 'input[name="ccda_pid[]"]', refreshCcdaReferrals);
+    $("#send_to_emrdirect, .send-to").on("click", refreshCcdaReferrals);
+});
+
 function sendToEmrDirect() {
     var latest_ccda = getLatestCcda();
     var format = $('input:radio[name="phimail_format"]:checked').val();
@@ -277,10 +347,6 @@ function sendToEmrDirect() {
     var downloadformat_type = $('input[name="downloadformat_type"]:checked').val() || "";
 
     var comp = getComponentsString();
-    const ccdaGenerateBaseUrl = APP_URL + "/encounterccdadispatch/index?view=1&emr_transfer=1&recipient=emr_direct"
-        + "&downloadformat_type=" + downloadformat_type;
-    const emrDirectBaseUrl = APP_URL + "/encountermanager/transmitCCD?xml_type=" + format
-        + "&downloadformat_type=" + downloadformat_type;
     if ($("#ccda_pid").val()) {
         combination = $("#ccda_pid").val();
     } else {
@@ -309,17 +375,36 @@ function sendToEmrDirect() {
     var recipients = $(".emr_to_phimail").val();
     var referral_reason = $("#referral_reason").val();
     if (recipients != '') {
-        var ccdaUrl = ccdaGenerateBaseUrl + "&combination=" + combination + "&sections=" + components + "&param=" + recipients
-            + "&referral_reason=" + referral_reason + "&components=" + comp + "&latest_ccda=" + latest_ccda;
+        const ccdaParams = new URLSearchParams({
+            combination: combination,
+            components: comp,
+            downloadformat_type: downloadformat_type,
+            emr_transfer: 1,
+            latest_ccda: latest_ccda,
+            param: recipients,
+            recipient: 'emr_direct',
+            referral_id: singleCcdaPid() !== '' ? ($("#ccda_referral").val() || '') : '',
+            referral_reason: referral_reason,
+            sections: components,
+            view: 1
+        });
+        var ccdaUrl = APP_URL + "/encounterccdadispatch/index?" + ccdaParams;
         $.ajax({
             type: "POST",
             url: ccdaUrl,
             dataType: "html",
             data: {},
         }).done(function () {
+            const emrDirectParams = new URLSearchParams({
+                combination: combination,
+                csrf_token: $('input[name="csrf_token"]').first().val() || '',
+                downloadformat_type: downloadformat_type,
+                recipients: recipients,
+                xml_type: format
+            });
             $.ajax({
                 type: "POST",
-                url: emrDirectBaseUrl + "&combination=" + combination + "&recipients=" + recipients,
+                url: APP_URL + "/encountermanager/transmitCCD?" + emrDirectParams,
                 dataType: "html",
                 data: {},
                 success: function (thedata) {
@@ -377,7 +462,6 @@ function sendToDownloadAll() {
     var pid;
     var latest_ccda = getLatestCcda();
     var comp = getComponentsString();
-
     if ($('#ccda_pid').val()) {
         pids = $('#ccda_pid').val();
         pids = pids.split("_");
@@ -391,17 +475,24 @@ function sendToDownloadAll() {
             }
         }
     }
-    if (count == 0 && $('input:radio[name="downloadformat"]:checked').val() != 'qrda3') {
+    if (count == 0 && $('input:radio[name="downloadformat"]:checked').val() != 'qrda3' && $('input:radio[name="downloadformat"]:checked').val() != 'qrda3_consolidated') {
         $('.ap-st-st-12').fadeOut();
         $('.activity_indicator').css({"display": "none"});
         var resultTranslated = js_xl("Please select at least one patient.");
         alert(resultTranslated.msg);
         return false;
     } else {
-        var download_format = $('input:radio[name="downloadformat"]:checked').val();
+        const download_format = $('input:radio[name="downloadformat"]:checked').val();
+        const baseUrl = WEB_ROOT + "/interface/modules/zend_modules/public/encountermanager/index?";
         if (download_format == 'ccda') {
             if ($('#ccda_pid').val()) {
-                window.location.assign(WEB_ROOT + "/interface/modules/zend_modules/public/encountermanager/index?pid_ccda=" + pid + "&downloadccda=download_ccda&components=" + comp + "&latest_ccda=" + latest_ccda);
+                const params = new URLSearchParams({
+                    components: comp,
+                    downloadccda: 'download_ccda',
+                    latest_ccda: latest_ccda,
+                    pid_ccda: pid
+                });
+                window.location.assign(baseUrl + params);
             } else {
                 $('#components').val(comp);
                 $("#latestccda").val(latest_ccda);
@@ -410,30 +501,35 @@ function sendToDownloadAll() {
             }
         } else if (download_format == 'qrda') {
             if ($('#ccda_pid').val()) {
-                window.location.assign(WEB_ROOT + "/interface/modules/zend_modules/public/encountermanager/index?pid_ccda=" + pid + "&downloadqrda=download_qrda");
+                const params = new URLSearchParams({
+                    downloadqrda: 'download_qrda',
+                    pid_ccda: pid
+                });
+                window.location.assign(baseUrl + params);
             } else {
                 $('#download_qrda').trigger("click");
                 $(".check_pid").prop("checked", false);
             }
         } else if (download_format == 'qrda3') {
             if ($('#ccda_pid').val()) {
-                window.location.assign(WEB_ROOT + "/interface/modules/zend_modules/public/encountermanager/index?pid_ccda=" + pid + "&downloadqrda=download_qrda3");
+                const params = new URLSearchParams({
+                    downloadqrda: 'download_qrda3',
+                    pid_ccda: pid
+                });
+                window.location.assign(baseUrl + params);
             } else {
                 $('#download_qrda3').trigger("click");
                 $(".check_pid").prop("checked", false);
             }
-        } else if (download_format == 'ccr') {
+        } else if (download_format == 'qrda3_consolidated') {
             if ($('#ccda_pid').val()) {
-                window.location.assign(WEB_ROOT + "/interface/modules/zend_modules/public/encountermanager/index?pid_ccr=" + pid + "&downloadccr=download_ccr");
+                const params = new URLSearchParams({
+                    downloadqrda3_consolidated: 'download_qrda3_consolidated',
+                    pid_ccda: pid
+                });
+                window.location.assign(baseUrl + params);
             } else {
-                $('#download_ccr').trigger("click");
-                $(".check_pid").prop("checked", false);
-            }
-        } else if (download_format == 'ccd') {
-            if ($('#ccda_pid').val()) {
-                window.location.assign(WEB_ROOT + "/interface/modules/zend_modules/public/encountermanager/index?pid_ccd=" + pid + "&downloadccd=download_ccd");
-            } else {
-                $('#download_ccd').trigger("click");
+                $('#downloadqrda3_consolidated').trigger("click");
                 $(".check_pid").prop("checked", false);
             }
         }
@@ -459,8 +555,6 @@ function send() {
         "display": "block"
     });
     $("#downloadccda").val('');
-    $("#downloadccr").val('');
-    $("#downloadccd").val('');
     $("#latestccda").val('');
     var comp = getComponentsString();
     if (send_to == "printer" || send_to == "fax") {
@@ -479,10 +573,13 @@ function send() {
             }
         });
         if (send_to == "printer") {
-            url = "";
-            url += "covering_letter=" + cover_letter + "&selected_cform=" + $("#selected_cform").val();
-            url += "&formnames=" + formnames + "&formnames_title=" + formnames_title;
-            window.open(WEB_ROOT + "/interface/patient_file/encounter/print_report.php?" + url, "Print", 'width=1000,height=800,resizable=yes,scrollbars=yes');
+            const params = new URLSearchParams({
+                covering_letter: cover_letter,
+                formnames: formnames,
+                formnames_title: formnames_title,
+                selected_cform: $("#selected_cform").val()
+            });
+            window.open(WEB_ROOT + "/interface/patient_file/encounter/print_report.php?" + params, "Print", 'width=1000,height=800,resizable=yes,scrollbars=yes');
             $('.ap-st-st-12').fadeToggle();
             $('.activity_indicator').css({"display": "none"});
         }
@@ -538,14 +635,22 @@ function send() {
         if (combination == '') {
             $('.ap-st-st-12').fadeToggle();
             $('.activity_indicator').css({"display": "none"});
-            var resultTranslated = js_xl("Please select at least one patient.");
+            const resultTranslated = js_xl("Please select at least one patient.");
             alert(resultTranslated.msg);
             return false;
         }
 
+        const hieParams = new URLSearchParams({
+            combination: combination,
+            components: comp,
+            latest_ccda: latest_ccda,
+            recipient: 'hie',
+            sections: str,
+            send: 1
+        });
         $.ajax({
             type: "POST",
-            url: APP_URL + "/encounterccdadispatch/index?combination=" + combination + "&sections=" + str + "&send=1&recipient=hie&components=" + comp + "&latest_ccda=" + latest_ccda,
+            url: APP_URL + "/encounterccdadispatch/index?" + hieParams,
             dataType: "html",
             data: {},
             success: function (thedata) {

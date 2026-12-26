@@ -6,20 +6,18 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (c) 2016-2022 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2016-2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 var page = {
     onsiteDocuments: new model.OnsiteDocumentCollection(),
-    collectionView: null,
     onsiteDocument: null,
-    modelView: null,
     isInitialized: false,
     isInitializing: false,
     isSaved: true,
     isNewDoc: false,
-    fetchParams: {filter: '', orderBy: '', orderDesc: '', page: 1, patientId: cpid, recid: recid},
+    fetchParams: {filter: '', orderBy: '', orderDesc: '', page: 1, patientId: cpid, recid: 0, showActive: false},
     fetchInProgress: false,
     dialogIsOpen: false,
     isLocked: false,
@@ -34,29 +32,32 @@ var page = {
     presentAdminSignature: false,
     presentWitnessSignature: false,
     signaturesRequired: false,
-
+    isFlattened: false,
+    version: '',
+    currentName: '',
+    /**
+     * Sets up the document page once: the list or dashboard view, the editor, and their handlers.
+     */
     init: function () {
         // ensure initialization only occurs once
         if (page.isInitialized || page.isInitializing) {
             return;
         }
         page.isInitializing = true;
+        localStorage.setItem('showActive', 'false');
 
-        if (!$.isReady && console) {
-            console.warn('page was initialized before dom is ready.  views may not render properly.');
+        if (page.isDashboard) {
+            page.fetchParams.recid = recid;
         }
 
+        if (isModule) {
+            $("#sendTemplate").hide();
+            $("#saveTemplate").hide();
+        }
         // make the new button clickable
         $("#newOnsiteDocumentButton").click(function (e) {
             e.preventDefault();
             page.showDetailDialog();
-        });
-
-        // initialize the collection view
-        this.collectionView = new view.CollectionView({
-            el: $("#onsiteDocumentCollectionContainer"),
-            templateEl: $("#onsiteDocumentCollectionTemplate"),
-            collection: page.onsiteDocuments
         });
 
         // initialize the search filter
@@ -66,10 +67,12 @@ var page = {
             page.fetchOnsiteDocuments(page.fetchParams);
         });
 
-        // make the rows clickable ('rendered' is a custom event, not a standard backbone event)
-        this.collectionView.on('rendered', function () {
+        /**
+         * Once the list is drawn, makes each row open its document.
+         */
+        page.onCollectionRendered = function () {
             if (page.isDashboard) {
-                $("#topnav").hide();
+                $("#topNav").hide();
             }
             // attach click handler to the table rows for editing
             $('table.collection tbody tr').click(function (e) {
@@ -98,9 +101,20 @@ var page = {
             });
             $('.template-item').unbind().on('click', function (e) {
                 if (!isModule) {
-                    $("#topnav").hide();
+                    $("#topNav").hide();
                     parent.document.getElementById('topNav').classList.add('collapse');
                 }
+            });
+            $(document).ready(function () {
+                const showActive = localStorage.getItem('showActive') === 'true';
+                $('#active-checkbox').prop('checked', showActive);
+                page.fetchParams.showActive = showActive;
+                $('#active-checkbox').unbind().on('click', '', function (e) {
+                    const showActive = $(this).is(':checked');
+                    localStorage.setItem('showActive', showActive);
+                    page.fetchParams.showActive = showActive;
+                    page.fetchOnsiteDocuments(page.fetchParams);
+                });
             });
             page.isInitialized = true;
             page.isInitializing = false;
@@ -108,20 +122,17 @@ var page = {
             if (page.isDashboard) {
                 $('table.collection tbody tr:first').click();
             }
-        });
+        };
 // ---------  Get Collection ------------------------//
+        const showActive = localStorage.getItem('showActive') === 'true';
+        $('#active-checkbox').prop('checked', showActive);
+        page.fetchParams.showActive = showActive;
         this.fetchOnsiteDocuments(page.fetchParams);
 
-        // initialize the model view
-        this.modelView = new view.ModelView({
-            el: $("#onsiteDocumentModelContainer")
-        });
-
-        // tell the model view where it's template is located
-        this.modelView.templateEl = $("#onsiteDocumentModelTemplate");
-
-        // template rendered ready
-        this.modelView.on('rendered', function () {
+        /**
+         * Once the editor is drawn, sets up its date pickers and editing handlers.
+         */
+        page.onModelRendered = function () {
             $('#templatecontent').on('focus', ".datepicker:not(.hasDatepicker)", function () {
                 $(".datepicker").datetimepicker({
                     i18n: {
@@ -157,16 +168,16 @@ var page = {
                     timepicker: true
                 });
             });
-
             docid = page.onsiteDocument.get('docType');
             page.isLocked = (page.onsiteDocument.get('denialReason') === 'Locked');
             (page.isLocked) ? $("#printTemplate").show() : $("#printTemplate").hide();
             $("#chartHistory").hide();
 
-
             page.getDocument(page.onsiteDocument.get('docType'), cpid, page.onsiteDocument.get('filePath'));
             if (page.isDashboard) { // review
-                flattenDocument();
+                flattenDocument().then(r => {
+                });
+                page.isFlattened = true;
             }
             pageAudit.fetchParams.doc = page.onsiteDocument.get('id');
             pageAudit.fetchOnsitePortalActivities(pageAudit.fetchParams);
@@ -207,7 +218,14 @@ var page = {
                 $("#sendTemplate").hide();
                 $("#downloadTemplate").hide();
                 isModule ? $(".dismissOnsiteDocumentButton").show() : $(".dismissOnsiteDocumentButton").hide();
-                ((isModule || page.isFrameForm) && !page.isLocked) ? $("#saveTemplate").show() : $("#saveTemplate").hide();
+                if ((isModule || page.isFrameForm || page.isDashboard) && !page.isLocked && page.currentName !== 'Help') {
+                    $("#saveTemplate").show()
+                    $("#chartTemplate").show();
+                } else {
+                    $("#chartTemplate").hide();
+                    $("#saveTemplate").hide();
+
+                }
                 isModule ? $("#homeTemplate").show() : $("#homeTemplate").hide();
                 (page.encounterFormName === 'HIS' && !page.isLocked) ? $("#chartHistory").show() : $("#chartHistory").hide();
 
@@ -217,7 +235,7 @@ var page = {
                         let formFrame = document.getElementById('encounterForm');
                         $(window).one("message onmessage", (e) => {
                             if (event.origin !== window.location.origin) {
-                                signerAlertMsg("Remote is not same origin!)", 15000);
+                                asyncAlertMsg("Remote is not same origin!", 15000);
                                 return false;
                             }
                             if (isModule || page.isFrameForm) {
@@ -227,24 +245,26 @@ var page = {
                             page.onsiteDocument.set('encounter', page.encounterFormId);
                             let url = '';
                             if (page.encounterFormName.startsWith('LBF') || page.encounterFormName.startsWith('HIS')) {
-                                url = webroot_url +
-                                    "/interface/forms/LBF/printable.php?return_content=" +
-                                    "&formname=" + encodeURIComponent(page.encounterFormName) +
-                                    "&formid=" + encodeURIComponent(page.encounterFormId) +
-                                    "&visitid=0&patientid=" + encodeURIComponent(cpid);
+                                const params = new URLSearchParams({
+                                    formid: page.encounterFormId,
+                                    formname: page.encounterFormName,
+                                    patientid: cpid,
+                                    return_content: '',
+                                    visitid: 0
+                                });
+                                url = webroot_url + "/interface/forms/LBF/printable.php?" + params;
                             } else {
                                 // first, ensure form name is valid
                                 if (!page.verifyValidEncounterForm(page.encounterFormName)) {
-                                    signerAlertMsg("There is an issue loading form. Form does not exist.");
+                                    asyncAlertMsg("There is an issue loading form. Form does not exist.");
                                     return false;
                                 }
-                                url = webroot_url +
-                                    "/interface/forms/" + encodeURIComponent(page.encounterFormName) + "/patient_portal.php" +
-                                    "?formid=" + encodeURIComponent(page.encounterFormId);
+                                const params = new URLSearchParams({
+                                    formid: page.encounterFormId
+                                });
+                                url = webroot_url + "/interface/forms/" + encodeURIComponent(page.encounterFormName) + "/patient_portal.php?" + params;
                                 if (page.isQuestionnaire) {
-                                    url = webroot_url +
-                                        "/interface/forms/questionnaire_assessments/patient_portal.php" +
-                                        "?formid=" + encodeURIComponent(page.encounterFormId);
+                                    url = webroot_url + "/interface/forms/questionnaire_assessments/patient_portal.php?" + params;
                                 }
                             }
                             fetch(url).then(response => {
@@ -253,7 +273,8 @@ var page = {
                                 }
                                 return response.json()
                             }).then(content => {
-                                flattenDocument();
+                                flattenDocument().then(r => {
+                                });
                                 let templateContents = document.getElementById('templatecontent').innerHTML;
                                 templateContents = templateContents.replace(/<script.*?>.*?<\/script>/ig, '');
                                 templateContents = templateContents.replace(/(<\/iframe>)/g, '');
@@ -269,7 +290,7 @@ var page = {
                         // request a save for lbf
                         formFrame.contentWindow.postMessage({submitForm: true}, window.location.origin);
                     } else {
-                        page.chartTemplate('', 'flat');
+                        page.chartTemplate('', 'flatten');
                     }
                 });
 
@@ -286,7 +307,7 @@ var page = {
                         // we don't want events piling up so this is a one shot.
                         $(window).one("message onmessage", (e) => {
                             if (event.origin !== window.location.origin) {
-                                signerAlertMsg("Remote is not same origin!)", 15000);
+                                asyncAlertMsg("Remote is not same origin!)", 15000);
                                 return false;
                             }
                             if (isModule || page.isFrameForm) {
@@ -296,24 +317,26 @@ var page = {
                             page.onsiteDocument.set('encounter', page.encounterFormId);
                             let url = '';
                             if (page.encounterFormName.startsWith('LBF') || page.encounterFormName.startsWith('HIS')) {
-                                url = webroot_url +
-                                    "/interface/forms/LBF/printable.php?return_content=" +
-                                    "&formname=" + encodeURIComponent(page.encounterFormName) +
-                                    "&formid=" + encodeURIComponent(page.encounterFormId) +
-                                    "&visitid=0&patientid=" + encodeURIComponent(cpid);
+                                const params = new URLSearchParams({
+                                    formid: page.encounterFormId,
+                                    formname: page.encounterFormName,
+                                    patientid: cpid,
+                                    return_content: '',
+                                    visitid: 0
+                                });
+                                url = webroot_url + "/interface/forms/LBF/printable.php?" + params;
                             } else {
                                 // first, ensure form name is valid
                                 if (!page.verifyValidEncounterForm(page.encounterFormName)) {
-                                    signerAlertMsg("There is an issue loading form. Form does not exist.");
+                                    asyncAlertMsg("There is an issue loading form. Form does not exist.");
                                     return false;
                                 }
-                                url = webroot_url +
-                                    "/interface/forms/" + encodeURIComponent(page.encounterFormName) + "/patient_portal.php" +
-                                    "?formid=" + encodeURIComponent(page.encounterFormId);
+                                const params = new URLSearchParams({
+                                    formid: page.encounterFormId
+                                });
+                                url = webroot_url + "/interface/forms/" + encodeURIComponent(page.encounterFormName) + "/patient_portal.php?" + params;
                                 if (page.isQuestionnaire) {
-                                    url = webroot_url +
-                                        "/interface/forms/questionnaire_assessments/patient_portal.php" +
-                                        "?formid=" + encodeURIComponent(page.encounterFormId);
+                                    url = webroot_url + "/interface/forms/questionnaire_assessments/patient_portal.php?" + params;
                                 }
                             }
                             fetch(url).then(response => {
@@ -324,19 +347,19 @@ var page = {
                             }).then(documentContents => {
                                 if (documentContents) {
                                     page.updateModel();
-                                    flattenDocument();
+                                    // will flatten for download but form editing remains.
+                                    flattenDocument().then(rv => {
+                                    });
                                     $("#cpid").val(cpid);
                                     $("#docid").val(docid);
                                     $("#handler").val('download');
                                     $("#status").val('downloaded');
-
                                     let templateContents = document.getElementById('templatecontent').innerHTML;
                                     templateContents = templateContents.replace(/(<\/iframe>)/g, '')
                                     documentContents = templateContents.replace(/(<iframe[^>]+>)/g, documentContents);
                                     $("#content").val(documentContents);
-                                    signerAlertMsg("Waiting for Download.", 6500, "info");
+                                    asyncAlertMsg("Waiting for Download.", 6500, "info");
                                     $("#template").submit();
-
                                     page.renderModelView(false);
                                 }
                             }).catch(error => {
@@ -348,12 +371,12 @@ var page = {
                         formFrame.contentWindow.postMessage({submitForm: true}, window.location.origin);
                     } else {
                         // don't save let charting do that.
-                        flattenDocument();
+                        flattenDocument().then(rv => {
+                        });
                         let documentContents = document.getElementById('templatecontent').innerHTML;
                         $("#content").val(documentContents);
                         $("#template").submit();
-                        signerAlertMsg(xl('Downloading Document!'), 1000, 'success', 'lg');
-
+                        asyncAlertMsg('Downloading Document!', 1000, 'success', 'lg');
                         page.renderModelView(false);
                     }
                 });
@@ -361,11 +384,16 @@ var page = {
                 $("#downloadTemplate").hide();
                 $("#chartTemplate").hide();
                 $("#chartHistory").hide();
-                page.isLocked ? $("#saveTemplate").hide() : $("#saveTemplate").show();
-                page.isLocked ? $("#sendTemplate").hide() : $("#sendTemplate").show();
-                page.isLocked ? $("#submitTemplate").show() : $("#submitTemplate").hide();
+                if (page.version === 'Legacy' || autoRender + auditRender > 0) {
+                    $("#saveTemplate").hide();
+                } else {
+                    if (page.currentName !== 'Help') {
+                        page.isLocked ? $("#saveTemplate").hide() : $("#saveTemplate").show();
+                        page.isLocked ? $("#sendTemplate").hide() : $("#sendTemplate").show();
+                        page.isLocked ? $("#submitTemplate").show() : $("#submitTemplate").hide();
+                    }
+                }
             }
-
             $("#saveTemplate").unbind().on('click', function (e) {
                 e.preventDefault();
                 if (page.isFrameForm) {
@@ -373,7 +401,7 @@ var page = {
                     page.encounterFormId = 0;
                     $(window).one("message onmessage", (e) => {
                         if (event.origin !== window.location.origin) {
-                            signerAlertMsg("Remote is not same origin!)", 15000);
+                            asyncAlertMsg("Remote is not same origin!)", 15000);
                             return false;
                         }
                         model.reloadCollectionOnModelUpdate = false;
@@ -384,6 +412,7 @@ var page = {
                         } else {
                             page.onsiteDocument.set('denialReason', 'Editing');
                             pageAudit.onsitePortalActivity.set('status', 'editing');
+                            pageAudit.onsitePortalActivity.set('pendingAction', 'patient submission');
                         }
                         // save lbf iframe template
                         page.updateModel(true);
@@ -396,11 +425,11 @@ var page = {
                     } else {
                         page.onsiteDocument.set('denialReason', 'Editing');
                         pageAudit.onsitePortalActivity.set('status', 'editing');
+                        pageAudit.onsitePortalActivity.set('pendingAction', 'patient submission');
                     }
                     page.updateModel(true);
                 }
             });
-
             // send to review and save current
             $("#sendTemplate").unbind().on('click', function (e) {
                 e.preventDefault();
@@ -409,7 +438,7 @@ var page = {
                     let frameDocument = formFrame.contentDocument || formFrame.contentWindow.document;
                     $(window).one("message onmessage", (e) => {
                         if (event.origin !== window.location.origin) {
-                            signerAlertMsg("Remote is not same origin!)", 15000);
+                            asyncAlertMsg("Remote is not same origin!)", 15000);
                             return false;
                         }
                         model.reloadCollectionOnModelUpdate = false;
@@ -419,68 +448,93 @@ var page = {
                         page.onsiteDocument.set('denialReason', 'In Review');
                         // save lbf iframe template
                         page.updateModel(true);
+                        if (autoRender + auditRender > 0) {
+                            auditRender = 0;
+                            autoRender = 0;
+                            const params = new URLSearchParams({ pid: cpid });
+                            location.assign(webroot_url + "/portal/patient/onsitedocuments?" + params);
+                        }
                     });
                     // post to submit and save content remote form.
                     formFrame.contentWindow.postMessage({submitForm: true}, window.location.origin);
                 } else {
                     model.reloadCollectionOnModelUpdate = false;
-                    var documentContents = document.getElementById('templatecontent').innerHTML;
-                    $("#content").val(documentContents);
+                    // @TODO only need is for downloads and pdf
+                    // let documentContents = document.getElementById('templatecontent').innerHTML;
+                    // $("#content").val(documentContents);
                     pageAudit.onsitePortalActivity.set('status', 'waiting');
                     page.onsiteDocument.set('denialReason', 'In Review');
                     page.updateModel(true);
+                    if (autoRender + auditRender > 0) {
+                        auditRender = 0;
+                        autoRender = 0;
+                        const params = new URLSearchParams({ pid: cpid });
+                        location.assign(webroot_url + "/portal/patient/onsitedocuments?" + params);
+                    }
+
                 }
             });
-
             // download from portal
             $("#submitTemplate").unbind().on('click', function () {
                 if (page.onsiteDocument.get('denialReason') === 'In Review') {
                     pageAudit.onsitePortalActivity.set('status', 'waiting');
                 } else {
                     pageAudit.onsitePortalActivity.set('status', 'editing');
-                    flattenDocument();
+                    flattenDocument().then(r => {
+                    });
                 }
-                var documentContents = document.getElementById('templatecontent').innerHTML;
+                let documentContents = document.getElementById('templatecontent').innerHTML;
                 $("#docid").val(docid);
+                // @TODO PHP submit will use hidden content embedded in form object.
                 $("#content").val(documentContents);
-
                 $("#template").submit();
-
                 page.updateModel();
             });
-
             $("#chartHistory").unbind().on('click', function () {
                 if (page.isFrameForm) {
                     let formFrame = document.getElementById('encounterForm');
                     page.encounterFormId = 0;
                     $(window).one("message onmessage", (e) => {
                         if (event.origin !== window.location.origin) {
-                            signerAlertMsg("Remote is not same origin!)", 15000);
+                            asyncAlertMsg("Remote is not same origin!)", 15000);
                             return false;
                         }
                         // cool it just in case then save history to chart.
-                        setTimeout("page.chartHistory();", 1000);
+                        setTimeout(function () {
+                            page.chartHistory();
+                        }, 1000);
                     });
                     // post to submit
                     formFrame.contentWindow.postMessage({submitForm: true}, window.location.origin);
                 }
             });
-
             $('.navCollapse .dropdown-menu>a').on('click', function () {
                 $('.navbar-collapse').collapse('hide');
             });
-
             $('.navCollapse li.nav-item>a').on('click', function () {
                 $('.navbar-collapse').collapse('hide');
             });
-        });
-
-        if (newFilename) { // autoload new on init. once only.
-            page.newDocument(cpid, cuser, newFilename, id);
-            newFilename = '';
-        }
+            if (page.version === 'Legacy' && isPortal && !page.isLocked) {
+                alert(page.onsiteDocument.get('docType') + " is available for one last edit." + "\n" +
+                    "Then document must be deleted and a new document submitted or submit this document for review. This is due to our new document workflow.\n" +
+                    "We appreciate your patience."
+                )
+            }
+        };
+        // These are set on init for save alerts
+        page.isFlattened = false;
+        page.isSaved = true;
 
         page.formOrigin = isPortal ? 0 : isModule ? 2 : 1;
+
+       /* Broke in FF!
+       $(window).bind('beforeunload', function () {
+            if (!page.isSaved) {
+                // You have unsaved changes auto browser popup
+                event.preventDefault();
+                event.returnValue = '';
+            }
+        });*/
     },
 // page scoped functions
     verifyValidEncounterForm: function (form) {
@@ -500,18 +554,18 @@ var page = {
         historyHide.toggleClass('d-none');
         if (historyHide.hasClass('d-none')) {
             $('.modelContainer').removeClass("d-none");
-            //document.getElementById('verytop').scrollIntoView({behavior: 'smooth'})
         } else {
             $('.modelContainer').addClass("d-none");
         }
-        $('.history-direction').toggleClass("fa-arrow-down").toggleClass("fa-arrow-up");
     },
     /**
      * Fetch the passed in document id in editing status
      * @param id the document id in edit mode from history
+     * @param pid
+     * @param user
+     * @param templateName
      */
-    editHistoryDocument: function (id) {
-        event.preventDefault();
+    editHistoryDocument: function (id, pid, user, templateName) {
         let m = page.onsiteDocuments.get(id);
         page.showDetailDialog(m);
     },
@@ -519,22 +573,18 @@ var page = {
         let formFrame = document.getElementById('encounterForm');
         formFrame.contentWindow.postMessage({submitForm: 'history'}, window.location.origin);
     },
-    chartTemplate: function (documentContents = '', type = '') {
-        if (type === 'flat') {
-            flattenDocument();
-            documentContents = document.getElementById('templatecontent').innerHTML;
-        }
+    postTemplate: function (documentContents) {
         $("#docid").val(docid);
         $("#handler").val('chart');
         $("#status").val('charted');
-
-        signerAlertMsg(alertMsg1, 3000, "warning");
+        asyncAlertMsg(alertMsg1, 3000, "warning");
         let posting = $.post("./../lib/doc_lib.php", {
             csrf_token_form: csrfTokenDoclib,
             cpid: cpid,
             docid: docid,
-            catid: catid,
+            catid: catid || '',
             content: documentContents,
+            type: type,
             handler: "chart"
         });
         posting.done(function (rtn) {
@@ -556,6 +606,16 @@ var page = {
             page.updateModel();
         });
     },
+    chartTemplate: function (documentContents = '', type = '') {
+        if (type === 'flatten' || page.version === 'Legacy') {
+            flattenDocument().then(r => {
+                documentContents = document.getElementById('templatecontent').innerHTML;
+                page.postTemplate(documentContents);
+            });
+        } else {
+            page.postTemplate(documentContents);
+        }
+    },
     /**
      * Fetch the collection data from the server
      * @param params
@@ -574,20 +634,53 @@ var page = {
             app.showProgress('loader');
         }
 
-        page.onsiteDocuments.fetch({
-            data: params,
-            success: function () {
-                if (page.onsiteDocuments.collectionHasChanged) {
-                }
-                app.hideProgress('loader');
-                page.fetchInProgress = false;
-            },
-            error: function (m, r) {
-                app.appendAlert(app.getErrorMessage(r), 'alert-error', 0, 'collectionAlert');
-                app.hideProgress('loader');
-                page.fetchInProgress = false;
+        page.onsiteDocuments.fetch(params).then(function () {
+            app.hideProgress('loader');
+            page.fetchInProgress = false;
+            page.renderCollection();
+        }, function (error) {
+            app.appendAlert(app.getErrorMessage(error), 'alert-error', 0, 'collectionAlert');
+            app.hideProgress('loader');
+            page.fetchInProgress = false;
+        });
+    },
+
+    /**
+     * Draw the history table from the last fetch: the pagers, the active filter, the sort arrow
+     * and a row per document.
+     */
+    renderCollection: function () {
+        const list = page.onsiteDocuments;
+        const container = view.renderTemplate('onsiteDocumentCollectionTemplate', 'onsiteDocumentCollectionContainer');
+        container.querySelector('[data-slot="pager-top"]').replaceChildren(view.pagination(list, true));
+        container.querySelector('[data-slot="active-filter"]').replaceChildren(view.activeFilter(false));
+        container.querySelectorAll('thead th[id^="header_"]').forEach(function (th) {
+            if (list.orderBy && th.id === 'header_' + list.orderBy) {
+                const arrow = document.createElement('i');
+                arrow.className = (th.id === 'header_Id' ? 'icon-arrow-' : 'fa fa-arrow-') + (list.orderDesc ? 'up' : 'down');
+                th.append(' ', arrow);
             }
         });
+        const tbody = container.querySelector('tbody');
+        list.forEach(function (item) {
+            const row = view.copyTemplate('onsiteDocumentRowTemplate').firstElementChild;
+            const cell = (field) => row.querySelector('[data-field="' + field + '"]');
+            /**
+             * The date in a field, or Pending when it was never set.
+             */
+            const dated = (field) => (item.get(field) > '1969-12-31 24' ? item.get(field) : 'Pending');
+            row.id = item.get('id') ?? '';
+            cell('id').textContent = item.get('id') || '';
+            cell('docType').textContent = item.get('docType') || '';
+            cell('createDate').textContent = item.get('createDate') ? item.get('createDate') : 'NULL';
+            cell('reviewDate').textContent = dated('reviewDate');
+            cell('denialReason').textContent = item.get('denialReason') || 'Pending';
+            cell('patientSignedStatus').textContent = String(item.get('patientSignedStatus')) === '1' ? 'Yes' : 'No';
+            cell('patientSignedTime').textContent = dated('patientSignedTime');
+            tbody.append(row);
+        });
+        container.querySelector('.table-responsive').append(view.pagination(list));
+        page.onCollectionRendered();
     },
 
     newDocument: function (pid, user, templateName, template_id) {
@@ -602,6 +695,7 @@ var page = {
         $('#docid').val('docid');
         $('#template_id').val('template_id');
         $('#status').val('New');
+        page.isSaved = true;
         page.showDetailDialog(m); // saved in rendered event
     },
 
@@ -609,33 +703,37 @@ var page = {
         $(".helpHide").removeClass("d-none");
         $('.modelContainer').removeClass("d-none");
         $("#editorContainer").removeClass('w-auto').addClass('w-100');
-        let currentName = page.onsiteDocument.get('docType');
+        page.currentName = page.onsiteDocument.get('docType');
         if (page.onsiteDocument.get('fileName') === '') {
-            page.onsiteDocument.set('fileName', currentName);
+            page.onsiteDocument.set('fileName', page.currentName);
         }
-        let currentNameStyled = currentName.substr(0, currentName.lastIndexOf('.')) || currentName;
+        let currentNameStyled = page.currentName.substr(0, page.currentName.lastIndexOf('.')) || page.currentName;
         currentNameStyled = currentNameStyled.replace(/[`~!@#$%^&*()_|+\-=?;:'",.<>\{\}\[\]\\\/]/gi, ' ');
-        if (currentName === 'Help') {
+
+        if (page.currentName === 'Help') {
+            page.isSaved = true;
+            $("#saveTemplate").hide();
+            $("#sendTemplate").hide();
+            $("#submitTemplate").hide();
+            if (isPortal) {
+                $('#idShow').removeClass('d-none');
+            } else {
+                $('#idShow').addClass('d-none');
+            }
             $(".dismissOnsiteDocumentButton").addClass("d-none");
         } else {
+            $('#idShow').addClass('d-none');
             $(".dismissOnsiteDocumentButton").removeClass("d-none");
         }
         page.isFrameForm = 0;
         page.encounterFormId = 0;
         page.encounterFormName = '';
-        if (docid !== 'Help') {
-            $("#topnav").hide();
-            let menuMsg;
-            if($(parent.document.getElementById('topNav')).is('.collapse:not(.show)')) {
-                menuMsg = xl("Show Top Menu");
-            } else {
-                menuMsg = xl("Hide Top Menu");
-            }
-            document.getElementById("showNav").innerHTML = menuMsg;
+        if (page.currentName !== 'Help') {
+            $("#topNav").hide();
         }
-        if (currentName === templateName && currentName && !page.isNewDoc) {
+        if (page.currentName === templateName && page.currentName && !page.isNewDoc) {
             // update form for any submits.(downloads and prints)
-            $("#docid").val(currentName);
+            $("#docid").val(page.currentName);
             // get document template
             let templateContents = page.onsiteDocument.get('fullDocument');
             page.encounterFormId = page.onsiteDocument.get("encounter") ?? 0;
@@ -648,16 +746,21 @@ var page = {
                 if ((m = regex.exec(templateContents)) !== null) {
                     page.encounterFormName = m[2];
                 } else {
-                    signerAlertMsg("There is an issue loading document. Missing Name Error.");
+                    asyncAlertMsg("There is an issue loading document. Missing Name Error.");
                     return false;
                 }
                 templateContents = templateContents.replace(/(isPortal=)\d/, "isPortal=" + isPortal);
                 templateContents = templateContents.replace(/(formOrigin=)\d/, "formOrigin=" + page.formOrigin);
+                if (templateContents.includes('id=0')) {
+                    templateContents = templateContents.replace(/(id=)\d/, "id=" + page.encounterFormId);
+                }
             }
             // init editor. if a frame, will use iframe src href.
             $('#templatecontent').html(templateContents);
-            // normal text/html template directives are still valid with visit LBF.
-            restoreDocumentEdits();
+            page.version = $("#portal_version").val() ? $("#portal_version").val() : 'Legacy';
+            if (page.version === 'Legacy') {
+                restoreDocumentEdits();
+            }
             $('.signature').each(function () {
                 // set/reset cursor default for all
                 $(this).css('cursor', 'pointer');
@@ -666,23 +769,41 @@ var page = {
                     $(this).attr('data-user', cuser);
                 }
             });
+            if (page.onsiteDocument.get('denialReason') === 'Locked') {
+                $("#sendTemplate").hide();
+                asyncAlertMsg("History Document. Edits unavailable", 2000, 'warning');
+            }
             initSignerApi();
         } else { // this makes it a new template
-            var liburl = webRoot + '/portal/lib/download_template.php';
+            const libUrl = webRoot + '/portal/lib/download_template.php';
             $.ajax({
                 type: "POST",
-                url: liburl,
+                url: libUrl,
                 data: {template_id: template_id, docid: templateName, pid: pid, isModule: isModule},
                 error: function (qXHR, textStatus, errorThrow) {
                     console.log("There was an error: Get Document");
                 },
-                success: function (templateHtml, textStatus, jqXHR) {
+                success: function (templateHtml) {
                     $("#docid").val(templateName);
                     page.onsiteDocument.set('fileName', templateName);
                     $('#templatecontent').html(templateHtml);
+                    if (templateHtml.includes('Error') && (autoRender + auditRender) > 0) {
+                        autoRender = auditRender = 0;
+                        asyncAlertMsg(xl("Onetime document is no longer available!") + "\n" + templateHtml, 5000, 'warning')
+                        .then(r => {
+                            $("#Help").click();
+                        });
+                        return false;
+                    } else if (templateHtml.includes('Error')) {
+                        asyncAlertMsg(xl("Sorry!") + " " + templateHtml + "\n" + xl("Try to uncheck Activity table Show All."), 5000, 'danger')
+                        .then(r => {
+                            $("#Help").click();
+                        });
+                        return false;
+                    }
+                    page.version = $("#portal_version").val() ? $("#portal_version").val() : 'Legacy';
                     if (page.isNewDoc) {
                         page.isNewDoc = false;
-                        page.isSaved = false;
                         $("#printTemplate").hide();
                         $("#submitTemplate").hide();
                         page.onsiteDocument.set('fullDocument', templateHtml);
@@ -695,7 +816,6 @@ var page = {
                         if (typeof bindFetch == 'function') {
                             bindFetch();
                         }
-
                         // new encounter form
                         // lbf has own signer instance. no binding here.
                         // page.encounterFormName & page.isFrameForm is set from template directive
@@ -705,32 +825,35 @@ var page = {
                                 // a layout form
                                 if (page.encounterFormName) {
                                     let url = '';
+                                    const params = new URLSearchParams({
+                                        formname: page.encounterFormName,
+                                        formOrigin: page.formOrigin,
+                                        id: 0,
+                                        isPortal: isPortal ? 1 : 0
+                                    });
                                     if (page.encounterFormName.startsWith('LBF') || page.encounterFormName.startsWith('HIS')) {
                                         // iframe from template directive {EncounterDocument:LBFxxxxx} for a LBF form
-                                        url = webRoot + "/interface/forms/LBF/new.php" + "" +
-                                            "?isPortal=" + encodeURIComponent(isPortal ? 1 : 0) +
-                                            "&formOrigin=" + encodeURIComponent(page.formOrigin) +
-                                            "&formname=" + encodeURIComponent(page.encounterFormName) + "&id=0";
+                                        url = webRoot + "/interface/forms/LBF/new.php?" + params;
                                     } else {
                                         // iframe from template directive {EncounterDocument:xxxxx} for a native form
                                         // first, ensure form name is valid
                                         if (!page.verifyValidEncounterForm(page.encounterFormName)) {
-                                            signerAlertMsg("There is an issue loading form. Form does not exist.");
+                                            asyncAlertMsg("There is an issue loading form. Form does not exist.");
                                             return false;
                                         }
-                                        url = webRoot + "/interface/forms/" + encodeURIComponent(page.encounterFormName) + "/new.php" +
-                                            "?isPortal=" + encodeURIComponent(isPortal ? 1 : 0) +
-                                            "&formOrigin=" + encodeURIComponent(page.formOrigin) +
-                                            "&formname=" + encodeURIComponent(page.encounterFormName) + "&id=0";
+                                        url = webRoot + "/interface/forms/" + encodeURIComponent(page.encounterFormName) + "/new.php?" + params;
                                         if (page.isQuestionnaire) {
-                                            url = webRoot + "/interface/forms/questionnaire_assessments/questionnaire_assessments.php" +
-                                                "?isPortal=" + encodeURIComponent(isPortal ? 1 : 0) +
-                                                "&formOrigin=" + encodeURIComponent(page.formOrigin) +
-                                                "&formname=" + encodeURIComponent(page.encounterFormName) + "&id=0";
+                                            url = webRoot + "/interface/forms/questionnaire_assessments/questionnaire_assessments.php?" + params;
                                         }
                                     }
                                     document.getElementById('encounterForm').src = url;
                                 }
+                            }
+                            if ((autoRender + auditRender) > 0) {
+                                $(".helpHide").removeClass("d-none");
+                                $("#saveTemplate").show();
+                                $("#sendTemplate").show();
+                                $("#submitTemplate").hide();
                             }
                         });
                     }
@@ -743,44 +866,49 @@ var page = {
         if (cnt !== -1) {
             cdate = cdate.toString().substring(0, cnt);
         }
-        $('#docPanelHeader').append('&nbsp;<span class="bg-light text-dark px-2">' + jsText(currentNameStyled) + '</span>&nbsp;' +
-            jsText(' Dated: ' + cdate + ' Status: ' + status));
-    }
-    ,
+        $(document).one('change', 'body *', function () {
+            page.isSaved = false;
+            $(document).off('change', 'body *');
+        });
+        if (page.currentName !== 'Help') {
+            $('#docPanelHeader').append('<span class="bg-light text-dark px-1">' + jsText(currentNameStyled) + '</span>' +
+                jsText(' ' + page.version + ' Version:' + ' Dated:' + cdate + ' Status:' + status));
+        }
+    },
     /**
      * show the doc for editing
      * @param m doc id
      */
     showDetailDialog: function (m) {
         page.onsiteDocument = m ? m : new model.OnsiteDocumentModel();
-        page.modelView.model = page.onsiteDocument;
         page.dialogIsOpen = true;
         if (page.onsiteDocument.id === null || page.onsiteDocument.id === '') {
             page.renderModelView(false);
         } else {
-            page.onsiteDocument.fetch({
-                success: function () {
-                    if (page.isDashboard || page.onsiteDocument.get('denialReason') === 'Locked') {
-                        page.renderModelView(false); // @todo TBD when should delete be allowed?
+            page.onsiteDocument.fetch().then(function () {
+                if (page.isDashboard || page.onsiteDocument.get('denialReason') === 'Locked') {
+                    if (page.isDashboard || isModule) {
+                        page.renderModelView(true); // allow admin to delete
                     } else {
-                        page.renderModelView(true);
+                        page.renderModelView(false);
                     }
-                },
-                error: function (m, r) {
-                    app.appendAlert(app.getErrorMessage(r), 'alert-error', 0, 'modelAlert');
+                } else {
+                    page.renderModelView(true);
                 }
+                page.version = $("#portal_version").val() ? $("#portal_version").val() : 'Legacy';
+            }, function (error) {
+                app.appendAlert(app.getErrorMessage(error), 'alert-error', 0, 'modelAlert');
             });
         }
     },
-
     /**
      * Render the model template in the container
      * @param showDeleteButton
      */
     renderModelView: function (showDeleteButton) {
-        page.modelView.render();
+        view.renderTemplate('onsiteDocumentModelTemplate', 'onsiteDocumentModelContainer');
+        page.onModelRendered();
         app.hideProgress('modelLoader');
-
         // initialize any special controls
         if (showDeleteButton) {
             // attach click handlers to the delete buttons
@@ -805,11 +933,10 @@ var page = {
             $('#deleteOnsiteDocumentButtonContainer').hide();
         }
     },
-
     /**
      * update the model that is currently displayed in the dialog
      */
-    updateModel: function (reload = false) {
+    updateModel: function (reload = false, saveType = '') {
         // reset any previous errors
         $('#modelAlert').html('');
         $('.control-group').removeClass('error');
@@ -833,15 +960,15 @@ var page = {
         if (isWitnessLink !== -1) {
             $('#witnessSignature').attr('src', signhere);
         }
-        var ptsignature = $('#patientSignature').attr('src');
+        let ptsignature = $('#patientSignature').attr('src');
         if (ptsignature == signhere) {
             if (page.signaturesRequired && page.presentPatientSignature) {
-                signerAlertMsg(signMsg, 6000, 'danger');
+                asyncAlertMsg(signMsg, 6000, 'danger');
                 return false;
             }
             ptsignature = "";
         }
-        var wtsignature = $('#witnessSignature').attr('src');
+        let wtsignature = $('#witnessSignature').attr('src');
         if (wtsignature == signhere) {
             wtsignature = "";
         }
@@ -854,16 +981,17 @@ var page = {
             // no frame content is maintained in onsite document activity but template directives are.
             templateContent = templateContent.replace("id=0", "id=" + page.encounterFormId);
         }
-        // removing for testing
-        /* if (isPortal) {
-            templateContent = page.encode(templateContent, parseInt(csrfTokenDoclib[0]));
-        } */
+
+        page.version = $('#portal_version').val() !== 'undefined' ? $('#portal_version').val() : '';
+        let data = page.fetchTempateElements(event);
+        saveType = saveType !== '' ? saveType : page.isFlattened ? 'flattened' : '';
+        // This uses the framework routing.
         page.onsiteDocument.save({
             'pid': cpid,
             'facility': page.formOrigin, /* 0 portal, 1 dashboard, 2 patient documents */
             'provider': page.onsiteDocument.get('provider'),
             'encounter': page.onsiteDocument.get('encounter'),
-            'createDate': new Date(),
+            'createDate': page.onsiteDocument.get('createDate') ? page.onsiteDocument.get('createDate') : new Date(),
             'docType': page.onsiteDocument.get('docType'),
             'patientSignedStatus': ptsignature ? '1' : '0',
             'patientSignedTime': ptsignature ? new Date() : '0000-00-00',
@@ -874,57 +1002,62 @@ var page = {
             'denialReason': page.onsiteDocument.get('denialReason'),
             'authorizedSignature': page.onsiteDocument.get('authorizedSignature'),
             'patientSignature': ptsignature,
-            'fullDocument': templateContent,
+            // flattened document save if flattened after admin review
+            // controller will run it through purifier because flatten converts elements.
+            'fullDocument': page.isFlattened ? templateContent : '',
             'fileName': page.onsiteDocument.get('fileName'),
             'filePath': page.onsiteDocument.get('filePath'),
-            'csrf_token_form': csrfTokenDoclib
-        }, {
-            wait: true,
-            success: function () {
-                app.hideProgress('modelLoader');
-                if (page.isCharted) {
-                    pageAudit.onsitePortalActivity.set('status', 'closed');
-                    pageAudit.onsitePortalActivity.set('pendingAction', 'completed');
-                    pageAudit.onsitePortalActivity.set('actionUser', cuser);
-                }
-                pageAudit.onsitePortalActivity.set('date', page.onsiteDocument.get('createDate'));
-                pageAudit.onsitePortalActivity.set('activity', 'document');
-                pageAudit.onsitePortalActivity.set('patientId', cpid);
-                pageAudit.onsitePortalActivity.set('tableAction', 'update');
-                pageAudit.onsitePortalActivity.set('tableArgs', page.onsiteDocument.get('id'));
-                pageAudit.onsitePortalActivity.set('narrative', page.onsiteDocument.get('docType'));
-                pageAudit.onsitePortalActivity.set('actionTakenTime', new Date());
-                pageAudit.updateModel();
-                if (isNew) {
-                    $('#confirmDeleteOnsiteDocumentContainer').hide('fast');
-                    $('#deleteOnsiteDocumentButtonContainer').show();
-                    if (isPortal) {
-                        $("#submitTemplate").show();
-                        $("#sendTemplate").show();
-                    } else {
-                        $("#submitTemplate").hide();
-                        $("#sendTemplate").hide();
-                    }
-                    page.isNewDoc = false;
-                    page.onsiteDocuments.add(page.onsiteDocument)
-                }
-                if (model.reloadCollectionOnModelUpdate) {
-                    page.fetchOnsiteDocuments(page.fetchParams, true);
-                    page.showDetailDialog(page.onsiteDocument);
-                }
-                signerAlertMsg(msgSuccess, 2000, 'success');
-                if (page.isCharted && isModule) {
-                    $("#a_docReturn").click();
-                    return;
-                }
-                if (reload) {
-                    setTimeout("location.reload(true);", 3000);
-                }
-            },
-            error: function (model, response, scope) {
-                app.hideProgress('modelLoader');
-                app.appendAlert(app.getErrorMessage(response), 'alert-error', 0, 'modelAlert');
+            'templateData': data,
+            'version': page.version,
+            'type': page.isFlattened ? 'flattened' : saveType // just being sure!
+        }).then(function () {
+            app.hideProgress('modelLoader');
+            if (page.isCharted) {
+                pageAudit.onsitePortalActivity.set('status', 'closed');
+                pageAudit.onsitePortalActivity.set('pendingAction', 'completed');
+                pageAudit.onsitePortalActivity.set('actionUser', cuser);
             }
+            pageAudit.onsitePortalActivity.set('date', page.onsiteDocument.get('createDate'));
+            pageAudit.onsitePortalActivity.set('activity', 'document');
+            pageAudit.onsitePortalActivity.set('patientId', cpid);
+            pageAudit.onsitePortalActivity.set('tableAction', 'update');
+            pageAudit.onsitePortalActivity.set('tableArgs', page.onsiteDocument.get('id'));
+            pageAudit.onsitePortalActivity.set('narrative', page.onsiteDocument.get('docType'));
+            pageAudit.onsitePortalActivity.set('actionTakenTime', new Date());
+            pageAudit.updateModel();
+            if (isNew || autoRender > 0) {
+                $('#confirmDeleteOnsiteDocumentContainer').hide('fast');
+                $('#deleteOnsiteDocumentButtonContainer').show();
+                if (isPortal) {
+                    $("#submitTemplate").show();
+                    $("#sendTemplate").show();
+                } else {
+                    $("#submitTemplate").hide();
+                    $("#sendTemplate").hide();
+                }
+                page.isNewDoc = false;
+                if (page.onsiteDocuments.add(page.onsiteDocument)) {
+                    page.renderCollection();
+                }
+            }
+            if (model.reloadCollectionOnModelUpdate) {
+                page.fetchOnsiteDocuments(page.fetchParams, true);
+                page.showDetailDialog(page.onsiteDocument);
+            }
+            asyncAlertMsg(msgSuccess, 2000, 'success');
+            if (page.isCharted && isModule) {
+                $("#a_docReturn").click();
+                return;
+            }
+            page.isSaved = true;
+            if (reload) {
+                setTimeout(function () {
+                    location.reload();
+                }, 3000);
+            }
+        }, function (error) {
+            app.hideProgress('modelLoader');
+            app.appendAlert(app.getErrorMessage(error), 'alert-error', 0, 'modelAlert');
         });
     },
     /**
@@ -936,43 +1069,212 @@ var page = {
 
         app.showProgress('modelLoader');
 
-        page.onsiteDocument.destroy({
-            wait: true,
-            success: function () {
-                signerAlertMsg(msgDelete, 2000, 'success');
-                app.hideProgress('modelLoader');
-                pageAudit.onsitePortalActivity.set('status', 'deleted');
-                pageAudit.onsitePortalActivity.set('pendingAction', 'none');
-                pageAudit.onsitePortalActivity.set('activity', 'document');
-
-                pageAudit.onsitePortalActivity.set('pid', cpid);
-                pageAudit.onsitePortalActivity.set('tableAction', 'delete');
-                pageAudit.onsitePortalActivity.set('tableArgs', page.onsiteDocument.get('id'));
-                pageAudit.onsitePortalActivity.set('narrative', 'Patient deleted un-charted template');
-                pageAudit.updateModel()
-
-                if (model.reloadCollectionOnModelUpdate) {
-                    // re-fetch and render the collection after the model has been updated
-                    page.fetchOnsiteDocuments(page.fetchParams, true);
-                    setTimeout("location.reload(true);", 3000);
-                }
-            },
-            error: function (model, response, scope) {
-                app.appendAlert(app.getErrorMessage(response), 'alert-error', 0, 'modelAlert');
-                app.hideProgress('modelLoader');
+        page.onsiteDocument.destroy().then(function () {
+            if (page.onsiteDocuments.remove(page.onsiteDocument)) {
+                page.renderCollection();
             }
+            asyncAlertMsg(msgDelete, 2000, 'success');
+            app.hideProgress('modelLoader');
+            pageAudit.onsitePortalActivity.set('status', 'deleted');
+            pageAudit.onsitePortalActivity.set('pendingAction', 'none');
+            pageAudit.onsitePortalActivity.set('activity', 'document');
+
+            pageAudit.onsitePortalActivity.set('pid', cpid);
+            pageAudit.onsitePortalActivity.set('tableAction', 'delete');
+            pageAudit.onsitePortalActivity.set('tableArgs', page.onsiteDocument.get('id'));
+            pageAudit.onsitePortalActivity.set('narrative', 'Patient deleted un-charted template');
+            pageAudit.updateModel()
+
+            if (model.reloadCollectionOnModelUpdate) {
+                // re-fetch and render the collection after the model has been updated
+                page.fetchOnsiteDocuments(page.fetchParams, true);
+                page.isSaved = true;
+                setTimeout(function () {
+                    location.reload();
+                }, 3000);
+            }
+        }, function (error) {
+            app.appendAlert(app.getErrorMessage(error), 'alert-error', 0, 'modelAlert');
+            app.hideProgress('modelLoader');
         });
     },
-    // removing for testing
-    /* encode: function (content, k) {
-        let encoded = "";
-        content = btoa(content);
-        content = btoa(content);
-        for (i = 0; i < content.length; i++) {
-            let a = content.charCodeAt(i);
-            let b = a ^ k;
-            encoded = encoded + String.fromCharCode(b);
+    /**
+     *  Fetch form data to send back to controller.
+     */
+    fetchTempateElements: function (event) {
+        const form = document.getElementById('template');
+        let formData = new FormData(form);
+        let objectArray = [];
+        // iterate form pairs and return those with populated values only.
+        for (const [key, value] of formData) {
+            objectArray.push({
+                'name': key,
+                'value': value
+            });
         }
-        return btoa(encoded);
-    } */
+        // Save signatures.
+        let imgElements = document.querySelectorAll('.signature');
+        imgElements.forEach(function (signature) {
+            if (signature.src !== signhere && signature.src) {
+                if (!signature.name) {
+                    return;
+                }
+                objectArray.push({
+                    'name': signature.name,
+                    'value': signature.src
+                });
+            }
+        });
+        let frameSrc = $('#encounterForm').attr('src');
+        if (frameSrc) {
+            objectArray.push({
+                'name': 'encounterForm',
+                'value': frameSrc || ''
+            });
+        }
+        objectArray.push({
+            'name': 'encounterFormId',
+            'value': page.encounterFormId || 0
+        });
+        // will send to controller.
+        return JSON.stringify(objectArray);
+    },
+    initFileDrop: function (event) {
+        return new Dropzone("#patientFileDrop", {
+            paramName: 'file',
+            clickable: true,
+            acceptedFiles: '.pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.csv,.tsv,.ppt,.pptx,.odt,.rtf',
+            dictDefaultMessage: "Drop file or Click here.",
+            maxFiles: 2,
+            enqueueForUpload: true,
+            maxFilesize: 100,
+            uploadMultiple: true,
+            addRemoveLinks: true,
+            createImageThumbnails: true,
+            autoProcessQueue: false,
+            init: function (e) {
+                const thisDropzone = this;
+                let fileCnt = 0;
+                $("#idSubmit").click(function (e) {
+                    e.preventDefault();
+                    thisDropzone.processQueue();
+                });
+                this.on('sending', function (file, xhr, formData) {
+                    let data = $('#frmTarget').serializeArray();
+                    $.each(data, function (key, el) {
+                        formData.append(el.name, el.value);
+                    });
+                });
+                this.on("success", function (file, response) {
+                    // The result for the patient is shown once per request in successmultiple below; a bad body must not stop that.
+                    try {
+                        let data = (typeof response === 'string') ? JSON.parse(response) : response;
+                    } catch (err) {
+                        console.log('Portal upload: unreadable response');
+                    }
+                });
+                // Tell the patient what happened, once per upload request. Text comes from the template (translated) and is
+                // inserted as text only. "Submitted" is not "received": staff still have to confirm the document.
+                // The template passes the translated strings (window.portalUploadMessages). The fallbacks below only apply when it
+                // does not, and they go through xl() as well so they are translated too.
+                const translate = function (text) {
+                    return (typeof xl === 'function') ? xl(text) : text;
+                };
+                const uploadText = Object.assign({
+                    saved: translate('Your upload was submitted. Our staff has not yet confirmed receipt. Please contact the office if confirmation does not arrive.'),
+                    someFailed: translate('Some files were not saved:'),
+                    failed: translate('Your upload was not saved. Please try again or contact the office.'),
+                    unknown: translate('We could not confirm that your upload was saved. Please try again or contact the office.'),
+                    notAccepted: translate('These files were not accepted:'),
+                    dismiss: translate('Dismiss')
+                }, window.portalUploadMessages || {});
+                // One result box per upload request. A box stays until the patient dismisses it, so the outcome of one request
+                // is never replaced by the outcome of another (two requests can be in flight at the same time).
+                const showUploadResult = function (kind, lines) {
+                    const box = $('<div class="alert mt-2 uploadResult" role="status" aria-live="polite" tabindex="-1"></div>')
+                        .addClass(kind === 'ok' ? 'alert-success' : 'alert-danger');
+                    lines.forEach(function (line) {
+                        box.append($('<p class="mb-1"></p>').text(line));
+                    });
+                    box.append($('<button type="button" class="btn btn-sm btn-outline-secondary"></button>')
+                        .text(uploadText.dismiss)
+                        .on('click', function () { box.remove(); }));
+                    $('#hideUpload').before(box);
+                    box[0].focus();
+                };
+                this.on("successmultiple", function (files, response) {
+                    let list = null;
+                    try {
+                        list = (typeof response === 'string') ? JSON.parse(response) : response;
+                    } catch (err) {
+                        list = null;
+                    }
+                    // The endpoint answers with one result per submitted file. An answer that does not cover every file cannot
+                    // confirm the upload, so it is reported as unconfirmed instead of as a success.
+                    if (!Array.isArray(list) || list.length < 1 || list.length !== files.length) {
+                        showUploadResult('error', [uploadText.unknown]);
+                        return;
+                    }
+                    const isSaved = function (r) { return !!r && r.ok === true && r.doc_id > 0; };
+                    const saved = list.filter(isSaved);
+                    const failed = list.filter(function (r) { return !isSaved(r); });
+                    if (saved.length > 0 && failed.length < 1) {
+                        showUploadResult('ok', [uploadText.saved]);
+                    } else if (saved.length > 0) {
+                        const names = failed.map(function (r) { return (r && r.name) ? r.name : ''; }).join(', ');
+                        showUploadResult('error', [uploadText.someFailed + ' ' + names, uploadText.saved]);
+                    } else {
+                        showUploadResult('error', [uploadText.failed]);
+                    }
+                });
+                this.on("errormultiple", function (files, message, xhr) {
+                    if (!xhr) {
+                        // Dropzone refused the files in the browser (too large, wrong type): no request was sent, so say which
+                        // files were refused and why. The preview and its own error text are removed in "complete" below.
+                        const reason = (typeof message === 'string') ? message : ((message && message.error) ? String(message.error) : '');
+                        const names = (files || []).map(function (f) { return (f && f.name) ? f.name : ''; }).join(', ');
+                        showUploadResult('error', [uploadText.notAccepted + ' ' + names, reason].filter(function (l) { return l !== ''; }));
+                        return;
+                    }
+                    // The request itself failed (connection dropped, timeout, server error). The endpoint stores the documents
+                    // before it answers, so the files may already be saved: say it is unconfirmed, not "not saved". "Not saved" is
+                    // reserved for an answer that says so (successmultiple above).
+                    showUploadResult('error', [uploadText.unknown]);
+                });
+                this.on("complete", function (file) {
+                    this.removeFile(file);
+                    if (dropzoneCount() < 1) {
+                        $("#idShow").click();
+                    }
+                });
+                this.on("queuecomplete", function () {
+                    $('.meter').delay(999).slideUp(999);
+                });
+                this.on("removedfile", function (file) {
+                    if (dropzoneCount() < 1) {
+                        $("#idSubmit").addClass('d-none');
+                    }
+                });
+                this.on("addedfile", function (file) {
+                    $("#idSubmit").removeClass('d-none');
+                    file.previewElement.classList.add('type-' + fileType(file.name));
+                    fileCnt = dropzoneCount();
+                });
+
+                function fileType(fileName) {
+                    let fileType = /[.]/.exec(fileName) ? /[^.]+$/.exec(fileName) : undefined;
+                    return fileType[0];
+                }
+
+                function dropzoneCount() {
+                    return $('#patientFileDrop > .dz-preview').length;
+                }
+
+                if (fileCnt > 0) {
+                    $("#idSubmit").removeClass('d-none');
+                }
+                $(".dz-button").addClass("bg-dark text-light");
+            }
+        });
+    }
 };

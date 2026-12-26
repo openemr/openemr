@@ -1,10 +1,8 @@
 <?php
 
 /**
- * DocumentService
- *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018 Matthew Vita <matthewvita48@gmail.com>
@@ -14,11 +12,11 @@
 
 namespace OpenEMR\Services;
 
-require_once(dirname(__FILE__) . "/../../controllers/C_Document.class.php");
+require_once(__DIR__ . "/../../controllers/C_Document.class.php");
 
-use Document;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Services\Search\SearchFieldException;
@@ -34,11 +32,30 @@ class DocumentService extends BaseService
         UuidRegistry::createMissingUuidsForTables([self::TABLE_NAME]);
     }
 
+    /**
+     * Retrieves a browser download link to retrieve a document given a document id.  The link assumes a valid
+     * OpenEMR session
+     *
+     * @return string The absolute path download link to retrieve a document
+     */
+    public function getDownloadLink($documentId, $pid = null): string
+    {
+        $queryParams = ['document' => '', 'retrieve' => '','patient_id' => '', 'document_id' => $documentId];
+        if (isset($pid)) {
+            $queryParams['patient_id'] = $pid;
+        }
+        $query = http_build_query($queryParams);
+        return OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/controller.php?' . $query;
+    }
+
     public function isValidPath($path)
     {
-        $docPathParts = explode("/", $path);
+        $docPathParts = explode("/", (string) $path);
 
         unset($docPathParts[0]);
+        if ($docPathParts === []) {
+            return false;
+        }
 
         $categoriesSql  = "  SELECT parent, id";
         $categoriesSql .= "    FROM categories";
@@ -47,7 +64,15 @@ class DocumentService extends BaseService
         $lastParent = null;
         $isValidPath = true;
         foreach ($docPathParts as $index => $part) {
-            $categoryResults = sqlQuery($categoriesSql, str_replace("_", "", $part));
+            $categoryName = str_replace('_', '', $part);
+            // Reject an empty segment ("/", "a//b", a trailing slash) before it can match a nameless category.
+            if (str_replace(' ', '', $categoryName) === '') {
+                return false;
+            }
+            $categoryResults = sqlQuery($categoriesSql, [$categoryName]);
+            if (!is_array($categoryResults)) {
+                return false;
+            }
 
             if ($index === 1) {
                 $lastParent = $categoryResults["id"];
@@ -67,14 +92,14 @@ class DocumentService extends BaseService
 
     public function getLastIdOfPath($path)
     {
-        $docPathParts = explode("/", $path);
+        $docPathParts = explode("/", (string) $path);
         $lastInPath = end($docPathParts);
 
         $sql  = "  SELECT id";
         $sql .= "    FROM categories";
         $sql .= "    WHERE replace(LOWER(name), ' ', '') = ?";
 
-        $results = sqlQuery($sql, str_replace("_", "", $lastInPath));
+        $results = sqlQuery($sql, [str_replace("_", "", $lastInPath)]);
         return $results['id'];
     }
 
@@ -86,30 +111,34 @@ class DocumentService extends BaseService
 
         $categoryId = $this->getLastIdOfPath($path);
 
-        $documentsSql  = " SELECT doc.url, doc.id, doc.mimetype, doc.docdate";
+        $documentsSql  = " SELECT doc.id, doc.mimetype, doc.docdate, doc.name, doc.hash";
         $documentsSql .= " FROM documents doc";
         $documentsSql .= " JOIN categories_to_documents ctd on ctd.document_id = doc.id";
         $documentsSql .= " WHERE ctd.category_id = ? and doc.foreign_id = ? and doc.deleted = 0";
 
-        $documentResults = sqlStatement($documentsSql, array($categoryId, $pid));
+        $documentResults = sqlStatement($documentsSql, [$categoryId, $pid]);
 
-        $fileResults = array();
+        $fileResults = [];
         while ($row = sqlFetchArray($documentResults)) {
-            array_push($fileResults, array(
-                "filename" => basename($row["url"]),
+            $fileResults[] = [
+                "filename" => $row["name"],
+                "hash" => $row["hash"],
                 "id" =>  $row["id"],
                 "mimetype" =>  $row["mimetype"],
                 "docdate" =>  $row["docdate"]
-            ));
+            ];
         }
         return $fileResults;
     }
 
-    public function insertAtPath($pid, $path, $fileData)
+    /**
+     * @param array{tmp_name: string, name: string} $fileData
+     */
+    public function insertAtPath($pid, $path, $fileData, $eid): bool
     {
         // Ensure filetype is allowed
-        if ($GLOBALS['secure_upload'] && !isWhiteFile($fileData["tmp_name"])) {
-            error_log("OpenEMR API Error: Attempt to upload unsecure patient document was declined");
+        if (OEGlobalsBag::getInstance()->getBoolean('secure_upload') && !isWhiteFile($fileData["tmp_name"])) {
+            error_log("OpenEMR API Error: Attempt to upload insecure patient document was declined");
             return false;
         }
 
@@ -131,7 +160,7 @@ class DocumentService extends BaseService
 
         // Store the document in OpenEMR
         $doc = new \Document();
-        $ret = $doc->createDocument($pid, $categoryId, $fileData["name"], mime_content_type($fileData["tmp_name"]), $file);
+        $ret = $doc->createDocument($pid, $categoryId, $fileData["name"], mime_content_type($fileData["tmp_name"]), $file, eid: $eid);
         if (!empty($ret)) {
             error_log("OpenEMR API Error: There was an error in attempt to upload a patient document");
             return false;
@@ -142,15 +171,12 @@ class DocumentService extends BaseService
 
     public function getFile($pid, $did)
     {
-        $filenameSql = sqlQuery("SELECT `url`, `mimetype` FROM `documents` WHERE `id` = ? AND `foreign_id` = ? AND `deleted` = 0", [$did, $pid]);
+        $filenameSql = sqlQuery("SELECT `name`, `mimetype` FROM `documents` WHERE `id` = ? AND `foreign_id` = ? AND `deleted` = 0", [$did, $pid]);
 
-        if (empty(basename($filenameSql['url']))) {
-            $filename = "unknownName";
-        } else {
-            $filename = basename($filenameSql['url']);
-        }
+        $filename = empty($filenameSql['name']) ? "unknownName" : $filenameSql['name'];
 
-        $obj = new \C_Document();
+        $obj = new \C_Document(withCsrfToken: false);
+        $obj->onReturnRetrieveKey();
         $document = $obj->retrieve_action($pid, $did, true, true, true);
         if (empty($document)) {
             error_log("OpenEMR API Error: Requested patient document was empty, so declined request");
@@ -168,10 +194,8 @@ class DocumentService extends BaseService
      * @param ISearchField[] $search  $search         search array parameters
      * @param bool   $isAndCondition specifies if AND condition is used for multiple criteria. Defaults to true.
      * @param array  $options        - Optional array of sql clauses like LIMIT, ORDER, etc
-     * @return bool|ProcessingResult|true|null ProcessingResult which contains validation messages, internal error messages, and the data
-     *                               payload.
      */
-    public function search($search, $isAndCondition = true, $options = array())
+    public function search($search, $isAndCondition = true, $options = []): ProcessingResult
     {
         $processingResult = new ProcessingResult();
 
@@ -239,10 +263,10 @@ class DocumentService extends BaseService
             ) doc_categories ON doc_categories.document_id = docs.id
             LEFT JOIN
             (
-                select 
+                select
                    name AS category_name
                     ,id AS category_id
-                FROM 
+                FROM
                      categories
             ) category ON category.category_id = doc_categories.category_id
         ";
@@ -260,12 +284,12 @@ class DocumentService extends BaseService
             if (is_int($limit) && $limit > 0) {
                 $sql .= " LIMIT " . $limit;
             }
-
+            $username = $this->getSession()?->get('authUser');
             $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
             while ($row = sqlFetchArray($statementResults)) {
                 // if the current user cannot access the document we do not allow it be passed back as a reference.
                 $document = new \Document($row['id']);
-                if (!$document->can_access()) {
+                if (!$document->can_access($username)) {
                     continue;
                 }
                 $resultRecord = $this->createResultRecordFromDatabaseResult($row);

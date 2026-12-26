@@ -8,7 +8,7 @@
  * modify the contents.
  *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2022 Discover and Change <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -16,7 +16,9 @@
 
 namespace OpenEMR\Events\PatientDocuments;
 
-class PatientDocumentViewCCDAEvent
+use Symfony\Contracts\EventDispatcher\Event;
+
+class PatientDocumentViewCCDAEvent extends Event
 {
     /**
      * Name of the event
@@ -54,7 +56,7 @@ class PatientDocumentViewCCDAEvent
     private $format;
 
     /**
-     * @var boolean True if the ccda should ignore the user preferences (trimming, sort order, etc).  Default false
+     * @var bool True if the ccda should ignore the user preferences (trimming, sort order, etc). Default false
      */
     private $ignoreUserPreferences;
 
@@ -67,126 +69,77 @@ class PatientDocumentViewCCDAEvent
         $this->documentId = 0;
     }
 
-    /**
-     * @return int
-     */
     public function getCcdaId(): int
     {
         return $this->ccdaId;
     }
 
-    /**
-     * @param int $ccdaId
-     * @return PatientDocumentViewCCDAEvent
-     */
     public function setCcdaId(int $ccdaId): PatientDocumentViewCCDAEvent
     {
         $this->ccdaId = $ccdaId;
         return $this;
     }
 
-    /**
-     * @return int
-     */
     public function getDocumentId(): int
     {
         return $this->documentId;
     }
 
-    /**
-     * @param int $documentId
-     * @return PatientDocumentViewCCDAEvent
-     */
     public function setDocumentId(int $documentId): PatientDocumentViewCCDAEvent
     {
         $this->documentId = $documentId;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getStylesheetPath(): string
     {
         return $this->stylesheetPath;
     }
 
-    /**
-     * @param string $stylesheetPath
-     * @return PatientDocumentViewCCDAEvent
-     */
     public function setStylesheetPath(string $stylesheetPath): PatientDocumentViewCCDAEvent
     {
         $this->stylesheetPath = $stylesheetPath;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getCcdaType(): string
     {
         return $this->ccdaType;
     }
 
-    /**
-     * @param string $ccdaType
-     * @return PatientDocumentViewCCDAEvent
-     */
     public function setCcdaType(string $ccdaType): PatientDocumentViewCCDAEvent
     {
         $this->ccdaType = $ccdaType;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getContent(): string
     {
         return $this->content;
     }
 
-    /**
-     * @param string $content
-     * @return PatientDocumentViewCCDAEvent
-     */
     public function setContent(string $content): PatientDocumentViewCCDAEvent
     {
         $this->content = $content;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getFormat(): string
     {
         return $this->format;
     }
 
-    /**
-     * @param string $format
-     * @return PatientDocumentViewCCDAEvent
-     */
     public function setFormat(string $format): PatientDocumentViewCCDAEvent
     {
         $this->format = $format;
         return $this;
     }
 
-    /**
-     * @return bool
-     */
     public function shouldIgnoreUserPreferences(): bool
     {
         return $this->ignoreUserPreferences;
     }
 
-    /**
-     * @param bool $ignoreUserPreferences
-     * @return PatientDocumentViewCCDAEvent
-     */
     public function setIgnoreUserPreferences(bool $ignoreUserPreferences): PatientDocumentViewCCDAEvent
     {
         $this->ignoreUserPreferences = $ignoreUserPreferences;

@@ -73,13 +73,13 @@ class FHIRCatalogEntryRelatedEntry extends FHIRBackboneElement implements \JsonS
      * The type of relation to the related item: child, parent, packageContent, containerPackage, usedIn, uses, requires, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCatalogEntryRelationType
      */
-    public $relationtype = null;
+    public $relationtype;
 
     /**
      * The reference to the related item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $item = null;
+    public $item;
 
     /**
      * @var string
@@ -155,7 +155,7 @@ class FHIRCatalogEntryRelatedEntry extends FHIRBackboneElement implements \JsonS
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -163,7 +163,7 @@ class FHIRCatalogEntryRelatedEntry extends FHIRBackboneElement implements \JsonS
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->relationtype)) {
@@ -176,15 +176,13 @@ class FHIRCatalogEntryRelatedEntry extends FHIRBackboneElement implements \JsonS
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CatalogEntryRelatedEntry xmlns="http://hl7.org/fhir"></CatalogEntryRelatedEntry>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CatalogEntryRelatedEntry xmlns="http://hl7.org/fhir"></CatalogEntryRelatedEntry>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->relationtype)) {
             $this->relationtype->xmlSerialize(true, $sxe->addChild('relationtype'));

@@ -12,9 +12,12 @@
 
 namespace OpenEMR\Billing;
 
-use Omnipay\Omnipay;
 use Omnipay\Common\CreditCard;
-use OpenEMR\Common\Crypto\CryptoGen;
+use Omnipay\Common\Http\PsrClient;
+use Omnipay\Common\Message\ResponseInterface;
+use Omnipay\Omnipay;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Core\OEGlobalsBag;
 
 class PaymentGateway
 {
@@ -26,11 +29,11 @@ class PaymentGateway
 
     public function __construct($name)
     {
-        $this->production = !$GLOBALS['gateway_mode_production'];
+        $this->production = !OEGlobalsBag::getInstance()->getBoolean('gateway_mode_production');
 
-        $cryptoGen = new CryptoGen();
-        $this->apiKey = $cryptoGen->decryptStandard($GLOBALS['gateway_api_key']);
-        $this->transactionKey = $cryptoGen->decryptStandard($GLOBALS['gateway_transaction_key']);
+        $cryptoGen = ServiceContainer::getCrypto();
+        $this->apiKey = $cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('gateway_api_key'));
+        $this->transactionKey = $cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('gateway_transaction_key'));
 
         // Setup payment Gateway
         $this->setGateway($name);
@@ -52,7 +55,6 @@ class PaymentGateway
     }
 
     /**
-     * @param $card
      * @return bool|string
      * $card = [];
      * $card['card'] = '';
@@ -67,14 +69,13 @@ class PaymentGateway
             $ccard->validate();
             $this->card = $card;
             return true;
-        } catch (\Exception $ex) {
+        } catch (\Throwable $ex) {
             return $ex->getMessage();
         }
     }
 
     /**
-     * @param $pay
-     * @return bool|string
+     * @return ResponseInterface|string returns the response object on success, or a string message on redirect/failure/error.
      */
     public function submitPaymentCard($pay)
     {
@@ -93,18 +94,17 @@ class PaymentGateway
             } elseif ($response->isRedirect()) {
                 // Redirect to offsite payment gateway
                 return $response->getMessage();
-            } else {
-                // Payment failed
-                return $response->getMessage();
             }
-        } catch (\Exception $ex) {
+
+            // Payment failed
+            return $response->getMessage();
+        } catch (\Throwable $ex) {
             return $ex->getMessage();
         }
     }
 
     /**
-     * @param $pay
-     * @return bool|string
+     * @return ResponseInterface|string returns the response object on success, or a string message on redirect/failure/error.
      */
     public function submitPaymentToken($pay)
     {
@@ -117,38 +117,31 @@ class PaymentGateway
             } elseif ($response->isRedirect()) {
                 // Redirect to offsite payment gateway
                 return $response->getMessage();
-            } else {
-                // Payment failed
-                return $response->getMessage();
             }
-        } catch (\Exception $ex) {
+
+            // Payment failed
+            return $response->getMessage();
+        } catch (\Throwable $ex) {
             return $ex->getMessage();
         }
     }
 
-    /**
-     * @param $which
-     * @return string
-     */
-    public function setGateway($which)
+    public function setGateway($which): void
     {
         if (isset($this->gateway)) {
             unset($this->gateway);
         }
-        try {
-            if (stripos($which, "stripe") !== false) {
-                $gatewayName = 'Stripe';
-                $this->gateway = Omnipay::create($gatewayName);
-                $this->gateway->setApiKey($this->apiKey);
-            } else {
-                $gatewayName = 'AuthorizeNetApi_Api';
-                $this->gateway = Omnipay::create($gatewayName);
-                $this->gateway->setAuthName($this->apiKey);
-                $this->gateway->setTransactionKey($this->transactionKey);
-                $this->gateway->setTestMode($this->production);
-            }
-        } catch (\Exception $ex) {
-            return $ex->getMessage();
+        if (stripos((string) $which, "stripe") !== false) {
+            $gatewayName = 'Stripe';
+            $version = StripeAppInfoClient::openemrVersion();
+            $this->gateway = Omnipay::create($gatewayName, new StripeAppInfoClient(new PsrClient(), $version));
+            $this->gateway->setApiKey($this->apiKey);
+        } else {
+            $gatewayName = 'AuthorizeNetApi_Api';
+            $this->gateway = Omnipay::create($gatewayName);
+            $this->gateway->setAuthName($this->apiKey);
+            $this->gateway->setTransactionKey($this->transactionKey);
+            $this->gateway->setTestMode($this->production);
         }
     }
 }

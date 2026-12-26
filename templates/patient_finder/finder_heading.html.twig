@@ -1,0 +1,18 @@
+{#
+The left part of the Patient Finder's heading bar, set as the OemrUI page heading's
+title nav content by dynamic_finder.php: the list tabs. OemrUI adds the margins and
+search-row icons to the right of it. The page-length menu, search, Filter and Add
+Patient sit on their own line below, in finder.html.twig.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    David Eschelbacher <psoas@tampabay.rr.com>
+@copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+<div id="finder-heading-content" class="d-flex flex-wrap align-items-center">
+    <ul class="nav nav-tabs" id="finderTabsNav" role="tablist">
+        <li class="nav-item" role="presentation"><button class="nav-link active" id="listTab" data-toggle="tab" data-target="#list" type="button" role="tab" aria-controls="list" aria-selected="true">{{ "Patient List"|xlt }}<span class="badge badge-pill finder-tab-count d-none"></span></button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="recentTab" data-toggle="tab" data-target="#recent" type="button" role="tab" aria-controls="recent" aria-selected="false">{{ "Recent Patients"|xlt }}<span class="badge badge-pill finder-tab-count d-none"></span></button></li>
+    </ul>
+</div>

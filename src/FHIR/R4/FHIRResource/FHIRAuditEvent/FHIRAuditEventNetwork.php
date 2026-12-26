@@ -73,13 +73,13 @@ class FHIRAuditEventNetwork extends FHIRBackboneElement implements \JsonSerializ
      * An identifier for the network access point of the user device for the audit event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $address = null;
+    public $address;
 
     /**
      * An identifier for the type of network access point that originated the audit event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAuditEventAgentNetworkType
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var string
@@ -155,7 +155,7 @@ class FHIRAuditEventNetwork extends FHIRBackboneElement implements \JsonSerializ
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -163,7 +163,7 @@ class FHIRAuditEventNetwork extends FHIRBackboneElement implements \JsonSerializ
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->address)) {
@@ -176,15 +176,13 @@ class FHIRAuditEventNetwork extends FHIRBackboneElement implements \JsonSerializ
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<AuditEventNetwork xmlns="http://hl7.org/fhir"></AuditEventNetwork>');
-        }
+        $sxe ??= new \SimpleXMLElement('<AuditEventNetwork xmlns="http://hl7.org/fhir"></AuditEventNetwork>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->address)) {
             $this->address->xmlSerialize(true, $sxe->addChild('address'));

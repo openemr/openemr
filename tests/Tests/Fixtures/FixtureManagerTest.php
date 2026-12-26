@@ -2,43 +2,42 @@
 
 namespace OpenEMR\Tests\Fixtures;
 
-use PHPUnit\Framework\TestCase;
 use OpenEMR\Tests\Fixtures\FixtureManager;
+use PHPUnit\Framework\TestCase;
 
 /**
- * @coversDefaultClass OpenEMR\Tests\Fixture\FixtureManager
- *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Dixon Whitmire <dixonwh@gmail.com>
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FixtureManagerTest extends TestCase
+final class FixtureManagerTest extends TestCase
 {
-    private $fixtureManager;
+    private FixtureManager $fixtureManager;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         $this->fixtureManager = new FixtureManager();
     }
 
     /**
      * Executes assertions on Patient Fixture Fields
+     *
      * @param $patientFixture - The patient fixture to validate
      */
-    private function assertPatientFields($patientFixture)
+    private function assertPatientFields($patientFixture): void
     {
         $this->assertNotNull($patientFixture);
 
-        $expectedFields = array("pubpid", "title", "fname", "mname",
+        $expectedFields = ["pubpid", "title", "fname", "mname",
          "lname", "ss", "street", "contact_relationship",
          "postal_code", "city", "state", "phone_contact",
          "phone_home", "phone_biz", "email", "DOB",
-         "sex", "status", "drivers_license");
+         "sex", "status", "drivers_license"];
 
         $message = "Patient is missing";
-        foreach ($expectedFields as $index => $expectedField) {
+        foreach ($expectedFields as $expectedField) {
             $this->assertArrayHasKey($expectedField, $patientFixture, $message . " " . $expectedField);
         }
 
@@ -48,9 +47,10 @@ class FixtureManagerTest extends TestCase
 
     /**
      * Executes assertions on FHIR Patient resource fields
+     *
      * @param $fhirPatientFixture The FHIR patient fixture to validate
      */
-    private function assertFhirPatientFields($fhirPatientFixture)
+    private function assertFhirPatientFields($fhirPatientFixture): void
     {
         $this->assertNotNull($fhirPatientFixture);
 
@@ -63,10 +63,10 @@ class FixtureManagerTest extends TestCase
         $actualIdentifiers = $fhirPatientFixture['identifier'];
         $this->assertEquals(2, count($actualIdentifiers));
 
-        $actualIdentifierCodes = array();
-        foreach ($actualIdentifiers as $index => $actualIdentifier) {
+        $actualIdentifierCodes = [];
+        foreach ($actualIdentifiers as $actualIdentifier) {
             $actualCode = $actualIdentifier['type']['coding'][0]['code'];
-            array_push($actualIdentifierCodes, $actualCode);
+            $actualIdentifierCodes[] = $actualCode;
         }
 
         $this->assertContains('SS', $actualIdentifierCodes);
@@ -84,7 +84,7 @@ class FixtureManagerTest extends TestCase
         $this->assertGreaterThanOrEqual(1, count($actualName['prefix']));
 
         $this->assertGreaterThanOrEqual(1, count($fhirPatientFixture['telecom']));
-        foreach ($fhirPatientFixture['telecom'] as $index => $telecom) {
+        foreach ($fhirPatientFixture['telecom'] as $telecom) {
             $this->assertNotNull($telecom['system']);
             $this->assertNotNull($telecom['value']);
             $this->assertNotNull($telecom['use']);
@@ -94,7 +94,7 @@ class FixtureManagerTest extends TestCase
         $this->assertNotNull($fhirPatientFixture['birthDate']);
 
         $this->assertGreaterThanOrEqual(1, count($fhirPatientFixture['address']));
-        foreach ($fhirPatientFixture['address'] as $index => $address) {
+        foreach ($fhirPatientFixture['address'] as $address) {
             $this->assertGreaterThanOrEqual(1, count($address['line']));
             $this->assertNotNull($address['city']);
             $this->assertNotNull($address['state']);
@@ -102,34 +102,23 @@ class FixtureManagerTest extends TestCase
         }
     }
 
-    /**
-     * @covers ::getPatientFixtures
-     */
-    public function testGetPatientFixtures()
+    public function testGetPatientFixtures(): void
     {
         $patientFixtures = $this->fixtureManager->getPatientFixtures();
-        $this->assertIsArray($patientFixtures);
         $this->assertGreaterThan(0, count($patientFixtures));
 
-        foreach ($patientFixtures as $index => $patientFixture) {
+        foreach ($patientFixtures as $patientFixture) {
             $this->assertPatientFields($patientFixture);
         }
     }
 
-    /**
-     * @covers ::getPatientFixture
-     */
-    public function testGetPatientFixture()
+    public function testGetPatientFixture(): void
     {
         $patientFixture = $this->fixtureManager->getSinglePatientFixture();
         $this->assertPatientFields($patientFixture);
     }
 
-    /**
-     * @covers ::installPatientFixtures
-     * @covers ::removePatientFixtures
-     */
-    public function testInstallAndRemovePatientFixtures()
+    public function testInstallAndRemovePatientFixtures(): void
     {
         $actualCount = $this->fixtureManager->installPatientFixtures();
         $this->assertGreaterThan(0, $actualCount);
@@ -137,24 +126,18 @@ class FixtureManagerTest extends TestCase
         $this->fixtureManager->removePatientFixtures();
 
         $recordCountSql = "SELECT COUNT(*) FROM patient_data WHERE pubpid LIKE ?";
-        $recordCountResult = sqlQueryNoLog($recordCountSql, array("test-fixture%"));
+        $recordCountResult = sqlQueryNoLog($recordCountSql, ["test-fixture%"]);
         $recordCount = array_values($recordCountResult)[0];
 
         $this->assertEquals(0, $recordCount);
     }
 
-    /**
-     * @covers ::getFhirPatientFixtures
-     */
-    public function testGetFhirPatientFixtures()
+    public function testGetFhirPatientFixtures(): void
     {
         $fhirPatientFixtures = $this->fixtureManager->getFhirPatientFixtures();
-        $this->assertIsArray($fhirPatientFixtures);
+        $this->assertGreaterThan(0, count($fhirPatientFixtures));
 
-        $actualCount = count($fhirPatientFixtures);
-        $this->assertGreaterThanOrEqual(0, $actualCount);
-
-        foreach ($fhirPatientFixtures as $index => $fhirPatientFixture) {
+        foreach ($fhirPatientFixtures as $fhirPatientFixture) {
             $this->assertFhirPatientFields($fhirPatientFixture);
         }
     }

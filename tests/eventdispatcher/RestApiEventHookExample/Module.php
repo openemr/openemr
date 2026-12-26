@@ -9,27 +9,26 @@
 
 namespace RestApiEventHookExample;
 
-use OpenEMR\Events\RestApiExtend\RestApiCreateEvent;
-use RestConfig;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Laminas\ModuleManager\ModuleManager;
 use Laminas\Mvc\MvcEvent;
+use OpenEMR\Events\RestApiExtend\RestApiCreateEvent;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class Module
 {
-    public function getAutoloaderConfig()
+    public function getAutoloaderConfig(): array
     {
-        return array(
-            'Llaminas\Loader\ClassMapAutoloader' => array(
+        return [
+            'Llaminas\Loader\ClassMapAutoloader' => [
                 __DIR__ . '/autoload_classmap.php',
-            ),
-            'Laminas\Loader\StandardAutoloader' => array(
-                'namespaces' => array(
+            ],
+            \Laminas\Loader\StandardAutoloader::class => [
+                'namespaces' => [
                     __NAMESPACE__ => __DIR__ . '/src/' . __NAMESPACE__,
 
-                ),
-            ),
-        );
+                ],
+            ],
+        ];
     }
 
     public function getConfig()
@@ -39,15 +38,12 @@ class Module
 
     /**
      * load global variables foe every controllers
-     * @param ModuleManager $manager
      */
     public function init(ModuleManager $manager)
     {
     }
 
     /**
-     * @param MvcEvent $e
-     *
      * Register our event listeners here
      */
     public function onBootstrap(MvcEvent $e)
@@ -57,7 +53,7 @@ class Module
         $oemrDispatcher = $serviceManager->get(EventDispatcherInterface::class);
 
         // listen for view events for routes in zend_modules
-        $oemrDispatcher->addListener(RestApiCreateEvent::EVENT_HANDLE, [$this, 'addRestAPIRouteToMap']);
+        $oemrDispatcher->addListener(RestApiCreateEvent::EVENT_HANDLE, $this->addRestAPIRouteToMap(...));
     }
 
     /*
@@ -71,28 +67,18 @@ class Module
     public function addRestAPIRouteToMap($m)
     {
         $extend_route_map = [
-                        "GET /api/some_route" => function () {
-                            //RestConfig::authorization_check("some_section", "users");
-                            return ["1","2","3"];
-                        },
-                        "GET /api/some_route/:rid" => function ($rid) {
-                            //RestConfig::authorization_check("some_section", "users");
-                            return [$rid];
-                        }
+                        "GET /api/some_route" => fn(): array =>
+                            // RestConfig::authorization_check("some_section", "users");
+                            ["1","2","3"],
+                        "GET /api/some_route/:rid" => fn($rid): array =>
+                            // RestConfig::authorization_check("some_section", "users");
+                            [$rid]
                       ];
 
-        $extend_fhir_route_map = [];
-
-        if (count($extend_route_map) > 0) {
-            foreach ($extend_route_map as $route => $action) {
-                $m->addToRouteMap($route, $action);
-            }
+        foreach ($extend_route_map as $route => $action) {
+            $m->addToRouteMap($route, $action);
         }
 
-        if (count($extend_fhir_route_map) > 0) {
-            foreach ($extend_fhir_route_map as $route => $action) {
-                $m->addToFHIRRouteMap($route, $action);
-            }
-        }
+        // Add FHIR routes the same way with $m->addToFHIRRouteMap($route, $action).
     }
 }

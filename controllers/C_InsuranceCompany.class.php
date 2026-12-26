@@ -1,35 +1,34 @@
 <?php
 
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\InsuranceCompanyService;
+
 class C_InsuranceCompany extends Controller
 {
-    var $template_mod;
-    var $icompanies;
-    var $InsuranceCompany;
+    public $icompanies;
+    public $InsuranceCompany;
 
-    public function __construct($template_mod = "general")
+    public function __construct()
     {
         parent::__construct();
-        $this->icompanies = array();
-        $this->template_mod = $template_mod;
+        $this->icompanies = [];
         $this->template_dir = __DIR__ . "/templates/insurance_companies/";
-        $this->assign("FORM_ACTION", $GLOBALS['webroot'] . "/controller.php?" . attr($_SERVER['QUERY_STRING']));
-        $this->assign("CURRENT_ACTION", $GLOBALS['webroot'] . "/controller.php?" . "practice_settings&insurance_company&");
-        $this->assign("STYLE", $GLOBALS['style']);
-        $this->assign("SUPPORT_ENCOUNTER_CLAIMS", $GLOBALS['support_encounter_claims']);
-        $this->assign("SUPPORT_ELIGIBILITY_REQUESTS", $GLOBALS['enable_oa']);
+        $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING']));
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&insurance_company&");
+        $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
+        $this->assign("SUPPORT_ENCOUNTER_CLAIMS", OEGlobalsBag::getInstance()->getBoolean('support_encounter_claims'));
+        $this->assign("SUPPORT_ELIGIBILITY_REQUESTS", OEGlobalsBag::getInstance()->getBoolean('enable_eligibility_requests'));
         $this->InsuranceCompany = new InsuranceCompany();
     }
 
-    public function default_action()
+    public function default_action(): string
     {
         return $this->list_action();
     }
 
-    public function edit_action($id = "", $patient_id = "", $p_obj = null)
+    public function edit_action($id = "", $patient_id = "")
     {
-        if ($p_obj != null && get_class($p_obj) == "insurancecompany") {
-            $this->icompanies[0] = $p_obj;
-        } elseif (empty($this->icompanies[0]) || $this->icompanies[0] == null || get_class($this->icompanies[0]) != "insurancecompany") {
+        if (!(($this->icompanies[0] ?? null) instanceof InsuranceCompany)) {
             $this->icompanies[0] = new InsuranceCompany($id);
         }
 
@@ -37,15 +36,40 @@ class C_InsuranceCompany extends Controller
         $this->assign("x12_partners", $x->_utility_array($x->x12_partner_factory()));
 
         $this->assign("insurancecompany", $this->icompanies[0]);
-        return $this->fetch($GLOBALS['template_dir'] . "insurance_companies/" . $this->template_mod . "_edit.html");
+        return $this->fetch(OEGlobalsBag::getInstance()->get('template_dir') . "insurance_companies/" . $this->template_mod . "_edit.html");
     }
 
-    public function list_action()
+    public function list_action(): string
     {
+        $insuranceCompanyService = new InsuranceCompanyService();
+        $results = $insuranceCompanyService->search([]);
+        $iCompanies = [];
+        if ($results->hasData()) {
+            foreach ($results->getData() as $record) {
+                $company = [
+                    'id' => $record['id'],
+                    'name' => $record['name'],
+                    'line1' => $record['line1'],
+                    'line2' => $record['line2'],
+                    'city' => $record['city'],
+                    'state' => $record['state'],
+                    'zip' => $record['zip'],
+                    'phone' => $record['work_number'],
+                    'fax' => $record['fax_number'],
+                    'cms_id' => $record['cms_id'],
+                    'x12_default_partner_name' => $record['x12_default_partner_name'],
+                    'inactive' => $record['inactive']
+                ];
+                $iCompanies[] = $company;
+            }
+            usort($iCompanies, fn($a, $b): int => strcasecmp($a['name'] ?? '', $b['name'] ?? ''));
+        }
+        $templateVars = [
+            'CURRENT_ACTION' => OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&insurance_company&"
+            ,'icompanies' => $iCompanies
+        ];
 
-        $this->assign("icompanies", $this->InsuranceCompany->insurance_companies_factory());
-
-        return $this->fetch($GLOBALS['template_dir'] . "insurance_companies/" . $this->template_mod . "_list.html");
+        return $this->twig->render('insurance_companies/general_list.html.twig', $templateVars);
     }
 
 
@@ -55,11 +79,7 @@ class C_InsuranceCompany extends Controller
             return;
         }
 
-        if (is_numeric($_POST['id'])) {
-            $this->icompanies[0] = new InsuranceCompany($_POST['id']);
-        } else {
-            $this->icompanies[0] = new InsuranceCompany();
-        }
+        $this->icompanies[0] = is_numeric($_POST['id']) ? new InsuranceCompany($_POST['id']) : new InsuranceCompany();
 
         self::populate_object($this->icompanies[0]);
 
@@ -67,6 +87,6 @@ class C_InsuranceCompany extends Controller
         $this->icompanies[0]->populate();
 
         $_POST['process'] = "";
-        header('Location:' . $GLOBALS['webroot'] . "/controller.php?" . "practice_settings&insurance_company&action=list");//Z&H
+        header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&insurance_company&action=list");//Z&H
     }
 }

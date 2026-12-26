@@ -73,13 +73,13 @@ class FHIRTestScriptAction1 extends FHIRBackboneElement implements \JsonSerializ
      * An operation would involve a REST request to a server.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTestScript\FHIRTestScriptOperation
      */
-    public $operation = null;
+    public $operation;
 
     /**
      * Evaluates the results of previous operations to determine if the server under test behaves appropriately.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTestScript\FHIRTestScriptAssert
      */
-    public $assert = null;
+    public $assert;
 
     /**
      * @var string
@@ -155,7 +155,7 @@ class FHIRTestScriptAction1 extends FHIRBackboneElement implements \JsonSerializ
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -163,7 +163,7 @@ class FHIRTestScriptAction1 extends FHIRBackboneElement implements \JsonSerializ
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->operation)) {
@@ -176,15 +176,13 @@ class FHIRTestScriptAction1 extends FHIRBackboneElement implements \JsonSerializ
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TestScriptAction1 xmlns="http://hl7.org/fhir"></TestScriptAction1>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TestScriptAction1 xmlns="http://hl7.org/fhir"></TestScriptAction1>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->operation)) {
             $this->operation->xmlSerialize(true, $sxe->addChild('operation'));

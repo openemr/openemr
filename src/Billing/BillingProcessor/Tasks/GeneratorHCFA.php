@@ -9,7 +9,7 @@
  * the paper form fields or not if enabled in globals.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -17,11 +17,11 @@
 
 namespace OpenEMR\Billing\BillingProcessor\Tasks;
 
+use OpenEMR\Billing\BillingProcessor\BillingClaim;
+use OpenEMR\Billing\BillingProcessor\BillingClaimBatch;
 use OpenEMR\Billing\BillingProcessor\GeneratorCanValidateInterface;
 use OpenEMR\Billing\BillingProcessor\GeneratorInterface;
 use OpenEMR\Billing\BillingProcessor\LoggerInterface;
-use OpenEMR\Billing\BillingProcessor\BillingClaim;
-use OpenEMR\Billing\BillingProcessor\BillingClaimBatch;
 use OpenEMR\Billing\BillingProcessor\Traits\WritesToBillingLog;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\Hcfa1500;
@@ -38,20 +38,14 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
      */
     protected $batch;
 
-
     /**
      * This function is called by the BillingProcessor before the main
      * claim loop starts.
      *
      * Here we set up our PDF canvas and our batch file.
-     *
-     * @param array $context
      */
     public function setup(array $context)
     {
-        // This is to tell our execute method not to create a new page the first claim
-        $this->createNewPage = false;
-
         // Instantiate mainly for the filename creation
         $this->batch = new BillingClaimBatch('.txt');
     }
@@ -59,25 +53,20 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
     /**
      * Do the work to append the given claim to the document we're
      * working on generating
-     *
-     * @param BillingClaim $claim
      */
     protected function updateBatchFile(BillingClaim $claim)
     {
         // Do the actual claim processing
-        $log = '';
+        $log = 'HCFA ' . $claim->action . ' ';
         $hcfa = new Hcfa1500();
-        $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log);
+        $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log, $claim->getSelectedPayerId());
         $this->appendToLog($log);
         $this->batch->append_claim($lines, true);
     }
 
     /**
-     *
      * Do validation, mark claim as billed and tell the billing table
      * that the claim will be written to the given batch file name
-     *
-     * @param BillingClaim $claim
      */
     public function generate(BillingClaim $claim)
     {
@@ -105,8 +94,6 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
 
     /**
      * When user chooses "validate only" we just build the text
-     *
-     * @param BillingClaim $claim
      */
     public function validateOnly(BillingClaim $claim)
     {
@@ -117,8 +104,6 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
     /**
      * When the user chooses "validate and clear" we build the text
      * and mark the claim as 'billed'
-     *
-     * @param BillingClaim $claim
      */
     public function validateAndClear(BillingClaim $claim)
     {
@@ -143,8 +128,6 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
     /**
      * This method is called when the user clicks "validate" or "validate and clear",
      * and writes the HCFA file to the temporary directory.
-     *
-     * @param array $context
      */
     public function completeToScreen(array $context)
     {
@@ -160,8 +143,6 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
      * 'normal' operation.
      *
      * Write the HCFA file to the edi directory.
-     *
-     * @param array $context
      */
     public function completeToFile(array $context)
     {
@@ -174,7 +155,7 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
 
         // Tell the billing_process.php script to initiate a download of this file
         // that's in the edi directory
-        $this->logger->setLogCompleteCallback(function () {
+        $this->logger->setLogCompleteCallback(function (): void {
             // This uses our parent's method to print the JS that automatically initiates
             // the download of this file, after the screen bill_log messages have printed
             $this->printDownloadClaimFileJS($this->batch->getBatFilename());

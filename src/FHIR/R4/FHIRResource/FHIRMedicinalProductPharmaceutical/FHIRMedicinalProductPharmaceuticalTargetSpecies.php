@@ -73,7 +73,7 @@ class FHIRMedicinalProductPharmaceuticalTargetSpecies extends FHIRBackboneElemen
      * Coded expression for the species.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * A species specific time during which consumption of animal product is not appropriate.
@@ -161,7 +161,7 @@ class FHIRMedicinalProductPharmaceuticalTargetSpecies extends FHIRBackboneElemen
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -169,7 +169,7 @@ class FHIRMedicinalProductPharmaceuticalTargetSpecies extends FHIRBackboneElemen
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->code)) {
@@ -185,23 +185,19 @@ class FHIRMedicinalProductPharmaceuticalTargetSpecies extends FHIRBackboneElemen
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductPharmaceuticalTargetSpecies xmlns="http://hl7.org/fhir"></MedicinalProductPharmaceuticalTargetSpecies>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductPharmaceuticalTargetSpecies xmlns="http://hl7.org/fhir"></MedicinalProductPharmaceuticalTargetSpecies>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));
         }
-        if (0 < count($this->withdrawalPeriod)) {
-            foreach ($this->withdrawalPeriod as $withdrawalPeriod) {
-                $withdrawalPeriod->xmlSerialize(true, $sxe->addChild('withdrawalPeriod'));
-            }
+        foreach ($this->withdrawalPeriod as $withdrawalPeriod) {
+            $withdrawalPeriod->xmlSerialize(true, $sxe->addChild('withdrawalPeriod'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -73,25 +73,25 @@ class FHIRChargeItemDefinitionPriceComponent extends FHIRBackboneElement impleme
      * This code identifies the type of the component.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInvoicePriceComponentType
      */
-    public $type = null;
+    public $type;
 
     /**
      * A code that identifies the component. Codes may be used to differentiate between kinds of taxes, surcharges, discounts etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The factor that has been applied on the base price for calculating this component.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $factor = null;
+    public $factor;
 
     /**
      * The amount calculated for this component.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * @var string
@@ -213,7 +213,7 @@ class FHIRChargeItemDefinitionPriceComponent extends FHIRBackboneElement impleme
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -221,7 +221,7 @@ class FHIRChargeItemDefinitionPriceComponent extends FHIRBackboneElement impleme
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->type)) {
@@ -240,15 +240,13 @@ class FHIRChargeItemDefinitionPriceComponent extends FHIRBackboneElement impleme
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ChargeItemDefinitionPriceComponent xmlns="http://hl7.org/fhir"></ChargeItemDefinitionPriceComponent>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ChargeItemDefinitionPriceComponent xmlns="http://hl7.org/fhir"></ChargeItemDefinitionPriceComponent>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

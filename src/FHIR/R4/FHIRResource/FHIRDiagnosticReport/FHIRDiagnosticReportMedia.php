@@ -73,13 +73,13 @@ class FHIRDiagnosticReportMedia extends FHIRBackboneElement implements \JsonSeri
      * A comment about the image. Typically, this is used to provide an explanation for why the image is included, or to draw the viewer's attention to important features.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * Reference to the image source.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $link = null;
+    public $link;
 
     /**
      * @var string
@@ -155,7 +155,7 @@ class FHIRDiagnosticReportMedia extends FHIRBackboneElement implements \JsonSeri
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -163,7 +163,7 @@ class FHIRDiagnosticReportMedia extends FHIRBackboneElement implements \JsonSeri
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->comment)) {
@@ -176,15 +176,13 @@ class FHIRDiagnosticReportMedia extends FHIRBackboneElement implements \JsonSeri
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DiagnosticReportMedia xmlns="http://hl7.org/fhir"></DiagnosticReportMedia>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DiagnosticReportMedia xmlns="http://hl7.org/fhir"></DiagnosticReportMedia>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->comment)) {
             $this->comment->xmlSerialize(true, $sxe->addChild('comment'));

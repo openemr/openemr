@@ -62,737 +62,737 @@ namespace OpenEMR\FHIR\R4;
  *
  */
 
-class FHIRResourceContainer implements \JsonSerializable
+class FHIRResourceContainer implements \JsonSerializable, \Stringable
 {
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAccount
      */
-    public $Account = null;
+    public $Account;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRActivityDefinition
      */
-    public $ActivityDefinition = null;
+    public $ActivityDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAdverseEvent
      */
-    public $AdverseEvent = null;
+    public $AdverseEvent;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAllergyIntolerance
      */
-    public $AllergyIntolerance = null;
+    public $AllergyIntolerance;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAppointment
      */
-    public $Appointment = null;
+    public $Appointment;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAppointmentResponse
      */
-    public $AppointmentResponse = null;
+    public $AppointmentResponse;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAuditEvent
      */
-    public $AuditEvent = null;
+    public $AuditEvent;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRBasic
      */
-    public $Basic = null;
+    public $Basic;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRBinary
      */
-    public $Binary = null;
+    public $Binary;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRBiologicallyDerivedProduct
      */
-    public $BiologicallyDerivedProduct = null;
+    public $BiologicallyDerivedProduct;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRBodyStructure
      */
-    public $BodyStructure = null;
+    public $BodyStructure;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRBundle
      */
-    public $Bundle = null;
+    public $Bundle;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCapabilityStatement
      */
-    public $CapabilityStatement = null;
+    public $CapabilityStatement;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCarePlan
      */
-    public $CarePlan = null;
+    public $CarePlan;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCareTeam
      */
-    public $CareTeam = null;
+    public $CareTeam;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCatalogEntry
      */
-    public $CatalogEntry = null;
+    public $CatalogEntry;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRChargeItem
      */
-    public $ChargeItem = null;
+    public $ChargeItem;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRChargeItemDefinition
      */
-    public $ChargeItemDefinition = null;
+    public $ChargeItemDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRClaim
      */
-    public $Claim = null;
+    public $Claim;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRClaimResponse
      */
-    public $ClaimResponse = null;
+    public $ClaimResponse;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRClinicalImpression
      */
-    public $ClinicalImpression = null;
+    public $ClinicalImpression;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCodeSystem
      */
-    public $CodeSystem = null;
+    public $CodeSystem;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCommunication
      */
-    public $Communication = null;
+    public $Communication;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCommunicationRequest
      */
-    public $CommunicationRequest = null;
+    public $CommunicationRequest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCompartmentDefinition
      */
-    public $CompartmentDefinition = null;
+    public $CompartmentDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRComposition
      */
-    public $Composition = null;
+    public $Composition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRConceptMap
      */
-    public $ConceptMap = null;
+    public $ConceptMap;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCondition
      */
-    public $Condition = null;
+    public $Condition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRConsent
      */
-    public $Consent = null;
+    public $Consent;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRContract
      */
-    public $Contract = null;
+    public $Contract;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCoverage
      */
-    public $Coverage = null;
+    public $Coverage;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCoverageEligibilityRequest
      */
-    public $CoverageEligibilityRequest = null;
+    public $CoverageEligibilityRequest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCoverageEligibilityResponse
      */
-    public $CoverageEligibilityResponse = null;
+    public $CoverageEligibilityResponse;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDetectedIssue
      */
-    public $DetectedIssue = null;
+    public $DetectedIssue;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDevice
      */
-    public $Device = null;
+    public $Device;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDeviceDefinition
      */
-    public $DeviceDefinition = null;
+    public $DeviceDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDeviceMetric
      */
-    public $DeviceMetric = null;
+    public $DeviceMetric;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDeviceRequest
      */
-    public $DeviceRequest = null;
+    public $DeviceRequest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDeviceUseStatement
      */
-    public $DeviceUseStatement = null;
+    public $DeviceUseStatement;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDiagnosticReport
      */
-    public $DiagnosticReport = null;
+    public $DiagnosticReport;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDocumentManifest
      */
-    public $DocumentManifest = null;
+    public $DocumentManifest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDocumentReference
      */
-    public $DocumentReference = null;
+    public $DocumentReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREffectEvidenceSynthesis
      */
-    public $EffectEvidenceSynthesis = null;
+    public $EffectEvidenceSynthesis;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREncounter
      */
-    public $Encounter = null;
+    public $Encounter;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREndpoint
      */
-    public $Endpoint = null;
+    public $Endpoint;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREnrollmentRequest
      */
-    public $EnrollmentRequest = null;
+    public $EnrollmentRequest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREnrollmentResponse
      */
-    public $EnrollmentResponse = null;
+    public $EnrollmentResponse;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREpisodeOfCare
      */
-    public $EpisodeOfCare = null;
+    public $EpisodeOfCare;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREventDefinition
      */
-    public $EventDefinition = null;
+    public $EventDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREvidence
      */
-    public $Evidence = null;
+    public $Evidence;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREvidenceVariable
      */
-    public $EvidenceVariable = null;
+    public $EvidenceVariable;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRExampleScenario
      */
-    public $ExampleScenario = null;
+    public $ExampleScenario;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRExplanationOfBenefit
      */
-    public $ExplanationOfBenefit = null;
+    public $ExplanationOfBenefit;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRFamilyMemberHistory
      */
-    public $FamilyMemberHistory = null;
+    public $FamilyMemberHistory;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRFlag
      */
-    public $Flag = null;
+    public $Flag;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRGoal
      */
-    public $Goal = null;
+    public $Goal;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRGraphDefinition
      */
-    public $GraphDefinition = null;
+    public $GraphDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRGroup
      */
-    public $Group = null;
+    public $Group;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRGuidanceResponse
      */
-    public $GuidanceResponse = null;
+    public $GuidanceResponse;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRHealthcareService
      */
-    public $HealthcareService = null;
+    public $HealthcareService;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRImagingStudy
      */
-    public $ImagingStudy = null;
+    public $ImagingStudy;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRImmunization
      */
-    public $Immunization = null;
+    public $Immunization;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRImmunizationEvaluation
      */
-    public $ImmunizationEvaluation = null;
+    public $ImmunizationEvaluation;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRImmunizationRecommendation
      */
-    public $ImmunizationRecommendation = null;
+    public $ImmunizationRecommendation;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRImplementationGuide
      */
-    public $ImplementationGuide = null;
+    public $ImplementationGuide;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRInsurancePlan
      */
-    public $InsurancePlan = null;
+    public $InsurancePlan;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRInvoice
      */
-    public $Invoice = null;
+    public $Invoice;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRLibrary
      */
-    public $Library = null;
+    public $Library;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRLinkage
      */
-    public $Linkage = null;
+    public $Linkage;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRList
      */
-    public $List = null;
+    public $List;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRLocation
      */
-    public $Location = null;
+    public $Location;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMeasure
      */
-    public $Measure = null;
+    public $Measure;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMeasureReport
      */
-    public $MeasureReport = null;
+    public $MeasureReport;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedia
      */
-    public $Media = null;
+    public $Media;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedication
      */
-    public $Medication = null;
+    public $Medication;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationAdministration
      */
-    public $MedicationAdministration = null;
+    public $MedicationAdministration;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationDispense
      */
-    public $MedicationDispense = null;
+    public $MedicationDispense;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationKnowledge
      */
-    public $MedicationKnowledge = null;
+    public $MedicationKnowledge;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationRequest
      */
-    public $MedicationRequest = null;
+    public $MedicationRequest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationStatement
      */
-    public $MedicationStatement = null;
+    public $MedicationStatement;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProduct
      */
-    public $MedicinalProduct = null;
+    public $MedicinalProduct;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductAuthorization
      */
-    public $MedicinalProductAuthorization = null;
+    public $MedicinalProductAuthorization;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductContraindication
      */
-    public $MedicinalProductContraindication = null;
+    public $MedicinalProductContraindication;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductIndication
      */
-    public $MedicinalProductIndication = null;
+    public $MedicinalProductIndication;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductIngredient
      */
-    public $MedicinalProductIngredient = null;
+    public $MedicinalProductIngredient;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductInteraction
      */
-    public $MedicinalProductInteraction = null;
+    public $MedicinalProductInteraction;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductManufactured
      */
-    public $MedicinalProductManufactured = null;
+    public $MedicinalProductManufactured;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductPackaged
      */
-    public $MedicinalProductPackaged = null;
+    public $MedicinalProductPackaged;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductPharmaceutical
      */
-    public $MedicinalProductPharmaceutical = null;
+    public $MedicinalProductPharmaceutical;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductUndesirableEffect
      */
-    public $MedicinalProductUndesirableEffect = null;
+    public $MedicinalProductUndesirableEffect;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMessageDefinition
      */
-    public $MessageDefinition = null;
+    public $MessageDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMessageHeader
      */
-    public $MessageHeader = null;
+    public $MessageHeader;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMolecularSequence
      */
-    public $MolecularSequence = null;
+    public $MolecularSequence;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRNamingSystem
      */
-    public $NamingSystem = null;
+    public $NamingSystem;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRNutritionOrder
      */
-    public $NutritionOrder = null;
+    public $NutritionOrder;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation
      */
-    public $Observation = null;
+    public $Observation;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservationDefinition
      */
-    public $ObservationDefinition = null;
+    public $ObservationDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIROperationDefinition
      */
-    public $OperationDefinition = null;
+    public $OperationDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIROperationOutcome
      */
-    public $OperationOutcome = null;
+    public $OperationOutcome;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganization
      */
-    public $Organization = null;
+    public $Organization;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganizationAffiliation
      */
-    public $OrganizationAffiliation = null;
+    public $OrganizationAffiliation;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPatient
      */
-    public $Patient = null;
+    public $Patient;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPaymentNotice
      */
-    public $PaymentNotice = null;
+    public $PaymentNotice;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPaymentReconciliation
      */
-    public $PaymentReconciliation = null;
+    public $PaymentReconciliation;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPerson
      */
-    public $Person = null;
+    public $Person;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPlanDefinition
      */
-    public $PlanDefinition = null;
+    public $PlanDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitioner
      */
-    public $Practitioner = null;
+    public $Practitioner;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitionerRole
      */
-    public $PractitionerRole = null;
+    public $PractitionerRole;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProcedure
      */
-    public $Procedure = null;
+    public $Procedure;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance
      */
-    public $Provenance = null;
+    public $Provenance;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRQuestionnaire
      */
-    public $Questionnaire = null;
+    public $Questionnaire;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRQuestionnaireResponse
      */
-    public $QuestionnaireResponse = null;
+    public $QuestionnaireResponse;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRRelatedPerson
      */
-    public $RelatedPerson = null;
+    public $RelatedPerson;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRRequestGroup
      */
-    public $RequestGroup = null;
+    public $RequestGroup;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRResearchDefinition
      */
-    public $ResearchDefinition = null;
+    public $ResearchDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRResearchElementDefinition
      */
-    public $ResearchElementDefinition = null;
+    public $ResearchElementDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRResearchStudy
      */
-    public $ResearchStudy = null;
+    public $ResearchStudy;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRResearchSubject
      */
-    public $ResearchSubject = null;
+    public $ResearchSubject;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRRiskAssessment
      */
-    public $RiskAssessment = null;
+    public $RiskAssessment;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRRiskEvidenceSynthesis
      */
-    public $RiskEvidenceSynthesis = null;
+    public $RiskEvidenceSynthesis;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSchedule
      */
-    public $Schedule = null;
+    public $Schedule;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSearchParameter
      */
-    public $SearchParameter = null;
+    public $SearchParameter;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRServiceRequest
      */
-    public $ServiceRequest = null;
+    public $ServiceRequest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSlot
      */
-    public $Slot = null;
+    public $Slot;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSpecimen
      */
-    public $Specimen = null;
+    public $Specimen;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSpecimenDefinition
      */
-    public $SpecimenDefinition = null;
+    public $SpecimenDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRStructureDefinition
      */
-    public $StructureDefinition = null;
+    public $StructureDefinition;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRStructureMap
      */
-    public $StructureMap = null;
+    public $StructureMap;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubscription
      */
-    public $Subscription = null;
+    public $Subscription;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstance
      */
-    public $Substance = null;
+    public $Substance;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstanceNucleicAcid
      */
-    public $SubstanceNucleicAcid = null;
+    public $SubstanceNucleicAcid;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstancePolymer
      */
-    public $SubstancePolymer = null;
+    public $SubstancePolymer;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstanceProtein
      */
-    public $SubstanceProtein = null;
+    public $SubstanceProtein;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstanceReferenceInformation
      */
-    public $SubstanceReferenceInformation = null;
+    public $SubstanceReferenceInformation;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstanceSourceMaterial
      */
-    public $SubstanceSourceMaterial = null;
+    public $SubstanceSourceMaterial;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstanceSpecification
      */
-    public $SubstanceSpecification = null;
+    public $SubstanceSpecification;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSupplyDelivery
      */
-    public $SupplyDelivery = null;
+    public $SupplyDelivery;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSupplyRequest
      */
-    public $SupplyRequest = null;
+    public $SupplyRequest;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRTask
      */
-    public $Task = null;
+    public $Task;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRTerminologyCapabilities
      */
-    public $TerminologyCapabilities = null;
+    public $TerminologyCapabilities;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRTestReport
      */
-    public $TestReport = null;
+    public $TestReport;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRTestScript
      */
-    public $TestScript = null;
+    public $TestScript;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRValueSet
      */
-    public $ValueSet = null;
+    public $ValueSet;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRVerificationResult
      */
-    public $VerificationResult = null;
+    public $VerificationResult;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRVisionPrescription
      */
-    public $VisionPrescription = null;
+    public $VisionPrescription;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRParameters
      */
-    public $Parameters = null;
+    public $Parameters;
 
     /**
      * @var string
@@ -3441,7 +3441,7 @@ class FHIRResourceContainer implements \JsonSerializable
     public function __construct($data = [])
     {
         if (is_object($data)) {
-            $n = substr(strrchr(get_class($data), 'FHIR'), 4);
+            $n = substr(strrchr($data::class, 'FHIR'), 4);
             $this->{"set{$n}"}($data);
         } elseif (is_array($data)) {
             if (($cnt = count($data)) > 1) {
@@ -3458,7 +3458,7 @@ class FHIRResourceContainer implements \JsonSerializable
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -3466,459 +3466,165 @@ class FHIRResourceContainer implements \JsonSerializable
     /**
      * @return mixed
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
-        if (isset($this->Account)) {
-            return $this->Account;
-        }
-        if (isset($this->ActivityDefinition)) {
-            return $this->ActivityDefinition;
-        }
-        if (isset($this->AdverseEvent)) {
-            return $this->AdverseEvent;
-        }
-        if (isset($this->AllergyIntolerance)) {
-            return $this->AllergyIntolerance;
-        }
-        if (isset($this->Appointment)) {
-            return $this->Appointment;
-        }
-        if (isset($this->AppointmentResponse)) {
-            return $this->AppointmentResponse;
-        }
-        if (isset($this->AuditEvent)) {
-            return $this->AuditEvent;
-        }
-        if (isset($this->Basic)) {
-            return $this->Basic;
-        }
-        if (isset($this->Binary)) {
-            return $this->Binary;
-        }
-        if (isset($this->BiologicallyDerivedProduct)) {
-            return $this->BiologicallyDerivedProduct;
-        }
-        if (isset($this->BodyStructure)) {
-            return $this->BodyStructure;
-        }
-        if (isset($this->Bundle)) {
-            return $this->Bundle;
-        }
-        if (isset($this->CapabilityStatement)) {
-            return $this->CapabilityStatement;
-        }
-        if (isset($this->CarePlan)) {
-            return $this->CarePlan;
-        }
-        if (isset($this->CareTeam)) {
-            return $this->CareTeam;
-        }
-        if (isset($this->CatalogEntry)) {
-            return $this->CatalogEntry;
-        }
-        if (isset($this->ChargeItem)) {
-            return $this->ChargeItem;
-        }
-        if (isset($this->ChargeItemDefinition)) {
-            return $this->ChargeItemDefinition;
-        }
-        if (isset($this->Claim)) {
-            return $this->Claim;
-        }
-        if (isset($this->ClaimResponse)) {
-            return $this->ClaimResponse;
-        }
-        if (isset($this->ClinicalImpression)) {
-            return $this->ClinicalImpression;
-        }
-        if (isset($this->CodeSystem)) {
-            return $this->CodeSystem;
-        }
-        if (isset($this->Communication)) {
-            return $this->Communication;
-        }
-        if (isset($this->CommunicationRequest)) {
-            return $this->CommunicationRequest;
-        }
-        if (isset($this->CompartmentDefinition)) {
-            return $this->CompartmentDefinition;
-        }
-        if (isset($this->Composition)) {
-            return $this->Composition;
-        }
-        if (isset($this->ConceptMap)) {
-            return $this->ConceptMap;
-        }
-        if (isset($this->Condition)) {
-            return $this->Condition;
-        }
-        if (isset($this->Consent)) {
-            return $this->Consent;
-        }
-        if (isset($this->Contract)) {
-            return $this->Contract;
-        }
-        if (isset($this->Coverage)) {
-            return $this->Coverage;
-        }
-        if (isset($this->CoverageEligibilityRequest)) {
-            return $this->CoverageEligibilityRequest;
-        }
-        if (isset($this->CoverageEligibilityResponse)) {
-            return $this->CoverageEligibilityResponse;
-        }
-        if (isset($this->DetectedIssue)) {
-            return $this->DetectedIssue;
-        }
-        if (isset($this->Device)) {
-            return $this->Device;
-        }
-        if (isset($this->DeviceDefinition)) {
-            return $this->DeviceDefinition;
-        }
-        if (isset($this->DeviceMetric)) {
-            return $this->DeviceMetric;
-        }
-        if (isset($this->DeviceRequest)) {
-            return $this->DeviceRequest;
-        }
-        if (isset($this->DeviceUseStatement)) {
-            return $this->DeviceUseStatement;
-        }
-        if (isset($this->DiagnosticReport)) {
-            return $this->DiagnosticReport;
-        }
-        if (isset($this->DocumentManifest)) {
-            return $this->DocumentManifest;
-        }
-        if (isset($this->DocumentReference)) {
-            return $this->DocumentReference;
-        }
-        if (isset($this->EffectEvidenceSynthesis)) {
-            return $this->EffectEvidenceSynthesis;
-        }
-        if (isset($this->Encounter)) {
-            return $this->Encounter;
-        }
-        if (isset($this->Endpoint)) {
-            return $this->Endpoint;
-        }
-        if (isset($this->EnrollmentRequest)) {
-            return $this->EnrollmentRequest;
-        }
-        if (isset($this->EnrollmentResponse)) {
-            return $this->EnrollmentResponse;
-        }
-        if (isset($this->EpisodeOfCare)) {
-            return $this->EpisodeOfCare;
-        }
-        if (isset($this->EventDefinition)) {
-            return $this->EventDefinition;
-        }
-        if (isset($this->Evidence)) {
-            return $this->Evidence;
-        }
-        if (isset($this->EvidenceVariable)) {
-            return $this->EvidenceVariable;
-        }
-        if (isset($this->ExampleScenario)) {
-            return $this->ExampleScenario;
-        }
-        if (isset($this->ExplanationOfBenefit)) {
-            return $this->ExplanationOfBenefit;
-        }
-        if (isset($this->FamilyMemberHistory)) {
-            return $this->FamilyMemberHistory;
-        }
-        if (isset($this->Flag)) {
-            return $this->Flag;
-        }
-        if (isset($this->Goal)) {
-            return $this->Goal;
-        }
-        if (isset($this->GraphDefinition)) {
-            return $this->GraphDefinition;
-        }
-        if (isset($this->Group)) {
-            return $this->Group;
-        }
-        if (isset($this->GuidanceResponse)) {
-            return $this->GuidanceResponse;
-        }
-        if (isset($this->HealthcareService)) {
-            return $this->HealthcareService;
-        }
-        if (isset($this->ImagingStudy)) {
-            return $this->ImagingStudy;
-        }
-        if (isset($this->Immunization)) {
-            return $this->Immunization;
-        }
-        if (isset($this->ImmunizationEvaluation)) {
-            return $this->ImmunizationEvaluation;
-        }
-        if (isset($this->ImmunizationRecommendation)) {
-            return $this->ImmunizationRecommendation;
-        }
-        if (isset($this->ImplementationGuide)) {
-            return $this->ImplementationGuide;
-        }
-        if (isset($this->InsurancePlan)) {
-            return $this->InsurancePlan;
-        }
-        if (isset($this->Invoice)) {
-            return $this->Invoice;
-        }
-        if (isset($this->Library)) {
-            return $this->Library;
-        }
-        if (isset($this->Linkage)) {
-            return $this->Linkage;
-        }
-        if (isset($this->List)) {
-            return $this->List;
-        }
-        if (isset($this->Location)) {
-            return $this->Location;
-        }
-        if (isset($this->Measure)) {
-            return $this->Measure;
-        }
-        if (isset($this->MeasureReport)) {
-            return $this->MeasureReport;
-        }
-        if (isset($this->Media)) {
-            return $this->Media;
-        }
-        if (isset($this->Medication)) {
-            return $this->Medication;
-        }
-        if (isset($this->MedicationAdministration)) {
-            return $this->MedicationAdministration;
-        }
-        if (isset($this->MedicationDispense)) {
-            return $this->MedicationDispense;
-        }
-        if (isset($this->MedicationKnowledge)) {
-            return $this->MedicationKnowledge;
-        }
-        if (isset($this->MedicationRequest)) {
-            return $this->MedicationRequest;
-        }
-        if (isset($this->MedicationStatement)) {
-            return $this->MedicationStatement;
-        }
-        if (isset($this->MedicinalProduct)) {
-            return $this->MedicinalProduct;
-        }
-        if (isset($this->MedicinalProductAuthorization)) {
-            return $this->MedicinalProductAuthorization;
-        }
-        if (isset($this->MedicinalProductContraindication)) {
-            return $this->MedicinalProductContraindication;
-        }
-        if (isset($this->MedicinalProductIndication)) {
-            return $this->MedicinalProductIndication;
-        }
-        if (isset($this->MedicinalProductIngredient)) {
-            return $this->MedicinalProductIngredient;
-        }
-        if (isset($this->MedicinalProductInteraction)) {
-            return $this->MedicinalProductInteraction;
-        }
-        if (isset($this->MedicinalProductManufactured)) {
-            return $this->MedicinalProductManufactured;
-        }
-        if (isset($this->MedicinalProductPackaged)) {
-            return $this->MedicinalProductPackaged;
-        }
-        if (isset($this->MedicinalProductPharmaceutical)) {
-            return $this->MedicinalProductPharmaceutical;
-        }
-        if (isset($this->MedicinalProductUndesirableEffect)) {
-            return $this->MedicinalProductUndesirableEffect;
-        }
-        if (isset($this->MessageDefinition)) {
-            return $this->MessageDefinition;
-        }
-        if (isset($this->MessageHeader)) {
-            return $this->MessageHeader;
-        }
-        if (isset($this->MolecularSequence)) {
-            return $this->MolecularSequence;
-        }
-        if (isset($this->NamingSystem)) {
-            return $this->NamingSystem;
-        }
-        if (isset($this->NutritionOrder)) {
-            return $this->NutritionOrder;
-        }
-        if (isset($this->Observation)) {
-            return $this->Observation;
-        }
-        if (isset($this->ObservationDefinition)) {
-            return $this->ObservationDefinition;
-        }
-        if (isset($this->OperationDefinition)) {
-            return $this->OperationDefinition;
-        }
-        if (isset($this->OperationOutcome)) {
-            return $this->OperationOutcome;
-        }
-        if (isset($this->Organization)) {
-            return $this->Organization;
-        }
-        if (isset($this->OrganizationAffiliation)) {
-            return $this->OrganizationAffiliation;
-        }
-        if (isset($this->Patient)) {
-            return $this->Patient;
-        }
-        if (isset($this->PaymentNotice)) {
-            return $this->PaymentNotice;
-        }
-        if (isset($this->PaymentReconciliation)) {
-            return $this->PaymentReconciliation;
-        }
-        if (isset($this->Person)) {
-            return $this->Person;
-        }
-        if (isset($this->PlanDefinition)) {
-            return $this->PlanDefinition;
-        }
-        if (isset($this->Practitioner)) {
-            return $this->Practitioner;
-        }
-        if (isset($this->PractitionerRole)) {
-            return $this->PractitionerRole;
-        }
-        if (isset($this->Procedure)) {
-            return $this->Procedure;
-        }
-        if (isset($this->Provenance)) {
-            return $this->Provenance;
-        }
-        if (isset($this->Questionnaire)) {
-            return $this->Questionnaire;
-        }
-        if (isset($this->QuestionnaireResponse)) {
-            return $this->QuestionnaireResponse;
-        }
-        if (isset($this->RelatedPerson)) {
-            return $this->RelatedPerson;
-        }
-        if (isset($this->RequestGroup)) {
-            return $this->RequestGroup;
-        }
-        if (isset($this->ResearchDefinition)) {
-            return $this->ResearchDefinition;
-        }
-        if (isset($this->ResearchElementDefinition)) {
-            return $this->ResearchElementDefinition;
-        }
-        if (isset($this->ResearchStudy)) {
-            return $this->ResearchStudy;
-        }
-        if (isset($this->ResearchSubject)) {
-            return $this->ResearchSubject;
-        }
-        if (isset($this->RiskAssessment)) {
-            return $this->RiskAssessment;
-        }
-        if (isset($this->RiskEvidenceSynthesis)) {
-            return $this->RiskEvidenceSynthesis;
-        }
-        if (isset($this->Schedule)) {
-            return $this->Schedule;
-        }
-        if (isset($this->SearchParameter)) {
-            return $this->SearchParameter;
-        }
-        if (isset($this->ServiceRequest)) {
-            return $this->ServiceRequest;
-        }
-        if (isset($this->Slot)) {
-            return $this->Slot;
-        }
-        if (isset($this->Specimen)) {
-            return $this->Specimen;
-        }
-        if (isset($this->SpecimenDefinition)) {
-            return $this->SpecimenDefinition;
-        }
-        if (isset($this->StructureDefinition)) {
-            return $this->StructureDefinition;
-        }
-        if (isset($this->StructureMap)) {
-            return $this->StructureMap;
-        }
-        if (isset($this->Subscription)) {
-            return $this->Subscription;
-        }
-        if (isset($this->Substance)) {
-            return $this->Substance;
-        }
-        if (isset($this->SubstanceNucleicAcid)) {
-            return $this->SubstanceNucleicAcid;
-        }
-        if (isset($this->SubstancePolymer)) {
-            return $this->SubstancePolymer;
-        }
-        if (isset($this->SubstanceProtein)) {
-            return $this->SubstanceProtein;
-        }
-        if (isset($this->SubstanceReferenceInformation)) {
-            return $this->SubstanceReferenceInformation;
-        }
-        if (isset($this->SubstanceSourceMaterial)) {
-            return $this->SubstanceSourceMaterial;
-        }
-        if (isset($this->SubstanceSpecification)) {
-            return $this->SubstanceSpecification;
-        }
-        if (isset($this->SupplyDelivery)) {
-            return $this->SupplyDelivery;
-        }
-        if (isset($this->SupplyRequest)) {
-            return $this->SupplyRequest;
-        }
-        if (isset($this->Task)) {
-            return $this->Task;
-        }
-        if (isset($this->TerminologyCapabilities)) {
-            return $this->TerminologyCapabilities;
-        }
-        if (isset($this->TestReport)) {
-            return $this->TestReport;
-        }
-        if (isset($this->TestScript)) {
-            return $this->TestScript;
-        }
-        if (isset($this->ValueSet)) {
-            return $this->ValueSet;
-        }
-        if (isset($this->VerificationResult)) {
-            return $this->VerificationResult;
-        }
-        if (isset($this->VisionPrescription)) {
-            return $this->VisionPrescription;
-        }
-        if (isset($this->Parameters)) {
-            return $this->Parameters;
-        }
-        return null;
+        return $this->Account
+            ?? $this->ActivityDefinition
+            ?? $this->AdverseEvent
+            ?? $this->AllergyIntolerance
+            ?? $this->Appointment
+            ?? $this->AppointmentResponse
+            ?? $this->AuditEvent
+            ?? $this->Basic
+            ?? $this->Binary
+            ?? $this->BiologicallyDerivedProduct
+            ?? $this->BodyStructure
+            ?? $this->Bundle
+            ?? $this->CapabilityStatement
+            ?? $this->CarePlan
+            ?? $this->CareTeam
+            ?? $this->CatalogEntry
+            ?? $this->ChargeItem
+            ?? $this->ChargeItemDefinition
+            ?? $this->Claim
+            ?? $this->ClaimResponse
+            ?? $this->ClinicalImpression
+            ?? $this->CodeSystem
+            ?? $this->Communication
+            ?? $this->CommunicationRequest
+            ?? $this->CompartmentDefinition
+            ?? $this->Composition
+            ?? $this->ConceptMap
+            ?? $this->Condition
+            ?? $this->Consent
+            ?? $this->Contract
+            ?? $this->Coverage
+            ?? $this->CoverageEligibilityRequest
+            ?? $this->CoverageEligibilityResponse
+            ?? $this->DetectedIssue
+            ?? $this->Device
+            ?? $this->DeviceDefinition
+            ?? $this->DeviceMetric
+            ?? $this->DeviceRequest
+            ?? $this->DeviceUseStatement
+            ?? $this->DiagnosticReport
+            ?? $this->DocumentManifest
+            ?? $this->DocumentReference
+            ?? $this->EffectEvidenceSynthesis
+            ?? $this->Encounter
+            ?? $this->Endpoint
+            ?? $this->EnrollmentRequest
+            ?? $this->EnrollmentResponse
+            ?? $this->EpisodeOfCare
+            ?? $this->EventDefinition
+            ?? $this->Evidence
+            ?? $this->EvidenceVariable
+            ?? $this->ExampleScenario
+            ?? $this->ExplanationOfBenefit
+            ?? $this->FamilyMemberHistory
+            ?? $this->Flag
+            ?? $this->Goal
+            ?? $this->GraphDefinition
+            ?? $this->Group
+            ?? $this->GuidanceResponse
+            ?? $this->HealthcareService
+            ?? $this->ImagingStudy
+            ?? $this->Immunization
+            ?? $this->ImmunizationEvaluation
+            ?? $this->ImmunizationRecommendation
+            ?? $this->ImplementationGuide
+            ?? $this->InsurancePlan
+            ?? $this->Invoice
+            ?? $this->Library
+            ?? $this->Linkage
+            ?? $this->List
+            ?? $this->Location
+            ?? $this->Measure
+            ?? $this->MeasureReport
+            ?? $this->Media
+            ?? $this->Medication
+            ?? $this->MedicationAdministration
+            ?? $this->MedicationDispense
+            ?? $this->MedicationKnowledge
+            ?? $this->MedicationRequest
+            ?? $this->MedicationStatement
+            ?? $this->MedicinalProduct
+            ?? $this->MedicinalProductAuthorization
+            ?? $this->MedicinalProductContraindication
+            ?? $this->MedicinalProductIndication
+            ?? $this->MedicinalProductIngredient
+            ?? $this->MedicinalProductInteraction
+            ?? $this->MedicinalProductManufactured
+            ?? $this->MedicinalProductPackaged
+            ?? $this->MedicinalProductPharmaceutical
+            ?? $this->MedicinalProductUndesirableEffect
+            ?? $this->MessageDefinition
+            ?? $this->MessageHeader
+            ?? $this->MolecularSequence
+            ?? $this->NamingSystem
+            ?? $this->NutritionOrder
+            ?? $this->Observation
+            ?? $this->ObservationDefinition
+            ?? $this->OperationDefinition
+            ?? $this->OperationOutcome
+            ?? $this->Organization
+            ?? $this->OrganizationAffiliation
+            ?? $this->Patient
+            ?? $this->PaymentNotice
+            ?? $this->PaymentReconciliation
+            ?? $this->Person
+            ?? $this->PlanDefinition
+            ?? $this->Practitioner
+            ?? $this->PractitionerRole
+            ?? $this->Procedure
+            ?? $this->Provenance
+            ?? $this->Questionnaire
+            ?? $this->QuestionnaireResponse
+            ?? $this->RelatedPerson
+            ?? $this->RequestGroup
+            ?? $this->ResearchDefinition
+            ?? $this->ResearchElementDefinition
+            ?? $this->ResearchStudy
+            ?? $this->ResearchSubject
+            ?? $this->RiskAssessment
+            ?? $this->RiskEvidenceSynthesis
+            ?? $this->Schedule
+            ?? $this->SearchParameter
+            ?? $this->ServiceRequest
+            ?? $this->Slot
+            ?? $this->Specimen
+            ?? $this->SpecimenDefinition
+            ?? $this->StructureDefinition
+            ?? $this->StructureMap
+            ?? $this->Subscription
+            ?? $this->Substance
+            ?? $this->SubstanceNucleicAcid
+            ?? $this->SubstancePolymer
+            ?? $this->SubstanceProtein
+            ?? $this->SubstanceReferenceInformation
+            ?? $this->SubstanceSourceMaterial
+            ?? $this->SubstanceSpecification
+            ?? $this->SupplyDelivery
+            ?? $this->SupplyRequest
+            ?? $this->Task
+            ?? $this->TerminologyCapabilities
+            ?? $this->TestReport
+            ?? $this->TestScript
+            ?? $this->ValueSet
+            ?? $this->VerificationResult
+            ?? $this->VisionPrescription
+            ?? $this->Parameters
+            ?? null;
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ResourceContainer xmlns="http://hl7.org/fhir"></ResourceContainer>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ResourceContainer xmlns="http://hl7.org/fhir"></ResourceContainer>');
         if (isset($this->Account)) {
             $this->Account->xmlSerialize(true, $sxe->addChild('Account'));
         } elseif (isset($this->ActivityDefinition)) {

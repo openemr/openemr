@@ -2,8 +2,9 @@
 
 /**
  * GroupService.php
+ *
  * @package openemr
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -21,9 +22,6 @@ class GroupService extends BaseService
 {
     const PRACTITIONER_TABLE = "users";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         UuidRegistry::createMissingUuidsForTables([self::PRACTITIONER_TABLE]);
@@ -38,15 +36,16 @@ class GroupService extends BaseService
 
     /**
      * Searches for patient provider groups
+     *
      * @param array $search
      * @param bool $isAndCondition
      * @return ProcessingResult
      */
-    public function searchPatientProviderGroups($search = array(), $isAndCondition = true)
+    public function searchPatientProviderGroups($search = [], $isAndCondition = true)
     {
         // we inner join on status in case we ever decide to add a status property (and layers above this one can rely
         // on the property without changing code).
-        $sql = "SELECT
+        $sqlSelectFull = "SELECT
                     patient_provider_groups.uuid
                     ,patient_provider_groups.provider_id
                     ,patient_provider_groups.provider_fname
@@ -57,15 +56,20 @@ class GroupService extends BaseService
                     ,patient_provider_groups.patient_fname
                     ,patient_provider_groups.patient_mname
                     ,patient_provider_groups.patient_lname
-                FROM (
+                    ,patient_provider_groups.creation_date
+                    ,patient_provider_groups.patient_last_updated ";
+        $sqlIds = "SELECT DISTINCT patient_provider_groups.uuid ";
+        $sqlFrom = "FROM (
                     SELECT
                         uuid_mapping.target_uuid AS pruuid
                         ,uuid_mapping.uuid
+                        ,uuid_mapping.created AS `creation_date`
                         ,users.id AS provider_id
                         ,users.fname AS provider_fname
                         ,users.lname AS provider_lname
                         ,users.mname AS provider_mname
                         ,patients.uuid AS puuid
+                        ,patients.last_updated AS patient_last_updated
                         ,patients.title AS patient_title
                         ,patients.fname AS patient_fname
                         ,patients.mname AS patient_mname
@@ -80,15 +84,22 @@ class GroupService extends BaseService
 
         $whereClause = FhirSearchWhereClauseBuilder::build($search, $isAndCondition);
 
-        $sql .= $whereClause->getFragment();
+        $sqlIds .= $sqlFrom . $whereClause->getFragment();
         $sqlBindArray = $whereClause->getBoundValues();
-        $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
-
-        $processingResult = $this->hydratePatientProviderSearchResultsFromQueryResource($statementResults);
+        $uuids =  QueryUtils::fetchTableColumn($sqlIds, 'uuid', $sqlBindArray);
+        if (!empty($uuids)) {
+            // TODO: if we have a LARGE number of provider groups we will reach our max parameter count here...
+            // need to do optimization here for large # of providers.
+            $sqlSelectFull .= $sqlFrom . " WHERE patient_provider_groups.uuid IN (" . str_repeat("?, ", count($uuids) - 1) . "? )";
+            $statementResults = QueryUtils::sqlStatementThrowException($sqlSelectFull, $uuids);
+            $processingResult = $this->hydratePatientProviderSearchResultsFromQueryResource($statementResults);
+        } else {
+            $processingResult = new ProcessingResult();
+        }
         return $processingResult;
     }
 
-    private function hydratePatientProviderSearchResultsFromQueryResource($queryResource)
+    private function hydratePatientProviderSearchResultsFromQueryResource($queryResource): ProcessingResult
     {
         $processingResult = new ProcessingResult();
         $recordsByUuid = [];
@@ -112,6 +123,7 @@ class GroupService extends BaseService
                 $record = [
                     'uuid' => $recordUuid
                     ,'name' => $groupName
+                    ,'last_modified_date' => $dbRecord['patient_last_updated'] ?? $dbRecord['creation_date']
                     ,'patients' => []
                 ];
                 $orderedList[] = $recordUuid;

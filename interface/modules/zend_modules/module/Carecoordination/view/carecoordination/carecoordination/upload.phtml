@@ -10,6 +10,12 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+// Control access
+if (!OpenEMR\Common\Acl\AclMain::aclCheckCore('admin', 'super')) {
+    echo xlt('Not Authorized');
+    exit;
+}
+
 echo $this->headLink()->prependStylesheet($this->basePath() . '/css/autosuggest/autosuggest.css');
 echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autosuggest.js');
 ?>
@@ -164,6 +170,7 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
         let url = "<?php echo $this->basePath();?>/carecoordination/deleteAudit";
         let fd = new FormData();
         fd.append('am_id', amid);
+        fd.append('csrf_token_form', <?php echo js_escape(\OpenEMR\Common\Csrf\CsrfUtils::collectCsrfToken(\OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession())); ?>);
         fetch(url, {
             method: "POST",
             body: fd
@@ -406,6 +413,7 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
             </div>
 
             <div class="clear"></div>
+            <?php echo $this->notImportedHtml; ?>
             <div class="se_in_8">
                 <div id="uploadFlash" style="padding-top:35px; height: 60px; width: 60%; margin-left: auto; margin-right: auto; margin-bottom: 1rem; border: 1px solid #CCCCCC; text-align:center; font-size: 15px; font-weight: bold; background: #f7f7f7;<?php if (count($this->records) > 0) { ?>display: none; <?php } ?>">
                     <span id="uploadFlashText"><?php echo $this->listenerObject->z_xlt('Nothing to display'); ?></span>

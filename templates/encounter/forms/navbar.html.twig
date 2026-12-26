@@ -4,7 +4,7 @@
         <span class="navbar-toggler-icon"></span>
     </button>
 
-    <span class="navbar-brand">
+    <span id="navbarEncounterTitle" class="navbar-brand">
         {{ encounterDate|text }} {{ (groupEncounter == true) ? "Group Encounter"|xlt : "Encounter"|xlt}} {{ "for"|xlt }} {{ patientName|text }}
     </span>
 
@@ -16,13 +16,13 @@
                         <a class="nav-link dropdown-toggle" href="#" id="category_{{ category|attr }}" role="button" data-toggle="dropdown" aria-expanded="false">
                             {{ category|text }}
                         </a>
-                        <div class="dropdown-menu" aria-labelledby="category_{{ category|attr }}">
+                        <div class="dropdown-menu" aria-labelledby="category_{{ category|attr }}" style="z-index:9999;">
                             {% for item in details.children %}
                                 {% set display = (item.menu_name is defined) ? item.menu_name : item.displayText %}
                                 {% if item.onclick is defined %}
                                     {% set onclick = item.onclick %}
                                 {% else %}
-                                    {% set formURL = (item.href is defined) ? item.href : rootdir ~ "/patient_file/encounter/load_form.php?formname=" ~ item.directory|url_encode %}
+                                    {% set formURL = (item.href is defined) ? item.href : rootdir ~ "/patient_file/encounter/load_form.php?formname=" ~ item.directory|url_encode ~ "&pid=" ~ pid ~ "&encounter=" ~ encounter %}
                                     {% set onclick = "openNewForm(" ~ formURL|attr_js ~ "," ~ display|xlFormTitle|attr_js ~ ")" %}
                                 {% endif %}
                                 <a href="#" class="dropdown-item" onclick="{{ onclick }}">{{ display|xlFormTitle|text }}</a>

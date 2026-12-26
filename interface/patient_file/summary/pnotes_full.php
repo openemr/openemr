@@ -4,27 +4,44 @@
  * Display, enter, modify and manage patient notes.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018-2020 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once('../../globals.php');
-require_once($GLOBALS['srcdir'] . '/pnotes.inc.php');
-require_once($GLOBALS['srcdir'] . '/patient.inc.php');
-require_once($GLOBALS['srcdir'] . '/options.inc.php');
-require_once($GLOBALS['srcdir'] . '/gprelations.inc.php');
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+require_once($srcdir . '/options.inc.php');
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\PatientService;
 use OpenEMR\Services\UserService;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
-if (!empty($_GET['set_pid'])) {
-    require_once($GLOBALS['srcdir'] . '/pid.inc.php');
-    setpid($_GET['set_pid']);
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = PatientSessionUtil::getPid();
+$userauthorized = OEGlobalsBag::getInstance()->get('userauthorized', 0);
+$result_count = 0;
+$result_sent_count = 0;
+$notes_sent_count = 0;
+
+// Switching to another patient needs a CSRF token in the link.
+$request = CurrentRequest::get();
+$setPid = $request->query->getInt('set_pid');
+if ($setPid > 0) {
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $setPid);
+    setpid($setPid);
 }
 
 // form parameter docid can be passed to restrict the display to a document.
@@ -38,24 +55,19 @@ $patient_id = $pid;
 $userService = new UserService();
 
 if ($docid) {
-    $row = sqlQuery("SELECT foreign_id FROM documents WHERE id = ?", array($docid));
+    $row = sqlQuery("SELECT foreign_id FROM documents WHERE id = ?", [$docid]);
     $patient_id = intval($row['foreign_id']);
 } elseif ($orderid) {
-    $row = sqlQuery("SELECT patient_id FROM procedure_order WHERE procedure_order_id = ?", array($orderid));
+    $row = sqlQuery("SELECT patient_id FROM procedure_order WHERE procedure_order_id = ?", [$orderid]);
     $patient_id = intval($row['patient_id']);
 }
 
 // Check authorization.
-if (!AclMain::aclCheckCore('patients', 'notes', '', array('write','addonly'))) {
-    die(xlt('Not authorized'));
+if (!AclMain::aclCheckCore('patients', 'notes', '', ['write','addonly'])) {
+    AccessDeniedHelper::deny('Unauthorized access to patient notes');
 }
 
-$tmp = getPatientData($patient_id, "squad");
-if ($tmp['squad'] && ! AclMain::aclCheckCore('squads', $tmp['squad'])) {
-    die(xlt('Not authorized for this squad.'));
-}
-
-//the number of records to display per screen
+// the number of records to display per screen
 $N = 15;
 $M = 15;
 
@@ -78,13 +90,9 @@ if (!empty($_REQUEST['s']) && ($_REQUEST['s'] == '1')) {
     $outbox_style = "style='display:none;border:5px solid var(--white);'";
 }
 
-if (!isset($offset)) {
-    $offset = 0;
-}
+$offset ??= 0;
 
-if (!isset($offset_sent)) {
-    $offset_sent = 0;
-}
+$offset_sent ??= 0;
 
 // Collect active variable and applicable html code for links
 if ($form_active) {
@@ -96,24 +104,23 @@ if ($form_active) {
 } else {
     $active = 'all';
     $activity_string_html = '';
-    $form_active = $form_inactive = '0';
+    $form_active = '0';
+    $form_inactive = '0';
 }
 
 // this code handles changing the state of activity tags when the user updates
 // them through the interface
 if (isset($mode)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"])) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     if ($mode == "update") {
         foreach ($_POST as $var => $val) {
-            if (strncmp($var, 'act', 3) == 0) {
+            if (str_starts_with((string) $var, 'act')) {
                 $id = str_replace("act", "", $var);
                 if ($_POST["chk$id"]) {
-                    reappearPnote($id);
+                    reappearPnote($id, $patient_id);
                 } else {
-                    disappearPnote($id);
+                    disappearPnote($id, $patient_id);
                 }
 
                 if ($docid) {
@@ -128,7 +135,7 @@ if (isset($mode)) {
     } elseif ($mode == "new") {
         $note = $_POST['note'];
         if ($noteid) {
-            updatePnote($noteid, $note, $_POST['form_note_type'], $_POST['assigned_to'], '', !empty($_POST['form_datetime']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_datetime']) : '');
+            updatePnote($noteid, $note, $_POST['form_note_type'], $_POST['assigned_to'], '', !empty($_POST['form_datetime']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_datetime']) : '', $patient_id);
         } else {
             $noteid = addPnote(
                 $patient_id,
@@ -152,8 +159,8 @@ if (isset($mode)) {
         $noteid = '';
     } elseif ($mode == "delete") {
         if ($noteid) {
-            deletePnote($noteid);
-            EventAuditLogger::instance()->newEvent("delete", $_SESSION['authUser'], $_SESSION['authProvider'], 1, "pnotes: id " . $noteid);
+            deletePnote($noteid, $patient_id);
+            EventAuditLogger::getInstance()->newEvent("delete", $session->get('authUser'), $session->get('authProvider'), 1, "pnotes: id " . $noteid);
         }
 
         $noteid = '';
@@ -164,7 +171,7 @@ if (isset($mode)) {
 }
 
 $title = '';
-$assigned_to = $_SESSION['authUser'];
+$assigned_to = $session->get('authUser');
 if ($noteid) {
     $prow = getPnoteById($noteid, 'title,assigned_to,body');
     $title = $prow['title'];
@@ -181,7 +188,7 @@ $ures = sqlStatement("SELECT username, fname, lname FROM users " .
 $pres = getPatientData($patient_id, "lname, fname");
 $patientname = $pres['lname'] . ", " . $pres['fname'];
 
-//retrieve all notes
+// retrieve all notes
 $result = getPnotesByDate(
     "",
     $active,
@@ -227,13 +234,13 @@ $(function () {
     // I can't find a reason to load this!
     /*$("#stats_div").load("stats.php",
         {
-            csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+            csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
         }
     );*/
 
     $("#notes_div").load("pnotes_fragment.php",
         {
-            csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken()); ?>
+            csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
         }
     );
 
@@ -281,7 +288,7 @@ function restoreSession() {
 <div class="container mt-3" id="pnotes"> <!-- large outer DIV -->
 
     <form method='post' name='new_note' id="new_note" action='pnotes_full.php?docid=<?php echo attr_url($docid); ?>&orderid=<?php echo attr_url($orderid); ?>&<?php echo $activity_string_html; ?>' onsubmit='return top.restoreSession()'>
-        <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+        <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
         <?php
         $title_docname = "";
@@ -337,7 +344,7 @@ function restoreSession() {
                     $colorend = "</span>";
                 }
 
-                //Display what the patient owes
+                // Display what the patient owes
                 $balance = get_patient_balance($patient_id);
                 ?>
 
@@ -379,7 +386,7 @@ function restoreSession() {
     </form>
 
     <div class='tabContainer jumbotron p-4'>
-        <?php if ($active == "all") { ?>
+        <?php if ($active === "all") { ?>
             <span><?php echo xlt('Show All'); ?></span>
         <?php } else { ?>
             <a href="pnotes_full.php?<?php echo $urlparms; ?>" class="link btn btn-secondary" onclick="return top.restoreSession()"><span><?php echo xlt('Show All'); ?></span></a>
@@ -399,7 +406,7 @@ function restoreSession() {
         <div id='inbox_div' class="table-responsive">
             <form method='post' name='update_activity' id='update_activity'
                 action="pnotes_full.php?<?php echo $urlparms; ?>&<?php echo $activity_string_html;?>" onsubmit='return top.restoreSession()'>
-                <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken()); ?>" />
+                <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
                 <!-- start of previous notes DIV -->
                 <div class="pat_notes">
@@ -457,20 +464,16 @@ function restoreSession() {
                                 }
 
                                 $body = $iter['body'];
-                                $body = preg_replace('/(\sto\s)-patient-(\))/', '${1}' . $patientname . '${2}', $body);
-                                $body = preg_replace('/(\d{4}-\d{2}-\d{2} \d{2}:\d{2}\s\([^)(]+\s)(to)(\s[^)(]+\))/', '${1}' . xl('to{{Destination}}') . '${3}', $body);
-                                if (preg_match('/^\d\d\d\d-\d\d-\d\d \d\d\:\d\d /', $body)) {
+                                $body = preg_replace('/(\sto\s)-patient-(\))/', '${1}' . $patientname . '${2}', (string) $body);
+                                $body = preg_replace('/(\d{4}-\d{2}-\d{2} \d{2}:\d{2}\s\([^)(]+\s)(to)(\s[^)(]+\))/', '${1}' . xl('to{{Destination}}') . '${3}', (string) $body);
+                                if (preg_match('/^\d\d\d\d-\d\d-\d\d \d\d\:\d\d /', (string) $body)) {
                                     $body = pnoteConvertLinks(nl2br(text(oeFormatPatientNote($body))));
                                 } else {
-                                    $body = text(oeFormatSDFT(strtotime($iter['date'])) . date(' H:i', strtotime($iter['date']))) .
+                                    $body = text(oeFormatSDFT(strtotime((string) $iter['date'])) . date(' H:i', strtotime((string) $iter['date']))) .
                                     ' (' . text($iter['user']) . ') ' . pnoteConvertLinks(nl2br(text(oeFormatPatientNote($body))));
                                 }
 
-                                if (($iter["activity"]) && ($iter['message_status'] != "Done")) {
-                                    $checked = "checked";
-                                } else {
-                                    $checked = "";
-                                }
+                                $checked = $iter["activity"] && $iter['message_status'] != "Done" ? "checked" : "";
 
                                 // highlight the row if it's been selected for updating
                                 if (!empty($_REQUEST['noteid']) && ($_REQUEST['noteid'] == $row_note_id)) {
@@ -485,7 +488,7 @@ function restoreSession() {
 
                                 // display, or not, a button to delete the note
                                 // if the user is an admin or if they are the author of the note, they can delete it
-                                if (($iter['user'] == $_SESSION['authUser']) || (AclMain::aclCheckCore('admin', 'super', '', 'write'))) {
+                                if (($iter['user'] == $session->get('authUser')) || (AclMain::aclCheckCore('admin', 'super', '', 'write'))) {
                                     echo " <a href='#' class='deletenote btn btn-danger btn-sm btn-delete' id='del" . attr($row_note_id) .
                                     "' title='" . xla('Delete this note') . "' onclick='return top.restoreSession()'>" .
                                     xlt('Delete') . "</a>\n";
@@ -509,17 +512,18 @@ function restoreSession() {
                                 echo "  <td class='font-weight-bold notecell' id='" . attr($row_note_id) . "'>" .
                                 "<a href='pnotes_full_add.php?$urlparms&trigger=edit&noteid=" . attr_url($row_note_id) . "' class='note_modal' onclick='return top.restoreSession()'>\n";
                                 // Modified 6/2009 by BM to incorporate the patient notes into the list_options listings
-                                echo generate_display_field(array('data_type' => '1','list_id' => 'note_type'), $iter['title']);
+                                echo generate_display_field(['data_type' => '1','list_id' => 'note_type'], $iter['title']);
                                 echo "  </a></td>\n";
 
                                 echo "  <td class='notecell' id='" . attr($row_note_id) . "'>\n";
                                 echo "   $body";
                                 echo "  </td>\n";
                                 echo "  <td class='notecell' id='" . attr($row_note_id) . "'>\n";
-                                echo getListItemTitle("message_status", $iter['message_status']);
+                                $statusTitle = getListItemTitle("message_status", $iter['message_status']);
+                                echo is_string($statusTitle) ? text($statusTitle) : '';
                                 echo "  </td>\n";
                                 echo "  <td class='notecell'>";
-                                echo text(oeFormatDateTime($iter['update_date']));
+                                echo text(DateFormatterUtils::oeFormatDateTime($iter['update_date']));
                                 echo "  </td>\n";
                                 echo "  <td class='notecell'>";
                                 $updateBy = $userService->getUser($iter['update_by']);
@@ -528,7 +532,7 @@ function restoreSession() {
                                 echo " </tr>\n";
                             }
                         } else {
-                            //no results
+                            // no results
                             print "<tr><td colspan='3' class='text'>" . xlt('None{{Note}}') . ".</td></tr>\n";
                         }
                         ?>
@@ -623,19 +627,15 @@ function restoreSession() {
                         }
 
                         $body = $iter['body'];
-                        if (preg_match('/^\d\d\d\d-\d\d-\d\d \d\d\:\d\d /', $body)) {
+                        if (preg_match('/^\d\d\d\d-\d\d-\d\d \d\d\:\d\d /', (string) $body)) {
                             $body = pnoteConvertLinks(nl2br(text(oeFormatPatientNote($body))));
                         } else {
-                            $body = text(oeFormatSDFT(strtotime($iter['date'])) . date(' H:i', strtotime($iter['date']))) .
+                            $body = text(oeFormatSDFT(strtotime((string) $iter['date'])) . date(' H:i', strtotime((string) $iter['date']))) .
                             ' (' . text($iter['user']) . ') ' . pnoteConvertLinks(nl2br(text(oeFormatPatientNote($body))));
                         }
 
-                        $body = preg_replace('/(:\d{2}\s\()' . $patient_id . '(\sto\s)/', '${1}' . $patientname . '${2}', $body);
-                        if (($iter["activity"]) && ($iter['message_status'] != "Done")) {
-                            $checked = "checked";
-                        } else {
-                            $checked = "";
-                        }
+                        $body = preg_replace('/(:\d{2}\s\()' . $patient_id . '(\sto\s)/', '${1}' . $patientname . '${2}', (string) $body);
+                        $checked = $iter["activity"] && $iter['message_status'] != "Done" ? "checked" : "";
 
                         // highlight the row if it's been selected for updating
                         if ($_REQUEST['noteid'] == $row_note_id) {
@@ -649,7 +649,7 @@ function restoreSession() {
 
                         // display, or not, a button to delete the note
                         // if the user is an admin or if they are the author of the note, they can delete it
-                        if (($iter['user'] == $_SESSION['authUser']) || (AclMain::aclCheckCore('admin', 'super', '', 'write'))) {
+                        if (($iter['user'] == $session->get('authUser')) || (AclMain::aclCheckCore('admin', 'super', '', 'write'))) {
                             echo " <a href='#' class='deletenote btn btn-danger btn-sm btn-delete' id='del" . attr($row_note_id) .
                             "' title='" . xla('Delete this note') . "' onclick='return restoreSession()'><span>" .
                             xlt('Delete') . "</span>\n";
@@ -673,7 +673,7 @@ function restoreSession() {
                         echo "  <td class='font-weight-bold notecell' id='" . attr($row_note_id) . "'>" .
                         "<a href='pnotes_full_add.php?$urlparms&trigger=edit&noteid=" . attr_url($row_note_id) . "' class='note_modal' onclick='return top.restoreSession()'>\n";
                         // Modified 6/2009 by BM to incorporate the patient notes into the list_options listings
-                        echo generate_display_field(array('data_type' => '1','list_id' => 'note_type'), $iter['title']);
+                        echo generate_display_field(['data_type' => '1','list_id' => 'note_type'], $iter['title']);
                         echo "  </a></td>\n";
 
                         echo "  <td class='notecell' id='" . attr($row_note_id) . "'>\n";
@@ -684,7 +684,7 @@ function restoreSession() {
                         $notes_sent_count++;
                     }
                 } else {
-                    //no results
+                    // no results
                     print "<tr><td colspan='3' class='text'>" . xlt('None{{Result}}') . ".</td></tr>\n";
                 }
                 ?>
@@ -730,11 +730,12 @@ function restoreSession() {
 </body>
 <script>
 <?php
-if (!empty($_GET['set_pid'])) {
+if ($setPid > 0) {
     $ndata = getPatientData($patient_id, "fname, lname, pubpid");
     ?>
  parent.left_nav.setPatient(<?php echo js_escape($ndata['fname'] . " " . $ndata['lname']) . "," .
-     js_escape($patient_id) . "," . js_escape($ndata['pubpid']) . ",window.name"; ?>);
+     $patient_id . "," . js_escape($ndata['pubpid']) . ",window.name, null, " .
+     ((new PatientService())->hasPictureForPid($patient_id) ? 'true' : 'false'); ?>);
     <?php
 }
 
@@ -743,11 +744,10 @@ if (!empty($_GET['set_pid'])) {
 //
 if ($noteid /* && $title == 'New Document' */) {
     $prow = getPnoteById($noteid, 'body');
-    if (preg_match('/New scanned document (\d+): [^\n]+\/([^\n]+)/', $prow['body'], $matches)) {
+    if (preg_match('/New scanned document (\d+): [^\n]+\/([^\n]+)/', (string) $prow['body'], $matches)) {
         $docid = $matches[1];
-        $docname = $matches[2];
         ?>
-     window.open('../../../controller.php?document&retrieve&patient_id=<?php echo attr_url($patient_id); ?>&document_id=<?php echo attr_url($docid); ?>&<?php echo attr_url($docname);?>&as_file=true',
+     window.open('../../../controller.php?document&retrieve&patient_id=<?php echo attr_url((string) $patient_id); ?>&document_id=<?php echo attr_url($docid); ?>&as_file=false',
   '_blank', 'resizable=1,scrollbars=1,width=600,height=500');
         <?php
     }

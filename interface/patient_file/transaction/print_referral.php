@@ -4,7 +4,7 @@
  * print_referral.php
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2008-2017 Rod Roark <rod@sunsetsystems.com>
@@ -14,13 +14,27 @@
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/transactions.inc.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/patient.inc.php");
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+require_once($srcdir . "/options.inc.php");
 
-$template_file = $GLOBALS['OE_SITE_DIR'] . "/referral_template.html";
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
+use OpenEMR\Services\InsuranceService;
 
-$TEMPLATE_LABELS = array(
+// Match the sibling record_request.php gate on the transaction directory —
+// this script reads form_vitals and insurance data through the submitted
+// patient_id, so the patients/med ACL must clear before any lookup runs.
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Print Referral", xl("Print Referral"));
+}
+
+$template_file = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/referral_template.html";
+
+$TEMPLATE_LABELS = [
   'label_clinic_id'             => xlt('Clinic ID'),
   'label_client_id'             => xlt('Client ID'),
   'label_control_no'            => xlt('Control No.'),
@@ -28,6 +42,7 @@ $TEMPLATE_LABELS = array(
   'label_webpage_title'         => xlt('Referral Form'),
   'label_form1_title'           => xlt('Referral Form'),
   'label_name'                  => xlt('Name'),
+  'label_dob'                   => xlt('DOB'),
   'label_age'                   => xlt('Age'),
   'label_gender'                => xlt('Gender'),
   'label_address'               => xlt('Address'),
@@ -36,7 +51,7 @@ $TEMPLATE_LABELS = array(
   'label_ref_reason'            => xlt('Reference Reason'),
   'label_diagnosis'             => xlt('Diagnosis'),
   'label_ref_class'             => xlt('Reference classification (risk level)'),
-  'label_dr_name_sig'           => xlt('Doctor\'s name and signature'),
+  'label_dr_name_sig'           => xlt("Doctor's name and signature"),
   'label_refer_to'              => xlt('Referred to'),
   'label_clinic'                => xlt('Health centre/clinic'),
   'label_history_summary'       => xlt('Client medical history summary'),
@@ -59,7 +74,7 @@ $TEMPLATE_LABELS = array(
   'label_ins_policy'            => xlt('Policy'),
   'label_ins_group'             => xlt('Group'),
   'label_ins_date'              => xlt('Effective Date')
-);
+];
 
 if (!is_file($template_file)) {
     die(text($template_file) . " does not exist!");
@@ -83,15 +98,16 @@ if ($transid) {
         $refer_date = date('Y-m-d');
     }
 
-    $trow = array('id' => '', 'pid' => $patient_id, 'refer_date' => $refer_date);
+    $trow = ['id' => '', 'pid' => $patient_id, 'refer_date' => $refer_date];
 }
 
 if ($patient_id) {
     $patdata = getPatientData($patient_id);
     $patient_age = getPatientAge(str_replace('-', '', $patdata['DOB']));
-    $insurancedata = getInsuranceData($patient_id);
+    // The primary policy in force on the referral date.
+    $insurancedata = PoliciesOnDay::read(new InsuranceService(), $patient_id, $refer_date)->row(InsuranceLevel::Primary);
 } else {
-    $patdata = array('DOB' => '');
+    $patdata = ['DOB' => ''];
     $patient_age = '';
     $ins_name = '';
 }
@@ -104,33 +120,33 @@ if (empty($trow['refer_to'  ])) {
     $trow['refer_to'  ] = 0;
 }
 
-$frrow = sqlQuery("SELECT * FROM users WHERE id = ?", array($trow['refer_from']));
+$frrow = sqlQuery("SELECT * FROM users WHERE id = ?", [$trow['refer_from']]);
 if (empty($frrow)) {
-    $frrow = array();
+    $frrow = [];
 }
 
-$torow = sqlQuery("SELECT * FROM users WHERE id = ?", array($trow['refer_to']));
+$torow = sqlQuery("SELECT * FROM users WHERE id = ?", [$trow['refer_to']]);
 if (empty($torow)) {
-    $torow = array(
+    $torow = [
     'organization' => '',
     'street' => '',
     'city' => '',
     'state' => '',
     'zip' => '',
     'phone' => '',
-    );
+    ];
 }
 
 $vrow = sqlQuery("SELECT * FROM form_vitals WHERE " .
   "pid = ? AND date <= ? " .
-  "ORDER BY date DESC LIMIT 1", array($patient_id, $refer_date . " 23:59:59"));
+  "ORDER BY date DESC LIMIT 1", [$patient_id, $refer_date . " 23:59:59"]);
 if (empty($vrow)) {
-    $vrow = array(
+    $vrow = [
     'bps' => '',
     'bpd' => '',
     'weight' => '',
     'height' => '',
-    );
+    ];
 }
 
 // $facrow = sqlQuery("SELECT name, facility_npi FROM facility ORDER BY " .
@@ -152,9 +168,9 @@ if (empty($facrow['facility_npi'])) {
 
 // Generate link to MA logo if it exists.
 $logo = "";
-$ma_logo_path = "sites/" . $_SESSION['site_id'] . "/images/ma_logo.png";
-if (is_file("$webserver_root/$ma_logo_path")) {
-    $logo = "$web_root/$ma_logo_path";
+$ma_logo_path = "sites/" . $session->get('site_id') . "/images/ma_logo.png";
+if (is_file(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/$ma_logo_path")) {
+    $logo = \OpenEMR\Core\OEGlobalsBag::getInstance()->getWebRoot() . "/$ma_logo_path";
 }
 
 $s = '';
@@ -193,7 +209,9 @@ while ($frow = sqlFetchArray($fres)) {
 
 foreach ($patdata as $key => $value) {
     if ($key == "sex") {
-        $s = str_replace("{pt_$key}", generate_display_field(array('data_type' => '1','list_id' => 'sex'), $value), $s);
+        $s = str_replace("{pt_$key}", generate_display_field(['data_type' => '1','list_id' => 'sex'], $value), $s);
+    } elseif ($key == "DOB") {
+        $s = str_replace("{pt_$key}", text(oeFormatShortDate($value)), $s);
     } else {
         $s = str_replace("{pt_$key}", text($value), $s);
     }

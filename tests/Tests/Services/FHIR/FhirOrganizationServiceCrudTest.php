@@ -3,33 +3,28 @@
 namespace OpenEMR\Tests\Services\FHIR;
 
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganization;
-use OpenEMR\Services\FHIR\Serialization\FhirOrganizationSerializer;
-use PHPUnit\Framework\TestCase;
-use OpenEMR\Tests\Fixtures\FacilityFixtureManager;
 use OpenEMR\Services\FHIR\FhirOrganizationService;
+use OpenEMR\Services\FHIR\Serialization\FhirOrganizationSerializer;
+use OpenEMR\Tests\Fixtures\FacilityFixtureManager;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Organization Service Crud Tests
- * @coversDefaultClass OpenEMR\Services\FHIR\FhirOrganizationService
- *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirOrganizationServiceCrudTest extends TestCase
-{
-    /**
-     * @var FacilityFixtureManager
-     */
-    private $fixtureManager;
 
-    /**
-     * @var FHIROrganization
-     */
-    private $fhirOrganizationFixture;
-    private $fhirOrganizationService;
+final class FhirOrganizationServiceCrudTest extends TestCase
+{
+    private FacilityFixtureManager $fixtureManager;
+
+    private FHIROrganization $fhirOrganizationFixture;
+    private FhirOrganizationService $fhirOrganizationService;
 
     protected function setUp(): void
     {
@@ -37,6 +32,7 @@ class FhirOrganizationServiceCrudTest extends TestCase
         $fixture = (array) $this->fixtureManager->getSingleFhirFacilityFixture();
         $this->fhirOrganizationFixture = FhirOrganizationSerializer::deserialize($fixture);
         $this->fhirOrganizationService = new FhirOrganizationService();
+        $this->fhirOrganizationService->setLogger($this->createMock(LoggerInterface::class));
     }
 
     protected function tearDown(): void
@@ -44,12 +40,8 @@ class FhirOrganizationServiceCrudTest extends TestCase
         $this->fixtureManager->removeFixtures();
     }
 
-    /**
-     * Tests a successful insert operation
-     * @covers ::insert
-     * @covers ::insertOpenEMRRecord
-     */
-    public function testInsert()
+    #[Test]
+    public function testInsert(): void
     {
         $this->fhirOrganizationFixture->setId(null);
         $processingResult = $this->fhirOrganizationService->insert($this->fhirOrganizationFixture);
@@ -61,12 +53,8 @@ class FhirOrganizationServiceCrudTest extends TestCase
         $this->assertIsString($dataResult['uuid']);
     }
 
-    /**
-     * Tests an insert operation where an error occurs
-     * @covers ::insert
-     * @covers ::insertOpenEMRRecord
-     */
-    public function testInsertWithErrors()
+    #[Test]
+    public function testInsertWithErrors(): void
     {
         $this->fhirOrganizationFixture->setName(null);
         $processingResult = $this->fhirOrganizationService->insert($this->fhirOrganizationFixture);
@@ -74,12 +62,8 @@ class FhirOrganizationServiceCrudTest extends TestCase
         $this->assertEquals(0, count($processingResult->getData()));
     }
 
-    /**
-     * Tests a successful update operation
-     * @covers ::update
-     * @covers ::updateOpenEMRRecord
-     */
-    public function testUpdate()
+    #[Test]
+    public function testUpdate(): void
     {
         $this->fhirOrganizationFixture->setId(null);
         $processingResult = $this->fhirOrganizationService->insert($this->fhirOrganizationFixture);
@@ -101,17 +85,37 @@ class FhirOrganizationServiceCrudTest extends TestCase
         $this->assertEquals($fhirId, $actualFhirRecord->getId());
     }
 
-    /**
-     * Tests an update operation where an error occurs
-     * @covers ::update
-     * @covers ::updateOpenEMRRecord
-     */
-    public function testUpdateWithErrors()
+    #[Test]
+    public function testUpdateWithErrors(): void
     {
         $actualResult = $this->fhirOrganizationService->update('bad-uuid', $this->fhirOrganizationFixture);
         $this->assertFalse($actualResult->isValid());
         $this->assertGreaterThan(0, count($actualResult->getValidationMessages()));
         $this->assertEquals(0, count($actualResult->getInternalErrors()));
         $this->assertEquals(0, count($actualResult->getData()));
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function addressSearchProvider(): array
+    {
+        return [
+            'address' => ['address', 'no-such-street'],
+            'address-postalcode' => ['address-postalcode', '00000'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('addressSearchProvider')]
+    public function testAddressSearchDoesNotError(string $param, string $value): void
+    {
+        // facility and insurance company rows have different address columns
+        $result = $this->fhirOrganizationService->getAll([$param => $value]);
+
+        $this->assertTrue($result->isValid());
+        $this->assertEmpty($result->getInternalErrors());
     }
 }

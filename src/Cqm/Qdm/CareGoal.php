@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -7,7 +9,7 @@ namespace OpenEMR\Cqm\Qdm;
  *
  * This is a class generated with Laminas\Code\Generator.
  *
- * @QDM Version 5.5
+ * @QDM Version 5.6
  * @author Ken Chapple <ken@mi-squared.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General
  * Public License 3
@@ -17,29 +19,29 @@ class CareGoal extends QDMBaseType
     /**
      * @property BaseTypes\Date $statusDate
      */
-    public $statusDate = null;
+    public $statusDate;
 
     /**
      * @property BaseTypes\Interval $relevantPeriod
      */
-    public $relevantPeriod = null;
+    public $relevantPeriod;
 
     /**
      * @property array $relatedTo
      */
     public $relatedTo = [
-        
+
     ];
 
     /**
      * @property BaseTypes\Any $targetOutcome
      */
-    public $targetOutcome = null;
+    public $targetOutcome;
 
     /**
      * @property BaseTypes\Any $performer
      */
-    public $performer = null;
+    public $performer;
 
     /**
      * @property string $qdmTitle
@@ -68,4 +70,3 @@ class CareGoal extends QDMBaseType
 
     public $_type = 'QDM::CareGoal';
 }
-

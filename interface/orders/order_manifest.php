@@ -8,62 +8,47 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Tyler Wrenn <tyler@tylerwrenn.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2013, 2016 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Tyler Wrenn <tyler@tylerwrenn.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../globals.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/patient.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\Header;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
+use OpenEMR\Services\InsuranceService;
 
 // Check authorization.
 $thisauth = AclMain::aclCheckCore('patients', 'med');
 if (!$thisauth) {
-    echo (new TwigContainer(null, $GLOBALS['kernel']))->getTwig()->render('core/unauthorized.html.twig', ['pageTitle' => xl("Order Summary")]);
-    exit;
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Order Summary", xl("Order Summary"));
 }
 
-function getListItem($listid, $value)
-{
-    $lrow = sqlQuery(
-        "SELECT title FROM list_options " .
-        "WHERE list_id = ? AND option_id = ? AND activity = 1",
-        array($listid, $value)
-    );
-    $tmp = xl_list_label($lrow['title']);
-    if (empty($tmp)) {
-        $tmp = "($value)";
-    }
-
-    return $tmp;
-}
-
-function myCellText($s)
-{
-    if ($s === '') {
-        return '&nbsp;';
-    }
-
-    return text($s);
-}
-
-function generate_order_summary($orderid)
+function generate_order_summary($orderid): void
 {
 
   // If requested, save checkbox selections as to which procedures are not sendable.
-    if ($_POST['bn_save']) {
+    if (CurrentRequest::get()->request->has('bn_save')) {
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+        if (!AclMain::aclCheckCore('patients', 'med', '', 'write')) {
+            AccessDeniedHelper::denyWithTemplate('ACL check failed for patients/med write: Order Summary save', xl('Order Summary'));
+        }
         sqlStatement(
             "UPDATE procedure_order_code " .
             "SET do_not_send = 0 WHERE " .
             "procedure_order_id = ? AND " .
             "do_not_send != 0",
-            array($orderid)
+            [$orderid]
         );
         if (!empty($_POST['form_omit'])) {
             foreach ($_POST['form_omit'] as $key) {
@@ -73,7 +58,7 @@ function generate_order_summary($orderid)
                     "procedure_order_id = ? AND " .
                     "do_not_send = 0 AND " .
                     "procedure_order_seq = ?",
-                    array($orderid, intval($key))
+                    [$orderid, intval($key)]
                 );
             }
         }
@@ -97,12 +82,12 @@ function generate_order_summary($orderid)
         "LEFT JOIN users AS ru ON ru.id = pd.ref_providerID " .
         "LEFT JOIN form_encounter AS fe ON fe.pid = po.patient_id AND fe.encounter = po.encounter_id " .
         "WHERE po.procedure_order_id = ?",
-        array($orderid)
+        [$orderid]
     );
 
     $lab_id = intval($orow['lab_id']);
     $patient_id = intval($orow['patient_id']);
-    $encdate = substr($orow['date'], 0, 10);
+    $encdate = substr((string) $orow['date'], 0, 10);
 
   // Get insurance info.
     $ins_policy = '';
@@ -112,16 +97,14 @@ function generate_order_summary($orderid)
     $ins_city   = '';
     $ins_state  = '';
     $ins_zip    = '';
-    $irow = getInsuranceDataByDate(
-        $patient_id,
-        $encdate,
-        'primary',
-        "insd.provider, insd.policy_number, insd.group_number"
-    );
-    if (!empty($irow['provider'])) {
-        $ins_policy = $irow['policy_number'];
-        $ins_group  = $irow['group_number'];
-        $insco = new InsuranceCompany($irow['provider']);
+    // The primary policy in force on the visit date, or on the order date for an order with no visit.
+    $dateOrdered = is_array($orow) ? ($orow['date_ordered'] ?? null) : null;
+    $policies = PoliciesOnDay::read(new InsuranceService(), $patient_id, $encdate !== '' ? $encdate : $dateOrdered);
+    $insuranceCompanyId = $policies->companyId(InsuranceLevel::Primary);
+    if ($insuranceCompanyId !== null) {
+        $ins_policy = $policies->column(InsuranceLevel::Primary, 'policy_number');
+        $ins_group  = $policies->column(InsuranceLevel::Primary, 'group_number');
+        $insco = new InsuranceCompany($insuranceCompanyId);
         if (!empty($insco)) {
             $ins_name  = $insco->get_name();
             $tmp       = $insco->get_address();
@@ -185,6 +168,7 @@ function generate_order_summary($orderid)
 </style>
 
 <form method='post' action='order_manifest.php?orderid=<?php echo attr_url($orderid); ?>'>
+<input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken(\OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession())); ?>" />
 
 <div class='ordsum table-responsive'>
     <table class='table table-active'>
@@ -273,7 +257,7 @@ function generate_order_summary($orderid)
         }
 
         $query .= "ORDER BY procedure_order_seq";
-        $res = sqlStatement($query, array($orderid));
+        $res = sqlStatement($query, [$orderid]);
 
         $encount = 0;
 
@@ -298,14 +282,14 @@ function generate_order_summary($orderid)
                 "a.procedure_order_id = ? AND " .
                 "a.procedure_order_seq = ? " .
                 "ORDER BY q.seq, a.answer_seq",
-                array($lab_id, $procedure_code, $orderid, $order_seq)
+                [$lab_id, $procedure_code, $orderid, $order_seq]
             );
 
             $notes = '';
             while ($qrow = sqlFetchArray($qres)) {
                 // Formatting of these answer values may be lab-specific and we'll figure
                 // out how to deal with that as more labs are supported.
-                $answer = trim($qrow['answer']);
+                $answer = trim((string) $qrow['answer']);
                 $fldtype = $qrow['fldtype'];
                 if ($fldtype == 'G') {
                     $weeks = intval($answer / 7);

@@ -1,92 +1,104 @@
 <?php
 
 /**
- *
  * Modified from interface/main/calendar/add_edit_event.php for
  * the patient portal.
  *
  * @package   OpenEMR
- * @link      http://www.open-emr.org
+ * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2005-2006 Rod Roark <rod@sunsetsystems.com>
- * @copyright Copyright (C) 2016-2021 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2005-2006 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2016-2021 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Calendar\RecurrenceStartDateAdjuster;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Session\SessionUtil;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\AppointmentService;
+
 // Will start the (patient) portal OpenEMR session/cookie.
-require_once(__DIR__ . "/../src/Common/Session/SessionUtil.php");
-OpenEMR\Common\Session\SessionUtil::portalSessionStart();
+// Need access to classes, so run autoloader now instead of in globals.php.
+require_once(__DIR__ . "/../vendor/autoload.php");
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$globalsBag = OEGlobalsBag::getInstance();
 
-require_once("./../library/pnotes.inc.php");
-
-//landing page definition -- where to go if something goes wrong
-$landingpage = "index.php?site=" . urlencode($_SESSION['site_id']);
+// landing page definition -- where to go if something goes wrong
+$landingpage = "index.php?site=" . urlencode((string) $session->get('site_id'));
 //
 
 // kick out if patient not authenticated
-if (isset($_SESSION['pid']) && isset($_SESSION['patient_portal_onsite_two'])) {
-    $pid = $_SESSION['pid'];
+if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_two'))) {
+    $pid = $session->get('pid');
+    // The event's pc_pid, as the calendar's text lookups match it.
+    $calendarPid = \OpenEMR\Services\AppointmentService::calendarPidOrNull($pid);
 } else {
-    OpenEMR\Common\Session\SessionUtil::portalSessionCookieDestroy();
+    SessionWrapperFactory::getInstance()->destroyPortalSession();
     header('Location: ' . $landingpage . '&w');
     exit;
 }
 
 $ignoreAuth_onsite_portal = true;
 global $ignoreAuth_onsite_portal;
-
+$srcdir = $globalsBag->getString('srcdir');
 require_once("../interface/globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/forms.inc.php");
 require_once("$srcdir/appointments.inc.php");
-
-use OpenEMR\Services\AppointmentService;
 
 // Things that might be passed by our opener.
 //
-$eid = $_GET['eid'] ?? null;         // only for existing events
-$date = $_GET['date'] ?? null;        // this and below only for new events
-$userid = $_GET['userid'] ?? null;
-$default_catid = ($_GET['catid'] ?? null) ? $_GET['catid'] : '5';
-$patientid = $_GET['patid'] ?? null;
+$eid = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0; // only for existing events
+$date = InputString::of(CurrentRequest::get()->query, 'date') ?: '';
+$userid = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
+$default_catid = InputInt::of(CurrentRequest::get()->query, 'catid') ?: 5;
+$patientid = InputInt::of(CurrentRequest::get()->query, 'patid') ?: 0;
 //
 
 // did someone tamper with eid?
 $checkEidInAppt = false;
-$patient_appointments = fetchAppointments('1970-01-01', '2382-12-31', $_SESSION['pid']);
+$patient_appointments = fetchAppointments('1970-01-01', '2382-12-31', $pid);
 $checkEidInAppt = array_search($eid, array_column($patient_appointments, 'pc_eid'));
 
-if (!empty($eid) && !$checkEidInAppt) {
-    echo js_escape("error");
+if ($eid !== 0 && $checkEidInAppt === false) {
+    echo xlt("Error: Invalid Event ID");
     exit();
 }
 
+$form_action = InputString::of(CurrentRequest::get()->request, 'form_action') ?: '';
+$facility = InputInt::of(CurrentRequest::get()->request, 'facility') ?: 0;
+$form_provider_ae = InputInt::of(CurrentRequest::get()->request, 'form_provider_ae') ?: 0;
+$form_repeat_type = InputInt::of(CurrentRequest::get()->request, 'form_repeat_type') ?: 0;
+$form_repeat_freq = InputInt::of(CurrentRequest::get()->request, 'form_repeat_freq') ?: 0;
+
 if (!empty($_POST['form_pid'])) {
-    if ($_POST['form_pid'] != $_SESSION['pid']) {
-        echo js_escape("error");
+    if ($_POST['form_pid'] != $pid) {
+        echo xlt("Error: Invalid Patient ID");
         exit();
     }
-
-    if (! getAvailableSlots($_POST['form_date'], date('Y-m-d', strtotime("+1 year " . $_POST['form_date'])), $_POST['form_provider_ae'])) {
-        echo js_escape("error");
+    $event_date = fixDate(is_string($_POST['form_date'] ?? null) ? $_POST['form_date'] : null);
+    if (! getAvailableSlots($event_date, date('Y-m-d', strtotime("+1 year " . $event_date)), $form_provider_ae)) {
+        echo xlt("Error: No available slots for selected provider(s)");
         exit();
     }
 
     $appointment_service = (new AppointmentService())->getOneCalendarCategory($_POST['form_category']);
     if (($_POST['form_duration'] * 60) != ($appointment_service[0]['pc_duration'])) {
-        echo js_escape("error");
+        echo xlt("Error: Invalid appointment duration for selected category");
         exit();
     }
 }
 
-if ($date) {
-    $date = substr($date, 0, 4) . '-' . substr($date, 4, 2) . '-' . substr($date, 6);
-} else {
-    $date = date("Y-m-d");
-}
+$date = $date ? substr($date, 0, 4) . '-' . substr($date, 4, 2) . '-' . substr($date, 6) : date("Y-m-d");
+// internationalize the date
+$date = oeFormatShortDate($date);
 
 //
 $starttimem = '00';
@@ -111,28 +123,28 @@ $startampm = '';
 $info_msg = "";
 
 // EVENTS TO FACILITIES (lemonsoftware)
-//(CHEMED) get facility name
+// (CHEMED) get facility name
 // edit event case - if there is no association made, then insert one with the first facility
-if ($eid) {
+if ($eid !== 0) {
     $selfacil = '';
     $facility = sqlQuery("SELECT pc_facility, pc_multiple, pc_aid, facility.name
                         FROM openemr_postcalendar_events
                           LEFT JOIN facility ON (openemr_postcalendar_events.pc_facility = facility.id)
-                          WHERE pc_eid = ?", array($eid));
+                          WHERE pc_eid = ?", [$eid]);
     if (!$facility['pc_facility']) {
-        $qmin = sqlQuery("SELECT facility_id as minId, facility FROM users WHERE id = ?", array($facility['pc_aid']));
+        $qmin = sqlQuery("SELECT facility_id as minId, facility FROM users WHERE id = ?", [$facility['pc_aid']]);
         $min = $qmin['minId'];
         $min_name = $qmin['facility'];
 
         // multiple providers case
-        if ($GLOBALS['select_multi_providers']) {
+        if ($globalsBag->getBoolean('select_multi_providers')) {
             $mul = $facility['pc_multiple'];
-            sqlStatement("UPDATE openemr_postcalendar_events SET pc_facility = ? WHERE pc_multiple = ?", array($min, $mul));
+            sqlStatement("UPDATE openemr_postcalendar_events SET pc_facility = ? WHERE pc_multiple = ?", [$min, $mul]);
         }
 
         // EOS multiple
 
-        sqlStatement("UPDATE openemr_postcalendar_events SET pc_facility = ? WHERE pc_eid = ?", array($min, $eid));
+        sqlStatement("UPDATE openemr_postcalendar_events SET pc_facility = ? WHERE pc_eid = ?", [$min, $eid]);
         $e2f = $min;
         $e2f_name = $min_name;
     } else {
@@ -147,10 +159,15 @@ if ($eid) {
 
 // If we are saving, then save and close the window.
 //
-if (($_POST['form_action'] ?? null) == "save") {
-//print_r($_POST);
-//exit();
-    $event_date = fixDate($_POST['form_date']);
+// Verify CSRF token for all form actions
+if ($form_action !== '') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'portal-appointment', dieOnFail: true);
+}
+
+if ($form_action === "save") {
+    $formDate = is_string($_POST['form_date'] ?? null) ? $_POST['form_date'] : null;
+    $formEnddate = is_string($_POST['form_enddate'] ?? null) ? $_POST['form_enddate'] : null;
+    $event_date = fixDate($formDate);
 
 // Compute start and end time strings to be saved.
     if ($_POST['form_allday'] ?? null) {
@@ -177,127 +194,52 @@ if (($_POST['form_action'] ?? null) == "save") {
 
     $endtime = "$tmph:$tmpm:00";
 
-// Useless garbage that we must save.
-    $locationspec = 'a:6:{s:14:"event_location";N;s:13:"event_street1";N;' .
-        's:13:"event_street2";N;s:10:"event_city";N;s:11:"event_state";N;s:12:"event_postal";N;}';
+// Location spec (all null -- no user input)
+    $locationspec = serialize([
+        'event_location' => null,
+        'event_street1' => null,
+        'event_street2' => null,
+        'event_city' => null,
+        'event_state' => null,
+        'event_postal' => null,
+    ]);
 
-// More garbage, but this time 1 character of it is used to save the
-// repeat type.
     if ($_POST['form_repeat'] ?? null) {
-        $recurrspec = 'a:5:{' .
-            's:17:"event_repeat_freq";s:1:"' . $_POST['form_repeat_freq'] . '";' .
-            's:22:"event_repeat_freq_type";s:1:"' . $_POST['form_repeat_type'] . '";' .
-            's:19:"event_repeat_on_num";s:1:"1";' .
-            's:19:"event_repeat_on_day";s:1:"0";' .
-            's:20:"event_repeat_on_freq";s:1:"0";}';
+        $recurrspec = serialize([
+            'event_repeat_freq' => $form_repeat_freq,
+            'event_repeat_freq_type' => $form_repeat_type,
+            'event_repeat_on_num' => '1',
+            'event_repeat_on_day' => '0',
+            'event_repeat_on_freq' => '0',
+        ]);
     } else {
-        $recurrspec = 'a:5:{' .
-            's:17:"event_repeat_freq";N;' .
-            's:22:"event_repeat_freq_type";s:1:"0";' .
-            's:19:"event_repeat_on_num";s:1:"1";' .
-            's:19:"event_repeat_on_day";s:1:"0";' .
-            's:20:"event_repeat_on_freq";s:1:"1";}';
+        $recurrspec = serialize([
+            'event_repeat_freq' => null,
+            'event_repeat_freq_type' => '0',
+            'event_repeat_on_num' => '1',
+            'event_repeat_on_day' => '0',
+            'event_repeat_on_freq' => '1',
+        ]);
     }
 
-//The modification of the start date for events that take place on one day of the week
-//for example monday, or thursday. We set the start date on the first day of the week
-//that the event is scheduled. For example if you set the event to repeat on each monday
-//the start date of the event will be set on the first monday after the day the event is scheduled
-    if (($_POST['form_repeat_type'] ?? null) == 5) {
-        $exploded_date = explode("-", $event_date);
-        $edate = date("D", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2], $exploded_date[0]));
-        if ($edate == "Tue") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 6, $exploded_date[0]));
-        } elseif ($edate == "Wed") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 5, $exploded_date[0]));
-        } elseif ($edate == "Thu") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 4, $exploded_date[0]));
-        } elseif ($edate == "Fri") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 3, $exploded_date[0]));
-        } elseif ($edate == "Sat") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 2, $exploded_date[0]));
-        } elseif ($edate == "Sun") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 1, $exploded_date[0]));
-        }
-    } elseif (($_POST['form_repeat_type'] ?? null) == 6) {
-        $exploded_date = explode("-", $event_date);
-        $edate = date("D", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2], $exploded_date[0]));
-        if ($edate == "Wed") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 6, $exploded_date[0]));
-        } elseif ($edate == "Thu") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 5, $exploded_date[0]));
-        } elseif ($edate == "Fri") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 4, $exploded_date[0]));
-        } elseif ($edate == "Sat") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 3, $exploded_date[0]));
-        } elseif ($edate == "Sun") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 2, $exploded_date[0]));
-        } elseif ($edate == "Mon") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 1, $exploded_date[0]));
-        }
-    } elseif (($_POST['form_repeat_type'] ?? null) == 7) {
-        $exploded_date = explode("-", $event_date);
-        $edate = date("D", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2], $exploded_date[0]));
-        if ($edate == "Thu") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 6, $exploded_date[0]));
-        } elseif ($edate == "Fri") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 5, $exploded_date[0]));
-        } elseif ($edate == "Sat") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 4, $exploded_date[0]));
-        } elseif ($edate == "Sun") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 3, $exploded_date[0]));
-        } elseif ($edate == "Mon") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 2, $exploded_date[0]));
-        } elseif ($edate == "Tue") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 1, $exploded_date[0]));
-        }
-    } elseif (($_POST['form_repeat_type'] ?? null) == 8) {
-        $exploded_date = explode("-", $event_date);
-        $edate = date("D", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2], $exploded_date[0]));
-        if ($edate == "Fri") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 6, $exploded_date[0]));
-        } elseif ($edate == "Sat") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 5, $exploded_date[0]));
-        } elseif ($edate == "Sun") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 4, $exploded_date[0]));
-        } elseif ($edate == "Mon") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 3, $exploded_date[0]));
-        } elseif ($edate == "Tue") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 2, $exploded_date[0]));
-        } elseif ($edate == "Wed") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 1, $exploded_date[0]));
-        }
-    } elseif (($_POST['form_repeat_type'] ?? null) == 9) {
-        $exploded_date = explode("-", $event_date);
-        $edate = date("D", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2], $exploded_date[0]));
-        if ($edate == "Sat") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 6, $exploded_date[0]));
-        } elseif ($edate == "Sun") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 5, $exploded_date[0]));
-        } elseif ($edate == "Mon") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 4, $exploded_date[0]));
-        } elseif ($edate == "Tue") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 3, $exploded_date[0]));
-        } elseif ($edate == "Wed") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 2, $exploded_date[0]));
-        } elseif ($edate == "Thu") {
-            $event_date = date("Y-m-d", mktime(0, 0, 0, $exploded_date[1], $exploded_date[2] + 1, $exploded_date[0]));
-        }
-    }//if end
+    // Repeat types 5-9 map to target weekdays (Mon-Fri). Advance the start
+    // date to the next occurrence of that weekday so the recurrence begins on
+    // the correct day.
+    $event_date = RecurrenceStartDateAdjuster::adjust((string) $event_date, $form_repeat_type);
     /* =======================================================
     //                                  UPDATE EVENTS
     ========================================================*/
-    if ($eid) {
+    if ($eid !== 0) {
         // what is multiple key around this $eid?
-        $row = sqlQuery("SELECT pc_multiple FROM openemr_postcalendar_events WHERE pc_eid = ?", array($eid));
+        $row = sqlQuery("SELECT pc_multiple FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
 
-        if ($GLOBALS['select_multi_providers'] && $row['pc_multiple']) {
+        if ($globalsBag->getBoolean('select_multi_providers') && $row['pc_multiple']) {
             /* ==========================================
             // multi providers BOS
             ==========================================*/
 
             // obtain current list of providers regarding the multiple key
-            $up = sqlStatement("SELECT pc_aid FROM openemr_postcalendar_events WHERE pc_multiple = ?", array($row['pc_multiple']));
+            $up = sqlStatement("SELECT pc_aid FROM openemr_postcalendar_events WHERE pc_multiple = ?", [$row['pc_multiple']]);
             while ($current = sqlFetchArray($up)) {
                 $providers_current[] = $current['pc_aid'];
             }
@@ -309,7 +251,7 @@ if (($_POST['form_action'] ?? null) == "save") {
             $r1 = array_diff($providers_current, $providers_new);
             if (count($r1)) {
                 foreach ($r1 as $to_be_removed) {
-                    sqlQuery("DELETE FROM openemr_postcalendar_events WHERE pc_aid = ? AND pc_multiple = ?", array($to_be_removed, $row['pc_multiple']));
+                    sqlQuery("DELETE FROM openemr_postcalendar_events WHERE pc_aid = ? AND pc_multiple = ?", [$to_be_removed, $row['pc_multiple']]);
                 }
             }
 
@@ -318,88 +260,110 @@ if (($_POST['form_action'] ?? null) == "save") {
             $r2 = array_diff($providers_new, $providers_current);
             if (count($r2)) {
                 foreach ($r2 as $to_be_inserted) {
-                    sqlStatement("INSERT INTO openemr_postcalendar_events ( pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, pc_hometext, pc_informant, pc_eventDate, pc_endDate, pc_duration, pc_recurrtype, pc_recurrspec, pc_startTime, pc_endTime, pc_alldayevent, pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility)
-            VALUES ( " .
-                        "'" . add_escape_custom($_POST['form_category']) . "', " .
-                        "'" . add_escape_custom($row['pc_multiple']) . "', " .
-                        "'" . add_escape_custom($to_be_inserted) . "', " .
-                        "'" . add_escape_custom($_SESSION['pid']) . "', " .
-                        "'" . add_escape_custom($_POST['form_title']) . "', " .
-                        "NOW(), " .
-                        "'" . add_escape_custom($_POST['form_comments']) . "', " .
-                        "'" . add_escape_custom($_SESSION['providerId']) . "', " .
-                        "'" . add_escape_custom($event_date) . "', " .
-                        "'" . add_escape_custom(fixDate($_POST['form_enddate'])) . "', " .
-                        "'" . add_escape_custom(($duration * 60)) . "', " .
-                        "'" . ($_POST['form_repeat'] ? '1' : '0') . "', " .
-                        "'" . add_escape_custom($recurrspec) . "', " .
-                        "'" . add_escape_custom($starttime) . "', " .
-                        "'" . add_escape_custom($endtime) . "', " .
-                        "'" . add_escape_custom($_POST['form_allday']) . "', " .
-                        "'" . add_escape_custom($_POST['form_apptstatus']) . "', " .
-                        "'" . add_escape_custom($_POST['form_prefcat']) . "', " .
-                        "'" . add_escape_custom($locationspec) . "', " .
-                        "1, " .
-                        "1, " . (int)$_POST['facility'] . " )"); // FF stuff
+                    QueryUtils::sqlStatementThrowException(
+                        "INSERT INTO openemr_postcalendar_events (
+                            pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time,
+                            pc_hometext, pc_informant, pc_eventDate, pc_endDate, pc_duration,
+                            pc_recurrtype, pc_recurrspec, pc_startTime, pc_endTime,
+                            pc_alldayevent, pc_apptstatus, pc_prefcatid, pc_location,
+                            pc_eventstatus, pc_sharing, pc_facility
+                        ) VALUES (?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?)",
+                        [
+                            $_POST['form_category'],
+                            $row['pc_multiple'],
+                            $to_be_inserted,
+                            $calendarPid,
+                            $_POST['form_title'],
+                            $_POST['form_comments'],
+                            $session->get('providerId'),
+                            $event_date,
+                            fixDate($formEnddate, null),
+                            ($duration * 60),
+                            ($_POST['form_repeat'] ? '1' : '0'),
+                            $recurrspec,
+                            $starttime,
+                            $endtime,
+                            $_POST['form_allday'],
+                            $_POST['form_apptstatus'],
+                            $_POST['form_prefcat'],
+                            $locationspec,
+                            $facility,
+                        ]
+                    );
                 } // foreach
-            } //if count
+            } // if count
 
 
             // after the two diffs above, we must update for remaining providers
             // those who are intersected in $providers_current and $providers_new
             foreach ($_POST['form_provider_ae'] as $provider) {
-                sqlStatement("UPDATE openemr_postcalendar_events SET " .
-                    "pc_catid = '" . add_escape_custom($_POST['form_category']) . "', " .
-                    "pc_pid = '" . add_escape_custom($_SESSION['pid']) . "', " .
-                    "pc_title = '" . add_escape_custom($_POST['form_title']) . "', " .
-                    "pc_time = NOW(), " .
-                    "pc_hometext = '" . add_escape_custom($_POST['form_comments']) . "', " .
-                    "pc_informant = '" . add_escape_custom($_SESSION['providerId']) . "', " .
-                    "pc_eventDate = '" . add_escape_custom($event_date) . "', " .
-                    "pc_endDate = '" . add_escape_custom(fixDate($_POST['form_enddate'])) . "', " .
-                    "pc_duration = '" . add_escape_custom(($duration * 60)) . "', " .
-                    "pc_recurrtype = '" . ($_POST['form_repeat'] ? '1' : '0') . "', " .
-                    "pc_recurrspec = '" . add_escape_custom($recurrspec) . "', " .
-                    "pc_startTime = '" . add_escape_custom($starttime) . "', " .
-                    "pc_endTime = '" . add_escape_custom($endtime) . "', " .
-                    "pc_alldayevent = '" . add_escape_custom($_POST['form_allday']) . "', " .
-                    "pc_apptstatus = '" . add_escape_custom($_POST['form_apptstatus']) . "', " .
-                    "pc_prefcatid = '" . add_escape_custom($_POST['form_prefcat']) . "', " .
-                    "pc_facility = '" . (int)$_POST['facility'] . "' " . // FF stuff
-                    "WHERE pc_aid = '" . add_escape_custom($provider) . "' AND pc_multiple='" . add_escape_custom($row['pc_multiple']) . "'");
+                QueryUtils::sqlStatementThrowException(
+                    "UPDATE openemr_postcalendar_events SET
+                        pc_catid = ?, pc_pid = ?, pc_title = ?, pc_time = NOW(),
+                        pc_hometext = ?, pc_informant = ?, pc_eventDate = ?, pc_endDate = ?,
+                        pc_duration = ?, pc_recurrtype = ?, pc_recurrspec = ?,
+                        pc_startTime = ?, pc_endTime = ?, pc_alldayevent = ?,
+                        pc_apptstatus = ?, pc_prefcatid = ?, pc_facility = ?
+                        WHERE pc_aid = ? AND pc_multiple = ?",
+                    [
+                        $_POST['form_category'],
+                        $calendarPid,
+                        $_POST['form_title'],
+                        $_POST['form_comments'],
+                        $session->get('providerId'),
+                        $event_date,
+                        fixDate($formEnddate, null),
+                        ($duration * 60),
+                        ($_POST['form_repeat'] ? '1' : '0'),
+                        $recurrspec,
+                        $starttime,
+                        $endtime,
+                        $_POST['form_allday'],
+                        $_POST['form_apptstatus'],
+                        $_POST['form_prefcat'],
+                        $facility,
+                        $provider,
+                        $row['pc_multiple'],
+                    ]
+                );
             } // foreach
 
             /* ==========================================
           // multi providers EOS
             ==========================================*/
         } elseif (!$row['pc_multiple']) {
-            if ($GLOBALS['select_multi_providers']) {
-                $prov = $_POST['form_provider_ae'][0];
-            } else {
-                $prov = $_POST['form_provider_ae'];
-            }
+            $prov = $globalsBag->getBoolean('select_multi_providers') ? $_POST['form_provider_ae'][0] : $form_provider_ae;
             $insert = false;
             // simple provider case
-            sqlStatement("UPDATE openemr_postcalendar_events SET " .
-                "pc_catid = '" . add_escape_custom($_POST['form_category']) . "', " .
-                "pc_aid = '" . add_escape_custom($prov) . "', " .
-                "pc_pid = '" . add_escape_custom($_SESSION['pid']) . "', " .
-                "pc_title = '" . add_escape_custom($_POST['form_title']) . "', " .
-                "pc_time = NOW(), " .
-                "pc_hometext = '" . add_escape_custom($_POST['form_comments']) . "', " .
-                "pc_informant = '" . add_escape_custom($_SESSION['providerId']) . "', " .
-                "pc_eventDate = '" . add_escape_custom($event_date) . "', " .
-                "pc_endDate = '" . add_escape_custom(fixDate($_POST['form_enddate'] ?? '')) . "', " .
-                "pc_duration = '" . add_escape_custom(($duration * 60)) . "', " .
-                "pc_recurrtype = '" . (($_POST['form_repeat'] ?? null) ? '1' : '0') . "', " .
-                "pc_recurrspec = '" . add_escape_custom($recurrspec) . "', " .
-                "pc_startTime = '" . add_escape_custom($starttime) . "', " .
-                "pc_endTime = '" . add_escape_custom($endtime) . "', " .
-                "pc_alldayevent = '" . add_escape_custom(($_POST['form_allday'] ?? '')) . "', " .
-                "pc_apptstatus = '" . add_escape_custom($_POST['form_apptstatus']) . "', " .
-                "pc_prefcatid = '" . add_escape_custom(($_POST['form_prefcat'] ?? '')) . "', " .
-                "pc_facility = '" . (int)($_POST['facility'] ?? null) . "' " . // FF stuff
-                "WHERE pc_eid = '" . add_escape_custom($eid) . "'");
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE openemr_postcalendar_events SET
+                    pc_catid = ?, pc_aid = ?, pc_pid = ?, pc_title = ?, pc_time = NOW(),
+                    pc_hometext = ?, pc_informant = ?, pc_eventDate = ?, pc_endDate = ?,
+                    pc_duration = ?, pc_recurrtype = ?, pc_recurrspec = ?,
+                    pc_startTime = ?, pc_endTime = ?, pc_alldayevent = ?,
+                    pc_apptstatus = ?, pc_prefcatid = ?, pc_facility = ?
+                    WHERE pc_eid = ?",
+                [
+                    $_POST['form_category'],
+                    $prov,
+                    $calendarPid,
+                    $_POST['form_title'],
+                    $_POST['form_comments'],
+                    $session->get('providerId'),
+                    $event_date,
+                    fixDate($formEnddate, null),
+                    ($duration * 60),
+                    (($_POST['form_repeat'] ?? null) ? '1' : '0'),
+                    $recurrspec,
+                    $starttime,
+                    $endtime,
+                    ($_POST['form_allday'] ?? ''),
+                    $_POST['form_apptstatus'],
+                    ($_POST['form_prefcat'] ?? ''),
+                    $facility,
+                    $eid,
+                ]
+            );
         }
 
         // =======================================
@@ -425,105 +389,111 @@ if (($_POST['form_action'] ?? null) == "save") {
             $new_multiple_value = $max['max'] + 1;
 
             foreach ($_POST['form_provider_ae'] as $provider) {
-                sqlStatement("INSERT INTO openemr_postcalendar_events ( " .
-                    "pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, pc_hometext, " .
-                    "pc_informant, pc_eventDate, pc_endDate, pc_duration, pc_recurrtype, " .
-                    "pc_recurrspec, pc_startTime, pc_endTime, pc_alldayevent, " .
-                    "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility " .
-                    ") VALUES ( " .
-                    "'" . add_escape_custom($_POST['form_category']) . "', " .
-                    "'" . add_escape_custom($new_multiple_value) . "', " .
-                    "'" . add_escape_custom($provider) . "', " .
-                    "'" . add_escape_custom($_SESSION['pid']) . "', " .
-                    "'" . add_escape_custom($_POST['form_title']) . "', " .
-                    "NOW(), " .
-                    "'" . add_escape_custom($_POST['form_comments']) . "', " .
-                    "'" . add_escape_custom($_SESSION['providerId']) . "', " .
-                    "'" . add_escape_custom($event_date) . "', " .
-                    "'" . add_escape_custom(fixDate($_POST['form_enddate'])) . "', " .
-                    "'" . add_escape_custom(($duration * 60)) . "', " .
-                    "'" . ($_POST['form_repeat'] ? '1' : '0') . "', " .
-                    "'" . add_escape_custom($recurrspec) . "', " .
-                    "'" . add_escape_custom($starttime) . "', " .
-                    "'" . add_escape_custom($endtime) . "', " .
-                    "'" . add_escape_custom($_POST['form_allday']) . "', " .
-                    "'" . add_escape_custom($_POST['form_apptstatus']) . "', " .
-                    "'" . add_escape_custom($_POST['form_prefcat']) . "', " .
-                    "'" . add_escape_custom($locationspec) . "', " .
-                    "1, " .
-                    "1, " . (int)$_POST['facility'] . " )"); // FF stuff
+                QueryUtils::sqlStatementThrowException(
+                    "INSERT INTO openemr_postcalendar_events (
+                        pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time,
+                        pc_hometext, pc_informant, pc_eventDate, pc_endDate, pc_duration,
+                        pc_recurrtype, pc_recurrspec, pc_startTime, pc_endTime,
+                        pc_alldayevent, pc_apptstatus, pc_prefcatid, pc_location,
+                        pc_eventstatus, pc_sharing, pc_facility
+                    ) VALUES (?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?)",
+                    [
+                        $_POST['form_category'],
+                        $new_multiple_value,
+                        $provider,
+                        $calendarPid,
+                        $_POST['form_title'],
+                        $_POST['form_comments'],
+                        $session->get('providerId'),
+                        $event_date,
+                        fixDate($formEnddate, null),
+                        ($duration * 60),
+                        ($_POST['form_repeat'] ? '1' : '0'),
+                        $recurrspec,
+                        $starttime,
+                        $endtime,
+                        $_POST['form_allday'],
+                        $_POST['form_apptstatus'],
+                        $_POST['form_prefcat'],
+                        $locationspec,
+                        $facility,
+                    ]
+                );
             } // foreach
         } else {
             $_POST['form_apptstatus'] = '^';
             $insert = true;
-            sqlStatement("INSERT INTO openemr_postcalendar_events ( " .
-                "pc_catid, pc_aid, pc_pid, pc_title, pc_time, pc_hometext, " .
-                "pc_informant, pc_eventDate, pc_endDate, pc_duration, pc_recurrtype, " .
-                "pc_recurrspec, pc_startTime, pc_endTime, pc_alldayevent, " .
-                "pc_apptstatus, pc_prefcatid, pc_location, pc_eventstatus, pc_sharing, pc_facility " .
-                ") VALUES ( " .
-                "'" . add_escape_custom($_POST['form_category']) . "', " .
-                "'" . add_escape_custom($_POST['form_provider_ae']) . "', " .
-                "'" . add_escape_custom($_SESSION['pid']) . "', " .
-                "'" . add_escape_custom($_POST['form_title']) . "', " .
-                "NOW(), " .
-                "'" . add_escape_custom($_POST['form_comments']) . "', " .
-                "'" . add_escape_custom($_SESSION['providerId']) . "', " .
-                "'" . add_escape_custom($event_date) . "', " .
-                "'" . add_escape_custom(fixDate(($_POST['form_enddate'] ?? ''))) . "', " .
-                "'" . add_escape_custom(($duration * 60)) . "', " .
-                "'" . (($_POST['form_repeat'] ?? null) ? '1' : '0') . "', " .
-                "'" . add_escape_custom($recurrspec) . "', " .
-                "'" . add_escape_custom($starttime) . "', " .
-                "'" . add_escape_custom($endtime) . "', " .
-                "'" . add_escape_custom(($_POST['form_allday'] ?? '')) . "', " .
-                "'" . add_escape_custom($_POST['form_apptstatus']) . "', " .
-                "'" . add_escape_custom(($_POST['form_prefcat'] ?? null)) . "', " .
-                "'" . add_escape_custom($locationspec) . "', " .
-                "1, " .
-                "1, " . (int)($_POST['facility'] ?? null) . ")"); // FF stuff
+            QueryUtils::sqlStatementThrowException(
+                "INSERT INTO openemr_postcalendar_events (
+                    pc_catid, pc_aid, pc_pid, pc_title, pc_time,
+                    pc_hometext, pc_informant, pc_eventDate, pc_endDate, pc_duration,
+                    pc_recurrtype, pc_recurrspec, pc_startTime, pc_endTime,
+                    pc_alldayevent, pc_apptstatus, pc_prefcatid, pc_location,
+                    pc_eventstatus, pc_sharing, pc_facility
+                ) VALUES (?, ?, ?, ?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?)",
+                [
+                    $_POST['form_category'],
+                    $form_provider_ae,
+                    $calendarPid,
+                    $_POST['form_title'],
+                    $_POST['form_comments'],
+                    $session->get('providerId'),
+                    $event_date,
+                    fixDate($formEnddate, null),
+                    ($duration * 60),
+                    (($_POST['form_repeat'] ?? null) ? '1' : '0'),
+                    $recurrspec,
+                    $starttime,
+                    $endtime,
+                    ($_POST['form_allday'] ?? ''),
+                    $_POST['form_apptstatus'],
+                    ($_POST['form_prefcat'] ?? 0),
+                    $locationspec,
+                    $facility,
+                ]
+            );
         } // INSERT single
     } // else - insert
-} elseif (($_POST['form_action'] ?? null) == "delete") {
+} elseif ($form_action === "delete") {
 // =======================================
 //  multi providers case
 // =======================================
-    if ($GLOBALS['select_multi_providers']) {
+    if ($globalsBag->getBoolean('select_multi_providers')) {
         // what is multiple key around this $eid?
-        $row = sqlQuery("SELECT pc_multiple FROM openemr_postcalendar_events WHERE pc_eid = ?", array($eid));
+        $row = sqlQuery("SELECT pc_multiple FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
         if ($row['pc_multiple']) {
-            sqlStatement("DELETE FROM openemr_postcalendar_events WHERE pc_multiple = ?", array($row['pc_multiple']));
+            sqlStatement("DELETE FROM openemr_postcalendar_events WHERE pc_multiple = ?", [$row['pc_multiple']]);
         } else {
-            sqlStatement("DELETE FROM openemr_postcalendar_events WHERE pc_eid = ?", array($eid));
+            sqlStatement("DELETE FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
         }
 
         // =======================================
         //  EOS multi providers case
         // =======================================
     } else {
-        sqlStatement("DELETE FROM openemr_postcalendar_events WHERE pc_eid = ?", array($eid));
+        sqlStatement("DELETE FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
     }
 }
 
-if (!empty($_POST['form_action'])) {
+if ($form_action !== '') {
     // Leave
     $type = $insert ? xl("A New Appointment") : xl("An Updated Appointment");
     $note = $type . " " . xl("request was received from portal patient") . " ";
-    $note .= $_SESSION['ptName'] . " " . xl("regarding appointment dated") . " " . $event_date . " " . $starttime . ". ";
+    $note .= $session->get('ptName') . " " . xl("regarding appointment dated") . " " . $event_date . " " . $starttime . ". ";
     $note .= !empty($_POST['form_comments']) ? (xl("Reason") . " " . $_POST['form_comments']) : "";
     $note .= ". " . xl("Use Portal Dashboard to confirm with patient.");
     $title = xl("Patient Reminders");
-    $user = sqlQueryNoLog("SELECT users.username FROM users WHERE authorized = 1 And id = ?", array($_POST['form_provider_ae']));
-    $rtn = addPnote($_SESSION['pid'], $note, 1, 1, $title, $user['username'], '', 'New');
+    $user = sqlQueryNoLog("SELECT users.username FROM users WHERE authorized = 1 And id = ?", [$form_provider_ae]);
+    $rtn = addPnote($pid, $note, 1, 1, $title, $user['username'], '', 'New');
 
-    $_SESSION['whereto'] = '#appointmentcard';
+    SessionUtil::setSession('whereto', '#appointmentcard');
     header('Location:./home.php');
     exit();
 }
 
 // If we get this far then we are displaying the form.
 
-$statuses = array(
+$statuses = [
     '-' => '',
     '*' => xl('* Reminder done'),
     '+' => xl('+ Chart pulled'),
@@ -537,46 +507,46 @@ $statuses = array(
     '>' => xl('> Checked out'),
     '$' => xl('$ Coding done'),
     '^' => xl('^ Pending'),
-);
+];
 
 $repeats = 0; // if the event repeats
 $repeattype = '0';
 $repeatfreq = '0';
 $patienttitle = "";
 $hometext = "";
-$row = array();
+$row = [];
 
 // If we are editing an existing event, then get its data.
-if ($eid) {
-    $row = sqlQuery("SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?", array($eid));
-    $date = $row['pc_eventDate'];
+if ($eid !== 0) {
+    $row = sqlQuery("SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
+    $date = oeFormatShortDate($row['pc_eventDate']);
     $userid = $row['pc_aid'];
     $patientid = $row['pc_pid'];
-    $starttimeh = substr($row['pc_startTime'], 0, 2) + 0;
-    $starttimem = substr($row['pc_startTime'], 3, 2);
+    $starttimeh = substr((string) $row['pc_startTime'], 0, 2) + 0;
+    $starttimem = substr((string) $row['pc_startTime'], 3, 2);
     $repeats = $row['pc_recurrtype'];
     $multiple_value = $row['pc_multiple'];
 
-    if (preg_match('/"event_repeat_freq_type";s:1:"(\d)"/', $row['pc_recurrspec'], $matches)) {
+    if (preg_match('/"event_repeat_freq_type";s:1:"(\d)"/', (string) $row['pc_recurrspec'], $matches)) {
         $repeattype = $matches[1];
     }
 
-    if (preg_match('/"event_repeat_freq";s:1:"(\d)"/', $row['pc_recurrspec'], $matches)) {
+    if (preg_match('/"event_repeat_freq";s:1:"(\d)"/', (string) $row['pc_recurrspec'], $matches)) {
         $repeatfreq = $matches[1];
     }
 
     $hometext = $row['pc_hometext'];
-    if (substr($hometext, 0, 6) == ':text:') {
-        $hometext = substr($hometext, 6);
+    if (str_starts_with((string) $hometext, ':text:')) {
+        $hometext = substr((string) $hometext, 6);
     }
 } else {
-    $patientid = $_GET['pid'];
+    $patientid = $pid;
 }
 
 // If we have a patient ID, get the name and phone numbers to display.
 if ($patientid) {
     $prow = sqlQuery("SELECT lname, fname, phone_home, phone_biz, DOB " .
-        "FROM patient_data WHERE pid = ?", array($patientid));
+        "FROM patient_data WHERE pid = ?", [$patientid]);
     $patientname = $prow['lname'] . ", " . $prow['fname'];
     if ($prow['phone_home']) {
         $patienttitle .= " H=" . $prow['phone_home'];
@@ -591,9 +561,9 @@ if ($patientid) {
 $ures = sqlStatement("SELECT `id`, `username`, `fname`, `lname`, `mname` FROM `users` WHERE " .
     "`authorized` != 0 AND `active` = 1 AND `username` > '' ORDER BY `lname`, `fname`");
 
-//Set default facility for a new event based on the given 'userid'
+// Set default facility for a new event based on the given 'userid'
 if ($userid) {
-    $pref_facility = sqlFetchArray(sqlStatement("SELECT facility_id, facility FROM users WHERE id = ?", array($userid)));
+    $pref_facility = sqlFetchArray(sqlStatement("SELECT facility_id, facility FROM users WHERE id = ?", [$userid]));
     $e2f = $pref_facility['facility_id'];
     $e2f_name = $pref_facility['facility'];
 }
@@ -612,13 +582,13 @@ if ($userid) {
     $cattype = 0;
 
     // Get event categories.
-    $cres = sqlStatement("SELECT pc_catid, pc_cattype, pc_catname, " .
+    $cres = sqlStatement("SELECT pc_catid, pc_cattype, pc_constant_id, pc_catname, " .
         "pc_recurrtype, pc_duration, pc_end_all_day " .
         "FROM openemr_postcalendar_categories where pc_active = 1 ORDER BY pc_seq");
     $catoptions = "";
     $prefcat_options = "    <option value='0'>-- " . xlt("None{{Category}}") . " --</option>\n";
     $thisduration = 0;
-    if ($eid) {
+    if ($eid !== 0) {
         $thisduration = $row['pc_alldayevent'] ? 1440 : round($row['pc_duration'] / 60);
     }
     while ($crow = sqlFetchArray($cres)) {
@@ -630,7 +600,7 @@ if ($userid) {
         // This section is to build the list of preferred categories:
         if ($duration) {
             $prefcat_options .= " <option value='" . attr($crow['pc_catid']) . "'";
-            if ($eid) {
+            if ($eid !== 0) {
                 if ($crow['pc_catid'] == $row['pc_prefcatid']) {
                     $prefcat_options .= " selected";
                 }
@@ -639,14 +609,14 @@ if ($userid) {
             $prefcat_options .= ">" . text(xl_appt_category($crow['pc_catname'])) . "</option>\n";
         }
 
-        if ($crow['pc_cattype'] != $cattype) {
+        if ($crow['pc_cattype'] != $cattype || $crow['pc_constant_id'] === AppointmentService::CATEGORY_CONSTANT_NO_SHOW) {
             continue;
         }
 
         echo " durations[" . attr($crow['pc_catid']) . "] = " . attr($duration) . ";\n";
         // echo " rectypes[" . $crow['pc_catid'] . "] = " . $crow['pc_recurrtype'] . "\n";
         $catoptions .= "    <option value='" . attr($crow['pc_catid']) . "'";
-        if ($eid) {
+        if ($eid !== 0) {
             if ($crow['pc_catid'] == $row['pc_catid']) {
                 $catoptions .= " selected";
             }
@@ -673,6 +643,7 @@ if ($userid) {
 <body class="skin-blue">
     <div class="container-fluid">
         <form method='post' name='theaddform' id='theaddform' action='add_edit_event_user.php?eid=<?php echo attr_url($eid); ?>'>
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken($session, 'portal-appointment'); ?>" />
             <div class="col-12">
                 <input type="hidden" name="form_action" id="form_action" value="" />
                 <input type='hidden' name='form_title' id='form_title' value='<?php echo ($row['pc_catid'] ?? '') ? attr($row['pc_title']) : xla("Office Visit"); ?>' />
@@ -686,15 +657,15 @@ if ($userid) {
                     </div>
                     <div class="input-group col-12 col-md-6">
                         <label class="mr-2" for="form_date"><?php echo xlt('Date'); ?>:</label>
-                        <input class="form-control mb-1" type='text' name='form_date' readonly id='form_date' value='<?php echo (isset($eid) && $eid) ? attr($row['pc_eventDate']) : attr($date); ?>' />
+                        <input class="form-control mb-1" type='text' name='form_date' readonly id='form_date' value='<?php echo (isset($eid) && $eid !== 0) ? attr(oeFormatShortDate($row['pc_eventDate'])) : attr($date); ?>' />
                     </div>
                 </div>
                 <div class="row">
                     <div class="form-group form-inline col-12">
                         <div class="input-group mb-1">
                             <label class="mr-2"><?php echo xlt('Time'); ?>:</label>
-                            <input class="form-control col-2 col-md-3" type='text' name='form_hour' size='2' value='<?php echo (isset($eid)) ? $starttimeh : ''; ?>' title='<?php echo xla('Event start time'); ?>' readonly />
-                            <input class="form-control col-2 col-md-3" type='text' name='form_minute' size='2' value='<?php echo (isset($eid)) ? $starttimem : ''; ?>' title='<?php echo xla('Event start time'); ?>' readonly />
+                            <input class="form-control col-2 col-md-3" type='text' name='form_hour' size='2' value='<?php echo ((isset($eid) && $eid !== 0)) ? $starttimeh : ''; ?>' title='<?php echo xla('Event start time'); ?>' readonly />
+                            <input class="form-control col-2 col-md-3" type='text' name='form_minute' size='2' value='<?php echo ((isset($eid) && $eid !== 0)) ? $starttimem : ''; ?>' title='<?php echo xla('Event start time'); ?>' readonly />
                             <select class="form-control col-3 col-md-4" name='form_ampm' title='Note: 12:00 noon is PM, not AM' readonly>
                                 <option value='1'><?php echo xlt('AM'); ?></option>
                                 <option value='2'<?php echo ($startampm == '2') ? " selected" : ""; ?>><?php echo xlt('PM'); ?></option>
@@ -737,7 +708,7 @@ if ($userid) {
                             ?>
                         </select>
                         <div class="text-right">
-                            <input type='button' class='btn btn-success' value='<?php echo xla('Openings'); ?>' onclick='find_available()' />
+                            <input type='button' class='btn btn-success' value='<?php echo xla('See Availability'); ?>' onclick='find_available()' />
                         </div>
                     </div>
                 </div>
@@ -758,7 +729,9 @@ if ($userid) {
         <script>
             function change_provider() {
                 var f = document.forms.namedItem("theaddform");
-                f.form_date.value = '';
+                // use today's date but reset everything else when changing providers so we can
+                // search on availability. jsGlobals['date_display_format']
+                f.form_date.value = window.top.oeFormatters.I18NDateFormat(new Date());
                 f.form_hour.value = '';
                 f.form_minute.value = '';
             }
@@ -800,7 +773,7 @@ if ($userid) {
                 if (s.selectedIndex >= 0) {
                     var catid = s.options[s.selectedIndex].value;
                     f.form_title.value = s.options[s.selectedIndex].text;
-                    f.form_duration.value = durations[catid];
+                    f.form_duration.value = durations[catid] || '15';
                     set_display();
                 }
             }
@@ -808,9 +781,9 @@ if ($userid) {
             // This is for callback by the find-available popup.
             function setappt(year, mon, mday, hours, minutes) {
                 var f = document.forms.namedItem("theaddform");
-                f.form_date.value = '' + year + '-' +
-                    ('' + (mon + 100)).substring(1) + '-' +
-                    ('' + (mday + 100)).substring(1);
+                // note that month is 0 based, 0-11 so need to subtract 1 as the api caller is 1 based (1-12)
+                let date= new Date(year, mon-1, mday, hours, minutes);
+                f.form_date.value = window.top.oeFormatters.I18NDateFormat(date);
                 f.form_ampm.selectedIndex = (hours > 12) ? 1 : 0;
                 if (hours == 0) {
                     f.form_hour.value = 12;
@@ -840,10 +813,15 @@ if ($userid) {
                 <?php } else {?>
                 s = se.options[se.selectedIndex].value;
                 <?php }?>
-                var formDate = document.getElementById('form_date');
-                var url = 'find_appt_popup_user.php?bypatient&providerid=' + encodeURIComponent(s) + '&catid=' + encodeURIComponent(catId)
-                    + '&startdate=' + encodeURIComponent(formDate.value);
-                var params = {
+                const formDate = document.getElementById('form_date');
+                const urlParams = new URLSearchParams({
+                    bypatient: '',
+                    catid: catId,
+                    providerid: s,
+                    startdate: formDate.value
+                });
+                const url = 'find_appt_popup_user.php?' + urlParams;
+                const dialogParams = {
                     buttons: [
                         {text: <?php echo xlj('Cancel'); ?>, close: true, style: 'danger btn-sm'}
 
@@ -852,7 +830,7 @@ if ($userid) {
                     dialogId: 'apptDialog',
                     type: 'iframe'
                 };
-                dlgopen(url, 'apptFind', 'modal-md', 300, '', 'Find Date', params);
+                dlgopen(url, 'apptFind', 'modal-md', 300, '', 'Find Date', dialogParams);
             }
 
             // Check for errors when the form is submitted.
@@ -874,7 +852,7 @@ if ($userid) {
                 return false;
             }
 
-            <?php if ($eid) { ?>
+            <?php if ($eid !== 0) { ?>
             set_display();
             <?php } ?>
             $(function () {

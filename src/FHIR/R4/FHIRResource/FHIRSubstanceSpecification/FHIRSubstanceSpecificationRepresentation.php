@@ -73,19 +73,19 @@ class FHIRSubstanceSpecificationRepresentation extends FHIRBackboneElement imple
      * The type of structure (e.g. Full, Partial, Representative).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The structural representation as text string in a format e.g. InChI, SMILES, MOLFILE, CDX.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $representation = null;
+    public $representation;
 
     /**
      * An attached file with the structural representation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $attachment = null;
+    public $attachment;
 
     /**
      * @var string
@@ -184,7 +184,7 @@ class FHIRSubstanceSpecificationRepresentation extends FHIRBackboneElement imple
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -192,7 +192,7 @@ class FHIRSubstanceSpecificationRepresentation extends FHIRBackboneElement imple
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->type)) {
@@ -208,15 +208,13 @@ class FHIRSubstanceSpecificationRepresentation extends FHIRBackboneElement imple
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceSpecificationRepresentation xmlns="http://hl7.org/fhir"></SubstanceSpecificationRepresentation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceSpecificationRepresentation xmlns="http://hl7.org/fhir"></SubstanceSpecificationRepresentation>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

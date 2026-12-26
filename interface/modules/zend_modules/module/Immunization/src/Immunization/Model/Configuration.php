@@ -12,15 +12,14 @@
 
 namespace Immunization\Model;
 
-use Laminas\InputFilter\Factory as InputFactory;
+use Laminas\Form\Form;
 use Laminas\InputFilter\InputFilter;
 use Laminas\InputFilter\InputFilterAwareInterface;
 use Laminas\InputFilter\InputFilterInterface;
-use Laminas\Form\Form;
 
 class Configuration extends Form implements InputFilterAwareInterface
 {
-    protected $inputFilter;
+    protected InputFilterInterface $inputFilter;
 
     public function __construct()
     {
@@ -42,36 +41,32 @@ class Configuration extends Form implements InputFilterAwareInterface
         throw new \Exception("Not used");
     }
 
-    public function getInputFilter()
+    public function getInputFilter(): InputFilterInterface
     {
-        if (!$this->inputFilter) {
+        if (!isset($this->inputFilter)) {
             $inputFilter = new InputFilter();
-            $factory     = new InputFactory();
             $this->inputFilter = $inputFilter;
         }
 
         return $this->inputFilter;
     }
 
-    public function getHookConfig()
+    public function getHookConfig(): array
     {
-        $hooks    =  array();
-        return $hooks;
+        return [];
     }
-    public function getAclConfig()
+    public function getAclConfig(): array
     {
-        $acl = array();
-        return $acl;
+        return [];
     }
 
-    public function configSettings()
+    public function configSettings(): array
     {
-        $settings = array();
-        return $settings;
+        return [];
     }
 
-    public function getDependedModulesConfig()
+    public function getDependedModulesConfig(): array
     {
-        return $dependedModules;
+        return [];
     }
 }

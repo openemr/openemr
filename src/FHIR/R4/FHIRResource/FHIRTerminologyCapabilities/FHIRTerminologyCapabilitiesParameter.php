@@ -73,13 +73,13 @@ class FHIRTerminologyCapabilitiesParameter extends FHIRBackboneElement implement
      * Expansion Parameter name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $name = null;
+    public $name;
 
     /**
      * Description of support for parameter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * @var string
@@ -155,7 +155,7 @@ class FHIRTerminologyCapabilitiesParameter extends FHIRBackboneElement implement
     /**
      * @return string
      */
-    public function __toString()
+    public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
@@ -163,7 +163,7 @@ class FHIRTerminologyCapabilitiesParameter extends FHIRBackboneElement implement
     /**
      * @return array
      */
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $json = parent::jsonSerialize();
         if (isset($this->name)) {
@@ -176,15 +176,13 @@ class FHIRTerminologyCapabilitiesParameter extends FHIRBackboneElement implement
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TerminologyCapabilitiesParameter xmlns="http://hl7.org/fhir"></TerminologyCapabilitiesParameter>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TerminologyCapabilitiesParameter xmlns="http://hl7.org/fhir"></TerminologyCapabilitiesParameter>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));
