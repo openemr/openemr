@@ -146,7 +146,9 @@ class LogTablesSink implements SinkInterface
      */
     public static function isConnectFailure(\Doctrine\DBAL\Exception $failure): bool
     {
-        $codes = ['1044', '1045', '1049', '2002', '2003'];
+        // 1142 is a missing table privilege. The server rejects the statement
+        // before it writes a row, so the application account can still log it.
+        $codes = ['1044', '1045', '1049', '1142', '2002', '2003'];
         for ($current = $failure; $current !== null; $current = $current->getPrevious()) {
             if ($current instanceof \Doctrine\DBAL\Exception\ConnectionLost) {
                 return false;

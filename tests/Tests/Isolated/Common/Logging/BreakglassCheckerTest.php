@@ -122,4 +122,30 @@ final class BreakglassCheckerTest extends TestCase
         self::assertFalse($checker->isBreakglassUser('normal_user'));
         self::assertSame(1, $fallbackCalls);
     }
+
+    public function testAMissingTableGrantFallsBackBeforeARowIsWritten(): void
+    {
+        $failure = new class ('SELECT command denied', 1142) extends \RuntimeException implements \Doctrine\DBAL\Exception {
+        };
+        $this->conn->expects($this->once())
+            ->method('fetchOne')
+            ->willThrowException($failure);
+
+        $fallback = $this->createMock(Connection::class);
+        $fallback->expects($this->once())
+            ->method('fetchOne')
+            ->willReturn('1');
+
+        $checker = new BreakglassChecker(
+            $this->conn,
+            static fn (): Connection => $fallback,
+        );
+
+        self::assertTrue(\OpenEMR\Common\Logging\Audit\LogTablesSink::isConnectFailure($failure));
+        self::assertTrue($checker->isBreakglassUser('breakglass_user'));
+
+        $duplicate = new class ('Duplicate entry', 1062) extends \RuntimeException implements \Doctrine\DBAL\Exception {
+        };
+        self::assertFalse(\OpenEMR\Common\Logging\Audit\LogTablesSink::isConnectFailure($duplicate));
+    }
 }
