@@ -168,4 +168,23 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertNull(LayoutFieldConstraint::rejects($pattern, ["format" => ["pattern" => $pattern]]));
         $this->assertSame("pattern", LayoutFieldConstraint::rejects("axb", ["format" => ["pattern" => $pattern]]));
     }
+
+    public function testADateOnlyPastYearRejectsATimeInTheBrowserCheck(): void
+    {
+        $rule = ['date' => ['dateOnly' => true], 'pastDate' => ['onlyYear' => true]];
+        $this->assertSame('date', LayoutFieldConstraint::rejects('2020-01-02 10:15:00', $rule));
+        $script = LayoutFieldConstraint::javascript(['form_when' => $rule], 'Check the date');
+        $this->assertStringNotContainsString('[ T]', $script);
+    }
+
+    public function testAPatternMayContainEveryUsualDelimiter(): void
+    {
+        $pattern = "a\x1fb\x1ec~d";
+        $this->assertNull(LayoutFieldConstraint::rejects($pattern, ['format' => ['pattern' => $pattern]]));
+    }
+
+    public function testWhitespaceIsNotAnEmail(): void
+    {
+        $this->assertNull(LayoutFieldConstraint::rejects('   ', ['email' => true]));
+    }
 }

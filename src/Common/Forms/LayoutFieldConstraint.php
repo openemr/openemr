@@ -57,7 +57,7 @@ final class LayoutFieldConstraint
      */
     public static function rejects(string $value, array $rule): ?string
     {
-        if ($value === '') {
+        if (trim($value) === '') {
             return null;
         }
 
@@ -209,11 +209,12 @@ final class LayoutFieldConstraint
             }
         }
 
+        $allowTime = !self::dateOnly($rule['date'] ?? null);
         if (self::enabled($rule['pastDate'] ?? null)) {
-            $tests[] = self::dateScript('past', self::yearOnly($rule['pastDate']));
+            $tests[] = self::dateScript('past', self::yearOnly($rule['pastDate']), $allowTime);
         }
         if (self::enabled($rule['futureDate'] ?? null)) {
-            $tests[] = self::dateScript('future', self::yearOnly($rule['futureDate']));
+            $tests[] = self::dateScript('future', self::yearOnly($rule['futureDate']), $allowTime);
         }
         if (
             self::enabled($rule['date'] ?? null)
@@ -250,7 +251,7 @@ JS;
 
     private static function matches(string $pattern, string $value): bool
     {
-        foreach (["\x1f", "\x1e", '~'] as $delimiter) {
+        foreach (["\x1f", "\x1e", "\x1d", '~'] as $delimiter) {
             if (str_contains($pattern, $delimiter)) {
                 continue;
             }
