@@ -32,10 +32,42 @@ readonly class LogTablesSink implements SinkInterface
      */
     public function __construct(
         private Connection $conn,
+        private bool $failOpen = false,
+        private ?\Psr\Log\LoggerInterface $logger = null,
     ) {
     }
 
     public function record(Event $event): void
+    {
+        try {
+            $this->insert($event);
+        } catch (\Doctrine\DBAL\Exception $exception) {
+            if (!$this->failOpen) {
+                throw $exception;
+            }
+
+            $context = [
+                'event' => $event->event,
+                'category' => $event->category,
+                'patientId' => $event->patientId,
+                'exception' => $exception,
+            ];
+            if ($this->logger !== null) {
+                $this->logger->error('Audit record was not saved', $context);
+            }
+
+            $patientId = $event->patientId;
+            $patientText = is_int($patientId) ? sprintf('%d', $patientId) : '';
+            error_log(sprintf(
+                'Audit record was not saved (%s, patient %s): %s',
+                $event->event,
+                $patientText,
+                $exception->getMessage()
+            ));
+        }
+    }
+
+    private function insert(Event $event): void
     {
         $api = $event->api;
 
