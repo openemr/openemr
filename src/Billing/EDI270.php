@@ -24,8 +24,10 @@
 
 namespace OpenEMR\Billing;
 
+use Composer\Pcre\Preg;
 use edih_271_codes;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\TransferException;
 use GuzzleHttp\Psr7\MultipartStream;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingProcessor\BillingClaimBatchControlNumber;
@@ -450,18 +452,19 @@ class EDI270
         $down_accum = '';
         $log = '';
         $error_accum = '';
+        $requestFailed = false;
         foreach ($res as $row) {
             if (!$X12info) {
                 $X12info = self::getX12Partner($row['partner']);
             }
             if ($row['providerID'] === 0 || !$row['provider_npi']) {
-                $error_accum .= xlt("Error") . ": " . xlt("Provider Missing NPI or Provider not selected in choices") . "\n";
+                $error_accum .= "Error: " . xlt("Provider Missing NPI or Provider not selected in choices") . "\n";
             }
             if (!$row['eligibility_id']) {
-                $error_accum .= xlt("Error") . ": " . xlt("Missing Insurance Payer Id") . "\n";
+                $error_accum .= "Error: " . xlt("Missing Insurance Payer Id") . "\n";
             }
             if (!$row['policy_number'] || !$row['subscriber_dob']) {
-                $error_accum .= xlt("Error") . ": " . xlt("Missing Subscriber Policy Number or DOB") . "\n";
+                $error_accum .= "Error: " . xlt("Missing Subscriber Policy Number or DOB") . "\n";
             }
             if (!empty($error_accum)) {
                 return $error_accum;
@@ -500,6 +503,7 @@ class EDI270
             $e = strpos((string) $result, "Error:");
             if ($e !== false) {
                 $error_accum = $result;
+                $requestFailed = true;
             } else {
                 $down_accum .= $result . "\n"; // delimit for next new request
             }
@@ -514,7 +518,36 @@ class EDI270
             return $log;
         }
 
+        if ($requestFailed) {
+            return "Error: " . xlt("One or more eligibility requests failed. Check X12 partner configuration and try again.");
+        }
+
         return $rowCount;
+    }
+
+    public static function eligibilityFailureAlert(string $result): string
+    {
+        $validationMessages = [
+            [
+                xlt("Provider Missing NPI or Provider not selected in choices"),
+                xl("Provider Missing NPI or Provider not selected in choices"),
+            ],
+            [xlt("Missing Insurance Payer Id"), xl("Missing Insurance Payer Id")],
+            [xlt("Missing Subscriber Policy Number or DOB"), xl("Missing Subscriber Policy Number or DOB")],
+        ];
+        $remaining = $result;
+        $messages = [];
+        foreach ($validationMessages as [$encoded, $plain]) {
+            $line = "Error: " . $encoded . "\n";
+            if (str_starts_with($remaining, $line)) {
+                $messages[] = $plain;
+                $remaining = substr($remaining, strlen($line));
+            }
+        }
+        if ($messages !== [] && $remaining === '') {
+            return implode("\n", $messages);
+        }
+        return xl("One or more eligibility requests failed. Check X12 partner configuration and try again.");
     }
 
 // Report Generation
@@ -778,8 +811,18 @@ HTML;
     public static function requestEligibility($partner = '', $x12_270 = '')
     {
         global $X12info;
-        if (((int)$X12info['id'] !== (int)$partner) && (int)$partner > 0) {
+        $partnerId = is_numeric($partner) ? (int) $partner : 0;
+        $configuredId = is_array($X12info) && is_numeric($X12info['id'] ?? null) ? (int) $X12info['id'] : 0;
+        if ($partnerId > 0 && $configuredId !== $partnerId) {
             $X12info = self::getX12Partner($partner);
+        }
+
+        $errorMessage = "Error:" . xlt(
+            "Unable to contact the eligibility service. Check the X12 partner configuration and try again."
+        );
+        if (!is_array($X12info)) {
+            ServiceContainer::getLogger()->warning('Invalid real-time X12 partner configuration');
+            return $errorMessage;
         }
 
         $payloadId = "3b8c13f5-11e2-43bf-bc47-737cca04f3fe"; // a default fallback
@@ -791,13 +834,21 @@ HTML;
         }
         $boundary = RandomGenUtils::createUniqueToken(12);
 
+        $url = $X12info['x12_eligibility_endpoint'] ?? null;
+        if (
+            !is_string($url)
+            || filter_var($url, FILTER_VALIDATE_URL) === false
+            || !Preg::isMatch('~^https?://~i', $url)
+        ) {
+            ServiceContainer::getLogger()->warning('Invalid real-time X12 eligibility endpoint');
+            return $errorMessage;
+        }
         $cryptoGen = ServiceContainer::getCrypto();
-        $rt_password = $cryptoGen->decryptFromDatabase(is_string($X12info['x12_sftp_pass']) ? $X12info['x12_sftp_pass'] : null);
-        $rt_user = $X12info['x12_sftp_login'];
-        $sender_id = $X12info['x12_sender_id'];
-        $receiver_id = $X12info['x12_receiver_id'];
+        $rt_password = $cryptoGen->decryptFromDatabase(is_string($X12info['x12_sftp_pass'] ?? null) ? $X12info['x12_sftp_pass'] : null);
+        $rt_user = is_string($X12info['x12_sftp_login'] ?? null) ? $X12info['x12_sftp_login'] : '';
+        $sender_id = is_string($X12info['x12_sender_id'] ?? null) ? $X12info['x12_sender_id'] : '';
+        $receiver_id = is_string($X12info['x12_receiver_id'] ?? null) ? $X12info['x12_receiver_id'] : '';
         $now_date = date("Y-m-d\TH:i:s\Z");
-        $url = $X12info['x12_eligibility_endpoint'];
         $multipart_form = [
             [
                 'name' => 'PayloadType',
@@ -843,6 +894,8 @@ HTML;
         ];
 
         $params = [
+            'connect_timeout' => 5,
+            'timeout' => 30,
             'headers' => [
                 'Connection' => 'close',
                 'Content-Type' => 'multipart/form-data; boundary=' . $boundary,
@@ -850,8 +903,17 @@ HTML;
             'body' => new MultipartStream($multipart_form, $boundary), // here is all the magic
         ];
 
-        // send the request
-        $response = (new Client())->request('POST', $url, $params);
+        // Send the request. A partner or network failure should be reported in
+        // the eligibility panel rather than aborting the demographics page.
+        try {
+            $response = (new Client())->request('POST', $url, $params);
+        } catch (TransferException $e) {
+            ServiceContainer::getLogger()->error(
+                'Real-time X12 eligibility request failed',
+                ['exception' => $e]
+            );
+            return $errorMessage;
+        }
 
         $formBody = $response->getBody();
         $contentType = $response->getHeader('Content-Type')[0];
