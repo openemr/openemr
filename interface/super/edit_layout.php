@@ -482,6 +482,14 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         $iter = $fld[$lino];
         $field_id = trim((string) $iter['id']);
         $field_id_original = trim((string) $iter['originalid']);
+        if (
+            $field_id !== $field_id_original
+            && $layout_tbl !== ''
+            && isColumnReserved($layout_tbl, $field_id_original)
+        ) {
+            $field_id = $field_id_original;
+            $saveError = xl('This field id is part of the record and was not renamed.');
+        }
         $data_type = trim((string) $iter['datatype']);
         $listval = $data_type == 34 ? trim((string) $iter['contextName']) : trim((string) $iter['list_id']);
         $action = $iter['action'] ?? '';
@@ -776,7 +784,7 @@ function genFieldOptionList($current = ''): string
 //
 function writeFieldLine($linedata): void
 {
-    global $fld_line_no, $sources, $lbfonly, $extra_html, $validations, $UOR;
+    global $fld_line_no, $sources, $lbfonly, $extra_html, $validations, $UOR, $layout_tbl;
     ++$fld_line_no;
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -814,9 +822,12 @@ function writeFieldLine($linedata): void
     echo "</td>\n";
 
     echo "  <td class='text-left optcell'>";
+    $reservedFieldId = ($layout_tbl !== '' && isColumnReserved($layout_tbl, (string) $linedata['field_id']));
     echo "<input type='text' name='fld[" . attr($fld_line_no) . "][id]' value='" .
         attr($linedata['field_id']) . "' size='15' maxlength='31' " .
-         "class='form-control form-control-sm optin' onclick='FieldIDClicked(this)' />";
+         "class='form-control form-control-sm optin' onclick='FieldIDClicked(this)'" .
+         ($reservedFieldId ? " readonly='readonly' title='" . xla('This field id is part of the record and cannot be renamed.') . "'" : "") .
+         " />";
     echo "</td>\n";
 
     echo "  <td class='text-center optcell'>";
