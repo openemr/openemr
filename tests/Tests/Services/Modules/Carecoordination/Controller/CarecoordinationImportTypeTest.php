@@ -461,6 +461,113 @@ final class CarecoordinationImportTypeTest extends TestCase
         return (int) $id;
     }
 
+    /** Someone else can change a document after the import screen lists it, while an earlier one or this one imports. */
+    #[Test]
+    #[DataProvider('noLongerWaitingProvider')]
+    public function skipsADocumentThatStoppedWaitingWhileItWasParsed(string $change): void
+    {
+        $id = $this->storeCcdaInRoot();
+        $before = $this->countStaged();
+        $table = new class ($change) extends CarecoordinationTable {
+            public function __construct(private readonly string $change)
+            {
+                parent::__construct();
+            }
+
+            /**
+             * @param mixed $xml_content
+             * @param mixed $doc_id
+             */
+            public function importCore($xml_content, $doc_id = null): void
+            {
+                parent::importCore($xml_content, $doc_id);
+                QueryUtils::sqlStatementThrowException('UPDATE documents SET ' . $this->change . ' WHERE id = ?', [$doc_id]);
+            }
+        };
+
+        $this->assertFalse($this->import($id, $table));
+
+        $this->assertSame(1, $this->categoryId($id));
+        $this->assertSame($before, $this->countStaged());
+        $this->assertNotContains($id, $this->listedIds());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function noLongerWaitingProvider(): array
+    {
+        return [
+            'given to a patient' => ['foreign_id = 990653'],
+            'deleted' => ['deleted = 1'],
+            'imported by someone else' => ['imported = 1'],
+        ];
+    }
+
+    #[Test]
+    public function importsADocumentOnlyOnce(): void
+    {
+        $id = $this->storeCcdaInRoot();
+        $this->assertTrue($this->import($id));
+        $this->assertSame(['category' => 'CCDA', 'imported' => 1, 'staged' => 1], $this->documentState($id));
+        $before = $this->countStaged();
+
+        $this->assertFalse($this->import($id));
+
+        $this->assertSame($before, $this->countStaged());
+    }
+
+    /** The document must not stay claimed, or the import screen would never offer it again. */
+    #[Test]
+    public function leavesTheDocumentWaitingWhenStagingFails(): void
+    {
+        $id = $this->storeCcdaInRoot();
+        $before = $this->countStaged();
+        $table = new class extends CarecoordinationTable {
+            /**
+             * @param mixed $document_id
+             * @param mixed $audit_master_id
+             * @param mixed $audit_master_approval_status
+             * @param mixed $documentationOf
+             */
+            public function update_document_table($document_id, $audit_master_id, $audit_master_approval_status, $documentationOf): void
+            {
+                throw new \RuntimeException('staging failed');
+            }
+        };
+
+        try {
+            $this->import($id, $table);
+            $this->fail('The failure must reach the caller');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('staging failed', $e->getMessage());
+        }
+
+        $this->assertSame(1, $this->categoryId($id));
+        $this->assertSame(0, $this->documentState($id)['imported']);
+        $this->assertSame($before, $this->countStaged());
+    }
+
+    private function storeCcdaInRoot(): int
+    {
+        $content = file_get_contents(self::CCDA);
+        $this->assertIsString($content);
+        $id = $this->storeDocument($content);
+        QueryUtils::sqlStatementThrowException('UPDATE categories_to_documents SET category_id = 1 WHERE document_id = ?', [$id]);
+        return $id;
+    }
+
+    /** @return array{mixed, mixed} how many documents and values are staged */
+    private function countStaged(): array
+    {
+        return [
+            QueryUtils::fetchSingleValue('SELECT COUNT(*) AS total FROM audit_master', 'total'),
+            QueryUtils::fetchSingleValue('SELECT COUNT(*) AS total FROM audit_details', 'total'),
+        ];
+    }
+
     /** Opens a document with the link that the import screen shows. */
     private function openInViewer(int $documentId): Response
     {
@@ -481,10 +588,10 @@ final class CarecoordinationImportTypeTest extends TestCase
     }
 
     /** Runs the import action for a document and returns what it reports. */
-    private function import(int $documentId): mixed
+    private function import(int $documentId, CarecoordinationTable $table = new CarecoordinationTable()): mixed
     {
         $controller = new CarecoordinationController(
-            new CarecoordinationTable(),
+            $table,
             new DocumentsController(new DocumentsTable())
         );
         $controller->getRequest()->setQuery(new Parameters([

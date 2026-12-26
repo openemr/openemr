@@ -340,8 +340,7 @@ class CarecoordinationController extends AbstractActionController
             $this->unimportedDocuments->setAside($queryId, $documentType, $content);
         } else {
             try {
-                $this->importDocument($queryId);
-                $imported = true;
+                $imported = $this->importDocument($queryId);
             } catch (XmlParseException $e) {
                 // Listed instead, or it would stop the import screen on every visit.
                 $this->unimportedDocuments->reportUnreadable($queryId, $e);
@@ -355,8 +354,10 @@ class CarecoordinationController extends AbstractActionController
 
     /**
      * Stages a document for review and moves it to the CCDA category.
+     *
+     * @return bool false if it was skipped: it was given to a patient, deleted or imported since it was selected
      */
-    private function importDocument(int $documentId): void
+    private function importDocument(int $documentId): bool
     {
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCDA');
         $ccdaCategoryId = (int) ($category_details[0]['id'] ?? 0);
@@ -368,8 +369,12 @@ class CarecoordinationController extends AbstractActionController
         // the document. Only on parse success do we move the row into the
         // CCDA category — on failure the document stays in its original
         // category with no audit trail churn to clean up.
-        $this->getCarecoordinationTable()->import($documentId);
-        $this->documentsController->getDocumentsTable()->updateDocumentCategory($ccdaCategoryId, $documentId);
+        if (!$this->getCarecoordinationTable()->importIntoCategory($documentId, $ccdaCategoryId)) {
+            ServiceContainer::getLogger()->info('Clinical document not imported: it is no longer waiting for import', [
+                'document_id' => $documentId,
+            ]);
+            return false;
+        }
 
         [$authUser, $authProvider] = $this->auditIdentity();
         EventAuditLogger::getInstance()->newEvent(
@@ -379,6 +384,7 @@ class CarecoordinationController extends AbstractActionController
             1,
             "doc_id=$documentId"
         );
+        return true;
     }
 
     public function revandapproveAction()
@@ -1181,7 +1187,6 @@ class CarecoordinationController extends AbstractActionController
         if (empty($catId)) {
             throw new \RuntimeException("Could not find document category id for category of CCDA");
         }
-        $auditMasterRecordByPatients = [];
         for ($i = 0; $i < $z->numFiles; $i++) {
             $stat = $z->statIndex($i);
             // explode and make sure we have our three parts
@@ -1220,14 +1225,11 @@ class CarecoordinationController extends AbstractActionController
                     }
 
                     try {
-                        $auditMasterRecordId = $this->getCarecoordinationTable()->import($documentId);
+                        $this->getCarecoordinationTable()->import((int) $documentId);
                     } catch (XmlParseException $e) {
                         // The rest of the zip still imports.
                         $this->unimportedDocuments->reportUnreadable((int) $documentId, $e);
-                        continue;
                     }
-                    // we can use this to do any other processing as the files should be in order
-                    $auditMasterRecordByPatients[$fileComponents[2] ?? ''] = $auditMasterRecordId;
                 }
             }
         }

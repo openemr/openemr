@@ -1073,23 +1073,75 @@ class CarecoordinationTable
     // hmm, can't find where this is used.
 
     /**
-     * @return void
-     * @throws Exception
+     * Stages a document for review, unless it has a patient, was deleted or was imported already.
+     *
+     * @param int|string $document_id
+     * @return bool false if the document was skipped, and nothing was changed
+     * @throws XmlParseException if the document can't be read as a C-CDA
+     * @throws Exception if the import fails for another reason
      */
-    public function import($document_id)
+    public function import($document_id): bool
+    {
+        return $this->parseAndStage((int) $document_id, null);
+    }
+
+    /**
+     * Does what import() does, and moves the document to a category if it was staged.
+     *
+     * @throws XmlParseException if the document can't be read as a C-CDA
+     * @throws Exception if the import fails for another reason
+     */
+    public function importIntoCategory(int $documentId, int $categoryId): bool
+    {
+        return $this->parseAndStage($documentId, $categoryId);
+    }
+
+    private function parseAndStage(int $documentId, ?int $categoryId): bool
     {
         $this->resetData();
-        $xml_content = static::getDocument($document_id);
+        $xml_content = static::getDocument($documentId);
         try {
-            $this->importCore($xml_content, $document_id);
+            $this->importCore($xml_content, $documentId);
         } catch (\TypeError $e) {
             // The document has text where the parser needs elements, or lacks some it relies on.
             throw new XmlParseException('The document does not have the structure of a C-CDA', 0, $e);
         }
-        $audit_master_approval_status = 1;
-        $documentationOf = $this->documentData['field_name_value_array']['documentationOf'][1]['assignedPerson'];
-        $audit_master_id = CommonPlugin::insert_ccr_into_audit_data($this->documentData, $this->is_qrda_import, $this->is_unstructured_import);
-        $this->update_document_table($document_id, $audit_master_id, $audit_master_approval_status, $documentationOf);
+
+        // Someone can give the document to a patient while it is parsed. The claim locks its row until the
+        // commit, so that can't happen between the claim and the writes that depend on it.
+        return QueryUtils::inOuterTransaction(function () use ($documentId, $categoryId): bool {
+            if (!$this->claimForImport($documentId)) {
+                return false;
+            }
+            $audit_master_approval_status = 1;
+            $documentationOf = $this->documentData['field_name_value_array']['documentationOf'][1]['assignedPerson'];
+            $audit_master_id = CommonPlugin::insert_ccr_into_audit_data($this->documentData, $this->is_qrda_import, $this->is_unstructured_import);
+            $this->update_document_table($documentId, $audit_master_id, $audit_master_approval_status, $documentationOf);
+            if ($categoryId !== null) {
+                (new DocumentsTable())->updateDocumentCategory($categoryId, $documentId);
+            }
+            return true;
+        });
+    }
+
+    /**
+     * Marks a document as imported if it still has no patient and nobody else imported it. Only one caller can succeed.
+     */
+    private function claimForImport(int $documentId): bool
+    {
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            UPDATE documents
+            SET imported = 1
+            WHERE
+                id = ?
+                AND deleted = 0
+                AND (imported = 0 OR imported IS NULL)
+                AND (foreign_id = 0 OR foreign_id IS NULL)
+            SQL,
+            [$documentId]
+        );
+        return QueryUtils::affectedRows() === 1;
     }
 
     public static function getDocument($document_id): string
