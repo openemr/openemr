@@ -21,14 +21,14 @@ namespace OpenEMR\Common\Logging;
 final class AuditBindRedactor
 {
     /**
-     * @param list<mixed> $binds
+     * @param array<int|string, mixed> $binds
      */
     public static function comment(string $statement, array $binds): string
     {
         $columns = self::columns($statement);
         $parts = [];
-        foreach (array_values($binds) as $index => $value) {
-            $column = $columns[$index] ?? '';
+        foreach ($binds as $index => $value) {
+            $column = is_int($index) ? ($columns[$index] ?? '') : '';
             $parts[] = self::isSensitive($column) ? "'[redacted]'" : self::quote($value);
         }
 
@@ -86,6 +86,8 @@ final class AuditBindRedactor
         $acceptWrappedSelect = false;
         $previousWord = '';
         $placeholders = 0;
+        $starWidth = 0;
+        $unknownStar = false;
         $afterList = false;
         $selectFinished = false;
         $skipCte = false;
@@ -112,6 +114,8 @@ final class AuditBindRedactor
                     $afterList = false;
                     $inSelect = false;
                     $position = 0;
+                    $starWidth = 0;
+                    $unknownStar = false;
                     if ($depth === 0) {
                         $base = 0;
                         $acceptWrappedSelect = false;
@@ -166,11 +170,12 @@ final class AuditBindRedactor
                 && $token['k'] === 'word'
                 && in_array(strtolower($token['t']), $stops, true)
             ) {
-                self::emitColumn($names, $columns, $position, $placeholders);
-                $placeholders = 0;
+                self::advanceItem($names, $columns, $position, $placeholders, $starWidth, $unknownStar);
                 if (in_array(strtolower($token['t']), ['union', 'intersect', 'except'], true)) {
                     $inSelect = false;
                     $position = 0;
+                    $starWidth = 0;
+                    $unknownStar = false;
                     if ($base === 0) {
                         $acceptWrappedSelect = false;
                     }
@@ -188,9 +193,28 @@ final class AuditBindRedactor
                 continue;
             }
             $nextDepth = self::depth($token, $depth);
+            if ($depth === $base && $token['k'] === 'punct' && $token['t'] === '*') {
+                $alias = '';
+                if (
+                    $index >= 2
+                    && $tokens[$index - 1]['t'] === '.'
+                    && ($tokens[$index - 2]['k'] === 'word' || $tokens[$index - 2]['k'] === 'ident')
+                ) {
+                    $alias = $tokens[$index - 2]['t'];
+                }
+                $width = $alias !== '' ? self::derivedWidth($tokens, $alias) : 0;
+                if ($width > 0) {
+                    $starWidth += $width;
+                } else {
+                    $starWidth += 1;
+                    $unknownStar = true;
+                }
+                $depth = $nextDepth;
+                $index++;
+                continue;
+            }
             if ($nextDepth < $base) {
-                self::emitColumn($names, $columns, $position, $placeholders);
-                $placeholders = 0;
+                self::advanceItem($names, $columns, $position, $placeholders, $starWidth, $unknownStar);
                 $afterList = true;
                 $inSelect = false;
                 $depth = $nextDepth;
@@ -201,9 +225,7 @@ final class AuditBindRedactor
                 continue;
             }
             if ($depth === $base && $token['k'] === 'punct' && $token['t'] === ',') {
-                self::emitColumn($names, $columns, $position, $placeholders);
-                $position++;
-                $placeholders = 0;
+                self::advanceItem($names, $columns, $position, $placeholders, $starWidth, $unknownStar);
                 $depth = $nextDepth;
                 $index++;
                 continue;
@@ -214,8 +236,8 @@ final class AuditBindRedactor
             $depth = $nextDepth;
             $index++;
         }
-        if ($placeholders > 0) {
-            self::emitColumn($names, $columns, $position, $placeholders);
+        if ($placeholders > 0 || $starWidth > 0) {
+            self::advanceItem($names, $columns, $position, $placeholders, $starWidth, $unknownStar);
         }
         while ($index < $count) {
             $token = $tokens[$index];
@@ -416,6 +438,126 @@ final class AuditBindRedactor
     }
 
     /**
+     * @param list<string> $names
+     * @param list<string> $columns
+     */
+    private static function advanceItem(
+        array &$names,
+        array $columns,
+        int &$position,
+        int &$placeholders,
+        int &$starWidth,
+        bool $unknownStar,
+    ): void {
+        if ($starWidth > 0) {
+            $position += $starWidth;
+            $starWidth = 0;
+            $placeholders = 0;
+
+            return;
+        }
+        if ($unknownStar && $placeholders > 0) {
+            $column = '';
+            $remaining = count($columns);
+            for ($index = $position; $index < $remaining; $index++) {
+                if (self::isSensitive($columns[$index])) {
+                    $column = $columns[$index];
+                    break;
+                }
+            }
+            for ($copy = 0; $copy < $placeholders; $copy++) {
+                $names[] = $column;
+            }
+            $position++;
+            $placeholders = 0;
+
+            return;
+        }
+        self::emitColumn($names, $columns, $position, $placeholders);
+        $position++;
+        $placeholders = 0;
+    }
+
+    /**
+     * How many columns alias.* projects, from the subquery that defines the alias.
+     *
+     * @param list<array{k: string, t: string}> $tokens
+     */
+    private static function derivedWidth(array $tokens, string $alias): int
+    {
+        $count = count($tokens);
+        for ($index = 0; $index < $count; $index++) {
+            $token = $tokens[$index];
+            if ($token['k'] !== 'word' && $token['k'] !== 'ident') {
+                continue;
+            }
+            if (strcasecmp($token['t'], $alias) !== 0) {
+                continue;
+            }
+            $as = $index >= 1
+                && $tokens[$index - 1]['k'] === 'word'
+                && strcasecmp($tokens[$index - 1]['t'], 'as') === 0;
+            $close = $as ? $index - 2 : $index - 1;
+            if ($close < 0 || $tokens[$close]['t'] !== ')') {
+                continue;
+            }
+            $depth = 0;
+            for ($cursor = $close; $cursor >= 0; $cursor--) {
+                if ($tokens[$cursor]['t'] === ')') {
+                    $depth++;
+                } elseif ($tokens[$cursor]['t'] === '(') {
+                    $depth--;
+                    if ($depth === 0) {
+                        return self::selectItemCount(array_slice($tokens, $cursor + 1, $close - $cursor - 1));
+                    }
+                }
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * @param list<array{k: string, t: string}> $tokens
+     */
+    private static function selectItemCount(array $tokens): int
+    {
+        $depth = 0;
+        $inSelect = false;
+        $items = 0;
+        $sawItem = false;
+        foreach ($tokens as $token) {
+            $word = $token['k'] === 'word' ? strtolower($token['t']) : '';
+            if (!$inSelect) {
+                if ($word === 'select' && $depth === 0) {
+                    $inSelect = true;
+                }
+                $depth = self::depth($token, $depth);
+                continue;
+            }
+            if (
+                $depth === 0
+                && in_array($word, ['from', 'where', 'group', 'having', 'order', 'limit', 'union', 'intersect', 'except'], true)
+            ) {
+                break;
+            }
+            if ($depth === 0 && $token['t'] === ',') {
+                $items++;
+                $sawItem = false;
+                $depth = self::depth($token, $depth);
+                continue;
+            }
+            $sawItem = true;
+            $depth = self::depth($token, $depth);
+        }
+        if ($sawItem) {
+            $items++;
+        }
+
+        return $items;
+    }
+
+    /**
      * @param list<array{k: string, t: string}> $tokens
      * @return list<string>
      */
@@ -482,9 +624,6 @@ final class AuditBindRedactor
     }
 
     /**
-     * @param list<array{k: string, t: string}> $tokens
-     */
-    /**
      * INSERT IGNORE and REPLACE LOW_PRIORITY can omit INTO. The next word is still the table.
      */
     private static function namesATable(string $previous): bool
@@ -504,6 +643,9 @@ final class AuditBindRedactor
         ], true);
     }
 
+    /**
+     * @param list<array{k: string, t: string}> $tokens
+     */
     private static function duplicateUpdateAt(array $tokens, int $index): bool
     {
         $words = [];
@@ -546,20 +688,6 @@ final class AuditBindRedactor
         }
 
         return false;
-    }
-
-    /**
-     * @param list<array{k: string, t: string}> $tokens
-     */
-    private static function firstWord(array $tokens): string
-    {
-        foreach ($tokens as $token) {
-            if ($token['k'] === 'word') {
-                return strtolower($token['t']);
-            }
-        }
-
-        return '';
     }
 
     /**
@@ -623,7 +751,7 @@ final class AuditBindRedactor
         $index = 0;
         while ($index < $length) {
             $character = $sql[$index];
-            if ($character === ' ' || $character === "\n" || $character === "\r" || $character === "\t") {
+            if (in_array($character, [' ', "\n", "\r", "\t"], true)) {
                 $index++;
                 continue;
             }
@@ -642,11 +770,18 @@ final class AuditBindRedactor
                 continue;
             }
             if ($character === '/' && $next === '*') {
-                if (($sql[$index + 2] ?? '') === '!') {
-                    $index += 3;
-                    while ($index < $length && ctype_digit($sql[$index])) {
-                        $index++;
+                $cursor = $index + 2;
+                $executable = ($sql[$cursor] ?? '') === '!';
+                if (!$executable && ($sql[$cursor] ?? '') === 'M' && ($sql[$cursor + 1] ?? '') === '!') {
+                    $executable = true;
+                    $cursor++;
+                }
+                if ($executable) {
+                    $cursor++;
+                    while ($cursor < $length && ctype_digit($sql[$cursor])) {
+                        $cursor++;
                     }
+                    $index = $cursor;
                     continue;
                 }
                 $end = strpos($sql, '*/', $index + 2);
@@ -687,12 +822,12 @@ final class AuditBindRedactor
                 $index++;
                 continue;
             }
-            $ident = ctype_alpha($character) || $character === '_' || $character === '$' || ord($character) >= 0x80;
+            $ident = ctype_alpha($character) || in_array($character, ['_', '$'], true) || ord($character) >= 0x80;
             if ($ident) {
                 $end = $index + 1;
                 while ($end < $length) {
                     $ahead = $sql[$end];
-                    if (ctype_alnum($ahead) || $ahead === '_' || $ahead === '$' || ord($ahead) >= 0x80) {
+                    if (ctype_alnum($ahead) || in_array($ahead, ['_', '$'], true) || ord($ahead) >= 0x80) {
                         $end++;
                         continue;
                     }

@@ -637,7 +637,7 @@ class EventAuditLogger implements AuditLoggerInterface
         $comments = $statement;
 
         if (is_array($binds) && $binds !== []) {
-            $comments = AuditBindRedactor::comment($statement, array_values($binds));
+            $comments = AuditBindRedactor::comment($statement, $binds);
         }
 
         /* Determine the audit event based on the database tables */

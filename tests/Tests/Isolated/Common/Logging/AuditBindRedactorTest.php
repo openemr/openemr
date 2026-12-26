@@ -515,4 +515,49 @@ final class AuditBindRedactorTest extends TestCase
         $this->assertStringNotContainsString('123-45-6789', $comment);
         $this->assertStringContainsString("'4'", $comment);
     }
+
+    public function testAStarShiftsTheFollowingPlaceholderOntoSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, lname, ss) SELECT n.*, ? FROM (SELECT fname, lname FROM staging) AS n',
+            ['123-45-6789']
+        );
+
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'[redacted]'", $comment);
+    }
+
+    public function testAStarDoesNotRedactTheWhereBind(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, lname, ss) SELECT n.*, ? FROM (SELECT fname, lname FROM staging) AS n WHERE id = ?',
+            ['123-45-6789', 4]
+        );
+
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
+
+    public function testAMariaDbCommentStillRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'UPDATE patient_data SET /*M! ss = ?, */ fname = ? WHERE pid = ?',
+            ['123-45-6789', 'Ada', 4]
+        );
+
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'Ada'", $comment);
+        $this->assertStringContainsString("'4'", $comment);
+    }
+
+    public function testAPositionalKeyStaysOnItsColumn(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, ss) VALUES (?, ?)',
+            [1 => '123-45-6789']
+        );
+
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'[redacted]'", $comment);
+    }
 }
