@@ -26,5 +26,8 @@ final class LayoutReservedColumnTest extends TestCase
         $this->assertTrue(LayoutReservedColumn::listed('dob', $names));
         $this->assertTrue(LayoutReservedColumn::listed('providerid', $names));
         $this->assertFalse(LayoutReservedColumn::listed('fname_new', $names));
+        $this->assertSame('fname', LayoutReservedColumn::canonical('FNAME', LayoutReservedColumn::forTable('patient_data')));
+        $this->assertSame('DOB', LayoutReservedColumn::canonical('dob', LayoutReservedColumn::forTable('patient_data')));
+        $this->assertNull(LayoutReservedColumn::canonical('fname_new', LayoutReservedColumn::forTable('patient_data')));
     }
 }

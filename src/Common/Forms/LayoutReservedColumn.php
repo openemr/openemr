@@ -24,12 +24,45 @@ final class LayoutReservedColumn
      */
     public static function listed(string $fieldId, array $names): bool
     {
+        return self::canonical($fieldId, $names) !== null;
+    }
+
+    /**
+     * The spelling stored for this column. A posted FNAME is still fname.
+     *
+     * @param list<string> $names
+     */
+    public static function canonical(string $fieldId, array $names): ?string
+    {
         foreach ($names as $name) {
             if (strcasecmp($fieldId, $name) === 0) {
-                return true;
+                return $name;
             }
         }
 
-        return false;
+        return null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function forTable(string $table): array
+    {
+        if ($table === 'patient_data') {
+            return [
+                'id', 'DOB', 'title', 'language', 'fname', 'lname', 'mname', 'street',
+                'postal_code', 'city', 'state', 'ss', 'phone_home', 'phone_cell', 'date',
+                'sex', 'providerID', 'email', 'pubpid', 'pid', 'squad', 'home_facility',
+                'deceased_date', 'deceased_reason', 'allow_patient_portal', 'soap_import_status',
+                'email_direct', 'dupscore', 'cmsportal_login', 'care_team_provider',
+                'care_team_status', 'billing_note', 'uuid', 'care_team_facility', 'name_history',
+                'patient_groups', 'additional_addresses', 'telecoms', 'related_persons',
+            ];
+        }
+        if ($table === 'history_data') {
+            return ['id', 'date', 'pid'];
+        }
+
+        return [];
     }
 }

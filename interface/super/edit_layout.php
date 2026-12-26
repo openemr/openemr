@@ -237,65 +237,10 @@ function tableNameFromLayout($layout_id): string
 // be deleted or renamed.
 function isColumnReserved($tablename, $field_id): bool
 {
-    if ($tablename == 'patient_data') {
-        if (
-            \OpenEMR\Common\Forms\LayoutReservedColumn::listed((string) $field_id, [
-            'id',
-            'DOB',
-            'title',
-            'language',
-            'fname',
-            'lname',
-            'mname',
-            'street',
-            'postal_code',
-            'city',
-            'state',
-            'ss',
-            'phone_home',
-            'phone_cell',
-            'date',
-            'sex',
-            'providerID',
-            'email',
-            'pubpid',
-            'pid',
-            'squad',
-            'home_facility',
-            'deceased_date',
-            'deceased_reason',
-            'allow_patient_portal',
-            'soap_import_status',
-            'email_direct',
-            'dupscore',
-            'cmsportal_login',
-            'care_team_provider',
-            'care_team_status',
-            'billing_note',
-            'uuid',
-            'care_team_facility',
-            'name_history',
-            'care_team_status',
-            'patient_groups',
-            'additional_addresses',
-            'telecoms',
-            'related_persons'
-            ])
-        ) {
-            return true;
-        }
-    } elseif ($tablename == 'history_data') {
-        if (
-            \OpenEMR\Common\Forms\LayoutReservedColumn::listed((string) $field_id, [
-            'id',
-            'date',
-            'pid',
-            ])
-        ) {
-            return true;
-        }
-    }
-    return false;
+    return \OpenEMR\Common\Forms\LayoutReservedColumn::canonical(
+        (string) $field_id,
+        \OpenEMR\Common\Forms\LayoutReservedColumn::forTable((string) $tablename)
+    ) !== null;
 }
 
 // Call this when adding or removing a layout field.  This will create or drop
@@ -482,12 +427,14 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         $iter = $fld[$lino];
         $field_id = trim((string) $iter['id']);
         $field_id_original = trim((string) $iter['originalid']);
-        if (
-            $field_id !== $field_id_original
-            && $layout_tbl !== ''
-            && isColumnReserved($layout_tbl, $field_id_original)
-        ) {
-            $field_id = $field_id_original;
+        $keptId = \OpenEMR\Common\Forms\LayoutReservedColumn::canonical(
+            $field_id_original,
+            \OpenEMR\Common\Forms\LayoutReservedColumn::forTable((string) $layout_tbl)
+        );
+        if ($field_id !== $field_id_original && $keptId !== null) {
+            // Write the stored spelling. The list collation would otherwise
+            // save the posted FNAME over fname.
+            $field_id = $keptId;
             $saveError = xl('This field id is part of the record and was not renamed.');
         }
         $data_type = trim((string) $iter['datatype']);
