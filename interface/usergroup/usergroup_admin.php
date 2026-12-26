@@ -343,14 +343,75 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
             sqlStatement("update users set physician_type = ? where id = ? ", [$_POST["physician_type"], $_POST["id"]]);
         }
 
-        if (isset($_POST["main_menu_role"])) {
-              $mainMenuRole = InputString::of(CurrentRequest::get()->request, 'main_menu_role') ?? '';
-              sqlStatement("update `users` set `main_menu_role` = ? where `id` = ? ", [$mainMenuRole, $_POST["id"]]);
-        }
+        if (isset($_POST["main_menu_role"]) || isset($_POST["patient_menu_role"])) {
+            $roleRow = sqlQueryNoLog(
+                "SELECT username, main_menu_role, patient_menu_role FROM users WHERE id = ?",
+                [$_POST["id"]]
+            );
+            if (!is_array($roleRow)) {
+                // No user row, so there is no role change to record.
+            } else {
+                $username = $roleRow['username'] ?? null;
+                $main = $roleRow['main_menu_role'] ?? null;
+                $patient = $roleRow['patient_menu_role'] ?? null;
+                $roleUser = is_string($username) ? $username : '';
+                $oldMain = is_string($main) ? $main : '';
+                $oldPatient = is_string($patient) ? $patient : '';
+                $actor = $session->get('authUser');
+                $provider = $session->get('authProvider');
+                $actorName = is_string($actor) ? $actor : '';
+                $providerName = is_string($provider) ? $provider : '';
 
-        if (isset($_POST["patient_menu_role"])) {
-            $patientMenuRole = InputString::of(CurrentRequest::get()->request, 'patient_menu_role') ?? '';
-            sqlStatement("update `users` set `patient_menu_role` = ? where `id` = ? ", [$patientMenuRole, $_POST["id"]]);
+                if (isset($_POST["main_menu_role"])) {
+                    $mainMenuRole = InputString::of(CurrentRequest::get()->request, 'main_menu_role');
+                    if (is_string($mainMenuRole)) {
+                        $roleComment = \OpenEMR\Common\Auth\MenuRoleAudit::comment(
+                            'Main menu role',
+                            $roleUser,
+                            $oldMain,
+                            $mainMenuRole
+                        );
+                        if ($roleComment !== null) {
+                            sqlStatementNoLog(
+                                "update `users` set `main_menu_role` = ? where `id` = ? ",
+                                [$mainMenuRole, $_POST["id"]]
+                            );
+                            \OpenEMR\Common\Logging\EventAuditLogger::getInstance()->newEvent(
+                                'security-administration-update',
+                                $actorName,
+                                $providerName,
+                                1,
+                                $roleComment
+                            );
+                        }
+                    }
+                }
+
+                if (isset($_POST["patient_menu_role"])) {
+                    $patientMenuRole = InputString::of(CurrentRequest::get()->request, 'patient_menu_role');
+                    if (is_string($patientMenuRole)) {
+                        $roleComment = \OpenEMR\Common\Auth\MenuRoleAudit::comment(
+                            'Patient menu role',
+                            $roleUser,
+                            $oldPatient,
+                            $patientMenuRole
+                        );
+                        if ($roleComment !== null) {
+                            sqlStatementNoLog(
+                                "update `users` set `patient_menu_role` = ? where `id` = ? ",
+                                [$patientMenuRole, $_POST["id"]]
+                            );
+                            \OpenEMR\Common\Logging\EventAuditLogger::getInstance()->newEvent(
+                                'security-administration-update',
+                                $actorName,
+                                $providerName,
+                                1,
+                                $roleComment
+                            );
+                        }
+                    }
+                }
+            }
         }
 
         if (isset($_POST["erxprid"])) {
