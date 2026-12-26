@@ -29,6 +29,8 @@ class LbfCreateAndEditTest extends TestCase
 
     private const FORM = 'LBFZZMade';
 
+    private int $lastStatus = 0;
+
     /**
      * Build a patient and an empty layout for this run.
      */
@@ -313,11 +315,16 @@ class LbfCreateAndEditTest extends TestCase
      */
     private function openForm(CookieJar $cookies, array $fields, int $formId = 0): string
     {
-        return $this->request(
+        $body = $this->request(
             $cookies,
             $this->appBase() . '/interface/forms/LBF/new.php?formname=' . self::FORM . '&id=' . $formId,
             $fields
         );
+        if ($this->lastStatus >= 500) {
+            $this->fail('The save returned HTTP ' . $this->lastStatus . '.');
+        }
+
+        return $body;
     }
 
     /**
@@ -334,6 +341,7 @@ class LbfCreateAndEditTest extends TestCase
         $response = $fields === []
             ? $client->get($url)
             : $client->post($url, ['form_params' => $fields]);
+        $this->lastStatus = $response->getStatusCode();
 
         return (string) $response->getBody();
     }
