@@ -77,16 +77,16 @@ class ReportRenderer
     public static function refractions(int $pid, int $encounter, int $formId): array
     {
         $record = QueryUtils::querySingleRow(
-        "SELECT r.*, a.* FROM form_eye_refraction r
+            "SELECT r.*, a.* FROM form_eye_refraction r
           JOIN form_eye_acuity a ON a.id=r.id AND a.pid=r.pid
          WHERE r.id=? AND r.pid=?",
-        [$formId, $pid]
+            [$formId, $pid]
         );
         $record = EyeFormData::textRow(EyeFormData::row($record));
         $sections = [];
         $wear = QueryUtils::sqlStatementThrowException(
-        "SELECT * FROM form_eye_mag_wearing WHERE PID=? AND FORM_ID=? AND ENCOUNTER=? ORDER BY RX_NUMBER",
-        [$pid, $formId, $encounter]
+            "SELECT * FROM form_eye_mag_wearing WHERE PID=? AND FORM_ID=? AND ENCOUNTER=? ORDER BY RX_NUMBER",
+            [$pid, $formId, $encounter]
         );
         while ($wearing = QueryUtils::fetchArrayFromResultSet($wear)) {
             $wearing = EyeFormData::textRow(EyeFormData::row($wearing));
@@ -96,21 +96,22 @@ class ReportRenderer
             $odPrism = trim(EyeFormData::text($wearing['ODPRISM'] ?? '')) ?: trim(trim(($wearing['ODHPD'] ?? '') . ' ' . ($wearing['ODHBASE'] ?? '')) . ' ' . trim(($wearing['ODVPD'] ?? '') . ' ' . ($wearing['ODVBASE'] ?? '')));
             $osPrism = trim(EyeFormData::text($wearing['OSPRISM'] ?? '')) ?: trim(trim(($wearing['OSHPD'] ?? '') . ' ' . ($wearing['OSHBASE'] ?? '')) . ' ' . trim(($wearing['OSVPD'] ?? '') . ' ' . ($wearing['OSVBASE'] ?? '')));
             $label = 'Current Rx' . ($rxNumber ? ' #' . $rxNumber : '') . ($rxType !== '' ? ' · ' . $rxType : '');
-            self::addRefractionSection($sections,
-            $label,
-            self::refractionRow('OD', [
+            self::addRefractionSection(
+                $sections,
+                $label,
+                self::refractionRow('OD', [
                 'sphere' => $wearing['ODSPH'] ?? '', 'cylinder' => $wearing['ODCYL'] ?? '',
                 'axis' => $wearing['ODAXIS'] ?? '', 'prism' => $odPrism,
                 'distance' => $wearing['ODVA'] ?? '', 'mid' => $wearing['ODMIDADD'] ?? '',
                 'add' => $wearing['ODADD'] ?? '', 'near' => $wearing['ODNEARVA'] ?? '',
-            ]),
-            self::refractionRow('OS', [
+                ]),
+                self::refractionRow('OS', [
                 'sphere' => $wearing['OSSPH'] ?? '', 'cylinder' => $wearing['OSCYL'] ?? '',
                 'axis' => $wearing['OSAXIS'] ?? '', 'prism' => $osPrism,
                 'distance' => $wearing['OSVA'] ?? '', 'mid' => $wearing['OSMIDADD'] ?? '',
                 'add' => $wearing['OSADD'] ?? '', 'near' => $wearing['OSNEARVA'] ?? '',
-            ]),
-            $wearing['COMMENTS'] ?? ''
+                ]),
+                $wearing['COMMENTS'] ?? ''
             );
         }
 
@@ -120,39 +121,41 @@ class ReportRenderer
         ['Cycloplegic Refraction', 'CR', '', '', 'CRCOMMENTS'],
         ];
         foreach ($definitions as [$label, $prefix, $odNear, $osNear, $notesField]) {
-            self::addRefractionSection($sections,
-            $label,
-            self::refractionRow('OD', [
+            self::addRefractionSection(
+                $sections,
+                $label,
+                self::refractionRow('OD', [
                 'sphere' => $record[$prefix . 'ODSPH'] ?? '', 'cylinder' => $record[$prefix . 'ODCYL'] ?? '',
                 'axis' => $record[$prefix . 'ODAXIS'] ?? '', 'prism' => $record[$prefix . 'ODPRISM'] ?? '',
                 'distance' => $record[$prefix . 'ODVA'] ?? '', 'add' => $record[$prefix . 'ODADD'] ?? '',
                 'near' => $odNear ? ($record[$odNear] ?? '') : '',
-            ]),
-            self::refractionRow('OS', [
+                ]),
+                self::refractionRow('OS', [
                 'sphere' => $record[$prefix . 'OSSPH'] ?? '', 'cylinder' => $record[$prefix . 'OSCYL'] ?? '',
                 'axis' => $record[$prefix . 'OSAXIS'] ?? '', 'prism' => $record[$prefix . 'OSPRISM'] ?? '',
                 'distance' => $record[$prefix . 'OSVA'] ?? '', 'add' => $record[$prefix . 'OSADD'] ?? '',
                 'near' => $osNear ? ($record[$osNear] ?? '') : '',
-            ]),
-            $notesField ? ($record[$notesField] ?? '') : ''
+                ]),
+                $notesField ? ($record[$notesField] ?? '') : ''
             );
         }
 
-        self::addRefractionSection($sections,
-        'Contact Lens',
-        self::refractionRow('OD', [
+        self::addRefractionSection(
+            $sections,
+            'Contact Lens',
+            self::refractionRow('OD', [
             'sphere' => $record['CTLODSPH'] ?? '', 'cylinder' => $record['CTLODCYL'] ?? '',
             'axis' => $record['CTLODAXIS'] ?? '',
             'base_curve' => $record['CTLODBC'] ?? '', 'diameter' => $record['CTLODDIAM'] ?? '',
             'distance' => $record['CTLODVA'] ?? '', 'add' => $record['CTLODADD'] ?? '',
-        ]),
-        self::refractionRow('OS', [
+            ]),
+            self::refractionRow('OS', [
             'sphere' => $record['CTLOSSPH'] ?? '', 'cylinder' => $record['CTLOSCYL'] ?? '',
             'axis' => $record['CTLOSAXIS'] ?? '',
             'base_curve' => $record['CTLOSBC'] ?? '', 'diameter' => $record['CTLOSDIAM'] ?? '',
             'distance' => $record['CTLOSVA'] ?? '', 'add' => $record['CTLOSADD'] ?? '',
-        ]),
-        $record['CTL_COMMENTS'] ?? ''
+            ]),
+            $record['CTL_COMMENTS'] ?? ''
         );
 
         return $sections;
@@ -240,8 +243,8 @@ class ReportRenderer
         self::zoneHeading(xl('Patient Materials'), $pdfOutput);
         if (!$pdfOutput && $inlinePreview && ($includeHandout || $materials->documents !== [])) {
             echo '<button type="button" class="eye-report-print-pdf" onclick="var f=document.createElement(\'form\');'
-                . 'f.method=\'post\';f.action=window.location.href;f.target=\'_blank\';'
-                . 'var p=document.createElement(\'input\');p.type=\'hidden\';p.name=\'pdf\';p.value=\'1\';'
+                . "f.method='post';f.action=window.location.href;f.target='_blank';"
+                . "var p=document.createElement('input');p.type='hidden';p.name='pdf';p.value='1';"
                 . 'f.appendChild(p);document.body.appendChild(f);f.submit();f.remove();">'
                 . xlt('Open complete PDF for printing') . '</button>';
         }
@@ -501,12 +504,12 @@ class ReportRenderer
         };
         /** Create a single SVG stroke with explicit geometry and line width. */
         $line = static fn(float $x1, float $y1, float $x2, float $y2, float $width = 1.8): string => sprintf(
-        '<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="#111" stroke-width="%.2f" stroke-linecap="square"/>',
-        $x1,
-        $y1,
-        $x2,
-        $y2,
-        $width
+            '<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="#111" stroke-width="%.2f" stroke-linecap="square"/>',
+            $x1,
+            $y1,
+            $x2,
+            $y2,
+            $width
         );
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">';
 

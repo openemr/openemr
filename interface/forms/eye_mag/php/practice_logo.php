@@ -35,10 +35,12 @@ function eye_mag_logo_preview(string $siteDirectory, string $webRoot): string
     if (!is_file($path) || !is_readable($path)) {
         return '';
     }
+
     if ($path === eye_mag_logo_site_path($siteDirectory)) {
         $bytes = file_get_contents($path);
         return is_string($bytes) && $bytes !== '' ? 'data:image/gif;base64,' . base64_encode($bytes) : '';
     }
+
     return rtrim($webRoot, '/') . '/sites/' . rawurlencode(basename(rtrim($siteDirectory, '/')))
         . '/images/practice_logo.gif?t=' . (int) filemtime($path);
 }
@@ -60,17 +62,21 @@ function eye_mag_save_practice_logo(GdImage $image, string $siteDirectory): bool
         || is_link($directory) || is_link($path)) {
         return false;
     }
+
     $temporary = @tempnam($directory, '.practice-logo-');
     if ($temporary === false || realpath(dirname($temporary)) !== realpath($directory)) {
         if (is_string($temporary)) {
             @unlink($temporary);
         }
+
         return false;
     }
+
     try {
         if (!@imagegif($image, $temporary) || !@chmod($temporary, 0644) || !eye_mag_logo_replace($temporary, $path)) {
             return false;
         }
+
         clearstatcache(true, $path);
         return true;
     } finally {

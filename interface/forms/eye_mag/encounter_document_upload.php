@@ -93,8 +93,19 @@ if ($request->isMethod('POST')) {
                     }
                     $document = new Document();
                     $result = $document->createDocument(
-                        (string) $pid, $categoryId, $name, $mime, $bytes,
-                        '', 1, 0, $file->getPathname(), null, null, null, (string) $encounter
+                        (string) $pid,
+                        $categoryId,
+                        $name,
+                        $mime,
+                        $bytes,
+                        '',
+                        1,
+                        0,
+                        $file->getPathname(),
+                        null,
+                        null,
+                        null,
+                        (string) $encounter
                     );
                     if ($result !== '') {
                         $error = xl('One or more files could not be uploaded.');

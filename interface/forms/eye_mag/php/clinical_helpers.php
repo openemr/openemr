@@ -783,11 +783,13 @@ function eye_mag_save_materials(int $formId, int $pid, array $posted): void
     } else {
         $ids = eye_mag_material_ids(['handout_document_id' => $posted['MATERIALS_HANDOUT_ID'] ?? 0]);
     }
-    $ids = array_values(array_filter($ids,
+    $ids = array_values(array_filter(
+        $ids,
         // Retain unavailable existing selections so the user can see/remove them;
         // both viewing and report generation independently recheck document access.
         /** Retain existing handout selections or newly selected documents the patient may access. */
-        static fn(int $id): bool => in_array($id, $oldIds, true) || eye_mag_material_handout($id, $pid) !== []));
+        static fn(int $id): bool => in_array($id, $oldIds, true) || eye_mag_material_handout($id, $pid) !== []
+    ));
     $oldReportIds = eye_mag_document_ids($previous['report_document_ids'] ?? []);
     // NULL report_document_ids is the distinct automatic state (reports
     // include every encounter-tagged document); only an explicit []
@@ -834,7 +836,7 @@ function eye_mag_materials_for_report(int $formId, int $pid): PatientMaterials
         $name = '';
         $pdfData = '';
         $handout = eye_mag_material_handout($documentId, $pid);
-        if ($handout) {
+        if ($handout !== []) {
             $name = trim(EyeFormData::text($handout['name'] ?? '')) ?: basename(EyeFormData::text($handout['url']));
             try {
                 // Document handles encrypted and non-filesystem storage as well.

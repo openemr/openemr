@@ -88,6 +88,7 @@ foreach ($tables as $table) {
     $sql = "INSERT INTO " . $table . " set id=?, pid=?";
     sqlStatement($sql, [$newid, $pid]);
 }
+
 $sql = "insert into forms (date, encounter, form_name, form_id, pid, " .
         "user, groupname, authorized, formdir) values (NOW(),?,?,?,?,?,?,?,?)";
 $answer = sqlInsert($sql, [$encounter,$form_name,$newid,$pid,$user,$group,$providerid,$form_folder]);

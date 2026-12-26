@@ -5310,7 +5310,7 @@ function generate_specRx($W)
 
     $query  = "select * from form_eye_mag_wearing where PID=? and FORM_ID=? and ENCOUNTER=? and RX_NUMBER =?";
     $wear = EyeFormData::textRow(EyeFormData::row(QueryUtils::querySingleRow($query, [$pid,$form_id,$encounter,$W])));
-    if ($wear) {
+    if ($wear !== []) {
         $RX_VALUE = '1';
         extract($wear, EXTR_SKIP);
         $ODPRISM = trim(EyeFormData::text($wear['ODPRISM'] ?? '')) ?: trim(trim((EyeFormData::text($wear['ODHPD'] ?? '')) . ' ' . (EyeFormData::text($wear['ODHBASE'] ?? ''))) . ' ' . trim((EyeFormData::text($wear['ODVPD'] ?? '')) . ' ' . (EyeFormData::text($wear['ODVBASE'] ?? ''))));

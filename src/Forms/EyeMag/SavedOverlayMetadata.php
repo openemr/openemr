@@ -50,6 +50,7 @@ final readonly class SavedOverlayMetadata implements JsonSerializable
         if ($this->deleted) {
             $metadata['deleted'] = true;
         }
+
         return $metadata;
     }
 }

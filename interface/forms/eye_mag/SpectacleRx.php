@@ -649,8 +649,8 @@ if ($refType !== null) {
                         $r = deg2rad($A);
                         return [$S + $C/2, -($C/2)*cos(2*$r), -($C/2)*sin(2*$r)];
                     };
-                    [$M1,$J01,$J451] = $toVec($sph,$cyl,$axis);
-                    [$M2,$J02,$J452] = $toVec($dSph,$dCyl,$dAxis);
+                    [$M1,$J01,$J451] = $toVec($sph, $cyl, $axis);
+                    [$M2,$J02,$J452] = $toVec($dSph, $dCyl, $dAxis);
                     $M=$M1+$M2; $J0=$J01+$J02; $J45=$J451+$J452;
                     $Craw = -2 * sqrt($J0*$J0 + $J45*$J45);
                     $Sraw = $M - $Craw/2;
@@ -722,8 +722,8 @@ if ($refType !== null) {
             };
             $orOdHas = $orHasAny('OD');
             $orOsHas = $orHasAny('OS');
-            [$ODSPH,$ODCYL,$ODAXIS,$orAxisChangeOD] = $orSphCyl($ODSPH,$ODCYL,$ODAXIS,$wearing['ORODSPH']??'',$wearing['ORODCYL']??'',$wearing['ORODAXIS']??'');
-            [$OSSPH,$OSCYL,$OSAXIS,$orAxisChangeOS] = $orSphCyl($OSSPH,$OSCYL,$OSAXIS,$wearing['OROSSPH']??'',$wearing['OROSCYL']??'',$wearing['OROSAXIS']??'');
+            [$ODSPH,$ODCYL,$ODAXIS,$orAxisChangeOD] = $orSphCyl($ODSPH, $ODCYL, $ODAXIS, $wearing['ORODSPH']??'', $wearing['ORODCYL']??'', $wearing['ORODAXIS']??'');
+            [$OSSPH,$OSCYL,$OSAXIS,$orAxisChangeOS] = $orSphCyl($OSSPH, $OSCYL, $OSAXIS, $wearing['OROSSPH']??'', $wearing['OROSCYL']??'', $wearing['OROSAXIS']??'');
             if ($orOdHas) {
                 $ODADD2 = $orAdd($ODADD2, $wearing['ORODADD'] ?? '');
                 $ODMIDADD = $orAdd($ODMIDADD, $wearing['ORODMIDADD'] ?? '');
@@ -757,13 +757,19 @@ if ($refType !== null) {
                     // Explicit zero after the delta: clear the legacy
                     // components so the display fallback cannot resurrect
                     // the pre-delta prism.
-                    $ODHPD = $ODHBASE = $ODVPD = $ODVBASE = '';
+                    $ODHPD = '';
+                    $ODHBASE = '';
+                    $ODVPD = '';
+                    $ODVBASE = '';
                 }
             }
             if ($orOsHas && $orOsPrism !== '') {
                 $OSPRISM = $orAddPrism($OSPRISM, $orOsPrism);
                 if ($OSPRISM === '') {
-                    $OSHPD = $OSHBASE = $OSVPD = $OSVBASE = '';
+                    $OSHPD = '';
+                    $OSHBASE = '';
+                    $OSVPD = '';
+                    $OSVBASE = '';
                 }
             }
         }
@@ -3121,8 +3127,19 @@ if ($refType?->isContactLens()) {
 
             $document = new Document();
             $result = $document->createDocument(
-                (string) $pid, $categoryId, $name, 'application/pdf', $pdfBytes,
-                '', 1, 0, null, null, null, null, EyeFormData::text($encounter)
+                (string) $pid,
+                $categoryId,
+                $name,
+                'application/pdf',
+                $pdfBytes,
+                '',
+                1,
+                0,
+                null,
+                null,
+                null,
+                null,
+                EyeFormData::text($encounter)
             );
             if ($result !== '') {
                 echo json_encode(['success' => false, 'error' => xlt('The PDF could not be saved.') . ' ' . text($result)]);

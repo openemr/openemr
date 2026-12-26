@@ -36,14 +36,17 @@ final class EyeFormData
         if (is_int($value)) {
             return $value > 0 ? $value : 0;
         }
+
         if (!is_string($value) || preg_match('/\A[0-9]+\z/D', $value) !== 1) {
             return 0;
         }
+
         $digits = ltrim($value, '0');
         $maximum = (string) PHP_INT_MAX;
         if ($digits === '' || strlen($digits) > strlen($maximum) || (strlen($digits) === strlen($maximum) && strcmp($digits, $maximum) > 0)) {
             return 0;
         }
+
         return (int) $digits;
     }
 
@@ -63,12 +66,14 @@ final class EyeFormData
         if (!is_array($value)) {
             return [];
         }
+
         $row = [];
         foreach ($value as $key => $item) {
             if (is_string($key)) {
                 $row[$key] = $item;
             }
         }
+
         return $row;
     }
 
@@ -85,6 +90,7 @@ final class EyeFormData
                 $row[$key] = $item;
             }
         }
+
         return $row;
     }
 

@@ -40,9 +40,11 @@ final readonly class DrawingBackgroundOption implements JsonSerializable
         if ($this->saved) {
             $option['saved'] = true;
         }
+
         if ($this->archived) {
             $option['archived'] = true;
         }
+
         return $option;
     }
 }

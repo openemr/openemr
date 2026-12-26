@@ -2013,7 +2013,6 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                                             </tr>
                                                 <?php
                                             }
-
                                 } ?>
                             </table>
                             <?php } ?>
@@ -2025,7 +2024,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                             if (trim(EyeFormData::text($CACCDIST)) !== '' || trim(EyeFormData::text($CACCNEAR)) !== '') {
                                 $amplitudeRows[] = [xl('Convergence Amps'), $CACCDIST, $CACCNEAR];
                             }
-                            if ($amplitudeRows) { ?>
+                            if ($amplitudeRows !== []) { ?>
                                 <table class="report_section report-measurements">
                                     <colgroup><col style="width:46%;"><col style="width:27%;"><col style="width:27%;"></colgroup>
                                     <tr class="report-measurement-head">
@@ -2045,7 +2044,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                             if (trim(EyeFormData::text($VERTFUSAMPS)) !== '') {
                                 $additionalValues[] = [xl('Vert Fusional Amps'), $VERTFUSAMPS];
                             }
-                            if ($additionalValues) { ?>
+                            if ($additionalValues !== []) { ?>
                                 <table class="report_section report-detail-values">
                                     <colgroup><col style="width:50%;"><col style="width:50%;"></colgroup>
                                     <?php foreach ($additionalValues as [$label, $value]) { ?>
@@ -2069,7 +2068,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                             if (trim(EyeFormData::text($STEREOPSIS)) !== '') {
                                 $stereopsisRows[] = [xl('Previous/Other'), $STEREOPSIS];
                             }
-                            if ($stereopsisRows) { ?>
+                            if ($stereopsisRows !== []) { ?>
                                 <table class="report_section report-detail-values">
                                     <colgroup><col style="width:50%;"><col style="width:50%;"></colgroup>
                                     <tr class="report-measurement-head"><td colspan="2"><?php echo xlt('Stereopsis'); ?></td></tr>
@@ -2283,7 +2282,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
     if ($act_grids || $spctMeasurements || $NEURO_COMMENTS) { ?>
         <div class="report_exam_group eye-cover-tests" style="text-align:left;<?php echo $PDF_OUTPUT ? 'width:100%;max-width:none;margin-top:10pt;' : ''; ?>">
                     <?php
-                    if ($act_grids) {
+                    if ($act_grids !== []) {
                         if (!$PDF_OUTPUT) {
                             ReportRenderer::zoneHeading(xl('Alternate Cover Test'), false);
                         }
@@ -2305,7 +2304,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                             echo '</tr></tbody></table>';
                         }
                     }
-                    if ($spctMeasurements) { ?>
+                    if ($spctMeasurements !== []) { ?>
                         <?php ReportRenderer::zoneHeading(xl('Simultaneous Prism and Cover Test'), (bool) $PDF_OUTPUT); ?>
                         <table class="report_section">
                             <?php foreach ($spctMeasurements as [$label, $value]) { ?>

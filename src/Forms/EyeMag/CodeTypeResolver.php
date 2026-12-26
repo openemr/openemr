@@ -51,6 +51,7 @@ final class CodeTypeResolver
             if (!is_array($meta) || !((bool) ($meta['active'] ?? false)) || $type === 'VALUESET' || $type === 'OID') {
                 continue;
             }
+
             $description = trim(\lookup_code_descriptions($type . ':' . $code));
             if ($description !== '') {
                 $candidates[] = ['type' => $type, 'description' => $description];
@@ -65,6 +66,7 @@ final class CodeTypeResolver
                     $matches[] = $candidate['type'];
                 }
             }
+
             // Only a unique description match resolves the code; an
             // ambiguous description leaves the stored type untouched.
             return count($matches) === 1 ? $matches[0] : $codetype;
@@ -85,6 +87,7 @@ final class CodeTypeResolver
         if ($value === '' || !str_contains($value, ':')) {
             return $value;
         }
+
         [$codetype, $code] = explode(':', $value, 2);
         $resolved = self::resolve($codetype, $code, $codedesc);
         return $resolved === $codetype ? $value : $resolved . ':' . $code;

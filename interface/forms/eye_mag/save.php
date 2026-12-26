@@ -320,8 +320,10 @@ if (($input['action'] ?? '') === 'dotphrase') {
                         QueryUtils::sqlStatementThrowException("UPDATE form_eye_dotphrases SET active=0 WHERE id=? AND visibility='shared'", [$sourceId]);
                     }
                 }
-                QueryUtils::sqlStatementThrowException("UPDATE form_eye_dotphrases SET visibility='shared', active=1, updated_at=? WHERE id=?",
-                    [date('Y-m-d H:i:s'), $id]);
+                QueryUtils::sqlStatementThrowException(
+                    "UPDATE form_eye_dotphrases SET visibility='shared', active=1, updated_at=? WHERE id=?",
+                    [date('Y-m-d H:i:s'), $id]
+                );
                 $out = ['ok' => true, 'msg' => 'shared'];
                 break;
 
@@ -336,8 +338,10 @@ if (($input['action'] ?? '') === 'dotphrase') {
                     $out['msg'] = 'not your phrase';
                     break;
                 }
-                QueryUtils::sqlStatementThrowException("UPDATE form_eye_dotphrases SET visibility='private', updated_at=? WHERE id=?",
-                    [date('Y-m-d H:i:s'), $id]);
+                QueryUtils::sqlStatementThrowException(
+                    "UPDATE form_eye_dotphrases SET visibility='private', updated_at=? WHERE id=?",
+                    [date('Y-m-d H:i:s'), $id]
+                );
                 $out = ['ok' => true, 'msg' => 'unshared'];
                 break;
 
@@ -1917,9 +1921,6 @@ if ($_REQUEST['canvas'] ?? '') {
             "UPDATE form_eye_neuro SET NEURO_DRAWING_JSON=? WHERE id=? AND pid=?",
             [$overlayJson, EyeFormData::integer($id), EyeFormData::integer($pid)]
         );
-    }
-
-    if ($zone === 'NEURO') {
         // Do not write patient image bytes into the SQL audit log.
         QueryUtils::sqlStatementThrowException(
             'UPDATE form_eye_mag_drawing_overlays SET raster_base=?, raster_legacy=? WHERE form_id=? AND pid=? AND zone=?',
