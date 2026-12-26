@@ -39,7 +39,7 @@ final class AuditBindRedactor
         ?LoggerInterface $logger = null,
     ): string {
         if (!self::namesSensitiveColumn($statement)) {
-            return self::withBinds($statement, $binds, static fn (mixed $value): string => self::quote($value));
+            return self::withBinds($statement, $binds, self::quote(...));
         }
 
         $write = self::isWrite($statement);
@@ -69,8 +69,11 @@ final class AuditBindRedactor
      */
     public static function reveal(string $comment, CryptoInterface $crypto, bool $allowed): string
     {
-        return Preg::replaceCallback(
+        return Preg::replaceCallbackStrictGroups(
             '/\{ssn\}(.*?)\{\/ssn\}/',
+            /**
+             * @param array<int|string, string> $match
+             */
             static function (array $match) use ($crypto, $allowed): string {
                 if (!$allowed) {
                     return '[redacted]';
@@ -120,8 +123,11 @@ final class AuditBindRedactor
         ?CryptoInterface $crypto,
         ?LoggerInterface $logger,
     ): string {
-        return Preg::replaceCallback(
+        return Preg::replaceCallbackStrictGroups(
             "/'([^']*)'/",
+            /**
+             * @param array<int|string, string> $match
+             */
             static function (array $match) use ($write, $crypto, $logger): string {
                 if (!self::isSsnShape($match[1])) {
                     return $match[0];
@@ -143,10 +149,15 @@ final class AuditBindRedactor
         }
         try {
             $cipher = $crypto->encryptForDatabase($plain);
-        } catch (CryptoGenException $failure) {
+        } catch (CryptoGenException $cryptoGenException) {
             $logger?->error('Could not encrypt a social security number for the audit comment', [
-                'exception' => $failure,
+                'exception' => $cryptoGenException,
             ]);
+
+            return "'[redacted]'";
+        }
+        if ($cipher === '' || $cipher === $plain) {
+            $logger?->error('Could not encrypt a social security number for the audit comment');
 
             return "'[redacted]'";
         }
