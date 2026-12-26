@@ -660,11 +660,9 @@ header('Content-type: text/html; charset=utf-8');
                             ? 'Updating version indicators. ' . xlt('Patch was also installed, updating version patch indicator')
                             : 'Updating version indicators';
 
-                        $accountLogger = OEGlobalsBag::getInstance()->getKernel()->getContainer()->get(\Psr\Log\LoggerInterface::class);
-                        if (!$accountLogger instanceof \Psr\Log\LoggerInterface) {
-                            throw new \LogicException('The application logger is missing.');
-                        }
-                        $accountResult = \OpenEMR\Common\Logging\Audit\AuditDatabaseAccountApplicator::ensure($accountLogger);
+                        $accountResult = \OpenEMR\Common\Logging\Audit\AuditDatabaseAccountApplicator::ensure(
+                            ServiceContainer::getLogger(),
+                        );
                         $accountStatus = ServiceContainer::getTwig()->render(
                             'core/audit-account-status.html.twig',
                             ['succeeded' => $accountResult->succeeded, 'message' => $accountResult->message],
