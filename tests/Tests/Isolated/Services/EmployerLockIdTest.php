@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The employer lock id accepts a whole patient id that arrived as a float or as text.
+ * The employer lock id is the integer a BIGINT column stores.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -33,19 +33,23 @@ class EmployerLockIdTest extends TestCase
             'digits' => ['42', 42],
             'leading plus' => ['+42', 42],
             'leading plus and a zero fraction' => ['+42.0', 42],
-            'leading plus and a fraction' => ['+42.5', 42],
+            'leading plus and a fraction' => ['+42.5', 43],
             'two plus signs' => ['++42', 0],
             'one decimal zero' => ['42.0', 42],
             'two decimal zeros' => ['42.00', 42],
             'padded' => ['00042', 42],
             'zero int' => [0, 0],
             'zero float' => [0.0, 0],
-            'fraction' => [42.5, 42],
-            'fraction text' => ['42.5', 42],
+            'fraction' => [42.5, 43],
+            'fraction text' => ['42.5', 43],
             'trailing dot' => ['42.', 42],
             'plus trailing dot' => ['+42.', 42],
             'exponent zero' => ['42e0', 42],
-            'exponent one' => ['42e1', 42],
+            'exponent one' => ['42e1', 420],
+            'exponent sixteen' => ['9e+16', 90000000000000000],
+            'half up' => ['9.5', 10],
+            'under half' => ['9.4', 9],
+            'rejected text' => ['9abc', 0],
             'form feed' => ["\f42", 0],
             'blank' => ['', 0],
             'infinity' => [INF, 0],

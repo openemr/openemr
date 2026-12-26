@@ -327,6 +327,13 @@ class LbfSavePathTest extends TestCase
         $this->assertSame('ZZ nurse', $row['occupation']);
         $this->assertSame('ZZ mill', $row['industry']);
 
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            DELETE FROM layout_options
+            WHERE form_id = ? AND field_id = ?
+            SQL,
+            [self::FORM, 'industry']
+        );
         $this->layoutField('city', 'D', 74, 2, '');
         $this->postForm([
             'form_city' => 'Other',
