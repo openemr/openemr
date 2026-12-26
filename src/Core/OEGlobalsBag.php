@@ -318,8 +318,9 @@ class OEGlobalsBag extends ParameterBag
     {
         $stored = $this->get($key);
         ServiceContainer::getLogger()->warning(
-            'Global is not usable as its declared type; falling back to the default. '
-            . 'Correct it in Administration > Globals.',
+            // Code builds the array globals, so there is nothing to correct in the settings screen.
+            'Global is not usable as its declared type; falling back to the default.'
+            . (is_array($default) ? '' : ' Correct it in Administration > Globals.'),
             [
                 'global' => $key,
                 'stored' => is_scalar($stored) ? (string) $stored : get_debug_type($stored),

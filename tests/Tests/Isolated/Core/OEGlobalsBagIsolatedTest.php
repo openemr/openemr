@@ -186,6 +186,8 @@ final class OEGlobalsBagIsolatedTest extends TestCase
         $this->assertCount(1, $logger->records);
         $record = $logger->records[0];
         $this->assertSame(LogLevel::WARNING, $record['level']);
+        // Code builds array globals, so the settings screen has nothing to correct.
+        $this->assertStringNotContainsString('Administration > Globals', (string) $record['message']);
         $this->assertSame('code_types', $record['context']['global'] ?? null);
         $this->assertSame('ICD10', $record['context']['stored'] ?? null);
         $this->assertSame('array', $record['context']['default'] ?? null);
