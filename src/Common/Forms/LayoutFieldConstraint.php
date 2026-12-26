@@ -22,6 +22,7 @@ final class LayoutFieldConstraint
     /**
      * One address shape for the browser and the server.
      * A consecutive dot is not an address, and a trailing newline is not the end of it.
+     * The server uses Unicode whitespace, matching the browser.
      */
     private const EMAIL_BODY = '^(?:[^\\s@.]+(?:\\.[^\\s@.]+)*)@(?:[^\\s@.]+\\.)+[^\\s@.]+$';
 
@@ -361,7 +362,7 @@ JS;
 
     private static function isEmail(string $value): bool
     {
-        return Preg::isMatch('/' . self::EMAIL_BODY . '/D', $value) === true;
+        return Preg::isMatch('/(*UCP)' . self::EMAIL_BODY . '/uD', $value) === true;
     }
 
     private static function isDate(string $value): bool
