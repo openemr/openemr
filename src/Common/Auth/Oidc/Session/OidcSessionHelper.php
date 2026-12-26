@@ -29,7 +29,7 @@ final readonly class OidcSessionHelper
     private const KEY_AUDIENCE = 'oidc_audience';
     private const KEY_SUBJECT = 'oidc_subject';
     private const KEY_REVOCATION_KEY = 'oidc_jti';
-    private const KEY_REPLACED_REVOCATION_KEY = 'oidc_replaced_jti';
+    private const KEY_REPLACED_TOKENS = 'oidc_replaced_tokens';
     private const KEY_LAST_REFRESH = 'oidc_last_refresh';
     private const AUTH_METHOD_OIDC = 'oidc';
 
@@ -57,14 +57,35 @@ final readonly class OidcSessionHelper
 
     /**
      * Moves the session onto a refreshed token for the same identity. Keeps
-     * the replaced token's revocation key, so a revocation of that token
-     * recorded while the refresh ran still ends the session.
+     * the replaced token's revocation key, so a later revocation of that
+     * token, or one recorded while the refresh ran, still ends the session.
      */
     public function updateTokenExpiry(ValidatedToken $token): void
     {
+        $replacedKey = $this->getRevocationKey();
+        $replacedExpiry = $this->getTokenExpiry();
+        if ($replacedKey !== null && $replacedExpiry !== null) {
+            $this->session->set(self::KEY_REPLACED_TOKENS, [
+                ...$this->replacedTokens(),
+                ['key' => $replacedKey, 'expiry' => $replacedExpiry],
+            ]);
+        }
         $this->session->set(self::KEY_TOKEN_EXPIRY, $token->expiresAt->getTimestamp());
-        $this->session->set(self::KEY_REPLACED_REVOCATION_KEY, $this->getRevocationKey());
         $this->session->set(self::KEY_REVOCATION_KEY, $token->revocationKey);
+    }
+
+    /**
+     * Drops the replaced tokens that have expired, whose revocation no longer
+     * matters. Without this, the list and its lookups grow with every refresh.
+     *
+     * @param int $now Unix time
+     */
+    public function forgetExpiredReplacedTokens(int $now): void
+    {
+        $this->session->set(self::KEY_REPLACED_TOKENS, array_values(array_filter(
+            $this->replacedTokens(),
+            static fn (array $token): bool => $token['expiry'] > $now,
+        )));
     }
 
     public function isOidcSession(): bool
@@ -114,12 +135,12 @@ final readonly class OidcSessionHelper
     }
 
     /**
-     * Whether the token the session rests on, or the one its last refresh
-     * replaced, was revoked.
+     * Whether the token the session rests on, or one that a refresh replaced,
+     * was revoked.
      */
     public function isTokenRevoked(TokenRevocationCheckerInterface $checker): bool
     {
-        foreach ([$this->getRevocationKey(), $this->nonEmptyString(self::KEY_REPLACED_REVOCATION_KEY)] as $key) {
+        foreach ([$this->getRevocationKey(), ...array_column($this->replacedTokens(), 'key')] as $key) {
             if ($key !== null && $checker->isRevoked($key)) {
                 return true;
             }
@@ -156,12 +177,29 @@ final readonly class OidcSessionHelper
                 self::KEY_AUDIENCE,
                 self::KEY_SUBJECT,
                 self::KEY_REVOCATION_KEY,
-                self::KEY_REPLACED_REVOCATION_KEY,
+                self::KEY_REPLACED_TOKENS,
                 self::KEY_LAST_REFRESH,
             ] as $key
         ) {
             $this->session->remove($key);
         }
+    }
+
+    /**
+     * @return list<array{key: non-empty-string, expiry: int}>
+     */
+    private function replacedTokens(): array
+    {
+        $stored = $this->session->get(self::KEY_REPLACED_TOKENS);
+        $tokens = [];
+        foreach (is_array($stored) ? $stored : [] as $token) {
+            $key = is_array($token) ? ($token['key'] ?? null) : null;
+            $expiry = is_array($token) ? ($token['expiry'] ?? null) : null;
+            if (is_string($key) && $key !== '' && is_int($expiry)) {
+                $tokens[] = ['key' => $key, 'expiry' => $expiry];
+            }
+        }
+        return $tokens;
     }
 
     /**
