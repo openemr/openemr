@@ -1482,6 +1482,11 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/eye_mag/SpectacleRx.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^header\\(\\) sends response headers directly and is forbidden\\. Set headers on a Symfony Response \\(\\$response\\-\\>headers\\-\\>set\\(\\), HeaderUtils\\:\\:makeDisposition\\(\\) for Content\\-Disposition\\)\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/SpectacleRx.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Inline HTML outside a PHP block is forbidden\\. Render markup with a Twig template\\.$#',
     'count' => 1074,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/a_issue.php',
@@ -1502,6 +1507,16 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/eye_mag/asset_manager.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^header\\(\\) sends response headers directly and is forbidden\\. Set headers on a Symfony Response \\(\\$response\\-\\>headers\\-\\>set\\(\\), HeaderUtils\\:\\:makeDisposition\\(\\) for Content\\-Disposition\\)\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/asset_manager.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^http_response_code\\(\\) sends response headers directly and is forbidden\\. Set the status on a Symfony Response \\(new Response\\(\\$body, \\$status\\) or \\$response\\-\\>setStatusCode\\(\\)\\)\\.$#',
+    'count' => 10,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/asset_manager.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Inline HTML outside a PHP block is forbidden\\. Render markup with a Twig template\\.$#',
     'count' => 80,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/dilation_meds.php',
@@ -1509,6 +1524,11 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
     'count' => 16,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/dilation_meds.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^header\\(\\) sends response headers directly and is forbidden\\. Set headers on a Symfony Response \\(\\$response\\-\\>headers\\-\\>set\\(\\), HeaderUtils\\:\\:makeDisposition\\(\\) for Content\\-Disposition\\)\\.$#',
+    'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/dilation_meds.php',
 ];
 $ignoreErrors[] = [
@@ -1522,7 +1542,27 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/eye_mag/document_notes.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^header\\(\\) sends response headers directly and is forbidden\\. Set headers on a Symfony Response \\(\\$response\\-\\>headers\\-\\>set\\(\\), HeaderUtils\\:\\:makeDisposition\\(\\) for Content\\-Disposition\\)\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/document_notes.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^http_response_code\\(\\) sends response headers directly and is forbidden\\. Set the status on a Symfony Response \\(new Response\\(\\$body, \\$status\\) or \\$response\\-\\>setStatusCode\\(\\)\\)\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/document_notes.php',
+];
+$ignoreErrors[] = [
     'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/drawing_background.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^header\\(\\) sends response headers directly and is forbidden\\. Set headers on a Symfony Response \\(\\$response\\-\\>headers\\-\\>set\\(\\), HeaderUtils\\:\\:makeDisposition\\(\\) for Content\\-Disposition\\)\\.$#',
+    'count' => 3,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/drawing_background.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^http_response_code\\(\\) sends response headers directly and is forbidden\\. Set the status on a Symfony Response \\(new Response\\(\\$body, \\$status\\) or \\$response\\-\\>setStatusCode\\(\\)\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/drawing_background.php',
 ];
@@ -1569,6 +1609,16 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
     'count' => 4,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/motility_display.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^header\\(\\) sends response headers directly and is forbidden\\. Set headers on a Symfony Response \\(\\$response\\-\\>headers\\-\\>set\\(\\), HeaderUtils\\:\\:makeDisposition\\(\\) for Content\\-Disposition\\)\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/motility_display.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^http_response_code\\(\\) sends response headers directly and is forbidden\\. Set the status on a Symfony Response \\(new Response\\(\\$body, \\$status\\) or \\$response\\-\\>setStatusCode\\(\\)\\)\\.$#',
+    'count' => 3,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/motility_display.php',
 ];
 $ignoreErrors[] = [
@@ -1637,8 +1687,13 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/eye_mag/save.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^header\\(\\) sends response headers directly and is forbidden\\. Set headers on a Symfony Response \\(\\$response\\-\\>headers\\-\\>set\\(\\), HeaderUtils\\:\\:makeDisposition\\(\\) for Content\\-Disposition\\)\\.$#',
+    'count' => 4,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/save.php',
+];
+$ignoreErrors[] = [
     'message' => '#^http_response_code\\(\\) sends response headers directly and is forbidden\\. Set the status on a Symfony Response \\(new Response\\(\\$body, \\$status\\) or \\$response\\-\\>setStatusCode\\(\\)\\)\\.$#',
-    'count' => 2,
+    'count' => 24,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/save.php',
 ];
 $ignoreErrors[] = [
