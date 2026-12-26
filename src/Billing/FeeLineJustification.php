@@ -39,14 +39,16 @@ final class FeeLineJustification
     }
 
     /**
-     * A fee line with an empty justify value takes the diagnosis codes
-     * on the same save. A line that already has one is left as it was.
+     * A fee line with an empty justify value takes the diagnoses of the
+     * type its code type names. A legacy flag with no type name still
+     * takes every diagnosis on the same save. A line that already has
+     * a justification is left as it was.
      * The text is the fee sheet's pre-save form: code type, a bar, the
      * code, and a comma between diagnoses. Save turns the commas into
      * colons and adds the trailing colon.
      *
      * @param array<int|string, mixed> $lines
-     * @param array<string, array{diag: bool, just: bool}> $codeTypes
+     * @param array<string, array{diag: bool, just: string}> $codeTypes
      * @return array<int|string, mixed>
      */
     public static function apply(array $lines, array $codeTypes): array
@@ -56,7 +58,10 @@ final class FeeLineJustification
         if (!self::needsJustify($lines, $codeTypes)) {
             return $lines;
         }
-        $diagnoses = [];
+        /** @var array<string, string> $all */
+        $all = [];
+        /** @var array<string, array<string, string>> $byType */
+        $byType = [];
         foreach ($lines as $line) {
             if (!is_array($line)) {
                 continue;
@@ -73,15 +78,18 @@ final class FeeLineJustification
                 self::$rejected++;
                 continue;
             }
-            $diagnoses[$codeType . '|' . $code] = $codeType . '|' . $code;
+            $pair = $codeType . '|' . $code;
+            $all[$pair] = $pair;
+            $byType[$codeType][$pair] = $pair;
         }
 
-        if ($diagnoses === []) {
+        if ($all === []) {
             self::logRejected();
             return $lines;
         }
 
-        $joined = self::withinColumn($diagnoses);
+        /** @var array<string, string> $joinedFor */
+        $joinedFor = [];
         $updated = [];
         foreach ($lines as $key => $line) {
             if (!is_array($line)) {
@@ -91,15 +99,20 @@ final class FeeLineJustification
             $codeType = trim(self::text($line['code_type'] ?? null));
             $code = trim(self::text($line['code'] ?? null));
             $justify = trim(self::text($line['justify'] ?? null));
+            $token = self::justifierToken($codeTypes[$codeType]['just'] ?? null);
             if (
                 $codeType !== ''
                 && $code !== ''
-                && ($codeTypes[$codeType]['just'] ?? false) === true
+                && $token !== ''
                 && !self::marked($line['del'] ?? null)
                 && !self::marked($line['billed'] ?? null)
                 && $justify === ''
             ) {
-                $line['justify'] = $joined;
+                if (!array_key_exists($token, $joinedFor)) {
+                    $source = $token === '*' ? $all : ($byType[$token] ?? []);
+                    $joinedFor[$token] = self::withinColumn($source);
+                }
+                $line['justify'] = $joinedFor[$token];
             }
             $updated[$key] = $line;
         }
@@ -112,7 +125,7 @@ final class FeeLineJustification
 
     /**
      * @param array<int|string, mixed> $lines
-     * @param array<string, array{diag: bool, just: bool}> $codeTypes
+     * @param array<string, array{diag: bool, just: string}> $codeTypes
      */
     private static function needsJustify(array $lines, array $codeTypes): bool
     {
@@ -126,7 +139,7 @@ final class FeeLineJustification
             if (
                 $codeType !== ''
                 && $code !== ''
-                && ($codeTypes[$codeType]['just'] ?? false) === true
+                && self::justifierToken($codeTypes[$codeType]['just'] ?? null) !== ''
                 && !self::marked($line['del'] ?? null)
                 && !self::marked($line['billed'] ?? null)
                 && $justify === ''
@@ -162,7 +175,7 @@ final class FeeLineJustification
 
     /**
      * @param array<mixed> $codeTypes
-     * @return array<string, array{diag: bool, just: bool}>
+     * @return array<string, array{diag: bool, just: string}>
      */
     public static function flagsFrom(array $codeTypes): array
     {
@@ -173,7 +186,7 @@ final class FeeLineJustification
             }
             $flags[(string) $key] = [
                 'diag' => self::diagnosisType($info['diag'] ?? null),
-                'just' => self::acceptsJustify($info['just'] ?? null),
+                'just' => self::justifierToken($info['just'] ?? null),
             ];
         }
 
@@ -217,16 +230,25 @@ final class FeeLineJustification
     }
 
     /**
-     * `code_types.just` is the justifier's code-type name, or empty.
-     * A test may pass `1` or `true` for the same "present" case.
+     * `code_types.ct_just` names the diagnosis type that may justify this
+     * procedure. `*` is only the legacy "present" flag (`1` or `true`),
+     * which has no type name and therefore still takes every diagnosis.
      */
-    private static function acceptsJustify(mixed $value): bool
+    private static function justifierToken(mixed $value): string
     {
         if (is_string($value)) {
-            return $value !== '' && $value !== '0';
+            $name = trim($value);
+            if ($name === '' || $name === '0') {
+                return '';
+            }
+
+            return $name;
+        }
+        if ($value === true || $value === 1) {
+            return '*';
         }
 
-        return $value === true || $value === 1;
+        return '';
     }
 
     private static function text(mixed $value): string

@@ -160,7 +160,7 @@ final class FeeLineJustificationTest extends TestCase
             3 => 'skip',
         ]);
 
-        $this->assertTrue($flags['CPT4']['just']);
+        $this->assertSame('*', $flags['CPT4']['just']);
         $this->assertFalse($flags['CPT4']['diag']);
         $this->assertArrayNotHasKey('3', $flags);
     }
@@ -172,10 +172,52 @@ final class FeeLineJustificationTest extends TestCase
             'ICD10' => ['diag' => '1', 'just' => ''],
         ]);
 
-        $this->assertTrue($flags['CPT4']['just']);
+        $this->assertSame('ICD10', $flags['CPT4']['just']);
         $this->assertFalse($flags['CPT4']['diag']);
         $this->assertTrue($flags['ICD10']['diag']);
-        $this->assertFalse($flags['ICD10']['just']);
+        $this->assertSame('', $flags['ICD10']['just']);
+    }
+
+    public function testANamedJustifierOmitsOtherDiagnosisTypes(): void
+    {
+        $lines = [
+            ['code_type' => 'ICD10', 'code' => 'I10', 'justify' => ''],
+            ['code_type' => 'SNOMED', 'code' => '38341003', 'justify' => ''],
+            ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'SNOMED' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => 'ICD10'],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[2]);
+        $this->assertSame('ICD10|I10', $saved[2]['justify']);
+    }
+
+    public function testTwoProceduresKeepTheirOwnDiagnosisTypes(): void
+    {
+        $lines = [
+            ['code_type' => 'ICD10', 'code' => 'I10', 'justify' => ''],
+            ['code_type' => 'ICD9', 'code' => '401.9', 'justify' => ''],
+            ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''],
+            ['code_type' => 'HCPCS', 'code' => 'G0438', 'justify' => ''],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'ICD9' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => 'ICD10'],
+            'HCPCS' => ['diag' => false, 'just' => 'ICD9'],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[2]);
+        $this->assertIsArray($saved[3]);
+        $this->assertSame('ICD10|I10', $saved[2]['justify']);
+        $this->assertSame('ICD9|401.9', $saved[3]['justify']);
     }
 
     public function testAMultibyteDiagnosisIsMeasuredInCharacters(): void
