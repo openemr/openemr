@@ -18,6 +18,7 @@ namespace OpenEMR\Tests\Services\Modules\FaxSMS;
 use Composer\Autoload\ClassLoader;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use OpenEMR\Modules\FaxSMS\Controller\ClickatellSMSClient;
+use OpenEMR\Modules\FaxSMS\Controller\FarazSMSClient;
 use OpenEMR\Modules\FaxSMS\Controller\TwilioSMSClient;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -57,6 +58,7 @@ final class SmsClientRequestFallbackTest extends TestCase
     {
         yield 'Twilio' => [TwilioSMSClient::class];
         yield 'Clickatell' => [ClickatellSMSClient::class];
+        yield 'Faraz SMS' => [FarazSMSClient::class];
     }
 
     /**
@@ -90,6 +92,7 @@ final class SmsClientRequestFallbackTest extends TestCase
     {
         yield 'Twilio' => [TwilioSMSClient::class, 'n/a'];
         yield 'Clickatell' => [ClickatellSMSClient::class, '( )'];
+        yield 'Faraz SMS' => [FarazSMSClient::class, '( )'];
     }
 
     /**
@@ -178,14 +181,18 @@ final class SmsClientRequestFallbackTest extends TestCase
      * @param class-string<AppDispatch> $class
      * @param array<string, string> $post
      */
-    private function client(string $class, array $post): TwilioSMSClient|ClickatellSMSClient
+    private function client(string $class, array $post): TwilioSMSClient|ClickatellSMSClient|FarazSMSClient
     {
         $client = $this->getMockBuilder($class)
             ->disableOriginalConstructor()
             ->onlyMethods(['authenticate'])
             ->getMock();
         $client->method('authenticate')->willReturn(1);
-        $this->assertTrue($client instanceof TwilioSMSClient || $client instanceof ClickatellSMSClient);
+        $this->assertTrue(
+            $client instanceof TwilioSMSClient
+            || $client instanceof ClickatellSMSClient
+            || $client instanceof FarazSMSClient
+        );
         (new \ReflectionProperty($class, 'request'))->setValue($client, Request::create('/', 'POST', $post));
         return $client;
     }
