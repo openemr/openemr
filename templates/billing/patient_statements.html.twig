@@ -66,6 +66,16 @@
                        title="{{ 'List only invoices last sent a statement before this date, or never sent one'|xla }}" />
             </div>
             <div class="form-group col-lg">
+                <label class="control-label" for="form_stmt_count_from">{{ "Statements Sent From"|xlt }}:</label>
+                <input type="number" min="0" step="1" name="form_stmt_count_from" id="form_stmt_count_from" class="form-control" value="{{ filters.statementsFrom|attr }}"
+                       title="{{ 'List only invoices sent at least this many statements (the Prv count)'|xla }}" />
+            </div>
+            <div class="form-group col-lg">
+                <label class="control-label" for="form_stmt_count_to">{{ "Statements Sent To"|xlt }}:</label>
+                <input type="number" min="0" step="1" name="form_stmt_count_to" id="form_stmt_count_to" class="form-control" value="{{ filters.statementsTo|attr }}"
+                       title="{{ 'List only invoices sent at most this many statements (the Prv count)'|xla }}" />
+            </div>
+            <div class="form-group col-lg">
                 <label class="control-label" for="form_show_nothing_due"
                        title="{{ 'Due Pt: also list patients whose credits on other visits cover what they owe (no statement goes out for them)'|xla }}">{{ "Show Nothing Due"|xlt }}:</label>
                 <input type="checkbox" name="form_show_nothing_due" id="form_show_nothing_due" value="1"{% if filters.showNothingDue %} checked{% endif %} />
