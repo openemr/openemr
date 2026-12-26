@@ -38,7 +38,6 @@
     <exclude name="PSR2.Classes.PropertyDeclaration.Multiple"/>
     <exclude name="PSR2.Classes.PropertyDeclaration.ScopeMissing"/>
     <exclude name="PSR2.ControlStructures.SwitchDeclaration.TerminatingComment"/>
-    <exclude name="PSR2.Files.ClosingTag.NotAllowed"/>
     <exclude name="PSR2.Methods.MethodDeclaration.Underscore"/>
     <exclude name="Squiz.Classes.ValidClassName.NotPascalCase"/>
     <exclude name="Squiz.WhiteSpace.ScopeClosingBrace.ContentBefore"/>

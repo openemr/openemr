@@ -145,4 +145,3 @@ $smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version());
 $smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken(session: $session));
 
 $smarty->display('phpgacl/edit_object_sections.tpl');
-?>

@@ -3756,4 +3756,3 @@ class GaclApi extends Gacl
             return TRUE;
     }
 }
-?>

@@ -231,5 +231,3 @@ function profiler_stop($name): void
         OEGlobalsBag::getInstance()->get("midcom_profiler")->stopTimer($name);
     }
 }
-
-?>

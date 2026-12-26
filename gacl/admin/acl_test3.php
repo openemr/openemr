@@ -143,4 +143,3 @@ $smarty->assign("phpgacl_version", $gacl_api->get_version());
 $smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version());
 
 $smarty->display('phpgacl/acl_test3.tpl');
-?>
