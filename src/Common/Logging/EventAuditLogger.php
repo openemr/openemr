@@ -745,9 +745,6 @@ class EventAuditLogger implements AuditLoggerInterface
             return;
         }
         foreach ($forms[1] as $formTable) {
-            if (!is_string($formTable)) {
-                continue;
-            }
             $name = strtolower($formTable);
             if ($name !== $matchedTable) {
                 $this->pendingSelects->addReadTable($name);
