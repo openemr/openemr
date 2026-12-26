@@ -149,10 +149,8 @@ class ModulesApplication
         $zendConfigurationPathCheck = $zendConfigurationPath . DIRECTORY_SEPARATOR . "module";
         self::checkModuleScriptPathForEnabledModule(self::MODULE_TYPE_LAMINAS, $webRootPath, $zendConfigurationPathCheck);
         $modulePaths ??= self::getDefaultZendModulePaths($zendConfigurationPath);
-        // we skip the audit log as it has no bearing on user activity and is core system related...
-        $resultSet = sqlStatementNoLog($statement = "SELECT mod_id, mod_name, mod_directory FROM modules WHERE mod_active = 1 AND type = 1 ORDER BY `mod_ui_order`, `date`");
         $db_modules = [];
-        while (($row = sqlFetchArray($resultSet)) !== false) {
+        foreach (static::fetchEnabledZendModules() as $row) {
             $moduleNameValue = $row["mod_name"] ?? '';
             $moduleName = is_string($moduleNameValue) ? $moduleNameValue : '';
             $moduleDirectoryValue = $row['mod_directory'] ?? '';
@@ -176,6 +174,14 @@ class ModulesApplication
             ];
         }
         return $db_modules;
+    }
+
+    /** @return array<array<string, mixed>> */
+    protected static function fetchEnabledZendModules(): array
+    {
+        return QueryUtils::fetchRecordsNoLog(
+            "SELECT mod_id, mod_name, mod_directory FROM modules WHERE mod_active = 1 AND type = 1 ORDER BY `mod_ui_order`, `date`"
+        );
     }
 
     /**
@@ -204,7 +210,7 @@ class ModulesApplication
 
     /**
      * Checks whether a module name resolves to a loadable Laminas Module
-     * class or a Module.php file in one of the configured module paths.
+     * class, archive, or Module.php file in one of the configured module paths.
      *
      * @param string[] $modulePaths
      */
@@ -214,7 +220,7 @@ class ModulesApplication
             return false;
         }
 
-        if (class_exists($moduleName . '\\Module')) {
+        if (class_exists($moduleName . '\\Module') || class_exists($moduleName)) {
             return true;
         }
 
@@ -226,6 +232,9 @@ class ModulesApplication
 
             $moduleDirectory = rtrim($modulePath, '/\\') . DIRECTORY_SEPARATOR . $moduleClassPath;
             if (is_file($moduleDirectory . DIRECTORY_SEPARATOR . 'Module.php')) {
+                return true;
+            }
+            if (extension_loaded('phar') && (is_file($moduleDirectory . '.phar') || is_file($moduleDirectory . '.tar'))) {
                 return true;
             }
         }

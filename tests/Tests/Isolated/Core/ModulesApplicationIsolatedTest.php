@@ -46,9 +46,6 @@ namespace OpenEMR\Core {
             array|false $binds = false,
             bool $throw_exception_on_error = false
         ): ModulesApplicationTestSqlResult {
-            if (str_contains($statement, 'SELECT mod_id, mod_name, mod_directory FROM modules')) {
-                return new ModulesApplicationTestSqlResult(ModulesApplicationTestSqlState::$rows);
-            }
             return new ModulesApplicationTestSqlResult([]);
         }
     }
@@ -114,6 +111,11 @@ namespace OpenEMR\Tests\Isolated\Core {
             return self::$disabledModuleIds;
         }
 
+        protected static function fetchEnabledZendModules(): array
+        {
+            return ModulesApplicationTestSqlState::$rows;
+        }
+
         protected static function forceDisableZendModule(mixed $moduleId): void
         {
             self::$disabledModuleIds[] = $moduleId;
@@ -164,6 +166,20 @@ namespace OpenEMR\Tests\Isolated\Core {
                 eval('namespace ' . $autoloadedModule . ' { class Module {} }');
             }
             $this->assertTrue(ModulesApplication::isZendModuleResolvable($autoloadedModule, []));
+            $this->assertTrue(ModulesApplication::isZendModuleResolvable($autoloadedModule . '\\Module', []));
+        }
+
+        public function testZendModuleArchives(): void
+        {
+            if (!extension_loaded('phar')) {
+                self::markTestSkipped('Phar is required for module archives.');
+            }
+            foreach (['phar', 'tar'] as $extension) {
+                $path = $this->temporaryDirectory . '/Reports.' . $extension;
+                touch($path);
+                $this->assertTrue(ModulesApplication::isZendModuleResolvable('Reports', [$this->temporaryDirectory]));
+                unlink($path);
+            }
         }
 
         public function testMissingZendModuleIsDisabledLoggedOmittedAndReported(): void
