@@ -217,4 +217,39 @@ final class FeeLineJustificationTest extends TestCase
         $this->assertSame(0, FeeLineJustification::rejectedCount());
         $this->assertSame(0, FeeLineJustification::omittedCount());
     }
+
+    public function testABilledLineDoesNotReceiveAJustify(): void
+    {
+        $lines = [
+            ['code_type' => 'ICD10', 'code' => 'I10', 'justify' => ''],
+            ['code_type' => 'CPT4', 'code' => '93000', 'justify' => '', 'billed' => '1'],
+            ['code_type' => 'CPT4', 'code' => '93010', 'justify' => ''],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => false],
+            'CPT4' => ['diag' => false, 'just' => true],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertSame('', $saved[1]['justify']);
+        $this->assertSame('ICD10|I10', $saved[2]['justify']);
+    }
+
+    public function testAnEmptyCodeDoesNotReceiveAJustify(): void
+    {
+        $lines = [
+            ['code_type' => 'ICD10', 'code' => 'I10', 'justify' => ''],
+            ['code_type' => 'CPT4', 'code' => '', 'justify' => ''],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => false],
+            'CPT4' => ['diag' => false, 'just' => true],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertSame('', $saved[1]['justify']);
+        $this->assertSame(0, FeeLineJustification::omittedCount());
+    }
 }

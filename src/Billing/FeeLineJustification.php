@@ -87,11 +87,14 @@ final class FeeLineJustification
                 continue;
             }
             $codeType = trim(self::text($line['code_type'] ?? null));
+            $code = trim(self::text($line['code'] ?? null));
             $justify = trim(self::text($line['justify'] ?? null));
             if (
                 $codeType !== ''
+                && $code !== ''
                 && ($codeTypes[$codeType]['just'] ?? false) === true
                 && empty($line['del'])
+                && empty($line['billed'])
                 && $justify === ''
             ) {
                 $line['justify'] = $joined;
@@ -106,7 +109,7 @@ final class FeeLineJustification
 
 
     /**
-     * @param list<mixed> $lines
+     * @param array<int|string, mixed> $lines
      * @param array<string, array{diag: bool, just: bool}> $codeTypes
      */
     private static function needsJustify(array $lines, array $codeTypes): bool
@@ -116,11 +119,14 @@ final class FeeLineJustification
                 continue;
             }
             $codeType = trim(self::text($line['code_type'] ?? null));
+            $code = trim(self::text($line['code'] ?? null));
             $justify = trim(self::text($line['justify'] ?? null));
             if (
                 $codeType !== ''
+                && $code !== ''
                 && ($codeTypes[$codeType]['just'] ?? false) === true
                 && empty($line['del'])
+                && empty($line['billed'])
                 && $justify === ''
             ) {
                 return true;
