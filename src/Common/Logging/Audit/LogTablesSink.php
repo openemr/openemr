@@ -19,7 +19,7 @@ namespace OpenEMR\Common\Logging\Audit;
 
 use Doctrine\DBAL\Connection;
 
-readonly class LogTablesSink implements SinkInterface
+class LogTablesSink implements SinkInterface
 {
     /**
      * CRITICAL: The connection must be separate from the one used for other
@@ -34,9 +34,11 @@ readonly class LogTablesSink implements SinkInterface
      * @param null|\Closure(): Connection $fallback opened with the application
      *        account only when the dedicated account cannot connect
      */
+    private ?Connection $application = null;
+
     public function __construct(
-        private Connection $conn,
-        private ?\Closure $fallback = null,
+        private readonly Connection $conn,
+        private readonly ?\Closure $fallback = null,
     ) {
     }
 
@@ -115,6 +117,11 @@ readonly class LogTablesSink implements SinkInterface
      */
     private function insertLog(array $logData): Connection
     {
+        if ($this->application instanceof Connection) {
+            $this->application->insert('log', $logData);
+
+            return $this->application;
+        }
         try {
             $this->conn->insert('log', $logData);
 
@@ -127,6 +134,7 @@ readonly class LogTablesSink implements SinkInterface
 
         $fallback = ($this->fallback)();
         $fallback->insert('log', $logData);
+        $this->application = $fallback;
 
         return $fallback;
     }

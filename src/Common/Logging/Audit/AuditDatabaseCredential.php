@@ -100,7 +100,11 @@ final readonly class AuditDatabaseCredential
         if ($written === false) {
             throw new \RuntimeException('Unable to store the audit database account.');
         }
-        if (!chmod(self::path($siteDir), 0600)) {
+        $path = self::path($siteDir);
+        if (!chmod($path, 0600)) {
+            if (is_file($path)) {
+                unlink($path);
+            }
             throw new \RuntimeException('Unable to store the audit database account.');
         }
     }

@@ -21,6 +21,9 @@ final class AuditDatabaseCredentialTest extends TestCase
 {
     public function testAnUnreadableCredentialIsLeftAlone(): void
     {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            self::markTestSkipped('Root can still read a mode 0000 file.');
+        }
         $root = sys_get_temp_dir() . '/oe-audit-cred-' . bin2hex(random_bytes(4));
         $site = $root . '/site';
         $logs = $site . '/documents/logs_and_misc';
@@ -43,6 +46,9 @@ final class AuditDatabaseCredentialTest extends TestCase
 
     public function testAWriteOnlyCredentialIsNotReplaced(): void
     {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            self::markTestSkipped('Root can still read a mode 0200 file.');
+        }
         $root = sys_get_temp_dir() . '/oe-audit-cred-' . bin2hex(random_bytes(4));
         $site = $root . '/site';
         $logs = $site . '/documents/logs_and_misc';

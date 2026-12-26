@@ -500,6 +500,42 @@ final class LogTablesSinkTest extends TestCase
         $sink->record($this->createEvent());
     }
 
+    public function testARefusedAccountIsReusedForTheNextEvent(): void
+    {
+        $driver = new class extends \Exception implements \Doctrine\DBAL\Driver\Exception {
+            public function __construct()
+            {
+                parent::__construct('refused', 1045);
+            }
+
+            public function getSQLState(): string
+            {
+                return '28000';
+            }
+        };
+        $refused = new \Doctrine\DBAL\Exception\ConnectionException($driver, null);
+        $this->connection->expects($this->once())
+            ->method('insert')
+            ->willThrowException($refused);
+        $opens = 0;
+        $fallback = $this->createMock(Connection::class);
+        $fallback->expects($this->exactly(4))
+            ->method('insert')
+            ->willReturn(1);
+        $fallback->method('lastInsertId')->willReturn('7');
+        $sink = new LogTablesSink(
+            conn: $this->connection,
+            fallback: function () use (&$opens, $fallback): Connection {
+                $opens++;
+
+                return $fallback;
+            },
+        );
+        $sink->record($this->createEvent());
+        $sink->record($this->createEvent());
+        self::assertSame(1, $opens);
+    }
+
     public function testALostQueryResponseIsNotRetriedOnTheApplicationConnection(): void
     {
         $driver = new class extends \Exception implements \Doctrine\DBAL\Driver\Exception {

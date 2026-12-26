@@ -123,7 +123,9 @@ final class AuditDatabaseAccountApplicator
             try {
                 QueryUtils::sqlStatementThrowException($statement, [], true);
             } catch (SqlQueryException) {
-                self::dropCreatedAccount($plan);
+                if (!self::dropCreatedAccount($plan)) {
+                    return 'A separate audit database account may exist, but its grants were not applied.';
+                }
 
                 return 'A separate audit database account was not created. The application account still appends audit rows.';
             }
