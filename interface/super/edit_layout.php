@@ -237,9 +237,13 @@ function tableNameFromLayout($layout_id): string
 // be deleted or renamed.
 function isColumnReserved($tablename, $field_id): bool
 {
+    if (!is_string($tablename) || !is_string($field_id)) {
+        return false;
+    }
+
     return \OpenEMR\Common\Forms\LayoutReservedColumn::canonical(
-        (string) $field_id,
-        \OpenEMR\Common\Forms\LayoutReservedColumn::forTable((string) $tablename)
+        $field_id,
+        \OpenEMR\Common\Forms\LayoutReservedColumn::forTable($tablename)
     ) !== null;
 }
 
@@ -734,9 +738,9 @@ function genFieldOptionList($current = ''): string
 
 // Write one option line to the form.
 //
-function writeFieldLine($linedata): void
+function writeFieldLine($linedata, string $layoutTable = ''): void
 {
-    global $fld_line_no, $sources, $lbfonly, $extra_html, $validations, $UOR, $layout_tbl;
+    global $fld_line_no, $sources, $lbfonly, $extra_html, $validations, $UOR;
     ++$fld_line_no;
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -747,8 +751,9 @@ function writeFieldLine($linedata): void
     echo "<input type='hidden' name='fld[" . attr($fld_line_no) . "][group]' value='" .
          attr($linedata['group_id']) . "' class='optin' />";
     // Original field ID.
+    $keptFieldId = $linedata['field_id'] ?? null;
     echo "<input type='hidden' name='fld[" . attr($fld_line_no) . "][originalid]' value='" .
-         attr($linedata['field_id']) . "' />";
+         attr($keptFieldId) . "' />";
 
     echo "<div class='input-group'><div class='input-group-prepend'><div class='input-group-text'><input type='checkbox' class='selectfield' " .
             "name='"  . attr($linedata['group_id']) . "~" . attr($linedata['field_id']) . "' " .
@@ -774,7 +779,9 @@ function writeFieldLine($linedata): void
     echo "</td>\n";
 
     echo "  <td class='text-left optcell'>";
-    $reservedFieldId = ($layout_tbl !== '' && isColumnReserved($layout_tbl, (string) $linedata['field_id']));
+    $reservedFieldId = $layoutTable !== ''
+        && is_string($keptFieldId)
+        && isColumnReserved($layoutTable, $keptFieldId);
     echo "<input type='text' name='fld[" . attr($fld_line_no) . "][id]' value='" .
         attr($linedata['field_id']) . "' size='15' maxlength='31' " .
          "class='form-control form-control-sm optin' onclick='FieldIDClicked(this)'" .
@@ -1688,7 +1695,7 @@ if ($layout_id) {
         } // end new group
 
         if (!empty($row['form_id'])) {
-            writeFieldLine($row);
+            writeFieldLine($row, is_string($layout_tbl) ? $layout_tbl : '');
         }
         $prevgroup = $group_id;
     } // end while loop
