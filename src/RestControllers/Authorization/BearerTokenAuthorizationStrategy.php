@@ -26,7 +26,9 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Validators\ScopeValidatorFactory;
 use OpenEMR\Common\Auth\UuidUserAccount;
+use OpenEMR\Common\Http\ClientIpResolver;
 use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -382,10 +384,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
 
     private function authenticateUserToken(HttpRestRequest $request, AccessTokenRepository $accessTokenRepo, $tokenId, string $clientId, $userId): bool
     {
-        $ips = $request->getClientIps();
-        $ip = [
-            'ip_string' => implode(" ", $ips)
-        ];
+        $clientIp = $this->auditClientAddress($request);
 
         // check for token
         $authTokenExpiration = $accessTokenRepo->getTokenExpiration($tokenId, $clientId, $userId);
@@ -393,9 +392,9 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
             $this->logger()->debug("dispatch.php api call with missing token", [
                 'clientId' => $clientId,
                 'userId' => $userId,
-                'ip' => $ip['ip_string']
+                'ip' => $clientIp
             ]);
-            $this->auditLogger->newEvent('api', '', '', 0, "API failure: " . $ip['ip_string'] . ". Token not found for client[" . $clientId . "] and user " . $userId . ".");
+            $this->auditLogger->newEvent('api', '', '', 0, "API failure: " . $clientIp . ". Token not found for client[" . $clientId . "] and user " . $userId . ".");
             return false;
         }
         // Ensure token not expired (note an expired token should have already been caught by oauth2, however will also check here)
@@ -405,23 +404,34 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
             $this->logger()->debug("dispatch.php api call with expired token", [
                 'clientId' => $clientId,
                 'userId' => $userId,
-                'ip' => $ip['ip_string']
+                'ip' => $clientIp
             ]);
-            $this->auditLogger->newEvent('api', '', '', 0, "API failure: " . $ip['ip_string'] . ". Token expired for client[" . $clientId . "] and user " . $userId . ".");
+            $this->auditLogger->newEvent('api', '', '', 0, "API failure: " . $clientIp . ". Token expired for client[" . $clientId . "] and user " . $userId . ".");
             return false;
         }
 
         // Token authentication passed
-        $this->auditLogger->newEvent('api', '', '', 1, "API success: " . $ip['ip_string'] . ". Token successfully used for client[" . $clientId . "] and user " . $userId . ".");
+        $this->auditLogger->newEvent('api', '', '', 1, "API success: " . $clientIp . ". Token successfully used for client[" . $clientId . "] and user " . $userId . ".");
         $this->logger()->debug("dispatch.php api call with valid token", [
             'clientId' => $clientId,
             'userId' => $userId,
-            'ip' => $ip['ip_string']
+            'ip' => $clientIp
         ]);
         return true;
     }
 
+    /**
+     * The address stored on the API audit row. A trusted proxy is not the client.
+     */
+    private function auditClientAddress(HttpRestRequest $request): string
+    {
+        $remote = $request->server->getString('REMOTE_ADDR');
+        $forwarded = $request->server->get('HTTP_X_FORWARDED_FOR');
+        $forwardedFor = is_string($forwarded) ? $forwarded : '';
+        $resolver = new ClientIpResolver(OEGlobalsBag::getInstance()->getString('trusted_proxies'));
 
+        return $resolver->resolve($remote, $forwardedFor);
+    }
 
     private function verifyAccessToken(AccessTokenRepository $accessTokenRepository, Request $request)
     {
