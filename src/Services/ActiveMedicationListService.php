@@ -429,10 +429,16 @@ SQL,
     }
 
     /**
-     * Positive numeric strength, accepting a comma decimal.
+     * Positive numeric strength, accepting a comma decimal or one trailing percent.
      */
     private static function positiveNumber(string $value): bool
     {
+        if (str_ends_with($value, '%')) {
+            $value = substr($value, 0, -1);
+            if ($value === '' || str_contains($value, '%')) {
+                return false;
+            }
+        }
         if (is_numeric($value)) {
             return (float) $value > 0;
         }

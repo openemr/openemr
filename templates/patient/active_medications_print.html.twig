@@ -25,6 +25,7 @@ Printable medication list for one patient.
 {{ inactiveHtml|raw }}
 <script>
 {{ printLog|raw }}
+window.printlog_pid = {{ patientId|default(0) }};
 printLogPrint(window);
 </script>
 </body>

@@ -450,6 +450,51 @@ final class ActiveMedicationListServiceTest extends TestCase
         ], $doses);
     }
 
+    public function testMergeKeepsEachPercentStrength(): void
+    {
+        $rows = ActiveMedicationListService::merge(
+            [],
+            [
+                [
+                    'drug' => 'Hydrocortisone',
+                    'dosage' => '1',
+                    'drug_dosage_instructions' => '',
+                    'form_title' => 'cream',
+                    'interval_title' => 'BID',
+                    'size' => '1%',
+                    'unit_title' => '',
+                ],
+                [
+                    'drug' => 'Hydrocortisone',
+                    'dosage' => '1',
+                    'drug_dosage_instructions' => '',
+                    'form_title' => 'cream',
+                    'interval_title' => 'BID',
+                    'size' => '2%',
+                    'unit_title' => '',
+                ],
+                [
+                    'drug' => 'Hydrocortisone',
+                    'dosage' => '1',
+                    'drug_dosage_instructions' => '',
+                    'form_title' => 'cream',
+                    'interval_title' => 'BID',
+                    'size' => '0%',
+                    'unit_title' => '',
+                ],
+            ]
+        );
+
+        $this->assertCount(3, $rows);
+        $doses = array_column($rows, 'dose');
+        sort($doses);
+        $this->assertSame([
+            '1 cream BID',
+            '1 cream BID 1%',
+            '1 cream BID 2%',
+        ], $doses);
+    }
+
     public function testMergeKeepsARatioStrength(): void
     {
         $rows = ActiveMedicationListService::merge(
@@ -678,8 +723,10 @@ final class ActiveMedicationListServiceTest extends TestCase
             'prescriptionsHidden' => false,
             'activeHtml' => '',
             'inactiveHtml' => '',
+            'patientId' => 0,
         ]);
         $this->assertStringContainsString('>Medications<', $blank);
+        $this->assertStringContainsString('window.printlog_pid = 0;', $blank);
         $this->assertStringNotContainsString('Medications for', $blank);
         $named = $twig->render('patient/active_medications_print.html.twig', [
             'header' => '',
@@ -688,8 +735,10 @@ final class ActiveMedicationListServiceTest extends TestCase
             'prescriptionsHidden' => false,
             'activeHtml' => '',
             'inactiveHtml' => '',
+            'patientId' => 42,
         ]);
         $this->assertStringContainsString('Medications for Ada Lovelace', $named);
+        $this->assertStringContainsString('window.printlog_pid = 42;', $named);
     }
 
     public function testMergeKeepsTheIssueWhenTheStartMatches(): void

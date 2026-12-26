@@ -76,6 +76,7 @@ final class ActiveMedicationPrintPage
             [
                 'header' => is_string($header) ? $header : '',
                 'printLog' => is_string($printLog) ? $printLog : '',
+                'patientId' => $pid,
                 'patientName' => ActiveMedicationListService::patientName($patient),
                 'prescriptionsHidden' => !$includePrescriptions,
                 'activeHtml' => $section->render(
