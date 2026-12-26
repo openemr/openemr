@@ -478,7 +478,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
     }
     // If we are saving, then save.
     $fld = is_array($fldPayload) ? $fldPayload : [];
-    for ($lino = 1; $saveError === null && isset($fld[$lino]['id']); ++$lino) {
+    for ($lino = 1; isset($fld[$lino]['id']); ++$lino) {
         $iter = $fld[$lino];
         $field_id = trim((string) $iter['id']);
         $field_id_original = trim((string) $iter['originalid']);
