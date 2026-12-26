@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2026 Eric Stern
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -268,5 +270,33 @@ final class AtnaSinkTest extends TestCase
         );
 
         $sink->record($this->createEvent('patient-record-select'));
+    }
+
+    public function testXmlDropsCharactersXmlForbids(): void
+    {
+        $writer = $this->createMock(WriterInterface::class);
+        $writer->expects($this->once())
+            ->method('writeMessage')
+            ->with(self::callback(function (string $message): bool {
+                self::assertStringNotContainsString("\xEF\xBF\xBE", $message);
+                self::assertStringNotContainsString("\xEF\xBF\xBF", $message);
+                self::assertStringContainsString('ab', $message);
+                self::assertStringContainsString('x&lt;y', $message);
+                return true;
+            }));
+
+        $sink = new AtnaSink(
+            clock: $this->clock,
+            writer: $writer,
+            host: 'audit.example.com',
+            serverName: 'emr.example.com',
+            serverAddress: '192.168.1.1',
+        );
+
+        $sink->record($this->createEvent(
+            'login',
+            user: "a\xEF\xBF\xBEb\xEF\xBF\xBF",
+            comments: "x<y\xEF\xBF\xEF\xBF\xBE\xBE",
+        ));
     }
 }

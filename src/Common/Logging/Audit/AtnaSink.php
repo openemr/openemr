@@ -247,9 +247,11 @@ MSG;
 
     private function xml(string $value): string
     {
-        $value = Preg::replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $value);
+        // XML 1.0 rejects U+FFFE and U+FFFF. Escape first so a broken
+        // byte sequence cannot join into those characters.
+        $escaped = htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_XML1, 'UTF-8');
 
-        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_XML1, 'UTF-8');
+        return Preg::replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]|\xEF\xBF[\xBE\xBF]/', '', $escaped);
     }
 
     private function isEnabled(): bool
