@@ -137,6 +137,9 @@ if (isset($_GET['mode'])) {
     } elseif ($_GET['mode'] == "delete") {
         // log the event
         EventAuditLogger::getInstance()->newEvent("delete", $session->get('authUser'), $session->get('authProvider'), 1, "Immunization id " . $_GET['id'] . " deleted from pid " . $pid);
+        // remove observation results tied to this immunization (no FK cascade exists)
+        $imId = \OpenEMR\Common\Http\CurrentRequest::get()->query->getString('id');
+        \OpenEMR\Common\Database\QueryUtils::sqlStatementThrowException("DELETE FROM immunization_observation WHERE imo_im_id = ? AND imo_pid = ?", [$imId, $pid]);
         // delete the immunization
         $sql = "DELETE FROM immunizations WHERE id = ? AND patient_id = ? LIMIT 1";
         sqlStatement($sql, [$_GET['id'], $pid]);
