@@ -10,8 +10,7 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-// This script is ajax-loaded into a div by validate_csv.php, so much of
-// the normal framework does not apply.
+// The language CSV importer expects a JSON response.
 header('Content-Type: application/json');
 
 require_once("../../globals.php");
@@ -32,7 +31,7 @@ if (!AclMain::aclCheckCore('admin', 'language')) {
 }
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-// validate_csv.php sends every field with $.post(), so read the request body.
+// Both preview and commit send form-encoded POST fields.
 $body = CurrentRequest::get()->request;
 $errmsg = '';
 
