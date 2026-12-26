@@ -1179,7 +1179,13 @@ function updatePatientData($pid, $new, $create = false)
         }
         $new['pid'] = $pid;
         $result = $patientService->databaseUpdate($new);
-        return $result['pid'];
+        $updatedPid = $result['pid'];
+        // The duplicate report rescores every chart when it opens, unless this setting is off.
+        $reportRescores = OEGlobalsBag::getInstance()->getBoolean('duplicate_patient_rescore_on_load', true);
+        if (!$reportRescores && is_numeric($updatedPid)) {
+            (new DuplicatePatientService(ServiceContainer::getClock()))->recalculateScoreUnlessUnique((int) $updatedPid);
+        }
+        return $updatedPid;
     }
 
     // From the returned patient data array
