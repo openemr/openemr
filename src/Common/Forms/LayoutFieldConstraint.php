@@ -76,12 +76,7 @@ final class LayoutFieldConstraint
             $pattern = $format['pattern'] ?? null;
             if (is_string($pattern) && $pattern !== '') {
                 $pattern = self::anchored($pattern);
-                try {
-                    $matched = Preg::match('/' . str_replace('/', '\\/', $pattern) . '/', $value);
-                } catch (PcreException) {
-                    return 'pattern';
-                }
-                if ($matched !== 1) {
+                if (!self::matches($pattern, $value)) {
                     return 'pattern';
                 }
             }
@@ -92,10 +87,11 @@ final class LayoutFieldConstraint
             if (!is_array($number)) {
                 $number = [];
             }
-            if (!is_numeric($value)) {
-                return 'integer';
-            }
-            if (($number['onlyInteger'] ?? false) === true && Preg::isMatch('/^-?\d+$/', $value) !== true) {
+            if (($number['onlyInteger'] ?? false) === true) {
+                if (Preg::isMatch('/\A-?\d+\z/', $value) !== true) {
+                    return 'integer';
+                }
+            } elseif (Preg::isMatch('/\A[+-]?(?:\d+\.?\d*|\.\d+)\z/', $value) !== true) {
                 return 'integer';
             }
             $numeric = (float) $value;
@@ -109,7 +105,7 @@ final class LayoutFieldConstraint
             }
         }
 
-        if (isset($rule['pastDate'])) {
+        if (self::enabled($rule['pastDate'] ?? null)) {
             $day = self::calendarDay($value);
             if ($day === null) {
                 return 'past';
@@ -120,7 +116,7 @@ final class LayoutFieldConstraint
             }
         }
 
-        if (isset($rule['futureDate'])) {
+        if (self::enabled($rule['futureDate'] ?? null)) {
             $day = self::calendarDay($value);
             if ($day === null) {
                 return 'future';
@@ -210,10 +206,10 @@ final class LayoutFieldConstraint
             }
         }
 
-        if (isset($rule['pastDate'])) {
+        if (self::enabled($rule['pastDate'] ?? null)) {
             $tests[] = self::dateScript('past', self::yearOnly($rule['pastDate']));
         }
-        if (isset($rule['futureDate'])) {
+        if (self::enabled($rule['futureDate'] ?? null)) {
             $tests[] = self::dateScript('future', false);
         }
         if (self::enabled($rule['luhn'] ?? null)) {
@@ -240,6 +236,20 @@ if (f[{$name}] && !f[{$name}].disabled && trimlen(String(f[{$name}].value)) > 0)
 JS;
     }
 
+
+
+    private static function matches(string $pattern, string $value): bool
+    {
+        $delimiter = "\x1f";
+        if (str_contains($pattern, $delimiter)) {
+            return false;
+        }
+        try {
+            return Preg::match($delimiter . $pattern . $delimiter . 'D', $value) === 1;
+        } catch (PcreException) {
+            return false;
+        }
+    }
 
     private static function enabled(mixed $rule): bool
     {

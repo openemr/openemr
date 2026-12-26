@@ -301,6 +301,11 @@ if (
         "WHERE form_id = ? AND uor > 0 AND field_id != '' AND " .
         "edit_options != 'H' AND edit_options NOT LIKE '%0%' " .
         "ORDER BY group_id, seq", [$formname]);
+    require_once($srcdir . "/validation/LBF_Validation.php");
+    $layoutRules = json_decode(LBF_Validation::generate_validate_constraints($formname), true);
+    if (!is_array($layoutRules)) {
+        $layoutRules = [];
+    }
     while ($frow = sqlFetchArray($fres)) {
         $field_id = $frow['field_id'];
         $data_type = $frow['data_type'];
@@ -319,6 +324,20 @@ if (
             continue; // skip static text fields
         }
         $value = get_layout_form_value($frow);
+        $layoutRule = $layoutRules['form_' . $field_id] ?? null;
+        if (
+            is_array($layoutRule)
+            && is_scalar($value)
+            && \OpenEMR\Common\Forms\LayoutFieldConstraint::rejects((string) $value, $layoutRule) !== null
+        ) {
+            $skippedRule = xl('A value was not saved because it does not match the rule for this field.');
+            if (!isset($alertmsg) || $alertmsg === '' || $alertmsg === false) {
+                $alertmsg = $skippedRule;
+            } elseif (is_string($alertmsg) && !str_contains($alertmsg, $skippedRule)) {
+                $alertmsg .= ' ' . $skippedRule;
+            }
+            continue;
+        }
         // If edit option P or Q, save to the appropriate different table and skip the rest.
         $source = $frow['source'];
         if ($source == 'D' || $source == 'H') {

@@ -76,4 +76,21 @@ final class LayoutFieldConstraintTest extends TestCase
         $script = LayoutFieldConstraint::javascript(['form_when' => ['pastDate' => true]], 'Check the date');
         $this->assertStringContainsString('setUTCFullYear', $script);
     }
+
+    public function testADisabledDateRuleDoesNotReject(): void
+    {
+        $this->assertNull(LayoutFieldConstraint::rejects('2099-01-01', ['pastDate' => false]));
+        $this->assertSame('', LayoutFieldConstraint::javascript(['form_when' => ['pastDate' => false]], 'bad'));
+    }
+
+    public function testAnIntegerRuleRejectsATrailingNewline(): void
+    {
+        $this->assertSame('integer', LayoutFieldConstraint::rejects("42\n", ['numericality' => ['onlyInteger' => true]]));
+    }
+
+    public function testAPatternMayContainASlash(): void
+    {
+        $this->assertNull(LayoutFieldConstraint::rejects('01/02/2020', ['format' => ['pattern' => '\d{2}\/\d{2}\/\d{4}']]));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects("Ada Lovelace\n", ['format' => ['pattern' => "[A-Za-z]+(?:[ '-][A-Za-z]+)*"]]));
+    }
 }
