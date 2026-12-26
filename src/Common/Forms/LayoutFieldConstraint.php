@@ -65,7 +65,7 @@ final class LayoutFieldConstraint
             return 'email';
         }
 
-        if (self::enabled($rule['url'] ?? null) && Preg::isMatch('/\Ahttps?:\/\/\S+\z/', $value) !== true) {
+        if (self::enabled($rule['url'] ?? null) && !self::isUrl($value)) {
             return 'url';
         }
 
@@ -360,6 +360,15 @@ function lbfLuhn(value) {
 JS;
     }
 
+    private static function isUrl(string $value): bool
+    {
+        try {
+            return Preg::isMatch('/(*UCP)\Ahttps?:\/\/\S+\z/u', $value) === true;
+        } catch (PcreException) {
+            return false;
+        }
+    }
+
     private static function isEmail(string $value): bool
     {
         try {
@@ -376,11 +385,14 @@ JS;
 
     private static function luhn(string $value): bool
     {
-        if (Preg::isMatch('/\A[\d\s-]+\z/', $value) !== true) {
+        try {
+            if (Preg::isMatch('/(*UCP)\A[\d\s-]+\z/u', $value) !== true) {
+                return false;
+            }
+            $digits = Preg::replace('/(*UCP)\D/u', '', $value) ?? '';
+        } catch (PcreException) {
             return false;
         }
-
-        $digits = Preg::replace('/\D/', '', $value) ?? '';
         if ($digits === '' || !ctype_digit($digits)) {
             return false;
         }

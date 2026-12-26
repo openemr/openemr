@@ -99,6 +99,8 @@ final class LayoutFieldConstraintTest extends TestCase
     public function testAUrlRuleRejectsAScriptAddress(): void
     {
         $this->assertSame('url', LayoutFieldConstraint::rejects('javascript:alert(1)', ['url' => true]));
+        $this->assertSame('url', LayoutFieldConstraint::rejects("https://example.com/\u{00A0}a", ['url' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('https://example.com/a', ['url' => true]));
         $this->assertNull(LayoutFieldConstraint::rejects('https://example.com/chart', ['url' => true]));
     }
 
@@ -128,6 +130,7 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertSame('luhn', LayoutFieldConstraint::rejects('abc0def', ['luhn' => true]));
         $this->assertNull(LayoutFieldConstraint::rejects('79927398713', ['luhn' => true]));
         $this->assertNull(LayoutFieldConstraint::rejects('7992-7398-713', ['luhn' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects("7992\u{00A0}7398\u{00A0}713", ['luhn' => true]));
         $script = LayoutFieldConstraint::javascript(['form_card' => ['luhn' => true]], 'Check the number');
         $this->assertStringContainsString('/^[\\d\\s-]+$/', $script);
     }
