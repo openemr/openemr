@@ -82,6 +82,14 @@ final class AtnaSinkTest extends TestCase
             ->method('writeMessage')
             ->with(self::callback(function (string $message): bool {
                 self::assertStringContainsString('AuditMessage', $message);
+                self::assertStringContainsString('IHE+RFC-3881', $message);
+                self::assertStringContainsString('code="110114"', $message);
+                self::assertStringContainsString('displayName="User Authentication"', $message);
+                self::assertStringContainsString('code="110122"', $message);
+                self::assertStringContainsString('displayName="Login"', $message);
+                self::assertStringNotContainsString('eventIDcode', $message);
+                self::assertStringContainsString("\xEF\xBB\xBF", $message);
+                self::assertStringContainsString('ParticipantObjectDetail', $message);
                 self::assertStringContainsString('testuser', $message);
                 self::assertStringContainsString('Login', $message);
                 return true;
@@ -122,6 +130,8 @@ final class AtnaSinkTest extends TestCase
 
     /**
      * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function eventActionCodeProvider(): array
     {
@@ -159,6 +169,8 @@ final class AtnaSinkTest extends TestCase
 
     /**
      * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function eventDisplayNameProvider(): array
     {

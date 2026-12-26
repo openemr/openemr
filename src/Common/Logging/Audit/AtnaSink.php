@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2026 Eric Stern
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -14,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Logging\Audit;
 
+use Composer\Pcre\Preg;
 use Psr\Clock\ClockInterface;
 
 readonly class AtnaSink implements SinkInterface
@@ -29,28 +32,32 @@ readonly class AtnaSink implements SinkInterface
     private const EVENT_ACTION_CODE_UPDATE = 'U';
     private const EVENT_ACTION_CODE_DELETE = 'D';
 
-    private const RFC3881_MSG_PRIMARY_TEMPLATE = <<<MSG
-<13>%s %s
-<?xml version="1.0" encoding="ASCII"?>
- <AuditMessage xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="healthcare-security-audit.xsd">
-  <EventIdentification EventActionCode="%s" EventDateTime="%s" EventOutcomeIndicator="%s">
-   <EventID code="eventIDcode" displayName="%s" codeSystemName="DCM" />
-  </EventIdentification>
-  <ActiveParticipant UserID="%s" UserIsRequestor="true" NetworkAccessPointID="%s" NetworkAccessPointTypeCode="2" >
-   <RoleIDCode code="110153" displayName="Source" codeSystemName="DCM" />
-  </ActiveParticipant>
-  <ActiveParticipant UserID="%s" UserIsRequestor="false" NetworkAccessPointID="%s" NetworkAccessPointTypeCode="2" >
-   <RoleIDCode code="110152" displayName="Destination" codeSystemName="DCM" />
-  </ActiveParticipant>
-  <AuditSourceIdentification AuditSourceID="%s" />
-  <ParticipantObjectIdentification ParticipantObjectID="%s" ParticipantObjectTypeCode="1" ParticipantObjectTypeCodeRole="6" >
-   <ParticipantObjectIDTypeCode code="11" displayName="User Identifier" codeSystemName="RFC-3881" />
-  </ParticipantObjectIdentification>
+    /**
+     * RFC 5424 syslog line. The writer adds the RFC 5425 octet count.
+     * MSGID is the IHE ATNA identifier for an RFC 3881 payload.
+     */
+    private const RFC3881_MSG_PRIMARY_TEMPLATE = <<<'MSG'
+<13>1 %s %s OpenEMR %s IHE+RFC-3881 - %s<?xml version="1.0" encoding="UTF-8"?>
+<AuditMessage xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="healthcare-security-audit.xsd">
+ <EventIdentification EventActionCode="%s" EventDateTime="%s" EventOutcomeIndicator="%s">
+  <EventID code="%s" displayName="%s" codeSystemName="%s" />
+%s </EventIdentification>
+ <ActiveParticipant UserID="%s" UserIsRequestor="true" NetworkAccessPointID="%s" NetworkAccessPointTypeCode="2" >
+  <RoleIDCode code="110153" displayName="Source" codeSystemName="DCM" />
+ </ActiveParticipant>
+ <ActiveParticipant UserID="%s" UserIsRequestor="false" NetworkAccessPointID="%s" NetworkAccessPointTypeCode="2" >
+  <RoleIDCode code="110152" displayName="Destination" codeSystemName="DCM" />
+ </ActiveParticipant>
+ <AuditSourceIdentification AuditSourceID="%s" />
+ <ParticipantObjectIdentification ParticipantObjectID="%s" ParticipantObjectTypeCode="1" ParticipantObjectTypeCodeRole="6" >
+  <ParticipantObjectIDTypeCode code="11" displayName="User Identifier" codeSystemName="RFC-3881" />
   %s
- </AuditMessage>
+ </ParticipantObjectIdentification>
+ %s
+</AuditMessage>
 MSG;
 
-    private const RFC3881_MSG_PATIENT_TEMPLATE = <<<MSG
+    private const RFC3881_MSG_PATIENT_TEMPLATE = <<<'MSG'
 <ParticipantObjectIdentification ParticipantObjectID="%s" ParticipantObjectTypeCode="1" ParticipantObjectTypeCodeRole="1">
  <ParticipantObjectIDTypeCode code="2" displayName="Patient Number" codeSystemName="RFC-3881" />
 </ParticipantObjectIdentification>
@@ -91,6 +98,7 @@ MSG;
     {
         $eventActionCode = $this->determineRFC3881EventActionCode($event);
         $eventIdDisplayName = $this->determineRFC3881EventIdDisplayName($event);
+        [$eventId, $eventType] = $this->eventCodes($eventIdDisplayName);
 
         $eventDateTime = $this->clock->now()->format(DATE_ATOM);
 
@@ -99,27 +107,94 @@ MSG;
 
         // Variables used in ActiveParticipant section, which identifies
         // the IP address and application of the source and destination.
-        $srcUserID = $this->serverName . '|OpenEMR';
+        $srcUserID = $this->xml($this->serverName) . '|OpenEMR';
+        $safeHost = $this->xml($this->host);
+        $safeAddress = $this->xml($this->serverAddress);
+
+        $detail = '';
+        if ($comments !== '') {
+            // recordLogItem() already stores the comment base64-encoded.
+            $detail = '<ParticipantObjectDetail type="Comments" value="'
+                . $this->xml($comments)
+                . '" />';
+        }
+
+        $typeElement = '';
+        if ($eventType !== null) {
+            $typeElement = sprintf(
+                "  <EventTypeCode code=\"%s\" displayName=\"%s\" codeSystemName=\"%s\" />\n",
+                $this->xml($eventType[0]),
+                $this->xml($eventType[1]),
+                $this->xml($eventType[2]),
+            );
+        }
+
+        $pid = getmypid();
+        $procId = $pid === false ? '-' : (string) $pid;
 
         $patientRecordForMsg = ($eventIdDisplayName === 'Patient Record' && $patientId !== 0)
-            ? sprintf(self::RFC3881_MSG_PATIENT_TEMPLATE, $patientId)
+            ? sprintf(self::RFC3881_MSG_PATIENT_TEMPLATE, $this->xml((string) $patientId))
             : '';
+
         return sprintf(
             self::RFC3881_MSG_PRIMARY_TEMPLATE,
-            $eventDateTime,
-            $this->serverName,
+            $this->xml($eventDateTime),
+            $this->syslogHost(),
+            $procId,
+            "\xEF\xBB\xBF",
             $eventActionCode,
-            $eventDateTime,
-            $eventOutcome,
-            $eventIdDisplayName,
+            $this->xml($eventDateTime),
+            (string) $eventOutcome,
+            $this->xml($eventId[0]),
+            $this->xml($eventId[1]),
+            $this->xml($eventId[2]),
+            $typeElement,
             $srcUserID,
-            $this->serverAddress,
-            $this->host,
-            $this->host,
+            $safeAddress,
+            $safeHost,
+            $safeHost,
             $srcUserID,
-            $user,
+            $this->xml($user),
+            $detail,
             $patientRecordForMsg,
         );
+    }
+
+    /**
+     * EventID is DICOM CID 400. Login and logout are CID 401 type codes
+     * under user authentication. A type code is omitted when the event
+     * id already names the action.
+     *
+     * @return array{0: array{0: string, 1: string, 2: string}, 1: ?array{0: string, 1: string, 2: string}}
+     */
+    private function eventCodes(string $display): array
+    {
+        return match ($display) {
+            'Login' => [
+                ['110114', 'User Authentication', 'DCM'],
+                ['110122', 'Login', 'DCM'],
+            ],
+            'Logout' => [
+                ['110114', 'User Authentication', 'DCM'],
+                ['110123', 'Logout', 'DCM'],
+            ],
+            'Patient Record' => [
+                ['110110', 'Patient Record', 'DCM'],
+                null,
+            ],
+            'Patient Care Assignment' => [
+                ['patient-care-assignment', 'Patient Care Assignment', 'OpenEMR'],
+                null,
+            ],
+            'Security Administration' => [
+                ['security-administration', 'Security Administration', 'OpenEMR'],
+                null,
+            ],
+            default => [
+                ['openemr-event', $display, 'OpenEMR'],
+                null,
+            ],
+        };
     }
 
     /**
@@ -154,6 +229,27 @@ MSG;
             str_contains($event, 'security-administration') => 'Security Administration',
             default => $event,
         };
+    }
+
+    private function syslogHost(): string
+    {
+        $host = Preg::replace('/[^\x21-\x7E]/', '_', trim($this->serverName));
+        $host = trim($host, '_');
+        if ($host === '') {
+            return 'openemr';
+        }
+        if (strlen($host) > 255) {
+            return substr($host, 0, 255);
+        }
+
+        return $host;
+    }
+
+    private function xml(string $value): string
+    {
+        $value = Preg::replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $value);
+
+        return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_XML1, 'UTF-8');
     }
 
     private function isEnabled(): bool

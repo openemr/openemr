@@ -63,9 +63,28 @@ readonly class TcpWriter implements WriterInterface
         }
 
         try {
-            return fwrite($socket, $message) !== false;
+            $framed = self::frame($message);
+            $offset = 0;
+            $length = strlen($framed);
+            while ($offset < $length) {
+                $written = fwrite($socket, substr($framed, $offset));
+                if (!is_int($written) || $written === 0) {
+                    return false;
+                }
+                $offset += $written;
+            }
+
+            return true;
         } finally {
             fclose($socket);
         }
+    }
+
+    /**
+     * RFC 5425 octet-counting: the byte length, a space, then the syslog line.
+     */
+    public static function frame(string $message): string
+    {
+        return strlen($message) . ' ' . $message;
     }
 }
