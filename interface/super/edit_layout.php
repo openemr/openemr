@@ -431,13 +431,16 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
             $field_id_original,
             \OpenEMR\Common\Forms\LayoutReservedColumn::forTable((string) $layout_tbl)
         );
-        if ($field_id !== $field_id_original && $keptId !== null) {
-            // Write the stored spelling. The list collation would otherwise
-            // save the posted FNAME over fname. The original has to match
-            // too, or the rename check puts FNAME back.
+        if ($keptId !== null) {
+            // Write the stored spelling even when the posted id did not change.
+            // FNAME equals FNAME, and the list collation would still store it
+            // over fname. The original has to match too, or the rename check
+            // puts FNAME back.
+            if ($field_id !== $field_id_original) {
+                $saveError = xl('This field id is part of the record and was not renamed.');
+            }
             $field_id = $keptId;
             $field_id_original = $keptId;
-            $saveError = xl('This field id is part of the record and was not renamed.');
         }
         $data_type = trim((string) $iter['datatype']);
         $listval = $data_type == 34 ? trim((string) $iter['contextName']) : trim((string) $iter['list_id']);
