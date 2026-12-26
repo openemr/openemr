@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Billing\Statement;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Billing\Statement\StatementFileOutput;
 use OpenEMR\Billing\StatementEnvelope;
 use OpenEMR\Core\OEGlobalsBag;
@@ -148,7 +149,7 @@ final class StatementFileOutputPrintTest extends TestCase
                 . StatementEnvelope::markTextPage("Stock clinic\n", false) . "\014";
             $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, $batch);
             $this->assertIsString($pdf);
-            preg_match_all('/\/Type\s*\/Page(?!s)/', $pdf, $pages);
+            Preg::matchAll('/\/Type\s*\/Page(?!s)/', $pdf, $pages);
             $this->assertCount(2, $pages[0]);
         } finally {
             $bag = OEGlobalsBag::getInstance();

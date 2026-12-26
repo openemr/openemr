@@ -268,7 +268,7 @@ final readonly class StatementEnvelope
         $returnPad = self::textWindowPad($g['return']['left']);
         $toPad = self::textWindowPad($g['to']['left']);
         $returnLines = [$remitName];
-        foreach (Preg::split("/\n/", $remitStreet) ?: [] as $ln) {
+        foreach (Preg::split("/\n/", $remitStreet) as $ln) {
             $ln = trim($ln);
             if ($ln !== '') {
                 $returnLines[] = $ln;
@@ -359,7 +359,7 @@ final readonly class StatementEnvelope
         if ($name !== '') {
             $lines[] = $name;
         }
-        foreach (Preg::split("/\n/", $street) ?: [] as $line) {
+        foreach (Preg::split("/\n/", $street) as $line) {
             $line = trim($line);
             if ($line !== '') {
                 $lines[] = $line;
@@ -439,7 +439,7 @@ final readonly class StatementEnvelope
         if ($name !== '') {
             $lines[] = $name;
         }
-        foreach (Preg::split("/\n/", $street) ?: [] as $line) {
+        foreach (Preg::split("/\n/", $street) as $line) {
             $line = trim($line);
             if ($line !== '') {
                 $lines[] = $line;
@@ -600,7 +600,7 @@ body { margin: 0; padding: 0; }
             return '';
         }
         $returnLines = [$returnName];
-        foreach (Preg::split("/\n/", $returnStreet) ?: [] as $ln) {
+        foreach (Preg::split("/\n/", $returnStreet) as $ln) {
             $ln = trim((string) $ln);
             if ($ln !== '') {
                 $returnLines[] = $ln;
@@ -1320,9 +1320,6 @@ body { margin: 0; padding: 0; }
     }
 
     /**
-     * @return list<string>
-     */
-    /**
      * A character wider than the window is still one piece. It does not fit.
      *
      * @param list<string> $wrapped
@@ -1341,6 +1338,9 @@ body { margin: 0; padding: 0; }
         return true;
     }
 
+    /**
+     * @return list<string>
+     */
     private static function wrapMonospace(string $line, int $maxChars): array
     {
         $words = Preg::split('/\s+/u', $line) ?: [$line];

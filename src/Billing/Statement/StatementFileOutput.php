@@ -19,6 +19,7 @@ namespace OpenEMR\Billing\Statement;
 use Composer\Pcre\Preg;
 use Mpdf\Mpdf;
 use OpenEMR\Billing\StatementEnvelope;
+use OpenEMR\Services\Storage\CacheDirectory;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Process\Exception\ExceptionInterface as ProcessException;
 use Symfony\Component\Process\Process;
@@ -54,8 +55,7 @@ final readonly class StatementFileOutput implements StatementOutput
         $copy = $this->writeCleanCopy(StatementEnvelope::stripTextBatchMarks($raw), 'stmt-download-');
         if ($copy === null) {
             $this->logger->error('Statement download kept the batch file: the copy could not be written');
-            http_response_code(500);
-            exit;
+            throw new \RuntimeException('The statement copy could not be written');
         }
         self::send($copy, basename($batchFile));
     }
@@ -254,7 +254,7 @@ final readonly class StatementFileOutput implements StatementOutput
             'margin_right' => $page['margin-right'],
             'margin_top' => $page['margin-top'],
             'margin_bottom' => $page['margin-bottom'],
-            'tempDir' => sys_get_temp_dir(),
+            'tempDir' => (new CacheDirectory())->for('openemr-mpdf'),
         ];
     }
 
