@@ -113,8 +113,11 @@ class EmployerService extends BaseService
         // of what the patient had at the time of the change. If patientData is passed in, use it to set occupation and industry.
         // at some point we may want to consider moving occupation and industry completely over, but this has the most minimal impact.
         if ($patientData !== null) {
-            $new['occupation'] = empty($patientData['occupation']) ? '' : $patientData['occupation'];
-            $new['industry'] = empty($patientData['industry']) ? '' : $patientData['industry'];
+            foreach (['occupation', 'industry'] as $key) {
+                if (array_key_exists($key, $patientData)) {
+                    $new[$key] = $patientData[$key] === null ? '' : $patientData[$key];
+                }
+            }
         }
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -130,7 +133,7 @@ class EmployerService extends BaseService
         if ($old !== false) {
             $valuesToSave = [];
             foreach ($old as $key => $oldValue) {
-                $newValue = empty($new[$key]) ? '' : $new[$key];
+                $newValue = array_key_exists($key, $new) ? $new[$key] : $oldValue;
                 $valuesToSave[$key] = strcmp((string) $newValue, (string) $oldValue) != 0 ? $newValue : $oldValue;
             }
             $new = $valuesToSave;

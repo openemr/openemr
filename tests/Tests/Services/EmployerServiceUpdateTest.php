@@ -89,4 +89,90 @@ final class EmployerServiceUpdateTest extends TestCase
 
         self::assertSame([self::NAME_PREFIX . 'First', self::NAME_PREFIX . 'Second'], $this->names());
     }
+
+    #[Test]
+    public function partialSavePreservesUnsubmittedFields(): void
+    {
+        $this->service->updateEmployerData($this->pid, [
+            'name' => self::NAME_PREFIX . 'Acme',
+            'street' => '5 Main Street',
+            'city' => 'Testville',
+            'state' => 'CA',
+            'postal_code' => '90210',
+        ], true);
+
+        $this->service->updateEmployerData($this->pid, ['name' => self::NAME_PREFIX . 'Changed']);
+
+        $row = QueryUtils::querySingleRow(
+            "SELECT `name`, `street`, `city`, `state`, `postal_code` FROM `employer_data` WHERE `pid` = ? ORDER BY `id` DESC LIMIT 1",
+            [$this->pid]
+        );
+        self::assertIsArray($row);
+        self::assertSame(self::NAME_PREFIX . 'Changed', $row['name']);
+        self::assertSame('5 Main Street', $row['street']);
+        self::assertSame('Testville', $row['city']);
+        self::assertSame('CA', $row['state']);
+        self::assertSame('90210', $row['postal_code']);
+    }
+
+    #[Test]
+    public function submittedEmptyAndZeroValuesAreNotTreatedAsAbsent(): void
+    {
+        $this->service->updateEmployerData($this->pid, [
+            'name' => self::NAME_PREFIX . 'Acme',
+            'street' => '5 Main Street',
+            'city' => 'Testville',
+        ], true);
+
+        $this->service->updateEmployerData($this->pid, ['street' => '', 'city' => '0']);
+
+        $row = QueryUtils::querySingleRow(
+            "SELECT `street`, `city` FROM `employer_data` WHERE `pid` = ? ORDER BY `id` DESC LIMIT 1",
+            [$this->pid]
+        );
+        self::assertIsArray($row);
+        self::assertSame('', $row['street']);
+        self::assertSame('0', $row['city']);
+    }
+
+    #[Test]
+    public function patientDataWithoutOccupationOrIndustryPreservesStoredValues(): void
+    {
+        $this->service->updateEmployerData($this->pid, [
+            'occupation' => 'nurse',
+            'industry' => 'healthcare',
+        ], true);
+
+        $this->service->updateEmployerData($this->pid, [], false, []);
+
+        $row = QueryUtils::querySingleRow(
+            "SELECT `occupation`, `industry` FROM `employer_data` WHERE `pid` = ? ORDER BY `id` DESC LIMIT 1",
+            [$this->pid]
+        );
+        self::assertIsArray($row);
+        self::assertSame('nurse', $row['occupation']);
+        self::assertSame('healthcare', $row['industry']);
+    }
+
+    #[Test]
+    public function patientDataCanExplicitlyClearOccupationAndIndustry(): void
+    {
+        $this->service->updateEmployerData($this->pid, [
+            'occupation' => 'nurse',
+            'industry' => 'healthcare',
+        ], true);
+
+        $this->service->updateEmployerData($this->pid, [], false, [
+            'occupation' => '',
+            'industry' => '',
+        ]);
+
+        $row = QueryUtils::querySingleRow(
+            "SELECT `occupation`, `industry` FROM `employer_data` WHERE `pid` = ? ORDER BY `id` DESC LIMIT 1",
+            [$this->pid]
+        );
+        self::assertIsArray($row);
+        self::assertSame('', $row['occupation']);
+        self::assertSame('', $row['industry']);
+    }
 }
