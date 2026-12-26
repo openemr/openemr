@@ -235,8 +235,7 @@ final class RawPostParser
      */
     private static function appendValue(array &$node, mixed $value): bool
     {
-        $last = array_key_last($node);
-        if (is_int($last) && $last >= PHP_INT_MAX) {
+        if (array_key_exists(PHP_INT_MAX, $node)) {
             return false;
         }
         $node[] = $value;
