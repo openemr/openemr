@@ -40,18 +40,9 @@ final class LayoutFieldConstraint
      */
     public static function anchored(string $pattern): string
     {
-        $pattern = self::repairPattern($pattern);
-        if (str_starts_with($pattern, '^') && str_ends_with($pattern, '$')) {
-            return $pattern;
-        }
-        if (!str_starts_with($pattern, '^') && !str_ends_with($pattern, '$')) {
-            return '^(?:' . $pattern . ')$';
-        }
-        if (!str_starts_with($pattern, '^')) {
-            return '^' . $pattern;
-        }
-
-        return $pattern . '$';
+        // Group the whole pattern. A trailing escaped dollar is not an
+        // anchor, and an alternation has to be bound on both sides.
+        return '^(?:' . self::repairPattern($pattern) . ')$';
     }
 
     /**
@@ -121,9 +112,14 @@ final class LayoutFieldConstraint
             if ($day === null) {
                 return 'future';
             }
-            if ($day <= date('Y-m-d')) {
+            $limit = self::yearOnly($rule['futureDate']) ? date('Y') . '-12-31' : date('Y-m-d');
+            if ($day <= $limit) {
                 return 'future';
             }
+        }
+
+        if (self::enabled($rule['date'] ?? null) && self::calendarDay($value) === null) {
+            return 'date';
         }
 
         if (self::enabled($rule['luhn'] ?? null) && !self::luhn($value)) {
@@ -210,7 +206,14 @@ final class LayoutFieldConstraint
             $tests[] = self::dateScript('past', self::yearOnly($rule['pastDate']));
         }
         if (self::enabled($rule['futureDate'] ?? null)) {
-            $tests[] = self::dateScript('future', false);
+            $tests[] = self::dateScript('future', self::yearOnly($rule['futureDate']));
+        }
+        if (
+            self::enabled($rule['date'] ?? null)
+            && !self::enabled($rule['pastDate'] ?? null)
+            && !self::enabled($rule['futureDate'] ?? null)
+        ) {
+            $tests[] = self::dateScript('any', false);
         }
         if (self::enabled($rule['luhn'] ?? null)) {
             $tests[] = 'if (!lbfLuhn(v)) { bad = true; }';
@@ -289,9 +292,14 @@ JS;
 
     private static function dateScript(string $direction, bool $yearOnly): string
     {
-        $compare = $direction === 'past'
-            ? ($yearOnly ? 'day.slice(0, 4) >= today.slice(0, 4)' : 'day >= today')
-            : 'day <= today';
+        $compare = match ($direction) {
+            'past' => $yearOnly ? 'day.slice(0, 4) >= today.slice(0, 4)' : 'day >= today',
+            'future' => $yearOnly ? 'day.slice(0, 4) <= today.slice(0, 4)' : 'day <= today',
+            default => '',
+        };
+        $verdict = $compare === ''
+            ? ''
+            : "else {\n  var now = new Date();\n  var today = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);\n  if ({$compare}) { bad = true; }\n}";
 
         return <<<JS
 var text = String(v).trim();
@@ -309,11 +317,7 @@ if (year > 0) {
   }
 }
 if (!real) { bad = true; }
-else {
-  var now = new Date();
-  var today = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
-  if ({$compare}) { bad = true; }
-}
+{$verdict}
 JS;
     }
 
@@ -321,6 +325,7 @@ JS;
     {
         return <<<'JS'
 function lbfLuhn(value) {
+    if (!/^[\d\s-]+$/.test(String(value))) return false;
     var digits = String(value).replace(/\D/g, '');
     if (!digits) return false;
     var sum = 0;
@@ -351,6 +356,10 @@ JS;
 
     private static function luhn(string $value): bool
     {
+        if (Preg::isMatch('/\A[\d\s-]+\z/', $value) !== true) {
+            return false;
+        }
+
         $digits = Preg::replace('/\D/', '', $value) ?? '';
         if ($digits === '' || !ctype_digit($digits)) {
             return false;

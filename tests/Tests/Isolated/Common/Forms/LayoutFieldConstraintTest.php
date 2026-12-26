@@ -99,4 +99,46 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertNull(LayoutFieldConstraint::rejects('01/02/2020', ['format' => ['pattern' => '\d{2}\/\d{2}\/\d{4}']]));
         $this->assertSame('pattern', LayoutFieldConstraint::rejects("Ada Lovelace\n", ['format' => ['pattern' => "[A-Za-z]+(?:[ '-][A-Za-z]+)*"]]));
     }
+
+    public function testAnEscapedDollarIsNotAnEndAnchor(): void
+    {
+        $this->assertSame('^(?:\d+\$)$', LayoutFieldConstraint::anchored('\d+\$'));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('100$ trailing', ['format' => ['pattern' => '\d+\$']]));
+        $this->assertNull(LayoutFieldConstraint::rejects('100$', ['format' => ['pattern' => '\d+\$']]));
+    }
+
+    public function testAnAlternationIsAnchoredOnBothSides(): void
+    {
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('fooXYZ', ['format' => ['pattern' => '^foo|bar']]));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('XYZbar', ['format' => ['pattern' => 'foo|bar$']]));
+        $this->assertNull(LayoutFieldConstraint::rejects('foo', ['format' => ['pattern' => '^foo|bar']]));
+        $this->assertNull(LayoutFieldConstraint::rejects('bar', ['format' => ['pattern' => 'foo|bar$']]));
+    }
+
+    public function testLuhnRejectsLetters(): void
+    {
+        $this->assertSame('luhn', LayoutFieldConstraint::rejects('abc0def', ['luhn' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('79927398713', ['luhn' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('7992-7398-713', ['luhn' => true]));
+        $script = LayoutFieldConstraint::javascript(['form_card' => ['luhn' => true]], 'Check the number');
+        $this->assertStringContainsString('/^[\\d\\s-]+$/', $script);
+    }
+
+    public function testADateRuleRequiresACalendarDay(): void
+    {
+        $this->assertSame('date', LayoutFieldConstraint::rejects('not-a-date', ['date' => ['dateOnly' => true]]));
+        $this->assertNull(LayoutFieldConstraint::rejects('2020-01-02', ['date' => ['dateOnly' => true]]));
+        $script = LayoutFieldConstraint::javascript(['form_when' => ['date' => ['dateOnly' => true]]], 'Check the date');
+        $this->assertStringContainsString('setUTCFullYear', $script);
+        $this->assertStringNotContainsString('day <= today', $script);
+    }
+
+    public function testAFutureYearRuleRejectsThisYear(): void
+    {
+        $rule = ['futureDate' => ['onlyYear' => true]];
+        $this->assertSame('future', LayoutFieldConstraint::rejects(date('Y') . '-12-31', $rule));
+        $this->assertNull(LayoutFieldConstraint::rejects((string) ((int) date('Y') + 1) . '-01-01', $rule));
+        $script = LayoutFieldConstraint::javascript(['form_when' => $rule], 'Check the date');
+        $this->assertStringContainsString('day.slice(0, 4) <= today.slice(0, 4)', $script);
+    }
 }
