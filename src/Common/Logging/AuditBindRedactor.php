@@ -193,7 +193,7 @@ final class AuditBindRedactor
                 continue;
             }
             $nextDepth = self::depth($token, $depth);
-            if ($depth === $base && $token['k'] === 'punct' && $token['t'] === '*') {
+            if ($depth === $base && $token['k'] === 'punct' && $token['t'] === '*' && self::isSelectStar($tokens, $index)) {
                 $alias = '';
                 if (
                     $index >= 2
@@ -518,6 +518,24 @@ final class AuditBindRedactor
     }
 
     /**
+     * A star that projects columns. A times sign between two values is not one.
+     *
+     * @param list<array{k: string, t: string}> $tokens
+     */
+    private static function isSelectStar(array $tokens, int $index): bool
+    {
+        if ($index < 1) {
+            return true;
+        }
+        $previous = $tokens[$index - 1];
+        if ($previous['t'] === '.' || $previous['t'] === ',') {
+            return true;
+        }
+
+        return $previous['k'] === 'word' && strcasecmp($previous['t'], 'select') === 0;
+    }
+
+    /**
      * @param list<array{k: string, t: string}> $tokens
      */
     private static function selectItemCount(array $tokens): int
@@ -540,6 +558,9 @@ final class AuditBindRedactor
                 && in_array($word, ['from', 'where', 'group', 'having', 'order', 'limit', 'union', 'intersect', 'except'], true)
             ) {
                 break;
+            }
+            if ($depth === 0 && $token['k'] === 'punct' && $token['t'] === '*') {
+                return 0;
             }
             if ($depth === 0 && $token['t'] === ',') {
                 $items++;
@@ -792,7 +813,7 @@ final class AuditBindRedactor
                 $index += 2;
                 continue;
             }
-            if ($character === "'" || $character === '"' || $character === '`') {
+            if (in_array($character, ["'", '"', '`'], true)) {
                 $quote = $character;
                 $index++;
                 $body = '';

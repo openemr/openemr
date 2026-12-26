@@ -527,6 +527,28 @@ final class AuditBindRedactorTest extends TestCase
         $this->assertStringContainsString("'[redacted]'", $comment);
     }
 
+    public function testATimesSignDoesNotShiftTheSocialSecurityBind(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (pid, ss) SELECT pid * ?, ? FROM staging',
+            [2, '123-45-6789']
+        );
+
+        $this->assertStringContainsString("'2'", $comment);
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+    }
+
+    public function testAStarInsideTheDerivedTableStillRedactsSs(): void
+    {
+        $comment = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (fname, lname, ss) SELECT n.*, ? FROM (SELECT * FROM staging) AS n',
+            ['123-45-6789']
+        );
+
+        $this->assertStringNotContainsString('123-45-6789', $comment);
+        $this->assertStringContainsString("'[redacted]'", $comment);
+    }
+
     public function testAStarDoesNotRedactTheWhereBind(): void
     {
         $comment = AuditBindRedactor::comment(
