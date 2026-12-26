@@ -16,8 +16,8 @@ namespace OpenEMR\Services;
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
-use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -108,7 +108,11 @@ final class ActiveMedicationPrintPage
         $patient = [];
         $record = QueryUtils::querySingleRow(
             <<<'SQL'
-            SELECT title, fname, mname, lname
+            SELECT
+                title,
+                fname,
+                mname,
+                lname
             FROM patient_data
             WHERE pid = ?
             ORDER BY date DESC
