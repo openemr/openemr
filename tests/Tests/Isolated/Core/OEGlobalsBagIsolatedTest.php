@@ -194,8 +194,7 @@ final class OEGlobalsBagIsolatedTest extends TestCase
     /**
      * Regression test for the stale-snapshot trap: the singleton is constructed from $GLOBALS at
      * first getInstance(), so ParameterBag::all($key) only ever saw that snapshot. A global that
-     * legacy code populates later (code_types is built at runtime by custom/code_types.inc.php)
-     * must be visible through all($key).
+     * legacy code populates later must be visible through all($key).
      */
     public function testSingletonAllWithKeySeesGlobalWrittenAfterConstruction(): void
     {

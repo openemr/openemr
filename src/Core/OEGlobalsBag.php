@@ -126,7 +126,7 @@ class OEGlobalsBag extends ParameterBag
      * routes through {@see self::get()}, so the singleton reads the live $GLOBALS rather than
      * the snapshot ParameterBag took at construction, and it narrows with is_array() instead of
      * casting. Use it rather than {@see ParameterBag::all()} for globals that legacy code
-     * populates at runtime, such as `code_types`.
+     * populates at runtime.
      *
      * @param array<mixed> $default
      *
