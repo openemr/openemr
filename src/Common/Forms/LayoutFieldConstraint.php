@@ -16,6 +16,7 @@ namespace OpenEMR\Common\Forms;
 
 use Composer\Pcre\PcreException;
 use Composer\Pcre\Preg;
+use OpenEMR\Common\Utils\Json;
 
 final class LayoutFieldConstraint
 {
@@ -55,11 +56,13 @@ final class LayoutFieldConstraint
     /**
      * @param array<string, mixed> $rule
      */
-    public static function rejects(string $value, array $rule): ?string
+    public static function rejects(string $value, array $rule, int $dateFormat = 1): ?string
     {
         if (trim($value) === '') {
             return null;
         }
+
+        $dateFormat = self::dateFormat($dateFormat);
 
         if (self::enabled($rule['email'] ?? null) && !self::isEmail($value)) {
             return 'email';
@@ -74,7 +77,7 @@ final class LayoutFieldConstraint
             $pattern = $format['pattern'] ?? null;
             if (is_string($pattern) && $pattern !== '') {
                 $pattern = self::anchored($pattern);
-                if (!self::matches($pattern, $value)) {
+                if (!self::matches($pattern, $value, self::patternFlags($format['flags'] ?? null))) {
                     return 'pattern';
                 }
             }
@@ -86,10 +89,10 @@ final class LayoutFieldConstraint
                 $number = [];
             }
             if (($number['onlyInteger'] ?? false) === true) {
-                if (Preg::isMatch('/\A-?\d+\z/', $value) !== true) {
+                if (!Preg::isMatch('/\A-?\d+\z/', $value)) {
                     return 'integer';
                 }
-            } elseif (Preg::isMatch('/\A[+-]?(?:\d+\.?\d*|\.\d+)\z/', $value) !== true) {
+            } elseif (!Preg::isMatch('/\A[+-]?(?:\d+\.?\d*|\.\d+)\z/', $value)) {
                 return 'integer';
             }
             $numeric = (float) $value;
@@ -104,7 +107,7 @@ final class LayoutFieldConstraint
         }
 
         if (self::enabled($rule['pastDate'] ?? null)) {
-            $day = self::calendarDay($value);
+            $day = self::calendarDay($value, true, $dateFormat);
             if ($day === null) {
                 return 'past';
             }
@@ -115,7 +118,7 @@ final class LayoutFieldConstraint
         }
 
         if (self::enabled($rule['futureDate'] ?? null)) {
-            $day = self::calendarDay($value);
+            $day = self::calendarDay($value, true, $dateFormat);
             if ($day === null) {
                 return 'future';
             }
@@ -125,7 +128,7 @@ final class LayoutFieldConstraint
             }
         }
 
-        if (self::enabled($rule['date'] ?? null) && self::calendarDay($value, !self::dateOnly($rule['date'])) === null) {
+        if (self::enabled($rule['date'] ?? null) && self::calendarDay($value, !self::dateOnly($rule['date']), $dateFormat) === null) {
             return 'date';
         }
 
@@ -137,132 +140,294 @@ final class LayoutFieldConstraint
     }
 
     /**
+     * @return array<string, array<string, mixed>>
+     */
+    public static function map(string $json): array
+    {
+        if ($json === '') {
+            return [];
+        }
+
+        try {
+            $decoded = Json::decode($json);
+        } catch (\JsonException) {
+            return [];
+        }
+
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        $rules = [];
+        foreach ($decoded as $field => $rule) {
+            if (!is_string($field) || !is_array($rule)) {
+                continue;
+            }
+            $narrowed = [];
+            foreach ($rule as $key => $item) {
+                if (is_string($key)) {
+                    $narrowed[$key] = $item;
+                }
+            }
+            $rules[$field] = $narrowed;
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Rules that actually check a value. A false switch is the list editor
+     * leaving a criterion off, and it must not emit a browser check.
+     *
+     * @param array<string, mixed> $constraints
+     * @return array<string, array<string, mixed>>
+     */
+    public static function activeRules(array $constraints): array
+    {
+        $active = [];
+        foreach ($constraints as $field => $rule) {
+            if (!is_array($rule)) {
+                continue;
+            }
+            $narrowed = [];
+            foreach ($rule as $key => $item) {
+                if (is_string($key)) {
+                    $narrowed[$key] = $item;
+                }
+            }
+            if (!self::ruleEnabled($narrowed)) {
+                continue;
+            }
+            $active[$field] = $narrowed;
+        }
+
+        return $active;
+    }
+
+    /**
      * JavaScript that runs inside the encounter form's validate().
      * An empty value is left to the required-field check.
      *
      * @param array<string, mixed> $constraints
      */
-    public static function javascript(array $constraints, string $message): string
+    public static function javascript(array $constraints, string $message, int $dateFormat = 1): string
     {
-        $needsLuhn = false;
-        $lines = [];
-        foreach ($constraints as $field => $rule) {
-            if (!is_string($field) || !is_array($rule)) {
-                continue;
-            }
-            if (self::enabled($rule['luhn'] ?? null)) {
-                $needsLuhn = true;
-            }
-            $check = self::javascriptCheck($field, $rule, $message);
-            if ($check !== '') {
-                $lines[] = $check;
-            }
-        }
-
-        $script = implode("\n", $lines);
-        if ($needsLuhn) {
-            $script = self::luhnFunction() . "\n" . $script;
-        }
-
-        return $script;
-    }
-
-    /**
-     * @param array<string, mixed> $rule
-     */
-    private static function javascriptCheck(string $field, array $rule, string $message): string
-    {
-        $name = json_encode($field, JSON_THROW_ON_ERROR);
-        $alert = json_encode($message, JSON_THROW_ON_ERROR);
-        $tests = [];
-
-        if (self::enabled($rule['email'] ?? null)) {
-            $tests[] = 'if (!/' . self::EMAIL_BODY . '/.test(v)) { bad = true; }';
-        }
-        if (self::enabled($rule['url'] ?? null)) {
-            $tests[] = 'if (!/^https?:\\/\\/\\S+$/.test(v)) { bad = true; }';
-        }
-
-        $format = $rule['format'] ?? null;
-        if (is_array($format) && is_string($format['pattern'] ?? null) && $format['pattern'] !== '') {
-            $pattern = json_encode(self::anchored($format['pattern']), JSON_THROW_ON_ERROR);
-            $tests[] = 'try { if (!(new RegExp(' . $pattern . ')).test(v)) { bad = true; } } catch (e) { bad = true; }';
-        }
-
-        $number = $rule['numericality'] ?? null;
-        if (self::enabled($number)) {
-            if (!is_array($number)) {
-                $number = [];
-            }
-            if (($number['onlyInteger'] ?? false) === true) {
-                $tests[] = 'if (!/^-?\\d+$/.test(v)) { bad = true; }';
-            } else {
-                $tests[] = 'if (!/^[+-]?(?:\\d+\\.?\\d*|\\.\\d+)$/.test(v)) { bad = true; }';
-            }
-            $min = $number['greaterThanOrEqualTo'] ?? null;
-            $max = $number['lessThanOrEqualTo'] ?? null;
-            if (is_int($min) || is_float($min)) {
-                $tests[] = 'if (Number(v) < ' . json_encode($min) . ') { bad = true; }';
-            }
-            if (is_int($max) || is_float($max)) {
-                $tests[] = 'if (Number(v) > ' . json_encode($max) . ') { bad = true; }';
-            }
-        }
-
-        $allowTime = !self::dateOnly($rule['date'] ?? null);
-        if (self::enabled($rule['pastDate'] ?? null)) {
-            $tests[] = self::dateScript('past', self::yearOnly($rule['pastDate']), $allowTime);
-        }
-        if (self::enabled($rule['futureDate'] ?? null)) {
-            $tests[] = self::dateScript('future', self::yearOnly($rule['futureDate']), $allowTime);
-        }
-        if (
-            self::enabled($rule['date'] ?? null)
-            && !self::enabled($rule['pastDate'] ?? null)
-            && !self::enabled($rule['futureDate'] ?? null)
-        ) {
-            $tests[] = self::dateScript('any', false, !self::dateOnly($rule['date']));
-        }
-        if (self::enabled($rule['luhn'] ?? null)) {
-            $tests[] = 'if (!lbfLuhn(v)) { bad = true; }';
-        }
-
-        if ($tests === []) {
+        $rules = self::activeRules($constraints);
+        if ($rules === []) {
             return '';
         }
 
-        $body = implode("\n    ", $tests);
+        return "var lbfConstraintPayload = " . Json::encode([
+            'message' => $message,
+            'dateFormat' => self::dateFormat($dateFormat),
+            'rules' => $rules,
+        ]) . ";\n" . self::checkerSource();
+    }
 
-        return <<<JS
-if (f[{$name}] && !f[{$name}].disabled && trimlen(String(f[{$name}].value)) > 0) {
-    var v = String(f[{$name}].value);
+    /**
+     * The checker reads lbfConstraintPayload. It has no field values of its own.
+     */
+    public static function checkerSource(): string
+    {
+        return <<<'JS'
+function lbfApplyLayoutConstraints(f) {
+    var payload = window.lbfConstraintPayload;
+    if (!payload || !payload.rules) {
+        return true;
+    }
+    var dateFormat = payload.dateFormat === 0 || payload.dateFormat === 2 ? payload.dateFormat : 1;
+    var names = Object.keys(payload.rules);
+    for (var i = 0; i < names.length; i++) {
+        var name = names[i];
+        var rule = payload.rules[name];
+        var el = f[name];
+        if (!el || el.disabled) {
+            continue;
+        }
+        var v = String(el.value == null ? '' : el.value).replace(/^\s+|\s+$/g, '');
+        if (v.length === 0) {
+            continue;
+        }
+        if (lbfConstraintBad(v, rule, dateFormat)) {
+            if (el.focus) {
+                el.focus();
+            }
+            alert(payload.message);
+            return false;
+        }
+    }
+    return true;
+}
+function lbfConstraintBad(v, rule, dateFormat) {
     var bad = false;
-    {$body}
-    if (bad) {
-        if (f[{$name}].focus) f[{$name}].focus();
-        alert({$alert});
+    if (rule.email && !/^(?:[^\s@.]+(?:\.[^\s@.]+)*)@(?:[^\s@.]+\.)+[^\s@.]+$/.test(v)) {
+        bad = true;
+    }
+    if (rule.url && !/^https?:\/\/\S+$/i.test(v)) {
+        bad = true;
+    }
+    var format = rule.format;
+    if (format && typeof format.pattern === 'string' && format.pattern !== '') {
+        var flags = '';
+        var rawFlags = typeof format.flags === 'string' ? format.flags : '';
+        for (var fi = 0; fi < rawFlags.length; fi++) {
+            var flag = rawFlags.charAt(fi);
+            if ((flag === 'i' || flag === 's') && flags.indexOf(flag) < 0) {
+                flags += flag;
+            }
+        }
+        var body = format.pattern;
+        if (body === "[a-zA-z]+([ '-\\s][a-zA-Z]+)*") {
+            body = "[A-Za-z]+(?:[ '-][A-Za-z]+)*";
+        }
+        try {
+            if (!(new RegExp('^(?:' + body + ')$', flags)).test(v)) {
+                bad = true;
+            }
+        } catch (e) {
+            bad = true;
+        }
+    }
+    var number = rule.numericality;
+    if (number) {
+        if (number === true) {
+            number = {};
+        }
+        if (number.onlyInteger === true) {
+            if (!/^-?\d+$/.test(v)) {
+                bad = true;
+            }
+        } else if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(v)) {
+            bad = true;
+        }
+        if (typeof number.greaterThanOrEqualTo === 'number' && Number(v) < number.greaterThanOrEqualTo) {
+            bad = true;
+        }
+        if (typeof number.lessThanOrEqualTo === 'number' && Number(v) > number.lessThanOrEqualTo) {
+            bad = true;
+        }
+    }
+    var allowTime = !(rule.date && rule.date.dateOnly === true);
+    if (rule.pastDate || rule.futureDate || rule.date) {
+        var day = lbfConstraintDay(v, allowTime, dateFormat);
+        if (day === '') {
+            bad = true;
+        } else if (rule.pastDate || rule.futureDate) {
+            var now = new Date();
+            var today = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+            if (rule.pastDate) {
+                if (rule.pastDate.onlyYear === true ? day.slice(0, 4) >= today.slice(0, 4) : day >= today) {
+                    bad = true;
+                }
+            }
+            if (rule.futureDate) {
+                if (rule.futureDate.onlyYear === true ? day.slice(0, 4) <= today.slice(0, 4) : day <= today) {
+                    bad = true;
+                }
+            }
+        }
+    }
+    if (rule.luhn && !lbfLuhn(v)) {
+        bad = true;
+    }
+    return bad;
+}
+function lbfConstraintDay(text, allowTime, dateFormat) {
+    text = String(text).trim();
+    var time = allowTime ? '(?:[ T](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?)?' : '';
+    var iso = text.match(new RegExp('^(\\d{4})-(\\d{2})-(\\d{2})' + time + '$'));
+    var year = 0;
+    var month = 0;
+    var dayn = 0;
+    if (iso) {
+        year = +iso[1];
+        month = +iso[2];
+        dayn = +iso[3];
+    } else if (dateFormat !== 0) {
+        var shown = text.match(new RegExp('^(\\d{1,2})[\\/.\\-](\\d{1,2})[\\/.\\-](\\d{4})' + time + '$'));
+        if (shown) {
+            year = +shown[3];
+            if (dateFormat === 2) {
+                dayn = +shown[1];
+                month = +shown[2];
+            } else {
+                month = +shown[1];
+                dayn = +shown[2];
+            }
+        }
+    }
+    if (year <= 0) {
+        return '';
+    }
+    var probe = new Date(0);
+    probe.setUTCFullYear(year, month - 1, dayn);
+    if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== month - 1 || probe.getUTCDate() !== dayn) {
+        return '';
+    }
+    return ('0000' + year).slice(-4) + '-' + ('0' + month).slice(-2) + '-' + ('0' + dayn).slice(-2);
+}
+function lbfLuhn(value) {
+    if (!/^[\d\s-]+$/.test(String(value))) {
         return false;
     }
+    var digits = String(value).replace(/\D/g, '');
+    if (!digits) {
+        return false;
+    }
+    var sum = 0;
+    var alt = false;
+    for (var i = digits.length - 1; i >= 0; i--) {
+        var n = parseInt(digits.charAt(i), 10);
+        if (alt) {
+            n *= 2;
+            if (n > 9) {
+                n -= 9;
+            }
+        }
+        sum += n;
+        alt = !alt;
+    }
+    return sum % 10 === 0;
 }
 JS;
     }
 
-
-
-    private static function matches(string $pattern, string $value): bool
+    private static function matches(string $pattern, string $value, string $flags = ''): bool
     {
         foreach (["\x1f", "\x1e", "\x1d", '~'] as $delimiter) {
             if (str_contains($pattern, $delimiter)) {
                 continue;
             }
             try {
-                return Preg::match($delimiter . $pattern . $delimiter . 'D', $value) === 1;
+                return Preg::match($delimiter . $pattern . $delimiter . $flags . 'D', $value) === 1;
             } catch (PcreException) {
                 return false;
             }
         }
 
         return false;
+    }
+
+    /**
+     * @param array<string, mixed> $rule
+     */
+    private static function ruleEnabled(array $rule): bool
+    {
+        if (
+            self::enabled($rule['email'] ?? null)
+            || self::enabled($rule['url'] ?? null)
+            || self::enabled($rule['numericality'] ?? null)
+            || self::enabled($rule['pastDate'] ?? null)
+            || self::enabled($rule['futureDate'] ?? null)
+            || self::enabled($rule['date'] ?? null)
+            || self::enabled($rule['luhn'] ?? null)
+        ) {
+            return true;
+        }
+
+        $format = $rule['format'] ?? null;
+
+        return is_array($format) && is_string($format['pattern'] ?? null) && $format['pattern'] !== '';
     }
 
     private static function enabled(mixed $rule): bool
@@ -280,25 +445,59 @@ JS;
         return is_array($rule) && ($rule['dateOnly'] ?? false) === true;
     }
 
+    private static function dateFormat(int $dateFormat): int
+    {
+        if ($dateFormat === 0 || $dateFormat === 2) {
+            return $dateFormat;
+        }
+
+        return 1;
+    }
+
+    private static function patternFlags(mixed $flags): string
+    {
+        if (!is_string($flags)) {
+            return '';
+        }
+
+        $unique = [];
+        foreach (str_split($flags) as $flag) {
+            if ($flag === 'i' || $flag === 's') {
+                $unique[$flag] = true;
+            }
+        }
+
+        return implode('', array_keys($unique));
+    }
+
     /**
-     * ISO date, or a month-first numeric date, with an optional time.
+     * ISO date, or a numeric date in the configured display order, with an optional time.
      * Null when it is not a calendar day. Trailing text does not count.
      */
-    private static function calendarDay(string $value, bool $allowTime = true): ?string
+    private static function calendarDay(string $value, bool $allowTime = true, int $dateFormat = 1): ?string
     {
         $value = trim($value);
+        $dateFormat = self::dateFormat($dateFormat);
         $time = $allowTime ? '(?:[ T](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)?' : '';
-        if (\Composer\Pcre\Preg::match('/\A(\d{4})-(\d{2})-(\d{2})' . $time . '\z/', $value, $match) === 1) {
-            return checkdate((int) $match[2], (int) $match[3], (int) $match[1])
-                ? $match[1] . '-' . $match[2] . '-' . $match[3]
-                : null;
+        $iso = self::dateParts(Preg::match('/\A(\d{4})-(\d{2})-(\d{2})' . $time . '\z/', $value, $match) === 1 ? $match : []);
+        if ($iso !== null) {
+            return checkdate($iso[1], $iso[2], $iso[0]) ? sprintf('%04d-%02d-%02d', $iso[0], $iso[1], $iso[2]) : null;
         }
-        if (\Composer\Pcre\Preg::match('/\A(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})' . $time . '\z/', $value, $match) !== 1) {
+        if ($dateFormat === 0) {
             return null;
         }
-        $month = (int) $match[1];
-        $day = (int) $match[2];
-        $year = (int) $match[3];
+        $shown = self::dateParts(Preg::match('/\A(\d{1,2})[\/\.\-](\d{1,2})[\/\.\-](\d{4})' . $time . '\z/', $value, $match) === 1 ? $match : []);
+        if ($shown === null) {
+            return null;
+        }
+        $year = $shown[2];
+        if ($dateFormat === 2) {
+            $day = $shown[0];
+            $month = $shown[1];
+        } else {
+            $month = $shown[0];
+            $day = $shown[1];
+        }
         if (!checkdate($month, $day, $year)) {
             return null;
         }
@@ -306,65 +505,31 @@ JS;
         return sprintf('%04d-%02d-%02d', $year, $month, $day);
     }
 
-    private static function dateScript(string $direction, bool $yearOnly, bool $allowTime = true): string
+    /**
+     * Year, or the two numbers in front of it, as integers. Null when a capture is missing.
+     *
+     * @param array<int, string|null> $match
+     * @return array{0: int, 1: int, 2: int}|null
+     */
+    private static function dateParts(array $match): ?array
     {
-        $time = $allowTime ? '(?:[ T](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?)?' : '';
-        $compare = match ($direction) {
-            'past' => $yearOnly ? 'day.slice(0, 4) >= today.slice(0, 4)' : 'day >= today',
-            'future' => $yearOnly ? 'day.slice(0, 4) <= today.slice(0, 4)' : 'day <= today',
-            default => '',
-        };
-        $verdict = $compare === ''
-            ? ''
-            : "else {\n  var now = new Date();\n  var today = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);\n  if ({$compare}) { bad = true; }\n}";
-
-        return <<<JS
-var text = String(v).trim();
-var iso = text.match(/^(\d{4})-(\d{2})-(\d{2}){$time}$/);
-var us = text.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}){$time}$/);
-var year = 0, month = 0, dayn = 0, real = false, day = '';
-if (iso) { year = +iso[1]; month = +iso[2]; dayn = +iso[3]; }
-else if (us) { year = +us[3]; month = +us[1]; dayn = +us[2]; }
-if (year > 0) {
-  var probe = new Date(0);
-  probe.setUTCFullYear(year, month - 1, dayn);
-  real = probe.getUTCFullYear() === year && probe.getUTCMonth() === month - 1 && probe.getUTCDate() === dayn;
-  if (real) {
-    day = ('0000' + year).slice(-4) + '-' + ('0' + month).slice(-2) + '-' + ('0' + dayn).slice(-2);
-  }
-}
-if (!real) { bad = true; }
-{$verdict}
-JS;
-    }
-
-    private static function luhnFunction(): string
-    {
-        return <<<'JS'
-function lbfLuhn(value) {
-    if (!/^[\d\s-]+$/.test(String(value))) return false;
-    var digits = String(value).replace(/\D/g, '');
-    if (!digits) return false;
-    var sum = 0;
-    var alt = false;
-    for (var i = digits.length - 1; i >= 0; i--) {
-        var n = parseInt(digits.charAt(i), 10);
-        if (alt) {
-            n *= 2;
-            if (n > 9) n -= 9;
+        $first = $match[1] ?? null;
+        $second = $match[2] ?? null;
+        $third = $match[3] ?? null;
+        if (!is_string($first) || !is_string($second) || !is_string($third)) {
+            return null;
         }
-        sum += n;
-        alt = !alt;
-    }
-    return sum % 10 === 0;
-}
-JS;
+        if (!ctype_digit($first) || !ctype_digit($second) || !ctype_digit($third)) {
+            return null;
+        }
+
+        return [(int) $first, (int) $second, (int) $third];
     }
 
     private static function isUrl(string $value): bool
     {
         try {
-            return Preg::isMatch('/(*UCP)\Ahttps?:\/\/\S+\z/u', $value) === true;
+            return Preg::isMatch('/(*UCP)\Ahttps?:\/\/\S+\z/iu', $value);
         } catch (PcreException) {
             return false;
         }
@@ -373,7 +538,7 @@ JS;
     private static function isEmail(string $value): bool
     {
         try {
-            return Preg::isMatch('/(*UCP)' . self::EMAIL_BODY . '/uD', $value) === true;
+            return Preg::isMatch('/(*UCP)' . self::EMAIL_BODY . '/uD', $value);
         } catch (PcreException) {
             return false;
         }
@@ -382,7 +547,7 @@ JS;
     private static function luhn(string $value): bool
     {
         try {
-            if (Preg::isMatch('/(*UCP)\A[\d\s-]+\z/u', $value) !== true) {
+            if (!Preg::isMatch('/(*UCP)\A[\d\s-]+\z/u', $value)) {
                 return false;
             }
             $digits = Preg::replace('/(*UCP)\D/u', '', $value);

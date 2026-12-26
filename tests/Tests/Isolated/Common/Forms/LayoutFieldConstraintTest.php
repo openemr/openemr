@@ -141,14 +141,15 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertNull(LayoutFieldConstraint::rejects('2020-01-02', ['date' => ['dateOnly' => true]]));
         $script = LayoutFieldConstraint::javascript(['form_when' => ['date' => ['dateOnly' => true]]], 'Check the date');
         $this->assertStringContainsString('setUTCFullYear', $script);
-        $this->assertStringNotContainsString('day <= today', $script);
+        $this->assertStringNotContainsString('"futureDate"', $script);
+        $this->assertStringNotContainsString('"pastDate"', $script);
     }
 
     public function testAFutureYearRuleRejectsThisYear(): void
     {
         $rule = ['futureDate' => ['onlyYear' => true]];
         $this->assertSame('future', LayoutFieldConstraint::rejects(date('Y') . '-12-31', $rule));
-        $this->assertNull(LayoutFieldConstraint::rejects((string) ((int) date('Y') + 1) . '-01-01', $rule));
+        $this->assertNull(LayoutFieldConstraint::rejects(((int) date('Y') + 1) . '-01-01', $rule));
         $script = LayoutFieldConstraint::javascript(['form_when' => $rule], 'Check the date');
         $this->assertStringContainsString('day.slice(0, 4) <= today.slice(0, 4)', $script);
     }
@@ -159,7 +160,7 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertSame("date", LayoutFieldConstraint::rejects("2020-01-02 10:15:00", $rule));
         $this->assertNull(LayoutFieldConstraint::rejects("2020-01-02", $rule));
         $script = LayoutFieldConstraint::javascript(["form_when" => $rule], "Check the date");
-        $this->assertStringNotContainsString("[ T]", $script);
+        $this->assertStringContainsString('"dateOnly":true', $script);
     }
 
     public function testAPatternMayContainTheMatchDelimiter(): void
@@ -174,7 +175,8 @@ final class LayoutFieldConstraintTest extends TestCase
         $rule = ['date' => ['dateOnly' => true], 'pastDate' => ['onlyYear' => true]];
         $this->assertSame('date', LayoutFieldConstraint::rejects('2020-01-02 10:15:00', $rule));
         $script = LayoutFieldConstraint::javascript(['form_when' => $rule], 'Check the date');
-        $this->assertStringNotContainsString('[ T]', $script);
+        $this->assertStringContainsString('"dateOnly":true', $script);
+        $this->assertStringContainsString('"onlyYear":true', $script);
     }
 
     public function testAPatternMayContainEveryUsualDelimiter(): void
@@ -186,5 +188,40 @@ final class LayoutFieldConstraintTest extends TestCase
     public function testWhitespaceIsNotAnEmail(): void
     {
         $this->assertNull(LayoutFieldConstraint::rejects('   ', ['email' => true]));
+    }
+
+    public function testADayFirstDateIsAPastDay(): void
+    {
+        $rule = ['pastDate' => true];
+
+        $this->assertNull(LayoutFieldConstraint::rejects('31/01/2020', $rule, 2));
+        $this->assertSame('past', LayoutFieldConstraint::rejects('31/01/2020', $rule, 1));
+    }
+
+    public function testAUrlSchemeIgnoresCase(): void
+    {
+        $this->assertNull(LayoutFieldConstraint::rejects('HTTPS://example.com/a', ['url' => true]));
+    }
+
+    public function testAPatternFlagIgnoresCase(): void
+    {
+        $rule = ['format' => ['pattern' => 'abc', 'flags' => 'i']];
+
+        $this->assertNull(LayoutFieldConstraint::rejects('ABC', $rule));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('ABC', ['format' => ['pattern' => 'abc']]));
+    }
+
+    public function testAMultilineFlagDoesNotOpenThePattern(): void
+    {
+        $rule = ['format' => ['pattern' => 'abc', 'flags' => 'm']];
+
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects("abc\nnot-abc", $rule));
+    }
+
+    public function testARepeatedFlagStaysCaseInsensitive(): void
+    {
+        $rule = ['format' => ['pattern' => 'abc', 'flags' => 'ii']];
+
+        $this->assertNull(LayoutFieldConstraint::rejects('ABC', $rule));
     }
 }

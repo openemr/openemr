@@ -302,10 +302,8 @@ if (
         "edit_options != 'H' AND edit_options NOT LIKE '%0%' " .
         "ORDER BY group_id, seq", [$formname]);
     require_once($srcdir . "/validation/LBF_Validation.php");
-    $layoutRules = json_decode(LBF_Validation::generate_validate_constraints($formname), true);
-    if (!is_array($layoutRules)) {
-        $layoutRules = [];
-    }
+    $layoutConstraintJson = LBF_Validation::generate_validate_constraints($formname);
+    $layoutRules = \OpenEMR\Common\Forms\LayoutFieldConstraint::map(is_string($layoutConstraintJson) ? $layoutConstraintJson : '');
     while ($frow = sqlFetchArray($fres)) {
         $field_id = $frow['field_id'];
         $data_type = $frow['data_type'];
@@ -324,19 +322,24 @@ if (
             continue; // skip static text fields
         }
         $value = get_layout_form_value($frow);
-        $layoutRule = $layoutRules['form_' . $field_id] ?? null;
-        if (
-            is_array($layoutRule)
-            && is_scalar($value)
-            && \OpenEMR\Common\Forms\LayoutFieldConstraint::rejects((string) $value, $layoutRule) !== null
-        ) {
-            $skippedRule = xl('A value was not saved because it does not match the rule for this field.');
-            if (!isset($alertmsg) || $alertmsg === '' || $alertmsg === false) {
-                $alertmsg = $skippedRule;
-            } elseif (is_string($alertmsg) && !str_contains($alertmsg, $skippedRule)) {
-                $alertmsg .= ' ' . $skippedRule;
+        $fieldKey = is_string($field_id) ? $field_id : '';
+        $layoutRule = $fieldKey !== '' ? ($layoutRules['form_' . $fieldKey] ?? null) : null;
+        if (is_array($layoutRule) && is_scalar($value)) {
+            $storedRule = $layoutRule;
+            // A date field is already YYYY-MM-DD here. The display pattern describes the typed text.
+            if ($data_type === 4 || $data_type === '4') {
+                unset($storedRule['format']);
             }
-            continue;
+            $dateFormat = OEGlobalsBag::getInstance()->getInt('date_display_format');
+            if (\OpenEMR\Common\Forms\LayoutFieldConstraint::rejects((string) $value, $storedRule, $dateFormat) !== null) {
+                $skippedRule = xl('A value was not saved because it does not match the rule for this field.');
+                if ($alertmsg === '') {
+                    $alertmsg = $skippedRule;
+                } elseif (!str_contains($alertmsg, $skippedRule)) {
+                    $alertmsg .= ' ' . $skippedRule;
+                }
+                continue;
+            }
         }
         // If edit option P or Q, save to the appropriate different table and skip the rest.
         $source = $frow['source'];
@@ -421,10 +424,21 @@ if (
     if (isset($fs)) {
         $bill = is_array($_POST['form_fs_bill']) ? $_POST['form_fs_bill'] : null;
         $prod = is_array($_POST['form_fs_prod']) ? $_POST['form_fs_prod'] : null;
-        $alertmsg = $fs->checkInventory($prod);
+        $inventoryAlert = $fs->checkInventory($prod);
+        if (!is_string($inventoryAlert)) {
+            $inventoryAlert = '';
+        }
+        if ($inventoryAlert !== '') {
+            if ($alertmsg === '') {
+                $alertmsg = $inventoryAlert;
+            } else {
+                $alertmsg = $alertmsg . ' ' . $inventoryAlert;
+            }
+        }
         // If there is an inventory error then no services or products will be saved, and
         // the form will be redisplayed with an error alert and everything else saved.
-        if (!$alertmsg) {
+        // A layout-rule message stays on the screen and does not block the fee sheet.
+        if ($inventoryAlert === '') {
             // The save prices a new line at the patient's level when the user can't see prices.
             $fs->updatePriceLevel($_POST['form_fs_pricelevel']);
             $fs->save($bill, $prod, null, null);
@@ -497,7 +511,23 @@ if (
     <?php require_once OEGlobalsBag::getInstance()->getSrcDir() . "/options.js.php"; ?>
 
     <!-- LiterallyCanvas support -->
-    <?php echo lbf_canvas_head(); ?>
+    <?php
+    require_once($srcdir . "/validation/LBF_Validation.php");
+    $layoutConstraintJson = LBF_Validation::generate_validate_constraints($formname);
+    $layoutConstraintRules = \OpenEMR\Common\Forms\LayoutFieldConstraint::activeRules(
+        \OpenEMR\Common\Forms\LayoutFieldConstraint::map(is_string($layoutConstraintJson) ? $layoutConstraintJson : '')
+    );
+    echo lbf_canvas_head()
+        . "<script>\nvar lbfConstraintPayload = "
+        . \OpenEMR\Common\Utils\Json::encode([
+            'message' => xl('The value does not match the rule for this field'),
+            'dateFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'),
+            'rules' => $layoutConstraintRules,
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)
+        . ";\n"
+        . \OpenEMR\Common\Forms\LayoutFieldConstraint::checkerSource()
+        . "</script>\n";
+    ?>
     <?php echo signer_head(); ?>
 
     <script>
@@ -722,19 +752,8 @@ if (
         var submitButtonName = '';
 
         function validate(f, restore = true) {
-            var errMsgs = new Array();
+            var errMsgs = new Array(); if (typeof lbfApplyLayoutConstraints === "function" && lbfApplyLayoutConstraints(f) === false) return false;
             <?php generate_layout_validation($formname); ?>
-            <?php
-            require_once($srcdir . "/validation/LBF_Validation.php");
-            $layoutConstraintJson = LBF_Validation::generate_validate_constraints($formname);
-            $layoutConstraintRules = json_decode($layoutConstraintJson, true);
-            if (is_array($layoutConstraintRules)) {
-                echo \OpenEMR\Common\Forms\LayoutFieldConstraint::javascript(
-                    $layoutConstraintRules,
-                    xl('The value does not match the rule for this field')
-                );
-            }
-            ?>
             // Validation for Fee Sheet stuff. Skipping this because CV decided (2015-11-03)
             // that these warning messages are not appropriate for layout based visit forms.
             //

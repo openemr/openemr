@@ -674,9 +674,10 @@ WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 
 -- The names layout rule stored a character class that includes the
 -- characters between Z and a, and a separator class PCRE will not
--- compile. Safe to run again: a repaired row no longer matches.
+-- compile. Only that stock value is replaced, so a custom pattern
+-- that still contains the old class is left as the administrator saved it.
 UPDATE `list_options`
 SET `notes` = '{"format":{"pattern":"[A-Za-z]+(?:[ ''-][A-Za-z]+)*"}}'
 WHERE `list_id` = 'LBF_Validations'
 AND `option_id` = 'names'
-AND CAST(`notes` AS BINARY) LIKE CAST('%[a-zA-z]%' AS BINARY);
+AND `notes` = '{"format":{"pattern":"[a-zA-z]+([ ''-\\\\s][a-zA-Z]+)*"}}';
