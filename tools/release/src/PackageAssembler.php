@@ -152,8 +152,10 @@ final readonly class PackageAssembler
         }
         $this->run(['rm', '-rf', $composerHome]);
 
-        // Drop node_modules and regenerate the optimized production autoloader.
-        $this->run(['rm', '-rf', "{$stageDir}/node_modules"]);
+        // Drop node_modules and the webpack build cache (npm run build leaves
+        // .webpack-cache/ behind; it is gitignored and the image doesn't ship
+        // it), then regenerate the optimized production autoloader.
+        $this->run(['rm', '-rf', "{$stageDir}/node_modules", "{$stageDir}/.webpack-cache"]);
         $this->run(['composer', 'dump-autoload', '--optimize', '--no-dev'], $stageDir);
         // Pre-flight check: loading bootstrap.php compiles the DI container.
         // `list` is only a placeholder until there's a real check to run.
@@ -174,6 +176,9 @@ final readonly class PackageAssembler
 
         // Build archives from the output dir so each unpacks to openemr-<version>/.
         $this->run(['tar', '-zcpf', "{$packageName}.tar.gz", $packageName], $outputDir);
+        // zip -r updates an existing archive and keeps entries the stage no
+        // longer has, so a rebuild into the same output dir starts fresh.
+        $this->run(['rm', '-f', "{$packageName}.zip"], $outputDir);
         $this->run(['zip', '-r', '-q', "{$packageName}.zip", $packageName], $outputDir);
 
         // Drop the staging tree; only the archives need to survive.
