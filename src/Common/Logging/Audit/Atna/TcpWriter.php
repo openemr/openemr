@@ -33,6 +33,9 @@ readonly class TcpWriter implements WriterInterface
 
     public function writeMessage(string $message): bool
     {
+        if ($message === '') {
+            return false;
+        }
         $sslopts = [];
         if ($this->caCert !== '') {
             $sslopts['cafile'] = $this->caCert;
@@ -85,6 +88,10 @@ readonly class TcpWriter implements WriterInterface
      */
     public static function frame(string $message): string
     {
+        if ($message === '') {
+            throw new \InvalidArgumentException('ATNA syslog message must not be empty');
+        }
+
         return strlen($message) . ' ' . $message;
     }
 }

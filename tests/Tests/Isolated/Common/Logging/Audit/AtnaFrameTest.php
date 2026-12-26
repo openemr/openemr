@@ -26,4 +26,10 @@ final class AtnaFrameTest extends TestCase
 
         $this->assertSame(strlen($message) . ' ' . $message, $framed);
     }
+
+    public function testAnEmptyMessageIsNotAZeroFrame(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        TcpWriter::frame('');
+    }
 }
