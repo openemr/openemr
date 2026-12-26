@@ -1550,7 +1550,8 @@ function myChangeCheck() {
 <label><input type='checkbox' name='form_inactive' value='1'
  title='<?php echo xla('This will abandon any edits!'); ?>'
  onclick='inactiveClicked()' <?php if ($form_inactive) {
-        echo 'checked';} ?> />
+        echo 'checked';
+                             } ?> />
 <?php echo xlt('Include inactive'); ?></label>
 
 <?php if ($layout_id) { ?>

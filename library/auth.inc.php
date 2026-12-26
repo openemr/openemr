@@ -195,7 +195,7 @@ function authLoginScreen($timed_out = false): never
  }
     <?php if ($timed_out) { ?>
  w.top.timed_out = true;
-<?php } ?>
+    <?php } ?>
  w.top.location.href = '<?php echo OEGlobalsBag::getInstance()->get('login_screen') . "?error=1&site=" . $incoming_site_id; ?>';
 </script>
     <?php

@@ -2418,7 +2418,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
 
                                 <input type="text" class="float-right" title="<?php echo xla('Dilation Time'); ?>" id="DIL_MEDS" name="DIL_MEDS" value="<?php
                                 if ($DIL_MEDS) {
-                                    echo attr($DIL_MEDS); }
+                                    echo attr($DIL_MEDS);
+                                }
                                 ?>" placeholder="Time"/>
                                 <br />
                                 <?php
@@ -4551,7 +4552,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr($encounter); ?>&providerID=<?php echo attr($provider_id); ?>"></script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/canvasdraw.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <div id="right-panel" name="right-panel" class="panel_side<?php if (($PANEL_RIGHT ?? null) > '0') :
-        ?> panel_side_open<?php endif; ?>">
+        ?> panel_side_open<?php
+                                                              endif; ?>">
       <div class="text-center" style="margin-top: 10px;">
         <span class="fa fa-file-alt" id="PANEL_TEXT" name="PANEL_TEXT"></span>
         <span class="fa fa-database" id="PANEL_QP" name="PANEL_QP"></span>

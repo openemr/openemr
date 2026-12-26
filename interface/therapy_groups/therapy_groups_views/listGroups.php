@@ -50,7 +50,7 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
     <!---------- FILTERS SECTION ------------->
     <?php if ($edit) { ?>
     <button id="clear_filters" class="btn btn-danger"><?php echo xlt("Clear Filters"); ?></button>
-  <?php } ?>
+    <?php } ?>
 
     <br  /><br  /><br  />
     <div id="filters">

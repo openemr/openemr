@@ -514,9 +514,9 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
 
             <?php if ($no_visit !== 1) { ?>
         <td class="detail">&nbsp;<?php echo text($timecheck2) ?></td>
-        <?php } else { ?>
+            <?php } else { ?>
         <td class="detail">&nbsp;</td>
-        <?php } ?>
+            <?php } ?>
             <?php
             if ($chk_show_details) { # lets show the detail lines
                   $i = '0';
@@ -618,9 +618,9 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
 
             <?php if ($chk_show_completed_drug_screens) { ?>
           <td class="detail">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<?php echo ($appointment['drug_screen_completed'] == '1') ? xlt('Yes') : xlt('No'); ?></td>
-        <?php } else { ?>
+            <?php } else { ?>
           <td class="detail">&nbsp; </td>
-        <?php } ?>
+            <?php } ?>
 
             <?php # these last items are used to complete the screen ?>
         <td class="detail">&nbsp;</td>

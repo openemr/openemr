@@ -64,7 +64,8 @@ class HttpRestRouteHandlerTest extends TestCase
         $restRouteHandler = new HttpRestRouteHandler($kernel);
         $controller = static fn(HttpRestRequest $request): HttpRestRequest => $request;
         $restRouteHandler->dispatch([
-            'GET /' . $resource . '-2' => function (): void {}
+            'GET /' . $resource . '-2' => function (): void {
+            }
             ,'GET /' . $resource => $controller
         ], $request);
         $dispatchedController = $request->attributes->get("_controller");

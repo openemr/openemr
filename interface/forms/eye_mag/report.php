@@ -644,97 +644,97 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                     <td><?php echo text($ODVA_1); ?></td>
                                     <td><?php echo text($OSVA_1); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($ARODVA || $AROSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('AR{{autorefraction}}'); ?></td>
                                     <td><?php echo text($ARODVA); ?></td>
                                     <td><?php echo text($AROSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($MRODVA || $MROSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('MR{{Manifest Refraction}}'); ?></td>
                                     <td><?php echo text($MRODVA); ?></td>
                                     <td><?php echo text($MROSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($CRODVA || $CROSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('CR{{Cycloplegic Refraction}}'); ?></td>
                                     <td><?php echo text($CRODVA); ?></td>
                                     <td><?php echo text($CROSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($PHODVA || $PHOSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('PH{{Pinhole Vision}}'); ?></td>
                                     <td><?php echo text($PHODVA); ?></td>
                                     <td><?php echo text($PHOSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($CTLODVA || $CTLOSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('CTL{{Contact Lens Vision}}'); ?></td>
                                     <td><?php echo text($CTLODVA); ?></td>
                                     <td><?php echo text($CTLOSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($SCNEARODVA || $SCNEAROSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('scNear{{without correction near}}'); ?></td>
                                     <td><?php echo text($SCNEARODVA); ?></td>
                                     <td><?php echo text($SCNEAROSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($ODNEARVA_1 || ($OSNEARVA_1 ?? '')) { ?>
                                 <tr>
                                     <td><?php echo xlt('ccNear{{with correction at near}}'); ?></td>
                                     <td><?php echo text($ODNEARVA_1); ?></td>
                                     <td><?php echo text($OSNEARVA_1); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($ARNEARODVA || $ARNEAROSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('ARNear{{Auto-refraction near acuity}}'); ?></td>
                                     <td><?php echo text($ARNEARODVA); ?></td>
                                     <td><?php echo text($ARNEAROSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($MRNEARODVA || $MRNEAROSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('MRNear{{Manifest Near Acuity}}'); ?></td>
                                     <td><?php echo text($MRNEARODVA); ?></td>
                                     <td><?php echo text($MRNEAROSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($PAMODVA || $PAMOSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('PAM{{Potential Acuity Meter}}'); ?></td>
                                     <td><?php echo text($PAMODVA); ?></td>
                                     <td><?php echo text($PAMOSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($GLAREODVA || $GLAREOSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('Glare{{Acuity under Glare conditions}}'); ?></td>
                                     <td><?php echo text($GLAREODVA); ?></td>
                                     <td><?php echo text($GLAREOSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if (($CONTRASTODVA ?? '') || ($CONTRASTOSVA ?? '')) { ?>
                                 <tr>
                                     <td><?php echo xlt('Contrast{{Contrast Visual Acuity}}'); ?></td>
                                     <td><?php echo text($CONTRASTODVA); ?></td>
                                     <td><?php echo text($CONTRASTOSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if (!empty($BINOCVA)) { ?>
                                 <tr>
                                     <td><?php echo xlt('VABiNoc{{Binocular Visual Acuity}}'); ?></td>
                                     <td rowspan="2"><?php echo text($BINOCVA); ?></td>
                                 </tr>
-                            <?php } ?>
+                        <?php } ?>
                     </table>
                 </td>
                 <!-- START OF THE PRESSURE BOX -->
@@ -1640,7 +1640,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                         padding: 2px 10px;
                                         width: 200px;"><?php echo text($OSGONIO); ?></td>
                                     </tr>
-                                <?php }
+                            <?php }
                             if ($ODKTHICKNESS || $OSKTHICKNESS) { ?>
                                         <tr>
                                             <td style="text-align:right;
@@ -1654,7 +1654,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                         padding: 2px 10px;
                                         width: 200px;"><?php echo text($OSKTHICKNESS); ?></td>
                                         </tr>
-                                    <?php }
+                            <?php }
                             if ($ODSCHIRMER1 || $OSSCHIRMER1) { ?>
                                         <tr>
                                             <td style="text-align:right;
@@ -1668,7 +1668,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                         padding: 2px 10px;
                                         width: 200px;"><?php echo text($OSSCHIRMER1); ?></td>
                                         </tr>
-                                    <?php }
+                            <?php }
                             if ($ODSCHIRMER2 || $OSSCHIRMER2) { ?>
                                         <tr>
                                             <td style="text-align:right;
@@ -1682,7 +1682,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                         padding: 2px 10px;
                                         width: 200px;"><?php echo text($OSSCHIRMER2); ?></td>
                                         </tr>
-                                    <?php }
+                            <?php }
                             if ($ODTBUT || $OSTBUT) { ?>
                                         <tr>
                                             <td style="text-align:right;
@@ -1696,7 +1696,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                         padding: 2px 10px;
                                         width: 200px;"><?php echo text($OSTBUT); ?></td>
                                         </tr>
-                                    <?php }
+                            <?php }
 
                             if ($ANTSEG_COMMENTS) { ?>
                                         <tr>
@@ -1704,7 +1704,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                                 <b><?php echo xlt('Comments'); ?>:</b> <?php echo text($ANTSEG_COMMENTS); ?>
                                             </td>
                                         </tr>
-                                    <?php } ?>
+                            <?php } ?>
                             </table>
                         </td>
                         <td style="text-align:center;padding:1px;vertical-align:middle;">
@@ -1734,7 +1734,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                 <span id="ACTNORMAL_CHECK" name="ACTNORMAL_CHECK">
                             <?php echo xlt('Orthophoric'); ?>
               </span>
-                            <?php } ?>
+                        <?php } ?>
                             <table class="report_section">
                                 <tr>
                                     <td style="font-weight:bold;text-align:right;padding-right:10px;text-decoration:underline;width:150px;"><?php echo xlt('Right'); ?></td>
@@ -2136,7 +2136,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                         padding: 2px 10px;
                                         width: 200px;">&nbsp;<?php echo text($OSCMT); ?></td>
                                         </tr>
-                                    <?php }
+                                <?php }
 
                                 if ($RETINA_COMMENTS) { ?>
                                         <tr>
@@ -2148,7 +2148,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                                     :</b> <?php echo text($RETINA_COMMENTS); ?>
                                             </td>
                                         </tr>
-                                    <?php } ?>
+                                <?php } ?>
                             </table>
                         </td>
                         <td style="text-align:center;padding:1px;vertical-align:middle;">

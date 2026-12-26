@@ -871,7 +871,8 @@ table.mymaintable td, table.mymaintable th {
     ?></select>&nbsp;
 
    <input type='checkbox' name='form_inactive' value='1'<?php if ($form_inactive) {
-        echo " checked";} ?>
+        echo " checked";
+                                                        } ?>
    /><?php echo xlt('Include Inactive'); ?>&nbsp;
 
     <?php
@@ -911,7 +912,8 @@ table.mymaintable td, table.mymaintable th {
    <th>
     <a href="#" onclick="return dosort('name')"
         <?php if ($form_orderby === "name") {
-            echo ' style="color:#00cc00"';} ?>>
+            echo ' style="color:#00cc00"';
+        } ?>>
         <?php echo xlt('Name'); ?> </a>
    </th>
    <th><?php echo xlt('Relates To'); ?></th>
@@ -931,8 +933,8 @@ table.mymaintable td, table.mymaintable th {
    <th><?php echo xlt('Facility'); ?></th>
             <?php if ($form_details === 2) { ?>
    <th><?php echo xlt('Warehouse'); ?></th>
-<?php } ?>
-<?php } ?>
+            <?php } ?>
+        <?php } ?>
    <th align='right'><?php echo text("$mmtype " . xl('Min')); ?></th>
    <th align='right'><?php echo text("$mmtype " . xl('Max')); ?></th>
    <th align='right'><?php echo xlt('QOH'); ?></th>

@@ -553,13 +553,13 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
             + '&enc=' + <?php echo js_url($encounter); ?>
             + '&pdf=1&coid=' + encodeURIComponent(checkout_id),
             '_blank', 'width=750,height=550,resizable=1,scrollbars=1');
-<?php } else { ?>
+    <?php } else { ?>
         var divstyle = document.getElementById('hideonprint').style;
         divstyle.display = 'none';
         if (checkout_id != '*') {
             window.print();
         }
-<?php } ?>
+    <?php } ?>
         return false;
     }
 
@@ -762,7 +762,7 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
                         <td class='font-weight-bold text-right'><?php echo $details ? xlt('Price') : '&nbsp;'; ?></td>
         <?php if (!empty(OEGlobalsBag::getInstance()->get('gbl_checkout_charges'))) { ?>
                         <td class='font-weight-bold text-right'><?php echo xlt('Charge'); ?></td>
-    <?php } ?>
+        <?php } ?>
         <?php
         if (!$TAXES_AFTER_ADJUSTMENT) {
             foreach ($aTaxNames as $taxname) {
@@ -772,11 +772,11 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
         ?>
         <?php if (!empty(OEGlobalsBag::getInstance()->get('gbl_charge_categories'))) { ?>
                         <td class='font-weight-bold text-right'><?php echo xlt('Customer'); ?></td>
-<?php } ?>
+        <?php } ?>
         <?php if (!empty(OEGlobalsBag::getInstance()->get('gbl_checkout_line_adjustments'))) { ?>
                         <td class='font-weight-bold text-right'><?php echo xlt('Adj Type'); ?></td>
                         <td class='font-weight-bold text-right'><?php echo xlt('Adj Amt'); ?></td>
-<?php } ?>
+        <?php } ?>
         <?php
         if ($TAXES_AFTER_ADJUSTMENT) {
             foreach ($aTaxNames as $taxname) {
@@ -787,7 +787,7 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
                         <td class='font-weight-bold text-right'><?php echo xlt('Total'); ?></td>
                     </tr>
 
-<?php } // end if details ?>
+    <?php } // end if details ?>
 
                     <tr>
                         <td colspan='<?php echo 6 + $num_optional_columns; ?>'

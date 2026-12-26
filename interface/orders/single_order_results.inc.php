@@ -364,7 +364,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
         border-color: var(--black);
     }
 
-    <?php } else { ?>
+        <?php } else { ?>
     .labres tr.head {
         font-size: 0.8125rem;
         text-align: center;
@@ -387,7 +387,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
         padding: 4px;
     }
 
-    <?php } ?>
+        <?php } ?>
 
     @media print {
         .labres tr.head,
@@ -396,7 +396,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
         }
     }
 </style>
-<?php } ?>
+    <?php } ?>
 
     <?php if ($input_form) { ?>
         <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/library/textformat.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
@@ -429,7 +429,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
     }
 </script>
 
-<?php } // end if not patient report ?>
+    <?php } // end if not patient report ?>
     <?php if ($input_form) { ?>
 <form method='post' action='single_order_results.php?orderid=<?php echo attr_url($orderid); ?>'>
     <?php } // end if input form
@@ -677,7 +677,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
 
     <?php if ($input_form) { ?>
 </form>
-<?php } // end if input form ?>
+    <?php } // end if input form ?>
 
     <?php
 // end function generate_order_report
