@@ -15,7 +15,10 @@ declare(strict_types=1);
 namespace OpenEMR\Services;
 
 /**
- * A whole patient id. A fractional id is not a patient, so the lock is skipped.
+ * The patient id MariaDB stores in an integer column.
+ *
+ * A trailing dot, a fraction, or an exponent still stores the leading integer.
+ * The lock uses that same integer so the write cannot skip it.
  */
 final class EmployerLockId
 {
@@ -28,36 +31,31 @@ final class EmployerLockId
             if (!is_finite($pid) || $pid <= 0 || $pid >= (float) PHP_INT_MAX) {
                 return 0;
             }
-            $whole = (int) $pid;
 
-            return ((float) $whole) === $pid ? $whole : 0;
+            return (int) $pid;
         }
         if (!is_string($pid)) {
             return 0;
         }
         $pid = trim($pid);
-        // MySQL coerces a leading plus, so the lock uses that same patient.
+        // MariaDB accepts one leading plus, then the same integer cast.
         if (str_starts_with($pid, '+')) {
             $pid = substr($pid, 1);
         }
-        if ($pid !== '' && ctype_digit($pid)) {
-            $value = (int) $pid;
-
-            return $value > 0 ? $value : 0;
-        }
-        $dot = strpos($pid, '.');
-        if ($dot === false) {
+        if ($pid === '' || !ctype_digit($pid[0])) {
             return 0;
         }
-        $wholeText = substr($pid, 0, $dot);
-        $fraction = substr($pid, $dot + 1);
-        if ($wholeText === '' || !ctype_digit($wholeText) || $fraction === '' || !ctype_digit($fraction)) {
-            return 0;
+        $value = 0;
+        $index = 0;
+        $length = strlen($pid);
+        while ($index < $length && ctype_digit($pid[$index])) {
+            $digit = ord($pid[$index]) - 48;
+            if ($value > intdiv(PHP_INT_MAX - $digit, 10)) {
+                return 0;
+            }
+            $value = ($value * 10) + $digit;
+            $index++;
         }
-        if ((int) $fraction !== 0) {
-            return 0;
-        }
-        $value = (int) $wholeText;
 
         return $value > 0 ? $value : 0;
     }

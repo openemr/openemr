@@ -119,6 +119,11 @@ class EmployerService extends BaseService
         $lockId = self::patientLockId($pid);
         $locked = self::acquireEmployerLock($lockId);
         try {
+            // A missing employer array used to become an array on the first write.
+            // A typed parameter throws or warns instead, so start from an empty array.
+            if (!is_array($new)) {
+                $new = [];
+            }
             return $this->writeEmployerHistory($pid, $new, $create, $patientData);
         } finally {
             self::releaseEmployerLock($lockId, $locked);
@@ -126,9 +131,10 @@ class EmployerService extends BaseService
     }
 
     /**
-     * @param array<mixed>|false $new
+     * @param array<mixed> $new
+     * @param array<mixed>|null $patientData
      */
-    private function writeEmployerHistory(mixed $pid, array|false $new, mixed $create, ?array $patientData): int|string
+    private function writeEmployerHistory(mixed $pid, array $new, mixed $create, ?array $patientData): int|string
     {
         // employer_data keeps a history of changes so by inserting occupation and industry we keep a record
         // of what the patient had at the time of the change. If patientData is passed in, use it to set occupation and industry.
@@ -158,7 +164,7 @@ class EmployerService extends BaseService
             $valuesToSave = [];
             foreach ($old as $key => $oldValue) {
                 // A missing key keeps the previous value. An explicit empty value clears it.
-                $newValue = is_array($new) && array_key_exists($key, $new) ? $new[$key] : $oldValue;
+                $newValue = array_key_exists($key, $new) ? $new[$key] : $oldValue;
                 $valuesToSave[$key] = strcmp((string) $newValue, (string) $oldValue) != 0 ? $newValue : $oldValue;
             }
             $new = $valuesToSave;
