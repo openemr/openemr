@@ -301,7 +301,7 @@ if (!empty($_POST['form_save'])) {
                         );
                         $Copay = $allocation['remainingCopay'];
                         $amount = $allocation['remainingAmount'];
-                        if ($allocation['allocatedAmount'] > 0) {
+                        if ($allocation['allocatedAmount'] !== 0.0) {
                             $recorder->recordActivity([
                                 'patientId' => $form_pid,
                                 'encounterId' => $enc,

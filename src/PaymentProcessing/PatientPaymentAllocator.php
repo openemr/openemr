@@ -45,8 +45,8 @@ final class PatientPaymentAllocator
         }
 
         $allocatedAmount = 0.0;
-        if (round($remainder, 2) > 0 && $paymentAmount > 0) {
-            $allocatedAmount = min($remainder, $paymentAmount);
+        if (round($remainder, 2) > 0 && $paymentAmount !== 0.0) {
+            $allocatedAmount = $paymentAmount > 0 ? min($remainder, $paymentAmount) : $paymentAmount;
         }
 
         return [
