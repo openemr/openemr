@@ -82,7 +82,7 @@ class ActiveMedicationListEligibilityTest extends TestCase
         $service = new ActiveMedicationListService();
         $titles = $this->titles($service->getInactiveList($this->pid, $service->getActiveList($this->pid)));
 
-        $this->assertSame(['Ends today', 'Ended yesterday', 'Stopped lisinopril'], $titles);
+        $this->assertSame(['Ended yesterday', 'Ends today', 'Stopped lisinopril'], $titles);
     }
 
     /**
