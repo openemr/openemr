@@ -819,7 +819,10 @@ class AuthorizationController implements LoggerAwareInterface
                 $userUuid = $this->getLoggedInCoreUserUuid($httpRequest, $authRequest);
                 if (!empty($userUuid)) {
                     return $this->processAuthorizeFlowForLaunch($authRequest, $httpRequest, $response, $userUuid);
-                } // otherwise we will proceed with the authorization flow for people to login
+                }
+                // Otherwise the user signs in. The check above switched sessions, so continue
+                // in the restored OAuth session, which holds the client and launch the login needs.
+                $session = $this->session;
             }
 
             // If needed, serialize into a users session
@@ -2406,8 +2409,8 @@ class AuthorizationController implements LoggerAwareInterface
      */
     private function getLoggedInCoreUserUuid(HttpRestRequest $request, AuthorizationRequest $authRequest): ?string
     {
-        // Get the OAuth session ID before we do anything
-        $oauthSessionId = $request->cookies->get(SessionUtil::OAUTH_SESSION_ID, '');
+        // Get the OAuth session ID before we do anything. The request has no cookie for it on an app's first launch.
+        $oauthSessionId = $this->session->getId();
         $coreSessionId = $request->cookies->get(SessionUtil::CORE_SESSION_ID, '');
         // can't do much without a core session id
         if (empty($coreSessionId)) {
@@ -2453,7 +2456,6 @@ class AuthorizationController implements LoggerAwareInterface
         if (empty($userId) || $signInUnfinished || $tokenLapse !== null) {
             $this->logger->debug("AuthorizationController->processAuthorizeFlowForLaunch() no user logged in, redirecting to login page");
             $this->restoreOAuthSession($request, $oauthSessionId);
-            $this->session->invalidate(); // restart the oauth2 session
             return null;
         }
 
@@ -2462,7 +2464,6 @@ class AuthorizationController implements LoggerAwareInterface
         if (empty($user)) {
             $this->logger->debug("AuthorizationController->processAuthorizeFlowForLaunch() no user found for logged in authUserID, redirecting to login page");
             $this->restoreOAuthSession($request, $oauthSessionId);
-            $this->session->invalidate(); // restart the oauth2 session
             return null;
         }
         // Switch back to the OAuth session before the requirement read below, so
