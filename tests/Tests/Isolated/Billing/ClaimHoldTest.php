@@ -243,7 +243,7 @@ class ClaimHoldTest extends TestCase
             /**
              * @return array<BillingClaim>
              */
-            public function prepared(mixed $action): array
+            public function prepared(?string $action): array
             {
                 return $this->prepareClaims($action);
             }
@@ -370,10 +370,10 @@ interface PreparedClaimProbe
     /**
      * @return array<BillingClaim>
      */
-    public function prepared(mixed $action): array;
+    public function prepared(?string $action): array;
 
     /**
-     * @return array<mixed>
+     * @return list<string>
      */
     public function screen(): array;
 

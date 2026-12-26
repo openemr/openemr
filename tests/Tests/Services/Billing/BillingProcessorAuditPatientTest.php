@@ -201,14 +201,20 @@ final class BillingProcessorAuditPatientTest extends TestCase
         $before = $this->lastLogId();
 
         $claim = ['bill' => '1', 'partner' => (string) self::X12_PARTNER, 'payer' => 'p' . self::PAYER];
-        (new BillingProcessor([
+        $processor = new class ([
             'bn_x12' => '1',
             'btn-validate' => '1',
             'claims' => [
                 self::CLAIM_PID . '-' . self::CLAIM_ENCOUNTER => $claim,
                 self::SECOND_PID . '-' . self::SECOND_ENCOUNTER => $claim,
             ],
-        ]))->execute();
+        ]) extends BillingProcessor {
+            public function preflight(): void
+            {
+                $this->prepareClaims(BillingProcessor::VALIDATE_ONLY);
+            }
+        };
+        $processor->preflight();
 
         $readsOf = function (int $auditedAs, int $readPid) use ($before): int {
             $statements = QueryUtils::fetchTableColumn(
