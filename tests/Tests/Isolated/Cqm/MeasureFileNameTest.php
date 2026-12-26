@@ -47,6 +47,12 @@ final class MeasureFileNameTest extends TestCase
             'hidden file' => ['.CMS22v13', null],
             'slash' => ['x/../../CMS22v13', null],
             'backslash' => ['x\\CMS22v13', null],
+            'asterisk' => ['*', null],
+            'question mark' => ['CMS22v1?', null],
+            'brackets' => ['CMS22v1[34]', null],
+            'null byte' => ['CMS22' . chr(0) . 'x', null],
+            'trailing newline' => ['CMS22v13' . PHP_EOL, null],
+            'quote' => ['CMS22"v13', null],
         ];
     }
 

@@ -14,22 +14,21 @@ declare(strict_types=1);
 
 namespace OpenEMR\Cqm\QrdaControllers;
 
+use Composer\Pcre\Preg;
+
 final class MeasureFileName
 {
     private const GENERIC_LABEL = 'measures';
 
     /**
-     * Returns the measure id, or null when it is missing or could change the path it is used in.
+     * Returns the measure id, or null unless it has only letters, digits, `_`, `-` and `.`, with no leading `.`.
      *
      * @param mixed $measure a measure id, or a measure row with a `measure_id` key
      */
     public static function fromMeasure(mixed $measure): ?string
     {
         $id = is_array($measure) ? ($measure['measure_id'] ?? null) : $measure;
-        if (!is_string($id) || $id === '') {
-            return null;
-        }
-        if (str_starts_with($id, '.') || str_contains($id, '/') || str_contains($id, '\\')) {
+        if (!is_string($id) || !Preg::isMatch('/\A[A-Za-z0-9_-][A-Za-z0-9._-]*\z/', $id)) {
             return null;
         }
 
