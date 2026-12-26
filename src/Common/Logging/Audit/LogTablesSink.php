@@ -56,15 +56,6 @@ readonly class LogTablesSink implements SinkInterface
             if ($this->logger !== null) {
                 $this->logger->error('Audit record was not saved', $context);
             }
-
-            $patientId = $event->patientId;
-            $patientText = is_int($patientId) ? sprintf('%d', $patientId) : '';
-            error_log(sprintf(
-                'Audit record was not saved (%s, patient %s, %s)',
-                $event->event,
-                $patientText,
-                $exception::class
-            ));
         }
     }
 

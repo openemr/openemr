@@ -59,7 +59,7 @@ return [
         $sinks[] = new Audit\LogTablesSink(
             conn: $auditConn,
             failOpen: $failOpen,
-            logger: new \OpenEMR\Common\Logging\SystemLogger(),
+            logger: $c->get(\Psr\Log\LoggerInterface::class),
         );
         if ($c->getBool('ATNA_ENABLED')) {
             $sinks[] = $c->get(Audit\AtnaSink::class);
