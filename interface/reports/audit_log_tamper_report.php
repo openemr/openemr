@@ -344,7 +344,7 @@ $check_sum = isset($_GET['check_sum']);
         }
     }
 
-    if (count($dispArr) === 0) {?>
+    if (count($dispArr) == 0) {?>
      <TR class="oneresult">
                 <?php
                 $colspan = 4;

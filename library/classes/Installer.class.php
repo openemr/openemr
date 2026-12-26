@@ -841,10 +841,6 @@ $config = ' . $configMarker . '; /////////////
         }
         // @codeCoverageIgnoreEnd
 
-        // Gacl and the audit logger keep the first read of this file.
-        // The rewrite above is invisible to them until that read is dropped.
-        DatabaseConnectionOptions::forgetSite(dirname($this->conffile));
-
         return true;
     }
 

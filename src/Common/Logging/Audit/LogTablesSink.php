@@ -37,20 +37,6 @@ readonly class LogTablesSink implements SinkInterface
 
     public function record(Event $event): void
     {
-        $this->conn->beginTransaction();
-        try {
-            $this->writeRecord($event);
-            $this->conn->commit();
-        } catch (\Doctrine\DBAL\Exception $failure) {
-            if ($this->conn->isTransactionActive()) {
-                $this->conn->rollBack();
-            }
-            throw $failure;
-        }
-    }
-
-    private function writeRecord(Event $event): void
-    {
         $api = $event->api;
 
         // 1. insert entry into log table
