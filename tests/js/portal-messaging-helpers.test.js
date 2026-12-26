@@ -445,18 +445,31 @@ describe('messages.js sendMessage', () => {
     });
 
     test('gives up on a stalled request and says it is unconfirmed', async () => {
-        const giveUp = new AbortController();
-        const timeout = jest.spyOn(AbortSignal, 'timeout').mockReturnValue(giveUp.signal);
-        global.fetch = jest.fn((url, { signal }) => new Promise((resolve, reject) => {
-            signal.addEventListener('abort', () => reject(new Error('timed out')));
-        }));
+        jest.useFakeTimers();
+        try {
+            global.fetch = jest.fn((url, { signal }) => new Promise((resolve, reject) => {
+                signal.addEventListener('abort', () => reject(new Error('timed out')));
+            }));
 
-        const result = sendMessage(buildForm());
-        giveUp.abort();
+            const result = sendMessage(buildForm());
+            jest.advanceTimersByTime(30000);
 
-        await expect(result).resolves.toBe('Unconfirmed');
-        expect(timeout).toHaveBeenCalledWith(30000);
-        timeout.mockRestore();
+            await expect(result).resolves.toBe('Unconfirmed');
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    test('sends in browsers without AbortSignal.timeout, such as Safari 15', async () => {
+        const original = AbortSignal.timeout;
+        AbortSignal.timeout = undefined;
+        try {
+            answer(200, 'ok');
+
+            await expect(sendMessage(buildForm())).resolves.toBeNull();
+        } finally {
+            AbortSignal.timeout = original;
+        }
     });
 
     test('says it is unconfirmed when the request fails', async () => {

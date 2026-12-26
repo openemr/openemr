@@ -157,11 +157,14 @@
      * @returns {Promise<string|null>} null when the message is stored, otherwise what to tell the user
      */
     async function sendMessage(form) {
+        // Safari 15 and other older browsers don't have AbortSignal.timeout().
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
         try {
             const response = await fetch(form.action, {
                 method: 'POST',
                 credentials: 'same-origin',
-                signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+                signal: controller.signal,
                 body: new URLSearchParams(new FormData(form))
             });
             const text = (await response.text()).trim();
@@ -173,6 +176,8 @@
         } catch (e) {
             console.error('Error sending message:', e);
             return config.strings.sendUnconfirmed;
+        } finally {
+            clearTimeout(timer);
         }
     }
 
