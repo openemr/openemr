@@ -66,4 +66,31 @@ final class PatientPaymentAllocatorTest extends TestCase
         $this->assertSame(80.0, $allocation['remainingAmount']);
         $this->assertSame(0.0, $allocation['remainingCopay']);
     }
+
+    #[Test]
+    public function testNegativePaymentIsAllocatedToFirstLineWithRemainingBalance(): void
+    {
+        $allocation = PatientPaymentAllocator::allocateLine(100, 0, 0, 0, -30);
+
+        $this->assertSame(-30.0, $allocation['allocatedAmount']);
+        $this->assertSame(0.0, $allocation['remainingAmount']);
+    }
+
+    #[Test]
+    public function testNegativePaymentSkipsPaidLinesUntilOneHasARemainingBalance(): void
+    {
+        $firstLine = PatientPaymentAllocator::allocateLine(100, 0, 100, 0, -20);
+        $secondLine = PatientPaymentAllocator::allocateLine(
+            50,
+            0,
+            0,
+            0,
+            $firstLine['remainingAmount'],
+        );
+
+        $this->assertSame(0.0, $firstLine['allocatedAmount']);
+        $this->assertSame(-20.0, $firstLine['remainingAmount']);
+        $this->assertSame(-20.0, $secondLine['allocatedAmount']);
+        $this->assertSame(0.0, $secondLine['remainingAmount']);
+    }
 }
