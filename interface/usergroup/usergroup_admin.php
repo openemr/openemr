@@ -343,14 +343,15 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
             sqlStatement("update users set physician_type = ? where id = ? ", [$_POST["physician_type"], $_POST["id"]]);
         }
 
-        if (isset($_POST["main_menu_role"]) || isset($_POST["patient_menu_role"])) {
-            $roleRow = sqlQueryNoLog(
+        $roleRequest = CurrentRequest::get()->request;
+        if ($roleRequest->has('main_menu_role') || $roleRequest->has('patient_menu_role')) {
+            $roleUserId = $roleRequest->get('id');
+            $roleRow = \OpenEMR\Common\Database\QueryUtils::querySingleRow(
                 "SELECT username, main_menu_role, patient_menu_role FROM users WHERE id = ?",
-                [$_POST["id"]]
+                [$roleUserId],
+                false,
             );
-            if (!is_array($roleRow)) {
-                // No user row, so there is no role change to record.
-            } else {
+            if (is_array($roleRow)) {
                 $username = $roleRow['username'] ?? null;
                 $main = $roleRow['main_menu_role'] ?? null;
                 $patient = $roleRow['patient_menu_role'] ?? null;
@@ -362,8 +363,8 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                 $actorName = is_string($actor) ? $actor : '';
                 $providerName = is_string($provider) ? $provider : '';
 
-                if (isset($_POST["main_menu_role"])) {
-                    $postedMain = InputString::of(CurrentRequest::get()->request, 'main_menu_role');
+                if ($roleRequest->has('main_menu_role')) {
+                    $postedMain = InputString::of($roleRequest, 'main_menu_role');
                     if (is_string($postedMain)) {
                         $mainMenuRole = \OpenEMR\Common\Auth\MenuRoleAudit::stored($postedMain);
                         $roleComment = \OpenEMR\Common\Auth\MenuRoleAudit::comment(
@@ -373,9 +374,10 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                             $mainMenuRole
                         );
                         if ($roleComment !== null) {
-                            sqlStatementNoLog(
+                            \OpenEMR\Common\Database\QueryUtils::sqlStatementThrowException(
                                 "update `users` set `main_menu_role` = ? where `id` = ? ",
-                                [$mainMenuRole, $_POST["id"]]
+                                [$mainMenuRole, $roleUserId],
+                                true,
                             );
                             \OpenEMR\Common\Logging\EventAuditLogger::getInstance()->newEvent(
                                 'security-administration-update',
@@ -388,8 +390,8 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                     }
                 }
 
-                if (isset($_POST["patient_menu_role"])) {
-                    $postedPatient = InputString::of(CurrentRequest::get()->request, 'patient_menu_role');
+                if ($roleRequest->has('patient_menu_role')) {
+                    $postedPatient = InputString::of($roleRequest, 'patient_menu_role');
                     if (is_string($postedPatient)) {
                         $patientMenuRole = \OpenEMR\Common\Auth\MenuRoleAudit::stored($postedPatient);
                         $roleComment = \OpenEMR\Common\Auth\MenuRoleAudit::comment(
@@ -399,9 +401,10 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                             $patientMenuRole
                         );
                         if ($roleComment !== null) {
-                            sqlStatementNoLog(
+                            \OpenEMR\Common\Database\QueryUtils::sqlStatementThrowException(
                                 "update `users` set `patient_menu_role` = ? where `id` = ? ",
-                                [$patientMenuRole, $_POST["id"]]
+                                [$patientMenuRole, $roleUserId],
+                                true,
                             );
                             \OpenEMR\Common\Logging\EventAuditLogger::getInstance()->newEvent(
                                 'security-administration-update',
