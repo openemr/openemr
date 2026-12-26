@@ -67,7 +67,7 @@ final class LayoutFieldConstraint
             return 'email';
         }
 
-        if (self::enabled($rule['url'] ?? null) && filter_var($value, FILTER_VALIDATE_URL) === false) {
+        if (self::enabled($rule['url'] ?? null) && Preg::isMatch('/\Ahttps?:\/\/\S+\z/', $value) !== true) {
             return 'url';
         }
 

@@ -88,6 +88,12 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertSame('integer', LayoutFieldConstraint::rejects("42\n", ['numericality' => ['onlyInteger' => true]]));
     }
 
+    public function testAUrlRuleRejectsAScriptAddress(): void
+    {
+        $this->assertSame('url', LayoutFieldConstraint::rejects('javascript:alert(1)', ['url' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('https://example.com/chart', ['url' => true]));
+    }
+
     public function testAPatternMayContainASlash(): void
     {
         $this->assertNull(LayoutFieldConstraint::rejects('01/02/2020', ['format' => ['pattern' => '\d{2}\/\d{2}\/\d{4}']]));
