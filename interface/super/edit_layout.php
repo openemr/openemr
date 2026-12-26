@@ -1695,7 +1695,7 @@ if ($layout_id) {
         } // end new group
 
         if (!empty($row['form_id'])) {
-            writeFieldLine($row, is_string($layout_tbl) ? $layout_tbl : '');
+            writeFieldLine($row, $layout_tbl);
         }
         $prevgroup = $group_id;
     } // end while loop
