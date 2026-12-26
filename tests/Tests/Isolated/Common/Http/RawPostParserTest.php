@@ -77,6 +77,14 @@ final class RawPostParserTest extends TestCase
         $this->assertSame(['a_b' => ['c.d' => ['1', '2']]], $parsed);
     }
 
+    public function testTheLastArrayIndexDoesNotStopTheRest(): void
+    {
+        $parsed = $this->parse('a%5B9223372036854775807%5D=1&a%5B%5D=2&b=3');
+
+        $this->assertSame('3', $parsed['b']);
+        $this->assertSame('1', $parsed['a'][PHP_INT_MAX]);
+    }
+
     public function testAShortBodyIsRefused(): void
     {
         $this->expectException(RawPostParserException::class);

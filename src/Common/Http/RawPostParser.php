@@ -188,22 +188,24 @@ final class RawPostParser
     private static function assignRest(array &$node, string $rest, string $value): void
     {
         if ($rest === '' || $rest === '[]') {
-            $node[] = $value;
+            self::appendValue($node, $value);
             return;
         }
         if (!str_starts_with($rest, '[')) {
-            $node[] = $value;
+            self::appendValue($node, $value);
             return;
         }
         $end = strpos($rest, ']');
         if ($end === false) {
-            $node[] = $value;
+            self::appendValue($node, $value);
             return;
         }
         $index = substr($rest, 1, $end - 1);
         $after = substr($rest, $end + 1);
         if ($index === '') {
-            $node[] = $after === '' ? $value : [];
+            if (!self::appendValue($node, $after === '' ? $value : [])) {
+                return;
+            }
             if ($after === '') {
                 return;
             }
@@ -223,6 +225,23 @@ final class RawPostParser
             $node[$key] = [];
         }
         self::assignRest($node[$key], $after, $value);
+    }
+
+    /**
+     * The next integer index after the platform maximum cannot be stored.
+     * Skip that one value and keep the fields that follow it.
+     *
+     * @param array<array-key, mixed> $node
+     */
+    private static function appendValue(array &$node, mixed $value): bool
+    {
+        $last = array_key_last($node);
+        if (is_int($last) && $last >= PHP_INT_MAX) {
+            return false;
+        }
+        $node[] = $value;
+
+        return true;
     }
 
     private static function indexKey(string $index): int|string
