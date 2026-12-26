@@ -433,7 +433,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         $field_id_original = trim((string) $iter['originalid']);
         $keptId = \OpenEMR\Common\Forms\LayoutReservedColumn::canonical(
             $field_id_original,
-            \OpenEMR\Common\Forms\LayoutReservedColumn::forTable((string) $layout_tbl)
+            \OpenEMR\Common\Forms\LayoutReservedColumn::forTable($layout_tbl)
         );
         if ($keptId !== null) {
             // Write the stored spelling even when the posted id did not change.
