@@ -51,6 +51,7 @@ if ($response !== true) {
     http_response_code(500);
     die(htmlspecialchars($response));
 }
+
 // Is this windows or non-windows? Create a boolean definition.
 if (!defined('IS_WINDOWS')) {
     define('IS_WINDOWS', (stripos(PHP_OS, 'WIN') === 0));
@@ -103,6 +104,7 @@ if (!(extension_loaded('openssl'))) {
     echo "OpenEMR Error : OpenEMR is not working since the php openssl module is not installed.";
     exit(1);
 }
+
 // Throw error if the openssl aes-256-cbc cipher is not available.
 if (!(in_array('aes-256-cbc', openssl_get_cipher_methods()))) {
     http_response_code(500);
@@ -219,14 +221,17 @@ $ResolveServerHost = static function (): string {
         if (!empty($host)) {
             break;
         }
+
         if (empty($_SERVER[$source])) {
             continue;
         }
+
         $host = $_SERVER[$source];
         if (array_key_exists($source, $sourceTransformations)) {
             $host = $sourceTransformations[$source]($host);
         }
     }
+
     return rtrim(trim($scheme . $host), "/");
 };
 
@@ -296,6 +301,7 @@ if (empty($siteId) || !empty($_GET['site'])) {
                 $globalsBag->set('srcdir', $srcdir);
                 require_once("$srcdir/auth.inc.php");
             }
+
             throw new \OpenEMR\Common\System\MissingSiteIdException();
         }
 
@@ -379,14 +385,18 @@ try {
     // TODO: @adunsulag is there a better way to do this?
     /** @var Kernel */
     $globalsBag->set("kernel", new Kernel($webserver_root, $web_root, $globalsBag->get('eventDispatcher')));
-} catch (\Throwable $e) {
-    $logger->error($e->getMessage(), ['exception' => $e]);
+} catch (\Throwable $throwable) {
+    $logger->error($throwable->getMessage(), ['exception' => $throwable]);
     http_response_code(500);
     exit(1);
 }
 
 // This will open the openemr mysql connection.
 require_once(__DIR__ . "/../library/sql.inc.php");
+require_once(__DIR__ . "/../library/registry.inc.php");
+require_once(__DIR__ . "/../library/pid.inc.php");
+require_once(__DIR__ . "/../library/patient.inc.php");
+require_once(__DIR__ . "/../library/api.inc.php");
 $globalsBag->set("adodb", $GLOBALS['adodb'] ?? null);
 $globalsBag->set("dbh", $GLOBALS['dbh'] ?? null);
 
@@ -475,6 +485,7 @@ if (!empty($glrow)) {
             if (!file_exists($webserver_root . '/public/themes/' . attr($gl_value))) {
                 $gl_value = 'style_light.css';
             }
+
             $globalsBag->set($gl_name, $web_root . '/public/themes/' . attr($gl_value) . '?v=' . $v_js_includes);
             $globalsBag->set('compact_header', $web_root . '/public/themes/compact_' . attr($gl_value) . '?v=' . $v_js_includes);
             $compact_header = $globalsBag->getString('compact_header');
@@ -525,6 +536,7 @@ if (!empty($glrow)) {
             $globalsBag->set($gl_name, $gl_value);
         }
     }
+
     // Set any user settings that are not also in GLOBALS.
     // This is for modules support.
     foreach ($gl_user as $setting) {
@@ -609,6 +621,7 @@ if (!empty($glrow)) {
             $logger->warning("Missing theme file {path}", ['path' => $webserver_root . '/public/themes/' . $new_theme]);
         }
     }
+
     unset($temp_css_theme_name, $new_theme, $rtl_override, $rtl_portal_override, $portal_temp_css_theme_name);
     // end of RTL section
 
@@ -651,6 +664,7 @@ require_once($globalsBag->getString('OE_SITE_DIR') . "/config.php");
 if (empty($globalsBag->getString('site_addr_oath'))) {
     $globalsBag->set('site_addr_oath', $ResolveServerHost());
 }
+
 if (empty($globalsBag->getString('qualified_site_addr'))) {
     $globalsBag->set(
         'qualified_site_addr',

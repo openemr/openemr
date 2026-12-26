@@ -51,5 +51,10 @@ $ignoreErrors[] = [
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/E2e/NotificationCronEmailTest.php',
 ];
+$ignoreErrors[] = [
+    'message' => '#^Property OpenEMR\\\\RestControllers\\\\Authorization\\\\BearerTokenAuthorizationStrategy@anonymous/tests/Tests/Isolated/RestControllers/Authorization/CheckUserHasAccessToPatientIsolatedTest\\.php\\:66\\:\\:\\$aclCallCaptureRef is never read, only written\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/RestControllers/Authorization/CheckUserHasAccessToPatientIsolatedTest.php',
+];
 
 return ['parameters' => ['ignoreErrors' => $ignoreErrors]];
