@@ -13,7 +13,7 @@
  * @copyright Copyright (c) 2015 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018-2025 Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (C) 2025 Open Plan IT Ltd. <support@openplanit.com>
+ * @copyright Copyright (c) 2025 Open Plan IT Ltd. <support@openplanit.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -32,7 +32,6 @@ $globalsBag = OEGlobalsBag::getInstance();
 $srcdir = $globalsBag->getSrcDir();
 
 require_once("$srcdir/options.inc.php");
-require_once($globalsBag->getProjectDir() . '/custom/code_types.inc.php');
 
 $formService = new FormService();
 // resolves to openemr/interface/ so that templates are found in /forms/care_plan/templates

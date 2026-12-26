@@ -210,10 +210,12 @@ function inventoryActivityLineItem(
 
         $secqtys = [0, 0, 0, 0, 0];
         if ($product_first) {
-            $whleft = $warehouse = $rowwh;
+            $whleft = $rowwh;
+            $warehouse = $rowwh;
             $last_warehouse_id = $warehouse_id;
         } else {
-            $prodleft = $product = $rowprod;
+            $prodleft = $rowprod;
+            $product = $rowprod;
             $last_product_id = $product_id;
         }
     }
@@ -269,10 +271,12 @@ function inventoryActivityLineItem(
 
         $priqtys = [0, 0, 0, 0, 0];
         if ($product_first) {
-            $prodleft = $product = $rowprod;
+            $prodleft = $rowprod;
+            $product = $rowprod;
             $last_product_id = $product_id;
         } else {
-            $whleft = $warehouse = $rowwh;
+            $whleft = $rowwh;
+            $warehouse = $rowwh;
             $last_warehouse_id = $warehouse_id;
         }
     }

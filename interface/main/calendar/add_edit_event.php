@@ -40,8 +40,10 @@ use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\DayOfWeek;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -49,6 +51,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Appointments\AppointmentDialogCloseEvent;
 use OpenEMR\Events\Appointments\AppointmentRenderEvent;
 use OpenEMR\Events\Appointments\AppointmentSetEvent;
+use OpenEMR\Patient\Lookup\PatientLookupTerm;
 use OpenEMR\Services\HolidayService;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -66,9 +69,9 @@ if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 /* Things that might be passed by our opener. */
-$eid           = filter_input(INPUT_GET, 'eid', FILTER_VALIDATE_INT) ?: 0; // only for existing events
+$eid           = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0; // only for existing events
 $date          = $_GET['date'] ?? null;        // this and below only for new events
-$userid        = filter_input(INPUT_GET, 'userid', FILTER_VALIDATE_INT) ?: 0;
+$userid        = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
 $default_catid = !empty($_GET['catid']) ? $_GET['catid'] : (!empty(OEGlobalsBag::getInstance()->getString('default_visit_category') ?? '') ? OEGlobalsBag::getInstance()->getString('default_visit_category') : '5');
 
 // form logic fails if not set to boolean
@@ -383,10 +386,10 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         // Parse as int at the HTTP boundary: the builder has strict int
         // parameters, and "0 + $_POST[...]" would yield a float for crafted
         // decimal input, triggering TypeError before the builder can reject
-        // it. FILTER_VALIDATE_INT returns int or false/null, and the builder
+        // it. InputInt::of() returns int or null, and the builder
         // validates the 0 -> out-of-bounds case itself.
-        $my_repeat_freq = filter_input(INPUT_POST, 'form_repeat_freq', FILTER_VALIDATE_INT) ?: 0;
-        $my_repeat_type = filter_input(INPUT_POST, 'form_repeat_type', FILTER_VALIDATE_INT) ?: 0;
+        $my_repeat_freq = InputInt::of(CurrentRequest::get()->request, 'form_repeat_freq') ?: 0;
+        $my_repeat_type = InputInt::of(CurrentRequest::get()->request, 'form_repeat_type') ?: 0;
         $my_repeat_on_num  = 1;
         $my_repeat_on_day  = 0;
         $my_repeat_on_freq = 0;
@@ -1010,10 +1013,12 @@ if ($eid) {
     }
 }
 
+ // A whole-number patient ID, or 0: 12.7 names no patient rather than patient 12.
+$patientPid = is_numeric($patientid) && (float) $patientid === (float) intval($patientid) ? intval($patientid) : 0;
  // If we have a patient ID, get the name and phone numbers to display.
 if ($patientid) {
     $prow = sqlQuery("SELECT lname, fname, phone_home, phone_biz, DOB " .
-     "FROM patient_data WHERE pid = ?", [$patientid]);
+     "FROM patient_data WHERE pid = ?", [$patientPid]);
     $patientname = $prow['lname'] . ", " . $prow['fname'];
     if ($prow['phone_home']) {
         $patienttitle['phone_home'] = xl("Home Phone") . ": " . $prow['phone_home'];
@@ -1196,13 +1201,13 @@ $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEv
         $normal = " active";
     }
 
-        $eid     = filter_input(INPUT_GET, 'eid', FILTER_VALIDATE_INT) ?: 0;
-        $startm  = filter_input(INPUT_GET, 'startampm', FILTER_VALIDATE_INT) ?: 0;
-        $starth  = filter_input(INPUT_GET, 'starttimeh', FILTER_VALIDATE_INT) ?: 0;
-        $uid     = filter_input(INPUT_GET, 'userid', FILTER_VALIDATE_INT) ?: 0;
-        $starttm = filter_input(INPUT_GET, 'starttimem', FILTER_VALIDATE_INT) ?: 0;
+        $eid     = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0;
+        $startm  = InputInt::of(CurrentRequest::get()->query, 'startampm') ?: 0;
+        $starth  = InputInt::of(CurrentRequest::get()->query, 'starttimeh') ?: 0;
+        $uid     = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
+        $starttm = InputInt::of(CurrentRequest::get()->query, 'starttimem') ?: 0;
         $dt      = InputString::of(CurrentRequest::get()->query, 'date') ?: '';
-        $cid     = filter_input(INPUT_GET, 'catid', FILTER_VALIDATE_INT) ?: 0;
+        $cid     = InputInt::of(CurrentRequest::get()->query, 'catid') ?: 0;
 
         $tabParams = array_filter([
             'eid'        => $eid,
@@ -1308,9 +1313,16 @@ $classpati = '';
 if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
     <div class="jumbotron jumbotron-fluid px-2 py-2 my-2" id="patient_details">
         <div class="form-group">
-            <label for="form_patient"><?php echo xlt('Patient'); ?>:</label>
-            <input class='form-control' type='text' name='form_patient' id="form_patient" style='cursor:pointer;' placeholder='<?php echo xla('Click to select'); ?>' value='<?php echo is_null($patientname) ? '' : attr($patientname); ?>' onclick='sel_patient()' title='<?php echo xla('Click to select patient'); ?>' />
-            <input type='hidden' name='form_pid' value='<?php echo attr($patientid) ?>' />
+            <?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/patient_field.html.twig', [
+                'liveSearch' => OEGlobalsBag::getInstance()->getBoolean('gbl_live_patient_search'),
+                'patientName' => $patientname ?? '',
+                'patientId' => $patientPid,
+                'canAddPatient' => AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
+                'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
+                'csrfToken' => CsrfUtils::collectCsrfToken($session),
+                'minLength' => PatientLookupTerm::minLength(OEGlobalsBag::getInstance()->getInt('gbl_live_patient_search_min_chars', PatientLookupTerm::MIN_LENGTH)),
+                'assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'),
+            ]); ?>
 
             <!-- Patient phone numbers -->
             <div>

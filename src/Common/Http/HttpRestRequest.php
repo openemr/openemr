@@ -802,7 +802,8 @@ class HttpRestRequest extends Request implements Stringable
      *
      * @return ScopeEntity The required endpoint scope necessary for the current request to be authorized
      */
-    public function getRequestRequiredScope(): ScopeEntity {
+    public function getRequestRequiredScope(): ScopeEntity
+    {
         return $this->requiredEndpointScope;
     }
 }

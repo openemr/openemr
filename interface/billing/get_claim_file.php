@@ -52,7 +52,7 @@ if ($location === 'tmp') {
     // filenames that match the batch-file pattern produced by
     // BillingClaimBatch::__construct — `YYYY-MM-DD-HHMMSS-batch.{pdf,txt}` —
     // so a billing user cannot pull unrelated tmp artifacts by basename.
-    if (is_string($fname) && preg_match('/^\d{4}-\d{2}-\d{2}-\d{6}-batch\.(pdf|txt)$/', $fname) === 1) {
+    if (preg_match('/^\d{4}-\d{2}-\d{2}-\d{6}-batch\.(pdf|txt)$/', $fname) === 1) {
         $claim_file_dir = rtrim(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
         if (file_exists($claim_file_dir . $fname)) {
             $claim_file_found = true;
@@ -75,7 +75,7 @@ if (
         LIMIT 1";
     $row = sqlQuery($sql, [$x12_partner_id]);
     if ($row) {
-        $claim_file_dir = $row['x12_sftp_local_dir'];
+        $claim_file_dir = is_string($row['x12_sftp_local_dir']) ? $row['x12_sftp_local_dir'] : '';
     }
 
     if (file_exists($claim_file_dir . $fname)) {

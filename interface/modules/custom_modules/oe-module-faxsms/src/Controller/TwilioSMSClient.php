@@ -232,5 +232,4 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
     {
         return 0;
     }
-
 }

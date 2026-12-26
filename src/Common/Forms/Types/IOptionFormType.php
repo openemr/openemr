@@ -16,7 +16,8 @@ namespace OpenEMR\Common\Forms\Types;
 /**
  * $frow is a layout_options row; $currvalue is the field's stored value.
  */
-interface IOptionFormType {
+interface IOptionFormType
+{
     /**
      * @param array<mixed> $frow
      */

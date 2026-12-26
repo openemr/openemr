@@ -35,7 +35,6 @@ final class QueryAuditor implements DbalLogger
     public function __construct(
         private readonly AuditLoggerInterface $auditLogger,
     ) {
-
     }
     /**
      * @param array<int|string, mixed>|null $params

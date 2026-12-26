@@ -781,11 +781,11 @@ if (!empty($_POST['form_refresh'])) {
     }
 
     // WHERE conditions based on inputs arising from specific search options
-    if ($srch_option == "prescripts" && strlen($prescription_drug) > 0) {
+    if ($srch_option == "prescripts" && $prescription_drug !== '') {
         $whr_stmt .= " AND rx.drug LIKE ?";
         $sqlBindArray[] = $prescription_drug;
     }
-    if ($srch_option == "comms" && strlen($communication) > 0) {
+    if ($srch_option == "comms" && $communication !== '') {
         if ($communication === "allow_sms") {
             $whr_stmt .= " AND pd.hipaa_allowsms = 'YES' ";
         } elseif ($communication === "allow_voice") {
@@ -796,19 +796,19 @@ if (!empty($_POST['form_refresh'])) {
             $whr_stmt .= " AND pd.hipaa_allowemail  = 'YES' ";
         }
     }
-    if ($srch_option == "insurers" && strlen($insurance_company) > 0 && $insurance_company !== "All") {
+    if ($srch_option == "insurers" && $insurance_company !== '' && $insurance_company !== "All") {
         $whr_stmt .= " AND id.provider = ?";
         $sqlBindArray[] = $insurance_company;
     }
-    if ($srch_option == "encounts" && strlen($encounter_type) > 0 && $encounter_type !== "All") {
+    if ($srch_option == "encounts" && $encounter_type !== '' && $encounter_type !== "All") {
         $whr_stmt .= " AND enc.encounter_type_code = ?";
         $sqlBindArray[] = $encounter_type;
     }
-    if ($srch_option == "observs" && strlen($observation_description) > 0) {
+    if ($srch_option == "observs" && $observation_description !== '') {
         $whr_stmt .= " AND (obs.code LIKE ? OR obs.description LIKE ?)";
         array_push($sqlBindArray, $observation_description, $observation_description);
     }
-    if (strlen($procedure_diagnosis) > 0) {
+    if ($procedure_diagnosis !== '') {
         if ($srch_option_pointer == "diagnosis_check") {
             $whr_stmt .= " AND li.diagnosis LIKE ?";
             $sqlBindArray[] = $procedure_diagnosis;
@@ -850,17 +850,17 @@ if (!empty($_POST['form_refresh'])) {
 
     $sortlink = [];
     for ($i = 0; $i < count($sort); $i++) {
-        $sortlink[$i] = "<a href=\"#\" onclick=\"sortingCols(" . attr_js($sort[$i]) . ",'asc');\" ><img src='" .  OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortdown.gif' border='0' alt=\"" . xla('Sort Up') . "\"></a>";
+        $sortlink[$i] = '<a href="#" onclick="sortingCols(' . attr_js($sort[$i]) . ",'asc');\" ><img src='" .  OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortdown.gif' border='0' alt=\"" . xla('Sort Up') . '"></a>';
     }
 
     for ($i = 0; $i < count($sort); $i++) {
         if ($sortby == $sort[$i]) {
             switch ($sortorder) {
                 case "asc":
-                    $sortlink[$i] = "<a href=\"#\" onclick=\"sortingCols(" . attr_js($sortby) . ",'desc');\" ><img src='" .  OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortup.gif' border='0' alt=\"" . xla('Sort Up') . "\"></a>";
+                    $sortlink[$i] = '<a href="#" onclick="sortingCols(' . attr_js($sortby) . ",'desc');\" ><img src='" .  OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortup.gif' border='0' alt=\"" . xla('Sort Up') . '"></a>';
                     break;
                 case "desc":
-                    $sortlink[$i] = "<a href=\"#\" onclick=\"sortingCols('" . attr_js($sortby) . "','asc');\" onclick=\"top.restoreSession()\"><img src='" . OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortdown.gif' border='0' alt=\"" . xla('Sort Down') . "\"></a>";
+                    $sortlink[$i] = "<a href=\"#\" onclick=\"sortingCols('" . attr_js($sortby) . "','asc');\" onclick=\"top.restoreSession()\"><img src='" . OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortdown.gif' border='0' alt=\"" . xla('Sort Down') . '"></a>';
                     break;
             }
             break;

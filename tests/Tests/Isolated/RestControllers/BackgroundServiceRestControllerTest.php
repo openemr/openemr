@@ -45,6 +45,19 @@ final class BackgroundServiceRestControllerTest extends TestCase
         $this->assertFalse($runner->lastForce);
     }
 
+    /** A named service that deferred its work did not run: the endpoint's non-execution answer, 409. */
+    public function testRunServiceAnswersConflictForADeferredService(): void
+    {
+        $controller = new BackgroundServiceRestController(
+            runner: new BackgroundServiceRunnerFixture([['name' => 'Task_Sweep', 'status' => 'deferred']]),
+        );
+
+        $response = $controller->runService('Task_Sweep');
+
+        $this->assertSame(Response::HTTP_CONFLICT, $response->getStatusCode());
+        $this->assertSame(['service' => 'Task_Sweep', 'status' => 'deferred'], $this->decodeJsonBody($response));
+    }
+
     public function testRunAllDueReturnsEmptyResultsWhenNothingDue(): void
     {
         // Returning HTTP 200 with an empty results array (rather than 204 or

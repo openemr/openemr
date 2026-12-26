@@ -60,7 +60,6 @@ switch ($postAction) {
             foreach ($retry as $group_id) {
                 $gacl_api->del_group($group_id, TRUE, $group_type);
             }
-
         }
 
         //Return page.
@@ -118,7 +117,7 @@ switch ($postAction) {
 $smarty->assign('group_type', $group_type);
 $smarty->assign('return_page', $return_page);
 
-$smarty->assign('current','edit_'. $group_type .'_group');
+$smarty->assign('current', 'edit_'. $group_type .'_group');
 $smarty->assign('page_title', 'Edit '. strtoupper($group_type) .' Group');
 
 $smarty->assign('phpgacl_version', $gacl_api->get_version());

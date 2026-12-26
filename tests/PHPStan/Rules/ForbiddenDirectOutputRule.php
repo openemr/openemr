@@ -4,8 +4,9 @@
  * Custom PHPStan Rule to Forbid Direct Output
  *
  * Flags PHP that writes to the output stream itself: inline HTML outside a
- * PHP block, echo (including <?= ?>), print, and the printf family. Output
- * belongs in a Symfony Response or a Twig template. Existing occurrences live
+ * PHP block, echo (including <?= ?>), print, and the printf family, plus
+ * header() and http_response_code(). Output, headers included, belongs in a
+ * Symfony Response or a Twig template. Existing occurrences live
  * in the baseline, whose per-file counts can only go down.
  *
  * @package   OpenEMR
@@ -23,11 +24,13 @@ use PhpParser\Node;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Print_;
 use PhpParser\Node\Name;
+use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Stmt\Echo_;
 use PhpParser\Node\Stmt\InlineHTML;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\FileNode;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
@@ -56,6 +59,11 @@ class ForbiddenDirectOutputRule implements Rule
         'vprintf' => 'Build the string with vsprintf() and return it in a Response or pass it to a template.',
     ];
 
+    private const HEADER_FUNCTIONS = [
+        'header' => 'Set headers on a Symfony Response ($response->headers->set(), HeaderUtils::makeDisposition() for Content-Disposition).',
+        'http_response_code' => 'Set the status on a Symfony Response (new Response($body, $status) or $response->setStatusCode()).',
+    ];
+
     private readonly string $projectRoot;
 
     /**
@@ -63,6 +71,7 @@ class ForbiddenDirectOutputRule implements Rule
      * @param ?string $projectRoot defaults to the checkout this rule lives in
      */
     public function __construct(
+        private readonly ReflectionProvider $reflectionProvider,
         private readonly array $exemptPathPrefixes = self::DEFAULT_EXEMPT_PATH_PREFIXES,
         ?string $projectRoot = null,
     ) {
@@ -118,17 +127,42 @@ class ForbiddenDirectOutputRule implements Rule
         if ($node instanceof Print_) {
             return [$this->error('print is forbidden. Return output in a Response or render it with a Twig template.', $node->getStartLine())];
         }
-        if (!($node instanceof FuncCall) || !($node->name instanceof Name)) {
+        if (!($node instanceof FuncCall) || !($node->name instanceof Name) || $node->isFirstClassCallable()) {
             return [];
         }
-        $functionName = $node->name->toLowerString();
-        if (!isset(self::OUTPUT_FUNCTIONS[$functionName])) {
+        $functionName = $this->globalFunctionName($node->name);
+        if ($functionName === null) {
             return [];
         }
-        return [$this->error(
-            sprintf('%s() writes output directly and is forbidden. %s', $functionName, self::OUTPUT_FUNCTIONS[$functionName]),
-            $node->getStartLine(),
-        )];
+        if (isset(self::OUTPUT_FUNCTIONS[$functionName])) {
+            return [$this->error(
+                sprintf('%s() writes output directly and is forbidden. %s', $functionName, self::OUTPUT_FUNCTIONS[$functionName]),
+                $node->getStartLine(),
+            )];
+        }
+        if (isset(self::HEADER_FUNCTIONS[$functionName])) {
+            return [$this->error(
+                sprintf('%s() sends response headers directly and is forbidden. %s', $functionName, self::HEADER_FUNCTIONS[$functionName]),
+                $node->getStartLine(),
+            )];
+        }
+        return [];
+    }
+
+    /**
+     * Returns the lowercase name of the global function a call resolves to,
+     * or null when it calls a function of the same name in its namespace.
+     */
+    private function globalFunctionName(Name $name): ?string
+    {
+        $namespacedName = $name->getAttribute('namespacedName');
+        if (
+            $namespacedName instanceof Name
+            && $this->reflectionProvider->hasFunction(new FullyQualified($namespacedName->toString()), null)
+        ) {
+            return null;
+        }
+        return $name->toLowerString();
     }
 
     /**

@@ -16,6 +16,7 @@
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\LayoutColumnUpdate;
 use OpenEMR\Common\Database\QueryUtils;
@@ -42,7 +43,6 @@ if ($patientPortalSession) {
 
 require_once "../../globals.php";
 require_once "$srcdir/options.inc.php";
-require_once OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php';
 require_once "$srcdir/FeeSheetHtml.class.php";
 
 /**
@@ -51,10 +51,11 @@ require_once "$srcdir/FeeSheetHtml.class.php";
  * @var int $pid
  * @var int $encounter
  * @var int $userauthorized
- * @var array $code_types
  * @var string $BS_COL_CLASS
  */
 
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $CPR = 4; // cells per row
 
@@ -398,8 +399,9 @@ if (
         // If there is an inventory error then no services or products will be saved, and
         // the form will be redisplayed with an error alert and everything else saved.
         if (!$alertmsg) {
-            $fs->save($bill, $prod, null, null);
+            // The save prices a new line at the patient's level when the user can't see prices.
             $fs->updatePriceLevel($_POST['form_fs_pricelevel']);
+            $fs->save($bill, $prod, null, null);
         }
     }
 

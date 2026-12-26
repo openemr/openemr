@@ -26,6 +26,10 @@
  * when it would be saved, or the warning or refusal a save would get. A drag that asks before
  * saving checks first, so its question can carry the warning.
  *
+ * What the site has turned off is refused as turned_off: a line change needs the hover box, a
+ * grid drag needs drag and drop, and a move to another date needs either, since the box's
+ * Reschedule and a drag in the month view both post it.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    David Eschelbacher <psoas@tampabay.rr.com>
@@ -52,6 +56,10 @@ final readonly class RescheduleEndpoint
      * @param bool                  $followupIntervalShown whether the box shows follow-up
      *                                           intervals (gbl_appt_followup_interval); when it
      *                                           doesn't, a change to one is refused
+     * @param bool                  $hoverBoxOn  whether the site shows the hover box
+     *                                           (gbl_calendar_hover_box)
+     * @param bool                  $dragDropOn  whether the site allows drag and drop
+     *                                           (gbl_calendar_drag_drop)
      */
     public function __construct(
         private AppointmentReschedule $reschedule,
@@ -60,6 +68,8 @@ final readonly class RescheduleEndpoint
         private Closure $verifyCsrf,
         private bool $mayOverride,
         private bool $followupIntervalShown = true,
+        private bool $hoverBoxOn = true,
+        private bool $dragDropOn = true,
     ) {
     }
 
@@ -74,6 +84,15 @@ final readonly class RescheduleEndpoint
         $token = $body['csrf_token_form'] ?? null;
         if (!is_string($token) || !($this->verifyCsrf)($token)) {
             return self::failure('csrf', JsonResponse::HTTP_FORBIDDEN);
+        }
+
+        $turnedOn = match (true) {
+            array_key_exists('pc_change', $body) => $this->hoverBoxOn,
+            array_key_exists('pc_move', $body) => $this->dragDropOn,
+            default => $this->hoverBoxOn || $this->dragDropOn,
+        };
+        if (!$turnedOn) {
+            return self::failure('turned_off', JsonResponse::HTTP_FORBIDDEN);
         }
 
         $eventId = self::eventId($body['eid'] ?? null);

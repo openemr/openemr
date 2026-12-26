@@ -403,7 +403,7 @@ function rhl7UpdateReportWithSpecimen(&$amain, $specimen, $d2): void
  * @param string $obx23 Encoding type from OBX25.
  * @param string $obx23 New line character.
  */
-function getPerformingOrganizationDetails($obx23, $obx24, $obx25, $componentdelimiter, $commentdelim)
+function getPerformingOrganizationDetails($obx23, $obx24, $obx25, $componentdelimiter, $commentdelim): ?string
 {
     $s = null;
 
@@ -640,8 +640,8 @@ function match_provider($arr)
     if (empty($arr)) {
         return false;
     }
-
-    $op_lname = $op_fname = '';
+    $op_lname = '';
+    $op_fname = '';
     $op_npi = preg_replace('/[^0-9]/', '', (string) $arr[0]);
     if (!empty($arr[1])) {
         $op_lname = $arr[1];
@@ -1481,6 +1481,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             if ($a[2] == 'ED') {
                 // This is the case of results as an embedded document. We will create
                 // a normal patient document in the assigned category for lab results.
+                $ares['result'] = '';
                 $tmp = explode($d2, $a[5]);
                 $fileext = strtolower($tmp[2]);
                 $filename = date("Ymd_His") . '_orderid_' . $in_orderid . '.' . $fileext;
@@ -1527,7 +1528,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $ares['result_code'] = $result_code;
             $ares['result_text'] = $result_text;
             $ares['date'] = rhl7DateTime($a[14] ?? '');
-            // $ares['facility'] = rhl7Text($a[15]);
+            $ares['facility'] = '';
             // Ensoftek: Units may have multiple segments(as seen in MU2 samples), parse and take just first segment.
             $tmp = explode($d2, ($a[6] ?? ''));
             $ares['units'] = rhl7Text($tmp[0]);
@@ -1582,6 +1583,8 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $ares = [];
             $ares['result_data_type'] = 'E';
             $ares['comments'] = $commentdelim;
+            $ares['result'] = '';
+            $ares['facility'] = '';
             //
             $fileext = 'pdf';
             $filename = date("Ymd_His") . '_orderid_' . $in_orderid . '.' . $fileext;

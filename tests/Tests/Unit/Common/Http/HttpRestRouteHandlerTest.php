@@ -72,7 +72,8 @@ class HttpRestRouteHandlerTest extends TestCase
         $this->assertSame($request, $dispatchedController(), "Controller should be set correctly for the route");
     }
 
-    public function testDispatchWithOperation(): void {
+    public function testDispatchWithOperation(): void
+    {
         $resource = '';
         $path = '$bulkdata-status';
         $request = HttpRestRequest::create('/' . $path, 'GET');

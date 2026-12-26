@@ -27,6 +27,8 @@ function render(string $name, string $path, $handle): string
     \vprintf('%s', [$name]);
     readfile($path);
     fpassthru($handle);
+    header('Content-Type: text/plain');
+    \http_response_code(404);
     $callback = static function () use ($name): void {
         echo $name;
     };

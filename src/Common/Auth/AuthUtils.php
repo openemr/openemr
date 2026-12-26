@@ -51,6 +51,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\RandomGenUtils;
+use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\UserService;
@@ -939,17 +940,7 @@ class AuthUtils
                                 . ' — users.uuid resolution failed. Password update rolled back.'
                         );
                     }
-                    $userUuidStr = UuidRegistry::uuidToString($userUuidBytes);
-                    QueryUtils::sqlStatementThrowException(
-                        "UPDATE `api_refresh_token` SET `revoked` = 1 "
-                            . "WHERE `user_id` = ? AND `revoked` = 0",
-                        [$userUuidStr]
-                    );
-                    QueryUtils::sqlStatementThrowException(
-                        "UPDATE `api_token` SET `revoked` = 1 "
-                            . "WHERE `user_id` = ? AND `revoked` = 0",
-                        [$userUuidStr]
-                    );
+                    self::revokeOAuthTokensForUserUuid(UuidRegistry::uuidToString($userUuidBytes));
                 });
             } catch (\RuntimeException | \InvalidArgumentException $e) {
                 // Honour updatePassword's bool + errorMessage contract
@@ -2083,10 +2074,58 @@ class AuthUtils
     }
 
     /**
-     * Validates a google ID token and returns true on success. If validation
-     * fails, return false.
+     * Signs a user in with a Google ID token and reports only success.
+     * Use signInWithGoogle(), which also returns the identity.
      */
     public static function verifyGoogleSignIn(#[\SensitiveParameter] $token): bool
+    {
+        return self::signInWithGoogle(is_string($token) ? $token : '') instanceof GoogleIdentity;
+    }
+
+    /**
+     * Signs a user in with a Google ID token: on success, the token's linked
+     * user becomes the session's user. Returns null when validation fails.
+     * Only the login may call this; to re-confirm the signed-in user, as
+     * e-signing does, use confirmGoogleSignInFor(), which changes no session.
+     */
+    public static function signInWithGoogle(#[\SensitiveParameter] string $token): ?GoogleIdentity
+    {
+        $identity = self::verifyGoogleIdentity($token);
+        if (!$identity instanceof GoogleIdentity) {
+            return null;
+        }
+
+        // drumroll... the user is authenticated by google
+        $ip = collectIpAddresses();
+        EventAuditLogger::getInstance()->newEvent('login', $identity->username, $identity->authGroup, 1, "Auth success via Google LogIn by user with Google mail '" . $identity->email . "' : " . $ip['ip_string']);
+        AuthUtils::setUserSessionVariables($identity->username, $identity->hash, $identity->user, $identity->authGroup);
+        return $identity;
+    }
+
+    /**
+     * Whether a Google ID token belongs to the given user, the one already
+     * signed in. Re-confirms identity (as e-signing does) without changing
+     * the session, so a token for another account cannot switch users.
+     */
+    public static function confirmGoogleSignInFor(#[\SensitiveParameter] string $token, int $userId): bool
+    {
+        $identity = self::verifyGoogleIdentity($token);
+        if (!$identity instanceof GoogleIdentity) {
+            return false;
+        }
+        if ($identity->userId === $userId) {
+            return true;
+        }
+        $ip = collectIpAddresses();
+        EventAuditLogger::getInstance()->newEvent('login', $identity->username, $identity->authGroup, 0, 'Google Failure: ' . $ip['ip_string'] . " Google mail '" . $identity->email . "' belongs to a different user than the one signed in");
+        return false;
+    }
+
+    /**
+     * Validates a Google ID token and finds the active user linked to it,
+     * logging any failure. Changes no session state.
+     */
+    private static function verifyGoogleIdentity(#[\SensitiveParameter] string $token): ?GoogleIdentity
     {
         $event = 'login';
         $beginLog = 'Google Failure';
@@ -2094,28 +2133,34 @@ class AuthUtils
 
         if (empty($token)) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin attempt failed because of empty token");
-            return false;
+            return null;
         }
 
         if (empty(OEGlobalsBag::getInstance()->getString('google_signin_client_id'))) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin attempt failed because of empty app client id");
-            return false;
+            return null;
         }
 
         // Specify the CLIENT_ID of the app that accesses the backend
         $client = new Google_Client(['client_id' => OEGlobalsBag::getInstance()->getString('google_signin_client_id')]);
-        $payload = $client->verifyIdToken($token);
+        try {
+            $payload = $client->verifyIdToken($token);
+        } catch (\UnexpectedValueException) {
+            // The JWT library throws this for a token it cannot decode: not a JWT, or not valid yet.
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip_string'] . ' google signin verify id attempt failed (token could not be decoded)');
+            return null;
+        }
 
         // ensure verify id token was successful
         if (empty($payload)) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin verify id attempt failed");
-            return false;
+            return null;
         }
 
         // ensure verify id token returned an email
         if (empty($payload['email'])) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin verify id attempt failed (empty email)");
-            return false;
+            return null;
         }
 
         // collect user info
@@ -2124,13 +2169,13 @@ class AuthUtils
         // ensure user exists
         if (empty($user['id']) || empty($user['username'])) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " Google mail '" . $payload['email'] . "' not in user table");
-            return false;
+            return null;
         }
 
         // ensure user is active
         if (empty($user['active'])) {
             EventAuditLogger::getInstance()->newEvent($event, $user['username'], '', 0, $beginLog . ": " . $ip['ip_string'] . " user with Google mail '" . $payload['email'] . "' is not active");
-            return false;
+            return null;
         }
 
         // Ensure that the user is in an auth group
@@ -2138,13 +2183,13 @@ class AuthUtils
         $authGroup = $userService->getAuthGroupForUser($user['username']);
         if (empty($authGroup)) {
             EventAuditLogger::getInstance()->newEvent($event, $user['username'], '', 0, $beginLog . ": " . $ip['ip_string'] . " user with Google mail '" . $payload['email'] . "' does not belong to a group ");
-            return false;
+            return null;
         }
 
         // Check to ensure user is in a acl group
         if (AclExtended::aclGetGroupTitles($user['username']) == 0) {
             EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user with Google mail '" . $payload['email'] . "' is not in any phpGACL groups");
-            return false;
+            return null;
         }
 
         // collect secure user info
@@ -2153,13 +2198,28 @@ class AuthUtils
         // ensure user is configured for login
         if (empty($userSecure['password'])) {
             EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . " user with Google mail '" . $payload['email'] . "' is not configured for login");
-            return false;
+            return null;
         }
 
-        // drumroll... the user is authenticated by google
-        EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 1, "Auth success via Google LogIn by user with Google mail '" . $payload['email'] . "' : " . $ip['ip_string']);
-        AuthUtils::setUserSessionVariables($user['username'], $userSecure['password'], $user, $authGroup);
-        return true;
+        $userId = $user['id'];
+        $username = $user['username'];
+        $hash = $userSecure['password'];
+        $email = $payload['email'];
+        $userId = ValidationUtils::parsePositiveInt($userId);
+        if ($userId === null || !is_string($username) || !is_string($authGroup) || !is_string($hash) || !is_string($email)) {
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip_string'] . ' google signin found a user record it could not read');
+            return null;
+        }
+        $hd = $payload['hd'] ?? null;
+        return new GoogleIdentity(
+            userId: $userId,
+            username: $username,
+            user: $user,
+            authGroup: $authGroup,
+            hash: $hash,
+            email: $email,
+            hostedDomain: is_string($hd) && $hd !== '' ? $hd : null,
+        );
     }
 
     /**
@@ -2184,10 +2244,9 @@ class AuthUtils
 
     /**
      * Revoke every active OAuth2 refresh token and access token for the
-     * given user. Called from account-lifecycle events — admin
-     * deactivation, admin revoke-trusted-user, and (via the inline block
-     * in `updatePassword`) password change — so that a stale refresh
-     * token cannot continue to mint new access tokens after the event.
+     * given user. Called from account-lifecycle events, such as admin
+     * deactivation, so that a stale refresh token cannot continue to
+     * mint new access tokens after the event.
      * Silently no-ops when the user row has no UUID: the token tables
      * cannot hold rows for such a user, so there is nothing to revoke.
      */
@@ -2217,12 +2276,22 @@ class AuthUtils
         if ($userUuidStr === '') {
             return;
         }
+        // Without the index the database may scan the whole table, which locks every user's rows
+        // and can deadlock with a refresh or with ClientTokenVersionGuard::revokeAll().
         QueryUtils::sqlStatementThrowException(
-            "UPDATE `api_refresh_token` SET `revoked` = 1 WHERE `user_id` = ? AND `revoked` = 0",
+            <<<'SQL'
+            UPDATE api_refresh_token FORCE INDEX (api_refresh_token_user_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND revoked = 0
+            SQL,
             [$userUuidStr]
         );
         QueryUtils::sqlStatementThrowException(
-            "UPDATE `api_token` SET `revoked` = 1 WHERE `user_id` = ? AND `revoked` = 0",
+            <<<'SQL'
+            UPDATE api_token FORCE INDEX (api_token_user_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND revoked = 0
+            SQL,
             [$userUuidStr]
         );
     }
@@ -2241,14 +2310,21 @@ class AuthUtils
         if ($userUuidStr === '' || $clientId === '') {
             return;
         }
+        // The indexes are forced for the reason given in revokeOAuthTokensForUserUuid().
         QueryUtils::sqlStatementThrowException(
-            "UPDATE `api_refresh_token` SET `revoked` = 1 "
-                . "WHERE `user_id` = ? AND `client_id` = ? AND `revoked` = 0",
+            <<<'SQL'
+            UPDATE api_refresh_token FORCE INDEX (api_refresh_token_usr_client_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND client_id = ? AND revoked = 0
+            SQL,
             [$userUuidStr, $clientId]
         );
         QueryUtils::sqlStatementThrowException(
-            "UPDATE `api_token` SET `revoked` = 1 "
-                . "WHERE `user_id` = ? AND `client_id` = ? AND `revoked` = 0",
+            <<<'SQL'
+            UPDATE api_token FORCE INDEX (api_token_usr_client_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND client_id = ? AND revoked = 0
+            SQL,
             [$userUuidStr, $clientId]
         );
     }

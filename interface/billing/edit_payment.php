@@ -13,7 +13,7 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
- * @copyright Copyright (C) 2018-2020 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2018-2020 Stephen Waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (c) 2019-2020 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Rod Roark <rod@sunsetsystems.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -21,12 +21,14 @@
 
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Billing\PaymentDistributionIdentifier;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\RawPostParser;
 use OpenEMR\Common\Http\RawPostParserException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -95,7 +97,7 @@ if (isset($_POST["mode"])) {
 // guard block so a parser failure can fail closed: $saveError is set, the
 // existing write block below short-circuits on it, and the page renders
 // the banner instead of silently committing a partial post.
-$paymentMode = filter_input(INPUT_POST, 'mode');
+$paymentMode = InputString::of(CurrentRequest::get()->request, 'mode');
 if (in_array($paymentMode, ['ModifyPayments', 'FinishPayments'], true)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     try {
@@ -110,8 +112,8 @@ if (in_array($paymentMode, ['ModifyPayments', 'FinishPayments'], true)) {
         ServiceContainer::getLogger()->error('raw POST parse failed', [
             'component' => 'edit_payment',
             'mode' => $paymentMode,
-            'payment_id' => filter_input(INPUT_POST, 'payment_id', FILTER_VALIDATE_INT),
-            'content_length' => filter_input(INPUT_SERVER, 'CONTENT_LENGTH', FILTER_VALIDATE_INT),
+            'payment_id' => InputInt::of(CurrentRequest::get()->request, 'payment_id'),
+            'content_length' => CurrentRequest::get()->headers->get('Content-Length'),
             'max_input_vars' => filter_var(ini_get('max_input_vars'), FILTER_VALIDATE_INT),
             'exception' => $e,
         ]);

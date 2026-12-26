@@ -28,7 +28,7 @@ use const E_USER_DEPRECATED;
  * 2. It can be called in specific paths, such as deprecated keys within
  *    a container without the entire container being deprecated.
  *
- * Legacy bootstrap paths intentionally omit ErrorHandler, so this class
+ * Legacy bootstrap paths install ErrorHandler in log-only mode, so this class
  * provides a direct throw path that works regardless of handler registration.
  */
 final class Deprecation

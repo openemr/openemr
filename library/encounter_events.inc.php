@@ -110,9 +110,11 @@ function todaysTherapyGroupEncounterCheck($group_id, $enc_date = '', $reason = '
         $visit_provider = (int)$provider[0];
         $counselors = implode(',', $provider);
     } elseif ($provider) {
-        $visit_provider = $counselors = (int)$provider;
+        $visit_provider = (int)$provider;
+        $counselors = $visit_provider;
     } else {
-        $visit_provider = $counselors = null;
+        $visit_provider = null;
+        $counselors = null;
     }
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();

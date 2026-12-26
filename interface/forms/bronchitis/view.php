@@ -45,7 +45,7 @@ $obj = formFetch("form_bronchitis", $_GET["id"]);
 <a href="javascript:top.restoreSession();document.my_form.submit();" class="link_submit">[<?php echo xlt('Save'); ?>]</a>
 <br />
 <a href="<?php echo FormActionBarSettings::EXIT_URL; ?>" class="link"
- onclick="top.restoreSession()">[<?php echo xlt('Don\'t Save Changes'); ?>]</a>
+ onclick="top.restoreSession()">[<?php echo xlt("Don't Save Changes"); ?>]</a>
 <br /><br />
 
 <span class=text><?php echo xlt('Onset of Illness: '); ?></span><input type="text" name="bronchitis_date_of_illness" value="<?php echo attr($obj["bronchitis_date_of_illness"]);?>" ><br /><br />
@@ -148,7 +148,7 @@ attr($obj["bronchitis_ops_appearance"]);?>" size="15"></td>
 
 <table>
 <tr>
-<td width="60"><?php echo xlt('TM\'S:'); ?> </td>
+<td width="60"><?php echo xlt("TM'S:"); ?> </td>
 <td align="right"><?php echo xlt('Normal Right:'); ?> </td>
 <td><input type=checkbox name="bronchitis_tms_normal_right" <?php if ($obj["bronchitis_tms_normal_right"] == "on") {
     echo "checked";
@@ -518,7 +518,7 @@ attr($obj["diagnosis4_bronchitis_form"]);?>" size="40"><br />
 <a href="javascript:top.restoreSession();document.my_form.submit();" class="link_submit">[<?php echo xlt('Save'); ?> ]</a>
 <br />
 <a href="<?php echo FormActionBarSettings::EXIT_URL; ?>" class="link"
- onclick="top.restoreSession()">[<?php echo xlt('Don\'t Save Changes'); ?> ]</a>
+ onclick="top.restoreSession()">[<?php echo xlt("Don't Save Changes"); ?> ]</a>
 
 </form>
 <?php

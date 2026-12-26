@@ -7,7 +7,8 @@
  * (public/js/tasks/tasks-card.js): a task's history loaded once when its panel opens, patient
  * names that open the chart with the CSRF token a patient switch needs, the patient chooser,
  * filters that apply on change, the remembered view, the bulk form, a list redrawn in place without
- * losing open panels, and card links that open the Tasks tab.
+ * losing open panels, card links that open the Tasks tab, and links to other pages that open in
+ * their own OpenEMR tab rather than a new browser tab.
  *
  * Run with: npm run test:js -- tests/js/task-list.test.mjs
  *
@@ -20,9 +21,10 @@
 
 import { jest } from '@jest/globals';
 import {
-    applyDrafts, applyTemplate, chartPath, dayAfter, practiceToday, detailUrl, draftsOf, holdButtons, openDetail, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
+    applyDrafts, applyTemplate, chartPath, focusFirstField, dayAfter, practiceToday, detailUrl, draftsOf, holdButtons, openDetail, historyUrl, initTaskList, isBusy, openNewTaskForm, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
 } from '../../public/js/tasks/task-list.js';
 import { initTasksCard, openTasksTab, TASKS_TAB } from '../../public/js/tasks/tasks-card.js';
+import { openInTab, wireTabLinks } from '../../public/js/tasks/open-tab.js';
 
 /**
  * A task panel as the server sends it: marked as the fragment, and seen unless told otherwise.
@@ -863,6 +865,160 @@ describe('task list', () => {
     });
 });
 
+describe('links to other pages', () => {
+    test('a link to the portal dashboard opens its tab, not a browser tab, and brings it forward', () => {
+        const activateTabByName = jest.fn();
+        const navigateTab = jest.fn((url, name, after) => after());
+        const win = fakeWindow({ navigateTab, activateTabByName });
+        page();
+        document.getElementById('task-list').insertAdjacentHTML('beforeend',
+            '<span><a href="/openemr/portal/patient/provider" target="_blank" data-task-tab="por"><i>Open the portal dashboard</i></a></span>');
+        initTaskList(document, win);
+
+        const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+        document.querySelector('[data-task-tab] i').dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(win.top.restoreSession).toHaveBeenCalled();
+        expect(navigateTab).toHaveBeenCalledWith('http://localhost/openemr/portal/patient/provider', 'por', expect.any(Function));
+        expect(activateTabByName).toHaveBeenCalledWith('por', true);
+    });
+
+    test('a Ctrl, Cmd, Shift or middle click is left to the browser, to open a browser tab or window', () => {
+        const navigateTab = jest.fn();
+        const win = fakeWindow({ navigateTab });
+        page();
+        document.getElementById('task-list').insertAdjacentHTML('beforeend',
+            '<a href="/openemr/portal/patient/provider" target="_blank" data-task-tab="por">Open the portal dashboard</a>');
+        initTaskList(document, win);
+        const link = document.querySelector('[data-task-tab]');
+
+        for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }]) {
+            const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+            link.dispatchEvent(event);
+            expect(event.defaultPrevented).toBe(false);
+        }
+        expect(navigateTab).not.toHaveBeenCalled();
+    });
+
+    test('a link drawn into the list later opens its tab too', () => {
+        const navigateTab = jest.fn();
+        const win = fakeWindow({ navigateTab });
+        page();
+        initTaskList(document, win);
+        document.getElementById('task-list').insertAdjacentHTML('beforeend',
+            '<a href="/openemr/interface/main/patient_app_submissions.php" target="_blank" data-task-tab="pas">Open the submissions</a>');
+
+        document.querySelector('[data-task-tab]').click();
+
+        expect(navigateTab).toHaveBeenCalledWith('http://localhost/openemr/interface/main/patient_app_submissions.php', 'pas', expect.any(Function));
+    });
+
+    test('a tab already on a page the user may be typing in comes forward without reloading', () => {
+        const navigateTab = jest.fn();
+        const activateTabByName = jest.fn();
+        const frames = { por: { location: { href: 'http://localhost/openemr/portal/messaging/messages.php' } } };
+        const win = fakeWindow({ navigateTab, activateTabByName, frames });
+
+        expect(openInTab('http://localhost/openemr/portal/messaging/messages.php#inbox', 'por', win, undefined, true)).toBe(true);
+
+        expect(navigateTab).not.toHaveBeenCalled();
+        expect(activateTabByName).toHaveBeenCalledWith('por', true);
+    });
+
+    test('a result already open is reloaded, so a corrected result filed since shows', () => {
+        const navigateTab = jest.fn();
+        const url = 'http://localhost/openemr/interface/orders/single_order_results.php?orderid=4';
+        const win = fakeWindow({ navigateTab, activateTabByName: jest.fn(), frames: { res: { location: { href: url } } } });
+        document.body.innerHTML = `<div id="links"><a href="${url}" target="_blank" data-task-tab="res">Open the result</a>
+            <a href="http://localhost/openemr/portal/messaging/messages.php" target="_blank" data-task-tab="pmsg" data-task-reuse>Open portal mail</a></div>`;
+        win.top.frames.pmsg = { location: { href: 'http://localhost/openemr/portal/messaging/messages.php' } };
+        wireTabLinks(document.getElementById('links'), win);
+
+        document.querySelector('[data-task-tab="res"]').click();
+        expect(navigateTab).toHaveBeenCalledWith(url, 'res', expect.any(Function));
+
+        document.querySelector('[data-task-tab="pmsg"]').click();
+        expect(navigateTab).toHaveBeenCalledTimes(1);
+        expect(win.top.activateTabByName).toHaveBeenCalledWith('pmsg', true);
+    });
+
+    test('a tab on another page loads the new one', () => {
+        const navigateTab = jest.fn();
+        const frames = { res: { location: { href: 'http://localhost/openemr/interface/orders/single_order_results.php?orderid=3' } } };
+        const win = fakeWindow({ navigateTab, activateTabByName: jest.fn(), frames });
+
+        openInTab('http://localhost/openemr/interface/orders/single_order_results.php?orderid=4', 'res', win);
+
+        expect(navigateTab).toHaveBeenCalledWith('http://localhost/openemr/interface/orders/single_order_results.php?orderid=4', 'res', expect.any(Function));
+    });
+
+    test("a tab whose page can't be read loads the link", () => {
+        const navigateTab = jest.fn();
+        const frame = {};
+        Object.defineProperty(frame, 'location', { get() { const e = new Error('blocked'); e.name = 'SecurityError'; throw e; } });
+        const win = fakeWindow({ navigateTab, frames: { por: frame } });
+
+        openInTab('http://localhost/openemr/portal/messaging/messages.php', 'por', win);
+
+        expect(navigateTab).toHaveBeenCalled();
+    });
+
+    test("an earlier request's callback, still waiting for its page, is dropped once the same tab is asked for again", () => {
+        let firstLoaded;
+        const navigateTab = jest.fn((url, name, after) => {
+            firstLoaded ??= after;
+        });
+        const win = fakeWindow({ navigateTab, activateTabByName: jest.fn() });
+        const first = jest.fn();
+        const second = jest.fn();
+
+        openInTab('http://localhost/openemr/interface/main/tasks/tasks.php?new=1', 'tsk', win, first);
+        openInTab('http://localhost/openemr/interface/main/tasks/tasks.php', 'tsk', win, second);
+        firstLoaded();
+
+        expect(first).not.toHaveBeenCalled();
+    });
+
+    test('a tab still loading is sent to the newer page rather than reused, and an earlier load brings nothing forward', () => {
+        const loads = [];
+        const frame = { location: { href: 'http://localhost/openemr/interface/main/tasks/tasks.php' } };
+        const activateTabByName = jest.fn();
+        const win = fakeWindow({ navigateTab: jest.fn((url, name, after) => loads.push(after)), activateTabByName, frames: { pend: frame } });
+        win.location.href = 'http://localhost/openemr/interface/patient_file/summary/demographics.php';
+
+        openInTab('http://localhost/openemr/interface/main/tasks/tasks.php?new=1', 'pend', win, jest.fn());
+        openInTab('http://localhost/openemr/interface/main/tasks/tasks.php', 'pend', win);
+        expect(win.top.navigateTab).toHaveBeenCalledTimes(2);
+
+        loads[0]();
+        expect(activateTabByName).not.toHaveBeenCalled();
+        loads[1]();
+        expect(activateTabByName).toHaveBeenCalledTimes(1);
+
+        openInTab('http://localhost/openemr/interface/main/tasks/tasks.php', 'pend', win, undefined, true);
+        expect(win.top.navigateTab).toHaveBeenCalledTimes(2);
+    });
+
+    test('outside the tabs the link opens as its markup says', () => {
+        const win = fakeWindow();
+        expect(openInTab('/openemr/portal/patient/provider', 'por', win)).toBe(false);
+        expect(win.top.restoreSession).not.toHaveBeenCalled();
+    });
+
+    test("a task's link on the dashboard card opens its tab", () => {
+        const navigateTab = jest.fn();
+        const win = fakeWindow({ navigateTab });
+        document.body.innerHTML = `<div data-tasks-card data-webroot="/openemr">
+            <a href="/openemr/interface/orders/single_order_results.php?orderid=4" target="_blank" data-task-tab="res">Open the result</a></div>`;
+
+        initTasksCard(document, win);
+        document.querySelector('[data-task-tab]').click();
+
+        expect(navigateTab).toHaveBeenCalledWith('http://localhost/openemr/interface/orders/single_order_results.php?orderid=4', 'res', expect.any(Function));
+    });
+});
+
 describe('tasks card', () => {
     test('its links open the Tasks tab and bring it forward', () => {
         const activateTabByName = jest.fn();
@@ -882,5 +1038,137 @@ describe('tasks card', () => {
         const win = fakeWindow();
         openTasksTab('/interface/main/tasks/tasks.php', '/openemr', win);
         expect(win.location.href).toBe('/openemr/interface/main/tasks/tasks.php');
+    });
+
+    test("the header's icons open the Tasks tab too", () => {
+        const navigateTab = jest.fn();
+        const win = fakeWindow({ navigateTab });
+        document.body.innerHTML = `<h6><span data-tasks-card data-webroot="/openemr">
+            <a href="#" data-task-open="/interface/main/tasks/tasks.php?new=1" aria-label="New task"></a></span></h6>`;
+
+        initTasksCard(document, win);
+        document.querySelector('[data-task-open]').click();
+
+        expect(navigateTab).toHaveBeenCalledWith('/openemr/interface/main/tasks/tasks.php?new=1', TASKS_TAB, expect.any(Function));
+    });
+
+    test('New task opens the form once the Tasks tab is forward: a tab already on the list at once, one sent there once loaded', () => {
+        const openNewTaskForm = jest.fn();
+        const frame = { location: { href: 'http://localhost/openemr/interface/main/tasks/tasks.php?new=1' }, openNewTaskForm };
+        const order = [];
+        const activateTabByName = jest.fn(() => order.push('forward'));
+        openNewTaskForm.mockImplementation(() => {
+            order.push('form');
+            return true;
+        });
+        const win = fakeWindow({ navigateTab: jest.fn(), activateTabByName, frames: { [TASKS_TAB]: frame } });
+        win.location.href = 'http://localhost/openemr/interface/patient_file/summary/demographics.php';
+
+        openTasksTab('/interface/main/tasks/tasks.php?new=1', '/openemr', win);
+        expect(win.top.navigateTab).not.toHaveBeenCalled();
+        expect(order).toEqual(['forward', 'form']);
+
+        let loaded;
+        win.top.navigateTab = jest.fn((url, name, after) => {
+            loaded = after;
+        });
+        frame.location.href = 'http://localhost/openemr/interface/main/tasks/tasks.php';
+        openTasksTab('/interface/main/tasks/tasks.php?scope=all&new=1', '/openemr', win);
+        expect(openNewTaskForm).toHaveBeenCalledTimes(1);
+        loaded();
+        expect(openNewTaskForm).toHaveBeenCalledTimes(2);
+
+        openTasksTab('/interface/main/tasks/tasks.php', '/openemr', win);
+        expect(openNewTaskForm).toHaveBeenCalledTimes(2);
+    });
+
+    test("New task loads a fresh form when the Tasks tab's form was switched to another patient", () => {
+        const frame = {
+            location: { href: 'http://localhost/openemr/interface/main/tasks/tasks.php?pid=5&new=1' },
+            openNewTaskForm: jest.fn(() => false),
+        };
+        const win = fakeWindow({ navigateTab: jest.fn(), activateTabByName: jest.fn(), frames: { [TASKS_TAB]: frame } });
+        win.location.href = 'http://localhost/openemr/interface/patient_file/summary/demographics.php';
+
+        openTasksTab('/interface/main/tasks/tasks.php?pid=5&new=1', '/openemr', win);
+
+        expect(frame.openNewTaskForm).toHaveBeenCalledTimes(1);
+        expect(win.top.navigateTab).toHaveBeenCalledWith('/openemr/interface/main/tasks/tasks.php?pid=5&new=1', TASKS_TAB, expect.any(Function));
+    });
+
+    test("a task's arrow shows its details, then hides them", () => {
+        document.body.innerHTML = `<div data-tasks-card data-webroot="/openemr">
+            <button type="button" data-task-toggle="#d1" aria-expanded="false"><i class="fa fa-chevron-down"></i></button>
+            <div id="d1" class="d-none">Asked for by Ada</div></div>`;
+        initTasksCard(document, fakeWindow());
+        const button = document.querySelector('[data-task-toggle]');
+        const details = document.getElementById('d1');
+        const icon = button.querySelector('.fa');
+
+        button.click();
+        expect(details.classList.contains('d-none')).toBe(false);
+        expect(button.getAttribute('aria-expanded')).toBe('true');
+        expect(icon.classList.contains('fa-chevron-up')).toBe(true);
+
+        icon.click();
+        expect(details.classList.contains('d-none')).toBe(true);
+        expect(button.getAttribute('aria-expanded')).toBe('false');
+        expect(icon.classList.contains('fa-chevron-down')).toBe(true);
+    });
+});
+
+describe('new task form', () => {
+    test('opening it puts the cursor in its first field', () => {
+        document.body.innerHTML = `<div id="task-new"><form>
+            <input type="hidden" name="action" value="create" />
+            <select id="task-template"><option value="">A blank task</option></select>
+            <textarea id="task-description"></textarea></form></div>`;
+
+        focusFirstField(document.getElementById('task-new'));
+
+        expect(document.activeElement.id).toBe('task-template');
+    });
+
+    test('a list loaded with the form already open (a New task link) puts the cursor in it', () => {
+        page();
+        document.getElementById('task-list').insertAdjacentHTML('beforeend',
+            '<div id="task-new" class="collapse show"><form><textarea id="task-description"></textarea></form></div>');
+
+        initTaskList(document, fakeWindow());
+
+        expect(document.activeElement.id).toBe('task-description');
+    });
+
+    test('asked to open, a closed form is opened and an open one gets the cursor, since Bootstrap sends no shown event for it', () => {
+        const collapse = jest.fn();
+        const win = { jQuery: jest.fn(() => ({ collapse })) };
+        document.body.innerHTML = '<div id="task-new" class="collapse"><form><textarea id="task-description"></textarea></form></div>';
+
+        openNewTaskForm(document, win);
+        expect(collapse).toHaveBeenCalledWith('show');
+
+        document.getElementById('task-new').classList.add('show');
+        expect(openNewTaskForm(document, win)).toBe(true);
+        expect(collapse).toHaveBeenCalledTimes(1);
+        expect(document.activeElement.id).toBe('task-description');
+    });
+
+    test('a form switched to another patient than the page was opened for is left for a fresh one', () => {
+        const collapse = jest.fn();
+        const win = { jQuery: jest.fn(() => ({ collapse })) };
+        document.body.innerHTML = '<div id="task-new" class="collapse"><form><input type="hidden" id="task-pid" value="9" data-start="5"><textarea></textarea></form></div>';
+
+        expect(openNewTaskForm(document, win)).toBe(false);
+        expect(collapse).not.toHaveBeenCalled();
+    });
+
+    test('with no templates it starts at the description, past read-only fields', () => {
+        document.body.innerHTML = `<div id="task-new"><form>
+            <input type="text" id="task-patient-name" readonly />
+            <textarea id="task-description"></textarea></form></div>`;
+
+        focusFirstField(document.getElementById('task-new'));
+
+        expect(document.activeElement.id).toBe('task-description');
     });
 });

@@ -1,5 +1,16 @@
 <?php
 
+/**
+ * Shared setup and helpers for the ONC (g)(10) certification API tests.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@smith-li.com>
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Certification\HIT1\G10_Certification\Trait;
 
 use Exception;
@@ -14,7 +25,7 @@ trait G10ApiTestTrait
     /**
      * @var string The previous FHIR profile version that was used in the globals for the max supported fhir version
      */
-    static protected string $previousProfileValue;
+    protected static string $previousProfileValue;
 
     // Alice Jones (96506861-511f-4f6d-bc97-b65a78cf1995),
     // Jeremy Bates (96891ab2-01ad-49f9-9958-cdad71bd33c1),
@@ -72,24 +83,36 @@ trait G10ApiTestTrait
         if (!self::$sessionId) {
             throw new \Exception("Failed to create test session for Inferno Single Patient API tests");
         }
-        self::$previousProfileValue = QueryUtils::fetchSingleValue("SELECT `gl_value` FROM globals WHERE `gl_name` = ?"
-            , 'gl_value', [GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value]) ?? '';
+        self::$previousProfileValue = QueryUtils::fetchSingleValue(
+            "SELECT `gl_value` FROM globals WHERE `gl_name` = ?",
+            'gl_value',
+            [GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value]
+        ) ?? '';
         self::setupG10ProfileGlobals();
     }
 
-    protected static function setupG10ProfileGlobals() {
-        QueryUtils::sqlStatementThrowException("UPDATE globals SET `gl_value` = ? WHERE `gl_name` = ?"
-            , ['3.1.1', GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value]);
-        $value = QueryUtils::fetchSingleValue("SELECT `gl_value` FROM globals WHERE `gl_name` = ?"
-            , 'gl_value', [GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value]) ?? '';
+    protected static function setupG10ProfileGlobals()
+    {
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE globals SET `gl_value` = ? WHERE `gl_name` = ?",
+            ['3.1.1', GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value]
+        );
+        $value = QueryUtils::fetchSingleValue(
+            "SELECT `gl_value` FROM globals WHERE `gl_name` = ?",
+            'gl_value',
+            [GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value]
+        ) ?? '';
         if ($value !== '3.1.1') {
             throw new Exception("Failed to set FHIR US Core Max Supported Profile Version to 3.1.1 for G10 Certification tests");
         }
     }
 
-    public static function teardownG10Test() {
-        QueryUtils::sqlStatementThrowException("UPDATE globals SET `gl_value` = ? WHERE `gl_name` = ?"
-            , [self::$previousProfileValue, GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value]);
+    public static function teardownG10Test()
+    {
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE globals SET `gl_value` = ? WHERE `gl_name` = ?",
+            [self::$previousProfileValue, GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value]
+        );
     }
 
     private static function buildIdMap(array $testGroups): void

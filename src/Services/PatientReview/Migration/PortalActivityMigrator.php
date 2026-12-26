@@ -116,7 +116,7 @@ final readonly class PortalActivityMigrator
         $id = QueryUtils::sqlInsert(
             'INSERT INTO `patient_review_request` (`uuid`, `pid`, `type`, `source`, `status`, `summary`, `payload`,'
             . ' `payload_format`, `target_table`, `target_id`, `created_at`, `updated_at`, `reviewed_by`, `reviewed_at`,'
-            . ' `review_note`, `legacy_activity_id`) VALUES (?, ?, ?, \'portal\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            . " `review_note`, `legacy_activity_id`) VALUES (?, ?, ?, 'portal', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 $this->uuidFactory->uuid4()->getBytes(),
                 $plan->pid,

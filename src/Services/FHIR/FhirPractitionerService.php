@@ -37,7 +37,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
     use VersionedProfileTrait;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-practitioner';
-    private PractitionerService $practitionerService;
+    private readonly PractitionerService $practitionerService;
 
     /**
      * When true, getAll() drops any FHIR search parameter not on
@@ -302,7 +302,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      * @param array $openEmrRecord OpenEMR practitioner record
      * @return ProcessingResult
      */
-    public function insertOpenEMRRecord($openEmrRecord)
+    protected function insertOpenEMRRecord($openEmrRecord)
     {
         // practitioners HAVE to have a username
         if (!isset($openEmrRecord['username'])) {
@@ -321,7 +321,7 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      * @param $updatedOpenEMRRecord //The "updated" OpenEMR record.
      * @return ProcessingResult
      */
-    public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
+    protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
     {
         return $this->practitionerService->update($fhirResourceId, $updatedOpenEMRRecord);
     }

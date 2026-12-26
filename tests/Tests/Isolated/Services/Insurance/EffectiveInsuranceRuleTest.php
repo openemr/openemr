@@ -97,7 +97,7 @@ final class EffectiveInsuranceRuleTest extends TestCase
                 [self::row(1, 'primary', 101, '2024-01-01', null), self::row(2, 'primary', 102, '2026-01-01', null)],
                 ['primary #2 company 102'],
             ],
-            'next year\'s card, entered in advance, waits for its start' => [
+            "next year's card, entered in advance, waits for its start" => [
                 [self::row(1, 'primary', 101, '2024-01-01', null), self::row(2, 'primary', 102, '2027-01-01', null)],
                 ['primary #1 company 101'],
             ],
@@ -125,7 +125,7 @@ final class EffectiveInsuranceRuleTest extends TestCase
                 [self::row(1, 'primary', 101, '2020-01-01', null), self::row(2, 'primary', '', '2026-07-01', null)],
                 [],
             ],
-            'portal registration\'s company 0 is no company' => [
+            "portal registration's company 0 is no company" => [
                 [self::row(1, 'primary', 101, '2020-01-01', null), self::row(2, 'primary', '0', '2026-07-01', null)],
                 [],
             ],
@@ -133,7 +133,7 @@ final class EffectiveInsuranceRuleTest extends TestCase
                 [self::row(1, 'primary', 101, '2020-01-01', null), self::row(2, 'primary', null, '2026-07-01', null)],
                 [],
             ],
-            'a company that isn\'t an id is no company' => [
+            "a company that isn't an id is no company" => [
                 [self::row(1, 'primary', 101, '2020-01-01', null), self::row(2, 'primary', 'Acme', '2026-07-01', null)],
                 [],
             ],
@@ -158,7 +158,7 @@ final class EffectiveInsuranceRuleTest extends TestCase
                 [self::row(1, 'primary', 101, '2020-01-01', null), self::row(2, 'primary', '  ', '2026-07-01', null)],
                 [],
             ],
-            'an older row with no company doesn\'t hide a newer policy' => [
+            "an older row with no company doesn't hide a newer policy" => [
                 [self::row(1, 'primary', '', null, null), self::row(2, 'primary', 101, '2024-01-01', null)],
                 ['primary #2 company 101'],
             ],

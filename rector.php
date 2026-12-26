@@ -24,10 +24,10 @@ use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
-use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
+use Rector\Php83\Rector\ClassConst\AddTypeToConstRector;
 use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
 use Rector\Symfony\CodeQuality\Rector\BinaryOp\ResponseStatusCodeRector;
 use Rector\Symfony\CodeQuality\Rector\Class_\EventSubscriberMethodReturnVoidRector;
@@ -102,6 +102,9 @@ return RectorConfig::configure()
         // SafeIdenticalOverEqualRector runs instead until Rector handles this:
         // https://github.com/openemr/openemr/issues/16668
         UseIdenticalOverEqualWithSameTypeRector::class,
+        // Typed class constants touch about 1,068 files, so they land in batches:
+        // https://github.com/openemr/openemr/issues/16767
+        AddTypeToConstRector::class,
         // The Firehed container compiler inlines closure source code into the
         // compiled container; first-class callables have no closure body to
         // extract, so this rule breaks container compilation for definitions
@@ -219,13 +222,12 @@ return RectorConfig::configure()
     )
     // FIXME rector should pick the php version from composer.json
     // but that doesn't seem to be working, so hard-coding for now.
-    ->withPhpVersion(PhpVersion::PHP_82)
+    ->withPhpVersion(PhpVersion::PHP_83)
     ->withRules([
         AddClosureNeverReturnTypeRector::class,
         AddMethodCallBasedStrictParamTypeRector::class,
         AddParamTypeBasedOnPHPUnitDataProviderRector::class,
         AddReturnTypeDeclarationFromYieldsRector::class,
-        CallUserFuncArrayToVariadicRector::class,
         CatchExceptionToThrowableRector::class,
         ClosureReturnTypeRector::class,
         ConsolidateImportsRector::class,
@@ -249,9 +251,9 @@ return RectorConfig::configure()
         symfonyCodeQuality: true,
     )
     ->withDeadCodeLevel(30)
-    ->withCodeQualityLevel(27)
-    ->withCodingStyleLevel(0)
+    ->withCodeQualityLevel(31)
+    ->withCodingStyleLevel(10)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
-    ->withTypeCoverageLevel(22)
+    ->withTypeCoverageLevel(23)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationDocblocksLevel.php shows the docblock levels
     ->withTypeCoverageDocblockLevel(0);

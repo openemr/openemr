@@ -7,12 +7,12 @@
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
- * Copyright (C) 2007-2021 Rod Roark <rod@sunsetsystems.com>
- * Copyright © 2010 by Andrew Moore <amoore@cpan.org>
- * Copyright © 2010 by "Boyd Stephen Smith Jr." <bss@iguanasuicide.net>
- * Copyright (c) 2017 - 2021 Jerry Padgett <sjpadgett@gmail.com>
- * Copyright (c) 2021 Robert Down <robertdown@live.com>
- * Copyright (c) 2025 David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2007-2021 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2010 by Andrew Moore <amoore@cpan.org>
+ * @copyright Copyright (c) 2010 by "Boyd Stephen Smith Jr." <bss@iguanasuicide.net>
+ * @copyright Copyright (c) 2017 - 2021 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2021 Robert Down <robertdown@live.com>
+ * @copyright Copyright (c) 2025 David Eschelbacher <psoas@tampabay.rr.com>
  * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -21,8 +21,8 @@ namespace OpenEMR\Common\Forms\Types;
 
 use OpenEMR\Common\Layouts\LayoutsUtils;
 
-class SmokingStatusType implements IOptionFormType {
-
+class SmokingStatusType implements IOptionFormType
+{
     const OPTIONS_TYPE_INDEX = 32;
 
 
@@ -441,5 +441,4 @@ class SmokingStatusType implements IOptionFormType {
         $smokingQuantity = intval($tmp[self::COLUMN_TOBACCO_INDEX_SMOKING_PACK_COUNT] ?? 0);
         return [$smokingQuantity, $resnote, $restype, $resdate, $reslist];
     }
-
 }

@@ -225,7 +225,7 @@ final class IssueFormAccessTest extends TestCase
 
         $blank = $clinician->get($this->baseUrl . self::FORM);
         $this->assertSame(200, $blank->getStatusCode(), 'the blank form opens');
-        $this->assertStringContainsString('name=\'form_title\'', (string)$blank->getBody());
+        $this->assertStringContainsString("name='form_title'", (string)$blank->getBody());
         $this->assertStringContainsString(self::DIAGNOSIS, (string)$blank->getBody(), 'the blank form offers the active codes');
 
         $this->assertSame(self::$title, $this->storedTitle(), 'the form shows the issue it added');
@@ -289,7 +289,7 @@ final class IssueFormAccessTest extends TestCase
         self::assertRefused($clinician->get($this->baseUrl . self::FORM . '?thispid=' . self::$patient), 'the blank form for another patient');
         self::assertRefused($this->save($clinician, $token, self::$patient, '', $refused), 'a new issue for another patient');
         self::assertRefused($this->save($clinician, $token, self::$patient, (string)self::$issue, $refused), 'an edit for another patient');
-        self::assertRefused($this->save($clinician, $token, self::$otherPatient, (string)self::$issue, $refused), 'an edit of another patient\'s issue');
+        self::assertRefused($this->save($clinician, $token, self::$otherPatient, (string)self::$issue, $refused), "an edit of another patient's issue");
 
         $this->assertSame(self::$title, $this->storedTitle(), 'the issue keeps its title');
         $this->assertStringNotContainsString($refused, $this->issueList(), 'no issue was added');

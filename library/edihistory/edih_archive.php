@@ -9,8 +9,8 @@
  * @link       https://www.open-emr.org
  * @author     Kevin McCormick
  * @author     Michael A. Smith <michael@opencoreemr.com>
- * @copyright  Copyright (c) 2016 Kevin McCormick    Longview, Texas
- * @copyright  Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2016 Kevin McCormick    Longview, Texas
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -587,7 +587,9 @@ function edih_archive_csv_combine($filetype, $csvtype): int
     $csv_new_file = $tmpdir . DS . 'cmb_' . $csvtp . '_' . $filetype . '.csv';
     //
     // arrays used to eliminate duplicate rows
-    $dup_ar = $dup_unique = $dup_keys = [];
+    $dup_ar = [];
+    $dup_unique = [];
+    $dup_keys = [];
     // combine files by combining arrays and writing a tmp file
     // get the present csv file contents
     $car1 = csv_assoc_array($filetype, $csvtp);
@@ -1153,7 +1155,8 @@ function edih_archive_main($period): string
         $fh_ar = csv_table_header($ft, 'file');
         $ch_ar = csv_table_header($ft, 'claim');
         // copy existing csv files -- continue to next type if no files_csv
-        $iscpc = $iscpf = false;
+        $iscpc = false;
+        $iscpf = false;
         if (is_file($files_csv)) {
             $iscpf = copy($files_csv, $fn_files_old);
             csv_edihist_log("edih_archive_main: copy $ft files csv to tmp dir");

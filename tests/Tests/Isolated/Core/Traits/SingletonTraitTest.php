@@ -78,13 +78,17 @@ class SingletonA
     use SingletonTrait;
 }
 
-class SingletonB extends SingletonA {}
+class SingletonB extends SingletonA
+{
+}
 
 class SingletonC extends SingletonB
 {
-    protected function __construct(public readonly string $argument) {}
+    protected function __construct(public readonly string $argument)
+    {}
 
-    protected static function createInstance(): static {
+    protected static function createInstance(): static
+    {
         return new self('argument');
     }
 }

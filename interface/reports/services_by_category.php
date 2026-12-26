@@ -13,12 +13,10 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
-
-/** @var array<string, array<string, mixed>> $code_types */
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
@@ -28,6 +26,8 @@ use OpenEMR\Core\Header;
 if (!AclMain::aclCheckCore('acct', 'rep_a')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep_a: Services By Category", xl("Services By Category"));
 }
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {

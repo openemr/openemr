@@ -24,8 +24,8 @@ use OpenEMR\Services\FHIR\UtilsService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-final class ResourceConstraintFiltererTest extends TestCase {
-
+final class ResourceConstraintFiltererTest extends TestCase
+{
     public function testGetResourceValueForKey(): void
     {
         $surveyCategory = UtilsService::createCodeableConcept([
@@ -60,7 +60,8 @@ final class ResourceConstraintFiltererTest extends TestCase {
     }
 
     /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function observationAccessProvider() : array {
+    public static function observationAccessProvider(): array
+    {
         return [
             ['social-history', 'user/Observation.s', true, ['social-history', 'survey']],
             ['social-history', 'user/Observation.r', true, ['social-history', 'survey']],
@@ -92,12 +93,16 @@ final class ResourceConstraintFiltererTest extends TestCase {
         $observation = $this->createObservationWithCategories($observationCategories);
         $resourceConstraintFilterer = new ResourceConstraintFilterer();
         $shouldBeClause = $expectedAccessValue ? "allowed" : "denied";
-        $this->assertEquals($expectedAccessValue, $resourceConstraintFilterer->canAccessResource($observation, $httpRestRequest)
-            , "Access should be " .$shouldBeClause . " for Observation with categories " . implode(',', $observationCategories));
+        $this->assertEquals(
+            $expectedAccessValue,
+            $resourceConstraintFilterer->canAccessResource($observation, $httpRestRequest),
+            "Access should be " .$shouldBeClause . " for Observation with categories " . implode(',', $observationCategories)
+        );
     }
 
     /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function conditionAccessProvider() : array {
+    public static function conditionAccessProvider(): array
+    {
         return [
             ['encounter-diagnosis', 'user/Condition.s', true, 'encounter-diagnosis'],
             ['encounter-diagnosis', 'user/Condition.r', true, 'encounter-diagnosis'],
@@ -127,8 +132,11 @@ final class ResourceConstraintFiltererTest extends TestCase {
         $condition = $this->createConditionWithCategory($category);
         $resourceConstraintFilterer = new ResourceConstraintFilterer();
         $shouldBeClause = $expectedAccessValue ? "allowed" : "denied";
-        $this->assertEquals($expectedAccessValue, $resourceConstraintFilterer->canAccessResource($condition, $httpRestRequest)
-            , "Access should be " .$shouldBeClause . " for Condition with category " . $category);
+        $this->assertEquals(
+            $expectedAccessValue,
+            $resourceConstraintFilterer->canAccessResource($condition, $httpRestRequest),
+            "Access should be " .$shouldBeClause . " for Condition with category " . $category
+        );
 
         // we need to test that a request to GET /fhir/Condition with category=health-concern is allowed
         // where the resource has category health-concern

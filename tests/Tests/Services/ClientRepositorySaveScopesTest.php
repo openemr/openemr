@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services;
 
+use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
@@ -97,6 +98,12 @@ final class ClientRepositorySaveScopesTest extends TestCase
         self::assertSame(1, $this->revokedCount('api_refresh_token', $this->clientId));
         self::assertSame(0, $this->revokedCount('api_token', $this->otherClientId));
         self::assertSame(0, $this->revokedCount('api_refresh_token', $this->otherClientId));
+    }
+
+    public function testAClientWithoutAnIdentifierIsRefused(): void
+    {
+        $this->expectException(\LogicException::class);
+        (new ClientRepository())->saveScopes(new ClientEntity(), [], ['openid'], true);
     }
 
     public function testAnEditStartedFromOtherScopesSavesAndRevokesNothing(): void

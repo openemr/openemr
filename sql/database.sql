@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 606
+-- v_database: 610
 --
 
 --
@@ -122,7 +122,9 @@ CREATE TABLE `api_token` (
   `revoked` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1=revoked,0=not revoked',
   `context` TEXT COMMENT 'context values that change/govern how access token are used',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `token` (`token`)
+  UNIQUE KEY `token` (`token`),
+  INDEX `api_token_usr_client_idx` (`client_id`, `user_id`),
+  INDEX `api_token_user_idx` (`user_id`)
 ) ENGINE = InnoDB;
 
 --
@@ -138,7 +140,8 @@ CREATE TABLE `api_refresh_token` (
  `revoked` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1=revoked,0=not revoked',
  PRIMARY KEY (`id`),
  UNIQUE KEY (`token`),
- INDEX `api_refresh_token_usr_client_idx` (`client_id`, `user_id`)
+ INDEX `api_refresh_token_usr_client_idx` (`client_id`, `user_id`),
+ INDEX `api_refresh_token_user_idx` (`user_id`)
 ) ENGINE = InnoDB COMMENT = 'Holds information about api refresh tokens.';
 -- --------------------------------------------------------
 
@@ -14638,6 +14641,7 @@ CREATE TABLE `oauth_clients` (
 `skip_ehr_launch_authorization_flow` tinyint(1) NOT NULL DEFAULT '0',
 `dsi_type` TINYINT UNSIGNED NOT NULL DEFAULT '1' COMMENT '0=none, 1=evidence-based,2=predictive',
 `address_book_uuid` binary(16) DEFAULT NULL COMMENT 'users.uuid of the address book entry this client acts for; limits it to that entry''s Tasks and referrals',
+`token_version` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Raised when all of this client''s tokens are revoked, so a token request already in flight can''t save new ones',
 PRIMARY KEY (`client_id`)
 ) ENGINE=InnoDB;
 
@@ -15020,6 +15024,7 @@ CREATE TABLE `task` (
   `due_date` datetime DEFAULT NULL COMMENT 'FHIR Task.restriction.period.end: when the work is due',
   `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: the work queue the task waits in; its owner, when set, is who took it',
   `recurrence` varchar(15) DEFAULT NULL COMMENT 'how often the work repeats: daily, weekly, every-2-weeks, monthly, quarterly or yearly; closing the task makes the next one',
+  `recurrence_day` tinyint(4) DEFAULT NULL COMMENT 'the day of the month a monthly, quarterly or yearly series is due on, so it goes back to it after a shorter month; NULL: none',
   `escalated_at` datetime DEFAULT NULL COMMENT 'when OpenEMR last escalated the task for being overdue; the next step waits its queue''s wait from then',
   `source` varbinary(127) DEFAULT NULL COMMENT 'what made the task when OpenEMR or a module did, such as result:{procedure_report_id} or a module''s own key; one task per source',
   `snoozed_until` datetime DEFAULT NULL COMMENT 'the task stays out of inboxes until then (snoozed); NULL: not snoozed. Kept by the task list only: not in the FHIR Task',
@@ -15113,6 +15118,7 @@ CREATE TABLE `task_note` (
   `old_value` varchar(255) DEFAULT NULL COMMENT 'a change: the value before',
   `new_value` varchar(255) DEFAULT NULL COMMENT 'a change: the value after',
   `text` text COMMENT 'the note, or why the change was made',
+  `revision` int(11) DEFAULT NULL COMMENT 'the task.version this note or change made, so what each user has seen of it can be told; NULL for rows from before it was kept',
   PRIMARY KEY (`id`),
   KEY `task_id` (`task_id`, `id`)
 ) ENGINE=InnoDB COMMENT='A task''s notes and the history of its changes, oldest first';
@@ -15153,7 +15159,9 @@ DROP TABLE IF EXISTS `task_seen`;
 CREATE TABLE `task_seen` (
   `task_id` bigint(20) NOT NULL COMMENT 'task.id',
   `user_id` bigint(20) NOT NULL COMMENT 'users.id',
-  `version` int(11) NOT NULL COMMENT 'the task.version the user last saw; -1 when they marked it unread',
+  `version` int(11) NOT NULL COMMENT 'the task.version the user last saw',
+  `marked` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether the user marked the task new; version keeps what they had seen',
+  `marks` int(11) NOT NULL DEFAULT 0 COMMENT 'how many times the user marked the task new; a view that read an earlier count does not clear a later mark',
   PRIMARY KEY (`task_id`, `user_id`)
 ) ENGINE=InnoDB COMMENT='Which version of each task each user last saw, so what others change since shows as new';
 
@@ -15165,15 +15173,30 @@ CREATE TABLE `task_seen` (
 
 DROP TABLE IF EXISTS `task_source`;
 CREATE TABLE `task_source` (
-  `source` varchar(31) NOT NULL COMMENT 'what OpenEMR opens tasks for: result (results waiting for review) or patient-request (what patients send for staff review)',
+  `source` varchar(31) NOT NULL COMMENT 'what OpenEMR opens tasks for: result (results waiting for review), patient-request (what patients send for staff review), portal-message (portal messages patients send to staff) or patient-flag (flag answers that call for action, and answers about to lapse)',
   `enabled` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether tasks are opened for it',
   `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: where its tasks wait when no one in particular gets them',
   `last_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'the last source row looked at; set to the newest when it is turned on, so only what arrives after gets a task',
   `prev_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'last_id as the sweep before left it: rows after it are looked at once more, for one that committed after a higher one was read',
+  `lead_days` int(11) DEFAULT NULL COMMENT 'patient-flag only: days before a flag answer lapses that a task to renew it opens; NULL or 0: none',
   PRIMARY KEY (`source`)
 ) ENGINE=InnoDB COMMENT='The tasks OpenEMR opens on its own, set by administrators';
 INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('result', 0, 'providers', 0, 0);
 INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('patient-request', 0, 'records', 0, 0);
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('portal-message', 0, 'front_desk', 0, 0);
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`, `lead_days`) VALUES ('patient-flag', 0, 'nursing', 0, 0, 14);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `task_flag_answer`
+--
+
+DROP TABLE IF EXISTS `task_flag_answer`;
+CREATE TABLE `task_flag_answer` (
+  `option_id` bigint(20) NOT NULL COMMENT 'patient_flag_option.id of an answer that opens a task when a patient is given it',
+  PRIMARY KEY (`option_id`)
+) ENGINE=InnoDB COMMENT='The patient flag answers that open a task, ticked by administrators on the Task queues page';
 
 -- --------------------------------------------------------
 

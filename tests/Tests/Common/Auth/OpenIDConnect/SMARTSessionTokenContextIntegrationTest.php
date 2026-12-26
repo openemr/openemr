@@ -411,7 +411,7 @@ final class SMARTSessionTokenContextIntegrationTest extends TestCase
         $claimSetEntity->method('getClaims')->willReturn(['sub' => 'workflow-user-id']);
 
         $combinedEntity = new class implements UserEntityInterface, ClaimSetInterface {
-            public function getIdentifier()
+            public function getIdentifier(): string
             {
                 return 'workflow-user-id'; }
             public function getClaims(): array
@@ -477,7 +477,7 @@ final class SMARTSessionTokenContextIntegrationTest extends TestCase
 
         // Mock user entity for ID token creation
         $combinedEntity = new class implements UserEntityInterface, ClaimSetInterface {
-            public function getIdentifier()
+            public function getIdentifier(): string
             {
                 return 'standalone-user-id'; }
             public function getClaims(): array

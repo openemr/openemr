@@ -72,8 +72,7 @@ class PaginationUtils implements PaginationInterface
         string $separator = '&nbsp;&nbsp;',
         string $prevText = '<<',
         string $nextText = '>>'
-    ): string
-    {
+    ): string {
         // Validate input parameters for pagination
         if ($pageSize <= 0) {
             throw new \InvalidArgumentException('Page size must be greater than zero');

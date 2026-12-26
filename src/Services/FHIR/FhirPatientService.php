@@ -59,7 +59,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
     /**
      * @var PatientService
      */
-    private PatientService $patientService;
+    private readonly PatientService $patientService;
 
     /**
      * @var ?ListService
@@ -353,7 +353,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
     {
 
         if (!empty($dataRecord['phone_home'])) {
-            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['phone_home'], 'phone','home'));
+            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['phone_home'], 'phone', 'home'));
         }
 
         if (!empty($dataRecord['phone_biz'])) {
@@ -361,14 +361,14 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
 
         if (!empty($dataRecord['phone_cell'])) {
-            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['phone_cell'],'phone',  'mobile'));
+            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['phone_cell'], 'phone', 'mobile'));
         }
 
         if (!empty($dataRecord['email'])) {
-            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['email'],'email',  'home'));
+            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['email'], 'email', 'home'));
         }
         if (!empty($dataRecord['email_direct'])) {
-            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['email_direct'],'email','mobile'));
+            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['email_direct'], 'email', 'mobile'));
             // "mobile" per spec:
             //    "A telecommunication device that moves and stays with its owner.
             //    May have characteristics of all other use codes, suitable for urgent matters,
@@ -1001,7 +1001,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
      * @param array $openEmrRecord OpenEMR patient record
      * @return ProcessingResult
      */
-    public function insertOpenEMRRecord($openEmrRecord)
+    protected function insertOpenEMRRecord($openEmrRecord)
     {
         $openEmrRecord = $this->resolveGeneralPractitioner($openEmrRecord);
         if ($openEmrRecord instanceof ProcessingResult) {
@@ -1018,7 +1018,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
      * @param array $updatedOpenEMRRecord The "updated" OpenEMR record.
      * @return ProcessingResult
      */
-    public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
+    protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord)
     {
         $updatedOpenEMRRecord = $this->resolveGeneralPractitioner($updatedOpenEMRRecord);
         if ($updatedOpenEMRRecord instanceof ProcessingResult) {
@@ -1130,7 +1130,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         return $this->searchForOpenEMRRecordsWithConfig($openEMRSearchParameters, new SearchQueryConfig());
     }
 
-    public function createProvenanceResource($dataRecord, $encode = false)
+    public function createProvenanceResource($dataRecord, $encode = false): ?\OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance
     {
         if (!($dataRecord instanceof FHIRPatient)) {
             throw new \BadMethodCallException("Data record should be correct instance class");

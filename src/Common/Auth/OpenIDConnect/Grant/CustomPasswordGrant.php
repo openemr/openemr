@@ -28,6 +28,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 class CustomPasswordGrant extends PasswordGrant
 {
     use ClientGrantTypeGuardTrait;
+    use ClientTokenVersionTrait;
 
     private readonly LoggerInterface $logger;
 
@@ -36,8 +37,7 @@ class CustomPasswordGrant extends PasswordGrant
         UserRepositoryInterface $userRepository,
         RefreshTokenRepositoryInterface $refreshTokenRepository,
         ?LoggerInterface $logger = null,
-    )
-    {
+    ) {
         $this->logger = $logger ?? ServiceContainer::getLogger();
         parent::__construct($userRepository, $refreshTokenRepository);
     }
@@ -113,6 +113,7 @@ class CustomPasswordGrant extends PasswordGrant
 
     protected function validateClient(ServerRequestInterface $request)
     {
+        $tokenVersion = $this->readTokenVersion($request);
         $client = parent::validateClient($request);
         if (!($client instanceof ClientEntity)) {
             // $client may be false / null / a non-ClientEntity, so
@@ -124,6 +125,7 @@ class CustomPasswordGrant extends PasswordGrant
             );
             throw OAuthServerException::invalidClient($request);
         }
+        $client->setTokenVersion($tokenVersion);
 
         if (!$client->isEnabled()) {
             $this->logger->error("Client {client} returned was not enabled", ['client' => $client->getIdentifier()]);

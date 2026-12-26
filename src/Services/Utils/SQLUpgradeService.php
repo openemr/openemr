@@ -11,7 +11,7 @@
  * @author    Teny <teny@zhservices.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Nielson <stephen@nielson.org>
- * @copyright Copyright (C) 2008-2012 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2008-2012 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -1599,7 +1599,8 @@ class SQLUpgradeService implements ISQLUpgradeService
         }
     }
 
-    private function cleanupCareTeamUUIDMappingsForPatientData(): void {
+    private function cleanupCareTeamUUIDMappingsForPatientData(): void
+    {
         // note these tables can have large amounts of data so we do this with a join to be efficient
         // query before used an IN clause and was timing out on slower machines
         $sql = <<<SQL
@@ -1613,7 +1614,8 @@ SQL;
         QueryUtils::sqlStatementThrowException($sql, [], true);
     }
 
-    private function cleanupCareTeamUUIDMappingsForPatientHistory(): void {
+    private function cleanupCareTeamUUIDMappingsForPatientHistory(): void
+    {
         // note these tables can have large amounts of data so we do this with a join to be efficient
         // query before used an IN clause and was timing out on slower machines
         $sql = <<<SQL

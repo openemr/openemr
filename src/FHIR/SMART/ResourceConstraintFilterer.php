@@ -24,11 +24,12 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use Psr\Log\LoggerAwareTrait;
 
-class ResourceConstraintFilterer {
-
+class ResourceConstraintFilterer
+{
     use LoggerAwareTrait;
 
-    public function canAccessResource(FHIRDomainResource $resource, HttpRestRequest $request): bool {
+    public function canAccessResource(FHIRDomainResource $resource, HttpRestRequest $request): bool
+    {
         if (!$request->hasRequestRequiredScope()) {
             // The in-EHR local API is authorized by the user's session and ACL, not by an access
             // token, so there are no scope constraints to apply. Any other request without a
@@ -80,7 +81,7 @@ class ResourceConstraintFilterer {
         // but this allows us to expand this in the future
         if (method_exists($resource, 'get' . ucfirst($key))) {
             $getter = 'get' . ucfirst($key);
-            return $resource->$getter();
+            return $resource->{$getter}();
         }
         // TODO: we could try to map some common keys to resource fields here
         return null;
@@ -91,9 +92,12 @@ class ResourceConstraintFilterer {
      * (a string, a status enum object, ...) cannot satisfy a constraint and is denied, rather
      * than raising a TypeError and turning a narrowing scope into a 500.
      */
-    private function checkResourceValueWithConstraints(FHIRDomainResource $resource, mixed $resourceValue
-        , array $constraintValues, int|string $key): bool
-    {
+    private function checkResourceValueWithConstraints(
+        FHIRDomainResource $resource,
+        mixed $resourceValue,
+        array $constraintValues,
+        int|string $key
+    ): bool {
         if ($resourceValue === null) {
             return false;
         }

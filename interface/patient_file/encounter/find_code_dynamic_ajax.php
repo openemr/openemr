@@ -17,19 +17,18 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once("../../globals.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
-require_once(OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php');
+require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
-/** @var array<string, array<string, mixed>> $code_types */
-$code_types = OEGlobalsBag::getInstance()->get('code_types');
-/** @var array<int, array<int, mixed>> $code_external_tables */
-$code_external_tables = OEGlobalsBag::getInstance()->get('code_external_tables', []);
+$code_types = CodeTypeRegistry::codeTypes();
+$code_external_tables = CodeTypeRegistry::codeExternalTables();
 
 $codetype = '';
 $sellist = '';
@@ -41,14 +40,8 @@ $fe_array = [];
 
 // Paging parameters.  -1 means not applicable.
 //
-$iDisplayStart  = filter_input(INPUT_GET, 'iDisplayStart', FILTER_VALIDATE_INT);
-$iDisplayLength = filter_input(INPUT_GET, 'iDisplayLength', FILTER_VALIDATE_INT);
-if (!is_int($iDisplayStart)) {
-    $iDisplayStart = -1;
-}
-if (!is_int($iDisplayLength)) {
-    $iDisplayLength = -1;
-}
+$iDisplayStart  = InputInt::of(CurrentRequest::get()->query, 'iDisplayStart') ?? -1;
+$iDisplayLength = InputInt::of(CurrentRequest::get()->query, 'iDisplayLength') ?? -1;
 $limit = '';
 $limitBinds = [];
 if ($iDisplayStart >= 0 && $iDisplayLength >= 0) {

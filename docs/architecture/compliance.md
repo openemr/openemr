@@ -106,8 +106,8 @@ require — among them **ICD-10-CM/PCS**, **SNOMED CT**, **LOINC**, **RxNorm**, 
 regulated output above (C-CDA, FHIR, QRDA), so their identifiers and mappings are
 compliance-sensitive.
 
-- **Where they live:** the `code_types` table, `custom/code_types.inc.php`, and
-  `src/Services/CodeTypesService.php` (plus the importers
+- **Where they live:** the `code_types` table, `custom/code_types.inc.php`,
+  `src/Common/CodeTypes/CodeTypeRegistry.php`, and `src/Services/CodeTypesService.php` (plus the importers
   under `src/Services/CodeTypes/`). CQM value sets are expressed as OIDs
   (`src/Cqm/oids_qdm_*.json`).
 - **How coded values are encoded in the data.** Throughout the schema a coded value is stored

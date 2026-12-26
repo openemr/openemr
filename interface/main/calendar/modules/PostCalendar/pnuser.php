@@ -149,7 +149,7 @@ function postcalendar_user_search(): string
         }
 
     //modified 8/09 by BM to allow translation if applicable
-        $cat_options .= "<option value=\"" . attr($category['id']) . "\" $selected>" . text(xl_appt_category($category['name'])) . "</option>";
+        $cat_options .= '<option value="' . attr($category['id']) . "\" $selected>" . text(xl_appt_category($category['name'])) . "</option>";
     }
 
     $tpl->assign_by_ref('CATEGORY_OPTIONS', $cat_options);
@@ -194,7 +194,7 @@ function postcalendar_user_search(): string
     // (from the multi-select pc_username[] input); normalize to the first one.
     $firstPcUsername = is_array($sessionPcUsername) ? ($sessionPcUsername[0] ?? null) : $sessionPcUsername;
     $provider_options .= ">" . xlt('All Providers') . "</option>";
-    foreach ($provinfo as $provider) {
+    foreach ($provinfo ?? [] as $provider) {
         $selected = "";
         // if we don't have a ProviderID chosen, pick the first one from the
         // pc_username Session variable
@@ -208,7 +208,7 @@ function postcalendar_user_search(): string
             $selected = " SELECTED ";
         }
 
-        $provider_options .= "<option value=\"" . attr($provider['id']) . "\" " . $selected . ">";
+        $provider_options .= '<option value="' . attr($provider['id']) . '" ' . $selected . ">";
         $provider_options .= text($provider['lname']) . ", " . text($provider['fname']) . "</option>";
     }
 
@@ -223,7 +223,7 @@ function postcalendar_user_search(): string
             $selected = " SELECTED ";
         }
 
-        $fac_options .= "<option value=\"" . attr($facility['id']) . "\" " . $selected . ">";
+        $fac_options .= '<option value="' . attr($facility['id']) . '" ' . $selected . ">";
         $fac_options .= text($facility['name']) . "</option>";
     }
 
@@ -300,7 +300,7 @@ function postcalendar_user_search(): string
         $topics = postcalendar_userapi_getTopics();
         $top_options = '';
         foreach ($topics as $topic) {
-            $top_options .= "<option value=\"" . attr($topic['id']) . "\">" . text($topic['text']) . "</option>";
+            $top_options .= '<option value="' . attr($topic['id']) . '">' . text($topic['text']) . "</option>";
         }
 
         $tpl->assign_by_ref('TOPIC_OPTIONS', $top_options);

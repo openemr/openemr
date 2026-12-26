@@ -16,6 +16,10 @@
  * Covered here:
  *   - Happy start of Patient/$export (asserts async 202 + Content-Location shape)
  *   - Happy start of system /$export (asserts async 202 + Content-Location shape)
+ *   - `_type` filter (limits the output; a type outside the token's scope
+ *     → 401 OperationOutcome, on all three export routes;
+ *     a type with no bulk export or array syntax → 400 OperationOutcome)
+ *   - Export files all expire one hour after the job started
  *   - Accept-header gate (missing header or wrong value → 400 OperationOutcome)
  *   - Prefer-header gate (missing or non-`respond-async` → 400 OperationOutcome)
  *   - Status with nonexistent job uuid → 404 OperationOutcome
@@ -49,7 +53,11 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
+use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\FHIR\Export\ExportJob;
 use OpenEMR\RestControllers\FHIR\Operations\FhirOperationExportRestController;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -79,6 +87,9 @@ final class BulkFhirOperationsApiTest extends TestCase
      */
     private const EXPECTED_REQUIRED_JOB_MESSAGE = 'query parameter is required';
 
+    /** Allows every export route, but only the Patient and Binary resources. */
+    private const LIMITED_EXPORT_SCOPES = 'system/*.$export system/Patient.$export system/Group.$export system/*.$bulkdata-status system/Patient.rs system/Binary.rs';
+
     protected function setUp(): void
     {
         $baseUrl = getenv("OPENEMR_BASE_URL_API", true) ?: "https://localhost";
@@ -103,7 +114,7 @@ final class BulkFhirOperationsApiTest extends TestCase
         );
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         try {
             // Delete persisted export_job rows + their output documents
@@ -172,6 +183,159 @@ final class BulkFhirOperationsApiTest extends TestCase
             'System /$export must respond 202 Accepted per Bulk Data IG kick-off'
         );
         $this->assertContentLocationShape($response);
+    }
+
+    /**
+     * Asking for a type the token has no scope for must fail, even when
+     * the token could export some other type.
+     */
+    #[DataProvider('unauthorizedTypeProvider')]
+    public function testExportRejectsTypeOutsideTokenScope(string $path, string $type): void
+    {
+        $this->testClient->setScopesForBulkData(self::LIMITED_EXPORT_SCOPES);
+        $this->testClient->setAuthToken(BulkAPITestClient::OPENEMR_AUTH_ENDPOINT);
+        $this->setBulkExportHeaders();
+
+        $response = $this->testClient->get($path, ['_type' => $type]);
+        $this->assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
+        $this->assertOperationOutcomeBody($response, 'AccessToken does not grant access to resource Condition');
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unauthorizedTypeProvider(): array
+    {
+        return [
+            'system export' => ['/apis/default/fhir/$export', 'Condition'],
+            'system export, one type allowed' => ['/apis/default/fhir/$export', 'Patient,Condition'],
+            'system export, unsupported type listed first' => ['/apis/default/fhir/$export', 'Binary,Condition'],
+            'patient export' => ['/apis/default/fhir/Patient/$export', 'Condition'],
+            'group export' => [
+                '/apis/default/fhir/Group/99999999-511f-4f6d-bc97-b65a78cf1996/$export',
+                'Condition',
+            ],
+        ];
+    }
+
+    public function testExportReturnsOnlyRequestedTypes(): void
+    {
+        $manifest = $this->exportTypes('Patient,Organization,Patient');
+        $this->assertSame(['Patient', 'Organization'], array_column($manifest['output'], 'type'));
+        $this->assertSame([], $manifest['error']);
+    }
+
+    /**
+     * Naming a type that has no bulk export must fail before any job
+     * starts, even when the other types could be exported.
+     */
+    #[DataProvider('unsupportedTypeProvider')]
+    public function testExportRejectsUnsupportedType(string $path, string $type, string $unsupported): void
+    {
+        $this->testClient->setAuthToken(BulkAPITestClient::OPENEMR_AUTH_ENDPOINT);
+        $this->setBulkExportHeaders();
+
+        $response = $this->testClient->get($path, ['_type' => $type]);
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        $this->assertOperationOutcomeBody($response, 'Resource does not support this export operation: ' . $unsupported);
+        $this->assertFalse($response->hasHeader('Content-Location'));
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unsupportedTypeProvider(): array
+    {
+        return [
+            'system export' => ['/apis/default/fhir/$export', 'Patient,Binary', 'Binary'],
+            'patient export' => ['/apis/default/fhir/Patient/$export', 'Binary', 'Binary'],
+            'scope syntax after the type' => ['/apis/default/fhir/$export', 'Binary?x', 'Binary?x'],
+        ];
+    }
+
+    /**
+     * A malformed filter must fail. Ignoring it would export every type
+     * the token can read.
+     *
+     * @param string|list<string> $type
+     */
+    #[DataProvider('malformedTypeProvider')]
+    public function testExportRejectsMalformedType(string|array $type, int $expectedStatus): void
+    {
+        $this->testClient->setAuthToken(BulkAPITestClient::OPENEMR_AUTH_ENDPOINT);
+        $this->setBulkExportHeaders();
+
+        $response = $this->testClient->get('/apis/default/fhir/$export', ['_type' => $type]);
+        $this->assertSame($expectedStatus, $response->getStatusCode());
+        $this->assertOperationOutcomeBody($response);
+        $this->assertFalse($response->hasHeader('Content-Location'));
+    }
+
+    /**
+     * @return array<string, array{string|list<string>, int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function malformedTypeProvider(): array
+    {
+        return [
+            'array syntax' => [['Patient'], Response::HTTP_BAD_REQUEST],
+            'zero' => ['0', Response::HTTP_UNAUTHORIZED],
+        ];
+    }
+
+    /**
+     * Every file of a job expires one hour after the job started, however
+     * many files came before it.
+     */
+    public function testExportFilesAllExpireOneHourAfterJobStart(): void
+    {
+        $this->exportTypes('Patient,Organization,Practitioner');
+        $lifetimes = QueryUtils::fetchTableColumn(
+            <<<'SQL'
+            SELECT
+                TIMESTAMPDIFF(MINUTE, export_job.start_time, documents.date_expires)
+                    AS lifetime
+            FROM documents
+            INNER JOIN export_job ON documents.foreign_reference_id = export_job.id
+            WHERE documents.foreign_reference_table = ? AND export_job.uuid = ?
+            SQL,
+            'lifetime',
+            [ExportJob::TABLE_NAME, UuidRegistry::uuidToBytes($this->kickedOffJobs[0] ?? '')]
+        );
+        $this->assertEquals([60, 60, 60], $lifetimes);
+    }
+
+    /**
+     * Run a system export limited to $type and return its manifest.
+     *
+     * @return array{output: array<mixed>, error: array<mixed>}
+     */
+    private function exportTypes(string $type): array
+    {
+        $this->testClient->setAuthToken(BulkAPITestClient::OPENEMR_AUTH_ENDPOINT);
+        $this->setBulkExportHeaders();
+
+        $response = $this->testClient->get('/apis/default/fhir/$export', ['_type' => $type]);
+        $this->assertSame(Response::HTTP_ACCEPTED, $response->getStatusCode());
+        $this->assertContentLocationShape($response);
+
+        $status = $this->testClient->get(
+            '/apis/default/fhir/$bulkdata-status',
+            ['job' => $this->kickedOffJobs[0] ?? '']
+        );
+        $this->assertSame(Response::HTTP_OK, $status->getStatusCode());
+        $manifest = Json::decode((string) $status->getBody());
+        $this->assertIsArray($manifest);
+        $output = $manifest['output'] ?? null;
+        $error = $manifest['error'] ?? null;
+        $this->assertIsArray($output);
+        $this->assertIsArray($error);
+        return ['output' => $output, 'error' => $error];
     }
 
     /**

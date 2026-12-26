@@ -33,7 +33,6 @@ namespace OpenEMR\Services\PatientFinder;
 
 final readonly class PatientFinderBuiltInColumns
 {
-
     /**
      * The option ids an administrator can give a finder column list entry to show one of
      * these columns.
@@ -88,9 +87,9 @@ final readonly class PatientFinderBuiltInColumns
             PatientFinderBuiltInColumn::NameFirstLastMiddle => self::joined(' ', ['fname', 'mname', 'lname']),
             PatientFinderBuiltInColumn::CityState => self::joined(', ', ['city', 'state']),
             PatientFinderBuiltInColumn::AddressFull => self::address(),
-            PatientFinderBuiltInColumn::AddressFullCountry => 'CONCAT_WS(\', \', NULLIF(' . self::address() . ', \'\'), '
+            PatientFinderBuiltInColumn::AddressFullCountry => "CONCAT_WS(', ', NULLIF(" . self::address() . ", ''), "
                 . self::field('country_code') . ')',
-            PatientFinderBuiltInColumn::Age => 'CASE WHEN patient_data.DOB IS NULL OR patient_data.DOB = \'0000-00-00\' THEN NULL'
+            PatientFinderBuiltInColumn::Age => "CASE WHEN patient_data.DOB IS NULL OR patient_data.DOB = '0000-00-00' THEN NULL"
                 . ' ELSE TIMESTAMPDIFF(YEAR, patient_data.DOB, CURDATE()) END',
             PatientFinderBuiltInColumn::InsurancePrimaryProviderName => self::primaryInsurance('ic.name'),
             PatientFinderBuiltInColumn::InsurancePrimaryPolicy => self::primaryInsurance('ins.policy_number'),

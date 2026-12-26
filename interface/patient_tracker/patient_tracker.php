@@ -34,13 +34,13 @@ use OpenEMR\Appointment\FlowBoard\FlowBoardChangeEndpoint;
 use OpenEMR\Appointment\FlowBoard\FlowBoardDetailChange;
 use OpenEMR\Appointment\FlowBoard\FlowBoardFilters;
 use OpenEMR\Appointment\FlowBoard\LegacyFlowBoardStore;
+use OpenEMR\Appointment\FlowBoard\LockedEncounters;
 use OpenEMR\Appointment\VisitList\VisitListFlowBoard;
 use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -278,17 +278,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
     // issue a query per appointment.
     $lockedEncounters = [];
     if ($collectLockedEncounters && count($encounterIds) > 0) {
-        $ids = array_keys($encounterIds);
-        $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $lockQuery = "SELECT DISTINCT tid FROM esign_signatures "
-            . "WHERE `table` = 'form_encounter' AND is_lock = ? AND tid IN ($placeholders)";
-        $lockParams = array_merge([SignatureIF::ESIGN_LOCK], $ids);
-        foreach (QueryUtils::fetchRecords($lockQuery, $lockParams) as $lockRow) {
-            $tid = $lockRow['tid'] ?? null;
-            if (is_numeric($tid)) {
-                $lockedEncounters[(int)$tid] = true;
-            }
-        }
+        $lockedEncounters = (new LockedEncounters(SignatureIF::ESIGN_LOCK))->find(array_keys($encounterIds));
     }
     ?>
                 <div class="flb-summary">

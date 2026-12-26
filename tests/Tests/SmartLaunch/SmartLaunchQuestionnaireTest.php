@@ -690,7 +690,7 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
             $this->panther->findElement(WebDriverBy::name('clearPass'))->sendKeys('pass');
             $this->panther->executeScript('document.forms[0].submit();');
             $this->panther->wait(15)->until(
-            static fn (WebDriver $d): bool => str_contains($d->getCurrentURL(), '/interface/main/tabs/main.php'),
+                static fn (WebDriver $d): bool => str_contains($d->getCurrentURL(), '/interface/main/tabs/main.php'),
             );
 
             $this->openDemoPatientChart();
@@ -700,8 +700,8 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
         // excludes the portal client (added by PR #15296 / openemr#15272)
         // so this picks a staff-scoped client registered by `--all`.
             $this->panther->request(
-            'GET',
-            self::OPENEMR_BASE . '/interface/patient_file/assessment/fhir_assessments.php',
+                'GET',
+                self::OPENEMR_BASE . '/interface/patient_file/assessment/fhir_assessments.php',
             );
             $this->panther->waitFor(self::STAFF_LAUNCH_BUTTON_SELECTOR, 10);
             $launchBtn = $this->panther->findElement(WebDriverBy::cssSelector(self::STAFF_LAUNCH_BUTTON_SELECTOR));
@@ -725,15 +725,15 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
             $this->panther->findElement(WebDriverBy::name('password'))->sendKeys('pass');
             $loginForm = $this->panther->findElement(WebDriverBy::id('userLogin'));
             $this->panther->executeScript(
-            "document.getElementById('userLogin').requestSubmit("
-            . "document.querySelector('form#userLogin button[type=\"submit\"], form#userLogin input[type=\"submit\"]'));",
+                "document.getElementById('userLogin').requestSubmit("
+                . "document.querySelector('form#userLogin button[type=\"submit\"], form#userLogin input[type=\"submit\"]'));",
             );
             $this->panther->wait(15)->until(WebDriverExpectedCondition::stalenessOf($loginForm));
 
         // Consent → proceed → wait for app landing on index.php.
             $this->panther->findElement(WebDriverBy::name('proceed'))->click();
             $this->panther->wait(20)->until(
-            static fn (WebDriver $d): bool => str_contains($d->getCurrentURL(), '/smart-questionnaire/index.php?lid='),
+                static fn (WebDriver $d): bool => str_contains($d->getCurrentURL(), '/smart-questionnaire/index.php?lid='),
             );
 
         // Non-patient-mode write flow — same DOM shape as the standalone
@@ -744,9 +744,9 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
             $this->panther->waitFor('a.list-group-item', 10);
             $picker = $this->panther->findElement(WebDriverBy::cssSelector('a.list-group-item'));
             $this->assertStringContainsString(
-            self::SEEDED_QUESTIONNAIRE_TITLE,
-            $picker->getText(),
-            'seeded Questionnaire should appear as the first (only) picker item',
+                self::SEEDED_QUESTIONNAIRE_TITLE,
+                $picker->getText(),
+                'seeded Questionnaire should appear as the first (only) picker item',
             );
             $picker->click();
 
@@ -760,10 +760,10 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
             $input = $this->panther->findElement(WebDriverBy::cssSelector('input.form-control'));
             $input->sendKeys($answerText);
             $this->panther->executeScript(
-            'arguments[0].dispatchEvent(new Event("input", {bubbles: true}));'
-            . 'arguments[0].dispatchEvent(new Event("change", {bubbles: true}));'
-            . 'arguments[0].blur();',
-            [$input],
+                'arguments[0].dispatchEvent(new Event("input", {bubbles: true}));'
+                . 'arguments[0].dispatchEvent(new Event("change", {bubbles: true}));'
+                . 'arguments[0].blur();',
+                [$input],
             );
 
         // Click Complete — fires api.php?action=save under the EHR-
@@ -772,17 +772,17 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
         // a non-2xx on the FHIR POST and the status never flips.
             $this->panther->findElement(WebDriverBy::id('sq-complete'))->click();
             $this->panther->wait(20)->until(
-            static fn (WebDriver $d): bool => str_contains(
-                $d->findElement(WebDriverBy::id('sq-status'))->getText(),
-                'completed',
-            ),
+                static fn (WebDriver $d): bool => str_contains(
+                    $d->findElement(WebDriverBy::id('sq-status'))->getText(),
+                    'completed',
+                ),
             );
 
             $bodyText = $this->panther->findElement(WebDriverBy::tagName('body'))->getText();
             $this->assertStringContainsString(
-            'Saved as completed',
-            $bodyText,
-            '#sq-alert should confirm the EHR-launch save landed — missing it means api.php returned non-2xx under the EHR-launch bearer',
+                'Saved as completed',
+                $bodyText,
+                '#sq-alert should confirm the EHR-launch save landed — missing it means api.php returned non-2xx under the EHR-launch bearer',
             );
             if (
             preg_match(
@@ -792,8 +792,8 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
             ) !== 1
             ) {
                 $this->fail(
-                '#sq-working should name the created QuestionnaireResponse by FHIR uuid — proof the '
-                . 'EHR-launch bearer carried user/QuestionnaireResponse.cu through the save',
+                    '#sq-working should name the created QuestionnaireResponse by FHIR uuid — proof the '
+                    . 'EHR-launch bearer carried user/QuestionnaireResponse.cu through the save',
                 );
             }
             $responseUuid = $uuidMatch[1];
@@ -807,20 +807,20 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
         // the UI reported success and that a QuestionnaireResponse of
         // some shape under some patient was created.
             $saved = QueryUtils::querySingleRow(
-            "SELECT patient_id, questionnaire_response FROM questionnaire_response WHERE response_id = ?",
-            [$responseUuid],
+                "SELECT patient_id, questionnaire_response FROM questionnaire_response WHERE response_id = ?",
+                [$responseUuid],
             );
             self::assertIsArray(
-            $saved,
-            'A questionnaire_response row should exist for the uuid #sq-working displayed — '
-            . 'if it does not, the companion app rendered a uuid the server never persisted',
+                $saved,
+                'A questionnaire_response row should exist for the uuid #sq-working displayed — '
+                . 'if it does not, the companion app rendered a uuid the server never persisted',
             );
             self::assertEquals(
-            1,
-            $saved['patient_id'],
-            'The saved QuestionnaireResponse must be linked to the demo patient (pid=1) '
-            . 'openDemoPatientChart installed into session — a different pid would mean the '
-            . 'EHR launch token\'s patient context did not flow into the bearer that signed the write',
+                1,
+                $saved['patient_id'],
+                'The saved QuestionnaireResponse must be linked to the demo patient (pid=1) '
+                . 'openDemoPatientChart installed into session — a different pid would mean the '
+                . "EHR launch token's patient context did not flow into the bearer that signed the write",
             );
             self::assertIsString($saved['questionnaire_response']);
             // Exact-match on the specific FHIR path answered by the form
@@ -1568,7 +1568,7 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
             self::assertStringNotContainsString(
                 '/smart-questionnaire/home.php',
                 $currentUrl,
-                'Cross-patient replay must NOT reach the companion app\'s patient-home page — '
+                "Cross-patient replay must NOT reach the companion app's patient-home page — "
                 . 'landing there would mean the launch-token-vs-logged-in-patient gate was bypassed. '
                 . "Current URL: {$currentUrl}",
             );
@@ -1594,10 +1594,10 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
             self::assertStringContainsString(
                 'Launch context is not for the logged in patient',
                 $bodyText,
-                'callback.php should surface the builder gate\'s error_description — proof the '
+                "callback.php should surface the builder gate's error_description — proof the "
                 . 'SMARTSessionTokenContextBuilder::assertLaunchMatchesLogin() gate refused at /token time. '
                 . 'A regression that stopped checking the login-vs-launch patient alignment would land on '
-                . 'home.php with patient A\'s context (a cross-patient data-access regression) rather than '
+                . "home.php with patient A's context (a cross-patient data-access regression) rather than "
                 . 'the callback error.',
             );
         } finally {
@@ -1766,7 +1766,7 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
                 1,
                 $pendingCount,
                 'patient_review_request should carry exactly one pending fhir-write for this patient '
-                . '— proof the portal-issued bearer\'s POST reached the server-side held-for-review queue',
+                . "— proof the portal-issued bearer's POST reached the server-side held-for-review queue",
             );
         } finally {
             // The test creates patient-portal write artifacts (one
@@ -1925,7 +1925,7 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
             $this->panther->wait(10)->until(
                 static fn (WebDriver $d): bool => str_contains(
                     $d->findElement(WebDriverBy::id('sq-working'))->getText(),
-                    'answers can\'t be sent from this app right now',
+                    "answers can't be sent from this app right now",
                 ),
             );
 
@@ -2107,7 +2107,7 @@ final class SmartLaunchQuestionnaireTest extends PantherTestCase
                 $this->panther->findElements(WebDriverBy::cssSelector('#smart-apps-card')),
                 'Health Apps card must not render when rest_fhir_api is off — '
                 . 'if it does, PortalSmartLaunchSubscriber::portalApps() is not reading the global or the '
-                . 'global\'s off state is not propagating into the render',
+                . "global's off state is not propagating into the render",
             );
             self::assertCount(
                 0,

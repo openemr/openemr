@@ -42,7 +42,8 @@ class CareTeamService extends BaseService
             self::PRACTITIONER_TABLE,
             self::FACILITY_TABLE,
             self::CARE_TEAM_TABLE
-            ]);
+            ]
+        );
         parent::__construct(self::CARE_TEAM_TABLE);
     }
 
@@ -153,7 +154,7 @@ class CareTeamService extends BaseService
         return $this->search($newSearch, $isAndCondition);
     }
 
-    public function createResultRecordFromDatabaseResult($row): array
+    protected function createResultRecordFromDatabaseResult($row): array
     {
         $row = parent::createResultRecordFromDatabaseResult($row);
         $row['team_name'] ??= '';

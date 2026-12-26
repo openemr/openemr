@@ -12,12 +12,21 @@
  * or stratification id, the population counts, observation_values, the
  * population relevance, the statement results with their relevance and
  * final outcome, patient_id, measure_id and state. Pretty-printed statement
- * values and clause results are not included; nothing in OpenEMR reads them.
+ * values, clause results and per-episode results are not included; nothing in
+ * OpenEMR needs them.
+ *
+ * A measure counts either patients or episodes, such as visits. Its CQL says
+ * which: the populations of a patient-based measure are true or false, and
+ * those of an episode-of-care measure are lists of episodes. The measure's
+ * calculation_method is not used for this, because the published bundles say
+ * PATIENT for every measure.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -78,9 +87,17 @@ final readonly class MeasureCalculator
             }
             $localIds = $context->allLocalIds();
             foreach ($populationSets as $populationSet) {
-                $populationResults = $this->patientPopulationValues($populationSet, $statementResults);
-                $populationResults = self::handlePopulationValues($populationResults, $this->scoring());
-                $relevance = self::populationRelevance($populationResults, $this->scoring());
+                if (self::countsEpisodes($populationSet, $statementResults)) {
+                    $episodes = self::episodePopulationValues($populationSet, $statementResults, $this->scoring());
+                    $populationResults = self::sumEpisodes($populationSet, $episodes);
+                    $relevance = $episodes === []
+                        ? self::populationRelevance($populationResults, $this->scoring())
+                        : self::relevanceInAnyEpisode($episodes, $this->scoring());
+                } else {
+                    $populationResults = $this->patientPopulationValues($populationSet, $statementResults);
+                    $populationResults = self::handlePopulationValues($populationResults, $this->scoring());
+                    $relevance = self::populationRelevance($populationResults, $this->scoring());
+                }
                 $result = $populationResults;
                 // cqm-models' IndividualResult defaults observation_values to an empty list.
                 $result['observation_values'] ??= [];
@@ -262,6 +279,84 @@ final readonly class MeasureCalculator
             }
         }
         return $results;
+    }
+
+    /**
+     * Whether a population set counts episodes: its initial population is a list.
+     *
+     * @param array<mixed> $populationSet
+     * @param array<string, mixed> $statementResults
+     */
+    private static function countsEpisodes(array $populationSet, array $statementResults): bool
+    {
+        $statement = self::text(self::at($populationSet, 'populations', 'IPP', 'statement_name'));
+        return is_array($statementResults[$statement] ?? null);
+    }
+
+    /**
+     * Each episode's population values, after the population rules. An
+     * exception for one visit then stands even when another visit of the same
+     * patient is in the numerator.
+     *
+     * @param array<mixed> $populationSet
+     * @param array<string, mixed> $statementResults
+     * @return array<string, array<string, mixed>> by episode id
+     */
+    private static function episodePopulationValues(array $populationSet, array $statementResults, string $scoring): array
+    {
+        if (($populationSet['observations'] ?? []) !== []) {
+            throw new \LogicException('Observations of episodes are not supported');
+        }
+        $none = self::populationCodes($populationSet);
+        $episodes = [];
+        foreach (array_keys($none) as $code) {
+            $statement = self::text(self::at($populationSet, 'populations', $code, 'statement_name'));
+            $members = $statementResults[$statement] ?? null;
+            foreach (is_array($members) ? $members : [] as $member) {
+                if (!$member instanceof QdmObject || $member->get('id') === null) {
+                    continue;
+                }
+                // OpenEMR numbers visits and other records separately, so an id is unique only within its type.
+                $episode = "{$member->typeName} " . self::text($member->get('id'));
+                $episodes[$episode] ??= $none;
+                $episodes[$episode][$code] = 1;
+            }
+        }
+        return array_map(static fn (array $values): array => self::handlePopulationValues($values, $scoring), $episodes);
+    }
+
+    /**
+     * How many episodes are in each population.
+     *
+     * @param array<mixed> $populationSet
+     * @param array<string, array<string, mixed>> $episodes
+     * @return array<string, mixed>
+     */
+    private static function sumEpisodes(array $populationSet, array $episodes): array
+    {
+        $counts = [];
+        foreach (array_keys(self::populationCodes($populationSet)) as $code) {
+            $counts[$code] = array_sum(array_column($episodes, $code));
+        }
+        return $counts;
+    }
+
+    /**
+     * Which populations count toward the result in at least one episode
+     * (cqm-execution's populationRelevanceForAllEpisodes).
+     *
+     * @param array<string, array<string, mixed>> $episodes
+     * @return array<string, bool>
+     */
+    private static function relevanceInAnyEpisode(array $episodes, string $scoring): array
+    {
+        $shown = [];
+        foreach ($episodes as $values) {
+            foreach (self::populationRelevance($values, $scoring) as $code => $relevant) {
+                $shown[$code] = ($shown[$code] ?? false) || $relevant;
+            }
+        }
+        return $shown;
     }
 
     /**

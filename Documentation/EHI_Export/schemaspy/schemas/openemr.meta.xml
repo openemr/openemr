@@ -1546,6 +1546,7 @@
             <column name="author_id" comments="The user who wrote the note or made the change">
                 <foreignKey table="users" column="id" />
             </column>
+            <column name="revision" comments="The task.version this note or change made, so what each user has seen of it can be told; NULL for rows from before it was kept"/>
         </table>
         <table name="task_queue_member" comments="Who works each task queue">
             <column name="queue" comments="The queue, a Task Queues list option">
@@ -1572,11 +1573,19 @@
             <column name="user_id" comments="The user who saw it">
                 <foreignKey table="users" column="id" />
             </column>
+            <column name="marked" comments="Whether the user marked the task new; version keeps what they had seen"/>
+            <column name="marks" comments="How many times the user marked the task new, so a view that read an earlier count does not clear a later mark"/>
         </table>
 
         <table name="task_source" comments="The tasks OpenEMR opens on its own, set by administrators">
             <column name="queue" comments="Where the source's tasks wait when no one in particular gets them, a Task Queues list option">
                 <foreignKey table="list_options" column="option_id" />
+            </column>
+        </table>
+
+        <table name="task_flag_answer" comments="The patient flag answers that open a task, ticked by administrators on the Task queues page">
+            <column name="option_id" comments="The answer that opens a task">
+                <foreignKey table="patient_flag_option" column="id" />
             </column>
         </table>
 

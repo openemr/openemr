@@ -182,8 +182,8 @@ if ($_POST['bn_save_form'] || $_POST['bn_save_template']) {
                 [$new_template_name]
             );
             if ($trow['id']) {
-                  $alertmsg = "Template \"" . real2form($new_template_name) .
-                    "\" already exists!";
+                  $alertmsg = 'Template "' . real2form($new_template_name) .
+                    '" already exists!';
             } else {
                   $tempid = 0; // to force insert of new template
                   $template_name = $new_template_name;

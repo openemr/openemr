@@ -293,7 +293,7 @@ $help_icon = '';
                                         <?php
                                         $pc = new POSRef();
                                         foreach ($pc->get_pos_ref() as $pos) {
-                                            echo "<option value=\"" . attr($pos["code"]) . "\" ";
+                                            echo '<option value="' . attr($pos["code"]) . '" ';
                                             if ($pos["code"] == $result['pos_code'] || $pos["code"] == $posCode) {
                                                 echo "selected";
                                             }

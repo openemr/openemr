@@ -296,7 +296,7 @@ final class PkceDeepCoverageApiTest extends TestCase
         $this->assertGreaterThanOrEqual(
             400,
             $tokenResp->getStatusCode(),
-            'Receiver presenting the originator\'s code must be rejected '
+            "Receiver presenting the originator's code must be rejected "
                 . '(code is client-bound). Body: ' . $tokenResp->getBody()
         );
         $this->assertLessThan(

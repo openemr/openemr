@@ -64,6 +64,12 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     IPatientCompartmentResourceService
 {
     /**
+     * If you'd prefer to keep out the empty methods that are doing nothing uncomment the following helper trait
+     */
+    use FhirServiceBaseEmptyTrait;
+    use PatientSearchTrait;
+
+    /**
      * A caregiver source: a relative reference to a RelatedPerson by its uuid (group 1). A patient
      * app's response is held only when it names one of the patient's related persons this way,
      * and read back with that source.
@@ -71,15 +77,9 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     public const CAREGIVER_SOURCE_REFERENCE = '#^RelatedPerson/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$#';
 
     /**
-     * If you'd prefer to keep out the empty methods that are doing nothing uncomment the following helper trait
-     */
-    use FhirServiceBaseEmptyTrait;
-    use PatientSearchTrait;
-
-    /**
      * @var QuestionnaireResponseService
      */
-    private QuestionnaireResponseService $service;
+    private readonly QuestionnaireResponseService $service;
 
     public function __construct($fhirApiURL = null)
     {
@@ -431,7 +431,7 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
         return new FhirProvenanceService();
     }
 
-    public function insertOpenEMRRecord($openEmrRecord): ProcessingResult
+    protected function insertOpenEMRRecord($openEmrRecord): ProcessingResult
     {
         return $this->insertParsedRecord($openEmrRecord, null);
     }
@@ -532,7 +532,7 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     /**
      * @param array<array-key, mixed> $updatedOpenEMRRecord
      */
-    public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
+    protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
     {
         $processingResult = new ProcessingResult();
         if (!UuidRegistry::isValidStringUUID($fhirResourceId)) {

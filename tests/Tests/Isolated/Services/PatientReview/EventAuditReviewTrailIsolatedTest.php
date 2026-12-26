@@ -35,8 +35,7 @@ final class EventAuditReviewTrailIsolatedTest extends TestCase
         ReviewStatus $status = ReviewStatus::Pending,
         string $resourceType = 'Observation',
         string $clientId = 'client-abc',
-    ): ReviewRequest
-    {
+    ): ReviewRequest {
         $at = new DateTimeImmutable('2026-11-07 09:30:00');
 
         return new ReviewRequest(

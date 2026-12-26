@@ -842,7 +842,7 @@ table.mymaintable td, table.mymaintable th {
         }
         echo "    <option value='" . attr($whid . "/" . $facid) . "'";
         echo " id='fac" . attr($facid) . "'";
-        if (strlen($form_warehouse)  > 0 && $whid == $form_warehouse) {
+        if ($form_warehouse !== '' && $whid == $form_warehouse) {
             echo " selected";
         }
         echo ">" . text(xl_list_label($lrow['title'])) . "</option>\n";
@@ -911,19 +911,19 @@ table.mymaintable td, table.mymaintable th {
    <th>
     <a href="#" onclick="return dosort('name')"
         <?php if ($form_orderby === "name") {
-            echo " style=\"color:#00cc00\"";} ?>>
+            echo ' style="color:#00cc00"';} ?>>
         <?php echo xlt('Name'); ?> </a>
    </th>
    <th><?php echo xlt('Relates To'); ?></th>
    <th><?php echo xlt('NDC'); ?></th>
    <th>
     <a href="#" onclick="return dosort('act')"
-        <?php echo $form_orderby === "act" ? " style=\"color:#00cc00\"" : ""; ?>>
+        <?php echo $form_orderby === "act" ? ' style="color:#00cc00"' : ""; ?>>
         <?php echo xlt('Active'); ?> </a>
    </th>
    <th>
     <a href="#" onclick="return dosort('con')"
-        <?php echo $form_orderby === "con" ? " style=\"color:#00cc00\"" : ""; ?>>
+        <?php echo $form_orderby === "con" ? ' style="color:#00cc00"' : ""; ?>>
         <?php echo xlt('Consumable'); ?> </a>
    </th>
    <th><?php echo xlt('Form'); ?></th>

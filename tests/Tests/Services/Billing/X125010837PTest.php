@@ -113,6 +113,21 @@ final class X125010837PTest extends TestCase
         $this->cleanUp();
     }
 
+    public function testOtherSubscriberUsesItsOwnGroupNumberAndName(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE insurance_data SET subscriber_employer = CASE type WHEN 'primary' THEN 'FIRST GROUP' ELSE 'SECOND GROUP' END,
+                group_number = CASE type WHEN 'primary' THEN 'FIRST123' ELSE '' END WHERE pid = ?",
+            [self::PID]
+        );
+        $this->postThePrimarysPayment();
+        foreach ([self::PRIMARY, self::SECONDARY] as $billedPayer) {
+            [$segments] = $this->generate($billedPayer);
+            $other = $this->elements($segments, 'SBR')[1];
+            self::assertSame($billedPayer === self::PRIMARY ? ['', 'SECOND GROUP'] : ['FIRST123', ''], array_slice($other, 3, 2));
+        }
+    }
+
     public function testThePrimaryClaimIsAWellFormedTransaction(): void
     {
         [$segments, $edicount] = $this->generate();

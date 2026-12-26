@@ -135,10 +135,21 @@ class TextTemplateEditorTypingTest extends PantherTestCase
 
     /**
      * Open a SOAP form in the encounter tab, double-click its first textarea,
-     * and wait in the dialog until its editor exists.
+     * and wait until the dialog has finished opening and its editor exists.
      */
     private function openTemplateEditor(): void
     {
+        // Bootstrap fires shown.bs.modal once, so listen before the dialog opens.
+        $this->client->executeScript(
+            <<<'JS'
+                window.templateDialogShown = false;
+                jQuery(document).on('shown.bs.modal', (event) => {
+                    if (event.target.querySelector('iframe[src*="custom_template.php"]')) {
+                        window.templateDialogShown = true;
+                    }
+                });
+                JS
+        );
         $this->client->executeScript(
             'navigateTab(webroot_url + arguments[0], "enc"); activateTabByName("enc", true);',
             ['/interface/patient_file/encounter/load_form.php?formname=soap']
@@ -162,6 +173,12 @@ class TextTemplateEditorTypingTest extends PantherTestCase
         // dlgopen() puts the dialog's iframe in the top window.
         $this->client->switchTo()->defaultContent();
         $this->client->waitFor(self::EDITOR_IFRAME);
+        // The dialog takes focus when its opening fade ends. Typing before then
+        // can send the keys to the dialog instead of the editor.
+        $this->client->wait(10)->until(
+            static fn(JavaScriptExecutor $driver): bool => $driver->executeScript('return window.templateDialogShown;') === true,
+            'The Text Templates dialog did not finish opening'
+        );
         $this->client->switchTo()->frame($this->client->findElement(WebDriverBy::xpath(self::EDITOR_IFRAME)));
         $this->client->wait(30)->until(
             static fn(JavaScriptExecutor $driver): bool => $driver->executeScript(

@@ -11,7 +11,7 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2015 Rich Genandt <rgenandt@gmail.com>
- * @copyright Copyright (C) 2016-2024 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2016-2024 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -28,13 +28,16 @@ $srcdir = $globalsBag->getString('srcdir');
 require_once('../../interface/globals.php');
 require_once("$srcdir/options.inc.php");
 require_once("$srcdir/appointments.inc.php");
-
-
-$enc_units = $total_units = 0;
-$enc_chg = $total_chg = 0;
-$enc_pmt = $total_pmt = 0;
-$enc_adj = $total_adj = 0;
-$enc_bal = $total_bal = 0;
+$enc_units = 0;
+$total_units = 0;
+$enc_chg = 0;
+$total_chg = 0;
+$enc_pmt = 0;
+$total_pmt = 0;
+$enc_adj = 0;
+$total_adj = 0;
+$enc_bal = 0;
+$total_bal = 0;
 $bgcolor = "#FFFFDD";
 $orow = 0;
 
@@ -489,8 +492,11 @@ $form_to_date = fixDate($_REQUEST['form_to_date'], date('Y-m-d'));
 
                             $hdr_printed = false;
                         }
-
-                        $enc_units = $enc_chg = $enc_pmt = $enc_adj = $enc_bal = 0;
+                        $enc_units = 0;
+                        $enc_chg = 0;
+                        $enc_pmt = 0;
+                        $enc_adj = 0;
+                        $enc_bal = 0;
                     }
 
                     if ($erow['id']) {

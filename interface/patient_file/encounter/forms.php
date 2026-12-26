@@ -896,7 +896,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             // already doesn't exist document for therapy groups
             $docs_list = [];
         }
-        if (!empty($docs_list) && count($docs_list) > 0) {
+        if ($docs_list !== null && $docs_list !== []) {
             ?>
             <div class='enc_docs'>
                 <span class="font-weight-bold"><?php echo xlt("Document(s)"); ?>:</span>
@@ -1035,8 +1035,8 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                             "id='form-edit-button-" . attr($formdir) . "-" . attr($iter['id']) . "' " .
                             "href='#' " .
                             "title='" . xla('Edit this form') . "' " .
-                            "onclick=\"return openEncounterForm(" . attr_js($formdir) . ", " .
-                            attr_js($form_name) . ", " . attr_js($iter['form_id']) . ")\">";
+                            'onclick="return openEncounterForm(' . attr_js($formdir) . ", " .
+                            attr_js($form_name) . ", " . attr_js($iter['form_id']) . ')">';
                         echo "" . xlt('Edit') . "</a>";
                     }
                 }

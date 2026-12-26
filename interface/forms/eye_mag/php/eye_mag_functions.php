@@ -1253,7 +1253,7 @@ function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px
                         ';
                     $subtype_Meds[$item['row_subtype']]['table'] ??= '';
                     $subtype_Meds[$item['row_subtype']]['table'] .= "<span name='QP_PMH_" . attr($item['rowid']) . "' href='#PMH_anchor' id='QP_PMH_" . attr($item['rowid']) . "'
-                            onclick=\"alter_issue2(" . attr_js($item['rowid']) . ",\"Eye Meds\"," . attr_js($index) . ");\">" . text($item['title']) . "</span><br />";
+                            onclick=\"alter_issue2(" . attr_js($item['rowid']) . ',"Eye Meds",' . attr_js($index) . ');">' . text($item['title']) . "</span><br />";
                     $index++;
                     continue;
                 }
@@ -1267,7 +1267,7 @@ function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px
                 }
 
                 $table .= "<span $red name='QP_PMH_" . $item['rowid'] . "' href='#PMH_anchor' id='QP_PMH_" . $item['rowid'] . "'
-                onclick=\"alter_issue2(" . attr_js($item['rowid']) . "," . attr_js($key) . "," . attr_js($index) . ");\">" . text($item['title'] . ($reaction ?? '')) . "</span><br />";
+                onclick=\"alter_issue2(" . attr_js($item['rowid']) . "," . attr_js($key) . "," . attr_js($index) . ');">' . text($item['title'] . ($reaction ?? '')) . "</span><br />";
                 $index++;
             }
         } else {
@@ -2133,7 +2133,7 @@ function display_QP($zone, $provider_id)
     ?>
       <a href="JavaScript:void(0);"
          onclick="openNewForm('<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/super/edit_list.php?list_id=Eye_QP_<?php echo attr($zone) . "_" . attr($provider_id); ?>','QP Editor');"
-         title="<?php echo xla('Click here to Edit this Doctor\'s Quick Pick list'); ?>"
+         title="<?php echo xla("Click here to Edit this Doctor's Quick Pick list"); ?>"
          name="provider_todo"
          class="bold black"><i class="closeButton float-right fa fa-pencil-alt fa-fw"></i> </a>
         <?php
@@ -3281,7 +3281,7 @@ function start_your_engines($FIELDS)
         }
     }
 
-    if (!$clinical_terms) {
+    if ($clinical_terms === []) {
         return;
     }
 

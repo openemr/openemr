@@ -240,15 +240,15 @@ function getRemindersHTML($today, $reminders = []): string
 
 // --------- check if reminder is  overdue
         if (strtotime((string) $r['dueDate']) < $today) {
-            $warning = '<i class=\'fa fa-exclamation-triangle fa-lg text-danger\' aria-hidden=\'true\'></i> ' . xlt('OVERDUE');
+            $warning = "<i class='fa fa-exclamation-triangle fa-lg text-danger' aria-hidden='true'></i> " . xlt('OVERDUE');
             // $class = 'bold alert dr';
             $class = '';
         } elseif (strtotime((string) $r['dueDate']) == $today) {
             // --------- check if reminder is due
-            $warning = '<i class=\'fa fa-exclamation-circle fa-lg\' style=\'color: var(--orange)\' aria-hidden=\'true\'></i> ' . xlt('TODAY');
+            $warning = "<i class='fa fa-exclamation-circle fa-lg' style='color: var(--orange)' aria-hidden='true'></i> " . xlt('TODAY');
             $class = '';
         } elseif (strtotime((string) $r['dueDate']) > $today) {
-            $warning = '<i class=\'fa fa-exclamation-circle fa-lg text-success\' aria-hidden=\'true\'></i> ' . xlt('UPCOMING');
+            $warning = "<i class='fa fa-exclamation-circle fa-lg text-success' aria-hidden='true'></i> " . xlt('UPCOMING');
             $class = '';
         }
 
@@ -269,7 +269,7 @@ function getRemindersHTML($today, $reminders = []): string
             </p>';
     }
 
-    return ($pdHTML == '' ? '<i class=\'fa fa-exclamation-circle fa-lg\' aria-hidden=\'true\'></i> ' . xlt('No Reminders') : $pdHTML);
+    return ($pdHTML == '' ? "<i class='fa fa-exclamation-circle fa-lg' aria-hidden='true'></i> " . xlt('No Reminders') : $pdHTML);
 }
 
 // ------------------------------------------------
@@ -356,7 +356,7 @@ function sendReminder($sendTo, $fromID, $message, $dueDate, $patID, $priority): 
 // ------- check priority, only allow 1-3
         intval($priority) <= 3 and
 // ------- check message, only up to 255 characters
-        strlen((string) $message) <= 255 and strlen((string) $message) > 0 and
+        strlen((string) $message) <= 255 and (string) $message !== '' and
 // ------- check if PatientID is set and in numeric
         is_numeric($patID)
     ) {

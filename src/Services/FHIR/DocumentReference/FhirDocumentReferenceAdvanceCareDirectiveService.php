@@ -146,8 +146,10 @@ class FhirDocumentReferenceAdvanceCareDirectiveService extends FhirServiceBase i
     {
         // Advance Care Directives do not have an authenticator
         if ($this->hasValidAuthenticator($dataRecord)) {
-            $practitionerReference = UtilsService::createRelativeReference('Practitioner'
-                , $dataRecord['authenticator']['uuid']);
+            $practitionerReference = UtilsService::createRelativeReference(
+                'Practitioner',
+                $dataRecord['authenticator']['uuid']
+            );
             $docReference->setAuthenticator($practitionerReference);
         }
     }

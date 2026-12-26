@@ -17,6 +17,8 @@
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\MessageService;
@@ -89,8 +91,8 @@ if ($action === 'save' || $action === 'fetch') {
     exit();
 }
 // nope! so continue on with Sherwins uploader.
-$patient_id = filter_input(INPUT_GET, 'patient_id');
-$category_id = filter_input(INPUT_GET, 'parent_id');
+$patient_id = InputString::of(CurrentRequest::get()->query, 'patient_id');
+$category_id = InputString::of(CurrentRequest::get()->query, 'parent_id');
 
 if ($isPortal ?? false) {
     // The upload box is only rendered when portal uploads are enabled, so a request while they are off is not a normal use.

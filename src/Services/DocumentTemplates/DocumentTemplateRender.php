@@ -13,8 +13,8 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Ruth Moulton
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * Copyright (C) 2013-2014 Rod Roark <rod@sunsetsystems.com>
- * Copyright (C) 2016-2023 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2013-2014 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2016-2023 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -47,6 +47,7 @@ class DocumentTemplateRender
     private $ptrow = [];
     private $enrow = [];
     private $hisrow = [];
+    private ?ClinicalPlaceholders $clinical = null;
     private int $inputs_cnt = -1;
     private int $obj_cnt = -1;
     private int $grp_cnt = -1;
@@ -61,6 +62,7 @@ class DocumentTemplateRender
     private readonly mixed $encounter;
     public $version;
     private readonly DocumentTemplateService $templateService;
+    private readonly ClinicalPlaceholderLoader $clinicalLoader;
     private readonly LoggerInterface $logger;
 
     /**
@@ -70,14 +72,20 @@ class DocumentTemplateRender
      */
     private readonly int $pidInt;
 
-    public function __construct(private $pid, $user, $encounter = null, ?LoggerInterface $logger = null)
-    {
+    public function __construct(
+        private $pid,
+        $user,
+        $encounter = null,
+        ?LoggerInterface $logger = null,
+        ?ClinicalPlaceholderLoader $clinicalLoader = null,
+    ) {
         $this->pidInt = is_numeric($pid) ? (int) $pid : 0;
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $this->user = $user ?: $session->get('authUserID', 0);
         $this->encounter = $encounter ?: OEGlobalsBag::getInstance()->get('encounter');
         $this->version = (string) (new VersionService())->getSoftwareVersion();
         $this->templateService = new DocumentTemplateService();
+        $this->clinicalLoader = $clinicalLoader ?? new ClinicalPlaceholderLoader();
         $this->logger = $logger ?? ServiceContainer::getLogger();
     }
 
@@ -87,6 +95,8 @@ class DocumentTemplateRender
     public function doRender($template_id, $template_content = null, $json_data = null): string
     {
         $formData = [];
+        // Load the clinical values afresh for each render, as the patient row below is.
+        $this->clinical = null;
         // Get patient demographic info. pd.ref_providerID
         $this->ptrow = sqlQuery("SELECT pd.*, " . "ur.fname AS ur_fname, ur.mname AS ur_mname, ur.lname AS ur_lname, ur.title AS ur_title, ur.specialty AS ur_specialty " . "FROM patient_data AS pd " . "LEFT JOIN users AS ur ON ur.id = ? " . "WHERE pd.pid = ?", [$this->user, $this->pid]);
 
@@ -364,19 +374,7 @@ class DocumentTemplateRender
                 $sigfld .= '</span>';
                 $s = $this->keyReplaceMarkup($s, $sigfld);
             } elseif ($this->keySearch($s, '{PatientName}')) {
-                $tmp = $this->ptrow['fname'];
-                if ($this->ptrow['mname']) {
-                    if ($tmp) {
-                        $tmp .= ' ';
-                    }
-                    $tmp .= $this->ptrow['mname'];
-                }
-                if ($this->ptrow['lname']) {
-                    if ($tmp) {
-                        $tmp .= ' ';
-                    }
-                    $tmp .= $this->ptrow['lname'];
-                }
+                $tmp = ClinicalPlaceholders::joinNonEmpty($this->patientRow(), 'fname', 'mname', 'lname');
                 $s = $this->keyReplace($s, $this->dataFixup($tmp, xl('Name')));
             } elseif ($this->keySearch($s, '{PatientID}')) {
                 $s = $this->keyReplace($s, $this->dataFixup($this->ptrow['pubpid'], xl('Chart ID')));
@@ -421,19 +419,7 @@ class DocumentTemplateRender
                 }
                 $s = $this->keyReplace($s, $this->dataFixup($cc, xl('Chief Complaint')));
             } elseif ($this->keySearch($s, '{ReferringDOC}')) {
-                $tmp = empty($this->ptrow['ur_fname']) ? '' : $this->ptrow['ur_fname'];
-                if (!empty($this->ptrow['ur_mname'])) {
-                    if ($tmp) {
-                        $tmp .= ' ';
-                    }
-                    $tmp .= $this->ptrow['ur_mname'];
-                }
-                if (!empty($this->ptrow['ur_lname'])) {
-                    if ($tmp) {
-                        $tmp .= ' ';
-                    }
-                    $tmp .= $this->ptrow['ur_lname'];
-                }
+                $tmp = ClinicalPlaceholders::joinNonEmpty($this->patientRow(), 'ur_fname', 'ur_mname', 'ur_lname');
                 $s = $this->keyReplace($s, $this->dataFixup($tmp, xl('Referer')));
             } elseif ($this->keySearch($s, '{Allergies}')) {
                 $tmp = generate_plaintext_field([
@@ -445,6 +431,12 @@ class DocumentTemplateRender
                 $s = $this->keyReplace($s, $this->dataFixup($this->getIssues('medication'), xl('Medications')));
             } elseif ($this->keySearch($s, '{ProblemList}')) {
                 $s = $this->keyReplace($s, $this->dataFixup($this->getIssues('medical_problem'), xl('Problem List')));
+            } elseif (($placeholder = ClinicalPlaceholder::at($s, $this->keyLocation)) !== null) {
+                $this->keyLength = strlen($placeholder->value);
+                // A portal document names no visit: its encounter field holds an embedded
+                // form's ID, so these are the patient's current values.
+                $this->clinical ??= $this->clinicalLoader->load($this->pidInt, 0);
+                $s = $this->keyReplace($s, $this->dataFixup($this->clinical->value($placeholder), $placeholder->label()));
             } elseif ($this->keySearch($s, '{GRP}')) {     // This tag indicates the fields from here until {/GRP} are a group of fields
                 // separated by semicolons. Fields with no data are omitted, and fields with
                 // data are prepended with their field label from the form layout.
@@ -554,6 +546,14 @@ class DocumentTemplateRender
         } // End if { character found.
 
         return $s;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function patientRow(): array
+    {
+        return is_array($this->ptrow) ? $this->ptrow : [];
     }
 
     /**

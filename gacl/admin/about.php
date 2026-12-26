@@ -24,7 +24,7 @@ function get_system_info(GaclAdminApi $gacl_api): string
     $system_info .= '  phpGACL Version: '.$gacl_api->get_version()."\n";
     $system_info .= '  phpGACL Schema Version: '.$gacl_api->get_schema_version()."\n";
 
-    $system_info .= '  Database Prefix: \''.$gacl_api->_db_table_prefix."'\n";
+    $system_info .= "  Database Prefix: '".$gacl_api->_db_table_prefix."'\n";
     // $system_info .= '  Database Type: '.$gacl_api->_db_type."\n";
 
     $database_server_info = $gacl_api->db->ServerInfo();
@@ -49,18 +49,18 @@ function get_system_info(GaclAdminApi $gacl_api): string
 $system_info = get_system_info($gacl_api);
 
 //Read credits.
-$smarty->assign("credits", implode('',file('../CREDITS')) );
+$smarty->assign("credits", implode('', file('../CREDITS')));
 
 $smarty->assign("system_info", $system_info);
-$smarty->assign("system_info_md5", md5($system_info) );
+$smarty->assign("system_info_md5", md5($system_info));
 
-$smarty->assign("return_page", $_SERVER['PHP_SELF'] );
+$smarty->assign("return_page", $_SERVER['PHP_SELF']);
 
-$smarty->assign('current','about');
+$smarty->assign('current', 'about');
 $smarty->assign('page_title', 'About phpGACL');
 
-$smarty->assign("phpgacl_version", $gacl_api->get_version() );
-$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version() );
+$smarty->assign("phpgacl_version", $gacl_api->get_version());
+$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version());
 
 $smarty->display('phpgacl/about.tpl');
 ?>

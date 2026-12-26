@@ -409,8 +409,7 @@ final class PhiMailSenderTest extends TestCase
         string $username = 'test-user',
         string $password = 'test-password',
         LoggerInterface $logger = new NullLogger(),
-    ): PhiMailSender
-    {
+    ): PhiMailSender {
         $auditLogger = $this->createMock(EventAuditLogger::class);
         $auditLogger->method('newEvent')->willReturnCallback(
             function (string $event, ?string $user, ?string $group, int $success, string $comments, ?int $patientId): void {
@@ -424,8 +423,8 @@ final class PhiMailSenderTest extends TestCase
 
         return new PhiMailSender(
             config: new PhiMailConfig(new PhiMailServer($enabled, 'tls://phimail.example:32541', true, null), $username, $password, 'admin'),
-            connections: $connections ?? new class ($connection) implements PhiMailConnectionFactory {
-                public function __construct(private readonly PhiMailConnection $connection)
+            connections: $connections ?? new readonly class ($connection) implements PhiMailConnectionFactory {
+                public function __construct(private PhiMailConnection $connection)
                 {
                 }
 

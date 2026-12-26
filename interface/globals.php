@@ -17,6 +17,7 @@ use Dotenv\Dotenv;
 use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\DeprecationMode;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -25,6 +26,8 @@ use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\CoreEventSubscribers;
+use OpenEMR\Core\ErrorHandler;
+use OpenEMR\Core\ErrorHandlingMode;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\ModulesApplication;
 use OpenEMR\Core\OEGlobalsBag;
@@ -82,16 +85,15 @@ $logger = ServiceContainer::getLogger();
 
 // Set up exception handling: ensure that any uncaught exceptions have some
 // guaranteed way of reaching the logs, regardless of other settings.
-$handler = new \OpenEMR\Core\ErrorHandler(
+$handler = new ErrorHandler(
     logger: $logger,
     rf: ServiceContainer::getResponseFactory(),
     sf: ServiceContainer::getStreamFactory(),
+    errorMode: ErrorHandlingMode::Log,
     shouldDisplayErrors: ($_ENV['OPENEMR__ENVIRONMENT'] ?? null) === 'dev',
 );
 $handler->installExceptionHandler();
-// Note: installErrorHandler() is intentionally NOT called, too much would
-// break today. As we gain confidence in error handling, we can call it with
-// a high-severity level and incrementally move it to cover more.
+$handler->installErrorHandler();
 
 
 // Throw error if the php openssl module is not installed.
@@ -765,7 +767,7 @@ $userPhpDebug = $globalsBag->getInt('user_php_debug', 0);
 
 switch ($userPhpDebug) {
     case 2:
-        // Display PHP application errors only.
+        // Log PHP application errors only.
         // Start with the current server/runtime mask and remove warnings, notices,
         // deprecated, strict, and user-level noise.
         error_reporting(
@@ -777,10 +779,12 @@ switch ($userPhpDebug) {
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
         );
-        ini_set('display_errors', '1');
+        // PHP prints the fatal errors that ErrorHandler hands back to it when
+        // display_errors is on in php.ini. This setting is for the log only.
+        ini_set('display_errors', '0');
         break;
     case 3:
-        // Display PHP application errors and warnings only.
+        // Log PHP application errors and warnings only.
         // Start with the current server/runtime mask and remove notices,
         // deprecated, and user-level notice/deprecated noise.
         error_reporting(
@@ -790,17 +794,13 @@ switch ($userPhpDebug) {
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
         );
-        ini_set('display_errors', '1');
-        break;
-    case 4:
-        // Display whatever the current server/runtime mask already reports.
-        // Do not alter error_reporting.
-        ini_set('display_errors', '1');
+        // As above, keep fatal errors off the page.
+        ini_set('display_errors', '0');
         break;
     case 0:
     default:
         // Respect php.ini/server defaults.
-        // Do not alter error_reporting or display_errors.
+        // Do not alter error_reporting.
         break;
 }
 
@@ -839,6 +839,12 @@ if (!empty($checkModulesTableExists)) {
     $globalsBag->set('customModDir', "custom_modules"); // non zend modules
     $globalsBag->set('zendModDir', "zend_modules"); // zend modules
 
+    // Fill the $code_types and $code_external_tables globals for modules and site code that
+    // still read them. Reading them is deprecated since 8.7.0; call CodeTypeRegistry instead.
+    // These calls are scheduled for removal no earlier than 8.8.0.
+    CodeTypeRegistry::codeTypes();
+    CodeTypeRegistry::codeExternalTables();
+
     try {
         // load up the modules system and bootstrap them.
         // This has to be fast, so any modules that tie into the bootstrap must be kept lightweight
@@ -860,6 +866,10 @@ if (!empty($checkModulesTableExists)) {
         $logger->error($ex->getMessage(), ['exception' => $ex]);
         exit(1);
     }
+
+    // Fill $ct_external_options, deprecated in the same way, only now: the registry keeps the
+    // first result, and a module adds its options through ExternalCodesCreatedEvent.
+    CodeTypeRegistry::ctExternalOptions();
 }
 
 return $globalsBag; // if anyone wants to use the global bag they can just use the return value

@@ -5,7 +5,7 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @copyright Copyright Medical Information Integration,LLC <info@mi-squared.com>
+ * @copyright Copyright (c) Medical Information Integration,LLC <info@mi-squared.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -14,6 +14,9 @@
 
 require_once(__DIR__ . '/../../globals.php');
 
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+
 /* include our smarty derived controller class. */
 require('C_FormPainMap.class.php');
 
@@ -21,4 +24,4 @@ require('C_FormPainMap.class.php');
 $c = new C_FormPainMap();
 
 /* Render a 'view/edit form' page. */
-echo $c->view_action((string) filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT));
+echo $c->view_action(InputInt::of(CurrentRequest::get()->query, 'id'));

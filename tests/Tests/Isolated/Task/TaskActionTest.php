@@ -41,7 +41,7 @@ final class TaskActionTest extends TestCase
             'on hold' => [TaskStatus::OnHold, [TaskAction::Resume, TaskAction::Complete, TaskAction::Cancel]],
             'done' => [TaskStatus::Completed, []],
             'cancelled' => [TaskStatus::Cancelled, []],
-            'a draft is no one\'s work yet' => [TaskStatus::Draft, []],
+            "a draft is no one's work yet" => [TaskStatus::Draft, []],
         ];
     }
 

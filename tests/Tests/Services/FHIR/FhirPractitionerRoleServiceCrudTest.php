@@ -86,7 +86,7 @@ final class FhirPractitionerRoleServiceCrudTest extends TestCase
     {
         $this->fixtureManager->removePractitionerRoleFixtures();
         $this->practitionerFixtureManager->removePractitionerFixtures();
-        $this->facilityFixtureManager->removeInstalledFixtures();
+        $this->facilityFixtureManager->removeFixtures();
     }
 
     #[Test]

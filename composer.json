@@ -129,7 +129,7 @@
         "symfony/filesystem": "^7.3",
         "symfony/finder": "^7.3",
         "symfony/http-client": "^7.3",
-        "symfony/http-foundation": "^7.3",
+        "symfony/http-foundation": "^7.4",
         "symfony/http-kernel": "^7.3",
         "symfony/polyfill-php85": "^1.41",
         "symfony/process": "^7.3",
@@ -203,6 +203,7 @@
             "portal/lib/appsql.class.php"
         ],
         "files": [
+            "custom/code_types.inc.php",
             "library/amc.php",
             "library/api.inc.php",
             "library/calendar.inc.php",
@@ -234,7 +235,8 @@
             "library/standard_tables_capture.inc.php",
             "library/transactions.inc.php",
             "library/translation.inc.php",
-            "library/validation/validate_core.php"
+            "library/validation/validate_core.php",
+            "src/Common/Http/disable_method_override.php"
         ],
         "exclude-from-classmap": [
             "src/Common/Compatibility/Checker.php",

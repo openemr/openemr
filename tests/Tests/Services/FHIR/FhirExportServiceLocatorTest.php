@@ -24,11 +24,11 @@ final class FhirExportServiceLocatorTest extends TestCase
      */
     private $object;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
     }
 
