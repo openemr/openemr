@@ -51,6 +51,9 @@ final class FeeLineJustification
     {
         self::$omitted = 0;
         self::$rejected = 0;
+        if (!self::needsJustify($lines, $codeTypes)) {
+            return $lines;
+        }
         $diagnoses = [];
         foreach ($lines as $line) {
             if (!is_array($line)) {
@@ -61,13 +64,14 @@ final class FeeLineJustification
             if ($codeType === '' || $code === '' || !empty($line['del'])) {
                 continue;
             }
+            if (($codeTypes[$codeType]['diag'] ?? false) !== true) {
+                continue;
+            }
             if (self::breaksJustify($codeType) || self::breaksJustify($code)) {
                 self::$rejected++;
                 continue;
             }
-            if (($codeTypes[$codeType]['diag'] ?? false) === true) {
-                $diagnoses[$codeType . '|' . $code] = $codeType . '|' . $code;
-            }
+            $diagnoses[$codeType . '|' . $code] = $codeType . '|' . $code;
         }
 
         if ($diagnoses === []) {
@@ -98,6 +102,32 @@ final class FeeLineJustification
         self::logRejected();
 
         return $updated;
+    }
+
+
+    /**
+     * @param list<mixed> $lines
+     * @param array<string, array{diag: bool, just: bool}> $codeTypes
+     */
+    private static function needsJustify(array $lines, array $codeTypes): bool
+    {
+        foreach ($lines as $line) {
+            if (!is_array($line)) {
+                continue;
+            }
+            $codeType = trim(self::text($line['code_type'] ?? null));
+            $justify = trim(self::text($line['justify'] ?? null));
+            if (
+                $codeType !== ''
+                && ($codeTypes[$codeType]['just'] ?? false) === true
+                && empty($line['del'])
+                && $justify === ''
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

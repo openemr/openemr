@@ -182,4 +182,39 @@ final class FeeLineJustificationTest extends TestCase
         $this->assertSame(0, FeeLineJustification::omittedCount());
         $this->assertSame(1, FeeLineJustification::rejectedCount());
     }
+
+    public function testAProcedureCodeWithAColonIsNotARejectedDiagnosis(): void
+    {
+        $lines = [
+            ['code_type' => 'ICD10', 'code' => 'I10', 'justify' => ''],
+            ['code_type' => 'CPT4', 'code' => '93000:1', 'justify' => ''],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => false],
+            'CPT4' => ['diag' => false, 'just' => true],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[1]);
+        $this->assertSame('ICD10|I10', $saved[1]['justify']);
+        $this->assertSame(0, FeeLineJustification::rejectedCount());
+    }
+
+    public function testAnAlreadyJustifiedLineDoesNotCountOmissions(): void
+    {
+        $lines = [
+            ['code_type' => 'ICD10', 'code' => 'A,B', 'justify' => ''],
+            ['code_type' => 'CPT4', 'code' => '93000', 'justify' => 'ICD10|I10'],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => false],
+            'CPT4' => ['diag' => false, 'just' => true],
+        ];
+
+        FeeLineJustification::apply($lines, $types);
+
+        $this->assertSame(0, FeeLineJustification::rejectedCount());
+        $this->assertSame(0, FeeLineJustification::omittedCount());
+    }
 }
