@@ -5,8 +5,6 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    OpenEMR
- * @copyright Copyright (c) 2026 OpenEMR
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -15,6 +13,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Auth\OpenIDConnect;
 
 use OpenEMR\Common\Utils\HttpUtils;
+use OpenEMR\Common\Utils\Json;
 use RuntimeException;
 
 final class ServerSigningKeyId
@@ -41,11 +40,11 @@ final class ServerSigningKeyId
 
     public static function fromRsaParameters(string $modulus, string $exponent): string
     {
-        $canonicalJwk = json_encode([
+        $canonicalJwk = Json::encode([
             'e' => HttpUtils::base64url_encode($exponent),
             'kty' => 'RSA',
             'n' => HttpUtils::base64url_encode($modulus),
-        ], JSON_THROW_ON_ERROR);
+        ]);
 
         return HttpUtils::base64url_encode(hash('sha256', $canonicalJwk, true));
     }
