@@ -87,6 +87,26 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/RuleLibrary/Rule.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Instantiated class Lcobucci\\\\JWT\\\\Validation\\\\Constraint\\\\PermissiveValidAt not found\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Auth/Oidc/Token/OidcTokenValidator.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Instantiated class Lcobucci\\\\JWT\\\\Validation\\\\Constraint\\\\PermissiveValidAt not found\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/JWT/JsonWebKeyParser.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Call to method getBarcodeObj\\(\\) on an unknown class Com\\\\Tecnick\\\\Barcode\\\\Barcode\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Barcode/BarcodeType.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Instantiated class Com\\\\Tecnick\\\\Barcode\\\\Barcode not found\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Barcode/BarcodeType.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\Common\\\\ORDataObject\\\\ContactAddress\\:\\:\\$notes has unknown class OpenEMR\\\\Common\\\\ORDataObject\\\\Note as its type\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/ORDataObject/ContactAddress.php',
@@ -185,6 +205,11 @@ $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Services\\\\FHIR\\\\Procedure\\\\FhirProcedureSurgeryService\\:\\:createProvenanceResource\\(\\) has invalid return type OpenEMR\\\\Services\\\\FHIR\\\\Procedure\\\\the\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Services/FHIR/Procedure/FhirProcedureSurgeryService.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Instantiated class Lcobucci\\\\JWT\\\\Validation\\\\Constraint\\\\PermissiveValidAt not found\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Services/JWTClientAuthenticationService.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\Services\\\\Search\\\\DateSearchField\\:\\:\\$dateType has unknown class OpenEMR\\\\Services\\\\Search\\\\Tracks as its type\\.$#',

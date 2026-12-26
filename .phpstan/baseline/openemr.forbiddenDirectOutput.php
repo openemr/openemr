@@ -7642,6 +7642,96 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../templates/super/rules/controllers/review/view.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../tests/Tests/Certification/HIT1/G10_Certification/BulkPatientExport311APITest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../tests/Tests/Certification/HIT1/G10_Certification/SinglePatient311APITest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../tests/Tests/Certification/HIT1/G10_Certification/SinglePatient700APITest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
+    'count' => 4,
+    'path' => __DIR__ . '/../../tests/Tests/Certification/HIT1/G10_Certification/Trait/G10ApiTestTrait.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/E2e/Patient/PatientAddTrait.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
+    'count' => 4,
+    'path' => __DIR__ . '/../../tests/Tests/ECQM/MeasureResultsTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^http_response_code\\(\\) sends response headers directly and is forbidden\\. Set the status on a Symfony Response \\(new Response\\(\\$body, \\$status\\) or \\$response\\-\\>setStatusCode\\(\\)\\)\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Csrf/CsrfUtilsTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/DirectMessaging/fixtures/phimail-server.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Session/fixtures/patient-link-switch-denial.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
+    'count' => 3,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Session/fixtures/therapy-group-guard-denial.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/RestControllers/Subscriber/ApiResponseLoggerListenerTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^http_response_code\\(\\) sends response headers directly and is forbidden\\. Set the status on a Symfony Response \\(new Response\\(\\$body, \\$status\\) or \\$response\\-\\>setStatusCode\\(\\)\\)\\.$#',
+    'count' => 4,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/RestControllers/Subscriber/ViewRendererListenerTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
+    'count' => 8,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Services/fixtures/jwks-router.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^header\\(\\) sends response headers directly and is forbidden\\. Set headers on a Symfony Response \\(\\$response\\-\\>headers\\-\\>set\\(\\), HeaderUtils\\:\\:makeDisposition\\(\\) for Content\\-Disposition\\)\\.$#',
+    'count' => 5,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Services/fixtures/jwks-router.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Inline HTML outside a PHP block is forbidden\\. Render markup with a Twig template\\.$#',
+    'count' => 41,
+    'path' => __DIR__ . '/../../tests/api/InternalApiTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
+    'count' => 22,
+    'path' => __DIR__ . '/../../tests/api/InternalApiTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Inline HTML outside a PHP block is forbidden\\. Render markup with a Twig template\\.$#',
+    'count' => 41,
+    'path' => __DIR__ . '/../../tests/api/InternalFhirTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
+    'count' => 20,
+    'path' => __DIR__ . '/../../tests/api/InternalFhirTest.php',
+];
+$ignoreErrors[] = [
     'message' => '#^http_response_code\\(\\) sends response headers directly and is forbidden\\. Set the status on a Symfony Response \\(new Response\\(\\$body, \\$status\\) or \\$response\\-\\>setStatusCode\\(\\)\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tools/event-catalog/bin/generate-event-catalog.php',

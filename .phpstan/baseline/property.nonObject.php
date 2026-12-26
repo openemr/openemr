@@ -1637,6 +1637,16 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Common/ORDataObject/Person.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Cannot access property \\$high on mixed\\.$#',
+    'count' => 6,
+    'path' => __DIR__ . '/../../src/Cqm/Cql/Engine/Evaluator.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot access property \\$low on mixed\\.$#',
+    'count' => 6,
+    'path' => __DIR__ . '/../../src/Cqm/Cql/Engine/Evaluator.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Cannot access property \\$code on mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Cqm/Qdm/Patient.php',
@@ -1760,11 +1770,6 @@ $ignoreErrors[] = [
     'message' => '#^Cannot access property \\$populations on mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Services/Qdm/IndividualResult.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Cannot access property \\$observations on mixed\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Services/Qdm/ResultsCalculator.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access property \\$authorDatetime on mixed\\.$#',

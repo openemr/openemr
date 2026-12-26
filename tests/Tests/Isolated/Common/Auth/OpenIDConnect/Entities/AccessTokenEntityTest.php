@@ -20,6 +20,7 @@ use Lcobucci\JWT\UnencryptedToken;
 use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\AccessTokenEntity;
+use OpenEMR\Common\Auth\OpenIDConnect\ServerSigningKeyId;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -39,6 +40,13 @@ final class AccessTokenEntityTest extends TestCase
         self::assertSame('42', $parsed->claims()->get('sub'));
         self::assertSame(['client-1'], $parsed->claims()->get('aud'));
         self::assertSame('token-1', $parsed->claims()->get('jti'));
+
+        $privateKeyContents = file_get_contents(self::KEY_PATH_PRIVATE);
+        self::assertIsString($privateKeyContents);
+        self::assertSame(
+            ServerSigningKeyId::fromPrivateKeyContents($privateKeyContents),
+            $parsed->headers()->get('kid')
+        );
     }
 
     /**
