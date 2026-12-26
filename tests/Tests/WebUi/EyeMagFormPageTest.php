@@ -45,6 +45,7 @@ final class EyeMagFormPageTest extends TestCase
         $page = $this->openExam($user, $query);
         self::assertCount(1, $page->filterXPath('//script[contains(@src, "/hotkeys-js/")]'));
         self::assertCount(1, $page->filterXPath('//script[@type="module"][contains(@src, "/public/js/eye-exam/exam-form.js")]'));
+        self::assertCount(1, $page->filterXPath('//link[@rel="stylesheet"][contains(@href, "/public/css/eye-exam.css")]'));
         self::assertSame('panel_side', $page->filterXPath('//*[@id="right-panel"]')->attr('class'));
 
         $saved = $user->post($this->baseUrl . '/interface/forms/eye_mag/save.php?mode=update', ['form_params' => [

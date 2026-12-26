@@ -13,6 +13,13 @@
 import { bindShortcuts } from './shortcuts.js';
 import { wireSidePanel } from './side-panel.js';
 
+// First, so that the panel still closes if the shortcuts fail to bind.
+wireSidePanel(
+    document.getElementById('right-panel'),
+    document.getElementById('right-panel-link'),
+    document.getElementById('close-panel-bt'),
+);
+
 // The form's Edit menu shows these letters, so keep the two in step.
 bindShortcuts(window.hotkeys, {
     t: () => window.show_TEXT(),
@@ -22,9 +29,3 @@ bindShortcuts(window.hotkeys, {
     // Absent on a first visit, when there are no prior visits to show.
     p: () => document.getElementById('PRIORS_ALL_minus_one')?.click(),
 });
-
-wireSidePanel(
-    document.getElementById('right-panel'),
-    document.getElementById('right-panel-link'),
-    document.getElementById('close-panel-bt'),
-);

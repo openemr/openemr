@@ -99,3 +99,16 @@ test('the link toggles the panel and the close button closes it', () => {
     document.getElementById('close-panel-bt').click();
     expect(isOpen()).toBe(false);
 });
+
+test('the panel still closes when hotkeys-js did not load', async () => {
+    document.body.innerHTML = `
+        <a id="right-panel-link" href="#right-panel"></a>
+        <div id="right-panel" class="panel_side panel_side_open"><span id="close-panel-bt"></span></div>`;
+    delete window.hotkeys;
+    jest.resetModules();
+    await expect(import('../../public/js/eye-exam/exam-form.js')).rejects.toThrow(TypeError);
+
+    document.getElementById('close-panel-bt').click();
+
+    expect(document.getElementById('right-panel').classList.contains('panel_side_open')).toBe(false);
+});
