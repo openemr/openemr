@@ -1774,7 +1774,7 @@ class EventAuditLogger implements AuditLoggerInterface
                     $expectTable = true;
                     continue;
                 }
-                if (in_array($word, ['where', 'group', 'order', 'having', 'limit', 'union', 'window'], true)) {
+                if (in_array($word, ['where', 'group', 'order', 'having', 'limit', 'union', 'intersect', 'except', 'window'], true)) {
                     $fromOpen[$depth] = false;
                     $expectTable = false;
                     continue;

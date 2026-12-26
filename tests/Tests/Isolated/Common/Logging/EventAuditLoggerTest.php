@@ -26,6 +26,7 @@ use OpenEMR\Common\Logging\AuditQueryDetail;
 use OpenEMR\Common\Logging\BreakglassCheckerInterface;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Logging\EventCategory;
+use ParagonIE\ConstantTime\Base64;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -514,8 +515,7 @@ final class EventAuditLoggerTest extends TestCase
         self::assertCount(1, $captured);
         self::assertSame('patient-record-select', $captured[0]->event);
         self::assertSame(4, $captured[0]->patientId);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('selects=2', $comments);
         self::assertStringContainsString('tables=patient_data,forms', $comments);
         self::assertStringNotContainsString('pid = ?', $comments);
@@ -693,8 +693,7 @@ final class EventAuditLoggerTest extends TestCase
 
         self::assertCount(1, $captured);
         self::assertSame(4, $captured[0]->patientId);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('tables=lists,form_vitals', $comments);
         self::assertStringContainsString('data=Medication,Vitals', $comments);
     }
@@ -739,8 +738,7 @@ final class EventAuditLoggerTest extends TestCase
         self::assertCount(1, $captured);
         self::assertSame('order-select', $captured[0]->event);
         self::assertNull($captured[0]->patientId);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('tables=prescriptions,form_echo', $comments);
         self::assertSame('order-select', $captured[0]->event);
     }
@@ -768,8 +766,7 @@ final class EventAuditLoggerTest extends TestCase
 
         self::assertCount(1, $captured);
         self::assertSame('patient-record-select', $captured[0]->event);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('tables=form_echo', $comments);
         self::assertStringContainsString('data=Encounter Form', $comments);
     }
@@ -803,8 +800,7 @@ final class EventAuditLoggerTest extends TestCase
 
         self::assertCount(1, $captured);
         self::assertSame('patient-record-select', $captured[0]->event);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('tables=form_echo,users', $comments);
     }
 
@@ -838,8 +834,7 @@ final class EventAuditLoggerTest extends TestCase
         self::assertCount(1, $captured);
         self::assertSame('patient-record-select', $captured[0]->event);
         self::assertSame(4, $captured[0]->patientId);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('tables=patient_data,users', $comments);
     }
 
@@ -873,8 +868,7 @@ final class EventAuditLoggerTest extends TestCase
         self::assertCount(1, $captured);
         self::assertSame('patient-record-select', $captured[0]->event);
         self::assertSame(4, $captured[0]->patientId);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('tables=patient_data,users', $comments);
     }
 
@@ -907,8 +901,7 @@ final class EventAuditLoggerTest extends TestCase
 
         self::assertCount(1, $captured);
         self::assertSame('patient-record-select', $captured[0]->event);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('tables=patient_data,users', $comments);
     }
 
@@ -932,6 +925,58 @@ final class EventAuditLoggerTest extends TestCase
         $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
         $logger->auditSQLEvent(
             'SELECT id FROM users UNION SELECT pid FROM patient_data',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+
+        self::assertCount(1, $captured);
+        self::assertSame('patient-record-select', $captured[0]->event);
+    }
+
+    public function testAnIntersectColumnIsNotTheBillingTable(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->never())
+            ->method('record');
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'SELECT id, owner FROM users INTERSECT SELECT id, billing FROM helper',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+
+        self::assertCount(0, $captured);
+    }
+
+    public function testAnIntersectArmStillSeesItsFromTable(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'SELECT id FROM users INTERSECT SELECT pid FROM billing',
             true,
         );
         $logger->flushPendingQuerySummary();
@@ -994,8 +1039,7 @@ final class EventAuditLoggerTest extends TestCase
 
         self::assertCount(1, $captured);
         self::assertSame('patient-record-select', $captured[0]->event);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('tables=patient_data,insurance_data', $comments);
     }
 
@@ -1070,8 +1114,7 @@ final class EventAuditLoggerTest extends TestCase
         $logger->flushPendingQuerySummary();
 
         self::assertSame('security-administration-select', $captured[0]->event);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringNotContainsString('prescriptions', $comments);
     }
 
@@ -1495,8 +1538,7 @@ final class EventAuditLoggerTest extends TestCase
         $logger->flushPendingQuerySummary();
         self::assertSame('patient-record-select', $captured[0]->event);
         self::assertSame(4, $captured[0]->patientId);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('insurance_data', $comments);
     }
 
@@ -1930,8 +1972,7 @@ final class EventAuditLoggerTest extends TestCase
         $logger->flushPendingQuerySummary();
         self::assertCount(1, $captured);
         self::assertSame('patient-record-select', $captured[0]->event);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('tables=patient_data', $comments);
         self::assertStringNotContainsString('tables=dob', $comments);
     }
@@ -2175,8 +2216,7 @@ final class EventAuditLoggerTest extends TestCase
 
         self::assertCount(1, $captured);
         self::assertSame('patient-record-select', $captured[0]->event);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('tables=patient_data', $comments);
     }
 
@@ -2289,8 +2329,7 @@ final class EventAuditLoggerTest extends TestCase
         $logger->flushPendingQuerySummary();
 
         self::assertSame('patient-record-select', $captured[0]->event);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('tables=patient_data,insurance_data', $comments);
     }
 
@@ -2322,8 +2361,7 @@ final class EventAuditLoggerTest extends TestCase
         $logger->flushPendingQuerySummary();
 
         self::assertSame('patient-record-select', $captured[0]->event);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('tables=lists,form_encounter', $comments);
     }
 
@@ -2379,8 +2417,7 @@ final class EventAuditLoggerTest extends TestCase
         $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
         $logger->auditSQLEvent('OPTIMIZE TABLE form_vitals', true);
 
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('OPTIMIZE TABLE form_vitals', $comments);
         self::assertStringNotContainsString('user action', $comments);
     }
@@ -2403,8 +2440,7 @@ final class EventAuditLoggerTest extends TestCase
         $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
         $statement = 'CREATE TEMPORARY TABLE tmp AS SELECT * FROM patient_data WHERE pid = 4';
         $logger->auditSQLEvent($statement, true);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString($statement, $comments);
         self::assertStringNotContainsString('user action', $comments);
     }
@@ -2436,8 +2472,7 @@ final class EventAuditLoggerTest extends TestCase
         self::assertCount(1, $captured);
         self::assertSame('patient-record-select', $captured[0]->event);
         self::assertSame(7, $captured[0]->patientId);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('selects=2', $comments);
         self::assertStringContainsString('tables=patient_data,insurance_data', $comments);
     }
@@ -2472,8 +2507,7 @@ final class EventAuditLoggerTest extends TestCase
         self::assertCount(1, $captured);
         self::assertSame('patient-record-select', $captured[0]->event);
         self::assertSame(4, $captured[0]->patientId);
-        $comments = base64_decode($captured[0]->comments, true);
-        self::assertIsString($comments);
+        $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('tables=patient_data', $comments);
     }
 }
