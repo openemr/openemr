@@ -17,8 +17,9 @@ namespace OpenEMR\Services;
 /**
  * The patient id a BIGINT column stores.
  *
- * An exponent is part of the value. A fraction rounds half up, which is
- * what the column keeps. A value the column rejects takes no lock.
+ * An exponent is part of the value. A fraction rounds half up.
+ * Trailing junk is cut off, and a value past the column maximum
+ * is clamped, which is what an empty SQL mode stores.
  */
 final class EmployerLockId
 {
@@ -38,12 +39,13 @@ final class EmployerLockId
         if (!is_string($pid)) {
             return 0;
         }
-        $pid = trim($pid);
+        // Space and form feed are ignored. A NUL is not whitespace.
+        $pid = trim($pid, " \t\n\r\v\f");
         // MariaDB accepts one leading plus, then the same integer conversion.
         if (str_starts_with($pid, '+')) {
             $pid = substr($pid, 1);
         }
-        if ($pid === '' || !ctype_digit($pid[0])) {
+        if ($pid === '' || ($pid[0] !== '.' && !ctype_digit($pid[0]))) {
             return 0;
         }
 
@@ -51,8 +53,7 @@ final class EmployerLockId
     }
 
     /**
-     * The integer a strict BIGINT column stores for this text, or 0 when
-     * the column rejects it.
+     * The integer a BIGINT column stores for this text under an empty SQL mode.
      */
     private static function storedInteger(string $pid): int
     {
@@ -73,6 +74,7 @@ final class EmployerLockId
         }
         $exponent = 0;
         if ($index < $length && ($pid[$index] === 'e' || $pid[$index] === 'E')) {
+            $mark = $index;
             $index++;
             $sign = 1;
             if ($index < $length && ($pid[$index] === '+' || $pid[$index] === '-')) {
@@ -81,20 +83,27 @@ final class EmployerLockId
                 }
                 $index++;
             }
-            if ($index >= $length || !ctype_digit($pid[$index])) {
-                return 0;
-            }
             $exponentDigits = '';
             while ($index < $length && ctype_digit($pid[$index])) {
                 $exponentDigits .= $pid[$index];
                 $index++;
             }
-            if (strlen($exponentDigits) > 6) {
-                return 0;
+            $exponentDigits = ltrim($exponentDigits, '0');
+            if ($exponentDigits === '') {
+                $after = $mark + 1;
+                $signChar = $after < $length && ($pid[$after] === '+' || $pid[$after] === '-');
+                $digitAt = $signChar ? $after + 1 : $after;
+                if ($digitAt >= $length || !ctype_digit($pid[$digitAt])) {
+                    $index = $mark;
+                }
+                $exponent = 0;
+            } elseif (strlen($exponentDigits) > 9) {
+                return $sign < 0 ? 0 : PHP_INT_MAX;
+            } else {
+                $exponent = $sign * (int) $exponentDigits;
             }
-            $exponent = $sign * (int) $exponentDigits;
         }
-        if ($index !== $length || ($digits === '' && $fraction === '')) {
+        if ($digits === '' && $fraction === '') {
             return 0;
         }
 
@@ -103,6 +112,15 @@ final class EmployerLockId
 
     private static function roundShift(string $digits, string $fraction, int $exponent): int
     {
+        if (ltrim($digits . $fraction, '0') === '') {
+            return 0;
+        }
+        if ($exponent > 18) {
+            return PHP_INT_MAX;
+        }
+        if ($exponent < -18) {
+            return 0;
+        }
         $all = $digits . $fraction;
         $scale = strlen($fraction) - $exponent;
         if ($scale <= 0) {
@@ -147,10 +165,10 @@ final class EmployerLockId
             return 0;
         }
         if (strlen($digits) > strlen((string) PHP_INT_MAX)) {
-            return 0;
+            return PHP_INT_MAX;
         }
         if (strlen($digits) === strlen((string) PHP_INT_MAX) && strcmp($digits, (string) PHP_INT_MAX) > 0) {
-            return 0;
+            return PHP_INT_MAX;
         }
         $value = (int) $digits;
 
