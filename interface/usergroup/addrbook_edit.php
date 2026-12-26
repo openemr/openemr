@@ -479,7 +479,7 @@ if (!empty($_POST['form_save'])) {
                 $requireNpi
             )
         ) {
-            $info_msg = xl('Referring providers need a valid 10-digit NPI and a mailing address (street, city, state, postal code). Use Lookup to fill them from NPPES.');
+            $info_msg = xl('Referring providers need a valid 10-digit NPI and a main address (street, city, state, postal code). Use Lookup to fill them from NPPES.');
             $save_ok = false;
         }
     }

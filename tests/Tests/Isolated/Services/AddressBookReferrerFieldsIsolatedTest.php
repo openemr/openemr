@@ -128,9 +128,6 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
         ));
     }
 
-    /**
-     * The list flags an empty NPI, not an invalid format.
-     */
     public function testListFlagsEmptyNpiNotInvalidFormat(): void
     {
         $this->assertTrue(AddressBookReferrerFields::npiMissingOnList(''));
