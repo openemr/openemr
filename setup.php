@@ -1680,7 +1680,7 @@ STP4TOP;
                         <h5>1. Deny access to sensitive directories</h5>
                         <p>The <code>\"" . $docsDirectoryGlob . "\"</code> directory contains patient information and the <code>bin/</code> directory contains CLI tools. Block all direct web access to them:</p>
                         <pre><code>"
-                            . text("location ~* ^/sites/*/documents {") . "\n"
+                            . text("location ~* ^/sites/[^/]+/(documents|edi|era)/ {") . "\n"
                             . text("    deny all;") . "\n"
                             . text("}") . "\n\n"
                             . text("location ^~ /bin/ {") . "\n"
