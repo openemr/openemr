@@ -28,6 +28,7 @@
 
 use OpenEMR\Billing\Statement\StatementAgingLine;
 use OpenEMR\Billing\StatementEnvelope;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 
 /**
@@ -946,9 +947,24 @@ function create_statement($stmt, bool $forPortal = false): string
     $label_appointments = xl('Future Appointments') . ':';
 
     // This is the bottom portion of the page.
+    $billNote = "";
+    $patientName = "";
+    $statementToday = "";
+    $amountDue = "";
+    if (is_array($stmt)) {
+        $noteValue = $stmt['bill_note'] ?? null;
+        $billNote = is_scalar($noteValue) ? (string) $noteValue : "";
+        $patientValue = $stmt['patient'] ?? null;
+        $patientName = is_scalar($patientValue) ? (string) $patientValue : "";
+        $todayValue = $stmt['today'] ?? null;
+        $statementToday = is_scalar($todayValue) ? (string) $todayValue : "";
+        $amountValue = $stmt['amount'] ?? null;
+        $amountDue = is_scalar($amountValue) ? (string) $amountValue : "";
+    }
+
     $footer .= "\n";
-    if (strlen((string) $stmt['bill_note']) != 0 && OEGlobalsBag::getInstance()->getBoolean('statement_bill_note_print')) {
-        $footer .= sprintf("%-46s\n", $stmt['bill_note']);
+    if (strlen($billNote) != 0 && OEGlobalsBag::getInstance()->getBoolean('statement_bill_note_print')) {
+        $footer .= sprintf("%-46s\n", $billNote);
     }
 
     if (OEGlobalsBag::getInstance()->getBoolean('use_dunning_message')) {
@@ -959,11 +975,11 @@ function create_statement($stmt, bool $forPortal = false): string
     $footer .= sprintf(
         "%-s: %-25s %-s: %-14s %-s: %8s\n",
         $label_ptname,
-        $stmt['patient'],
+        $patientName,
         $label_today,
-        oeFormatShortDate($stmt['today']),
+        oeFormatShortDate($statementToday),
         $label_due,
-        $stmt['amount']
+        $amountDue
     );
     $footer .= "__________________________________________________________________\n";
     $footer .= "\n";
@@ -1045,7 +1061,9 @@ function create_statement($stmt, bool $forPortal = false): string
         if (!is_array($line)) {
             continue;
         }
-        $description = OEGlobalsBag::getInstance()->getBoolean('use_custom_statement') ? substr((string) $line['desc'], 0, 30) : $line['desc'];
+        $descValue = $line['desc'] ?? '';
+        $descText = is_scalar($descValue) ? (string) $descValue : '';
+        $description = OEGlobalsBag::getInstance()->getBoolean('use_custom_statement') ? substr($descText, 0, 30) : $descText;
 
         $tmp = substr((string) $description, 0, 14);
         if (in_array($tmp, ['Procedure 9920', 'Procedure 9921', 'Procedure 9200', 'Procedure 9201'], true)) {
@@ -1054,40 +1072,65 @@ function create_statement($stmt, bool $forPortal = false): string
 
         // 92002-14 are Eye Office Visit Codes
 
-        $dos = $line['dos'];
-        ksort($line['detail']);
-        foreach ($line['detail'] as $dkey => $ddata) {
+        $dosValue = $line['dos'] ?? '';
+        $dos = is_scalar($dosValue) ? (string) $dosValue : '';
+        $detail = $line['detail'] ?? null;
+        if (!is_array($detail)) {
+            $detail = [];
+        }
+        ksort($detail);
+        foreach ($detail as $dkey => $ddata) {
+            if (!is_array($ddata)) {
+                continue;
+            }
             $ddate = substr((string) $dkey, 0, 10);
-            if (preg_match('/^(\d\d\d\d)(\d\d)(\d\d)\s*$/', $ddate, $matches)) {
-                $ddate = $matches[1] . '-' . $matches[2] . '-' . $matches[3];
+            if (\Composer\Pcre\Preg::match('/^(\d\d\d\d)(\d\d)(\d\d)\s*$/', $ddate, $matches) === 1) {
+                $year = $matches[1] ?? null;
+                $month = $matches[2] ?? null;
+                $day = $matches[3] ?? null;
+                if (is_string($year) && is_string($month) && is_string($day)) {
+                    $ddate = $year . '-' . $month . '-' . $day;
+                }
             }
 
             $amount = '';
+            $paymentRaw = $ddata['pmt'] ?? null;
+            $reasonRaw = $ddata['rsn'] ?? null;
+            $chargeRaw = $ddata['chg'] ?? null;
+            $hasPayment = is_scalar($paymentRaw) && !in_array($paymentRaw, [false, 0, 0.0, '0', ''], true);
+            $hasReason = is_scalar($reasonRaw) && !in_array($reasonRaw, [false, 0, 0.0, '0', ''], true);
+            $hasCharge = is_scalar($chargeRaw) && !in_array($chargeRaw, [false, 0, 0.0, '0', ''], true);
+            $payment = is_numeric($paymentRaw) ? (float) $paymentRaw : 0.0;
+            $charge = is_numeric($chargeRaw) ? (float) $chargeRaw : 0.0;
+            $reason = is_scalar($reasonRaw) ? (string) $reasonRaw : '';
+            $source = is_scalar($ddata['src'] ?? null) ? (string) $ddata['src'] : '';
+            $method = is_scalar($ddata['pmt_method'] ?? null) ? (string) $ddata['pmt_method'] : '';
+            $payer = is_scalar($ddata['insurance_company'] ?? null) ? (string) $ddata['insurance_company'] : '';
 
-            if ($ddata['pmt']) {
-                $amount = sprintf("%.2f", 0 - $ddata['pmt']);
-                $desc = xl('Paid') . ' ' . oeFormatShortDate($ddate) . ': ' . $ddata['src'] . ' ' . $ddata['pmt_method'] . ' ' . $ddata['insurance_company'];
-            } elseif ($ddata['rsn']) {
-                if ($ddata['chg']) {
-                    $amount = sprintf("%.2f", $ddata['chg']);
-                    $desc = xl('Adj') . ' ' .  oeFormatShortDate($ddate) . ': ' . $ddata['rsn'] . ' ' . $ddata['pmt_method'] . ' ' . $ddata['insurance_company'];
+            if ($hasPayment) {
+                $amount = sprintf("%.2f", 0 - $payment);
+                $desc = xl('Paid') . ' ' . oeFormatShortDate($ddate) . ': ' . $source . ' ' . $method . ' ' . $payer;
+            } elseif ($hasReason) {
+                if ($hasCharge) {
+                    $amount = sprintf("%.2f", $charge);
+                    $desc = xl('Adj') . ' ' .  oeFormatShortDate($ddate) . ': ' . $reason . ' ' . $method . ' ' . $payer;
                 } else {
-                    $desc = xl('Note') . ' ' . oeFormatShortDate($ddate) . ': ' . $ddata['rsn'] . ' ' . $ddata['pmt_method'] . ' ' . $ddata['insurance_company'];
+                    $desc = xl('Note') . ' ' . oeFormatShortDate($ddate) . ': ' . $reason . ' ' . $method . ' ' . $payer;
                 }
-            } elseif ($ddata['chg'] < 0) {
-                $amount = sprintf("%.2f", $ddata['chg']);
+            } elseif ($charge < 0) {
+                $amount = sprintf("%.2f", $charge);
                 $desc = xl('Patient Payment');
             } else {
-                $amount = sprintf("%.2f", $ddata['chg']);
+                $amount = sprintf("%.2f", $charge);
                 $desc = $description;
             }
 
             $descWidth = 45;
             if ($windowed) {
-                $descText = is_scalar($desc) ? (string) $desc : '';
+                $visitDate = oeFormatShortDate($dos);
                 $windowedLines[] = StatementEnvelope::textDetailLine(
-                    oeFormatShortDate($dos),
-                    $descText,
+                    is_string($visitDate) ? $visitDate : '',
+                    $desc,
                     $amount,
                     StatementEnvelope::textPageColumns()
                 ) . "\n";
@@ -1165,14 +1208,25 @@ function osp_create_HTML_statement($stmt)
     }
 
     // First service-location facility, same source the stock portal statement uses.
-    $atres = sqlStatement(
-        "select f.name,f.street,f.city,f.state,f.postal_code,f.attn,f.phone from facility f "
-        . " left join users u on f.id=u.facility_id "
-        . " left join billing b on b.provider_id=u.id and b.pid = ? "
-        . " where service_location=1",
+    $row = QueryUtils::querySingleRow(
+        <<<'SQL'
+        SELECT f.name
+             , f.street
+             , f.city
+             , f.state
+             , f.postal_code
+             , f.attn
+             , f.phone
+        FROM facility AS f
+        LEFT JOIN users AS u
+            ON f.id = u.facility_id
+        LEFT JOIN billing AS b
+            ON b.provider_id = u.id
+           AND b.pid = ?
+        WHERE f.service_location = 1
+        SQL,
         [$stmt['pid']]
     );
-    $row = sqlFetchArray($atres);
     $clinic_name = StatementEnvelope::stmtString($row, 'name');
     $clinic_addr = StatementEnvelope::stmtString($row, 'street');
     $clinic_csz = StatementEnvelope::stmtString($row, 'city')

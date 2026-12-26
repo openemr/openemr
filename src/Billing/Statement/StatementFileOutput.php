@@ -21,6 +21,8 @@ use Mpdf\Mpdf;
 use OpenEMR\Billing\StatementEnvelope;
 use OpenEMR\Services\Storage\CacheDirectory;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Process\Exception\ExceptionInterface as ProcessException;
 use Symfony\Component\Process\Process;
 
@@ -406,20 +408,28 @@ final readonly class StatementFileOutput implements StatementOutput
 
     private static function sendBody(string $body, string $filename): never
     {
-        self::sendHeaders(strlen($body), $filename);
-        $stream = fopen('php://temp', 'w+b');
-        if ($stream === false) {
-            throw new \RuntimeException('The statement copy could not be written');
-        }
-        $written = fwrite($stream, $body);
-        if ($written !== strlen($body)) {
-            fclose($stream);
-            throw new \RuntimeException('The statement copy could not be written');
-        }
-        rewind($stream);
-        fpassthru($stream);
-        fclose($stream);
-        flush();
+        $response = new StreamedResponse(static function () use ($body): void {
+            $out = fopen('php://output', 'wb');
+            if ($out === false) {
+                throw new \RuntimeException('The statement copy could not be written');
+            }
+            $written = fwrite($out, $body);
+            fclose($out);
+            if ($written === false || $written !== strlen($body)) {
+                throw new \RuntimeException('The statement copy could not be written');
+            }
+        });
+        $response->headers->set('Pragma', 'public');
+        $response->headers->set('Expires', '0');
+        $response->headers->set('Cache-Control', 'must-revalidate, post-check=0, pre-check=0');
+        $response->headers->set('Content-Type', 'application/force-download');
+        $response->headers->set('Content-Length', (string) strlen($body));
+        $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition(
+            HeaderUtils::DISPOSITION_ATTACHMENT,
+            $filename
+        ));
+        $response->headers->set('Content-Description', 'File Transfer');
+        $response->send();
         exit;
     }
 

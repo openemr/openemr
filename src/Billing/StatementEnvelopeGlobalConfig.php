@@ -22,16 +22,15 @@ class StatementEnvelopeGlobalConfig
     /**
      * HTML display section for Administration > Billing > Statement envelope.
      *
-     * @param mixed $fldid
-     * @param mixed $fldarray
+     * The caller passes the global field id and definition. This section does
+     * not read them; the script finds the fields by data-global.
      */
-    public static function renderCustomFields($fldid, $fldarray): string
+    public static function renderCustomFields(mixed $fldid, mixed $fldarray): string
     {
+        unset($fldid, $fldarray);
         $twig = ServiceContainer::getTwig();
         $g = OEGlobalsBag::getInstance();
         return $twig->render('billing/statement_envelope_custom.html.twig', [
-            'fldid' => $fldid,
-            'fldarray' => $fldarray,
             'webroot' => $g->getWebRoot(),
             'assetVersion' => $g->getString('v_js_includes'),
         ]);
