@@ -16,6 +16,7 @@ namespace OpenEMR\Services;
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -105,7 +106,16 @@ final class ActiveMedicationPrintPage
     private static function patientRow(int $pid): array
     {
         $patient = [];
-        $record = getPatientData($pid, 'title, fname, mname, lname');
+        $record = QueryUtils::querySingleRow(
+            <<<'SQL'
+            SELECT title, fname, mname, lname
+            FROM patient_data
+            WHERE pid = ?
+            ORDER BY date DESC
+            LIMIT 1
+            SQL,
+            [$pid],
+        );
         if (!is_array($record)) {
             return [];
         }
