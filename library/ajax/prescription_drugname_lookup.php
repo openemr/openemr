@@ -43,7 +43,7 @@ if (isset($_GET['term'])) {
     } elseif ($is_rxcui) {
         $sql = "SELECT `code_text` as name, `code` as rxnorm FROM `codes` WHERE `code_text` LIKE ? AND `code_type` = ? GROUP BY `code` ORDER BY `code_text` LIMIT 100";
     } else {
-        $sql = "SELECT `name`, `drug_code` as rxnorm FROM `drugs` WHERE `name` LIKE ? GROUP BY `drug_code` ORDER BY `name` LIMIT 100";
+        $sql = "SELECT `name`, `drug_code` as rxnorm FROM `drugs` WHERE `name` LIKE ? GROUP BY `name`, `drug_code` ORDER BY `name` LIMIT 100";
     }
     $val = [$term . '%'];
     if ($is_rxcui) {
