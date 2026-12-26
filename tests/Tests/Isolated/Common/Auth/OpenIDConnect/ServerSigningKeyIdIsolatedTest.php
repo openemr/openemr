@@ -5,8 +5,6 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    OpenEMR
- * @copyright Copyright (c) 2026 OpenEMR
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -15,7 +13,9 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Auth\OpenIDConnect;
 
 use OpenEMR\Common\Auth\OpenIDConnect\ServerSigningKeyId;
+use OpenEMR\Common\Utils\HttpUtils;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 final class ServerSigningKeyIdIsolatedTest extends TestCase
 {
@@ -24,10 +24,39 @@ final class ServerSigningKeyIdIsolatedTest extends TestCase
 
     public function testRsaKeyIdUsesCanonicalJwkThumbprint(): void
     {
-        self::assertSame(
-            'AuCy3xpUXDHppdPnS3oAqU6Roq1O40kcx-zwvNwnchE',
-            ServerSigningKeyId::fromRsaParameters("\x01\x02\x03\x04", "\x01\x00\x01")
+        $modulus = HttpUtils::base64url_decode(
+            '0vx7agoebGcQSuuPiLJXZptN9nndrQmbXEps2aiAFbWhM78LhWx4cbbfAAtVT86zwu1RK7aPFFxuhDR1L6tSoc_BJECPebWKRXjBZCiFV4n3oknjhMstn64tZ_2W-5JsGY4Hc5n9yBXArwl93lqt7_RN5w6Cf0h4QyQ5v-65YGjQR0_FDW2QvzqY368QQMicAtaSqzs8KJZgnYb9c7d0zgdAZHzu6qMQvRL5hajrn1n91CbOpbISD08qNLyrdkt-bFTWhAI4vMQFh6WeZu0fM4lFd2NcRwr3XPksINHaQ-G_xBniIqbw0Ls1jF44-csFCur-kEgU8awapJzKnqDKgw'
         );
+        $exponent = HttpUtils::base64url_decode('AQAB');
+
+        self::assertSame(
+            'NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs',
+            ServerSigningKeyId::fromRsaParameters($modulus, $exponent)
+        );
+    }
+
+    public function testRejectsUnparseablePrivateKey(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Unable to parse the OAuth2 private signing key');
+
+        ServerSigningKeyId::fromPrivateKeyContents('not a private key');
+    }
+
+    public function testRejectsNonRsaPrivateKey(): void
+    {
+        $privateKey = openssl_pkey_new([
+            'private_key_type' => OPENSSL_KEYTYPE_EC,
+            'curve_name' => 'prime256v1',
+        ]);
+        self::assertNotFalse($privateKey);
+        $keyContents = '';
+        self::assertTrue(openssl_pkey_export($privateKey, $keyContents));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('OAuth2 signing key must be an RSA key');
+
+        ServerSigningKeyId::fromPrivateKeyContents($keyContents);
     }
 
     public function testPrivateAndPublicKeyParametersProduceTheSameId(): void

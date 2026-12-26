@@ -152,6 +152,21 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../custom/chart_tracker.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Variable \\$counter might not be defined\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../custom/code_types.inc.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Variable \\$query might not be defined\\.$#',
+    'count' => 3,
+    'path' => __DIR__ . '/../../custom/code_types.inc.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Variable \\$sql_bind_array might not be defined\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../custom/code_types.inc.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Variable \\$cqmCodes might not be defined\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../custom/download_qrda.php',
@@ -857,11 +872,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/new/new_patient_save.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable \\$newid might not be defined\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/patient_file/transaction/add_transaction.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Variable \\$MedEx might not be defined\\.$#',
     'count' => 3,
     'path' => __DIR__ . '/../../interface/patient_tracker/patient_tracker.php',
@@ -958,7 +968,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable \\$readonly might not be defined\\.$#',
-    'count' => 7,
+    'count' => 2,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_views/groupDetailsParticipants.php',
 ];
 $ignoreErrors[] = [
@@ -1053,7 +1063,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable \\$facility might not be defined\\.$#',
-    'count' => 2,
+    'count' => 3,
     'path' => __DIR__ . '/../../library/MedEx/API.php',
 ];
 $ignoreErrors[] = [
@@ -1073,7 +1083,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable \\$provider might not be defined\\.$#',
-    'count' => 2,
+    'count' => 3,
     'path' => __DIR__ . '/../../library/MedEx/API.php',
 ];
 $ignoreErrors[] = [
@@ -1115,6 +1125,11 @@ $ignoreErrors[] = [
     'message' => '#^Variable \\$srcdir might not be defined\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ajax/facility_ajax_code.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Variable \\$name_alt might not be defined\\.$#',
+    'count' => 3,
+    'path' => __DIR__ . '/../../library/ajax/graphs.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable \\$titleGraphLine1 might not be defined\\.$#',
@@ -1212,13 +1227,18 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/clinical_rules.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Variable \\$patientNumber might not be defined\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/clinical_rules.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Variable \\$percentage might not be defined\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/clinical_rules.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable \\$temp_track_pass might not be defined\\.$#',
-    'count' => 1,
+    'count' => 2,
     'path' => __DIR__ . '/../../library/clinical_rules.php',
 ];
 $ignoreErrors[] = [
@@ -1428,7 +1448,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable \\$new_str might not be defined\\.$#',
-    'count' => 4,
+    'count' => 2,
     'path' => __DIR__ . '/../../library/standard_tables_capture.inc.php',
 ];
 $ignoreErrors[] = [
@@ -1657,6 +1677,11 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../setup.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Variable \\$memory_limit_mb might not be defined\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../setup.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Variable \\$sqlconf might not be defined\\.$#',
     'count' => 5,
     'path' => __DIR__ . '/../../setup.php',
@@ -1685,6 +1710,11 @@ $ignoreErrors[] = [
     'message' => '#^Variable \\$dun_message might not be defined\\.$#',
     'count' => 3,
     'path' => __DIR__ . '/../../sites/default/statement.inc.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Variable \\$patientIdCc might not be defined\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../sphere/initial_response.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable \\$GLOBALS_METADATA might not be defined\\.$#',
@@ -1719,6 +1749,11 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Variable \\$query_part_day might not be defined\\.$#',
     'count' => 4,
+    'path' => __DIR__ . '/../../src/Billing/BillingReport.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Variable \\$query_part_day1 might not be defined\\.$#',
+    'count' => 3,
     'path' => __DIR__ . '/../../src/Billing/BillingReport.php',
 ];
 $ignoreErrors[] = [
@@ -1757,6 +1792,11 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Billing/EdiHistory/X12File.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Variable \\$env_ar might not be defined\\.$#',
+    'count' => 3,
+    'path' => __DIR__ . '/../../src/Billing/EdiHistory/X12File.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Variable \\$gs_ct might not be defined\\.$#',
     'count' => 5,
     'path' => __DIR__ . '/../../src/Billing/EdiHistory/X12File.php',
@@ -1773,6 +1813,16 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable \\$gsn might not be defined\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../src/Billing/EdiHistory/X12File.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Variable \\$seg_ar might not be defined\\.$#',
+    'count' => 8,
+    'path' => __DIR__ . '/../../src/Billing/EdiHistory/X12File.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Variable \\$segidx might not be defined\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../src/Billing/EdiHistory/X12File.php',
 ];
