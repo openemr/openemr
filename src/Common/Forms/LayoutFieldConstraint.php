@@ -379,18 +379,13 @@ JS;
         }
     }
 
-    private static function isDate(string $value): bool
-    {
-        return Preg::isMatch('/^\d{4}-\d{2}-\d{2}/', $value);
-    }
-
     private static function luhn(string $value): bool
     {
         try {
             if (Preg::isMatch('/(*UCP)\A[\d\s-]+\z/u', $value) !== true) {
                 return false;
             }
-            $digits = Preg::replace('/(*UCP)\D/u', '', $value) ?? '';
+            $digits = Preg::replace('/(*UCP)\D/u', '', $value);
         } catch (PcreException) {
             return false;
         }
