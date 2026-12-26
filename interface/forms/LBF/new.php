@@ -292,6 +292,7 @@ if (
     }
 
     $newhistorydata = [];
+    $newEmployerData = [];
     $newPatientData = [];
     $newEmployerData = [];
     $sets = "";
@@ -327,7 +328,9 @@ if (
                 $newhistorydata[$field_id] = $value;
             } elseif (str_starts_with((string) $field_id, 'em_')) {
                 $field_id = substr((string) $field_id, 3);
-                $newEmployerData[$field_id] = $value;
+                if ($field_id !== '') {
+                    $newEmployerData[$field_id] = $value;
+                }
             } else {
                 if (!is_string($field_id)) {
                     throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
@@ -381,6 +384,9 @@ if (
     // Save any history data that was collected above.
     if (!empty($newhistorydata)) {
         updateHistoryData($pid, $newhistorydata);
+    }
+    if ($newEmployerData !== []) {
+        (new EmployerService())->updateEmployerData($pid, $newEmployerData);
     }
     // Occupation and industry on the patient form are mirrored onto employer_data.
     // Any other patient field must not blank those columns.
