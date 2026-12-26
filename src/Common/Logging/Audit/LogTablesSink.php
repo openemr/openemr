@@ -67,7 +67,7 @@ readonly class LogTablesSink implements SinkInterface
         } else {
             //...
             // api log
-            $ipAddress = collectIpAddresses()['ip_string'];
+            $ipAddress = collectIpAddresses()['ip'];
             $apiLogData = [
                 'log_id' => $lastLogId,
                 'user_id' => $api['user_id'],

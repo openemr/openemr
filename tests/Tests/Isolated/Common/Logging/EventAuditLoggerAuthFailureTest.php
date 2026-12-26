@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Isolated\Common\Logging;
 
 use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Common\Auth\AuthEvent;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Common\Logging\Audit\Event;
 use OpenEMR\Common\Logging\Audit\SinkInterface;
 use OpenEMR\Common\Logging\AuditConfig;
@@ -199,21 +200,68 @@ final class EventAuditLoggerAuthFailureTest extends TestCase
     public function testLogAuthFailureCommentsIncludeForwardedIp(): void
     {
         $_SERVER['HTTP_X_FORWARDED_FOR'] = '10.0.0.1';
+        $globals = OEGlobalsBag::getInstance();
+        $had = $globals->has('trusted_proxies');
+        $saved = $had ? $globals->getString('trusted_proxies') : '';
+        $globals->set('trusted_proxies', '127.0.0.1');
 
-        $sink = $this->createMock(SinkInterface::class);
-        $sink->expects($this->once())
-            ->method('record')
-            ->with(self::callback(function (Event $event): bool {
-                $decoded = \OpenEMR\Common\Utils\LenientBase64::decode($event->comments);
-                self::assertStringContainsString('10.0.0.1', $decoded);
-                return true;
-            }));
+        try {
+            $sink = $this->createMock(SinkInterface::class);
+            $sink->expects($this->once())
+                ->method('record')
+                ->with(self::callback(function (Event $event): bool {
+                    $decoded = \OpenEMR\Common\Utils\LenientBase64::decode($event->comments);
+                    self::assertStringContainsString('10.0.0.1', $decoded);
+                    return true;
+                }));
 
-        $this->makeLogger($sink)->logAuthFailure(
-            AuthEvent::mfa(),
-            'testuser',
-            'Administrators',
-            'TOTP code incorrect',
-        );
+            $this->makeLogger($sink)->logAuthFailure(
+                AuthEvent::mfa(),
+                'testuser',
+                'Administrators',
+                'TOTP code incorrect',
+            );
+        } finally {
+            if ($had) {
+                $globals->set('trusted_proxies', $saved);
+            } else {
+                $globals->remove('trusted_proxies');
+            }
+        }
+    }
+
+    public function testLogAuthFailureIgnoresAnUntrustedForwardedIp(): void
+    {
+        $_SERVER['HTTP_X_FORWARDED_FOR'] = '10.0.0.1';
+        $globals = OEGlobalsBag::getInstance();
+        $had = $globals->has('trusted_proxies');
+        $saved = $had ? $globals->getString('trusted_proxies') : '';
+        $globals->set('trusted_proxies', '');
+
+        try {
+            $sink = $this->createMock(SinkInterface::class);
+            $sink->expects($this->once())
+                ->method('record')
+                ->with(self::callback(function (Event $event): bool {
+                    $decoded = \OpenEMR\Common\Utils\LenientBase64::decode($event->comments);
+                    self::assertIsString($decoded);
+                    self::assertStringContainsString('127.0.0.1', $decoded);
+                    self::assertStringNotContainsString('10.0.0.1', $decoded);
+                    return true;
+                }));
+
+            $this->makeLogger($sink)->logAuthFailure(
+                AuthEvent::mfa(),
+                'testuser',
+                'Administrators',
+                'TOTP code incorrect',
+            );
+        } finally {
+            if ($had) {
+                $globals->set('trusted_proxies', $saved);
+            } else {
+                $globals->remove('trusted_proxies');
+            }
+        }
     }
 }
