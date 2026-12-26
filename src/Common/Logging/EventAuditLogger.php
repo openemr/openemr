@@ -636,9 +636,7 @@ class EventAuditLogger implements AuditLoggerInterface
             $groupName = is_string($groupForSelect) ? $groupForSelect : '';
             if (!$this->pendingSelects->isEmpty()) {
                 $pendingPatient = $this->pendingSelects->patientId();
-                $patientChanged = $pendingPatient !== null
-                    && $patientId !== null
-                    && $pendingPatient !== $patientId;
+                $patientChanged = $pendingPatient !== $patientId;
                 if ($patientChanged || $this->pendingSelects->user() !== $user) {
                     $this->flushPendingQuerySummary();
                     // A failed write is already in the failure log. Keeping it

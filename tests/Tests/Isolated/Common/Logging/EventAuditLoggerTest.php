@@ -642,6 +642,33 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(['patient-record-select', 'patient-record-update'], $events);
     }
 
+    public function testAPatientReadDoesNotKeepAnUnattributedSummary(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->exactly(2))
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent('SELECT id FROM patient_data', true);
+        $logger->setRequestPatientId(4);
+        $logger->auditSQLEvent('SELECT id FROM patient_data WHERE pid = ?', true);
+        $logger->flushPendingQuerySummary();
+
+        self::assertCount(2, $captured);
+        self::assertNull($captured[0]->patientId);
+        self::assertSame(4, $captured[1]->patientId);
+    }
+
     /**
      * @param list<EventCategory> $types
      */
