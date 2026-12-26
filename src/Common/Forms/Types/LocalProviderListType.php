@@ -73,6 +73,9 @@ class LocalProviderListType implements IOptionFormType
 
     /**
      * The provider's name, or the id in parentheses when no provider has a name for it.
+     *
+     * Only a numeric id is shown. A stored value that is not a provider id renders as
+     * an empty string, so it never reaches a document such as a downloaded template.
      */
     private function providerName(mixed $id): string
     {
@@ -83,7 +86,10 @@ class LocalProviderListType implements IOptionFormType
         if ($name !== '') {
             return $name;
         }
-        return is_scalar($id) ? '(' . $id . ')' : '';
+        if (is_int($id) || (is_string($id) && ctype_digit($id))) {
+            return '(' . $id . ')';
+        }
+        return '';
     }
 
     public function buildPrintView($frow, $currvalue, $value_allowed = true)

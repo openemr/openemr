@@ -47,6 +47,14 @@ final class LocalProviderListTypeTest extends TestCase
         self::assertSame('(9)', $type->buildPlaintextView([], '9'));
     }
 
+    public function testBuildPlaintextViewIsEmptyForANonNumericUnknownValue(): void
+    {
+        $type = new LocalProviderListType();
+        $type->setProviderList([['id' => '1', 'fname' => 'ada', 'lname' => 'lovelace']]);
+
+        self::assertSame('', $type->buildPlaintextView([], '{\\par x}'));
+    }
+
     public function testBuildPlaintextViewIsEmptyWithoutAValue(): void
     {
         $type = new LocalProviderListType();
