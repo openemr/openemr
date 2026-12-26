@@ -234,6 +234,10 @@ final class BillingProcessorAuditPatientTest extends TestCase
         };
         $this->assertSame(0, $readsOf(self::OPEN_CHART_PID, self::CLAIM_PID), "The hold's preflight reads aren't audited against the open chart");
         $this->assertSame(0, $readsOf(self::OPEN_CHART_PID, self::SECOND_PID), "The second claim's preflight reads aren't audited against the open chart");
+        $this->assertGreaterThan(0, $readsOf(self::CLAIM_PID, self::CLAIM_PID), "The first claim's preflight reads are audited against its patient");
+        $this->assertGreaterThan(0, $readsOf(self::SECOND_PID, self::SECOND_PID), "The second claim's preflight reads are audited against its patient");
+        $this->assertSame(0, $readsOf(self::SECOND_PID, self::CLAIM_PID), "The first claim's patient isn't read while the second claim's patient is audited");
+        $this->assertSame(0, $readsOf(self::CLAIM_PID, self::SECOND_PID), "The second claim's patient isn't read while the first claim's patient is audited");
     }
 
     private function setGlobal(string $name, string $value): void

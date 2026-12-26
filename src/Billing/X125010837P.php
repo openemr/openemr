@@ -316,8 +316,7 @@ class X125010837P
             $out .= "*";
             // X12 requires a 9 digit zip in loop 2010AA but we output it anyways
             if ($zipDenial->billing) {
-                $log .= FacilityZipDenial::BILLING_ZIP_LOG . "
-";
+                $log .= FacilityZipDenial::BILLING_ZIP_LOG . "\n";
             }
             if (FacilityZipDenial::foreignPostalLosesLetters($claim->billingFacilityCountry(), $claim->billingFacilityPostalCode())) {
                 $log .= self::BILLING_POSTAL_LOSS_LOG . "\n";
@@ -1068,8 +1067,7 @@ class X125010837P
             }
             $out .= "*";
             if ($zipDenial->service) {
-                $log .= FacilityZipDenial::SERVICE_ZIP_LOG . "
-";
+                $log .= FacilityZipDenial::SERVICE_ZIP_LOG . "\n";
             }
             if (FacilityZipDenial::foreignPostalLosesLetters($claim->facilityCountry(), $claim->facilityPostalCode())) {
                 $log .= self::SERVICE_POSTAL_LOSS_LOG . "\n";

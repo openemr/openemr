@@ -219,7 +219,7 @@ class ClaimHoldTest extends TestCase
         $storage->method('getStorage')->willReturn($files);
         $logger = new BillingLogger($storage, $this->createStub(CryptoInterface::class));
 
-        return new class($post, [
+        return new class ($post, [
             self::DENYING_ID => $denying,
             $secondId => $kept,
         ], [
@@ -249,13 +249,22 @@ class ClaimHoldTest extends TestCase
             }
 
             /**
-             * @return array<mixed>
+             * @return list<string>
              */
             public function screen(): array
             {
                 $info = $this->logger->bill_info();
+                if (!is_array($info)) {
+                    return [];
+                }
+                $lines = [];
+                foreach ($info as $line) {
+                    if (is_string($line)) {
+                        $lines[] = $line;
+                    }
+                }
 
-                return is_array($info) ? $info : [];
+                return $lines;
             }
 
             public function log(): string
@@ -305,7 +314,7 @@ class ClaimHoldTest extends TestCase
 
     private function denial(string $billingZip): FacilityZipDenial
     {
-        $claim = new class($billingZip) extends Claim {
+        $claim = new class ($billingZip) extends Claim {
             public function __construct(private readonly string $billingZip)
             {
                 $this->billing_facility = ['id' => 1];

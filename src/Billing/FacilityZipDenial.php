@@ -77,12 +77,12 @@ final readonly class FacilityZipDenial
     {
         $billing = self::nineDigitZipApplies(
             $claim->billingFacilityCountry(),
-            (string) $claim->billingFacilityZip(),
+            $claim->billingFacilityZip(),
         );
         $service = self::serviceLocationIsSent($claim)
             && self::nineDigitZipApplies(
                 $claim->facilityCountry(),
-                (string) $claim->facilityZip(),
+                $claim->facilityZip(),
             );
 
         return new self($billing, $service);

@@ -112,7 +112,7 @@ class FacilityZipDenialTest extends TestCase
         int $billingId,
         int $serviceId,
     ): Claim {
-        return new class($billingCountry, $billingZip, $serviceCountry, $serviceZip, $pos, $billingId, $serviceId) extends Claim {
+        return new class ($billingCountry, $billingZip, $serviceCountry, $serviceZip, $pos, $billingId, $serviceId) extends Claim {
             public function __construct(
                 private readonly string $billingCountry,
                 private readonly string $billingZip,
