@@ -24,6 +24,7 @@
 
 namespace OpenEMR\Billing;
 
+use Composer\Pcre\Preg;
 use edih_271_codes;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\TransferException;
@@ -837,7 +838,7 @@ HTML;
         if (
             !is_string($url)
             || filter_var($url, FILTER_VALIDATE_URL) === false
-            || preg_match('~^https?://~i', $url) !== 1
+            || !Preg::isMatch('~^https?://~i', $url)
         ) {
             ServiceContainer::getLogger()->warning('Invalid real-time X12 eligibility endpoint');
             return $errorMessage;
@@ -893,6 +894,8 @@ HTML;
         ];
 
         $params = [
+            'connect_timeout' => 5,
+            'timeout' => 30,
             'headers' => [
                 'Connection' => 'close',
                 'Content-Type' => 'multipart/form-data; boundary=' . $boundary,

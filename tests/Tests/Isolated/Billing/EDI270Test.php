@@ -13,11 +13,14 @@
 namespace OpenEMR\Tests\Isolated\Billing;
 
 use OpenEMR\Billing\EDI270;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Translation\TranslationCache;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
+use Psr\Log\LoggerInterface;
 
 final class EDI270Test extends TestCase
 {
@@ -313,13 +316,51 @@ final class EDI270Test extends TestCase
                 self::assertStringStartsWith('Error:', $result);
             }
 
-            $partner['x12_eligibility_endpoint'] = 'http://127.0.0.1:1/';
-            $GLOBALS['X12info'] = $partner;
+        } finally {
+            if ($hadX12Info) {
+                $GLOBALS['X12info'] = $previousX12Info;
+            } else {
+                unset($GLOBALS['X12info']);
+            }
+        }
+    }
+
+    public function testRequestEligibilityLogsAConnectionRefusedFailure(): void
+    {
+        $errorMessage = 'Unable to contact the eligibility service. Check the X12 partner configuration and try again.';
+        TranslationCache::set(xlLanguageId(), $errorMessage, $errorMessage);
+        $logger = new class extends AbstractLogger {
+            /** @var list<array{string, array<mixed>}> */
+            public array $records = [];
+
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                $this->records[] = [(string) $message, $context];
+            }
+        };
+        ServiceContainer::override(LoggerInterface::class, $logger);
+
+        $hadX12Info = array_key_exists('X12info', $GLOBALS);
+        $previousX12Info = $GLOBALS['X12info'] ?? null;
+        $GLOBALS['X12info'] = [
+            'id' => 1,
+            'x12_sftp_pass' => '',
+            'x12_sftp_login' => '',
+            'x12_sender_id' => 'SENDER01',
+            'x12_receiver_id' => 'RECEIVER01',
+            'x12_eligibility_endpoint' => 'http://127.0.0.1:1/',
+        ];
+
+        try {
             $result = EDI270::requestEligibility(1, 'ST*270~');
+
             self::assertIsString($result);
             self::assertStringStartsWith('Error:', $result);
             self::assertStringContainsString('Unable to contact the eligibility service.', $result);
+            self::assertCount(1, $logger->records);
+            self::assertSame('Real-time X12 eligibility request failed', $logger->records[0][0] ?? null);
         } finally {
+            ServiceContainer::reset();
             if ($hadX12Info) {
                 $GLOBALS['X12info'] = $previousX12Info;
             } else {
