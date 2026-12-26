@@ -59,12 +59,6 @@ final readonly class PopulationSetResult
             $observationValues[] = $value;
         }
 
-        if (array_key_exists('episode_results', $data)) {
-            // Every supported measure is patient based. An episode-of-care
-            // measure needs this class extended before its fixture can load.
-            throw new \UnexpectedValueException('Episode results are not supported');
-        }
-
         $statements = [];
         $libraries = $data['statements'] ?? null;
         if (!is_array($libraries)) {

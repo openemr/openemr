@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirRelatedPersonService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -16,6 +14,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRRelatedPerson;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\Services\ContactRelationService;
@@ -95,9 +94,9 @@ class FhirRelatedPersonService extends FhirServiceBase implements IResourceUSCIG
         $meta = new FHIRMeta();
         $meta->setVersionId('1');
         if (!empty($dataRecord['last_updated'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['last_updated']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['last_updated'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         foreach ($this->getProfileForVersions(self::USCGI_PROFILE_URI, $this->getSupportedVersions()) as $profile) {
             $meta->addProfile($profile);
@@ -123,7 +122,8 @@ class FhirRelatedPersonService extends FhirServiceBase implements IResourceUSCIG
                     'system' => FhirCodeSystemConstants::HL7_ROLE_CODE,
                     'description' => $description
                 ]
-            ]);
+            ]
+        );
         $fhirRelatedPerson->addRelationship($concept);
     }
 
@@ -137,8 +137,11 @@ class FhirRelatedPersonService extends FhirServiceBase implements IResourceUSCIG
     {
         if (!empty($dataRecord['telecom'])) {
             foreach ($dataRecord['telecom'] as $telecom) {
-                $contactPoint = UtilsService::createContactPoint($telecom['value']
-                    , $telecom['system'], $telecom['use']);
+                $contactPoint = UtilsService::createContactPoint(
+                    $telecom['value'],
+                    $telecom['system'],
+                    $telecom['use']
+                );
                 $fhirRelatedPerson->addTelecom($contactPoint);
             }
         }
@@ -153,7 +156,6 @@ class FhirRelatedPersonService extends FhirServiceBase implements IResourceUSCIG
 
     /**
      * @param  ISearchField[] $openEMRSearchParameters
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -171,7 +173,6 @@ class FhirRelatedPersonService extends FhirServiceBase implements IResourceUSCIG
      * FhirCodeSystemConstants::HL7_ROLE_CODE alias), which map 1:1 to OpenEMR's
      * `related_person_relationship` list_options.option_id values (MTH, FTH, SPS, etc.).
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array

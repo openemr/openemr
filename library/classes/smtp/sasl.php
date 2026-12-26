@@ -9,9 +9,9 @@
 
 define("SASL_INTERACT", 2);
 define("SASL_CONTINUE", 1);
-define("SASL_OK",       0);
-define("SASL_FAIL",    -1);
-define("SASL_NOMECH",  -4);
+define("SASL_OK", 0);
+define("SASL_FAIL", -1);
+define("SASL_NOMECH", -4);
 
 class sasl_interact_class
 {
@@ -159,7 +159,7 @@ class sasl_client_class
         <do>
 {/metadocument}
 */
-    public Function SetCredential($key,$value)
+    public function SetCredential($key, $value)
     {
         $this->credentials[$key]=$value;
     }
@@ -213,21 +213,23 @@ class sasl_client_class
         <do>
 {/metadocument}
 */
-    public Function GetCredentials(&$credentials,$defaults,&$interactions): int
+    public function GetCredentials(&$credentials, $defaults, &$interactions): int
     {
         Reset($credentials);
-        $end=(GetType($key=Key($credentials))!="string");
-        for (;!$end;) {
+        $end=(GetType($key=Key($credentials)) !== "string");
+        for (; !$end;) {
             if (!IsSet($this->credentials[$key])) {
-                if (IsSet($defaults[$key]))
+                if (IsSet($defaults[$key])) {
                     $credentials[$key]=$defaults[$key];
-                else {
+                } else {
                     $this->error="the requested credential ".$key." is not defined";
                     return(SASL_NOMECH);
                 }
-            } else $credentials[$key]=$this->credentials[$key];
+            } else {
+                $credentials[$key]=$this->credentials[$key];
+            }
             Next($credentials);
-            $end=(GetType($key=Key($credentials))!="string");
+            $end=(GetType($key=Key($credentials)) !== "string");
         }
         return(SASL_CONTINUE);
     }
@@ -293,41 +295,46 @@ class sasl_client_class
         <do>
 {/metadocument}
 */
-    public Function Start($mechanisms, &$message, &$interactions)
+    public function Start($mechanisms, &$message, &$interactions)
     {
-        if (strlen((string) $this->error))
+        if (strlen((string) $this->error)) {
             return(SASL_FAIL);
-        if (IsSet($this->driver))
-            return($this->driver->Start($this,$message,$interactions));
+        }
+        if (IsSet($this->driver)) {
+            return($this->driver->Start($this, $message, $interactions));
+        }
         $no_mechanism_error="";
-        for ($m=0;$m<count($mechanisms);$m++) {
+        for ($m=0; $m<count($mechanisms); $m++) {
             $mechanism=$mechanisms[$m];
             if (IsSet($this->drivers[$mechanism])) {
-                if (!class_exists($this->drivers[$mechanism][0]))
+                if (!class_exists($this->drivers[$mechanism][0])) {
                     require(__DIR__."/".$this->drivers[$mechanism][1]);
-                $this->driver=new $this->drivers[$mechanism][0];
+                }
+                $this->driver=new $this->drivers[$mechanism][0]();
                 if ($this->driver->Initialize($this)) {
                     $this->encode_response=1;
-                    $status=$this->driver->Start($this,$message,$interactions);
+                    $status=$this->driver->Start($this, $message, $interactions);
                     switch ($status) {
                         case SASL_NOMECH:
-                            Unset($this->driver);
-                            if (strlen((string) $no_mechanism_error)==0)
+                            $this->driver = null;
+                            if (strlen((string) $no_mechanism_error)==0) {
                                 $no_mechanism_error=$this->error;
+                            }
                             $this->error="";
                             break;
                         case SASL_CONTINUE:
                             $this->mechanism=$mechanism;
                             return($status);
                         default:
-                            Unset($this->driver);
+                            $this->driver = null;
                             $this->error="";
                             return($status);
                     }
                 } else {
-                    Unset($this->driver);
-                    if (strlen((string) $no_mechanism_error)==0)
+                    $this->driver = null;
+                    if (strlen((string) $no_mechanism_error)==0) {
                         $no_mechanism_error=$this->error;
+                    }
                     $this->error="";
                 }
             }
@@ -386,11 +393,12 @@ class sasl_client_class
         <do>
 {/metadocument}
 */
-    public Function Step($response, &$message, &$interactions)
+    public function Step($response, &$message, &$interactions)
     {
-        if (strlen((string) $this->error))
+        if (strlen((string) $this->error)) {
             return(SASL_FAIL);
-        return($this->driver->Step($this,$response,$message,$interactions));
+        }
+        return($this->driver->Step($this, $response, $message, $interactions));
     }
 /*
 {metadocument}
@@ -398,7 +406,6 @@ class sasl_client_class
     </function>
 {/metadocument}
 */
-
 };
 
 /*

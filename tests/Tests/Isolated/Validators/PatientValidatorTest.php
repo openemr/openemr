@@ -20,7 +20,7 @@ use OpenEMR\Validators\PatientValidator;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
-class PatientValidatorTest extends TestCase
+final class PatientValidatorTest extends TestCase
 {
     private PatientValidatorStub $validator;
 
@@ -465,13 +465,8 @@ class PatientValidatorTestStub extends PatientValidator
         if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', (string) $uuid)) {
             return false;
         }
-
         // Return false for specific "non-existent" UUID
-        if ($uuid === '999e4567-e89b-12d3-a456-426614179999') {
-            return false;
-        }
-
         // Return true for all other valid UUIDs
-        return true;
+        return $uuid !== '999e4567-e89b-12d3-a456-426614179999';
     }
 }

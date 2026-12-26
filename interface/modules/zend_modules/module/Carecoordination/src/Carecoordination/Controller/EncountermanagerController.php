@@ -18,18 +18,22 @@ namespace Carecoordination\Controller;
 use Application\Listener\Listener;
 use Carecoordination\Model\CcdaGlobalsConfiguration;
 use Carecoordination\Model\CcdaUserPreferencesTransformer;
+use Carecoordination\Model\EncounterccdadispatchTable;
 use Carecoordination\Model\EncountermanagerTable;
 use DOMDocument;
+use Laminas\Http\Response as LaminasResponse;
 use Laminas\Hydrator\Exception\RuntimeException;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\JsonModel;
 use Laminas\View\Model\ViewModel;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Cqm\QrdaControllers\QrdaReportController;
 use OpenEMR\Services\FacilityService;
@@ -220,8 +224,7 @@ class EncountermanagerController extends AbstractActionController
 
         $facilityService = new FacilityService();
         $billingLocations = $facilityService->getAllBillingLocations();
-
-        $index = new ViewModel([
+        return new ViewModel([
             'details' => $details,
             'form_data' => $params,
             'current_measures' => $measures,
@@ -232,7 +235,6 @@ class EncountermanagerController extends AbstractActionController
             'providers' => $practitioners,
             'billing_facilities' => $billingLocations
         ]);
-        return $index;
     }
 
     /**
@@ -304,7 +306,6 @@ class EncountermanagerController extends AbstractActionController
     }
 
     /**
-     * @param $content
      * @return false|string
      */
     public function buildCCDAHtml($content)
@@ -368,7 +369,7 @@ class EncountermanagerController extends AbstractActionController
         header("Cache-Control: public");
         header("Content-Description: File Transfer");
         // Sanitize filename for Content-Disposition header
-        header("Content-Disposition: attachment; filename=\"" . $this->sanitizeFilename($zip_name) . "\"");
+        header('Content-Disposition: attachment; filename="' . $this->sanitizeFilename($zip_name) . '"');
         header("Content-Type: application/download");
         header("Content-Transfer-Encoding: binary");
         readfile($zip_dir . $zip_name);
@@ -464,7 +465,7 @@ class EncountermanagerController extends AbstractActionController
             header("Cache-Control: public");
             header("Content-Description: File Transfer");
             // Sanitize filename for Content-Disposition header
-            header("Content-Disposition: attachment; filename=\"" . $this->sanitizeFilename($zip_name) . "\"");
+            header('Content-Disposition: attachment; filename="' . $this->sanitizeFilename($zip_name) . '"');
             header("Content-Type: application/download");
             header("Content-Transfer-Encoding: binary");
             readfile($zip_dir . $zip_name);
@@ -476,15 +477,36 @@ class EncountermanagerController extends AbstractActionController
             $view = new ViewModel();
             $view->setTerminal(true);
             return $view;
-        } else {
-            // we return just empty Json, otherwise it triggers an error if we don't return some kind of HTTP response.
-            $view = new JsonModel();
-            $view->setTerminal(true);
-            return $view;
         }
+
+        // we return just empty Json, otherwise it triggers an error if we don't return some kind of HTTP response.
+        $view = new JsonModel();
+        $view->setTerminal(true);
+        return $view;
     }
 
     // note this gets called from the frontend javascript (see public/js/application/sendTo.js::send()
+
+    /**
+     * A patient's referrals as JSON, for the send form's choice of which one a C-CDA goes with. The
+     * list shows each referral's date, recipient and reason, so the caller needs what the Transactions
+     * screen asks for (patients/trans), on top of reaching the patient.
+     */
+    public function referralsAction(): LaminasResponse
+    {
+        $rawPid = $this->getRequest()->getQuery('pid');
+        $pid = is_string($rawPid) && ctype_digit($rawPid) ? (int)$rawPid : 0;
+        if (!$this->isPatientAuthorized($pid)) {
+            AccessDeniedHelper::deny('EncountermanagerController::referralsAction: pid not accessible by caller');
+        }
+        if (!AclMain::aclCheckCore('patients', 'trans')) {
+            AccessDeniedHelper::deny('EncountermanagerController::referralsAction: caller may not read transactions');
+        }
+        $response = new LaminasResponse();
+        $response->getHeaders()->addHeaderLine('Content-Type', 'application/json');
+        $response->setContent(Json::encode((new EncounterccdadispatchTable())->getPatientReferrals($pid), JSON_INVALID_UTF8_SUBSTITUTE));
+        return $response;
+    }
 
     /**
      * @return \Laminas\Stdlib\ResponseInterface
@@ -570,7 +592,6 @@ class EncountermanagerController extends AbstractActionController
      * Recursively delete a directory and all its contents.
      *
      * @param string $dir Directory path to delete
-     * @return void
      */
     private function deleteDirectory(string $dir): void
     {
@@ -597,7 +618,6 @@ class EncountermanagerController extends AbstractActionController
      *
      * @param string $sourceDir   Directory to zip (contents included recursively)
      * @param string $zipFilePath Full path to resulting .zip file
-     * @return void
      */
     private function zipDirectory(string $sourceDir, string $zipFilePath): void
     {

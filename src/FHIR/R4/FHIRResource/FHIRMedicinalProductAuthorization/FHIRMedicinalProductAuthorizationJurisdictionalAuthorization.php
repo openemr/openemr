@@ -79,7 +79,7 @@ class FHIRMedicinalProductAuthorizationJurisdictionalAuthorization extends FHIRB
      * Country of authorization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $country = null;
+    public $country;
 
     /**
      * Jurisdiction within a country.
@@ -91,13 +91,13 @@ class FHIRMedicinalProductAuthorizationJurisdictionalAuthorization extends FHIRB
      * The legal status of supply in a jurisdiction or region.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $legalStatusOfSupply = null;
+    public $legalStatusOfSupply;
 
     /**
      * The start and expected end date of the authorization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $validityPeriod = null;
+    public $validityPeriod;
 
     /**
      * @var string
@@ -298,18 +298,14 @@ class FHIRMedicinalProductAuthorizationJurisdictionalAuthorization extends FHIRB
     {
         $sxe ??= new \SimpleXMLElement('<MedicinalProductAuthorizationJurisdictionalAuthorization xmlns="http://hl7.org/fhir"></MedicinalProductAuthorizationJurisdictionalAuthorization>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->country)) {
             $this->country->xmlSerialize(true, $sxe->addChild('country'));
         }
-        if (0 < count($this->jurisdiction)) {
-            foreach ($this->jurisdiction as $jurisdiction) {
-                $jurisdiction->xmlSerialize(true, $sxe->addChild('jurisdiction'));
-            }
+        foreach ($this->jurisdiction as $jurisdiction) {
+            $jurisdiction->xmlSerialize(true, $sxe->addChild('jurisdiction'));
         }
         if (isset($this->legalStatusOfSupply)) {
             $this->legalStatusOfSupply->xmlSerialize(true, $sxe->addChild('legalStatusOfSupply'));

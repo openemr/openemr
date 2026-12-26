@@ -73,51 +73,51 @@ class FHIRSpecimenCollection extends FHIRBackboneElement implements \JsonSeriali
      * Person who collected the specimen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $collector = null;
+    public $collector;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $collectedDateTime = null;
+    public $collectedDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $collectedPeriod = null;
+    public $collectedPeriod;
 
     /**
      * The span of time over which the collection of a specimen occurred.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $duration = null;
+    public $duration;
 
     /**
      * The quantity of specimen collected; for instance the volume of a blood sample, or the physical measurement of an anatomic pathology sample.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * A coded value specifying the technique that is used to perform the procedure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $method = null;
+    public $method;
 
     /**
      * Anatomical location from which the specimen was collected (if subject is a patient). This is the target site.  This element is not used for environmental specimens.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $bodySite = null;
+    public $bodySite;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $fastingStatusCodeableConcept = null;
+    public $fastingStatusCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $fastingStatusDuration = null;
+    public $fastingStatusDuration;
 
     /**
      * @var string

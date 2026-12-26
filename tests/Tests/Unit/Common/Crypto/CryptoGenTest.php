@@ -7,7 +7,7 @@
  * @package   OpenEMR\Tests\Unit\Common\Crypto
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
- * @license   GNU General Public License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  * @link      https://www.open-emr.org
  */
 
@@ -29,10 +29,7 @@ use ReflectionProperty;
  */
 final class CryptoGenTest extends TestCase
 {
-    /**
-     * @var CryptoGen
-     */
-    private $cryptoGen;
+    private CryptoGen $cryptoGen;
 
     /**
      * @var array<string, mixed> Original $GLOBALS backup
@@ -465,7 +462,7 @@ final class CryptoGenTest extends TestCase
         // Remove version prefix and decode
         $this->assertIsString($encrypted);
         $withoutVersion = substr($encrypted, 3);
-        $raw = base64_decode($withoutVersion);
+        $raw = \OpenEMR\Common\Utils\LenientBase64::decode($withoutVersion);
 
         // Tamper with the HMAC (first 48 bytes) by flipping bits in the first byte
         // Use XOR to guarantee the tampered byte is different from the original
@@ -607,7 +604,7 @@ final class CryptoGenTest extends TestCase
         file_put_contents("{$keyDir}/{$keyVersion->toString()}a", $testKey);
 
         $key = $reflection->invoke($this->cryptoGen, $keyVersion, 'a', KeySource::Drive);
-        $this->assertEquals(base64_decode($testKey), $key);
+        $this->assertEquals(\OpenEMR\Common\Utils\LenientBase64::decode($testKey), $key);
     }
 
     public function testReadExistingNewerVersionKeys(): void
@@ -1077,8 +1074,7 @@ final class CryptoGenTest extends TestCase
         // This guarantees corruption regardless of the random encryption output.
         $prefix = substr($encrypted, 0, 3);
         $base64Part = substr($encrypted, 3);
-        $binary = base64_decode($base64Part, true);
-        self::assertIsString($binary);
+        $binary = \ParagonIE\ConstantTime\Base64::decode($base64Part, true);
         $binary[10] = chr(ord($binary[10]) ^ 0x01);
         $tampered = $prefix . base64_encode($binary);
 

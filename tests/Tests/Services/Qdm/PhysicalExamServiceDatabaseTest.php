@@ -22,7 +22,7 @@ use OpenEMR\Services\Qdm\QdmRequestOne;
 use OpenEMR\Services\Qdm\Services\PhysicalExamService;
 use PHPUnit\Framework\TestCase;
 
-class PhysicalExamServiceDatabaseTest extends TestCase
+final class PhysicalExamServiceDatabaseTest extends TestCase
 {
     // Synthetic patients; no patient_data rows are needed, and every row made here is removed.
     private const PID = 990613;

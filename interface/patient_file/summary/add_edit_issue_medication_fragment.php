@@ -2,6 +2,7 @@
 
 /**
  * add_edit_issue_medication_fragment.php  Represents the medication fields used for the medication type issue list
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

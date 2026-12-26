@@ -22,7 +22,7 @@ use OpenEMR\Pdf\SameOriginUriFilter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class SameOriginUriFilterTest extends TestCase
+final class SameOriginUriFilterTest extends TestCase
 {
     public function testParseSpecBareHostname(): void
     {

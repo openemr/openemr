@@ -18,7 +18,7 @@ use OpenEMR\Billing\BillingProcessor\X12RemoteTracker;
 use phpseclib3\Net\SFTP;
 use PHPUnit\Framework\TestCase;
 
-class X12RemoteTrackerUploadTest extends TestCase
+final class X12RemoteTrackerUploadTest extends TestCase
 {
     /**
      * @return array<string, mixed>

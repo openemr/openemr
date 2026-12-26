@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * The functions of this class support the billing process like the script billing_process.php.
  *
  * @package OpenEMR
@@ -51,7 +51,8 @@ class ParseERA
                 $paytotal = round($paytotal, 2);
                 $adjtotal = round($adjtotal, 2);
                 if ($paytotal != 0 || $adjtotal != 0) {
-                    if ($out['svc'][0]['code'] != 'Claim') {
+                    // A claim can arrive with no service lines (claim-level MIA, no SVC or CAS).
+                    if (($out['svc'][0]['code'] ?? '') != 'Claim') {
                         array_unshift($out['svc'], []);
                         $out['svc'][0]['code'] = 'Claim';
                         $out['svc'][0]['mod'] = '';
@@ -82,7 +83,14 @@ class ParseERA
         }
     }
 
-    public static function parseERA($filename, $cb): string
+    /**
+     * @param callable      $cb      called once per claim payment (CLP loop) with the parsed claim
+     * @param callable|null $checkCb called once per transaction set, at its SE segment and after its last
+     *                               claim, with the same array; a set that has no claims still gets this call.
+     *                               $out['st_has_bpr'] and $out['st_has_trn'] say whether the set had its own
+     *                               BPR and TRN; when one is false the check fields are a previous set's
+     */
+    public static function parseERA($filename, $cb, ?callable $checkCb = null): string
     {
         $delimiter1 = '~';
         $delimiter2 = '|';
@@ -123,7 +131,7 @@ class ParseERA
             $seg = explode($delimiter2, $inline);
             $segid = $seg[0];
 
-            if ($segid == 'ISA') {
+            if ($segid === 'ISA') {
                 if ($out['loopid']) {
                     return 'Unexpected ISA segment';
                 }
@@ -132,7 +140,7 @@ class ParseERA
                 $out['isa_receiver_id'] = trim($seg[8]);
                 $out['isa_control_number'] = trim($seg[13]);
                 // TBD: clear some stuff if we allow multiple transmission files.
-            } elseif ($segid == 'GS') {
+            } elseif ($segid === 'GS') {
                 if ($out['loopid']) {
                     return 'Unexpected GS segment';
                 }
@@ -140,83 +148,97 @@ class ParseERA
                 $out['gs_date'] = trim($seg[4]);
                 $out['gs_time'] = trim($seg[5]);
                 $out['gs_control_number'] = trim($seg[6]);
-            } elseif ($segid == 'ST') {
+            } elseif ($segid === 'ST') {
                 self::parseERA2100($out, $cb);
                 $out['loopid'] = '';
                 $out['st_control_number'] = trim($seg[2]);
                 $out['st_segment_count'] = 0;
-            } elseif ($segid == 'BPR') {
+                // Provider-level adjustments of this transaction set, for a caller that balances the check.
+                // And whether it has its own payment (BPR) and trace number (TRN): without them
+                // the check amount, date and number still hold the previous set's.
+                if (is_array($out)) {
+                    $out['plb'] = [];
+                    $out['st_has_bpr'] = false;
+                    $out['st_has_trn'] = false;
+                }
+            } elseif ($segid === 'BPR') {
                 if ($out['loopid']) {
                     return 'Unexpected BPR segment';
                 }
 
                 $out['check_amount'] = trim($seg[2]);
                 $out['check_date'] = trim($seg[16]); // yyyymmdd
+                if (is_array($out)) {
+                    $out['st_has_bpr'] = true;
+                }
                 // TBD: BPR04 is a payment method code.
-            } elseif ($segid == 'TRN') {
+            } elseif ($segid === 'TRN') {
                 if ($out['loopid']) {
                     return 'Unexpected TRN segment';
                 }
 
                 $out['check_number'] = trim($seg[2]);
                 $out['payer_tax_id'] = substr($seg[3], 1); // 9 digits
+                if (is_array($out)) {
+                    $out['st_has_trn'] = true;
+                }
             //    $out['payer_id'] = trim($seg[4]); no payer id in TRN04 for 5010
                 // Note: TRN04 further qualifies the paying entity within the
                 // organization identified by TRN03.
-            } elseif ($segid == 'REF' && $seg[1] == 'EV') {
+            } elseif ($segid === 'REF' && $seg[1] == 'EV') {
                 if ($out['loopid']) {
                     return 'Unexpected REF|EV segment';
                 }
-            } elseif ($segid == 'CUR' && !$out['loopid']) {
+            } elseif ($segid === 'CUR' && !$out['loopid']) {
                 if ($seg[3] && $seg[3] != 1.0) {
                     return ("We cannot handle foreign currencies!");
                 }
-            } elseif ($segid == 'REF' && !$out['loopid']) {
+            } elseif ($segid === 'REF' && !$out['loopid']) {
                 // ignore
-            } elseif ($segid == 'DTM' && $seg[1] == '405') {
+            } elseif ($segid === 'DTM' && $seg[1] == '405') {
                 if ($out['loopid']) {
                     return 'Unexpected DTM|405 segment';
                 }
 
                 $out['production_date'] = trim($seg[2]); // yyyymmdd
-            } elseif ($segid == 'N1' && $seg[1] == 'PR') { // Loop 1000A is Payer Information.
+            } elseif ($segid === 'N1' && $seg[1] == 'PR') { // Loop 1000A is Payer Information.
                 if ($out['loopid']) {
                     return 'Unexpected N1|PR segment';
                 }
                 $out['loopid'] = '1000A';
                 $out['payer_name'] = trim($seg[2]);
                 $out['payer_id'] = trim($seg[4] ?? ''); // will be overwritten if in REF*2U below
-            } elseif ($segid == 'N3' && $out['loopid'] == '1000A') {
+            } elseif ($segid === 'N3' && $out['loopid'] == '1000A') {
                 $out['payer_street'] = trim($seg[1]);
                 // TBD: N302 may exist as an additional address line.
-            } elseif ($segid == 'N4' && $out['loopid'] == '1000A') {
+            } elseif ($segid === 'N4' && $out['loopid'] == '1000A') {
                 $out['payer_city'] = trim($seg[1]);
                 $out['payer_state'] = trim($seg[2]);
                 $out['payer_zip'] = trim($seg[3]);
-            } elseif ($segid == 'REF' && $out['loopid'] == '1000A') {
+            } elseif ($segid === 'REF' && $out['loopid'] == '1000A') {
                 // Other types of REFs may be given to identify the payer, but we
                 // ignore them.
-                if (trim($seg[1]) == '2U') {
+                if (trim($seg[1]) === '2U') {
                     $out['payer_id'] = trim($seg[2] ?? '');
                 }
-            } elseif ($segid == 'PER' && $out['loopid'] == '1000A') {
+            } elseif ($segid === 'PER' && $out['loopid'] == '1000A') {
                 // TBD: Report payer contact information as a note.
-            } elseif ($segid == 'N1' && $seg[1] == 'PE') { // Loop 1000B is Payee Identification.
+            } elseif ($segid === 'N1' && $seg[1] == 'PE') { // Loop 1000B is Payee Identification.
                 if ($out['loopid'] != '1000A') {
                     return 'Unexpected N1|PE segment';
                 }
                 $out['loopid'] = '1000B';
                 $out['payee_name'] = trim($seg[2]);
                 $out['payee_tax_id'] = trim($seg[4]);
-            } elseif ($segid == 'N3' && $out['loopid'] == '1000B') {
+            } elseif ($segid === 'N3' && $out['loopid'] == '1000B') {
                 $out['payee_street'] = trim($seg[1]);
-            } elseif ($segid == 'N4' && $out['loopid'] == '1000B') {
+            } elseif ($segid === 'N4' && $out['loopid'] == '1000B') {
                 $out['payee_city'] = trim($seg[1]);
                 $out['payee_state'] = trim($seg[2]);
                 $out['payee_zip'] = trim($seg[3]);
-            } elseif ($segid == 'REF' && $out['loopid'] == '1000B') {
+            } elseif ($segid === 'REF' && $out['loopid'] == '1000B') {
                 // Used to report additional ID numbers.  Ignored.
-            } elseif ($segid == 'LX') {
+            } elseif ($segid === 'LX') {
                 //
                 // Loop 2000 provides for logical grouping of claim payment information.
                 // LX is required if any CLPs are present, but so far we do not care
@@ -228,11 +250,11 @@ class ParseERA
 
                 self::parseERA2100($out, $cb);
                 $out['loopid'] = '2000';
-            } elseif ($segid == 'TS2' && $out['loopid'] == '2000') {
+            } elseif ($segid === 'TS2' && $out['loopid'] == '2000') {
                 // ignore
-            } elseif ($segid == 'TS3' && $out['loopid'] == '2000') {
+            } elseif ($segid === 'TS3' && $out['loopid'] == '2000') {
                 // ignore
-            } elseif ($segid == 'CLP') {
+            } elseif ($segid === 'CLP') {
                 // Loop 2100 is Claim Payment Information. The good stuff begins here.
                 if (!$out['loopid']) {
                     return 'Unexpected CLP segment';
@@ -266,7 +288,7 @@ class ParseERA
                 $out['amount_approved'] = trim($seg[4]);
                 $out['amount_patient'] = trim($seg[5]); // pt responsibility, copay + deductible
                 $out['payer_claim_id'] = trim($seg[7]); // payer's claim number
-            } elseif ($segid == 'CAS' && $out['loopid'] == '2100') {
+            } elseif ($segid === 'CAS' && $out['loopid'] == '2100') {
                 // This is a claim-level adjustment and should be unusual.
                 // Handle it by creating a dummy zero-charge service item and
                 // then populating the adjustments into it.  See also code in
@@ -293,57 +315,61 @@ class ParseERA
                     $out['svc'][$i]['adj'][$j]['reason_code'] = $seg[$k];
                     $out['svc'][$i]['adj'][$j]['amount'] = (float)($seg[$k + 1] ?? 0);
                 }
-            } elseif ($segid == 'NM1' && $seg[1] == 'QC' && $out['loopid'] == '2100') { // QC = Patient
+            } elseif ($segid === 'NM1' && $seg[1] == 'QC' && $out['loopid'] == '2100') { // QC = Patient
                 $out['patient_lname'] = trim($seg[3]);
                 $out['patient_fname'] = trim($seg[4]);
                 $out['patient_mname'] = trim($seg[5] ?? '');
                 $out['patient_member_id'] = trim($seg[9] ?? '');
-            } elseif ($segid == 'NM1' && $seg[1] == 'IL' && $out['loopid'] == '2100') { // IL = Insured or Subscriber
+            } elseif ($segid === 'NM1' && $seg[1] == 'IL' && $out['loopid'] == '2100') { // IL = Insured or Subscriber
                 $out['subscriber_lname'] = trim($seg[3]);
                 $out['subscriber_fname'] = trim($seg[4]);
                 $out['subscriber_mname'] = trim($seg[5]);
                 $out['subscriber_member_id'] = trim($seg[9]);
-            } elseif ($segid == 'NM1' && $seg[1] == '82' && $out['loopid'] == '2100') { // 82 = Rendering Provider
+            } elseif ($segid === 'NM1' && $seg[1] == '82' && $out['loopid'] == '2100') { // 82 = Rendering Provider
                 $out['provider_lname'] = trim($seg[3]);
                 $out['provider_fname'] = trim($seg[4]);
                 $out['provider_mname'] = trim($seg[5]);
                 $out['provider_member_id'] = trim($seg[9]);
-            } elseif ($segid == 'NM1' && $seg[1] == 'TT' && $out['loopid'] == '2100') { // TT = Crossover Carrier (Transfer To another payer)
-                $out['crossover'] = 1; //Claim automatic forward case.
-            } elseif ($segid == 'NM1' && $seg[1] == '74' && $out['loopid'] == '2100') { // 74 = Corrected Insured
+            } elseif ($segid === 'NM1' && $seg[1] == 'TT' && $out['loopid'] == '2100') { // TT = Crossover Carrier (Transfer To another payer)
+                $out['crossover'] = 1; // Claim automatic forward case.
+            } elseif ($segid === 'NM1' && $seg[1] == '74' && $out['loopid'] == '2100') { // 74 = Corrected Insured
                 $out['corrected'] = 1; // Updated policy number case.
                 $out['corrected_mbi'] = trim($seg[9] ?? ''); // Usually MBI from Medicare
-            } elseif ($segid == 'NM1' && $out['loopid'] == '2100') { // PR = Corrected Payer
+            } elseif ($segid === 'NM1' && $out['loopid'] == '2100') { // PR = Corrected Payer
                 // $out['warnings'] .= "NM1 segment at claim level ignored.\n";
-            } elseif ($segid == 'MOA' && $out['loopid'] == '2100') {
-                $out['warnings'] .= "MOA segment at claim level ignored.\n";
-            } elseif ($segid == 'REF' && $seg[1] == '1W' && $out['loopid'] == '2100') {
+            } elseif (($segid === 'MOA' || $segid === 'MIA') && $out['loopid'] == '2100') {
+                // Claim-level outpatient (MOA) / inpatient (MIA) adjudication: informational
+                // only, not part of claim balancing. MIA is ignored without a warning.
+                if ($segid === 'MOA') {
+                    $out['warnings'] .= "MOA segment at claim level ignored.\n";
+                }
+            } elseif ($segid === 'REF' && $seg[1] == '1W' && $out['loopid'] == '2100') {
                 // REF segments may provide various identifying numbers, where REF02
                 // indicates the type of number.
                 $out['claim_comment'] = trim($seg[2]);
-            } elseif ($segid == 'REF' && $out['loopid'] == '2100') {
+            } elseif ($segid === 'REF' && $out['loopid'] == '2100') {
                 // ignore
-            } elseif ($segid == 'DTM' && $seg[1] == '050' && $out['loopid'] == '2100') {
+            } elseif ($segid === 'DTM' && $seg[1] == '050' && $out['loopid'] == '2100') {
                 $out['claim_date'] = trim($seg[2]); // yyyymmdd
-            } elseif ($segid == 'DTM' && $seg[1] == '232' && $out['loopid'] == '2100') {
+            } elseif ($segid === 'DTM' && $seg[1] == '232' && $out['loopid'] == '2100') {
                 $out['claim_date'] = trim($seg[2]); // yyyymmdd
-            } elseif ($segid == 'DTM' && $out['loopid'] == '2100') { // 036 = expiration date of coverage
+            } elseif ($segid === 'DTM' && $out['loopid'] == '2100') { // 036 = expiration date of coverage
                 // 050 = date claim received by payer
                 // 233 = claim statement period end
                 // ignore?
-            } elseif ($segid == 'PER' && $out['loopid'] == '2100') {
+            } elseif ($segid === 'PER' && $out['loopid'] == '2100') {
                 $out['payer_insurance'] = trim($seg[2]);
                 $out['warnings'] .= 'Claim contact information: ' .
                     $seg[4] . "\n";
-            } elseif ($segid == 'AMT' && $out['loopid'] == '2100') { // For AMT01 see the Amount Qualifier Codes on
+            } elseif ($segid === 'AMT' && $out['loopid'] == '2100') { // For AMT01 see the Amount Qualifier Codes on
                 // pages 135-135 of the Implementation Guide.
                 // AMT is only good for comments and is not part of claim balancing.
                 $out['warnings'] .= "AMT segment at claim level ignored.\n";
-            } elseif ($segid == 'QTY' && $out['loopid'] == '2100') { // For QTY01 see the Quantity Qualifier Codes on
+            } elseif ($segid === 'QTY' && $out['loopid'] == '2100') { // For QTY01 see the Quantity Qualifier Codes on
                 // pages 137-138 of the Implementation Guide.
                 // QTY is only good for comments and is not part of claim balancing.
                 $out['warnings'] .= "QTY segment at claim level ignored.\n";
-            } elseif ($segid == 'SVC') { // Loop 2110 is Service Payment Information.
+            } elseif ($segid === 'SVC') { // Loop 2110 is Service Payment Information.
                 if (!$out['loopid']) {
                     return 'Unexpected SVC segment';
                 }
@@ -368,7 +394,7 @@ class ParseERA
                 $i = count($out['svc']);
                 $out['svc'][$i] = [];
                 // It seems some payers append the modifier with no separator!
-                if (strlen($svc[1]) == 7 && empty($svc[2])) {
+                if (strlen($svc[1]) === 7 && empty($svc[2])) {
                     $out['svc'][$i]['code'] = substr($svc[1], 0, 5);
                     $out['svc'][$i]['mod'] = substr($svc[1], 5);
                 } else {
@@ -386,12 +412,12 @@ class ParseERA
                 // Note: SVC05, if present, indicates the paid units of service.
                 // It defaults to 1.
             // DTM01 identifies the type of service date:
-            } elseif ($segid == 'DTM' && $out['loopid'] == '2110') {
+            } elseif ($segid === 'DTM' && $out['loopid'] == '2110') {
                 // 472 = a single date of service
                 // 150 = service period start
                 // 151 = service period end
                 $out['dos'] = trim($seg[2]); // yyyymmdd
-            } elseif ($segid == 'CAS' && $out['loopid'] == '2110') {
+            } elseif ($segid === 'CAS' && $out['loopid'] == '2110') {
                 $i = count($out['svc']) - 1;
                 for ($k = 2; $k < 20; $k += 3) {
                     if (empty($seg[$k])) {
@@ -414,19 +440,27 @@ class ParseERA
                     // Note: $seg[$k+2] is "quantity".  A value here indicates a change to
                     // the number of units of service.  We're ignoring that for now.
                 }
-            } elseif ($segid == 'REF' && $out['loopid'] == '2110') {
-                // ignore
-            } elseif ($segid == 'AMT' && $seg[1] == 'B6' && $out['loopid'] == '2110') {
+            } elseif ($segid === 'REF' && $out['loopid'] == '2110') {
+                // REF*6R is the line item control number sent in the 837's loop 2400: billing.id.
+                // Other service-level identifiers are ignored.
+                $lineCtrl = trim($seg[1]) === '6R' ? trim($seg[2] ?? '') : '';
+                if ($lineCtrl !== '' && is_array($out) && is_array($out['svc'] ?? null)) {
+                    $i = array_key_last($out['svc']);
+                    if ($i !== null && is_array($out['svc'][$i])) {
+                        $out['svc'][$i]['line_ctrl'] = $lineCtrl;
+                    }
+                }
+            } elseif ($segid === 'AMT' && $seg[1] == 'B6' && $out['loopid'] == '2110') {
                 $i = count($out['svc']) - 1;
                 $out['svc'][$i]['allowed'] = (float)$seg[2]; // report this amount as a note
-            } elseif ($segid == 'AMT' && $out['loopid'] == '2110') {
+            } elseif ($segid === 'AMT' && $out['loopid'] == '2110') {
                 $out['warnings'] .= "$inline at service level ignored.\n";
-            } elseif ($segid == 'LQ' && $seg[1] == 'HE' && $out['loopid'] == '2110') {
+            } elseif ($segid === 'LQ' && $seg[1] == 'HE' && $out['loopid'] == '2110') {
                 $i = count($out['svc']) - 1;
                 $out['svc'][$i]['remark'] = $seg[2];
-            } elseif ($segid == 'QTY' && $out['loopid'] == '2110') {
+            } elseif ($segid === 'QTY' && $out['loopid'] == '2110') {
                 $out['warnings'] .= "QTY segment at service level ignored.\n";
-            } elseif ($segid == 'PLB') {
+            } elseif ($segid === 'PLB') {
                 // Provider-level adjustments are a General Ledger thing and should not
                 // alter the A/R for the claim, so we just report them as notes.
                 for ($k = 3; $k < 15; $k += 2) {
@@ -434,12 +468,25 @@ class ParseERA
                         break;
                     }
 
+                    // A transaction set with no claim payment has no warnings to add to yet.
+                    $out['warnings'] ??= '';
                     $out['warnings'] .= 'PROVIDER LEVEL ADJUSTMENT (not claim-specific): $' .
                         sprintf('%.2f', $seg[$k + 1]) . " with reason code " . $seg[$k] . "\n";
+                    // PLB03 and its repeats are composites: the reason code, then a reference.
+                    $plbAmount = $seg[$k + 1] ?? 0;
+                    if (is_array($out) && is_array($out['plb'] ?? null)) {
+                        $out['plb'][] = [
+                            'reason' => explode($delimiter3, $seg[$k])[0],
+                            'amount' => is_numeric($plbAmount) ? (float) $plbAmount : 0.0,
+                        ];
+                    }
                     // Note: For PLB adjustment reason codes see IG pages 165-170.
                 }
-            } elseif ($segid == 'SE') {
+            } elseif ($segid === 'SE') {
                 self::parseERA2100($out, $cb);
+                if ($checkCb !== null) {
+                    $checkCb($out);
+                }
                 $out['loopid'] = '';
                 if ($out['st_control_number'] != trim($seg[2])) {
                     return 'Ending transaction set control number mismatch';
@@ -448,7 +495,7 @@ class ParseERA
                 if (($out['st_segment_count'] + 1) != trim($seg[1])) {
                     return 'Ending transaction set segment count mismatch';
                 }
-            } elseif ($segid == 'GE') {
+            } elseif ($segid === 'GE') {
                 if ($out['loopid']) {
                     return 'Unexpected GE segment';
                 }
@@ -456,7 +503,7 @@ class ParseERA
                 if ($out['gs_control_number'] != trim($seg[2])) {
                     return 'Ending functional group control number mismatch';
                 }
-            } elseif ($segid == 'IEA') {
+            } elseif ($segid === 'IEA') {
                 if ($out['loopid']) {
                     return 'Unexpected IEA segment';
                 }
@@ -471,7 +518,7 @@ class ParseERA
             ++$out['st_segment_count'];
         }
 
-        if ($segid != 'IEA') {
+        if ($segid !== 'IEA') {
             return 'Premature end of ERA file';
         }
 
@@ -520,24 +567,24 @@ class ParseERA
             $seg = explode($delimiter2, $inline);
             $segid = $seg[0];
 
-            if ($segid == 'ISA') {
-            } elseif ($segid == 'BPR') {
+            if ($segid === 'ISA') {
+            } elseif ($segid === 'BPR') {
                 ++$check_count;
-                //if ($out['loopid']) return 'Unexpected BPR segment';
+                // if ($out['loopid']) return 'Unexpected BPR segment';
                 $out['check_amount' . $check_count] = trim($seg[2]);
                 $out['check_date' . $check_count] = trim($seg[16]); // yyyymmdd
                 // TBD: BPR04 is a payment method code.
-            } elseif ($segid == 'N1' && $seg[1] == 'PR') {
-                //if ($out['loopid'] != '1000A') return 'Unexpected N1|PE segment';
+            } elseif ($segid === 'N1' && $seg[1] == 'PR') {
+                // if ($out['loopid'] != '1000A') return 'Unexpected N1|PE segment';
                 $out['loopid'] = '1000A';
                 $out['payer_name' . $check_count] = trim($seg[2]);
-            } elseif ($segid == 'N1' && $seg[1] == 'PE') {
-                //if ($out['loopid'] != '1000A') return 'Unexpected N1|PE segment';
+            } elseif ($segid === 'N1' && $seg[1] == 'PE') {
+                // if ($out['loopid'] != '1000A') return 'Unexpected N1|PE segment';
                 $out['loopid'] = '1000B';
                 $out['payee_name' . $check_count] = trim($seg[2]);
                 $out['payee_tax_id' . $check_count] = trim($seg[4]);
-            } elseif ($segid == 'TRN') {
-                //if ($out['loopid']) return 'Unexpected TRN segment';
+            } elseif ($segid === 'TRN') {
+                // if ($out['loopid']) return 'Unexpected TRN segment';
                 $out['check_number' . $check_count] = trim($seg[2]);
                 $out['payer_tax_id' . $check_count] = substr($seg[3], 1); // 9 digits
                 $out['payer_id' . $check_count] = trim($seg[4] ?? '');
@@ -552,7 +599,7 @@ class ParseERA
         $out['check_count'] = $check_count;
         eob_process_era_callback_check($out);
 
-        if ($segid != 'IEA') {
+        if ($segid !== 'IEA') {
             return 'Premature end of ERA file';
         }
 

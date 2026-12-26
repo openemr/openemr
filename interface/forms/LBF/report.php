@@ -15,6 +15,7 @@
 require_once(__DIR__ . '/../../globals.php');
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Core\OEGlobalsBag;
 
 // This function is invoked from printPatientForms in report.inc.php
@@ -46,7 +47,7 @@ function lbf_report($pid, $encounter, $cols, $id, $formname, $no_wrap = false): 
     while ($frow = sqlFetchArray($fres)) {
         $field_id  = $frow['field_id'];
         $currvalue = '';
-        if (isOption($frow['edit_options'], 'H') !== false) {
+        if (LayoutsUtils::isOption(is_string($frow['edit_options']) ? $frow['edit_options'] : null, 'H')) {
             if (isset($shrow[$field_id])) {
                 $currvalue = $shrow[$field_id];
             }

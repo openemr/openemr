@@ -12,8 +12,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Organization Service Crud Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -21,18 +19,12 @@ use Psr\Log\LoggerInterface;
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class FhirOrganizationServiceCrudTest extends TestCase
+final class FhirOrganizationServiceCrudTest extends TestCase
 {
-    /**
-     * @var FacilityFixtureManager
-     */
-    private $fixtureManager;
+    private FacilityFixtureManager $fixtureManager;
 
-    /**
-     * @var FHIROrganization
-     */
-    private $fhirOrganizationFixture;
-    private $fhirOrganizationService;
+    private FHIROrganization $fhirOrganizationFixture;
+    private FhirOrganizationService $fhirOrganizationService;
 
     protected function setUp(): void
     {
@@ -40,7 +32,7 @@ class FhirOrganizationServiceCrudTest extends TestCase
         $fixture = (array) $this->fixtureManager->getSingleFhirFacilityFixture();
         $this->fhirOrganizationFixture = FhirOrganizationSerializer::deserialize($fixture);
         $this->fhirOrganizationService = new FhirOrganizationService();
-        $this->fhirOrganizationService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirOrganizationService->setLogger($this->createMock(LoggerInterface::class));
     }
 
     protected function tearDown(): void
@@ -121,9 +113,7 @@ class FhirOrganizationServiceCrudTest extends TestCase
     public function testAddressSearchDoesNotError(string $param, string $value): void
     {
         // facility and insurance company rows have different address columns
-        $service = $this->fhirOrganizationService;
-        $this->assertInstanceOf(FhirOrganizationService::class, $service);
-        $result = $service->getAll([$param => $value]);
+        $result = $this->fhirOrganizationService->getAll([$param => $value]);
 
         $this->assertTrue($result->isValid());
         $this->assertEmpty($result->getInternalErrors());

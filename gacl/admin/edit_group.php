@@ -14,8 +14,8 @@ if (!empty($_POST)) {
 }
 
 //ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl: ACL Administration", xl("ACL Administration"));
+if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
 
 require_once('gacl_admin.inc.php');
@@ -57,12 +57,9 @@ switch ($postAction) {
                 }
             }
 
-            if (count($retry) > 0) {
-                foreach ($retry as $group_id) {
-                    $gacl_api->del_group($group_id, TRUE, $group_type);
-                }
+            foreach ($retry as $group_id) {
+                $gacl_api->del_group($group_id, TRUE, $group_type);
             }
-
         }
 
         //Return page.
@@ -120,7 +117,7 @@ switch ($postAction) {
 $smarty->assign('group_type', $group_type);
 $smarty->assign('return_page', $return_page);
 
-$smarty->assign('current','edit_'. $group_type .'_group');
+$smarty->assign('current', 'edit_'. $group_type .'_group');
 $smarty->assign('page_title', 'Edit '. strtoupper($group_type) .' Group');
 
 $smarty->assign('phpgacl_version', $gacl_api->get_version());

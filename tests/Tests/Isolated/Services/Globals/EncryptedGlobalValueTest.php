@@ -21,7 +21,7 @@ use OpenEMR\Services\Globals\GlobalSetting;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class EncryptedGlobalValueTest extends TestCase
+final class EncryptedGlobalValueTest extends TestCase
 {
     public function testDecryptForEditReturnsPlaintext(): void
     {

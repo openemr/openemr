@@ -3,6 +3,7 @@
 /**
  * trusted-messages-ajax.php takes data from the POST/GET request, validates the data and then sends a message via the
  * Direct protocol to the trusted email address.  Results / errors are returned via JSON
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
@@ -20,6 +21,7 @@ use OpenEMR\Common\Acl\AccessDeniedResponseFormat;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Services\PatientService;
 
@@ -100,7 +102,7 @@ if (!CsrfUtils::verifyCsrfToken($csrf, session: $session)) {
         }
         /** @var string|int $rawVerify */
         $rawVerify = $_REQUEST['verifyMessageReceived'] ?? 0;
-        $verifyMessageReceived = intval($rawVerify) == 1;
+        $verifyMessageReceived = intval($rawVerify) === 1;
         $isValid = true;
     } catch (AccessDeniedException $error) {
         http_response_code(401);
@@ -162,7 +164,7 @@ if ($isValid) {
 
 try {
     ServiceContainer::getLogger()->debug("trusted-messages-ajax.php result object", $result);
-    echo json_encode($result, JSON_THROW_ON_ERROR);
+    echo Json::encode($result);
 } catch (\Throwable $error) {
     ServiceContainer::getLogger()->error("Failed to encode json response", ['trace' => $error->getTraceAsString(), 'message' => $error->getMessage(), 'result' => $result]);
     http_response_code(500);

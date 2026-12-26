@@ -32,7 +32,7 @@ $therapy_group = (PatientSessionUtil::getPid() === 0)
     ? (SessionWrapperFactory::getInstance()->getActiveSession()->get('therapy_group') ?? 0)
     : 0;
 
-//Check acl
+// Check acl
 $can_view = AclMain::aclCheckCore("groups", "gadd", false, 'view');
 $can_edit = AclMain::aclCheckCore("groups", "gadd", false, 'write');
 
@@ -44,18 +44,18 @@ $statuses_in_meeting = getGroupAttendanceStatuses();
 
 $returnurl = 'encounter_top.php';
 
-//If editing form, get participants from therapy_groups_participant_attendance table. Otherwise get from therapy_groups_participants table.
-if (isset($_GET['id'])) {//clicked edit form
+// If editing form, get participants from therapy_groups_participant_attendance table. Otherwise get from therapy_groups_participants table.
+if (isset($_GET['id'])) {// clicked edit form
     $form_id = $_GET['id'];
-} else {//In case didn't click 'edit' but an attendance form already exists (can't have 2 attendance forms for same encounter)
+} else {// In case didn't click 'edit' but an attendance form already exists (can't have 2 attendance forms for same encounter)
     $result = get_form_id_of_existing_attendance_form($encounter, $therapy_group);
     $form_id = $result['form_id'];
 }
 
 
-if ($form_id) {//If editing a form or the form already exists (inwhich case will automatically go into edit mode for existing form)
+if ($form_id) {// If editing a form or the form already exists (inwhich case will automatically go into edit mode for existing form)
     $participants = getGroupAttendance($form_id);
-} else {//new form
+} else {// new form
     $participants = getParticipants($therapy_group, true);
 }
 

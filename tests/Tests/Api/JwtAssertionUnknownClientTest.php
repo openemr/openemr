@@ -31,7 +31,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
-class JwtAssertionUnknownClientTest extends TestCase
+final class JwtAssertionUnknownClientTest extends TestCase
 {
     private string $baseUrl;
 
@@ -88,7 +88,7 @@ class JwtAssertionUnknownClientTest extends TestCase
             $response->getStatusCode(),
             [400, 401],
             'JWT for a nonexistent client_id must be rejected. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -96,7 +96,7 @@ class JwtAssertionUnknownClientTest extends TestCase
             $body['error'] ?? null,
             ['invalid_request', 'invalid_client'],
             'Nonexistent client must return invalid_request or invalid_client. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
     }
 

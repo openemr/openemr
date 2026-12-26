@@ -73,7 +73,7 @@ class FHIRClaimResponseSubDetail extends FHIRBackboneElement implements \JsonSer
      * A number to uniquely reference the claim sub-detail entry.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $subDetailSequence = null;
+    public $subDetailSequence;
 
     /**
      * The numbers associated with notes below which apply to the adjudication of this item.
@@ -237,15 +237,11 @@ class FHIRClaimResponseSubDetail extends FHIRBackboneElement implements \JsonSer
         if (isset($this->subDetailSequence)) {
             $this->subDetailSequence->xmlSerialize(true, $sxe->addChild('subDetailSequence'));
         }
-        if (0 < count($this->noteNumber)) {
-            foreach ($this->noteNumber as $noteNumber) {
-                $noteNumber->xmlSerialize(true, $sxe->addChild('noteNumber'));
-            }
+        foreach ($this->noteNumber as $noteNumber) {
+            $noteNumber->xmlSerialize(true, $sxe->addChild('noteNumber'));
         }
-        if (0 < count($this->adjudication)) {
-            foreach ($this->adjudication as $adjudication) {
-                $adjudication->xmlSerialize(true, $sxe->addChild('adjudication'));
-            }
+        foreach ($this->adjudication as $adjudication) {
+            $adjudication->xmlSerialize(true, $sxe->addChild('adjudication'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -73,19 +73,19 @@ class FHIRProcedurePerformer extends FHIRBackboneElement implements \JsonSeriali
      * Distinguishes the type of involvement of the performer in the procedure. For example, surgeon, anaesthetist, endoscopist.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $function = null;
+    public $function;
 
     /**
      * The practitioner who was involved in the procedure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $actor = null;
+    public $actor;
 
     /**
      * The organization the device or practitioner was acting on behalf of.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $onBehalfOf = null;
+    public $onBehalfOf;
 
     /**
      * @var string

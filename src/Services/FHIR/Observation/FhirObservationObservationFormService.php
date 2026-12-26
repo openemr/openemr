@@ -26,6 +26,7 @@ use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Services\Search\SearchFieldType;
 use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Services\Search\TokenSearchField;
+use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Validators\ProcessingResult;
 
 class FhirObservationObservationFormService extends FhirServiceBase implements IPatientCompartmentResourceService, IResourceUSCIGProfileService
@@ -39,7 +40,7 @@ class FhirObservationObservationFormService extends FhirServiceBase implements I
     {
         parent::__construct($fhirApiURL);
         $this->observationService = new ObservationService();
-        $this->observationService->setSystemLogger($this->getSystemLogger());
+        $this->observationService->setLogger($this->getLogger());
     }
 
     public function supportsCategory($category): bool
@@ -57,6 +58,7 @@ class FhirObservationObservationFormService extends FhirServiceBase implements I
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array<string, FhirSearchParameterDefinition>
      */
     protected function loadSearchParameters(): array
@@ -103,6 +105,7 @@ class FhirObservationObservationFormService extends FhirServiceBase implements I
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -131,11 +134,11 @@ class FhirObservationObservationFormService extends FhirServiceBase implements I
                 }
                 if (!empty($codeTypes)) {
                     $compoundObCodeWithCodeType = new CompositeSearchField('ob_code_code_type', [], true);
-                    $compoundObCodeWithCodeType->addChild(new TokenSearchField('ob_code', [$codeSearchFieldValue->getCode()]));
+                    $compoundObCodeWithCodeType->addChild(new TokenSearchField('ob_code', [new TokenSearchValue($codeSearchFieldValue->getCode())]));
                     $compoundObCodeWithCodeType->addChild(new TokenSearchField('code_type', $codeTypes));
                     $compoundObCode->addChild($compoundObCodeWithCodeType);
                 } else {
-                    $compoundObCode->addChild(new TokenSearchField('ob_code', [$codeSearchFieldValue->getCode()]));
+                    $compoundObCode->addChild(new TokenSearchField('ob_code', [new TokenSearchValue($codeSearchFieldValue->getCode())]));
                 }
             }
             $openEMRSearchParameters['ob_code'] = $compoundObCode;

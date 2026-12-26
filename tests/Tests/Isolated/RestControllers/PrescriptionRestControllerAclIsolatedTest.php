@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PrescriptionRestControllerAclIsolatedTest
- *
  * Textual invariants for the per-patient ACL gate on the staff REST path
  * (/api/prescription). The gate lives on the controller so the FHIR/SMART
  * path — which delegates to PrescriptionService via
@@ -27,7 +25,7 @@ namespace OpenEMR\Tests\Isolated\RestControllers;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class PrescriptionRestControllerAclIsolatedTest extends TestCase
+final class PrescriptionRestControllerAclIsolatedTest extends TestCase
 {
     private string $controllerContent = '';
 
@@ -64,17 +62,6 @@ class PrescriptionRestControllerAclIsolatedTest extends TestCase
         );
     }
 
-    public function testDenyHelperCallsSquadCheck(): void
-    {
-        // When the patient carries a squad tag, additionally gate on
-        // `squads / <squad>`. Mirrors BearerTokenAuthorizationStrategy.
-        $this->assertMatchesRegularExpression(
-            "/AclMain::aclCheckCore\\(\\s*['\"]squads['\"]\\s*,\\s*\\\$squad\\s*\\)/",
-            $this->controllerContent,
-            'denyIfNoChartAccess must gate on squads/<squad> when the patient carries a squad tag'
-        );
-    }
-
     /**
      * @return array<string, array{string}>
      *
@@ -106,8 +93,8 @@ class PrescriptionRestControllerAclIsolatedTest extends TestCase
     public function testGetAllResolvesPatientByUuidBeforeGate(): void
     {
         // getAll receives the patient uuid via query param. It must resolve
-        // the row (for the squad tag) via findPatientByPatientUuid before
-        // handing to the gate.
+        // the row via findPatientByPatientUuid before handing to the gate so
+        // the gate can confirm the uuid resolves to a real patient.
         $this->assertMatchesRegularExpression(
             '/public function getAll[\s\S]{0,1500}?\$this->prescriptionService->findPatientByPatientUuid\(/',
             $this->controllerContent,

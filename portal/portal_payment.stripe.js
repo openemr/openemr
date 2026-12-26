@@ -1,4 +1,12 @@
+/**
+ * Client-side Stripe card tokenization for the patient portal payment page.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 const stripe = Stripe(publicKey);
+stripe.registerAppInfo({name: 'OpenEMR', version: stripeAppVersion, url: 'https://www.open-emr.org'});
 const elements = stripe.elements();// Custom styling can be passed to options when creating an Element.
 const style = {
     base: {

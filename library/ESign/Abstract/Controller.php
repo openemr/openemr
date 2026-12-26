@@ -25,13 +25,13 @@ abstract class Abstract_Controller implements ViewableIF
     const STATUS_SUCCESS = 'success';
     const STATUS_FAILURE = 'failure';
 
-    protected $_method = null;
-    protected $_params = null;
-    protected $_viewDir = null;
-    protected $_viewScript = null;
-    protected $_viewer = null;
-    protected $_request = null;
-    protected $_view = null;
+    protected $_method;
+    protected $_params;
+    protected $_viewDir;
+    protected $_viewScript;
+    protected $_viewer;
+    protected $_request;
+    protected $_view;
 
     public function __construct(Request $request)
     {

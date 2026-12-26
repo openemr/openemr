@@ -10,7 +10,14 @@
  * Measures whose populations random patients rarely reach also get seed
  * patients, written by hand in seeds/<year>/<measure>.json. Each seed names
  * the measure's data criteria and value sets; seeds are always kept and also
- * serve as bases for the generated variations.
+ * serve as bases for the generated variations. A seed element may give its
+ * own code ({code, system}) in place of the value set's first, for a record
+ * of the criterion's type that the measure should not count.
+ *
+ * The measure files say PATIENT in calculation_method for every measure, also
+ * for those that count visits. This script corrects that before it runs the
+ * engine: a measure whose initial population is a list of visits (or of other
+ * episodes) runs as EPISODE_OF_CARE.
  *
  * The engine is called directly and awaited. The oe-cqm-service HTTP wrapper
  * calls the async Calculator.calculate() without awaiting it and so answers
@@ -343,7 +350,7 @@ function patientFactory(measure, valueSets) {
         const c = valueSetNamed(name, where).concepts[0];
         return { code: c.code, system: c.code_system_oid };
     };
-    const SEED_KEYS = new Set(['ref', 'type', 'valueSet', 'result', 'clazz', 'diagnoses', 'participant', 'relatedTo', ...PERIOD_KEYS, ...DATETIME_KEYS]);
+    const SEED_KEYS = new Set(['ref', 'type', 'valueSet', 'code', 'result', 'clazz', 'diagnoses', 'participant', 'relatedTo', ...PERIOD_KEYS, ...DATETIME_KEYS]);
 
     const seedElement = (item, where) => {
         for (const key of Object.keys(item)) {
@@ -364,7 +371,7 @@ function patientFactory(measure, valueSets) {
                 el[k] = v;
             }
         }
-        el.dataElementCodes = [firstCode(item.valueSet, where)];
+        el.dataElementCodes = [item.code ? { code: item.code.code, system: item.code.system } : firstCode(item.valueSet, where)];
         for (const key of PERIOD_KEYS) {
             if (key in item) {
                 el[key] = { low: item[key][0], high: item[key][1], lowClosed: true, highClosed: true };
@@ -518,9 +525,6 @@ function summarize(result) {
     if (result.observation_values && result.observation_values.length > 0) {
         out.observation_values = result.observation_values;
     }
-    if (result.episode_results && Object.keys(result.episode_results).length > 0) {
-        out.episode_results = result.episode_results;
-    }
     const statements = {};
     for (const s of result.statement_results || []) {
         statements[s.library_name] ??= {};
@@ -642,6 +646,27 @@ async function calculate(measure, valueSets, allPatients) {
     }));
 }
 
+/**
+ * Whether a measure counts episodes, such as visits, and not patients: its
+ * initial population is then a list and not true or false.
+ */
+async function countsEpisodes(measure, valueSets, patients) {
+    const { statement_name: name } = measure.population_sets[0].populations.IPP;
+    for (const patient of patients) {
+        let raw;
+        try {
+            raw = await engine(measure, valueSets, [patient]);
+        } catch {
+            continue;
+        }
+        const [result] = Object.values(raw[patient._id]);
+        const statement = result.statement_results
+            .find((s) => s.library_name === measure.main_cql_library && s.statement_name === name);
+        return Array.isArray(statement.raw);
+    }
+    return false;
+}
+
 const reachedDenominator = (r) => r.DENOM > 0 || r.MSRPOPL > 0 || (r.IPP > 0 && !('DENOM' in r) && !('MSRPOPL' in r));
 const excluded = (r) => r.DENEX > 0 || r.DENEXCEP > 0 || r.MSRPOPLEX > 0;
 
@@ -653,6 +678,9 @@ async function captureMeasure(dir) {
     // the generator reads it as empty, the engine gets the file as published.
     const factory = patientFactory(measure, valueSets.map((vs) => ({ ...vs, concepts: vs.concepts ?? [] })));
     const fresh = Array.from({ length: POOL }, () => factory.create());
+    if (await countsEpisodes(measure, valueSets, fresh)) {
+        measure.calculation_method = 'EPISODE_OF_CARE';
+    }
     const summaries = await calculate(measure, valueSets, fresh);
 
     const seedFile = path.join(path.dirname(module.filename), 'seeds', year, `${name}.json`);

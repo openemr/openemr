@@ -2,6 +2,7 @@
 
 /**
  * SMARTLaunchTokenTest Unit tests the SmartLaunchTokenTest for serialization & deserialization of the token.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -11,12 +12,14 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Unit\FHIR\SMART;
 
 use OpenEMR\FHIR\SMART\SMARTLaunchToken;
 use PHPUnit\Framework\TestCase;
 
-class SMARTLaunchTokenTest extends TestCase
+final class SMARTLaunchTokenTest extends TestCase
 {
     public function testConstructor(): void
     {

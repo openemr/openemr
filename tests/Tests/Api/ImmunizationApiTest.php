@@ -16,7 +16,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -27,7 +29,7 @@ namespace OpenEMR\Tests\Api;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ImmunizationApiTest extends TestCase
+final class ImmunizationApiTest extends TestCase
 {
     private const IMMUNIZATION_API_ENDPOINT = "/apis/default/api/immunization";
 
@@ -54,6 +56,19 @@ class ImmunizationApiTest extends TestCase
         $this->assertSame([], $body["validationErrors"]);
         $this->assertSame([], $body["internalErrors"]);
         $this->assertIsArray($body["data"]);
+    }
+
+    #[Test]
+    public function testGetAllWithArrayFilterReturns400(): void
+    {
+        // An array-valued filter must be rejected, not dropped: dropping it
+        // would return every immunization instead of the filtered set.
+        $response = $this->testClient->get(self::IMMUNIZATION_API_ENDPOINT, ["cvx_code" => ["15"]]);
+        $this->assertSame(400, $response->getStatusCode());
+        $body = json_decode((string) $response->getBody(), true);
+        $this->assertIsArray($body);
+        $this->assertSame(["search" => ["invalid or unsupported search parameter"]], $body["validationErrors"]);
+        $this->assertSame([], $body["data"]);
     }
 
     #[Test]

@@ -1,11 +1,11 @@
 <?php
 
-// Copyright (C) 2010 Rod Roark <rod@sunsetsystems.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 // This provides enhancement functions for the LBFvbf visit form,
 // "Vitals and Body Fat".  It is invoked by interface/forms/LBF/new.php.
@@ -135,7 +135,7 @@ function vbf_temperature_f_changed() {
     $ptrow = sqlQuery("SELECT DOB, sex FROM patient_data WHERE " .
     "pid = ? LIMIT 1", [$pid]);
     $pt_age = 0 + getpatientAge($ptrow['DOB']);
-    $pt_sex = strtoupper(substr((string) $ptrow['sex'], 0, 1)) == 'F' ? 1 : 0;
+    $pt_sex = strtoupper(substr((string) $ptrow['sex'], 0, 1)) === 'F' ? 1 : 0;
 
     echo "// Compute Body Fat Percentage.
 function vbfComputeBF() {

@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  * This test exercises the PHP CCDA converter (InternalToCdaConverter) through
  * CcdaGenerator to ensure the full pipeline produces expected output.
  */
-class CcdaGeneratorTest extends TestCase
+final class CcdaGeneratorTest extends TestCase
 {
     private const FIXTURE_DIR = __DIR__ . '/../../../../data/Services/Modules/CareCoordination/Model/CcdaServiceDocumentRequestor/';
 

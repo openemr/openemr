@@ -73,19 +73,19 @@ class FHIRSubstancePolymerRepeat extends FHIRBackboneElement implements \JsonSer
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $numberOfUnits = null;
+    public $numberOfUnits;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $averageMolecularFormula = null;
+    public $averageMolecularFormula;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $repeatUnitAmountType = null;
+    public $repeatUnitAmountType;
 
     /**
      * Todo.
@@ -266,10 +266,8 @@ class FHIRSubstancePolymerRepeat extends FHIRBackboneElement implements \JsonSer
         if (isset($this->repeatUnitAmountType)) {
             $this->repeatUnitAmountType->xmlSerialize(true, $sxe->addChild('repeatUnitAmountType'));
         }
-        if (0 < count($this->repeatUnit)) {
-            foreach ($this->repeatUnit as $repeatUnit) {
-                $repeatUnit->xmlSerialize(true, $sxe->addChild('repeatUnit'));
-            }
+        foreach ($this->repeatUnit as $repeatUnit) {
+            $repeatUnit->xmlSerialize(true, $sxe->addChild('repeatUnit'));
         }
         if ($returnSXE) {
             return $sxe;

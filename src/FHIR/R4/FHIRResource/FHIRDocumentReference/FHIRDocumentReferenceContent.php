@@ -73,13 +73,13 @@ class FHIRDocumentReferenceContent extends FHIRBackboneElement implements \JsonS
      * The document or URL of the document along with critical metadata to prove content has integrity.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $attachment = null;
+    public $attachment;
 
     /**
      * An identifier of the document encoding, structure, and template that the document conforms to beyond the base format indicated in the mimeType.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $format = null;
+    public $format;
 
     /**
      * @var string

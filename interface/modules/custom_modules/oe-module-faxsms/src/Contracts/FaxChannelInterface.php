@@ -21,8 +21,6 @@ interface FaxChannelInterface
 {
     /**
      * Send a fax through the vendor.
-     *
-     * @return string|bool
      */
     public function sendFax(): string|bool;
 }

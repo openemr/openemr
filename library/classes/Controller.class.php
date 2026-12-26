@@ -18,6 +18,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\RequestTerminator;
+use OpenEMR\Core\ControllerActionArguments;
 use OpenEMR\Core\ControllerInterface;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Storage\CacheDirectory;
@@ -71,13 +72,14 @@ class Controller extends Smarty implements ControllerInterface
     public string $template_mod;
     /**
      * Redeclared from parent to fix incorrect type info
+     *
      * @var string|string[]
      */
     protected $template_dir;
     public string $_current_action; // seems to be unneeded in practice
     public bool $_state;
     public $_args = [];
-    protected $form = null;
+    protected $form;
     protected TwigEnvironment $twig;
 
     public function __construct(?TwigEnvironment $twig = null)
@@ -126,9 +128,9 @@ class Controller extends Smarty implements ControllerInterface
             $varname = preg_replace("/[^A-Za-z0-9_]/", "", (string) $varname);
             $func = "set_" . $varname;
             if ((!(str_starts_with("_", (string) $varname))) && is_callable([$obj,$func])) {
-                //echo "c: $func on w: "  . $var . "<br />";
+                // echo "c: $func on w: "  . $var . "<br />";
 
-                $obj->$func($var, $_POST);
+                $obj->{$func}($var, $_POST);
             }
         }
 
@@ -217,7 +219,7 @@ class Controller extends Smarty implements ControllerInterface
     /**
      * Dispatch to a controller action using explicit 'controller' and 'action' parameters.
      *
-     * This method provides order-independent routing. URLs should use:
+     * This method provides order-independent routing and arguments. URLs should use:
      *   controller.php?controller=document&action=view&patient_id=123&doc_id=456
      *
      * @param array<string|int, mixed> $params Query parameters (typically $_GET)
@@ -258,36 +260,41 @@ class Controller extends Smarty implements ControllerInterface
 
         $controllerObj->_current_action = $action;
 
-        // Build arguments array from remaining params (excluding controller, action, process)
+        // Collect remaining params (excluding controller, action, process)
         $reservedParams = ['controller', 'action', 'process'];
         $args = [];
         foreach ($params as $key => $value) {
-            if (in_array($key, $reservedParams, true)) {
-                continue;
+            if (!in_array($key, $reservedParams, true)) {
+                $args[$key] = $value;
             }
-            // Pass null for empty values (matching act() behavior)
-            $args[$key] = $value === '' ? null : $value;
         }
 
         // Call the action method
         $output = "";
 
-        $callMethod = function (string $method) use ($controllerObj, $args): string {
-            $result = $controllerObj->$method(...array_values($args));
+        $callMethod = function (string $method, array $arguments) use ($controllerObj): string {
+            $result = $controllerObj->{$method}(...$arguments);
             return is_string($result) ? $result : '';
         };
 
         $isProcessing = ($_POST['process'] ?? '') === 'true';
+        $hasProcessMethod = $isProcessing && $this->methodExists($controllerObj, $processMethod);
+        $hasActionMethod = $this->methodExists($controllerObj, $actionMethod);
 
-        if ($isProcessing && $this->methodExists($controllerObj, $processMethod)) {
-            $output .= $callMethod($processMethod);
+        // Resolve the arguments of both methods before calling either, so a request
+        // that is missing one is rejected before the process method writes anything.
+        $processArguments = $hasProcessMethod ? ControllerActionArguments::resolve($controllerObj, $processMethod, $args) : [];
+        $actionArguments = $hasActionMethod ? ControllerActionArguments::resolve($controllerObj, $actionMethod, $args) : [];
+
+        if ($hasProcessMethod) {
+            $output .= $callMethod($processMethod, $processArguments);
             if ($controllerObj->_state === false) {
                 return $output;
             }
         }
 
-        if ($this->methodExists($controllerObj, $actionMethod)) {
-            $output .= $callMethod($actionMethod);
+        if ($hasActionMethod) {
+            $output .= $callMethod($actionMethod, $actionArguments);
         } else {
             throw new NotFoundHttpException("Action '$action' does not exist on controller: $className");
         }
@@ -319,10 +326,12 @@ class Controller extends Smarty implements ControllerInterface
     {
          $url_parts = explode("&", (string) $_SERVER['REQUEST_URI']);
          $link = array_shift($url_parts);
-         //print_r($url_parts);
+         // print_r($url_parts);
 
-        if (!str_contains($url_parts[0], "=")) {
-            $inline_arg = $url_parts[0];
+        $inline_arg = '';
+        $first_part = $url_parts[0] ?? '';
+        if (!str_contains($first_part, "=")) {
+            $inline_arg = $first_part;
             $url_parts[0] = $action;
         } else {
             array_unshift($url_parts, $action);

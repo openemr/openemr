@@ -1,8 +1,6 @@
 <?php
 
 /**
- * UserService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -36,9 +34,6 @@ class UserService
      */
     const SYSTEM_USER_USERNAME = 'oe-system';
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         $this->_includeUsername = false;
@@ -47,7 +42,7 @@ class UserService
     /**
      * Sensitive fields in the database that are excluded by default from the service can be included here.
      * Things such as username are normally excluded.
-     * @param $fields
+     *
      * @return void
      */
     public function toggleSensitiveFields($fields)
@@ -70,13 +65,12 @@ class UserService
      * Given a username, check to ensure user is in a group (and collect the group name)
      * Returns the group name if successful, or false if failure
      *
-     * @param $username
      * @return string|bool
      */
     public function getAuthGroupForUser($username)
     {
         $return = false;
-        $result = privQuery("select `name` from `groups` where BINARY `user` = ?", [$username]);
+        $result = QueryUtils::querySingleRow("select `name` from `groups` where BINARY `user` = ?", [$username], log: false);
         if ($result !== false && !empty($result['name'])) {
             $return = $result['name'];
         }
@@ -178,7 +172,7 @@ class UserService
 
     /**
      * Retrieves a single user that is authorized for the calendar
-     * @param $userId
+     *
      * @return array|null
      */
     public function getUserForCalendar($userId)
@@ -190,6 +184,7 @@ class UserService
     /**
      * Retrieves all the users that have been set to show up on the calendar optionally filtered by the facility if one
      * is provided.
+     *
      * @param string $facility
      * @return array|null
      */
@@ -209,7 +204,7 @@ class UserService
         }
 
         //--------------------------------
-        //(CHEMED) facility filter
+        // (CHEMED) facility filter
         $param2 = "";
         if (!empty($facility)) {
             if (OEGlobalsBag::getInstance()->getBoolean('restrict_user_facility')) {
@@ -227,12 +222,6 @@ class UserService
         // sort by last name -- JRM June 2008
         $query .= " ORDER BY lname, fname ";
         $records = QueryUtils::fetchRecords($query, $bind);
-
-        //if only one result returned take the key/value pairs in array [0] and merge them down into
-        // the base array so that $resultval[0]['key'] is also accessible from $resultval['key']
-        if (count($records) == 1) {
-            $akeys = array_keys($records[0]);
-        }
 
         return ($records ?? null);
     }
@@ -351,8 +340,8 @@ class UserService
             $sql .= ' AND ';
             $whereClauses = [];
             foreach ($search as $fieldName => $fieldValue) {
-                array_push($whereClauses, $fieldName . ' = ?');
-                array_push($sqlBindArray, $fieldValue);
+                $whereClauses[] = $fieldName . ' = ?';
+                $sqlBindArray[] = $fieldValue;
             }
             $sqlCondition = ($isAndCondition == true) ? 'AND' : 'OR';
             $sql .= implode(' ' . $sqlCondition . ' ', $whereClauses);
@@ -375,13 +364,14 @@ class UserService
         $id = sqlQuery("SELECT `id` FROM `users` WHERE BINARY `username` = ?", [$username]);
         if (!empty($id['id'])) {
             return $id['id'];
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     /**
      * Allows any mapping data conversion or other properties needed by a service to be returned.
+     *
      * @param $row The record returned from the database
      */
     protected function createResultRecordFromDatabaseResult($row)
@@ -389,12 +379,12 @@ class UserService
         $uuidFields = $this->getUuidFields();
         if (empty($uuidFields)) {
             return $row;
-        } else {
-            // convert all of our byte columns to strings
-            foreach ($uuidFields as $fieldName) {
-                if (isset($row[$fieldName])) {
-                    $row[$fieldName] = UuidRegistry::uuidToString($row[$fieldName]);
-                }
+        }
+
+        // convert all of our byte columns to strings
+        foreach ($uuidFields as $fieldName) {
+            if (isset($row[$fieldName])) {
+                $row[$fieldName] = UuidRegistry::uuidToString($row[$fieldName]);
             }
         }
         return $row;

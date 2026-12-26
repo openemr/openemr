@@ -23,10 +23,9 @@ class Documents extends AbstractPlugin
 {
     protected $documentsTable;
 
-  /**
-   *
-   * Documents Table Object
-   **/
+    /**
+     * Documents Table Object
+     **/
     public function __construct()
     {
         $this->documentsTable = new DocumentsTable();
@@ -34,6 +33,7 @@ class Documents extends AbstractPlugin
 
     /**
      * getDocument Retrieve Documents from Couch/HDD
+     *
      * @param int $documentId Document ID
      * @param bool $doEncryption Download Encrypted File
      * @param  String $encryption_key Key for Document Encryption

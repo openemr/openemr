@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 
 use const E_USER_DEPRECATED;
 
-class DeprecationTest extends TestCase
+final class DeprecationTest extends TestCase
 {
     private DeprecationMode $originalMode;
 

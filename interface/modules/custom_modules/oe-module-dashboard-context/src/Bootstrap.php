@@ -27,11 +27,7 @@ class Bootstrap
     const MODULE_INSTALLATION_PATH = "/interface/modules/custom_modules/oe-module-dashboard-context";
     const MODULE_NAME = "oe-module-dashboard-context";
 
-    private readonly string $moduleDirectoryName;
-
     private $logger;
-
-    private readonly string $modulePath;
 
     public string $installPath;
 
@@ -42,19 +38,14 @@ class Bootstrap
         private readonly EventDispatcherInterface $eventDispatcher
     ) {
         $this->installPath = OEGlobalsBag::getInstance()->getWebRoot() . self::MODULE_INSTALLATION_PATH;
-        $this->moduleDirectoryName = basename(dirname(__DIR__));
-        $this->modulePath = dirname(__DIR__);
         $this->logger = ServiceContainer::getLogger();
     }
 
-    /**
-     * @return void
-     */
     public function subscribeToEvents(): void
     {
         $this->registerMenuItems();
         $this->registerPageHeadingWidget();
-        //$this->registerDashboardWidget(); // TODO sjp Save if we want to allow user to move the dropdown to top of view.
+        // $this->registerDashboardWidget(); // TODO sjp Save if we want to allow user to move the dropdown to top of view.
     }
 
     public function registerDashboardWidget(): void
@@ -62,9 +53,6 @@ class Bootstrap
         $this->eventDispatcher->addListener(pRenderEvent::EVENT_SECTION_LIST_RENDER_BEFORE, $this->renderDashboardWidget(...));
     }
 
-    /**
-     * @return void
-     */
     public function registerMenuItems(): void
     {
         $this->eventDispatcher->addListener(MenuEvent::MENU_UPDATE, $this->addCustomMenuItem(...));
@@ -72,8 +60,6 @@ class Bootstrap
 
     /**
      * Register the page heading widget renderer (navbar dropdown)
-     *
-     * @return void
      */
     public function registerPageHeadingWidget(): void
     {
@@ -87,8 +73,6 @@ class Bootstrap
     /**
      * Render the context manager widget on the patient dashboard
      * Reserved for future as option of where to locate the widget
-     * @param RenderEvent $event
-     * @return void
      */
     public function renderDashboardWidget(RenderEvent $event): void
     {
@@ -114,9 +98,6 @@ class Bootstrap
      * Render the context selector in the page heading navbar
      * This adds a compact dropdown to the title nav area on the demographics page
      * (between the page title and the action buttons)
-     *
-     * @param PageHeadingRenderEvent $event
-     * @return PageHeadingRenderEvent
      */
     public function renderPageHeadingWidget(PageHeadingRenderEvent $event): PageHeadingRenderEvent
     {
@@ -125,7 +106,7 @@ class Bootstrap
         $this->logger->debug("DashboardContext: PageHeadingRenderEvent fired", ['page_id' => $pageId]);
 
         // Only render on demographics/patient dashboard page
-        if (!in_array($pageId, ['core.mrd'])) {
+        if ($pageId !== 'core.mrd') {
             $this->logger->debug("DashboardContext: Skipping - page_id not matched", ['page_id' => $pageId]);
             return $event;
         }
@@ -152,10 +133,6 @@ class Bootstrap
         return $event;
     }
 
-    /**
-     * @param MenuEvent $event
-     * @return MenuEvent
-     */
     public function addCustomMenuItem(MenuEvent $event): MenuEvent
     {
         $menu = $event->getMenu();

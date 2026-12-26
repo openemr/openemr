@@ -19,7 +19,7 @@ use OpenEMR\Services\FHIR\FhirValueSetService;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class FhirValueSetServiceTest extends TestCase
+final class FhirValueSetServiceTest extends TestCase
 {
     private FhirValueSetService $service;
 

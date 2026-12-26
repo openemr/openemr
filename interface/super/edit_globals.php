@@ -19,7 +19,6 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/globals.inc.php");
 
 /** @var array<string,array<string,array<int,mixed>>> $GLOBALS_METADATA */
@@ -30,6 +29,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthHash;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -41,6 +41,7 @@ use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\Globals\EncryptedGlobalValue;
 use OpenEMR\Services\Globals\GlobalSetting;
+use OpenEMR\Services\Globals\UserSettingsService;
 use Ramsey\Uuid\Uuid;
 
 // Set up crypto object
@@ -98,7 +99,7 @@ function checkCreateCDB(): bool
  */
 function updateBackgroundService($name, $active, $interval)
 {
-    //order important here: next_run change dependent on _old_ value of execute_interval so it comes first
+    // order important here: next_run change dependent on _old_ value of execute_interval so it comes first
     $sql = 'UPDATE background_services SET active=?, '
         . 'next_run = next_run + INTERVAL (? - execute_interval) MINUTE, execute_interval=? WHERE name=?';
     return sqlStatement($sql, [$active, $interval, $interval, $name]);
@@ -120,7 +121,7 @@ function updateBackgroundService($name, $active, $interval)
  */
 function checkBackgroundServices(): void
 {
-    //load up any necessary globals
+    // load up any necessary globals
     $bgservices = sqlStatement(
         "SELECT gl_name, gl_index, gl_value FROM globals WHERE gl_name IN
         (
@@ -134,7 +135,7 @@ function checkBackgroundServices(): void
         OEGlobalsBag::getInstance()->set($globalsrow['gl_name'], $globalsrow['gl_value']);
     }
 
-    //Set up phimail service
+    // Set up phimail service
     $phimail_active = !OEGlobalsBag::getInstance()->getBoolean('phimail_enable') ? '0' : '1';
     $phimail_interval = max(0, OEGlobalsBag::getInstance()->getInt('phimail_interval'));
     updateBackgroundService('phimail', $phimail_active, $phimail_interval);
@@ -149,9 +150,23 @@ function checkBackgroundServices(): void
 
     /**
      * Setup background services for Weno when it is enabled
-     * this is to sync the prescription logs
+     * this is to sync the prescription logs.
+     * weno_rx_enable keeps its value when the module is disabled in Module
+     * Manager, so the module state must agree too. Otherwise saving globals
+     * would restart services whose module code is not loaded.
+     * This matches the module's own rule (ModuleService::setModuleState()):
+     * the services run only when mod_active = 1 and mod_ui_active = 0, i.e.
+     * enabled and configured. mod_ui_active = 1 means installed, disabled, or
+     * enabled with setup incomplete.
      */
-    $wenoservices = (OEGlobalsBag::getInstance()->get('weno_rx_enable') ?? '') == 1 ? '1' : '0';
+    $wenoModule = QueryUtils::querySingleRow(
+        "SELECT `mod_active`, `mod_ui_active` FROM `modules` WHERE `mod_directory` = ?",
+        ['oe-module-weno']
+    );
+    $wenoReady = is_array($wenoModule)
+        && ($wenoModule['mod_active'] ?? 0) == 1
+        && ($wenoModule['mod_ui_active'] ?? 1) == 0;
+    $wenoservices = ($wenoReady && OEGlobalsBag::getInstance()->getBoolean('weno_rx_enable')) ? '1' : '0';
     updateBackgroundService('WenoExchange', $wenoservices, 60);
     updateBackgroundService('WenoExchangePharmacies', $wenoservices, 1440);
 }
@@ -198,10 +213,10 @@ function checkBackgroundServices(): void
                             CurrentRequest::get()->request->getString(EncryptedGlobalValue::undecryptableFieldName($i))
                         );
                         if (!$keepUndecryptable) {
-                            setUserSetting($label, $fldvalue, $authUserID, false);
+                            UserSettingsService::setUserSetting($label, $fldvalue, $authUserID, false);
                         }
                         if (($_POST["toggle_$i"] ?? '') == "YES") {
-                            removeUserSetting($label);
+                            UserSettingsService::removeUserSetting($label);
                         }
 
                         ++$i;
@@ -311,7 +326,7 @@ function checkBackgroundServices(): void
                             sqlStatement('DELETE FROM `globals` WHERE gl_name = ?', [$fldid]);
                             sqlStatement('INSERT INTO `globals` ( gl_name, gl_index, gl_value ) VALUES ( ?, ?, ? )', [$fldid, 0, $fldvalue]);
                         } else {
-                            //error_log("No need to update $fldid");
+                            // error_log("No need to update $fldid");
                         }
                     }
 
@@ -353,7 +368,7 @@ function checkBackgroundServices(): void
     $title = ($userMode) ? xlt("User Settings") : xlt("Configuration");
     ?>
     <title><?php echo $title; ?></title>
-    <?php Header::setupHeader(['common', 'jscolor']); ?>
+    <?php Header::setupHeader(['common', 'jscolor', 'multi-sorted-list-widget']); ?>
 
     <style>
       #oe-nav-ul.tabNav {
@@ -384,10 +399,10 @@ function checkBackgroundServices(): void
         'heading_title' => $heading_title,
         'include_patient_name' => false,// use only in appropriate pages
         'expandable' => true,
-        'expandable_files' => ["edit_globals_xpd"],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => ["edit_globals_xpd"],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
@@ -519,7 +534,7 @@ function checkBackgroundServices(): void
                                         echo " <div class='tab w-100 h-auto" . ($i ? "" : " current") . "' style='font-size: 0.9rem'>\n";
 
                                         echo '<div class="striped">';
-                                        $addendum = $grpname == 'Appearance' ? ' (*' . xl("need to logout/login after changing these settings") . ')' : '';
+                                        $addendum = $grpname === 'Appearance' ? ' (*' . xl("need to logout/login after changing these settings") . ')' : '';
                                         // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
                                         $tabHeading = xlt($grpnameStr);
                                         $addendumHtml = text($addendum);
@@ -606,8 +621,8 @@ function checkBackgroundServices(): void
 
                                                         echo "   <option value='" . attr($key) . "'";
 
-                                                        //Casting value to string so the comparison will be always the same type and the only thing that will check is the value
-                                                        //Tried to use === but it will fail in already existing variables
+                                                        // Casting value to string so the comparison will be always the same type and the only thing that will check is the value
+                                                        // Tried to use === but it will fail in already existing variables
                                                         if ((string)$key == (string)$fldvalue) {
                                                             echo " selected";
                                                         }
@@ -693,7 +708,7 @@ function checkBackgroundServices(): void
 
                                                     echo "  </select>\n";
                                                 } elseif ($fldtype == GlobalSetting::DATA_TYPE_CODE_TYPES) {
-                                                    global $code_types;
+                                                    $code_types = CodeTypeRegistry::codeTypes();
                                                     echo "  <select class='form-control' name='form_$i' id='form_$i'>\n";
                                                     foreach (array_keys($code_types) as $code_key) {
                                                         $codeLabel = is_string($code_types[$code_key]['label'] ?? null) ? $code_types[$code_key]['label'] : '';
@@ -749,6 +764,8 @@ function checkBackgroundServices(): void
                                                         ['card_abrev' => 'card_care_experience', 'card_name' => 'Care Experience Preferences'],
                                                         ['card_abrev' => 'card_treatment_preferences', 'card_name' => 'Treatment Intervention Preferences'],
                                                         ['card_abrev' => 'card_care_plan', 'card_name' => 'Care Plan'],
+                                                        ['card_abrev' => 'card_patient_flags', 'card_name' => 'Patient Flags'],
+                                                        ['card_abrev' => 'card_tasks', 'card_name' => 'Tasks'],
                                                     ];
                                                     echo "  <select multiple class='form-control' name='form_{$i}[]' id='form_{$i}[]' size='14'>\n";
                                                     foreach ($res as $row) {
@@ -818,8 +835,8 @@ function checkBackgroundServices(): void
                                                                 $patternStyle = 'style_';
                                                             }
                                                             if (
-                                                                $tfname == 'style_blue.css' ||
-                                                                $tfname == 'style_pdf.css' ||
+                                                                $tfname === 'style_blue.css' ||
+                                                                $tfname === 'style_pdf.css' ||
                                                                 !preg_match("/^" . $patternStyle . ".*\.css$/", $tfname)
                                                             ) {
                                                                 continue;
@@ -870,7 +887,7 @@ function checkBackgroundServices(): void
                                                             echo "12 AM";
                                                         } elseif ($h < 12) {
                                                             echo "$h AM";
-                                                        } elseif ($h == 12) {
+                                                        } elseif ($h === 12) {
                                                             echo "12 PM";
                                                         } else {
                                                             echo ($h - 12) . " PM";

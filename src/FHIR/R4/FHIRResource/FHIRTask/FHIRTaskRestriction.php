@@ -73,13 +73,13 @@ class FHIRTaskRestriction extends FHIRBackboneElement implements \JsonSerializab
      * Indicates the number of times the requested action should occur.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $repetitions = null;
+    public $repetitions;
 
     /**
      * Over what time-period is fulfillment sought.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * For requests that are targeted to more than on potential recipient/target, for whom is fulfillment sought?
@@ -231,10 +231,8 @@ class FHIRTaskRestriction extends FHIRBackboneElement implements \JsonSerializab
         if (isset($this->period)) {
             $this->period->xmlSerialize(true, $sxe->addChild('period'));
         }
-        if (0 < count($this->recipient)) {
-            foreach ($this->recipient as $recipient) {
-                $recipient->xmlSerialize(true, $sxe->addChild('recipient'));
-            }
+        foreach ($this->recipient as $recipient) {
+            $recipient->xmlSerialize(true, $sxe->addChild('recipient'));
         }
         if ($returnSXE) {
             return $sxe;

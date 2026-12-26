@@ -2,6 +2,7 @@
 
 /**
  * SearchPaginationClauseBuilder handles the building of the pagination query clause for the search query.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>

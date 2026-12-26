@@ -19,12 +19,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Unit\Core;
 
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 use Smarty;
 
-class HeaderTest extends TestCase
+final class HeaderTest extends TestCase
 {
     /** Assets requested in the tests; each maps to a script that must appear exactly once. */
     private const ASSET_MARKERS = [
@@ -46,6 +48,7 @@ class HeaderTest extends TestCase
 
     protected function tearDown(): void
     {
+        CurrentRequest::reset();
         if ($this->compileDir !== '' && is_dir($this->compileDir)) {
             $iterator = new \RecursiveIteratorIterator(
                 new \RecursiveDirectoryIterator($this->compileDir, \FilesystemIterator::SKIP_DOTS),
@@ -137,5 +140,65 @@ class HeaderTest extends TestCase
                 "Asset '$marker' must be included exactly once (duplicate header = the regression)."
             );
         }
+    }
+
+    /**
+     * The tabbed shell asks for tab-scroll by name; it is a module and no other page gets it.
+     */
+    public function testTabScrollIsAModuleLoadedOnlyWhenAskedFor(): void
+    {
+        $selected = Header::setupHeader(['tab-scroll'], false);
+        $this->assertMatchesRegularExpression('#<script[^>]*tab-scroll-init\.js[^>]*type="module"#', $selected);
+
+        $this->assertStringNotContainsString('tab-scroll-init.js', Header::setupHeader([], false));
+    }
+
+    /**
+     * The Users page's dialog module must be async: a plain module waits for the
+     * whole user list to parse, and clicks before then miss the dialog.
+     */
+    public function testUsergroupAdminDialogsIsAnAsyncModule(): void
+    {
+        $selected = Header::setupHeader(['usergroup-admin-dialogs'], false);
+        $this->assertMatchesRegularExpression(
+            '#<script[^>]*usergroup_admin_dialogs\.js[^>]*type="module"[^>]*async="async"#',
+            $selected
+        );
+    }
+
+    /**
+     * A loadInFile asset is matched to the page by its path under the web root, without the query string.
+     */
+    public function testCurrentFileIsTheRequestPathUnderTheWebRoot(): void
+    {
+        $webRoot = OEGlobalsBag::getInstance()->getKernel()->getWebRoot();
+        CurrentRequest::set(HttpRestRequest::create($webRoot . '/interface/main/tabs/main.php?token_main=x'));
+
+        $this->assertSame('interface/main/tabs/main.php', $this->currentFile());
+    }
+
+    /**
+     * With no web request (CLI, console commands) there is no page, and no
+     * warning about a missing REQUEST_URI.
+     */
+    public function testCurrentFileIsEmptyWithNoRequestUri(): void
+    {
+        $saved = $_SERVER['REQUEST_URI'] ?? null;
+        unset($_SERVER['REQUEST_URI']);
+        CurrentRequest::reset();
+        try {
+            $this->assertSame('', $this->currentFile());
+        } finally {
+            if ($saved !== null) {
+                $_SERVER['REQUEST_URI'] = $saved;
+            }
+        }
+    }
+
+    private function currentFile(): string
+    {
+        $current = (new \ReflectionMethod(Header::class, 'getCurrentFile'))->invoke(null);
+        $this->assertIsString($current);
+        return $current;
     }
 }

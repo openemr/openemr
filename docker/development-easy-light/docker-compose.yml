@@ -1,10 +1,13 @@
+# Ports publish on 127.0.0.1 only, so other machines on your network can't
+# reach this stack and its admin / pass login. To reach it from another
+# machine, start it with HOST_BIND_ADDRESS=0.0.0.0.
 services:
   mysql:
     restart: always
-    image: mariadb:12.3.3@sha256:99c125f103f5d081ebbc9ffe064e63daf7f688ac33a5f7f29af2d7260a96debf
+    image: mariadb:12.3.4@sha256:b34e1f2b9d369e43e98f3345357ad009bbbe05ccba97c83f1ee616b6f614d021
     command: ['mariadbd', '--character-set-server=utf8mb4', '--ssl-ca=/etc/ssl/ca.pem', '--ssl_cert=/etc/ssl/server-cert.pem', '--ssl_key=/etc/ssl/server-key.pem']
     ports:
-    - "${WT_MYSQL_PORT:-8320}:3306"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_MYSQL_PORT:-8320}:3306"
     volumes:
     - ../library/sql-ssl-certs-keys/easy/ca.pem:/etc/ssl/ca.pem:ro
     - ../library/sql-ssl-certs-keys/easy/server-cert.pem:/etc/ssl/server-cert.pem:ro
@@ -26,10 +29,10 @@ services:
       retries: 3
   openemr:
     restart: always
-    image: openemr/openemr:flex@sha256:d2069af61e0ae19866a140439a209c6ced49bb940eb260c56750f63c36108dc9
+    image: openemr/openemr:flex@sha256:5099efc021a759fd06c57178419d350c8b847be23ecce716ccd328f5d9d94534
     ports:
-    - "${WT_HTTP_PORT:-8300}:80"
-    - "${WT_HTTPS_PORT:-9300}:443"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_HTTP_PORT:-8300}:80"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_HTTPS_PORT:-9300}:443"
     volumes:
     - ${OPENEMR_DIR:-../..}:/openemr:ro
     - ${OPENEMR_DIR:-../..}:/var/www/localhost/htdocs/openemr:rw
@@ -76,6 +79,7 @@ services:
       OPENEMR_DOCKER_ENV_TAG: easy-dev-docker
       # for v_js_includes in version.php
       OPENEMR__ENVIRONMENT: "dev"
+      OPENEMR_ENABLE_DEMO_SEED: 1
       OPENEMR_SETTING_site_addr_oath: 'https://localhost:${WT_HTTPS_PORT:-9300}'
       OPENEMR_SETTING_oauth_password_grant: 3
       OPENEMR_SETTING_rest_system_scopes_api: 1
@@ -104,9 +108,9 @@ services:
       retries: 3
   phpmyadmin:
     restart: always
-    image: phpmyadmin:5.2.3@sha256:ea83e8920f789d20b8c011306655db081fe9fcdcc6c80b628228612f2dd0a731
+    image: phpmyadmin:5.2.3@sha256:f56eda31dc741a8e2e785ca74afc825e368f1f6dc4ee2f85e70e69c47de5f0c1
     ports:
-    - "${WT_PMA_PORT:-8310}:80"
+    - "${HOST_BIND_ADDRESS:-127.0.0.1}:${WT_PMA_PORT:-8310}:80"
     environment:
       PMA_HOSTS: mysql
     depends_on:

@@ -24,7 +24,6 @@ use Psr\Log\NullLogger;
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 class ApiTestClient
 {
@@ -93,6 +92,7 @@ class ApiTestClient
 
         'user/AllergyIntolerance.read',
         'user/AllergyIntolerance.write',
+        'user/Appointment.read',
         'user/Appointment.write',
         'user/Binary.read',
         'user/CarePlan.read',
@@ -112,9 +112,11 @@ class ApiTestClient
         'user/Encounter.write',
         'user/Goal.read',
         'user/Goal.write',
+        'user/Group.read',
         'user/Immunization.read',
         'user/Immunization.write',
         'user/Location.read',
+        'user/Media.read',
         'user/Medication.read',
         'user/Medication.write',
         'user/MedicationDispense.read',
@@ -122,10 +124,12 @@ class ApiTestClient
         'user/MedicationRequest.write',
         'user/Observation.read',
         'user/Observation.write',
+        'user/OperationDefinition.read',
         'user/Organization.read',
         'user/Organization.write',
         'user/Patient.read',
         'user/Patient.write',
+        'user/Person.read',
         'user/Person.write',
         'user/Practitioner.read',
         'user/Practitioner.write',
@@ -141,8 +145,10 @@ class ApiTestClient
         'user/RelatedPerson.write',
         'user/ServiceRequest.read',
         'user/ServiceRequest.write',
+        'user/Specimen.read',
         'user/Task.read',
         'user/Task.write',
+        'user/ValueSet.read',
 
         'user/allergy.read',
         'user/allergy.write',
@@ -164,6 +170,7 @@ class ApiTestClient
         'user/insurance.read',
         'user/insurance.write',
         'user/insurance.$swap-insurance',
+        'user/insurance.$reopen-charges',
         'user/insurance_company.read',
         'user/insurance_company.write',
         'user/insurance_type.read',
@@ -359,7 +366,7 @@ class ApiTestClient
         $this->client_secret = $clientResponseBody->client_secret;
         // we need to enable the app otherwise we can't use it.
         $clientRepository = new ClientRepository();
-        $clientRepository->setSystemLogger(new NullLogger());
+        $clientRepository->setLogger(new NullLogger());
         $clientEntity = $clientRepository->getClientEntity($this->client_id);
         // @codeCoverageIgnoreStart Defensive guard against ClientRepository contract drift.
         if (!$clientEntity instanceof ClientEntity) {
@@ -500,12 +507,10 @@ class ApiTestClient
     public function put(string $url, string $id, array $body, array $headers = []): ResponseInterface
     {
         $resourceUrl = $url . "/" . $id;
-
-        $putResponse = $this->client->put($resourceUrl, [
+        return $this->client->put($resourceUrl, [
             "headers" => array_merge($this->headers, $headers),
             "body" => json_encode($body)
         ]);
-        return $putResponse;
     }
 
     /**
@@ -516,16 +521,15 @@ class ApiTestClient
     public function patch(string $url, string $id, array $body): ResponseInterface
     {
         $resourceUrl = $url . "/" . $id;
-
-        $patchResponse = $this->client->patch($resourceUrl, [
+        return $this->client->patch($resourceUrl, [
             "headers" => $this->headers,
             "body" => json_encode($body)
         ]);
-        return $patchResponse;
     }
 
     /**
      * Submits a HTTP DELETE request.
+     *
      * @param string $url The target URL (relative)
      * @param string|int $id The resource id
      */

@@ -73,13 +73,13 @@ class FHIRMedicinalProductNamePart extends FHIRBackboneElement implements \JsonS
      * A fragment of a product name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $part = null;
+    public $part;
 
     /**
      * Identifying type for this part of the name (e.g. strength part).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var string

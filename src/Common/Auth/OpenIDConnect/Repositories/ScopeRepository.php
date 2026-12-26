@@ -16,24 +16,28 @@ use InvalidArgumentException;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ResourceScopeEntityList;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Validators\ScopeValidatorFactory;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\RestApiExtend\RestApiScopeEvent;
 use OpenEMR\FHIR\Config\ServerConfig;
-use OpenIDConnectServer\Repositories\ClaimSetRepositoryInterface;
+use OpenEMR\Services\PatientReview\FhirWrite\PatientWritableType;
+use OpenEMR\Services\PatientReview\FhirWrite\PatientWriteClientType;
+use OpenEMR\Services\PatientReview\FhirWrite\PatientWritePolicy;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 use function in_array;
 
 class ScopeRepository implements ScopeRepositoryInterface
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     /**
      * @var ResourceScopeEntityList[] mapped by strings of the ScopeEntity.getScopeLookupKey()
@@ -49,10 +53,6 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     private ServerScopeListEntity $serverScopeList;
 
-    /**
-     * ScopeRepository constructor.
-     * @param SessionInterface|null $session
-     */
     public function __construct(private ?SessionInterface $session = null)
     {
     }
@@ -66,8 +66,49 @@ class ScopeRepository implements ScopeRepositoryInterface
     {
         if (empty($this->serverScopeList)) {
             $this->serverScopeList = new ServerScopeListEntity();
+            $this->serverScopeList->setPatientWriteResources(array_map(
+                static fn (PatientWritableType $type): string => $type->fhirResourceType()->value,
+                $this->getPatientWritePolicy()->advertisedTypes(),
+            ));
         }
         return $this->serverScopeList;
+    }
+
+    /**
+     * Which patient app writes the site accepts, read each time so a change applies at once.
+     */
+    private function getPatientWritePolicy(): PatientWritePolicy
+    {
+        return PatientWritePolicy::fromGlobals(OEGlobalsBag::getInstance());
+    }
+
+    /**
+     * A patient write scope (patient/<Resource>.c or .u) is issued only to a kind of client the
+     * site's mode allows to write that type. The hold checks again on every request, so a token
+     * issued before the mode was turned down still can't write.
+     */
+    private function grantsPatientWriteScope(ScopeEntity $scope, ClientEntity $client, PatientWritePolicy $policy): bool
+    {
+        if ($scope->getContext() !== 'patient' || !$scope->isResourcePermissionScope()) {
+            return true;
+        }
+        // Only a scope that is nothing but create and update, on a type patient apps can write,
+        // is dropped: a scope can't be granted in part, and dropping one that also reads would
+        // take away the app's read access. The hold refuses the write on every request anyway.
+        $permissions = $scope->getPermissions()->getPermissionsAsArray();
+        $writesOnly = ($permissions['create'] || $permissions['update'])
+            && !$permissions['read'] && !$permissions['search'] && !$permissions['delete'];
+        $writableResources = array_map(
+            static fn (PatientWritableType $type): string => $type->fhirResourceType()->value,
+            PatientWritableType::cases(),
+        );
+        if (!$writesOnly || !in_array($scope->getResource(), $writableResources, true)) {
+            return true;
+        }
+        $clientType = in_array($client->isConfidential(), [true, 1, '1'], true)
+            ? PatientWriteClientType::Confidential
+            : PatientWriteClientType::Public;
+        return $policy->grantsWriteScope($clientType, $scope->getResource());
     }
 
 
@@ -86,15 +127,15 @@ class ScopeRepository implements ScopeRepositoryInterface
     /**
      * We check the scopes against the server supported scopes.
      * Checking the request against the client scopes comes later in the authorization process.
+     *
      * @param string $identifier
-     * @return ScopeEntity|null
      */
     public function getScopeEntityByIdentifier($identifier): ?ScopeEntity
     {
         if (empty($this->validationScopes)) {
-            $this->getSystemLogger()->debug("ScopeRepository->getScopeEntityByIdentifier() attempting to build validation scopes");
+            $this->logger()->debug("ScopeRepository->getScopeEntityByIdentifier() attempting to build validation scopes");
             $currentSmartScopes = $this->getCurrentSmartScopes();
-            $this->getSystemLogger()->debug("ScopeRepository->getScopeEntityByIdentifier() ", ['supportedServerScopes' => $currentSmartScopes]);
+            $this->logger()->debug("ScopeRepository->getScopeEntityByIdentifier() ", ['supportedServerScopes' => $currentSmartScopes]);
             $this->validationScopes = $this->buildScopeValidatorArray($currentSmartScopes);
         }
         $scopeIdentifier = null;
@@ -102,24 +143,21 @@ class ScopeRepository implements ScopeRepositoryInterface
             $scopeIdentifier = ScopeEntity::createFromString($identifier);
             $scopeLookupKey = $scopeIdentifier->getScopeLookupKey();
             if (
-                !(
-                    isset($this->validationScopes[$scopeLookupKey])
-                    && $this->validationScopes[$scopeLookupKey]->grantsScope($scopeIdentifier)
-                )
+                !isset($this->validationScopes[$scopeLookupKey]) || !$this->validationScopes[$scopeLookupKey]->grantsScope($scopeIdentifier)
             ) {
-                $this->getSystemLogger()->debug("ScopeRepository->getScopeEntityByIdentifier() scope requested does not exist in system", [
+                $this->logger()->debug("ScopeRepository->getScopeEntityByIdentifier() scope requested does not exist in system", [
                     "identifier" => $identifier
                 ]);
                 $scopeIdentifier = null;
             }
         } catch (InvalidArgumentException $exception) {
-            $this->getSystemLogger()->error("ScopeRepository->getScopeEntityByIdentifier() invalid scope format for identifier", [
+            $this->logger()->error("ScopeRepository->getScopeEntityByIdentifier() invalid scope format for identifier", [
                 "scope" => $identifier,
                 "exception" => $exception->getMessage()
             ]);
         }
         if ($scopeIdentifier == null) {
-            $this->getSystemLogger()->error("ScopeRepository->getScopeEntityByIdentifier() request access to invalid scope", [
+            $this->logger()->error("ScopeRepository->getScopeEntityByIdentifier() request access to invalid scope", [
                 "scope" => $identifier
             ]);
         }
@@ -128,9 +166,6 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     /**
      * @param ScopeEntity[] $scopes
-     * @param $grantType
-     * @param ClientEntityInterface $clientEntity
-     * @param $userIdentifier
      * @return array|ScopeEntityInterface[]
      */
     public function finalizeScopes(
@@ -139,7 +174,7 @@ class ScopeRepository implements ScopeRepositoryInterface
         ClientEntityInterface $clientEntity,
         $userIdentifier = null
     ): array {
-        $this->getSystemLogger()->debug("Attempting to finalize scopes", [
+        $this->logger()->debug("Attempting to finalize scopes", [
             'scopeCount' => count($scopes),
             'grantType' => $grantType,
             'clientEntity' => $clientEntity,
@@ -156,6 +191,7 @@ class ScopeRepository implements ScopeRepositoryInterface
             $clientScopes = is_array($registeredScopes) ? array_values(array_filter($registeredScopes, is_string(...))) : [];
             $clientValidatorArray = $this->buildScopeValidatorArray($clientScopes);
             $grantTypePolicy = new ClientGrantTypePolicy();
+            $patientWritePolicy = $this->getPatientWritePolicy();
             foreach ($scopes as $scope) {
                 $scopeListNames[] = $scope->getIdentifier();
                 $lookupKey = $scope->getScopeLookupKey();
@@ -163,13 +199,14 @@ class ScopeRepository implements ScopeRepositoryInterface
                     isset($clientValidatorArray[$lookupKey])
                     && $clientValidatorArray[$lookupKey]->grantsScope($scope)
                     && $grantTypePolicy->grantAllowsScope($grantType, $scope)
+                    && $this->grantsPatientWriteScope($scope, $clientEntity, $patientWritePolicy)
                 ) {
                     $finalizedScopes[] = $scope;
                     $finalizedScopeNames[] = $scope->getIdentifier();
                 }
             }
         } else {
-            $this->getSystemLogger()->error("client entity was not an instance of ClientEntity and scopes could not be retrieved");
+            $this->logger()->error("client entity was not an instance of ClientEntity and scopes could not be retrieved");
         }
 
         // If a nonce is passed in, add a nonce scope for id token nonce claim
@@ -180,7 +217,7 @@ class ScopeRepository implements ScopeRepositoryInterface
             $finalizedScopeNames[] = "nonce";
         }
 
-        $this->getSystemLogger()->debug(
+        $this->logger()->debug(
             "ScopeRepository->finalizeScopes() scopes finalized ",
             ['finalizedScopes' => $finalizedScopeNames, 'clientScopes' => $clientScopes
             ,
@@ -212,7 +249,7 @@ class ScopeRepository implements ScopeRepositoryInterface
      */
     public function getCurrentSmartScopes(): array
     {
-        $this->getSystemLogger()->debug("ScopeRepository->getCurrentSmartScopes() setting up smart scopes");
+        $this->logger()->debug("ScopeRepository->getCurrentSmartScopes() setting up smart scopes");
         $scopesSupportedList = $this->getServerScopeList()->getAllSupportedScopesList();
 
         // for backwards compatibility we are going to fire for all three scope types, FHIR being first
@@ -270,9 +307,9 @@ class ScopeRepository implements ScopeRepositoryInterface
             return $this->getServerScopeList()->lookupDescriptionForFullScopeString($scope->getIdentifier());
         } elseif (!empty($scope->getOperation())) {
             return $this->lookupDescriptionForResourceOperation($scope);
-        } else {
-            return $this->lookupDescriptionForSmartScope($scope);
         }
+
+        return $this->lookupDescriptionForSmartScope($scope);
     }
 
     private function lookupDescriptionForSmartScope(ScopeEntity $scope): string
@@ -327,6 +364,10 @@ class ScopeRepository implements ScopeRepositoryInterface
                 'insurance' => xl("Permission to swap the insurance position for a patient (such as primary and secondary insurance)"),
                 default => xl("Permission to swap the insurance for resource type") . " " . $resource,
             }
+            ,'$reopen-charges' => match ($scope->getResource()) {
+                'insurance' => xl("Permission to list and reopen the charges that were billed before an insurance policy was on file"),
+                default => xl("Permission to reopen charges for resource type") . " " . $resource,
+            }
             ,'$run' => match ($scope->getResource()) {
                 'background_service' => xl("Permission to trigger execution of a named background service"),
                 default => xl("Permission to invoke the \$run operation on resource type") . " " . $resource,
@@ -337,6 +378,7 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     /**
      * Checks if the given scopes array requires any manual approval by an administrator before an oauth2 client can be authorized
+     *
      * @param bool $is_confidential_client Whether the client is confidential (can keep a secret safe) or a public app
      * @param string[] $scopes The scopes to be checked to see if we need manual approval
      * @param string $oauthManualApprovalSetting The OAuthManualApproval setting from the globals table
@@ -375,7 +417,6 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     /**
      * @param string[] $scopes
-     * @return bool
      */
     private function hasUserScopes(array $scopes): bool
     {
@@ -384,10 +425,14 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     /**
      * @param string[] $scopes
-     * @return bool
      */
     private function hasSystemScopes(array $scopes): bool
     {
         return ScopeEntity::arrayHasContext($scopes, 'system');
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

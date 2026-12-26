@@ -2,6 +2,7 @@
 
 /**
  * ModuleconfigController.php
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

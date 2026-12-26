@@ -87,6 +87,15 @@ $allowVoice = OEGlobalsBag::getInstance()->get('oe_enable_voice');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
+// Core's Services menu and message inbox link to this module only through these events.
+BootstrapService::subscribeMessagingLinks(
+    $dispatcher,
+    OEGlobalsBag::getInstance()->getWebRoot() . '/interface/modules/custom_modules/oe-module-faxsms',
+    ServiceType::fromValue($allowFax) !== ServiceType::DISABLED,
+    ServiceType::fromValue($allowSMS) !== ServiceType::DISABLED,
+    $session,
+);
+
 if ($allowVoice) {
     $voiceVendorId = is_numeric($allowVoice) ? (int)$allowVoice : 0;
     if (ServiceType::tryFrom($voiceVendorId) !== ServiceType::VOICE) {
@@ -344,6 +353,6 @@ if ($allowSMSButtons) {
     $eventDispatcher->addListener(SendSmsEvent::JAVASCRIPT_READY_SMS_POST, 'oe_module_faxsms_sms_render_javascript_post_load');
 }
 
-if (!(empty($session->get('authUserID')) && $session->get('pid')) && ($allowSMS || $allowEmail || $allowVoice)) {
+if ((!empty($session->get('authUserID')) || !$session->get('pid')) && ($allowSMS || $allowEmail || $allowVoice)) {
     (new NotificationEventListener($eventDispatcher, OEGlobalsBag::getInstance()->getKernel()))->subscribeToEvents();
 }

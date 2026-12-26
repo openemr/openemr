@@ -33,15 +33,11 @@ use OpenEMR\Services\PatientIssuesService;
 $pid ??= null;
 $webroot = OEGlobalsBag::getInstance()->getWebRoot();
 $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
-$patdata = getPatientData($pid, "fname,lname,squad");
+$patdata = getPatientData($pid, "fname,lname");
 
 $thisauth = ((AclMain::aclCheckCore('encounters', 'notes', '', 'write') ||
             AclMain::aclCheckCore('encounters', 'notes_a', '', 'write')) &&
             AclMain::aclCheckCore('patients', 'med', '', 'write'));
-
-if ($patdata['squad'] && ! AclMain::aclCheckCore('squads', $patdata['squad'])) {
-     $thisauth = 0;
-}
 
 if (!$thisauth) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for encounters/notes or patients/med: Issues and Encounters", xl("Issues and Encounters"));
@@ -73,7 +69,7 @@ if (!empty($_POST['form_save'])) {
 
 
     echo "<html><body>"
-    . "<script type=\"text/javascript\" src=\"" . $webroot . "/interface/main/tabs/js/include_opener.js\"></script>"
+    . '<script type="text/javascript" src="' . $webroot . "/interface/main/tabs/js/include_opener.js?v=" . attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')) . '"></script>'
     . "<script>\n";
     if ($alertmsg) {
         echo " alert(" . js_escape($alertmsg) . ");\n";

@@ -10,8 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//header("Permissions-Policy: speaker=(self)");
-//header("Feature-Policy: speaker 'self'");
+// header("Permissions-Policy: speaker=(self)");
+// header("Feature-Policy: speaker 'self'");
 
 $sessionAllowWrite = true;
 require_once(__DIR__ . "/../../../globals.php");
@@ -46,7 +46,7 @@ $clientApp = AppDispatch::getApiService($serviceType);
 $service = $clientApp::getServiceType();
 $serviceEnum = ServiceType::fromValue($service);
 $title = $serviceEnum->getTranslatedDisplayName();
-$tabTitle = $serviceType == "sms" ? xlt('SMS') : ($serviceType == "email" ? xlt('Email') : xlt('FAX'));
+$tabTitle = $serviceType === "sms" ? xlt('SMS') : ($serviceType === "email" ? xlt('Email') : xlt('FAX'));
 // Single source of truth for which tabs/columns this service+channel renders.
 $uiTabs = MessageUiProfile::tabs($serviceEnum, $serviceType);
 $site_id = $session->get('site_id');
@@ -143,11 +143,11 @@ $site_id = $session->get('site_id');
                             </button>
                             <div class="dropdown-menu" role="menu">
                                 <a class="dropdown-item" href="#" onclick="doSetup(event)"><?php echo xlt('Account Credentials'); ?></a>
-                                <?php if ($serviceType == 'sms') { ?>
+                                <?php if ($serviceType === 'sms') { ?>
                                     <a class="dropdown-item" href="#" onclick="popNotify('', './library/rc_sms_notification.php?dryrun=1&type=sms&site=<?php echo attr($site_id) ?>')"><?php echo xlt('Test SMS Reminders'); ?></a>
                                     <a class="dropdown-item" href="#" onclick="popNotify('live', './library/rc_sms_notification.php?type=sms&site=<?php echo attr($site_id) ?>')"><?php echo xlt('Send SMS Reminders'); ?></a>
                                 <?php } ?>
-                                <?php if ($serviceType == 'email') { ?>
+                                <?php if ($serviceType === 'email') { ?>
                                     <a class="dropdown-item" href="#" onclick="popNotify('', './library/rc_sms_notification.php?dryrun=1&type=email&site=<?php echo attr($site_id) ?>')"><?php echo xlt('Test Email Reminders'); ?></a>
                                     <a class="dropdown-item" href="#" onclick="popNotify('live', './library/rc_sms_notification.php?type=email&site=<?php echo attr($site_id) ?>')"><?php echo xlt('Send Email Reminders'); ?></a>
                                 <?php } ?>
@@ -187,7 +187,7 @@ $site_id = $session->get('site_id');
                             </li>
                             <?php $faxsmsFirstTab = false; ?>
                         <?php } ?>
-                        <?php if ($serviceType == 'email') {
+                        <?php if ($serviceType === 'email') {
                             $param = ['is_universal' => 1, 'type' => 'email'];
                             OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(
                                 new SendNotificationEvent($pid ?? 0, $param),

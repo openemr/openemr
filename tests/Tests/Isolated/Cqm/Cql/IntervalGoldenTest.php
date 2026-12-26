@@ -23,7 +23,7 @@ use OpenEMR\Cqm\Cql\Util\CqlMath;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class IntervalGoldenTest extends TestCase
+final class IntervalGoldenTest extends TestCase
 {
     use GoldenCodec;
 

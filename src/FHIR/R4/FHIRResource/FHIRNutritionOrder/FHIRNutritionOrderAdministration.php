@@ -73,23 +73,23 @@ class FHIRNutritionOrderAdministration extends FHIRBackboneElement implements \J
      * The time period and frequency at which the enteral formula should be delivered to the patient.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $schedule = null;
+    public $schedule;
 
     /**
      * The volume of formula to provide to the patient per the specified administration schedule.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $rateQuantity = null;
+    public $rateQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $rateRatio = null;
+    public $rateRatio;
 
     /**
      * @var string

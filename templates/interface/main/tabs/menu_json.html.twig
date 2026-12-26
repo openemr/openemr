@@ -1,5 +1,3 @@
-<?php
-
 {#
  # Menu loader.
  #
@@ -8,13 +6,13 @@
  # @author    Kevin Yeh <kevin.y@integralemr.com>
 # @author    Robert Down <robertdown@live.com>
 # @author    Brady Miller <brady.g.miller@gmail.com>
+# @author    David Eschelbacher <psoas@tampabay.rr.com>
 # @copyright Copyright (c) 2016 Kevin Yeh <kevin.y@integralemr.com>
 # @copyright Copyright (c) 2017 Brady Miller <brady.g.miller@gmail.com>
+# @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
 # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 #}
 
-
-?>
 <script>
 
     function menu_entry(object)
@@ -108,7 +106,33 @@
             process_menu_object(objects[menuIdx],entries);
         }
         app_view_model.application_data.menu(entries);
+        size_collapsed_menu();
     }
+
+    /**
+     * Collapsed main menu (below the navbar's xl breakpoint, see
+     * tabs-collapsed-menu.scss): size the open sidebar to its longest item plus
+     * 1rem and have the page pushed over by the same width. Runs when the menu
+     * opens and again when it is rebuilt while open, so new labels still fit.
+     * Does nothing unless the menu is showing as the sidebar.
+     */
+    function size_collapsed_menu()
+    {
+        var menu=document.getElementById('mainMenu');
+        var mainBox=document.getElementById('mainBox');
+        if (!menu || !mainBox || !menu.classList.contains('show') || getComputedStyle(menu).position!=='absolute') {
+            return;
+        }
+        mainBox.style.removeProperty('--oe-collapsed-menu-width');
+        var rem=parseFloat(getComputedStyle(document.documentElement).fontSize);
+        mainBox.style.setProperty('--oe-collapsed-menu-width', Math.ceil(menu.getBoundingClientRect().width + rem) + 'px');
+        mainBox.classList.add('oe-collapsed-menu-open');
+    }
+    // Delegated: this script runs in the page head, before #mainMenu exists.
+    $(document).on('shown.bs.collapse', '#mainMenu', size_collapsed_menu)
+        .on('hidden.bs.collapse', '#mainMenu', function() {
+            document.getElementById('mainBox').classList.remove('oe-collapsed-menu-open');
+        });
     var menu_objects={{ menu_restrictions|json_encode }};
     app_view_model.application_data.menu=ko.observableArray();
     build_main_menu(menu_objects);

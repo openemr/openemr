@@ -111,9 +111,10 @@ class CcdController extends AbstractActionController
         return $view;
     }
     /**
-    * Table gateway
-    * @return \Carecoordination\Model\CcdTable
-    */
+     * Table gateway
+     *
+     * @return \Carecoordination\Model\CcdTable
+     */
     public function getCcdTable()
     {
         return $this->ccdTable;

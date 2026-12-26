@@ -11,6 +11,7 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2016 Kevin Yeh <kevin.y@integralemr.com>
  * @copyright Copyright (c) 2016-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
@@ -27,12 +28,17 @@ use ESign\Api;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\MainScreenToken;
+use OpenEMR\Common\Session\MainScreenTokenDecision;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEEnvBag;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Main\Tabs\RenderEvent;
+use OpenEMR\Events\Messaging\ServiceInboxEvent;
 use OpenEMR\Menu\MainMenuData;
 use OpenEMR\Services\LogoService;
 use OpenEMR\Services\ProductRegistrationService;
@@ -64,6 +70,10 @@ if ($disableTelemetry) {
     $allowTelemetry = false;
 }
 
+// A messaging module supplies the inboxes behind the Services menu, which stays hidden without one.
+$serviceInbox = new ServiceInboxEvent();
+OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($serviceInbox, ServiceInboxEvent::EVENT_NAME);
+
 // If running unit tests, then disable the registration dialog
 if ($session->get('testing_mode', false)) {
     $allowRegisterDialog = false;
@@ -76,19 +86,33 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
 // Ensure token_main matches so this script can not be run by itself
 //  If tokens do not match, then destroy the session and go back to log in screen
 $token_main_php = $session->get('token_main_php');
-if (
-    $token_main_php === null ||
-    (!array_key_exists('token_main', $_GET) || $_GET['token_main'] === '') ||
-    $_GET['token_main'] !== $token_main_php
-) {
+try {
+    $presentedToken = CurrentRequest::get()->query->getString('token_main');
+} catch (\Symfony\Component\HttpFoundation\Exception\BadRequestException) {
+    $presentedToken = '';
+}
+$expectedToken = is_string($token_main_php) ? $token_main_php : null;
+$acceptedAt = $session->get('token_main_php_at');
+if (is_string($acceptedAt) && ctype_digit($acceptedAt)) {
+    $acceptedAt = (int) $acceptedAt;
+}
+if (!is_int($acceptedAt)) {
+    $acceptedAt = null;
+}
+$decision = MainScreenToken::decide(
+    $expectedToken,
+    $presentedToken,
+    $acceptedAt,
+    time(),
+    OEGlobalsBag::getInstance()->get('prevent_browser_refresh') > 1
+);
+if ($decision === MainScreenTokenDecision::Reject) {
 // Below functions are from auth.inc, which is included in globals.php
     authCloseSession();
     authLoginScreen(false);
 }
-// this will not allow copy/paste of the link to this main.php page or a refresh of this main.php page
-//  (default behavior, however, this behavior can be turned off in the prevent_browser_refresh global)
-if (OEGlobalsBag::getInstance()->get('prevent_browser_refresh') > 1) {
-    SessionUtil::unsetSession('token_main_php');
+if ($decision === MainScreenTokenDecision::AcceptAndStamp) {
+    SessionUtil::setSession('token_main_php_at', time());
 }
 
 $esignApi = new Api();
@@ -152,11 +176,246 @@ $twig = ServiceContainer::getTwig();
         jsGlobals.assetVersion = <?php echo js_escape(OEGlobalsBag::getInstance()->get('v_js_includes')); ?>;
         var WindowTitleAddPatient = <?php echo(OEGlobalsBag::getInstance()->getBoolean('window_title_add_patient_name') ? 'true' : 'false'); ?>;
         var WindowTitleBase = <?php echo js_escape(OEGlobalsBag::getInstance()->getString('openemr_name')); ?>;
-        const isSms = "<?php echo !empty(OEGlobalsBag::getInstance()->get('oefax_enable_sms') ?? null); ?>";
-        const isFax = "<?php echo !empty(OEGlobalsBag::getInstance()->get('oefax_enable_fax')) ?? null?>";
-        const isServicesOther = (isSms || isFax);
+        const smsInboxUrl = <?php echo js_escape($serviceInbox->getSmsInboxUrl() ?? ''); ?>;
+        const faxInboxUrl = <?php echo js_escape($serviceInbox->getFaxInboxUrl() ?? ''); ?>;
+        const isServicesOther = (smsInboxUrl !== '' || faxInboxUrl !== '');
         var telemetryEnabled = <?php echo js_escape((new TelemetryService())->isTelemetryEnabled()); ?>;
         var noBackgroundTasks = <?php echo $noBackgroundTasks ? 'true' : 'false'; ?>;
+        const sessionTimeoutWarningSeconds = 60;
+        var sessionTimeoutWarningDeadline = null;
+        var sessionTimeoutWarningTimer = null;
+        var sessionTimeoutWarningStartTimer = null;
+        var sessionTimeoutCheckPending = false;
+        var sessionTimeoutConfirmRetried = false;
+
+        function formatSessionTimeoutRemaining(seconds) {
+            const safeSeconds = Math.max(0, parseInt(seconds, 10) || 0);
+            const minutes = Math.floor(safeSeconds / 60);
+            const remainder = safeSeconds % 60;
+            return `${minutes}:${String(remainder).padStart(2, '0')}`;
+        }
+
+        function getSessionTimeoutWarning() {
+            let warning = document.getElementById('sessionTimeoutWarning');
+            if (warning) {
+                return warning;
+            }
+
+            warning = document.createElement('div');
+            warning.id = 'sessionTimeoutWarning';
+            warning.className = 'alert alert-warning shadow';
+            warning.setAttribute('role', 'alert');
+            warning.style.position = 'fixed';
+            warning.style.top = '1rem';
+            warning.style.left = '50%';
+            warning.style.transform = 'translateX(-50%)';
+            warning.style.zIndex = '2000';
+            warning.style.display = 'none';
+            warning.style.maxWidth = 'calc(100% - 2rem)';
+
+            const message = document.createElement('span');
+            message.textContent = <?php echo xlj('Your session will expire due to inactivity in'); ?> + ' ';
+            warning.appendChild(message);
+
+            const countdown = document.createElement('strong');
+            countdown.id = 'sessionTimeoutCountdown';
+            countdown.setAttribute('aria-live', 'off');
+            countdown.textContent = '1:00';
+            warning.appendChild(countdown);
+
+            const period = document.createTextNode('. ');
+            warning.appendChild(period);
+
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.id = 'sessionTimeoutStayLoggedIn';
+            button.className = 'btn btn-sm btn-primary ml-2';
+            button.textContent = <?php echo xlj('Stay Logged In'); ?>;
+            button.addEventListener('click', stayLoggedInFromSessionWarning);
+            warning.appendChild(button);
+
+            document.body.appendChild(warning);
+            return warning;
+        }
+
+        function clearSessionTimeoutWarningTimers() {
+            if (sessionTimeoutWarningTimer !== null) {
+                window.clearInterval(sessionTimeoutWarningTimer);
+                sessionTimeoutWarningTimer = null;
+            }
+            if (sessionTimeoutWarningStartTimer !== null) {
+                window.clearTimeout(sessionTimeoutWarningStartTimer);
+                sessionTimeoutWarningStartTimer = null;
+            }
+        }
+
+        function hideSessionTimeoutWarning() {
+            const warning = document.getElementById('sessionTimeoutWarning');
+            if (warning) {
+                warning.style.display = 'none';
+            }
+            sessionTimeoutWarningDeadline = null;
+            sessionTimeoutCheckPending = false;
+            sessionTimeoutConfirmRetried = false;
+            clearSessionTimeoutWarningTimers();
+        }
+
+        function requestSessionTimeoutStatus(skipTimeoutReset) {
+            restoreSession();
+            const request = new FormData();
+            if (skipTimeoutReset) {
+                request.append('skip_timeout_reset', '1');
+            }
+            request.append('csrf_token_form', csrf_token_js);
+            return fetch(webroot_url + '/library/ajax/dated_reminders_counter.php', {
+                method: 'POST',
+                credentials: 'same-origin',
+                body: request
+            }).then((response) => {
+                if (!response.ok) {
+                    throw new Error('Session status request failed');
+                }
+                return response.json();
+            });
+        }
+
+        function confirmSessionTimeout() {
+            if (sessionTimeoutCheckPending) {
+                return;
+            }
+            sessionTimeoutCheckPending = true;
+            requestSessionTimeoutStatus(true).then((data) => {
+                sessionTimeoutCheckPending = false;
+                if (data.timeoutMessage && data.timeoutMessage === 'timeout') {
+                    timeoutLogout();
+                    return;
+                }
+
+                if (!Object.prototype.hasOwnProperty.call(data, 'sessionSecondsRemaining')) {
+                    window.setTimeout(confirmSessionTimeout, 5000);
+                    return;
+                }
+
+                const secondsRemaining = parseInt(data.sessionSecondsRemaining, 10);
+                if (isNaN(secondsRemaining)) {
+                    window.setTimeout(confirmSessionTimeout, 5000);
+                    return;
+                }
+                if (secondsRemaining <= 0) {
+                    timeoutLogout();
+                    return;
+                }
+
+                sessionTimeoutConfirmRetried = false;
+                updateSessionTimeoutWarning(secondsRemaining);
+            }).catch(() => {
+                sessionTimeoutCheckPending = false;
+                if (!sessionTimeoutConfirmRetried) {
+                    sessionTimeoutConfirmRetried = true;
+                    window.setTimeout(confirmSessionTimeout, 1000);
+                    return;
+                }
+                timeoutLogout();
+            });
+        }
+
+        function updateSessionTimeoutCountdown() {
+            if (sessionTimeoutWarningDeadline === null) {
+                return;
+            }
+
+            const millisecondsRemaining = sessionTimeoutWarningDeadline - Date.now();
+            const secondsRemaining = Math.max(0, Math.ceil(millisecondsRemaining / 1000));
+            const countdown = document.getElementById('sessionTimeoutCountdown');
+            if (countdown) {
+                countdown.textContent = formatSessionTimeoutRemaining(secondsRemaining);
+            }
+
+            if (secondsRemaining <= 0) {
+                if (sessionTimeoutWarningTimer !== null) {
+                    window.clearInterval(sessionTimeoutWarningTimer);
+                    sessionTimeoutWarningTimer = null;
+                }
+                confirmSessionTimeout();
+            }
+        }
+
+        function showSessionTimeoutWarning() {
+            const warning = getSessionTimeoutWarning();
+            warning.style.display = 'block';
+            updateSessionTimeoutCountdown();
+            if (sessionTimeoutWarningTimer === null && sessionTimeoutWarningDeadline !== null) {
+                sessionTimeoutWarningTimer = window.setInterval(updateSessionTimeoutCountdown, 1000);
+            }
+        }
+
+        function updateSessionTimeoutWarning(secondsRemaining) {
+            const parsedRemaining = parseInt(secondsRemaining, 10);
+            if (isNaN(parsedRemaining)) {
+                return;
+            }
+
+            const remaining = Math.max(0, parsedRemaining);
+            clearSessionTimeoutWarningTimers();
+            sessionTimeoutWarningDeadline = Date.now() + (remaining * 1000);
+            sessionTimeoutCheckPending = false;
+            sessionTimeoutConfirmRetried = false;
+
+            if (remaining <= sessionTimeoutWarningSeconds) {
+                showSessionTimeoutWarning();
+                return;
+            }
+
+            const warning = document.getElementById('sessionTimeoutWarning');
+            if (warning) {
+                warning.style.display = 'none';
+            }
+
+            // The normal reminder poll runs every 60 seconds. Schedule locally from
+            // the server-authoritative deadline so the warning starts at one minute,
+            // then confirm passively in case another tab renewed the same session.
+            const delay = Math.max(0, (remaining - sessionTimeoutWarningSeconds) * 1000);
+            sessionTimeoutWarningStartTimer = window.setTimeout(function() {
+                sessionTimeoutWarningStartTimer = null;
+                requestSessionTimeoutStatus(true).then((data) => {
+                    if (data.timeoutMessage && data.timeoutMessage === 'timeout') {
+                        timeoutLogout();
+                        return;
+                    }
+                    if (Object.prototype.hasOwnProperty.call(data, 'sessionSecondsRemaining')) {
+                        updateSessionTimeoutWarning(data.sessionSecondsRemaining);
+                    } else {
+                        showSessionTimeoutWarning();
+                    }
+                }).catch(() => {
+                    showSessionTimeoutWarning();
+                });
+            }, delay);
+        }
+
+        function stayLoggedInFromSessionWarning() {
+            const button = document.getElementById('sessionTimeoutStayLoggedIn');
+            if (button) {
+                button.disabled = true;
+            }
+
+            requestSessionTimeoutStatus(false).then((data) => {
+                if (data.timeoutMessage && data.timeoutMessage === 'timeout') {
+                    timeoutLogout();
+                    return;
+                }
+
+                if (Object.prototype.hasOwnProperty.call(data, 'sessionSecondsRemaining')) {
+                    updateSessionTimeoutWarning(data.sessionSecondsRemaining);
+                }
+            }).catch((error) => {
+                console.log('Unable to renew session', error);
+            }).finally(() => {
+                if (button) {
+                    button.disabled = false;
+                }
+            });
+        }
 
         /**
          * Async function to get session value from the server
@@ -203,9 +462,7 @@ $twig = ServiceContainer::getTwig();
             let request = new FormData;
             request.append("skip_timeout_reset", "1");
             request.append("isPortal", isPortalEnabled);
-            request.append("isServicesOther", isServicesOther);
-            request.append("isSms", isSms);
-            request.append("isFax", isFax);
+            request.append("isServicesOther", isServicesOther ? "1" : "");
             request.append("csrf_token_form", csrf_token_js);
             fetch(webroot_url + "/library/ajax/dated_reminders_counter.php", {
                 method: 'POST',
@@ -237,6 +494,10 @@ $twig = ServiceContainer::getTwig();
                 if (data.timeoutMessage && (data.timeoutMessage == 'timeout')) {
                     // timeout has happened, so logout
                     timeoutLogout();
+                    return;
+                }
+                if (Object.prototype.hasOwnProperty.call(data, 'sessionSecondsRemaining')) {
+                    updateSessionTimeoutWarning(data.sessionSecondsRemaining);
                 }
                 if (isPortalEnabled) {
                     let mail = data.mailCnt;
@@ -270,7 +531,7 @@ $twig = ServiceContainer::getTwig();
                     }
                 }
                 // Always send reminder count text to model
-                app_view_model.application_data.user().messages(data.reminderText);
+                showUserWorkCounts(app_view_model.application_data.user(), data);
             }).catch(function (error) {
                 console.log('Request failed', error);
             });
@@ -333,7 +594,7 @@ $twig = ServiceContainer::getTwig();
         }
     </script>
 
-    <?php Header::setupHeader(['knockout', 'tabs-theme', 'i18next', 'hotkeys', 'i18formatting']); ?>
+    <?php Header::setupHeader(['knockout', 'tabs-theme', 'i18next', 'hotkeys', 'i18formatting', 'tab-scroll']); ?>
     <script>
         // set up global translations for js
         function setupI18n(lang_id) {
@@ -423,6 +684,19 @@ $twig = ServiceContainer::getTwig();
         if ($valid_tabs !== $default_open_tabs) {
             $session->set('default_open_tabs', $valid_tabs);
         }
+        // A patient opened in a new window (main_screen.php) shows first, on this load only:
+        // its set_pid would switch the window back to that patient on a later reload.
+        $open_patient_tab = $session->get('open_patient_tab');
+        if (is_array($open_patient_tab)) {
+            $session->remove('open_patient_tab');
+            $valid_tabs = array_merge(
+                (new DefaultTabsFilter())->filter(
+                    [$open_patient_tab],
+                    OEGlobalsBag::getInstance()->getKernel()->getProjectDir(),
+                ),
+                $valid_tabs
+            );
+        }
         // For now, only the first tab is visible, this could be improved upon by further customizing the list options in a future feature request
         $visible = "true";
         foreach ($valid_tabs as $tab) {
@@ -470,12 +744,13 @@ $twig = ServiceContainer::getTwig();
     $disp_mainBox = '';
     $app1 = $session->get('app1');
     if (!empty($app1)) {
-        $rs = sqlquery(
-            "SELECT title app_url FROM list_options WHERE activity=1 AND list_id=? AND option_id=?",
+        $appUrl = QueryUtils::fetchSingleValue(
+            'SELECT title app_url FROM list_options WHERE activity=1 AND list_id=? AND option_id=?',
+            'app_url',
             ['apps', $app1]
         );
-        if ($rs['app_url'] != "main/main_screen.php") {
-            echo '<iframe name="app1" src="../../' . attr($rs['app_url']) . '"
+        if (is_string($appUrl) && $appUrl !== 'main/main_screen.php') {
+            echo '<iframe name="app1" src="../../' . attr($appUrl) . '"
             style="position: absolute; left: 0; top: 0; height: 100%; width: 100%; border: none;" />';
             $disp_mainBox = 'style="display: none;"';
         }
@@ -489,7 +764,12 @@ $twig = ServiceContainer::getTwig();
                 $logoTitleDefault = xl('OpenEMR Website');
                 $logoLink = trim($bag->getString('main_menu_logo_link', $logoLinkDefault));
                 $logoTitle = trim($bag->getString('main_menu_logo_title', $logoTitleDefault));
-                $logoImg = '<img src="' . attr($menuLogo) . '" class="d-inline-block align-middle" height="16" alt="' . xla('Main Menu Logo') . '">';
+                // Mark the stock logo (not a site or module logo) so themes can restyle it,
+                // e.g. the dark theme inverts the black SVG. Compare the exact web path,
+                // ignoring the cache-busting query string.
+                $stockMenuLogo = $bag->getKernel()->getImagesRelative() . '/logos/core/menu/primary/logo.svg';
+                $logoClass = explode('?', $menuLogo, 2)[0] === $stockMenuLogo ? ' oe-stock-menu-logo' : '';
+                $logoImg = '<img src="' . attr($menuLogo) . '" class="d-inline-block align-middle' . $logoClass . '" height="16" alt="' . xla('Main Menu Logo') . '">';
                 if ($logoLink !== '') {
                     echo '<a class="navbar-brand" href="' . attr($logoLink) . '" title="' . attr($logoTitle) . '" rel="noopener" target="_blank">' . $logoImg . '</a>' . "\n";
                 } else {

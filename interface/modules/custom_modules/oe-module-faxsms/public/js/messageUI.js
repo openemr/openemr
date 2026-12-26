@@ -535,7 +535,7 @@ function getSelResource() {
     return $('#resource option:selected').val();
 }
 
-function messageShow(id, uri) {
+function messageShow(id, messageId) {
     try {
         top.restoreSession();
     } catch (error) {
@@ -546,7 +546,7 @@ function messageShow(id, uri) {
     let actionUrl = 'fetchTextMessage?type=sms';
     $.post(actionUrl, {
         'id': id,
-        'uri': uri
+        'messageId': messageId
     }, null, 'json').done(function (data) {
         $(".brand").removeClass('fa fa-spinner fa-spin');
         if (data.error) {

@@ -16,11 +16,11 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -29,6 +29,8 @@ use OpenEMR\Core\OEGlobalsBag;
 if (!AclMain::aclCheckCore('patients', 'lab')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/lab: Procedure Statistics Report", xl("Procedure Statistics Report"));
 }
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $from_date     = isset($_POST['form_from_date']) ? DateToYYYYMMDD($_POST['form_from_date']) : '0000-00-00';
 $to_date       = isset($_POST['form_to_date']) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
@@ -153,10 +155,6 @@ function proc_stats_genNumCell($num, $cnum): void
 
 /**
  * Helper function called after the reporting key is determined for a row.
- *
- * @param string $key
- * @param array $row
- * @return void
  */
 function loadColumnData(string $key, array $row): void
 {
@@ -250,7 +248,7 @@ function process_result_code($row): void
             }
         }
     }
-} // end function process_result_code()
+}
 
   // If we are doing the CSV export then generate the needed HTTP headers.
   // Otherwise generate HTML.
@@ -467,7 +465,7 @@ if (!empty($_POST['form_submit'])) {
 
     if ($form_facility) {
         $query .= "AND fe.facility_id = ? ";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     $query .= "ORDER BY fe.pid, fe.encounter, ps.result_code"; // needed?

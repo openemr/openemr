@@ -64,7 +64,7 @@ final readonly class ZendModuleControllerResolver implements ControllerResolverI
                 throw new NotFoundHttpException();
             }
 
-            $result = $controller->$method();
+            $result = $controller->{$method}();
 
             return $this->responder->toResponse($result);
         };

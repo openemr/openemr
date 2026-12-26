@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ONoteService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -12,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
@@ -19,9 +19,6 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 
 class ONoteService
 {
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
     }
@@ -79,16 +76,34 @@ class ONoteService
      * @param $activity -1/0/1 to indicate filtered notes.
      * @param $offset   The start index for pagination.
      * @param $limit    The limit for pagination.
-     * @return array of office notes.
+     * @return list<array{id: string, date: ?string, body: ?string, user: ?string, groupname: ?string, activity: int|string|null}>
      */
     public function getNotes($activity, $offset, $limit)
     {
         $limitInt = is_numeric($limit) ? (int) $limit : 0;
         $offsetInt = is_numeric($offset) ? (int) $offset : 0;
         if (($activity == 0) || ($activity == 1)) {
-            return QueryUtils::fetchRecords("SELECT * FROM `onotes` WHERE `activity` = ? ORDER BY `date` DESC LIMIT ? OFFSET ?", [$activity, $limitInt, $offsetInt]);
+            $rows = QueryUtils::fetchRecords("SELECT * FROM `onotes` WHERE `activity` = ? ORDER BY `date` DESC LIMIT ? OFFSET ?", [$activity, $limitInt, $offsetInt]);
+        } else {
+            $rows = QueryUtils::fetchRecords("SELECT * FROM `onotes` ORDER BY `date` DESC LIMIT ? OFFSET ?", [$limitInt, $offsetInt]);
         }
-        return QueryUtils::fetchRecords("SELECT * FROM `onotes` ORDER BY `date` DESC LIMIT ? OFFSET ?", [$limitInt, $offsetInt]);
+
+        return array_map(static function (array $row): array {
+            if (
+                (!is_int($row['id']) && !is_string($row['id']))
+                || ($row['date'] !== null && !is_string($row['date']))
+                || ($row['body'] !== null && !is_string($row['body']))
+                || ($row['user'] !== null && !is_string($row['user']))
+                || ($row['groupname'] !== null && !is_string($row['groupname']))
+                || ($row['activity'] !== null && !is_int($row['activity']) && !is_string($row['activity']))
+            ) {
+                throw new \UnexpectedValueException('Unexpected office note row');
+            }
+            if (is_int($row['id'])) {
+                $row['id'] = (string) $row['id'];
+            }
+            return $row;
+        }, $rows);
     }
 
     public function countNotes($active)

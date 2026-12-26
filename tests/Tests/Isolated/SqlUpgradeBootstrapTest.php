@@ -20,7 +20,7 @@ namespace OpenEMR\Tests\Isolated;
 
 use PHPUnit\Framework\TestCase;
 
-class SqlUpgradeBootstrapTest extends TestCase
+final class SqlUpgradeBootstrapTest extends TestCase
 {
     /**
      * Code before the autoloader loads must not use OEGlobalsBag.

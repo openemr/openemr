@@ -38,10 +38,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy')) {
 require_once "C_EncounterVisitForm.class.php";
 
 try {
-    /**
-     * @global $rootdir
-     */
-    $controller = new C_EncounterVisitForm(__DIR__, OEGlobalsBag::getInstance()->getKernel(), IssueTypeRegistry::issueTypes(), $rootdir, 'newpatient/common.php');
+    $controller = new C_EncounterVisitForm(__DIR__, OEGlobalsBag::getInstance()->getKernel(), IssueTypeRegistry::issueTypes());
     /**
      * @global $pid
      */

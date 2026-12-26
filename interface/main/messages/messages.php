@@ -24,6 +24,8 @@ require_once("../../globals.php");
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -46,7 +48,7 @@ $message_legend = '';
 $result = null;
 $sortlink = [];
 
-//Gets validation rules from Page Validation list.
+// Gets validation rules from Page Validation list.
 $collectthis = collectValidationPageRules("/interface/main/messages/messages.php");
 $collectthis = empty($collectthis) ? "{}" : json_sanitize($collectthis[array_keys($collectthis)[0]]["rules"]);
 
@@ -63,12 +65,12 @@ if (OEGlobalsBag::getInstance()->getBoolean('medex_enable')) {
     $logged_in = null;
 }
 
-$setting_bootstrap_submenu = prevSetting('', 'setting_bootstrap_submenu', 'setting_bootstrap_submenu', ' ');
-//use $uspfx as the first variable for page/script specific user settings instead of '' (which is like a global but you have to request it).
+$setting_bootstrap_submenu = UserSettingsService::prevSetting('', 'setting_bootstrap_submenu', 'setting_bootstrap_submenu', ' ');
+// use $uspfx as the first variable for page/script specific user settings instead of '' (which is like a global but you have to request it).
 $uspfx = substr(__FILE__, strlen(OEGlobalsBag::getInstance()->getString('webserver_root'))) . '.';
-$rcb_selectors = prevSetting($uspfx, 'rcb_selectors', 'rcb_selectors', 'block');
-$rcb_facility = prevSetting($uspfx, 'form_facility', 'form_facility', '');
-$rcb_provider = prevSetting($uspfx, 'form_provider', 'form_provider', $session->get('authUserID'));
+$rcb_selectors = UserSettingsService::prevSetting($uspfx, 'rcb_selectors', 'rcb_selectors', 'block');
+$rcb_facility = UserSettingsService::prevSetting($uspfx, 'form_facility', 'form_facility', '');
+$rcb_provider = UserSettingsService::prevSetting($uspfx, 'form_provider', 'form_provider', $session->get('authUserID'));
 $patient_id = UserSettingsService::prevSetting($uspfx, 'form_patient_id', 'form_patient_id', '');
 $patient_name = UserSettingsService::prevSetting($uspfx, 'form_patient_name', 'form_patient_name', '');
 
@@ -84,7 +86,7 @@ if (
 <html>
 <head>
     <?php
-    //validation library
+    // validation library
     $use_validate_js = 1;
     require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/validation_script.js.php");
     ?>
@@ -92,7 +94,7 @@ if (
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="description" content="MedEx Bank" />
     <meta name="author" content="OpenEMR: MedExBank" />
-    <?php Header::setupHeader(['datetime-picker', 'opener', 'moment', 'select2']); ?>
+    <?php Header::setupHeader(['datetime-picker', 'opener', 'moment', 'select2', 'fax-attachment-viewer']); ?>
     <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/main/messages/css/reminder_style.css?v=<?php echo OEGlobalsBag::getInstance()->getString('v_js_includes'); ?>">
 
     <script>
@@ -152,7 +154,7 @@ if (!empty($_REQUEST['go'])) { ?>
         echo xlt('Warning: Navigation error. Please refresh this page.');
     }
 } else {
-    //original message.php stuff
+    // original message.php stuff
 
     if (OEGlobalsBag::getInstance()->get('enable_help') == 1) {
         $help_icon = '<a class="float-right oe-help-redirect" data-target="#myModal" data-toggle="modal" href="#" id="help-href" name="help-href" style="color: var(--gray)" title="' . xla("Click to view Help") . '"><i class="fa fa-question-circle" aria-hidden="true"></i></a>';
@@ -170,10 +172,10 @@ if (!empty($_REQUEST['go'])) { ?>
         'heading_title' => $heading_caption,
         'include_patient_name' => false,// use only in appropriate pages
         'expandable' => true,
-        'expandable_files' => [""],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [""],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => true,
         'help_file_name' => "message_center_help.php"
     ];
@@ -233,7 +235,7 @@ if (!empty($_REQUEST['go'])) { ?>
                         $active = 'all';
                         $activity_string_html = '';
                     }
-                    //collect the task setting
+                    // collect the task setting
                     $task = $_REQUEST['task'] ?? "";
                     if (AclMain::aclCheckCore('admin', 'super')) {
                         if ($show_all == 'yes') {
@@ -261,10 +263,10 @@ if (!empty($_REQUEST['go'])) { ?>
                         </h4>
                         <ul class="nav text-right">
                         <?php
-                        //show the activity links
+                        // show the activity links
                         if (empty($task) || $task == "add" || $task == "delete") { ?>
                             <li class="nav-item">
-                                <?php if ($active == "all") : ?>
+                                <?php if ($active === "all") : ?>
                                     <span class="nav-link disabled"><?php echo xlt('All Messages'); ?></span>
                                 <?php else : ?>
                                     <a href="messages.php?show_all=yes" class="nav-link active" onclick="top.restoreSession()"><?php echo xlt('Show All'); ?></a>
@@ -308,7 +310,7 @@ if (!empty($_REQUEST['go'])) { ?>
                             $assigned_to_list = explode(';', (string) $_POST['assigned_to']);
                             $datetime = isset($_POST['form_datetime']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_datetime']) : '';
                             foreach ($assigned_to_list as $assigned_to) {
-                                if ($noteid && $assigned_to != '-patient-') {
+                                if ($noteid && $assigned_to !== '-patient-') {
                                     if (checkPnotesNoteId($noteid, $session->get('authUser'))) {
                                         updatePnote($noteid, $note, $form_note_type, $assigned_to, $form_message_status, $datetime);
                                         $noteid = '';
@@ -316,7 +318,7 @@ if (!empty($_REQUEST['go'])) { ?>
                                         die("Message is not assigned to you. Adding is disallowed.");
                                     }
                                 } else {
-                                    if ($noteid && $assigned_to == '-patient-') {
+                                    if ($noteid && $assigned_to === '-patient-') {
                                         // When $assigned_to == '-patient-' we don't update the current note, but
                                         // instead create a new one with the current note's body prepended and
                                         // attributed to the patient.  This seems to be all for the patient portal.
@@ -347,7 +349,7 @@ if (!empty($_REQUEST['go'])) { ?>
                             // Update alert.
                             $noteid = $_POST['noteid'];
                             $form_message_status = $_POST['form_message_status'];
-                            $reply_to_pid = filter_input(INPUT_POST, 'reply_to', FILTER_VALIDATE_INT) ?: 0;
+                            $reply_to_pid = InputInt::of(CurrentRequest::get()->request, 'reply_to') ?: 0;
                             // IDOR protection: verify note is assigned to current user
                             if (!checkPnotesNoteId($noteid, $session->get('authUser'))) {
                                 die("Message is not assigned to you. Update is disallowed.");
@@ -626,15 +628,15 @@ if (!empty($_REQUEST['go'])) { ?>
                             $start = 0;
                         }
                         if ($prev >= 0) {
-                            $prevlink = "<a href=\"messages.php?show_all=" . attr($showall) . "&sortby=" . attr($sortby) . "&sortorder=" . attr($sortorder) . "&begin=" . attr($prev) . "&$activity_string_html\" onclick=\"top.restoreSession()\"><i class=\"fa " . $chevron_icon_left . " chevron_color\" aria-hidden=\"true\"></i></a>";
+                            $prevlink = '<a href="messages.php?show_all=' . attr($showall) . "&sortby=" . attr($sortby) . "&sortorder=" . attr($sortorder) . "&begin=" . attr($prev) . "&$activity_string_html\" onclick=\"top.restoreSession()\"><i class=\"fa " . $chevron_icon_left . ' chevron_color" aria-hidden="true"></i></a>';
                         } else {
-                            $prevlink = "<i class=\"fa " . $chevron_icon_left . " text-muted\" aria-hidden=\"true\" title=\"" . xla("On first page") . "\"></i>";
+                            $prevlink = '<i class="fa ' . $chevron_icon_left . ' text-muted" aria-hidden="true" title="' . xla("On first page") . '"></i>';
                         }
 
                         if ($next < $total) {
-                            $nextlink = "<a href=\"messages.php?show_all=" . attr($showall) . "&sortby=" . attr($sortby) . "&sortorder=" . attr($sortorder) . "&begin=" . attr($next) . "&$activity_string_html\" onclick=\"top.restoreSession()\"><i class=\"fa . $chevron_icon_right . chevron_color\" aria-hidden=\"true\"></i></a>";
+                            $nextlink = '<a href="messages.php?show_all=' . attr($showall) . "&sortby=" . attr($sortby) . "&sortorder=" . attr($sortorder) . "&begin=" . attr($next) . "&$activity_string_html\" onclick=\"top.restoreSession()\"><i class=\"fa . $chevron_icon_right . chevron_color\" aria-hidden=\"true\"></i></a>";
                         } else {
-                            $nextlink = "<i class=\"fa " . $chevron_icon_right . " text-muted\" aria-hidden=\"true\" title=\"" . xla("On first page") . "\"></i>";
+                            $nextlink = '<i class="fa ' . $chevron_icon_right . ' text-muted" aria-hidden="true" title="' . xla("On first page") . '"></i>';
                         }
                         // Display the Messages table header.
                         echo "
@@ -658,7 +660,6 @@ if (!empty($_REQUEST['go'])) { ?>
                         $count = 0;
                         $result = getPnotesByUser($active, $show_all, $session->get('authUser'), false, $sortby, $sortorder, $begin, $listnumber);
                         while ($myrow = sqlFetchArray($result)) {
-                            $name = $myrow['user'];
                             $name = $myrow['users_lname'];
                             if ($myrow['users_fname']) {
                                 $name .= ", " . $myrow['users_fname'];
@@ -676,8 +677,8 @@ if (!empty($_REQUEST['go'])) { ?>
                             echo "
                                 <tr id=\"row" . attr($count) . "\" height='24' class='messages-item-row' role='button'>
                                     <td align='center'>
-                                        <input type='checkbox' id=\"check" . attr($count) . "\" name=\"delete_id[]\" value=\"" .
-                                        attr($myrow['id']) . "\" onclick=\"if(this.checked==true){ selectRow(" . attr(js_escape('row' . $count)) . "); }else{ deselectRow(" . attr(js_escape('row' . $count)) . "); }\"></td>
+                                        <input type='checkbox' id=\"check" . attr($count) . '" name="delete_id[]" value="' .
+                                        attr($myrow['id']) . '" onclick="if(this.checked==true){ selectRow(' . attr(js_escape('row' . $count)) . "); }else{ deselectRow(" . attr(js_escape('row' . $count)) . "); }\"></td>
                                     <td>
                                         <div>" . text($name) . "</div>
                                     </td>
@@ -704,7 +705,7 @@ if (!empty($_REQUEST['go'])) { ?>
                                         <div class='row oe-margin-t-10'>
 
                                             <div class=\"col-12 col-md-12 col-lg-12\"><a href=\"messages.php?showall=" . attr_url($showall) . "&sortby=" . attr_url($sortby) . "&sortorder=" . attr_url($sortorder) . "&begin=" . attr_url($begin) . "&task=addnew&$activity_string_html\" class=\"btn btn-primary btn-add\" onclick=\"top.restoreSession()\">" .
-                                            xlt('Add New{{Message}}') . "</a> &nbsp; <a href=\"javascript:confirmDeleteSelected()\" class=\"btn btn-danger btn-delete\" onclick=\"top.restoreSession()\">" .
+                                            xlt('Add New{{Message}}') . '</a> &nbsp; <a href="javascript:confirmDeleteSelected()" class="btn btn-danger btn-delete" onclick="top.restoreSession()">' .
                                             xlt('Delete') . "</a>";
 
                         if (OEGlobalsBag::getInstance()->getBoolean('phimail_enable')) {
@@ -827,11 +828,11 @@ if (!empty($_REQUEST['go'])) { ?>
     </div><!--end of container div-->
     <?php $oemr_ui->oeBelowContainerDiv();?>
     <?php
-    //home of the help modal ;)
-    //$GLOBALS['enable_help'] = 0; // Please comment out line if you want help modal to function on this page
+    // home of the help modal ;)
+    // $GLOBALS['enable_help'] = 0; // Please comment out line if you want help modal to function on this page
     if (OEGlobalsBag::getInstance()->get('enable_help') == 1) {
         echo "<script>var helpFile = 'message_center_help.php'</script>";
-        //help_modal.php lives in interface, set path accordingly
+        // help_modal.php lives in interface, set path accordingly
         require "../../help_modal.php";
     }
     ?>
@@ -1105,54 +1106,6 @@ if (!empty($_REQUEST['go'])) { ?>
                 document.getElementById('note').after(el);
             }
         });
-        function viewFaxAttachment(e, docid) {
-            let actionUrl = top.webroot_url + '/interface/modules/custom_modules/oe-module-faxsms/viewFax?type=fax';
-            if (e) {
-                e.preventDefault();
-            }
-            try {
-                top.restoreSession();
-            } catch (error) {
-                console.log('Session restore failed!');
-            }
-            $.post(actionUrl, {
-                'type': 'fax',
-                'docuri': '',
-                'docid': docid,
-                'pid': '',
-                'download': ''
-            }).done(function (json) {
-                try {
-                    data = JSON.parse(json);
-                } catch {
-                    data = json;
-                }
-                const binary = atob(data.base64.replace(/\s/g, ''));
-                const len = binary.length;
-                const buffer = new ArrayBuffer(len);
-                const view = new Uint8Array(buffer);
-                for (let i = 0; i < len; i++) {
-                    view[i] = binary.charCodeAt(i);
-                }
-                const blob = new Blob([view], {type: data.mime});
-                const dataUrl = URL.createObjectURL(blob);
-                let width = window.innerWidth ? window.innerWidth : document.documentElement.clientWidth ?
-                    document.documentElement.clientWidth : screen.width;
-                let height = window.innerHeight ? window.innerHeight : document.documentElement.clientHeight ?
-                    document.documentElement.clientHeight : screen.height;
-                height = screen.height ? screen.height * 0.95 : height;
-                let left = (width / 4);
-                let top = '10';
-                let win = window.open(
-                    '', '',
-                    'toolbar=0, location=0, directories=0, status=0, menubar=0, ' +
-                    'scrollbars=0, resizable=0, copyhistory=0, ' +
-                    'width=' + width / 1.75 + ', height=' + height + ', top=' + top + ', left=' + left
-                );
-                win.document.write("<iframe width='100%' height='100%' style='border:none;' src='" + dataUrl + "'></iframe>");
-            });
-            return false;
-        }
     </script>
     <?php
 }

@@ -21,7 +21,7 @@ namespace OpenEMR\Tests\Isolated\USPS;
 use OpenEMR\USPS\USPSAddressVerifyV3;
 use PHPUnit\Framework\TestCase;
 
-class USPSAddressVerifyV3Test extends TestCase
+final class USPSAddressVerifyV3Test extends TestCase
 {
     public function testIsConfiguredReturnsFalseWhenCredentialsMissing(): void
     {

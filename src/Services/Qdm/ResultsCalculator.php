@@ -7,7 +7,7 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qdm;
@@ -44,7 +44,7 @@ class ResultsCalculator
         $this->patient_sup_map[$patient_id]['PAYER'] = $patient->extract_first_code('patient_characteristic', 'payer');
     }
 
-    //https://github.com/projectcypress/cypress/blob/ef09517b96b269c60671e3af651eb52df2ff22fa/lib/ext/measure.rb#L27
+    // https://github.com/projectcypress/cypress/blob/ef09517b96b269c60671e3af651eb52df2ff22fa/lib/ext/measure.rb#L27
 
     public function prepopulate_measure_result_hash(Measure $measure)
     {
@@ -78,8 +78,6 @@ class ResultsCalculator
     }
 
     /**
-     * @param  array $measures
-     * @param  array $individual_results
      * @return mixed
      *
      * Ported from Ryby
@@ -375,7 +373,7 @@ class ResultsCalculator
          */
     }
 
-    private function filter_null_values(array $arr)
+    private function filter_null_values(array $arr): array
     {
         return array_filter('isset', $arr);
     }

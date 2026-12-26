@@ -6,7 +6,7 @@
  * @package   OpenEMR
  * @author    Eric Stern <erics@opencoreemr.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
- * @license   GNU General Public License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  * @link      https://www.open-emr.org
  */
 
@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Unit\PaymentProcessing\Rainforest\Apis;
 
 use JsonException;
 use Nyholm\Psr7\Factory\Psr17Factory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\Rainforest\Apis\GetPayinComponentParameters;
 use PHPUnit\Framework\TestCase;
@@ -55,11 +56,11 @@ final class GetPayinComponentParametersTest extends TestCase
 
     public function testThrowsOnZeroAmount(): void
     {
-        $request = $this->buildRequest(json_encode([
+        $request = $this->buildRequest(Json::encode([
             'dollars' => '0.00',
             'patientId' => '123',
             'encounters' => [],
-        ], JSON_THROW_ON_ERROR));
+        ]));
         $bag = $this->createMock(OEGlobalsBag::class);
 
         $this->expectException(UnexpectedValueException::class);
@@ -69,11 +70,11 @@ final class GetPayinComponentParametersTest extends TestCase
 
     public function testThrowsOnNegativeAmount(): void
     {
-        $request = $this->buildRequest(json_encode([
+        $request = $this->buildRequest(Json::encode([
             'dollars' => '-5.00',
             'patientId' => '123',
             'encounters' => [],
-        ], JSON_THROW_ON_ERROR));
+        ]));
         $bag = $this->createMock(OEGlobalsBag::class);
 
         $this->expectException(UnexpectedValueException::class);
@@ -96,7 +97,6 @@ final class GetPayinComponentParametersTest extends TestCase
     {
         $request = $this->factory->createServerRequest('POST', '/payment');
         $request = $request->withHeader('Content-Type', 'application/json');
-        $request = $request->withBody($this->factory->createStream($body));
-        return $request;
+        return $request->withBody($this->factory->createStream($body));
     }
 }

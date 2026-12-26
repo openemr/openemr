@@ -2,6 +2,7 @@
 
 /**
  * SMARTAuthorizationController.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -71,13 +72,12 @@ class SMARTAuthorizationController
 
 
     /**
-     * SMARTAuthorizationController constructor.
      * TODO: @adunsulag this constructor has a lot of parameters, we should look at refactoring this to use a configuration object or reduce the scope of what this class does.
+     *
      * @param SessionInterface $session The session interface to use for storing session data.
      * @param OEHttpKernel $kernel The OpenEMR kernel to use for getting the system logger and event dispatcher.
      * @param string $authBaseFullURL The base URL of the oauth2 url
      * @param string $smartFinalRedirectURL The URL that should be redirected to once all SMART authorizations are complete.
-     * @param string $oauthTemplateDir The directory that the oauth template files can be included from.
      * @param Environment $twig The twig template engine to use for rendering pages.
      */
     public function __construct(
@@ -85,7 +85,6 @@ class SMARTAuthorizationController
         OEHttpKernel $kernel,
         private readonly string $authBaseFullURL,
         private readonly string $smartFinalRedirectURL,
-        private readonly string $oauthTemplateDir,
         private readonly Environment $twig
     ) {
         $this->logger = $kernel->getSystemLogger();
@@ -100,34 +99,28 @@ class SMARTAuthorizationController
 
     public function getPatientContextSearchController(): PatientContextSearchController
     {
-        $this->patientContextSearchController ??= new PatientContextSearchController(new PatientService(), $this->logger);
+        $this->patientContextSearchController ??= new PatientContextSearchController(new PatientService());
         return $this->patientContextSearchController;
     }
 
     /**
      * Checks to make sure that the passed in end point points to a valid SMART oauth2 endpoint
+     *
      * @param $end_point string the route url
      * @return bool true if the route should be handled by this controller, false otherwise
      */
     public function isValidRoute(string $end_point): bool
     {
-        if (false !== stripos($end_point, self::PATIENT_SELECT_PATH)) {
-            return true;
-        }
-        if (false !== stripos($end_point, self::PATIENT_SELECT_CONFIRM_ENDPOINT)) {
-            return true;
-        }
-        if (false !== stripos($end_point, self::EHR_SMART_LAUNCH_AUTOSUBMIT)) {
-            return true;
-        }
-        if (false !== stripos($end_point, self::SMART_STYLE_URL)) {
-            return true;
-        }
-        return false;
+        $endPoint = strtolower($end_point);
+        return str_contains($endPoint, strtolower(self::PATIENT_SELECT_PATH))
+            || str_contains($endPoint, strtolower(self::PATIENT_SELECT_CONFIRM_ENDPOINT))
+            || str_contains($endPoint, strtolower(self::EHR_SMART_LAUNCH_AUTOSUBMIT))
+            || str_contains($endPoint, strtolower(self::SMART_STYLE_URL));
     }
 
     /**
      * Handles the route endpoint and terminates the process upon completion.
+     *
      * @param string $end_point The route endpoint that was requested, which should be one of the SMART oauth2 endpoints.
      * @param HttpRestRequest $request The request object containing the query parameters and other request data.
      */
@@ -145,13 +138,13 @@ class SMARTAuthorizationController
             return $this->ehrLaunchAutoSubmit($request);
         } elseif (false !== stripos($end_point, self::SMART_STYLE_URL)) {
             return $this->smartAppStyles();
-        } else {
-            $this->logger->error("SMARTAuthorizationController->dispatchRoute() called with invalid route. verify isValidRoute configured properly", ['end_point' => $end_point]);
-            return (new Psr17Factory())->createResponse()
-                ->withStatus(404)
-                ->withHeader('Content-Type', 'application/json')
-                ->withBody((new Psr17Factory())->createStream(json_encode(['error' => 'Not Found'])));
         }
+
+        $this->logger->error("SMARTAuthorizationController->dispatchRoute() called with invalid route. verify isValidRoute configured properly", ['end_point' => $end_point]);
+        return (new Psr17Factory())->createResponse()
+            ->withStatus(404)
+            ->withHeader('Content-Type', 'application/json')
+            ->withBody((new Psr17Factory())->createStream(json_encode(['error' => 'Not Found'])));
     }
 
     public function ehrLaunchAutoSubmit(HttpRestRequest $request): ResponseInterface
@@ -167,7 +160,6 @@ class SMARTAuthorizationController
     /**
      * Does the current request and session data require an oauth2 flow to be interrupted and go through the smart
      * endpoints.
-     * @return bool
      */
     public function needSMARTAuthorization(): bool
     {
@@ -183,7 +175,6 @@ class SMARTAuthorizationController
 
     /**
      * Returns the first SMART oauth2 authorization path to start the SMART flow.
-     * @return string
      */
     public function getSmartAuthorizationPath(): string
     {
@@ -244,8 +235,6 @@ class SMARTAuthorizationController
     /**
      * Displays the patient list and let's user's search and choose a patient.  If the user doesn't have access to patient
      * demographics we die on the security piece.
-     * @param HttpRestRequest $request
-     * @return ResponseInterface
      */
     public function patientSelect(HttpRestRequest $request): ResponseInterface
     {
@@ -318,17 +307,12 @@ class SMARTAuthorizationController
         }
     }
 
-    private function getTwig(): Environment
-    {
-        return $this->twig;
-    }
-
     /**
      * @param array<string, mixed> $templateVars
      */
     private function renderTwigPage(string $pageName, string $template, array $templateVars): ResponseInterface
     {
-        $twig = $this->getTwig();
+        $twig = $this->twig;
         $templatePageEvent = new TemplatePageEvent($pageName, [], $template, $templateVars);
         $updatedTemplatePageEvent = $this->dispatcher->dispatch($templatePageEvent);
         $template = $updatedTemplatePageEvent->getTwigTemplate();
@@ -353,7 +337,7 @@ class SMARTAuthorizationController
      */
     private function renderTwigJson(string $pageName, string $template, array $templateVars, ?string $defaultTemplate = null): ResponseInterface
     {
-        $twig = $this->getTwig();
+        $twig = $this->twig;
         $templatePageEvent = new TemplatePageEvent($pageName, [], $template, $templateVars);
         $updatedTemplatePageEvent = $this->dispatcher->dispatch($templatePageEvent);
         $template = $updatedTemplatePageEvent->getTwigTemplate();
@@ -382,14 +366,13 @@ class SMARTAuthorizationController
     {
         if (!isset($this->clientRepository)) {
             $this->clientRepository = new ClientRepository();
-            $this->clientRepository->setSystemLogger($this->logger);
+            $this->clientRepository->setLogger($this->logger);
         }
         return $this->clientRepository;
     }
 
     /**
      * Returns the client redirect URI to send error responses back.
-     * @return string
      */
     private function getClientRedirectURI(): string
     {

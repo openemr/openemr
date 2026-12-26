@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../../../interface/modules/zend_modules/module/Immunization/src/Immunization/Model/PatientSelectionMarker.php';
 
-class ImmunizationSelectionContractTest extends TestCase
+final class ImmunizationSelectionContractTest extends TestCase
 {
     private string $template;
     private string $sendToScript;

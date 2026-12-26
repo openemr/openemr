@@ -31,8 +31,8 @@ use OpenEMR\Core\OEGlobalsBag;
 
 <?php if ($view || $edit) {?>
     <?php
-//If coming from participants controller groupId contains the id.
-//If from group controller it's contained in groupData array.
+// If coming from participants controller groupId contains the id.
+// If from group controller it's contained in groupData array.
     if ($groupData['group_id']) {
         $groupId = $groupData['group_id'];
     }
@@ -52,7 +52,7 @@ use OpenEMR\Core\OEGlobalsBag;
         <div class="col-md-12">
             <?php foreach ($events as $event) { ?>
                 <?php
-                //Taken from appointments.inc.php - gets proper date details
+                // Taken from appointments.inc.php - gets proper date details
                 $dayname = date("l", strtotime((string) $event['pc_eventDate']));
                 $dispampm = "am";
                 $disphour = substr((string) $event['pc_startTime'], 0, 2) + 0;
@@ -64,7 +64,7 @@ use OpenEMR\Core\OEGlobalsBag;
                     }
                 }
 
-                //Taken from demographics.php - prepares date for add_edit_event url
+                // Taken from demographics.php - prepares date for add_edit_event url
                 $date_for_url = preg_replace("/-/", "", (string) $event['pc_eventDate']);
                 ?>
                 <div class="event_details">

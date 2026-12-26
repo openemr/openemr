@@ -10,8 +10,8 @@
  * @author     Vinish K <vinish@zhservices.com>
  * @author     Sam Likins <sam.likins@wsi-services.com>
  * @author     Brady Miller <brady.g.miller@gmail.com>
- * @copyright  Copyright (c) 2011 ZMG LLC <sam@zhservices.com>
- * @copyright  Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2011 ZMG LLC <sam@zhservices.com>
+ * @copyright Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -120,7 +120,7 @@ if (array_key_exists('search_logs', $_POST)) {
         while (false !== ($file = readdir($handle))) {
             $file_as_in_folder = 'erx_error-' . $start_date . '.log';
 
-            if ($file != '.' && $file != '..' && $file_as_in_folder == $file) {
+            if ($file !== '.' && $file !== '..' && $file_as_in_folder == $file) {
                 $check_for_file = 1;
                 $fd = fopen($error_log_path . '/' . $file, 'r');
                 $bat_content = fread($fd, filesize($error_log_path . '/' . $file));

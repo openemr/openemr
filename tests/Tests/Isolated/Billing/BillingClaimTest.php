@@ -1,5 +1,17 @@
 <?php
 
+/**
+ * Isolated tests for BillingClaim
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\Billing;
 
 use OpenEMR\Billing\BillingProcessor\BillingClaim;
@@ -236,15 +248,12 @@ class BillingClaimStub extends BillingClaim
 
         // The payor type comes in on the payor ID part as a single character prefix
         $payor_type_char = substr(strtoupper((string) $partner_and_payor['payer']), 0, 1);
-        if ($payor_type_char == 'P') {
-            $this->payor_type = self::PRIMARY;
-        } elseif ($payor_type_char == 'S') {
-            $this->payor_type = self::SECONDARY;
-        } elseif ($payor_type_char == 'T') {
-            $this->payor_type = self::TERTIARY;
-        } else {
-            $this->payor_type = self::UNKNOWN;
-        }
+        $this->payor_type = match ($payor_type_char) {
+            'P' => self::PRIMARY,
+            'S' => self::SECONDARY,
+            'T' => self::TERTIARY,
+            default => self::UNKNOWN,
+        };
 
         // Mock the database query for target
         $this->target = 'mocked_target';

@@ -26,7 +26,7 @@ use Symfony\Component\Process\Process;
  * They do NOT validate full application behavior (which requires a database).
  */
 #[Large]
-class FrontControllerRoutingTest extends TestCase
+final class FrontControllerRoutingTest extends TestCase
 {
     private static Process $process;
     private static Client $http;

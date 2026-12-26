@@ -9,7 +9,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
- * @copyright Copyright (C) 2026 Open Plan IT Ltd. <support@openplanit.com>
+ * @copyright Copyright (c) 2026 Open Plan IT Ltd. <support@openplanit.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class BaseCodeTypeImporterTest extends TestCase
+final class BaseCodeTypeImporterTest extends TestCase
 {
     /** @var list<string> */
     private array $tempFiles = [];
