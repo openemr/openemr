@@ -46,11 +46,12 @@ readonly class LogTablesSink implements SinkInterface
                 throw $exception;
             }
 
+            // The database message can quote the comment that failed to insert.
             $context = [
                 'event' => $event->event,
                 'category' => $event->category,
                 'patientId' => $event->patientId,
-                'exception' => $exception,
+                'exceptionClass' => $exception::class,
             ];
             if ($this->logger !== null) {
                 $this->logger->error('Audit record was not saved', $context);
@@ -59,10 +60,10 @@ readonly class LogTablesSink implements SinkInterface
             $patientId = $event->patientId;
             $patientText = is_int($patientId) ? sprintf('%d', $patientId) : '';
             error_log(sprintf(
-                'Audit record was not saved (%s, patient %s): %s',
+                'Audit record was not saved (%s, patient %s, %s)',
                 $event->event,
                 $patientText,
-                $exception->getMessage()
+                $exception::class
             ));
         }
     }
