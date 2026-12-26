@@ -12,6 +12,7 @@
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -35,11 +36,11 @@ if (!isset($_FILES['language_file'])) {
     die(xlt('No file specified'));
 }
 
-if (!isset($_REQUEST['language_id'])) {
+$lang_id = CurrentRequest::get()->request->getString('language_id');
+if ($lang_id === '') {
     die(xlt('No Language ID specified'));
 }
 
-$lang_id = $_REQUEST['language_id'];
 $resLanguage = sqlStatement("select * from lang_languages where  lang_id = ?", [$lang_id]);
 $rowLanguage = sqlFetchArray($resLanguage);
 $lang_description = $rowLanguage['lang_description'];
