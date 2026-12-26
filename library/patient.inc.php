@@ -1183,7 +1183,15 @@ function updatePatientData($pid, $new, $create = false)
         // The duplicate report rescores every chart when it opens, unless this setting is off.
         $reportRescores = OEGlobalsBag::getInstance()->getBoolean('duplicate_patient_rescore_on_load', true);
         if (!$reportRescores && is_numeric($updatedPid)) {
-            (new DuplicatePatientService(ServiceContainer::getClock()))->recalculateScoreUnlessUnique((int) $updatedPid);
+            try {
+                (new DuplicatePatientService(ServiceContainer::getClock()))->recalculateScoreUnlessUnique((int) $updatedPid);
+            } catch (SqlQueryException $e) {
+                // The demographics are already saved, so let the caller save the rest of the form.
+                ServiceContainer::getLogger()->error('Failed to update the duplicate score after a demographics save', [
+                    'pid' => $updatedPid,
+                    'exception' => $e,
+                ]);
+            }
         }
         return $updatedPid;
     }

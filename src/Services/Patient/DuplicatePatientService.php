@@ -141,14 +141,23 @@ class DuplicatePatientService
 
     /**
      * Rescore a chart after an edit, keeping an operator's decision that it is unique.
+     *
+     * Locks the chart's row while scoring, so a concurrent edit or markUnique() waits and is not
+     * overwritten by a score computed before it.
      */
     public function recalculateScoreUnlessUnique(int $pid): void
     {
-        $score = QueryUtils::fetchSingleValue('SELECT dupscore FROM patient_data WHERE pid = ?', 'dupscore', [$pid]);
-        if (is_numeric($score) && (int) $score === self::SCORE_UNIQUE) {
-            return;
-        }
-        $this->recalculateScore($pid);
+        QueryUtils::inTransaction(function () use ($pid): void {
+            $score = QueryUtils::fetchSingleValue(
+                'SELECT dupscore FROM patient_data WHERE pid = ? FOR UPDATE',
+                'dupscore',
+                [$pid]
+            );
+            if (is_numeric($score) && (int) $score === self::SCORE_UNIQUE) {
+                return;
+            }
+            $this->recalculateScore($pid);
+        });
     }
 
     /**
