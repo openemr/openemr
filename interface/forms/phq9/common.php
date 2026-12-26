@@ -48,7 +48,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 <html>
 <head>
     <title><?php echo text($str_form_title); ?> </title>
-    <?php Header::setupHeader(); ?>
+    <?php Header::setupHeader(['phq9-severity']); ?>
 </head>
 <body class="body_top">
     <script>

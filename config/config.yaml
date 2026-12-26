@@ -169,6 +169,10 @@ assets:
     script:
     - src: tab-scroll-init.js
       type: module
+  phq9-severity:
+    # classic script, because the PHQ-9 form calls it while the page is still loading
+    basePath: '%webroot%/public/js/'
+    script: phq9_severity.js
   topdialog:
     basePath: '%webroot%/library/'
     script: topdialog.js
