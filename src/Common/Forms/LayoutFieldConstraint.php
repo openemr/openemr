@@ -118,7 +118,7 @@ final class LayoutFieldConstraint
             }
         }
 
-        if (self::enabled($rule['date'] ?? null) && self::calendarDay($value) === null) {
+        if (self::enabled($rule['date'] ?? null) && self::calendarDay($value, !self::dateOnly($rule['date'])) === null) {
             return 'date';
         }
 
@@ -213,7 +213,7 @@ final class LayoutFieldConstraint
             && !self::enabled($rule['pastDate'] ?? null)
             && !self::enabled($rule['futureDate'] ?? null)
         ) {
-            $tests[] = self::dateScript('any', false);
+            $tests[] = self::dateScript('any', false, !self::dateOnly($rule['date']));
         }
         if (self::enabled($rule['luhn'] ?? null)) {
             $tests[] = 'if (!lbfLuhn(v)) { bad = true; }';
@@ -243,15 +243,18 @@ JS;
 
     private static function matches(string $pattern, string $value): bool
     {
-        $delimiter = "\x1f";
-        if (str_contains($pattern, $delimiter)) {
-            return false;
+        foreach (["\x1f", "\x1e", '~'] as $delimiter) {
+            if (str_contains($pattern, $delimiter)) {
+                continue;
+            }
+            try {
+                return Preg::match($delimiter . $pattern . $delimiter . 'D', $value) === 1;
+            } catch (PcreException) {
+                return false;
+            }
         }
-        try {
-            return Preg::match($delimiter . $pattern . $delimiter . 'D', $value) === 1;
-        } catch (PcreException) {
-            return false;
-        }
+
+        return false;
     }
 
     private static function enabled(mixed $rule): bool
@@ -264,14 +267,19 @@ JS;
         return is_array($rule) && ($rule['onlyYear'] ?? false) === true;
     }
 
+    private static function dateOnly(mixed $rule): bool
+    {
+        return is_array($rule) && ($rule['dateOnly'] ?? false) === true;
+    }
+
     /**
      * ISO date, or a month-first numeric date, with an optional time.
      * Null when it is not a calendar day. Trailing text does not count.
      */
-    private static function calendarDay(string $value): ?string
+    private static function calendarDay(string $value, bool $allowTime = true): ?string
     {
         $value = trim($value);
-        $time = '(?:[ T](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)?';
+        $time = $allowTime ? '(?:[ T](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)?' : '';
         if (\Composer\Pcre\Preg::match('/\A(\d{4})-(\d{2})-(\d{2})' . $time . '\z/', $value, $match) === 1) {
             return checkdate((int) $match[2], (int) $match[3], (int) $match[1])
                 ? $match[1] . '-' . $match[2] . '-' . $match[3]
@@ -290,8 +298,9 @@ JS;
         return sprintf('%04d-%02d-%02d', $year, $month, $day);
     }
 
-    private static function dateScript(string $direction, bool $yearOnly): string
+    private static function dateScript(string $direction, bool $yearOnly, bool $allowTime = true): string
     {
+        $time = $allowTime ? '(?:[ T](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?)?' : '';
         $compare = match ($direction) {
             'past' => $yearOnly ? 'day.slice(0, 4) >= today.slice(0, 4)' : 'day >= today',
             'future' => $yearOnly ? 'day.slice(0, 4) <= today.slice(0, 4)' : 'day <= today',
@@ -303,8 +312,8 @@ JS;
 
         return <<<JS
 var text = String(v).trim();
-var iso = text.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)?$/);
-var us = text.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})(?:[ T](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)?$/);
+var iso = text.match(/^(\d{4})-(\d{2})-(\d{2}){$time}$/);
+var us = text.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}){$time}$/);
 var year = 0, month = 0, dayn = 0, real = false, day = '';
 if (iso) { year = +iso[1]; month = +iso[2]; dayn = +iso[3]; }
 else if (us) { year = +us[3]; month = +us[1]; dayn = +us[2]; }

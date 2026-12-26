@@ -141,4 +141,20 @@ final class LayoutFieldConstraintTest extends TestCase
         $script = LayoutFieldConstraint::javascript(['form_when' => $rule], 'Check the date');
         $this->assertStringContainsString('day.slice(0, 4) <= today.slice(0, 4)', $script);
     }
+
+    public function testADateOnlyRuleRejectsATime(): void
+    {
+        $rule = ["date" => ["dateOnly" => true]];
+        $this->assertSame("date", LayoutFieldConstraint::rejects("2020-01-02 10:15:00", $rule));
+        $this->assertNull(LayoutFieldConstraint::rejects("2020-01-02", $rule));
+        $script = LayoutFieldConstraint::javascript(["form_when" => $rule], "Check the date");
+        $this->assertStringNotContainsString("[ T]", $script);
+    }
+
+    public function testAPatternMayContainTheMatchDelimiter(): void
+    {
+        $pattern = "a\x1fb";
+        $this->assertNull(LayoutFieldConstraint::rejects($pattern, ["format" => ["pattern" => $pattern]]));
+        $this->assertSame("pattern", LayoutFieldConstraint::rejects("axb", ["format" => ["pattern" => $pattern]]));
+    }
 }
