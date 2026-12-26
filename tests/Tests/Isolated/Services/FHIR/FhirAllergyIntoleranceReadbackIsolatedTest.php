@@ -25,6 +25,7 @@ use OpenEMR\Services\FHIR\FhirAllergyIntoleranceService;
 use OpenEMR\Services\FHIR\FhirAllergyValidationResult;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Response;
 
 class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
 {
@@ -226,15 +227,26 @@ class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
         foreach ($results as $successStatus => $result) {
             $this->assertInstanceOf(FhirAllergyValidationResult::class, $result);
             $response = $handle->invoke($controller, $result, $successStatus);
+            $this->assertInstanceOf(Response::class, $response);
             $this->assertSame(400, $response->getStatusCode());
             $content = $response->getContent();
             $this->assertIsString($content);
             $body = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
-            $this->assertSame('OperationOutcome', $body['resourceType']);
-            $this->assertSame('invalid', $body['issue'][0]['code']);
-            $this->assertSame('error', $body['issue'][0]['severity']);
-            $this->assertSame(['AllergyIntolerance.reaction.severity'], $body['issue'][0]['expression']);
-            $this->assertSame('AllergyIntolerance.reaction.severity is not supported', $body['issue'][0]['details']['text']);
+            $this->assertIsArray($body);
+            $this->assertSame('OperationOutcome', $body['resourceType'] ?? null);
+            $issues = $body['issue'] ?? null;
+            $this->assertIsArray($issues);
+            $issue = $issues[0] ?? null;
+            $this->assertIsArray($issue);
+            $this->assertSame('invalid', $issue['code'] ?? null);
+            $this->assertSame('error', $issue['severity'] ?? null);
+            $this->assertSame(['AllergyIntolerance.reaction.severity'], $issue['expression'] ?? null);
+            $details = $issue['details'] ?? null;
+            $this->assertIsArray($details);
+            $this->assertSame(
+                'AllergyIntolerance.reaction.severity is not supported',
+                $details['text'] ?? null
+            );
         }
     }
 
@@ -255,11 +267,17 @@ class FhirAllergyIntoleranceReadbackIsolatedTest extends TestCase
                 $this->assertIsArray($messages);
                 $this->assertArrayHasKey('note', $messages);
                 $response = $handle->invoke($controller, $result, 201);
+                $this->assertInstanceOf(Response::class, $response);
                 $this->assertSame(400, $response->getStatusCode());
                 $content = $response->getContent();
                 $this->assertIsString($content);
                 $body = json_decode($content, true, 512, JSON_THROW_ON_ERROR);
-                $this->assertSame(['AllergyIntolerance.note'], $body['issue'][0]['expression']);
+                $this->assertIsArray($body);
+                $issues = $body['issue'] ?? null;
+                $this->assertIsArray($issues);
+                $issue = $issues[0] ?? null;
+                $this->assertIsArray($issue);
+                $this->assertSame(['AllergyIntolerance.note'], $issue['expression'] ?? null);
             }
         }
 

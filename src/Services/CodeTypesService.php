@@ -229,6 +229,14 @@ class CodeTypesService
         $parsedCode = $this->parseCode($code);
         return $parsedCode['code_type'];
     }
+
+    public function hasSystemForCode(string $code): bool
+    {
+        $codeType = $this->getCodeTypeForCode($code);
+
+        return is_string($codeType) && $this->getSystemForCodeType($codeType) !== null;
+    }
+
     public function systemHasMultipleCodeTypes(?string $system): bool
     {
         if (empty($system)) {
