@@ -28,6 +28,7 @@ use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Logging\PhiAccessDisclosureService;
 use OpenEMR\Core\Header;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 
 
 // Control access
@@ -97,7 +98,7 @@ if (isset($_GET['deletelid'])) {
     // function to delete the recorded disclosures
     $deleted = EventAuditLogger::getInstance()->deleteDisclosure($deletelid, $pid);
     if ($deleted) {
-        header("Location: disclosure_full.php");
+        (new RedirectResponse("disclosure_full.php"))->send();
         exit;
     }
     $disclosureNotice = xl('That disclosure is not on the open chart.');

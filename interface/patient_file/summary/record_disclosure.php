@@ -41,11 +41,19 @@ $recipient_name = '';
 // if the edit button for editing disclosure is set.
 $query = CurrentRequest::get()->query;
 if ($query->has('editlid')) {
-    $requestedId = $query->getString('editlid');
     if (!$authWrite) {
         echo xlt('Not Authorized');
         exit;
     }
+    $submittedId = $query->all()['editlid'] ?? null;
+    if (!is_string($submittedId) || $submittedId === '') {
+        ServiceContainer::getTwig()->display(
+            'patient/partials/disclosure_notice.html.twig',
+            ['notice' => xl('That disclosure is not on the open chart.')],
+        );
+        exit;
+    }
+    $requestedId = $submittedId;
     $editRow = (new PhiAccessDisclosureService())->find($requestedId, $session->get('pid', 0));
     if ($editRow === null) {
         ServiceContainer::getTwig()->display(
