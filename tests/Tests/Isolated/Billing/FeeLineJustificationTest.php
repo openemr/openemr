@@ -1,0 +1,185 @@
+<?php
+
+/**
+ * A layout-form charge picks up the diagnosis on the same save.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Billing;
+
+use OpenEMR\Billing\FeeLineJustification;
+use PHPUnit\Framework\TestCase;
+
+final class FeeLineJustificationTest extends TestCase
+{
+    public function testFeeLineTakesTheDiagnosisWhenJustifyIsEmpty(): void
+    {
+        $lines = [
+            1 => ['code_type' => 'ICD10', 'code' => 'I10', 'justify' => ''],
+            2 => ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => false],
+            'CPT4' => ['diag' => false, 'just' => true],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[1]);
+        $this->assertIsArray($saved[2]);
+        $this->assertSame('', $saved[1]['justify']);
+        $this->assertSame('ICD10|I10', $saved[2]['justify']);
+        $this->assertSame(0, FeeLineJustification::omittedCount());
+    }
+
+    public function testTwoDiagnosesStayInOrderWithoutARepeat(): void
+    {
+        $lines = [
+            ['code_type' => ' ICD10 ', 'code' => ' I10 ', 'justify' => ''],
+            ['code_type' => 'ICD10', 'code' => 'I10', 'justify' => ''],
+            ['code_type' => 'ICD10', 'code' => 'E11.9', 'justify' => ''],
+            ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => false],
+            'CPT4' => ['diag' => false, 'just' => true],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[3]);
+        $this->assertSame('ICD10|I10,ICD10|E11.9', $saved[3]['justify']);
+    }
+
+    public function testExistingJustifyIsKept(): void
+    {
+        $lines = [
+            ['code_type' => 'ICD10', 'code' => 'I10', 'justify' => ''],
+            ['code_type' => 'CPT4', 'code' => '93000', 'justify' => 'ICD10|E11.9'],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => false],
+            'CPT4' => ['diag' => false, 'just' => true],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[1]);
+        $this->assertSame('ICD10|E11.9', $saved[1]['justify']);
+    }
+
+    public function testAFeeCodeThatDoesNotJustifyIsLeftEmpty(): void
+    {
+        $lines = [
+            ['code_type' => 'ICD10', 'code' => 'I10', 'justify' => ''],
+            ['code_type' => 'CASH', 'code' => 'X', 'justify' => ''],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => false],
+            'CASH' => ['diag' => false, 'just' => false],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[1]);
+        $this->assertSame('', $saved[1]['justify']);
+    }
+
+    public function testNoDiagnosisLeavesTheFeeLineAlone(): void
+    {
+        $lines = [
+            2 => ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''],
+        ];
+        $types = [
+            'CPT4' => ['diag' => false, 'just' => true],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[2]);
+        $this->assertSame('', $saved[2]['justify']);
+    }
+
+    public function testADeletedDiagnosisIsNotCopiedAndADeletedFeeLineIsLeftAlone(): void
+    {
+        $lines = [
+            ['code_type' => 'ICD10', 'code' => 'I10', 'justify' => '', 'del' => '1'],
+            ['code_type' => 'ICD10', 'code' => 'E11.9', 'justify' => ''],
+            ['code_type' => 'CPT4', 'code' => '93000', 'justify' => '', 'del' => 1],
+            ['code_type' => 'CPT4', 'code' => '93010', 'justify' => ''],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => false],
+            'CPT4' => ['diag' => false, 'just' => true],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[1]);
+        $this->assertIsArray($saved[3]);
+        $this->assertSame('', $saved[1]['justify']);
+        $this->assertSame('ICD10|E11.9', $saved[3]['justify']);
+    }
+
+    public function testJustifyStopsBeforeTheColumnLimit(): void
+    {
+        $lines = [];
+        for ($i = 0; $i < 40; $i++) {
+            $lines[] = ['code_type' => 'ICD10', 'code' => sprintf('A%02d.1', $i), 'justify' => ''];
+        }
+        $lines[] = ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => false],
+            'CPT4' => ['diag' => false, 'just' => true],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[40]);
+        $justify = $saved[40]['justify'];
+        $this->assertIsString($justify);
+        $stored = str_replace(',', ':', $justify) . ':';
+        $this->assertLessThanOrEqual(255, strlen($stored));
+        $this->assertGreaterThan(0, FeeLineJustification::omittedCount());
+        $this->assertStringStartsWith('ICD10|A00.1', $justify);
+    }
+
+    public function testFlagsFromReadsTheJustColumn(): void
+    {
+        $flags = FeeLineJustification::flagsFrom([
+            'CPT4' => ['diag' => 0, 'fee' => 1, 'just' => 1],
+            3 => 'skip',
+        ]);
+
+        $this->assertTrue($flags['CPT4']['just']);
+        $this->assertFalse($flags['CPT4']['diag']);
+        $this->assertArrayNotHasKey('3', $flags);
+    }
+
+    public function testACodeWithASeparatorIsLeftOff(): void
+    {
+        $lines = [
+            ['code_type' => 'ICD10', 'code' => 'I10', 'justify' => ''],
+            ['code_type' => 'ICD10', 'code' => 'A,B', 'justify' => ''],
+            ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => false],
+            'CPT4' => ['diag' => false, 'just' => true],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[2]);
+        $this->assertSame('ICD10|I10', $saved[2]['justify']);
+        $this->assertSame(0, FeeLineJustification::omittedCount());
+        $this->assertSame(1, FeeLineJustification::rejectedCount());
+    }
+}
