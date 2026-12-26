@@ -259,6 +259,19 @@ final class RawPostParser
     }
 
     /**
+     * A restored field. filter_input still reads the truncated input, so the save has to read this array.
+     */
+    public static function postedString(array $post, string $key): ?string
+    {
+        if (!array_key_exists($key, $post)) {
+            return null;
+        }
+        $value = $post[$key];
+
+        return is_string($value) ? $value : null;
+    }
+
+    /**
      * Boundary helper for legacy scripts: parse the raw body and write the
      * result into `$_POST` so the downstream code's existing reads
      * (`$_POST[...]`, `formData()`, `trimPost()`) see the full body. Also

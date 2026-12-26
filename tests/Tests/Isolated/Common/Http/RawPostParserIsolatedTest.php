@@ -215,18 +215,14 @@ final class RawPostParserIsolatedTest extends TestCase
         $this->assertSame(['foo' => '1', 'bar' => '2'], $parser->parse());
     }
 
-    public function testRejectsBracketBareAutoIndexedKeys(): void
+    public function testARepeatedEmptyBracketKeepsEachValue(): void
     {
-        // foo[]=1&foo[]=2 would produce a different shape after
-        // array_replace_recursive than native parse_str, so reject up front.
         $parser = new RawPostParser(
             $this->readerFor('foo[]=1&foo[]=2'),
             'application/x-www-form-urlencoded',
         );
 
-        $this->expectException(RawPostParserException::class);
-        $this->expectExceptionMessage('bracket-bare');
-        $parser->parse();
+        $this->assertSame(['foo' => ['1', '2']], $parser->parse());
     }
 
     /**
@@ -301,6 +297,14 @@ final class RawPostParserIsolatedTest extends TestCase
         } finally {
             $_POST = $originalPost;
         }
+    }
+
+    public function testPostedStringReadsTheRestoredArray(): void
+    {
+        $post = ['i1policy_number' => 'POL1', 'i1provider' => ['123']];
+        $this->assertSame('POL1', RawPostParser::postedString($post, 'i1policy_number'));
+        $this->assertNull(RawPostParser::postedString($post, 'i1provider'));
+        $this->assertNull(RawPostParser::postedString($post, 'i1subscriber_DOB'));
     }
 
     public function testFromGlobalsReadsContentLengthFromTheCurrentRequest(): void
