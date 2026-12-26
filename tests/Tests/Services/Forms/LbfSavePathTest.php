@@ -337,7 +337,7 @@ class LbfSavePathTest extends TestCase
             'employer_rows',
             [self::PID]
         );
-        $this->assertSame((int) $before + 1, (int) $after);
+        $this->assertSame($this->whole($before) + 1, $this->whole($after));
     }
 
     /**
