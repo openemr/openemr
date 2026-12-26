@@ -827,16 +827,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/LBF/printable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot call method alphaCodeType\\(\\) on FeeSheetHtml\\|string\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Cannot call method get\\(\\) on string\\|Symfony\\\\Component\\\\HttpFoundation\\\\Session\\\\SessionInterface\\.$#',
-    'count' => 3,
-    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Cannot call method genPriceLevelSelect\\(\\) on mixed\\.$#',
     'count' => 4,
     'path' => __DIR__ . '/../../interface/forms/fee_sheet/new.php',
@@ -3472,6 +3462,41 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Common/Acl/AclMain.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Cannot call method expiresAt\\(\\) on mixed\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/OEIdTokenResponse.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method issuedAt\\(\\) on mixed\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/OEIdTokenResponse.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method issuedBy\\(\\) on mixed\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/OEIdTokenResponse.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method permittedFor\\(\\) on mixed\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/OEIdTokenResponse.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method relatedTo\\(\\) on mixed\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/OEIdTokenResponse.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method withClaim\\(\\) on mixed\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/OEIdTokenResponse.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method getGridArray\\(\\) on mixed\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Barcode/BarcodeType.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Cannot call method build\\(\\) on mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Command/CcdaImport.php',
@@ -5187,6 +5212,91 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../templates/super/rules/controllers/review/view.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Cannot call method expiresAt\\(\\) on mixed\\.$#',
+    'count' => 3,
+    'path' => __DIR__ . '/../../tests/Tests/Api/AuthorizationLogoutTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method getToken\\(\\) on mixed\\.$#',
+    'count' => 3,
+    'path' => __DIR__ . '/../../tests/Tests/Api/AuthorizationLogoutTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method issuedAt\\(\\) on mixed\\.$#',
+    'count' => 3,
+    'path' => __DIR__ . '/../../tests/Tests/Api/AuthorizationLogoutTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method issuedBy\\(\\) on mixed\\.$#',
+    'count' => 3,
+    'path' => __DIR__ . '/../../tests/Tests/Api/AuthorizationLogoutTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method permittedFor\\(\\) on mixed\\.$#',
+    'count' => 3,
+    'path' => __DIR__ . '/../../tests/Tests/Api/AuthorizationLogoutTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method relatedTo\\(\\) on mixed\\.$#',
+    'count' => 3,
+    'path' => __DIR__ . '/../../tests/Tests/Api/AuthorizationLogoutTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method toString\\(\\) on mixed\\.$#',
+    'count' => 3,
+    'path' => __DIR__ . '/../../tests/Tests/Api/AuthorizationLogoutTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method withClaim\\(\\) on mixed\\.$#',
+    'count' => 3,
+    'path' => __DIR__ . '/../../tests/Tests/Api/AuthorizationLogoutTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method expiresAt\\(\\) on mixed\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../tests/Tests/Api/OAuth2AttackScenarioTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method getToken\\(\\) on mixed\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../tests/Tests/Api/OAuth2AttackScenarioTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method identifiedBy\\(\\) on mixed\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../tests/Tests/Api/OAuth2AttackScenarioTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method issuedAt\\(\\) on mixed\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../tests/Tests/Api/OAuth2AttackScenarioTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method issuedBy\\(\\) on mixed\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../tests/Tests/Api/OAuth2AttackScenarioTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method permittedFor\\(\\) on mixed\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../tests/Tests/Api/OAuth2AttackScenarioTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method relatedTo\\(\\) on mixed\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../tests/Tests/Api/OAuth2AttackScenarioTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method toString\\(\\) on mixed\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../tests/Tests/Api/OAuth2AttackScenarioTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method withClaim\\(\\) on mixed\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Api/OAuth2AttackScenarioTest.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Cannot call method click\\(\\) on mixed\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../tests/Tests/E2e/BbCreateStaffTest.php',
@@ -6220,6 +6330,11 @@ $ignoreErrors[] = [
     'message' => '#^Cannot call method validate\\(\\) on mixed\\.$#',
     'count' => 5,
     'path' => __DIR__ . '/../../tests/Tests/Validators/PatientValidatorTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot call method post\\(\\) on GuzzleHttp\\\\Client\\|null\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/WebUi/WebLoginForcedPasswordChangeTest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot call method getAttribute\\(\\) on Psr\\\\Http\\\\Message\\\\ResponseInterface\\|null\\.$#',
