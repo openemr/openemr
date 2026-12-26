@@ -132,8 +132,7 @@ function printLogPrint(elem) {
  top.restoreSession();
  $.post("<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/library/ajax/log_print_action_ajax.php",
   {
-    comments: comments,
-    patient_id: win.printlog_pid || '',
+    comments: comments, patient_id: win.printlog_pid || '',
     csrf_token_form: <?php echo json_encode(CsrfUtils::collectCsrfToken(session: $session)); ?>
   }
  );

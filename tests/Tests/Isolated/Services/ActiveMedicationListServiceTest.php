@@ -19,6 +19,7 @@ if (!defined('OPENEMR_STATIC_ANALYSIS')) {
 }
 
 use OpenEMR\Services\ActiveMedicationListService;
+use OpenEMR\Services\ActiveMedicationPrintPage;
 use OpenEMR\Services\ActiveMedicationSectionView;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
@@ -718,24 +719,22 @@ final class ActiveMedicationListServiceTest extends TestCase
         $twig->addFilter(new TwigFilter('xlt', static fn (?string $value): string => (string) $value));
         $blank = $twig->render('patient/active_medications_print.html.twig', [
             'header' => '',
-            'printLog' => '',
+            'printScript' => ActiveMedicationPrintPage::printScript('', 0),
             'patientName' => '',
             'prescriptionsHidden' => false,
             'activeHtml' => '',
             'inactiveHtml' => '',
-            'patientId' => 0,
         ]);
         $this->assertStringContainsString('>Medications<', $blank);
         $this->assertStringContainsString('window.printlog_pid = 0;', $blank);
         $this->assertStringNotContainsString('Medications for', $blank);
         $named = $twig->render('patient/active_medications_print.html.twig', [
             'header' => '',
-            'printLog' => '',
+            'printScript' => ActiveMedicationPrintPage::printScript('', 42),
             'patientName' => 'Ada Lovelace',
             'prescriptionsHidden' => false,
             'activeHtml' => '',
             'inactiveHtml' => '',
-            'patientId' => 42,
         ]);
         $this->assertStringContainsString('Medications for Ada Lovelace', $named);
         $this->assertStringContainsString('window.printlog_pid = 42;', $named);

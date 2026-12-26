@@ -23,10 +23,6 @@ Printable medication list for one patient.
 {% endif %}
 {{ activeHtml|raw }}
 {{ inactiveHtml|raw }}
-<script>
-{{ printLog|raw }}
-window.printlog_pid = {{ patientId|default(0) }};
-printLogPrint(window);
-</script>
+{{ printScript|raw }}
 </body>
 </html>

@@ -75,8 +75,7 @@ final class ActiveMedicationPrintPage
             'patient/active_medications_print.html.twig',
             [
                 'header' => is_string($header) ? $header : '',
-                'printLog' => is_string($printLog) ? $printLog : '',
-                'patientId' => $pid,
+                'printScript' => self::printScript(is_string($printLog) ? $printLog : '', $pid),
                 'patientName' => ActiveMedicationListService::patientName($patient),
                 'prescriptionsHidden' => !$includePrescriptions,
                 'activeHtml' => $section->render(
@@ -97,6 +96,20 @@ final class ActiveMedicationPrintPage
         );
         (new Response($html))->send();
         exit;
+    }
+
+    /**
+     * The print log runs as its own script so the template does not put a
+     * value inside a script tag. The patient id is the one this page already
+     * authorized.
+     */
+    public static function printScript(string $captured, int $pid): string
+    {
+        return "<script>\n"
+            . $captured
+            . "\nwindow.printlog_pid = " . (string) $pid . ";\n"
+            . "printLogPrint(window);\n"
+            . "</script>\n";
     }
 
     /**
