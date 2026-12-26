@@ -130,9 +130,13 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
 // Ensure user has not timed out, if applicable.
 // Skip on login since the session_tracker entry is not ready yet.
 if (empty($skipSessionExpirationCheck)) {
-    $logoutReason = SessionTracker::isSessionExpired() ? 'timeout' : $oidcSessionGuard->endReason($session);
+    $logoutReason = match (true) {
+        MfaEnrollmentGate::isUndecided($session) => 'sign-in did not finish',
+        SessionTracker::isSessionExpired() => 'timeout',
+        default => $oidcSessionGuard->endReason($session),
+    };
     if ($logoutReason !== null) {
-        // User has timed out, or the OIDC token the session rests on lapsed.
+        // The login failed partway, the user timed out, or the session's OIDC token lapsed.
         EventAuditLogger::getInstance()->newEvent("logout", $session->get('authUser'), $session->get('authProvider'), 0, $logoutReason . ', so force logout');
         authCloseSession();
         authLoginScreen(true);

@@ -20,6 +20,7 @@ use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -129,6 +130,25 @@ class MfaEnrollmentGateTest extends TestCase
         MfaEnrollmentGate::hold($session);
         MfaEnrollmentGate::recordSignIn($session, FirstFactor::Password);
         $this->assertFalse(MfaEnrollmentGate::isHeld($session));
+    }
+
+    #[TestWith([FirstFactor::Password])]
+    #[TestWith([FirstFactor::GoogleSignIn])]
+    #[TestWith([FirstFactor::Oidc])]
+    public function testASignInIsUndecidedUntilItIsHeldOrReleased(FirstFactor $firstFactor): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $this->assertFalse(MfaEnrollmentGate::isUndecided($session), 'A session from before the mark existed counts as decided');
+
+        MfaEnrollmentGate::recordSignIn($session, $firstFactor);
+        $this->assertTrue(MfaEnrollmentGate::isUndecided($session));
+        MfaEnrollmentGate::hold($session);
+        $this->assertFalse(MfaEnrollmentGate::isUndecided($session));
+
+        MfaEnrollmentGate::recordSignIn($session, $firstFactor);
+        $this->assertTrue(MfaEnrollmentGate::isUndecided($session));
+        MfaEnrollmentGate::release($session);
+        $this->assertFalse(MfaEnrollmentGate::isUndecided($session));
     }
 
     public function testAnUnknownMarkIsNotAHold(): void

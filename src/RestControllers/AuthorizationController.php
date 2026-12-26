@@ -2432,6 +2432,7 @@ class AuthorizationController implements LoggerAwareInterface
         // Read the browser's sign-in holds before closing the session. A
         // session still held at Change Password, such as one left open while the
         // user changed the password in another, is not cleared for use.
+        $signInUnfinished = MfaEnrollmentGate::isUndecided($coreSession);
         $heldAtMfaEnrollment = MfaEnrollmentGate::isHeld($coreSession);
         $heldAtPasswordChange = PasswordChangeGate::isHeld($coreSession);
         $passwordSignIn = PasswordChangeGate::isPasswordSignIn($coreSession);
@@ -2449,7 +2450,7 @@ class AuthorizationController implements LoggerAwareInterface
         // if we can deserialize let's now check to see if the user is logged in
         // note this switching of sessions can slow things down a bit depending on how the php session storage is setup.
         // for now we only handle in-ehr launch for providers not patients.  We can add this later if needed.
-        if (empty($userId) || $tokenLapse !== null) {
+        if (empty($userId) || $signInUnfinished || $tokenLapse !== null) {
             $this->logger->debug("AuthorizationController->processAuthorizeFlowForLaunch() no user logged in, redirecting to login page");
             $this->restoreOAuthSession($request, $oauthSessionId);
             $this->session->invalidate(); // restart the oauth2 session

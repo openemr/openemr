@@ -541,6 +541,7 @@ class AuthUtils
                 error_log('OpenEMR Error : OpenEMR is not working because broken function.');
                 die("OpenEMR Error : OpenEMR is not working because broken function.");
             }
+            MfaEnrollmentGate::awaitDecision(SessionWrapperFactory::getInstance()->getActiveSession());
             self::setUserSessionVariables($username, $hash, $userInfo, $authGroup);
             EventAuditLogger::getInstance()->newEvent('login', $username, $authGroup, 1, "success: " . $ip['ip_string']);
         } elseif ($this->apiAuth) {
@@ -2131,6 +2132,7 @@ class AuthUtils
         // drumroll... the user is authenticated by google
         $ip = collectIpAddresses();
         EventAuditLogger::getInstance()->newEvent('login', $identity->username, $identity->authGroup, 1, "Auth success via Google LogIn by user with Google mail '" . $identity->email . "' : " . $ip['ip_string']);
+        MfaEnrollmentGate::awaitDecision(SessionWrapperFactory::getInstance()->getActiveSession());
         AuthUtils::setUserSessionVariables($identity->username, $identity->hash, $identity->user, $identity->authGroup);
         return $identity;
     }
@@ -2258,6 +2260,7 @@ class AuthUtils
             $this->resetIpLoginFailedCounter($ip['ip']);
         }
         EventAuditLogger::getInstance()->newEvent('login', $status->username, $status->authGroup, 1, 'Auth success via OIDC by ' . $who . ' : ' . $ip['ip_string']);
+        MfaEnrollmentGate::awaitDecision(SessionWrapperFactory::getInstance()->getActiveSession());
         self::setUserSessionVariables($status->username, self::OIDC_AUTH_PASS_PREFIX . $status->passwordHash, $user, $status->authGroup);
         return true;
     }

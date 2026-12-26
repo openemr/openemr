@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Services\Common\Auth;
 use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\FirstFactor;
+use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\Oidc\Identity\ExternalIdentityMapping;
 use OpenEMR\Common\Auth\Oidc\Identity\NormalizedIdentity;
 use OpenEMR\Common\Auth\Oidc\Session\OidcSessionHelper;
@@ -82,6 +83,7 @@ final class AuthUtilsExternalSignInTest extends TestCase
         self::assertSame('admin', $this->session->get('authUser'));
         self::assertSame($adminId, ValidationUtils::parsePositiveInt($this->session->get('authUserID')));
         self::assertSame('Default', $this->session->get('authProvider'));
+        self::assertTrue(MfaEnrollmentGate::isUndecided($this->session));
         $this->setTokenMetadata();
         self::assertTrue(AuthUtils::authCheckSession());
         self::assertSame(1, $this->auditRows('Auth success via OIDC by user ID ' . $adminId . ' *'));
@@ -132,6 +134,17 @@ final class AuthUtilsExternalSignInTest extends TestCase
 
         self::assertTrue(AuthUtils::authCheckSession());
         self::assertSame(!$oidc, self::storedHash(self::TEST_USERNAME) === $this->session->get('authPass'));
+    }
+
+    /** A failure right after the password check, before auth.inc.php records the sign-in, must not leave it finished. */
+    public function testAPasswordLoginIsUndecidedAsSoonAsItNamesTheUser(): void
+    {
+        $password = 'pass';
+
+        self::assertTrue((new AuthUtils('login'))->confirmPassword('admin', $password));
+
+        self::assertSame('admin', $this->session->get('authUser'));
+        self::assertTrue(MfaEnrollmentGate::isUndecided($this->session));
     }
 
     public function testStartOidcSessionRefusesAMissingUser(): void

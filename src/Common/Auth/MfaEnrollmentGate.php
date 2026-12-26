@@ -50,11 +50,36 @@ final class MfaEnrollmentGate
     /** The Workspace domain (the ID token's hd claim) of a Google sign-in, recorded by auth.inc.php. */
     public const GOOGLE_DOMAIN_KEY = 'mfa_google_signin_domain';
 
+    /** Set from a login's first factor until main_screen.php decides whether to hold the user. */
+    public const UNDECIDED_KEY = 'mfa_enrollment_undecided';
+
     /** The request attribute markSignedInNow() sets. */
     public const SIGNED_IN_NOW_ATTRIBUTE = 'mfa_signed_in_now';
 
     /** The page a held user is sent to, relative to the web root. */
     public const ENROLLMENT_PATH = '/interface/usergroup/mfa_totp.php?action=reg1';
+
+    /**
+     * Mark the sign-in unfinished, and end any hold left from an earlier one.
+     * A login calls this before it writes the user to the session, so a
+     * request that fails before main_screen.php decides on MFA leaves a
+     * session that auth.inc.php and the in-EHR app launch refuse. hold() and
+     * release() record the decision and remove the mark.
+     */
+    public static function awaitDecision(SessionInterface $session): void
+    {
+        $session->set(self::UNDECIDED_KEY, true);
+        $session->remove(self::SESSION_KEY);
+    }
+
+    /**
+     * Whether a sign-in stopped before main_screen.php decided on MFA. A
+     * session from before this mark existed counts as decided.
+     */
+    public static function isUndecided(SessionInterface $session): bool
+    {
+        return $session->has(self::UNDECIDED_KEY);
+    }
 
     /**
      * Record the first factor a login verified. Only the login itself may
@@ -79,7 +104,7 @@ final class MfaEnrollmentGate
         } else {
             $session->remove(self::GOOGLE_DOMAIN_KEY);
         }
-        self::release($session);
+        self::awaitDecision($session);
         PasswordChangeGate::holdNewSignIn($session);
     }
 
@@ -111,6 +136,7 @@ final class MfaEnrollmentGate
     public static function hold(SessionInterface $session): void
     {
         $session->set(self::SESSION_KEY, self::signedInWith($session)->value);
+        $session->remove(self::UNDECIDED_KEY);
     }
 
     /**
@@ -136,6 +162,7 @@ final class MfaEnrollmentGate
     public static function release(SessionInterface $session): void
     {
         $session->remove(self::SESSION_KEY);
+        $session->remove(self::UNDECIDED_KEY);
     }
 
     /**
