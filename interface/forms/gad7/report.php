@@ -13,6 +13,7 @@
  */
 
 use OpenEMR\BC\Utilities;
+use OpenEMR\Common\Forms\Gad7Severity;
 
 require_once("gad7.inc.php");
 
@@ -32,8 +33,6 @@ function gad7_report($pid, $encounter, $cols, $id): void
     $gad7_total = 0; /* initialise back to zero */
 
     $str_issues = ["nervous_score" => xl('Feeling nervous'),"control_worry_score" => xl('Not controlling worry'),"worry_score" => xl('Worrying'),"relax_score" => xl('Trouble relaxing'),"restless_score" => xl('Being restless'),"irritable_score" => xl('Being irritable'),"fear_score" => xl('Feeling afraid'), "difficulty" => xl('Difficulty working etc.'),"total" => xl('Total GAD-7 score')];
-
-    $str_score_analysis = [0 => xl('No anxiety disorder'), 5 => xl('Mild anxiety disorder'), 15 => xl('Severe anxiety disorder')];
 
     $data = formFetch("form_gad7", $id);
 
@@ -59,11 +58,7 @@ function gad7_report($pid, $encounter, $cols, $id): void
             }
         }
         // print the total
-        $exp = match (intdiv($gad7_total, 5)) {
-            0 => $str_score_analysis[0],
-            1, 2 => $str_score_analysis[5],
-            default => $str_score_analysis[15],
-        };
+        $exp = Gad7Severity::fromTotal($gad7_total)->label();
 
           print "<td><span class=bold>" . text($str_issues["total"]) . ": </span><span class=text>" . text($gad7_total) . " - " . text($exp) . "</span></td>";
     }

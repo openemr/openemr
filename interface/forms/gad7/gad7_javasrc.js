@@ -4,6 +4,7 @@
 // @author    ruth moulton
 // @author    Ruth Moulton <moulton ruth@muswell.me.uk>
 // @copyright Copyright (c) 2021 ruth moulton <ruth@muswell.me.uk>
+// @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 //
 // java script routines, must be before any html lines that might trigger events.
 // Keep the score  and manage question 8 - which is only visible when score > 0
@@ -22,7 +23,7 @@ var place = null; // where stuff should go on the form
 var the_total_text = null; //where the total itself is displayed
 var total_digits = null;  //element to hold the displayed digits
 var view_start = true; // edit is starting up, we need to read in the previous scores from DB
-var str_score_analysis = [" " + xl("No anxiety disorder"), " " + xl("Mild anxiety disorder"), " " + xl("Severe anxiety disorder")];
+var str_score_analysis = [" " + xl("No anxiety disorder"), " " + xl("Mild anxiety disorder"), " " + xl("Moderate anxiety disorder"), " " + xl("Severe anxiety disorder")];
 /**
  * manage question 8 - it is only be displayed when the score is not zero. It's answer is not
  * included in the score.
@@ -94,10 +95,11 @@ function update_score(index, new_score) {  //index is the number of the question
             gad7_score = gad7_score + Number(all_scores[index]) ;
         }
     }
-    // decide which explanatory string to display for the new score
+    // decide which explanatory string to display for the new score - same cut-points as Gad7Severity.php
     if (gad7_score < 5 ) explanation = str_score_analysis[0];
-    else if (gad7_score <15) explanation = str_score_analysis[1];
-    else explanation = str_score_analysis[2];
+    else if (gad7_score < 10) explanation = str_score_analysis[1];
+    else if (gad7_score < 15) explanation = str_score_analysis[2];
+    else explanation = str_score_analysis[3];
     // create string to be display - the score plus the explanation
     total_string = gad7_score+" - "+explanation;
     if (total_digits) {//   replace previous total with new one
