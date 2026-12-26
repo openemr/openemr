@@ -433,8 +433,10 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         );
         if ($field_id !== $field_id_original && $keptId !== null) {
             // Write the stored spelling. The list collation would otherwise
-            // save the posted FNAME over fname.
+            // save the posted FNAME over fname. The original has to match
+            // too, or the rename check puts FNAME back.
             $field_id = $keptId;
+            $field_id_original = $keptId;
             $saveError = xl('This field id is part of the record and was not renamed.');
         }
         $data_type = trim((string) $iter['datatype']);
