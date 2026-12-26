@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class FhirQuestionnaireRestControllerIntegrationTest extends TestCase
+final class FhirQuestionnaireRestControllerIntegrationTest extends TestCase
 {
     const QUESTIONNAIRE_NAME_1 = 'PHPUnit Test Questionnaire';
     const QUESTIONNAIRE_NAME_2 = 'blah blah blah';
@@ -54,7 +54,6 @@ class FhirQuestionnaireRestControllerIntegrationTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws MockException|Exception
      */
     public function testOneReturnsQuestionnaireResponseForUserContext(): void
@@ -88,7 +87,6 @@ class FhirQuestionnaireRestControllerIntegrationTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws MockException|Exception
      */
     public function testListReturnsAllResults(): void
@@ -99,11 +97,6 @@ class FhirQuestionnaireRestControllerIntegrationTest extends TestCase
         $uuid = $this->createQuestionnaireWithName(self::QUESTIONNAIRE_NAME_1);
         // create a second one that should be ignored in the search
         $uuid2 = $this->createQuestionnaireWithName(self::QUESTIONNAIRE_NAME_2);
-        $observationService = $this->createPartialMock(QuestionnaireService::class, ['search']);
-        $observationService->method('search')
-            ->willReturn([
-
-            ]);
         $formService = new FhirQuestionnaireFormService();
         $questionnaireService = new FhirQuestionnaireService();
         $questionnaireService->addMappedService($formService);
@@ -126,7 +119,6 @@ class FhirQuestionnaireRestControllerIntegrationTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws MockException|Exception
      */
     public function testListWithSearchOnlyReturnsOneResult(): void
@@ -173,8 +165,6 @@ class FhirQuestionnaireRestControllerIntegrationTest extends TestCase
     }
 
     /**
-     * @param string $name
-     * @return string
      * @throws Exception
      */
     private function createQuestionnaireWithName(string $name): string

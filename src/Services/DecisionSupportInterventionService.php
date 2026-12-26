@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Decision support intervention (DSI) services for SMART clients.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Services;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
@@ -47,10 +57,7 @@ class DecisionSupportInterventionService extends BaseService
 
     public function getClientRepository(): ClientRepository
     {
-        // lazy load the client repository
-        if ($this->clientRepository === null) {
-            $this->clientRepository = new ClientRepository();
-        }
+        $this->clientRepository ??= new ClientRepository();
         return $this->clientRepository;
     }
 
@@ -61,7 +68,7 @@ class DecisionSupportInterventionService extends BaseService
 
     /**
      * Note this may at some point return an array of services... but for now we are keeping it simple
-     * @param ClientEntity $clientEntity
+     *
      * @return EvidenceBasedDSIServiceEntity|PredictiveDSIServiceEntity
      */
     public function getServiceForClient(ClientEntity $clientEntity, bool $isSummary = true)
@@ -74,7 +81,7 @@ class DecisionSupportInterventionService extends BaseService
             if (!$isSummary) {
                 $attributes = $this->getPredictiveDSIAttributes($clientEntity->getIdentifier());
             }
-        } else if ($clientEntity->hasEvidenceDSI()) {
+        } elseif ($clientEntity->hasEvidenceDSI()) {
             $service = new EvidenceBasedDSIServiceEntity($clientEntity);
             if (!$isSummary) {
                 $attributes = $this->getEvidenceDSIAttributes($clientEntity->getIdentifier());
@@ -90,13 +97,11 @@ class DecisionSupportInterventionService extends BaseService
 
     public function getEmptyService(int $type): DecisionSupportInterventionEntity
     {
-        if ($type === ClientEntity::DSI_TYPE_PREDICTIVE) {
-            $service = new PredictiveDSIServiceEntity();
-            $attributes = $this->getPredictiveDSIAttributes();
-        } else if ($type === ClientEntity::DSI_TYPE_EVIDENCE) {
-            $service = new EvidenceBasedDSIServiceEntity();
-            $attributes = $this->getEvidenceDSIAttributes();
-        }
+        [$service, $attributes] = match ($type) {
+            ClientEntity::DSI_TYPE_PREDICTIVE => [new PredictiveDSIServiceEntity(), $this->getPredictiveDSIAttributes()],
+            ClientEntity::DSI_TYPE_EVIDENCE => [new EvidenceBasedDSIServiceEntity(), $this->getEvidenceDSIAttributes()],
+            default => throw new \InvalidArgumentException("Unknown DSI service type: $type"),
+        };
         foreach ($attributes as $attr) {
             $service->setField($attr['option_id'], xl_list_label($attr['title']), $attr['source_value'] ?? '');
         }
@@ -134,7 +139,7 @@ class DecisionSupportInterventionService extends BaseService
     {
         $this->updateDSIAttributes($dsiServiceId, self::LIST_ID_EVIDENCE_DSI, $userId, $attributes);
     }
-    private function updateDSIAttributes($dsiServiceId, $listId, $userId, $attributes)
+    private function updateDSIAttributes($dsiServiceId, $listId, $userId, $attributes): bool
     {
         $inTransaction = false;
         try {
@@ -193,11 +198,8 @@ class DecisionSupportInterventionService extends BaseService
     /**
      * Returns the list of attributes for a given service.  If the service is null
      * then it will return the default attributes for the list.
-     * @param $listId
-     * @param $dsiServiceId
-     * @return array
      */
-    private function getAttributes($listId, ?string $dsiServiceId)
+    private function getAttributes($listId, ?string $dsiServiceId): array
     {
         if (empty($dsiServiceId)) {
             $query =  "SELECT "
@@ -216,8 +218,7 @@ class DecisionSupportInterventionService extends BaseService
                 . " WHERE lo.list_id = ? ORDER BY lo.seq ASC";
             $params = [$dsiServiceId, $listId];
         }
-        $attributes = QueryUtils::fetchRecords($query, $params);
-        return $attributes;
+        return QueryUtils::fetchRecords($query, $params);
     }
 
     /**
@@ -241,7 +242,7 @@ class DecisionSupportInterventionService extends BaseService
         return null;
     }
 
-    public function getDsiTypeForStringName(string $dsiTypeName)
+    public function getDsiTypeForStringName(string $dsiTypeName): int
     {
         if (!array_key_exists($dsiTypeName, self::DSI_TYPES_BY_STRING_NAME)) {
             throw new \InvalidArgumentException("Invalid DSI type name");
@@ -249,7 +250,7 @@ class DecisionSupportInterventionService extends BaseService
         return self::DSI_TYPES_BY_STRING_NAME[$dsiTypeName];
     }
 
-    public function getDsiTypeStringName(int $dsiType)
+    public function getDsiTypeStringName(int $dsiType): string
     {
         if (!array_key_exists($dsiType, self::DSI_TYPES)) {
             throw new \InvalidArgumentException("Invalid DSI type");

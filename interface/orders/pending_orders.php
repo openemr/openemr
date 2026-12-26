@@ -13,8 +13,7 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once "$srcdir/options.inc.php";
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -29,9 +28,6 @@ if (!AclMain::aclCheckCore('patients', 'lab')) {
 
 /**
  * Render a line item for the pending orders html table.
- *
- * @param array $row
- * @return void
  */
 function pendingOrdersLineItem(array $row): void
 {
@@ -72,9 +68,7 @@ $form_facility  = $_POST['form_facility'] ?? null;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['form_csvexport'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     header("Pragma: public");
     header("Expires: 0");
@@ -83,14 +77,14 @@ if (!empty($_POST['form_csvexport'])) {
     header("Content-Disposition: attachment; filename=pending_orders.csv");
     header("Content-Description: File Transfer");
   // CSV headers:
-    echo csvEscape(xl('Patient')) . ',';
-    echo csvEscape(xl('ID')) . ',';
-    echo csvEscape(xl('Ordered')) . ',';
-    echo csvEscape(xl('From')) . ',';
-    echo csvEscape(xl('Procedure')) . ',';
-    echo csvEscape(xl('Provider')) . ',';
-    echo csvEscape(xl('Priority')) . ',';
-    echo csvEscape(xl('Status')) . "\n";
+    echo xlc('Patient') . ',';
+    echo xlc('ID') . ',';
+    echo xlc('Ordered') . ',';
+    echo xlc('From') . ',';
+    echo xlc('Procedure') . ',';
+    echo xlc('Provider') . ',';
+    echo xlc('Priority') . ',';
+    echo xlc('Status') . "\n";
 } else { // not export
     ?>
 <html>
@@ -109,7 +103,7 @@ if (!empty($_POST['form_csvexport'])) {
                 <?php $datetimepicker_timepicker = false; ?>
                 <?php $datetimepicker_showseconds = false; ?>
                 <?php $datetimepicker_formatInput = true; ?>
-                <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
         });
@@ -178,9 +172,7 @@ if (!empty($_POST['form_csvexport'])) {
 // If generating a report.
 //
 if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     $sqlBindArray = [];
     $query = "SELECT po.patient_id, po.date_ordered, " .
@@ -208,7 +200,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
 
     if ($form_facility) {
         $query .= " AND fe.facility_id = ?";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     $query .= " ORDER BY pd.lname, pd.fname, pd.mname, po.patient_id, " .

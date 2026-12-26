@@ -13,8 +13,8 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/options.inc.php");
-require_once("$include_root/drugs/drugs.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getIncludeRoot() . "/drugs/drugs.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -25,9 +25,7 @@ use OpenEMR\Core\OEGlobalsBag;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 // For each sorting option, specify the ORDER BY argument.
@@ -61,7 +59,7 @@ function addWarning($msg): void
 
 // Check if a product needs to be re-ordered, optionally for a given warehouse.
 //
-function checkReorder($drug_id, $min, $warehouse = '')
+function checkReorder($drug_id, $min, $warehouse = ''): bool
 {
     global $form_days;
 
@@ -200,9 +198,7 @@ function zeroDays($product_id, $begdate, int $facility_id = 0, string $warehouse
     $res = sqlStatement($destroySql, array_merge([$begdate], $condbind));
     while ($row = sqlFetchArray($res)) {
         $thisdate = substr((string) $row['destroy_date'], 0, 10);
-        if (!isset($qtys[$thisdate])) {
-            $qtys[$thisdate] = 0;
-        }
+        $qtys[$thisdate] ??= 0;
         $qtys[$thisdate] += $row['on_hand'];
     }
 
@@ -220,9 +216,7 @@ function zeroDays($product_id, $begdate, int $facility_id = 0, string $warehouse
     $res = sqlStatement($salesSql, array_merge([$begdate], $condbind));
     while ($row = sqlFetchArray($res)) {
         $thisdate = $row['sale_date'];
-        if (!isset($qtys[$thisdate])) {
-            $qtys[$thisdate] = 0;
-        }
+        $qtys[$thisdate] ??= 0;
         $qtys[$thisdate] += $row['quantity'];
     }
 
@@ -240,9 +234,7 @@ function zeroDays($product_id, $begdate, int $facility_id = 0, string $warehouse
     $res = sqlStatement($xferSql, array_merge([$begdate], $condbind));
     while ($row = sqlFetchArray($res)) {
         $thisdate = (string) $row['sale_date'];
-        if (!isset($qtys[$thisdate])) {
-            $qtys[$thisdate] = 0;
-        }
+        $qtys[$thisdate] ??= 0;
         $qtys[$thisdate] -= $row['quantity'];
     }
 
@@ -639,7 +631,7 @@ if ($form_consumable === 1) {
     $actcond .= " AND d.consumable != '1'";
 }
 
-if ($form_details == 1) {
+if ($form_details === 1) {
     // Query for the main loop if facility details are wanted.
     // nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string -- $orderby from hardcoded allowlist ($ORDERHASH), $fwcond uses parameterized placeholders, $actcond is hardcoded
     $query = "SELECT d.*, SUM(di.on_hand) AS on_hand, lo.option_value, fac.name AS facname, " .
@@ -654,7 +646,7 @@ if ($form_details == 1) {
         "pw.pw_warehouse = di.warehouse_id " .
         "WHERE 1 = 1 $fwcond $actcond " .
         "GROUP BY d.name, d.drug_id, lo.option_value ORDER BY $orderby, lo.option_value";
-} elseif ($form_details == 2) {
+} elseif ($form_details === 2) {
     // Query for the main loop if warehouse/lot details are wanted.
     $query = "SELECT d.*, di.on_hand, di.inventory_id, di.lot_number, " .
         "di.expiration, di.warehouse_id, lo.title, fac.name AS facname, " .
@@ -684,7 +676,7 @@ if ($form_details == 1) {
 // $res = sqlStatement($query);
 $res = sqlStatement($query, $fwbind);
 
-if ($form_action == 'export') {
+if ($form_action === 'export') {
     header("Pragma: public");
     header("Expires: 0");
     header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
@@ -698,26 +690,26 @@ if ($form_action == 'export') {
     echo "\xEF\xBB\xBF";
 
     // CSV headers:
-    echo csvEscape(xl('Name'))              . ',';
-    echo csvEscape(xl('Relates To'))        . ',';
-    echo csvEscape(xl('NDC'))               . ',';
-    echo csvEscape(xl('Active'))            . ',';
-    echo csvEscape(xl('Consumable'))        . ',';
-    echo csvEscape(xl('Form'))              . ',';
+    echo xlc('Name')              . ',';
+    echo xlc('Relates To')        . ',';
+    echo xlc('NDC')               . ',';
+    echo xlc('Active')            . ',';
+    echo xlc('Consumable')        . ',';
+    echo xlc('Form')              . ',';
     if ($form_details) {
-        echo csvEscape(xl('Facility'))      . ',';
-        if ($form_details == 2) {
-            echo csvEscape(xl('Warehouse')) . ',';
+        echo xlc('Facility')      . ',';
+        if ($form_details === 2) {
+            echo xlc('Warehouse') . ',';
         }
         echo csvEscape($mmtype . xl('Min')) . ',';
         echo csvEscape($mmtype . xl('Max')) . ',';
     }
-    echo csvEscape(xl('QOH'))               . ',';
-    echo csvEscape(xl('Zero Stock Days'))   . ',';
-    echo csvEscape(xl('Avg Monthly'))       . ',';
-    echo csvEscape(xl('Stock Months'))      . ',';
-    echo csvEscape(xl('Reorder Qty'))       . ',';
-    echo csvEscape(xl('Warnings'))          . '';
+    echo xlc('QOH')               . ',';
+    echo xlc('Zero Stock Days')   . ',';
+    echo xlc('Avg Monthly')       . ',';
+    echo xlc('Stock Months')      . ',';
+    echo xlc('Reorder Qty')       . ',';
+    echo xlc('Warnings')          . '';
     echo "\n";
 } else { // not exporting
     ?>
@@ -850,7 +842,7 @@ table.mymaintable td, table.mymaintable th {
         }
         echo "    <option value='" . attr($whid . "/" . $facid) . "'";
         echo " id='fac" . attr($facid) . "'";
-        if (strlen($form_warehouse)  > 0 && $whid == $form_warehouse) {
+        if ($form_warehouse !== '' && $whid == $form_warehouse) {
             echo " selected";
         }
         echo ">" . text(xl_list_label($lrow['title'])) . "</option>\n";
@@ -918,26 +910,26 @@ table.mymaintable td, table.mymaintable th {
   <tr class='head'>
    <th>
     <a href="#" onclick="return dosort('name')"
-        <?php if ($form_orderby == "name") {
-            echo " style=\"color:#00cc00\"";} ?>>
+        <?php if ($form_orderby === "name") {
+            echo ' style="color:#00cc00"';} ?>>
         <?php echo xlt('Name'); ?> </a>
    </th>
    <th><?php echo xlt('Relates To'); ?></th>
    <th><?php echo xlt('NDC'); ?></th>
    <th>
     <a href="#" onclick="return dosort('act')"
-        <?php echo $form_orderby == "act" ? " style=\"color:#00cc00\"" : ""; ?>>
+        <?php echo $form_orderby === "act" ? ' style="color:#00cc00"' : ""; ?>>
         <?php echo xlt('Active'); ?> </a>
    </th>
    <th>
     <a href="#" onclick="return dosort('con')"
-        <?php echo $form_orderby == "con" ? " style=\"color:#00cc00\"" : ""; ?>>
+        <?php echo $form_orderby === "con" ? ' style="color:#00cc00"' : ""; ?>>
         <?php echo xlt('Consumable'); ?> </a>
    </th>
    <th><?php echo xlt('Form'); ?></th>
         <?php if ($form_details) { ?>
    <th><?php echo xlt('Facility'); ?></th>
-            <?php if ($form_details == 2) { ?>
+            <?php if ($form_details === 2) { ?>
    <th><?php echo xlt('Warehouse'); ?></th>
 <?php } ?>
 <?php } ?>
@@ -964,7 +956,7 @@ if ($form_action) { // if submit
 
     while ($row = sqlFetchArray($res)) {
         $drug_id = (int) $row['drug_id'];
-        if ($form_details == 2) {
+        if ($form_details === 2) {
             if ($drug_id != $last_drug_id || $row['warehouse_id'] != $warehouse_row['warehouse_id']) {
                 if (!empty($warehouse_row['drug_id'])) {
                     write_report_line($warehouse_row);
@@ -979,20 +971,20 @@ if ($form_action) { // if submit
         $last_drug_id = $drug_id;
     }
 
-    if ($form_details == 2) {
+    if ($form_details === 2) {
         if (!empty($warehouse_row['drug_id'])) {
             write_report_line($warehouse_row);
         }
     }
 
-    if ($form_action != 'export') {
+    if ($form_action !== 'export') {
         echo " </tbody>\n";
         echo "</table>\n";
         echo "</div>\n";
     }
 } // end if submit
 
-if ($form_action != 'export') {
+if ($form_action !== 'export') {
     ?>
 </form>
 </center>

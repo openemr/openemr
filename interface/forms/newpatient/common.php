@@ -17,27 +17,28 @@
  */
 
 require_once(__DIR__ . "/../../globals.php");
-/**
- * @global $srcdir  Note all globals come from the globals.php file
- */
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/lists.inc.php");
 
-if (\OpenEMR\Core\OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy')) {
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
+use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\NewPatient\C_EncounterVisitForm;
+
+// Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
+$srcdir = OEGlobalsBag::getInstance()->getSrcDir();
+$rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
+$pid = PatientSessionUtil::getPid();
+
+require_once("$srcdir/options.inc.php");
+
+if (OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy')) {
     require_once("$srcdir/group.inc.php");
 }
 // I'd prefer to pull this into src... but it breaks the modularity of this form.  Not sure how to handle that.
 require_once "C_EncounterVisitForm.class.php";
 
-use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Forms\NewPatient\C_EncounterVisitForm;
-
 try {
-    /**
-     * @global $rootdir
-     */
-    $controller = new C_EncounterVisitForm(__DIR__, OEGlobalsBag::getInstance()->getKernel(), OEGlobalsBag::getInstance()->get('ISSUE_TYPES'), $rootdir, 'newpatient/common.php');
+    $controller = new C_EncounterVisitForm(__DIR__, OEGlobalsBag::getInstance()->getKernel(), IssueTypeRegistry::issueTypes());
     /**
      * @global $pid
      */

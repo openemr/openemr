@@ -13,6 +13,8 @@
 namespace OpenEMR\Billing;
 
 use Omnipay\Common\CreditCard;
+use Omnipay\Common\Http\PsrClient;
+use Omnipay\Common\Message\ResponseInterface;
 use Omnipay\Omnipay;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Core\OEGlobalsBag;
@@ -30,8 +32,8 @@ class PaymentGateway
         $this->production = !OEGlobalsBag::getInstance()->getBoolean('gateway_mode_production');
 
         $cryptoGen = ServiceContainer::getCrypto();
-        $this->apiKey = $cryptoGen->decryptStandard(OEGlobalsBag::getInstance()->getString('gateway_api_key'));
-        $this->transactionKey = $cryptoGen->decryptStandard(OEGlobalsBag::getInstance()->getString('gateway_transaction_key'));
+        $this->apiKey = $cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('gateway_api_key'));
+        $this->transactionKey = $cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('gateway_transaction_key'));
 
         // Setup payment Gateway
         $this->setGateway($name);
@@ -53,7 +55,6 @@ class PaymentGateway
     }
 
     /**
-     * @param $card
      * @return bool|string
      * $card = [];
      * $card['card'] = '';
@@ -74,8 +75,7 @@ class PaymentGateway
     }
 
     /**
-     * @param $pay
-     * @return bool|string
+     * @return ResponseInterface|string returns the response object on success, or a string message on redirect/failure/error.
      */
     public function submitPaymentCard($pay)
     {
@@ -94,18 +94,17 @@ class PaymentGateway
             } elseif ($response->isRedirect()) {
                 // Redirect to offsite payment gateway
                 return $response->getMessage();
-            } else {
-                // Payment failed
-                return $response->getMessage();
             }
+
+            // Payment failed
+            return $response->getMessage();
         } catch (\Throwable $ex) {
             return $ex->getMessage();
         }
     }
 
     /**
-     * @param $pay
-     * @return bool|string
+     * @return ResponseInterface|string returns the response object on success, or a string message on redirect/failure/error.
      */
     public function submitPaymentToken($pay)
     {
@@ -118,19 +117,15 @@ class PaymentGateway
             } elseif ($response->isRedirect()) {
                 // Redirect to offsite payment gateway
                 return $response->getMessage();
-            } else {
-                // Payment failed
-                return $response->getMessage();
             }
+
+            // Payment failed
+            return $response->getMessage();
         } catch (\Throwable $ex) {
             return $ex->getMessage();
         }
     }
 
-    /**
-     * @param $which
-     * @return void
-     */
     public function setGateway($which): void
     {
         if (isset($this->gateway)) {
@@ -138,7 +133,8 @@ class PaymentGateway
         }
         if (stripos((string) $which, "stripe") !== false) {
             $gatewayName = 'Stripe';
-            $this->gateway = Omnipay::create($gatewayName);
+            $version = StripeAppInfoClient::openemrVersion();
+            $this->gateway = Omnipay::create($gatewayName, new StripeAppInfoClient(new PsrClient(), $version));
             $this->gateway->setApiKey($this->apiKey);
         } else {
             $gatewayName = 'AuthorizeNetApi_Api';

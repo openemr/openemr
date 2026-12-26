@@ -16,7 +16,7 @@ clone_files() {
 
     if [[ -d "${INFERNO_FILES_DIR}" ]] && ls -A "${INFERNO_FILES_DIR}" 2>/dev/null; then
         echo "Copying files from ${INFERNO_FILES_DIR} to ${TARGET_DIR}..."
-        cp -r "${INFERNO_FILES_DIR}/"* "${TARGET_DIR}/"
+        cp -R "${INFERNO_FILES_DIR}/"* "${TARGET_DIR}/"
         return 0
     fi
 
@@ -66,6 +66,19 @@ initialize_inferno() {
     echo 'Inferno lit'
 }
 
+##
+# The snapshot restore (devtools resetOpenemr) deletes sites/* and copies a
+# clean tree back from /openemr/sites. The flex image creates that copy only
+# in its easy and insane dev modes, which this compose file uses neither of,
+# so give it the committed sites tree. Without it the reinstall finds no
+# sites/default and the installer refuses to create one (#16673).
+stage_pristine_sites() {
+    local repo_root=$1
+    git -C "${repo_root}" archive HEAD sites |
+        docker compose exec -T openemr sh -c 'rm -rf /openemr && mkdir /openemr && tar -x -f - -C /openemr'
+    docker compose exec -T openemr test -f /openemr/sites/default/sqlconf.php
+}
+
 initialize_openemr() {
     echo 'Initializing OpenEMR'
     local -x DOCKER_DIR=inferno
@@ -77,12 +90,19 @@ initialize_openemr() {
     . ci/ciLibrary.source
     composer_install
     npm_build
-    ccda_build
     cd -
     dockers_env_start
     install_configure
-    "${HOME}/bin/openemr-cmd" pc inferno-files/files/resources/openemr-snapshots/2025-06-25-inferno-baseline.tgz
-    "${HOME}/bin/openemr-cmd" rs 2025-06-25-inferno-baseline
+    stage_pristine_sites "${repo_root}"
+    "${HOME}/bin/openemr-cmd" pc inferno-files/files/resources/openemr-snapshots/2026-10-16-inferno-baseline.tgz
+    "${HOME}/bin/openemr-cmd" rs 2026-10-16-inferno-baseline
+    # Snapshot is from 8.5.0-dev (database 550). Upgrading from 8.4.1 re-runs
+    # 8_4_1-to-8_5_0_upgrade.sql, which picks up schema added since then.
+    docker compose exec -T openemr su-exec apache php "${OPENEMR_DIR}/sql_upgrade.php" --from=8.4.1
+    # (may need to configure api globals here)
+    # Prevent password expiration from blocking OAuth password grant
+    docker compose exec -T openemr mariadb -u openemr --password=openemr -h mysql openemr \
+        -e "UPDATE users_secure SET last_update_password = NOW()"
 
     # Configure coverage after containers are running and OpenEMR is initialized
     if [[ ${ENABLE_COVERAGE:-false} = true ]]; then
@@ -114,19 +134,22 @@ run_testsuite() {
     . ci/ciLibrary.source
     # Stay in repo root - we have write permissions here and COMPOSE_FILE is set
 
-    # Run PHPUnit tests with coverage if enabled
+    # Run PHPUnit tests with coverage if enabled. main() calls this function
+    # as a condition, which turns off set -e inside it, so a failing phpunit
+    # wouldn't stop it; keep phpunit's exit status and return it.
+    local -a coverage_args=()
     if [[ ${ENABLE_COVERAGE:-false} = true ]]; then
-        phpunit --testsuite certification \
-                --coverage-clover coverage.inferno-phpunit.clover.xml \
-                --log-junit junit-inferno.xml \
-                -c "${OPENEMR_DIR}/phpunit.xml"
-    else
-        phpunit --testsuite certification \
-                --log-junit junit-inferno.xml \
-                -c "${OPENEMR_DIR}/phpunit.xml"
+        coverage_args=( --coverage-clover coverage.inferno-phpunit.clover.xml )
     fi
+    local status=0
+    # shellcheck disable=SC2310  # the status is kept and returned below
+    phpunit --testsuite certification \
+            "${coverage_args[@]}" \
+            --log-junit junit-inferno.xml \
+            -c "${OPENEMR_DIR}/phpunit.xml" || status=$?
 
-    echo 'Certification Tests Executed'
+    echo "Certification Tests Executed (exit code ${status})"
+    return "${status}"
 }
 
 collect_inferno_coverage() {
@@ -160,25 +183,19 @@ collect_inferno_coverage() {
     echo 'Inferno coverage collection completed'
 }
 
-fix_redis_permissions() {
-     docker run --rm -v "${PWD}/onc-certification-g10-test-kit/data/redis:/data" redis chown -R redis:redis /data
-}
-
-cleanup() {
-    echo 'Performing cleanup...'
-    docker compose down -v || true
-    echo 'Cleanup completed'
-}
-
 main() {
-    # Set up trap for cleanup on exit
-    trap cleanup EXIT
     # Compose Bake will either be ignored or it will make builds faster.
     export COMPOSE_BAKE=1
     # BuildKit accepts platform arguments.
     # The classic Docker builder does not.
     # We need platform arguments.
     export DOCKER_BUILDKIT=1
+    # Source the CI library for with_retry. run.sh runs from ci/inferno, so
+    # resolve the repo root to find it.
+    local repo_root
+    repo_root="$(git rev-parse --show-toplevel)"
+    # shellcheck source-path=SCRIPTDIR/..
+    . "${repo_root}/ci/ciLibrary.source"
     local use_cloned_files
     # shellcheck disable=SC2310
     if clone_files; then
@@ -187,7 +204,11 @@ main() {
       use_cloned_files=0
     fi
     echo 'Pulling Docker images...'
-    if ! docker compose pull; then
+    # Retry transient registry timeouts (issue #12423). --ignore-buildable
+    # skips locally built services (inferno, worker, terminology_builder),
+    # which the build step below handles.
+    # shellcheck disable=SC2310  # with_retry's own exit status drives the error path here
+    if ! with_registry_fallback docker compose pull --ignore-buildable; then
         echo 'ERROR: Failed to pull Docker images'
         exit 1
     fi
@@ -209,15 +230,17 @@ main() {
     initialize_inferno
     check_inferno
     initialize_openemr
-    fix_redis_permissions
 
-    # Run the test suite and capture exit code
-    # shellcheck disable=SC2310
-    if ! run_testsuite; then
-        local exit_code=$?
+    # Run the test suite and capture exit code. (After "if ! run_testsuite",
+    # $? is the negated status, 0, so capture it with || instead.)
+    local exit_code=0
+    # shellcheck disable=SC2310  # run_testsuite returns phpunit's status itself
+    run_testsuite || exit_code=$?
+    if (( exit_code != 0 )); then
         echo "FAILURE: Inferno certification tests failed with exit code: ${exit_code}"
         # Still try to collect coverage even on failure
         if [[ ${ENABLE_COVERAGE:-false} = true ]]; then
+            # shellcheck disable=SC2310  # best effort; the test failure decides the exit code
             collect_inferno_coverage || echo "Warning: Coverage collection failed"
         fi
         exit "${exit_code}"

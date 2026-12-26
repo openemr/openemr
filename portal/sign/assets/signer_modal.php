@@ -12,7 +12,6 @@
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\OEGlobalsBag;
 
 // this script is used by both the patient portal and main openemr; below does authorization.
@@ -30,7 +29,7 @@ if (empty($is_portal)) {
     if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
         $pid = $session->get('pid');
     } else {
-        //landing page definition -- where to go if something goes wrong
+        // landing page definition -- where to go if something goes wrong
         $landingpage = "index.php?site=" . urlencode((string) $session->get('site_id', null));
         //
         SessionWrapperFactory::getInstance()->destroyPortalSession();
@@ -54,7 +53,7 @@ $twigVars = [
     ,'cpid' => $cpid
     ,'aud' => $is_portal ? $aud = 'patient-signature' : $aud
 ];
-$twigContainer = (new TwigContainer(null, $globalsBag->getKernel()))->getTwig();
+$twigContainer = ServiceContainer::getTwig();
 try {
     $modal = $twigContainer->render("portal/partial/_signer_modal.html.twig", $twigVars);
 } catch (\Throwable $exception) {

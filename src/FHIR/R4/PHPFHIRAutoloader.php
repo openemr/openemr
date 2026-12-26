@@ -945,7 +945,7 @@ class PHPFHIRAutoloader
     /**
      * @return bool
      */
-    public static function unregister()
+    public static function unregister(): bool
     {
         if (self::$_registered) {
             if (spl_autoload_unregister(self::loadClass(...))) {
@@ -962,7 +962,7 @@ class PHPFHIRAutoloader
      * @param string $class
      * @return bool|null
      */
-    public static function loadClass($class)
+    public static function loadClass($class): ?bool
     {
         if (isset(self::$_classMap[$class])) {
             return (bool)require sprintf('%s/%s', self::ROOT_DIR, self::$_classMap[$class]);

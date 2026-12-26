@@ -39,7 +39,7 @@ class FacilityFixtureManager extends BaseFixtureManager
     }
 
     /**
-     * @return single/random fhir facility fixture
+     * @return array<string, mixed> a single random fhir facility fixture
      */
     public function getSingleFhirFacilityFixture()
     {
@@ -72,19 +72,9 @@ class FacilityFixtureManager extends BaseFixtureManager
     }
 
     /**
-     * Installs a single Facility Fixtures into the OpenEMR DB.
-     * @param $facilityFixture - The fixture to install.
-     * @return count of records inserted.
-     */
-    public function installSingleFacilityFixture($facilityFixture)
-    {
-        return $this->installFixtures();
-    }
-
-    /**
      * Removes Facility Fixtures from the OpenEMR DB.
      */
-    public function removeInstalledFixtures()
+    protected function removeInstalledFixtures()
     {
         $bindVariable = self::FIXTURE_PREFIX . "%";
 

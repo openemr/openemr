@@ -41,10 +41,10 @@ class DocumentsTable
     /**
      * getCategories - Get Document Categories
      *
-     * @param Integer $categoryParentId
+     * @param int $categoryParentId
      * @return array<int, array{category_id: mixed, category_name: mixed}>
      */
-    public function getCategories($categoryParentId)
+    public function getCategories($categoryParentId): array
     {
         $sql = "SELECT * FROM `categories` WHERE `parent` = ? ORDER BY `order`";
         $result = QueryUtils::fetchRecords($sql, [$categoryParentId]);
@@ -62,7 +62,7 @@ class DocumentsTable
     /**
      * getDocument - get Document Data by Id
      *
-     * @param Integer $documentId Document Id
+     * @param int $documentId Document Id
      * @return array<string, mixed>|false
      */
     public function getDocument($documentId)
@@ -147,7 +147,7 @@ class DocumentsTable
     }
 
     /**
-     *Update document category using category name
+     * Update document category using category name
      *
      * @param $category_name - Name of the category to which the document has to be moved
      * @param $document_id   - Documents whose category has to be updated with $category_name

@@ -20,7 +20,6 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientPortal\AppointmentFilterEvent;
 use OpenEMR\Events\PatientPortal\RenderEvent;
@@ -39,7 +38,6 @@ $srcdir = $globalsBag->getString('srcdir');
 $web_root = $globalsBag->getString('web_root');
 
 require_once('verify_session.php');
-require_once("$srcdir/patient.inc.php");
 require_once("$srcdir/options.inc.php");
 require_once('lib/portal_mail.inc.php');
 require_once(__DIR__ . '/../library/appointments.inc.php');
@@ -109,19 +107,20 @@ $current_date2 = date('Y-m-d');
 $apptLimit = 10;
 $appts = fetchNextXAppts($current_date2, $pid, $apptLimit);
 $past_appts = fetchXPastAppts($pid, 10);
-
-$appointments = $past_appointments = [];
-if ($appts) {
+$appointments = [];
+$past_appointments = [];
+if ($appts !== []) {
     $stringCM = '(' . xl('Comments field entry present') . ')';
     $stringR = '(' . xl('Recurring appointment') . ')';
     $count = 0;
     foreach ($appts as $row) {
         $status_title = getListItemTitle('apptstat', $row['pc_apptstatus']);
         $count++;
+        $startTime = (string) $row['pc_startTime'];
         $dayname = xl(date('l', strtotime((string) $row['pc_eventDate'])));
         $dispampm = 'am';
-        $disphour = (int)substr((string) $row['pc_startTime'], 0, 2);
-        $dispmin = substr((string) $row['pc_startTime'], 3, 2);
+        $disphour = (int)substr($startTime, 0, 2);
+        $dispmin = substr($startTime, 3, 2);
         if ($disphour >= 12) {
             $dispampm = 'pm';
             if ($disphour > 12) {
@@ -145,17 +144,18 @@ if ($appts) {
         $appointments[] = $filteredEvent->getAppointment();
     }
 }
-if ($past_appts) {
+if ($past_appts !== []) {
     $stringCM = '(' . xl('Comments field entry present') . ')';
     $stringR = '(' . xl('Recurring appointment') . ')';
     $pastCount = 0;
     foreach ($past_appts as $row) {
         $status_title = getListItemTitle('apptstat', $row['pc_apptstatus']);
         $pastCount++;
+        $startTime = (string) $row['pc_startTime'];
         $dayname = xl(date('l', strtotime((string) $row['pc_eventDate'])));
         $dispampm = 'am';
-        $disphour = (int)substr((string) $row['pc_startTime'], 0, 2);
-        $dispmin = substr((string) $row['pc_startTime'], 3, 2);
+        $disphour = (int)substr($startTime, 0, 2);
+        $dispmin = substr($startTime, 3, 2);
         if ($disphour >= 12) {
             $dispampm = 'pm';
             if ($disphour > 12) {
@@ -188,9 +188,10 @@ function collectStyles(): array
     $styleArray = [];
     while (false !== ($tfname = readdir($dh))) {
         if (
-            $tfname == 'style_blue.css' ||
-            $tfname == 'style_pdf.css' ||
-            !preg_match("/^" . 'style_' . ".*\.css$/", $tfname)
+            $tfname === 'style_blue.css' ||
+            $tfname === 'style_pdf.css' ||
+            !str_starts_with($tfname, 'style_') ||
+            !str_ends_with($tfname, '.css')
         ) {
             continue;
         }
@@ -340,7 +341,7 @@ $styleArray = collectStyles();
 $isTelemetryAllowed = (new TelemetryService())->isTelemetryEnabled();
 
 // Render Home Page
-$twig = (new TwigContainer('', $globalsBag->getKernel()))->getTwig();
+$twig = ServiceContainer::getTwig();
 try {
     $healthSnapshot = [
         'immunizationRecords' => $immunRecords,
@@ -358,6 +359,7 @@ try {
         'newcnt' => $newcnt,
         'menuLogo' => $logoService->getLogo('portal/menu/primary'),
         'allow_portal_appointments' => $globalsBag->getBoolean('allow_portal_appointments'),
+        'viewOnlyAppointments' => $globalsBag->getBoolean('view_only_portal_appointments'),
         'web_root' => $globalsBag->get('web_root'),
         'payment_gateway' => $globalsBag->get('payment_gateway'),
         'gateway_mode_production' => $globalsBag->getBoolean('gateway_mode_production'),
@@ -374,6 +376,7 @@ try {
         'patientID' => $pid,
         'patientName' => $session->get('ptName', null),
         'csrfUtils' => CsrfUtils::collectCsrfToken(session: $session),
+        'csrfPostUtils' => CsrfUtils::collectCsrfToken(session: $session, subject: 'portal-payment'),
         'isEasyPro' => $isEasyPro,
         'appointments' => $appointments,
         'pastAppointments' => $past_appointments,

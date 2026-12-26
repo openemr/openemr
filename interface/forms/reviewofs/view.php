@@ -15,11 +15,15 @@
  */
 
 require_once(__DIR__ . "/../../globals.php");
-require_once("$srcdir/api.inc.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
+
+// Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
+$srcdir = OEGlobalsBag::getInstance()->getSrcDir();
+$rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 
 $returnurl = 'encounter_top.php';
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -470,7 +474,7 @@ $obj = formFetch("form_reviewofs", $_GET["id"]);
                                     </div>
                                     <div class="checkbox">
                                         <label>
-                                            <input type="checkbox" name="crohns_disease" <?php echo ($obj["crohns_disease"] == "on") ? "checked" : ""; ?>><?php echo xlt('Crohn\'s Disease');?>
+                                            <input type="checkbox" name="crohns_disease" <?php echo ($obj["crohns_disease"] == "on") ? "checked" : ""; ?>><?php echo xlt("Crohn's Disease");?>
                                         </label>
                                     </div>
                                 </div>

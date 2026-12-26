@@ -73,25 +73,25 @@ class FHIRExampleScenarioActor extends FHIRBackboneElement implements \JsonSeria
      * ID or acronym of actor.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $actorId = null;
+    public $actorId;
 
     /**
      * The type of actor - person or system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExampleScenarioActorType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The name of the actor as shown in the page.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * The description of the actor.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * @var string
@@ -240,15 +240,13 @@ class FHIRExampleScenarioActor extends FHIRBackboneElement implements \JsonSeria
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ExampleScenarioActor xmlns="http://hl7.org/fhir"></ExampleScenarioActor>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ExampleScenarioActor xmlns="http://hl7.org/fhir"></ExampleScenarioActor>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->actorId)) {
             $this->actorId->xmlSerialize(true, $sxe->addChild('actorId'));

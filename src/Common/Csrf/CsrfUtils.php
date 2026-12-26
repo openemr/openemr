@@ -23,7 +23,10 @@
 
 namespace OpenEMR\Common\Csrf;
 
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class CsrfUtils
@@ -52,6 +55,63 @@ class CsrfUtils
             throw new RuntimeException("OpenEMR is potentially not secure because CSRF key is empty.");
         }
         return substr(hash_hmac('sha256', $subject, (string) $privateKey), 0, 40);
+    }
+
+    /**
+     * Verify the CSRF token from request input and throw on failure.
+     *
+     * Combines token extraction, type safety, and verification into a single call.
+     * Reads the token from the matching bag of CurrentRequest::get(). A token
+     * sent as an array counts as missing.
+     *
+     * @param 0|1|2|5 $inputType INPUT_POST, INPUT_GET, INPUT_COOKIE, or INPUT_SERVER
+     * @param ?SessionInterface $session Defaults to the active session from SessionWrapperFactory
+     * @param bool $dieOnFail If true, call csrfNotVerified() (sets 403 and
+     *                        exits) instead of throwing. Use for legacy call
+     *                        sites that rely on the hard-exit behavior.
+     * @throws CsrfInvalidException if the token is missing or invalid (when $dieOnFail is false)
+     */
+    public static function checkCsrfInput(
+        int $inputType,
+        ?SessionInterface $session = null,
+        string $key = 'csrf_token_form',
+        string $subject = 'default',
+        bool $dieOnFail = false,
+    ): void {
+        $session ??= SessionWrapperFactory::getInstance()->getActiveSession();
+        $request = CurrentRequest::get();
+        $bag = match ($inputType) {
+            // Symfony also parses form-encoded PUT, PATCH and DELETE bodies
+            // into the request bag, but $_POST holds only a real POST's body.
+            INPUT_POST => $request->getRealMethod() === 'POST' ? $request->request : null,
+            INPUT_GET => $request->query,
+            INPUT_COOKIE => $request->cookies,
+            INPUT_SERVER => $request->server,
+        };
+        $token = $bag?->all()[$key] ?? null;
+        if (!is_string($token) || !self::verifyCsrfToken($token, $session, $subject)) {
+            if ($dieOnFail) {
+                self::csrfNotVerified();
+            }
+            throw new CsrfInvalidException('CSRF token validation failed');
+        }
+    }
+
+    /**
+     * A plain GET navigation with no query or body parameters carries nothing to protect.
+     * Cookies are deliberately ignored: they are not form input.
+     */
+    public static function verifyFormRequest(Request $request, SessionInterface $session): bool
+    {
+        if ($request->isMethod('GET') && $request->query->count() === 0 && $request->request->count() === 0) {
+            return true;
+        }
+        $source = $request->request->has('csrf_token_form') ? $request->request : $request->query;
+        $token = $source->all()['csrf_token_form'] ?? null;
+        if (!is_string($token)) {
+            return false;
+        }
+        return self::verifyCsrfToken($token, $session);
     }
 
     // Function to verify a csrf_token

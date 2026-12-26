@@ -17,12 +17,12 @@ namespace ESign;
 
 use OpenEMR\Core\OEGlobalsBag;
 
-require_once OEGlobalsBag::getInstance()->get('srcdir') . '/ESign/LogIF.php';
-require_once OEGlobalsBag::getInstance()->get('srcdir') . '/ESign/Viewer.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/LogIF.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Viewer.php';
 
 class Encounter_Log implements LogIF
 {
-    protected $_viewer = null;
+    protected $_viewer;
 
     /**
      * Create a new instance of Encounter_Log.
@@ -31,7 +31,7 @@ class Encounter_Log implements LogIF
      * the constructor because they aren't necessarily available
      * through the SignableIF interface when render() function is called.
      *
-     * @param unknown $encounterId
+     * @param int|string $encounterId
      */
     public function __construct($encounterId)
     {
@@ -54,15 +54,15 @@ class Encounter_Log implements LogIF
         return $this->_viewer->getHtml($this);
     }
 
-    public function getViewScript()
+    public function getViewScript(): string
     {
-        return OEGlobalsBag::getInstance()->get('srcdir') . '/ESign/views/default/esign_signature_log.php';
+        return OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/views/default/esign_signature_log.php';
     }
 
     /**
      * Check if the log is viewable.
      *
-     * @return boolean
+     * @return bool
      */
     public function isViewable()
     {

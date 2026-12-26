@@ -73,7 +73,7 @@ class FHIRObservationRangeCategory extends FHIRElement implements \JsonSerializa
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -138,15 +138,13 @@ class FHIRObservationRangeCategory extends FHIRElement implements \JsonSerializa
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ObservationRangeCategory xmlns="http://hl7.org/fhir"></ObservationRangeCategory>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ObservationRangeCategory xmlns="http://hl7.org/fhir"></ObservationRangeCategory>');
         $sxe->addAttribute('value', $this->value);
         if ($returnSXE) {
             return $sxe;

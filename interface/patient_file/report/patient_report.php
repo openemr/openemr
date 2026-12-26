@@ -17,21 +17,23 @@
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/lists.inc.php");
-require_once("$srcdir/forms.inc.php");
-require_once("$srcdir/patient.inc.php");
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$rootdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('rootdir');
+$webserver_root = \OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir();
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientReport\PatientReportEvent;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\EventDispatcher\GenericEvent;
+
+$ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
 if (!AclMain::aclCheckCore('patients', 'pat_rep')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/pat_rep: Patient Reports", xl("Patient Reports"));
@@ -46,10 +48,8 @@ $auth_med      = AclMain::aclCheckCore('patients', 'med');
 $auth_demo     = AclMain::aclCheckCore('patients', 'demo');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
 
-/**
- * @var EventDispatcherInterface $eventDispatcher  The event dispatcher / listener object
- */
 $eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
 ?>
 <!DOCTYPE>
@@ -76,17 +76,17 @@ function show_date_fun(){
   }
   return;
 }
-<?php require_once("$include_root/patient_file/erx_patient_portal_js.php"); // jQuery for popups for eRx and patient portal ?>
+<?php require_once($webserver_root . "/interface/patient_file/erx_patient_portal_js.php"); // jQuery for popups for eRx and patient portal ?>
 </script>
 <?php
 $arrOeUiSettings = [
     'heading_title' => xl('Patient Reports'),
     'include_patient_name' => true,
     'expandable' => false,
-    'expandable_files' => [],//all file names need suffix _xpd
-    'action' => "",//conceal, reveal, search, reset, link or back
+    'expandable_files' => [],// all file names need suffix _xpd
+    'action' => "",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "",//only for actions - reset, link or back
+    'action_href' => "",// only for actions - reset, link or back
     'show_help_icon' => true,
     'help_file_name' => "report_dashboard_help.php"
 ];
@@ -97,16 +97,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 <body>
     <div id="container_div" class="<?php echo $oemr_ui->oeContainer();?> mt-3">
         <div id="patient_reports"> <!-- large outer DIV -->
-            <div class="row">
-                <div class="col-sm-12">
-                    <?php require_once("$include_root/patient_file/summary/dashboard_header.php");?>
-                </div>
-            </div>
             <?php
-            $list_id = "report"; // to indicate nav item is active, count and give correct id
             // Collect the patient menu then build it
             $menuPatient = new PatientMenuRole();
-            $menuPatient->displayHorizNavBarMenu();
+            $menuPatient->displayHorizNavBarMenu($oemr_ui->tabRowControls(), 'report', $oemr_ui->screenReaderHeading());
             ?>
 
             <?php
@@ -155,7 +149,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             <table class="table border-0">
                                                 <tr>
                                                     <td>
-                                                        <span class='font-weight-bold'><?php echo xlt('Enter Recipient\'s Direct Address');?>: </span>
+                                                        <span class='font-weight-bold'><?php echo xlt("Enter Recipient's Direct Address");?>: </span>
                                                         <input type="text" size="64" name="ccr_send_to" id="ccr_send_to" value="" />
                                                         <input type="hidden" name="ccr_sent_by" id="ccr_sent_by" value="user" />
                                                         <button type="button" class="viewCCR_transmit btn btn-primary btn-send-msg btn-sm" value="<?php echo xla('Send CCR'); ?>"><?php echo xlt('Send CCR'); ?></button>
@@ -188,7 +182,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         <div class="form-row mt-3">
                                             <div class="col-12">
                                                 <label for="" class="font-weight-bold">
-                                                    <?php echo xlt('Enter Recipient\'s Direct Address');?>:
+                                                    <?php echo xlt("Enter Recipient's Direct Address");?>:
                                                 </label>
                                             </div>
                                             <div class="col-md">
@@ -383,7 +377,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         $html_strings = [];
                                         $registry_form_name = [];
                                         while ($result2 = sqlFetchArray($res2)) {
-                                            array_push($registry_form_name, trim((string) $result2['name']));
+                                            $registry_form_name[] = trim((string) $result2['name']);
                                         }
 
                                         while ($result = sqlFetchArray($res)) {
@@ -408,7 +402,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                     // AI-generated code (Claude Code) - end
                                                     $html_strings = [];
                                                     echo "</div>\n"; // end DIV encounter_forms
-                                                    echo "</div>\n\n";  //end DIV encounter_data
+                                                    echo "</div>\n\n";  // end DIV encounter_data
                                                     echo "<br />";
                                                 }
                                                 $isfirst = 0;
@@ -432,10 +426,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 echo "<div class='encounter_forms'>\n";
                                             } else {
                                                 $form_name = trim((string) $result["form_name"]);
-                                                //if form name is not in registry, look for the closest match by
+                                                // if form name is not in registry, look for the closest match by
                                                 // finding a registry name which is  at the start of the form name.
-                                                //this is to allow for forms to put additional helpful information
-                                                //in the database in the same string as their form name after the name
+                                                // this is to allow for forms to put additional helpful information
+                                                // in the database in the same string as their form name after the name
                                                 $form_name_found_flag = 0;
                                                 foreach ($registry_form_name as $var) {
                                                     if ($var == $form_name) {
@@ -454,12 +448,12 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 if (empty($html_strings[$form_name]) || !is_array($html_strings[$form_name])) {
                                                     $html_strings[$form_name] = [];
                                                 }
-                                                array_push($html_strings[$form_name], "<input type='checkbox' " .
+                                                $html_strings[$form_name][] = "<input type='checkbox' " .
                                                     " name='" . attr($result["formdir"]) . "_" . attr($result["form_id"]) . "'" .
                                                     " id='" . attr($result["formdir"]) . "_" . attr($result["form_id"]) . "'" .
                                                     " value='" . attr($result["encounter"]) . "'" .
                                                     " class='encounter_form' " .
-                                                    ">" . text(xl_form_title($result["form_name"])) . "<br />\n");
+                                                    ">" . text(xl_form_title($result["form_name"])) . "<br />\n";
                                             }
                                         }
 
@@ -587,7 +581,7 @@ $(function () {
         <?php $datetimepicker_timepicker = false; ?>
         <?php $datetimepicker_showseconds = false; ?>
         <?php $datetimepicker_formatInput = false; ?>
-        <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+        <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
         <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
     });
 
@@ -652,7 +646,7 @@ $(function () {
     $(".viewNewCCD").click(function() {
         // there's a lot of ways to do this but for now, we'll go with this!
         top.restoreSession();
-        let url = './../../../ccdaservice/ccda_gateway.php?action=report_ccd_view&csrf_token_form=' +
+        let url = './../../../portal/ccda_gateway.php?action=report_ccd_view&csrf_token_form=' +
             encodeURIComponent("<?php echo CsrfUtils::collectCsrfToken(session: $session) ?>");
         fetch(url, {
             credentials: 'same-origin',
@@ -779,7 +773,7 @@ $(function () {
     <?php } ?>
 
     <?php
-        //event dispatch
+        // event dispatch
         $eventDispatcher->dispatch(new GenericEvent(), PatientReportEvent::JAVASCRIPT_READY_POST);
 
     ?>
@@ -817,10 +811,6 @@ function issueClick(issue) {
     });
 }
 
-var listId = '#' + <?php echo js_escape($list_id); ?>;
-$(function () {
-    $(listId).addClass("active");
-});
 
 </script>
 </body>

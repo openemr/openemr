@@ -1,34 +1,37 @@
 <?php
 
 /**
-* Payments in database can be searched through this screen and edit popup is also its part.
-* Deletion of the payment is done with logging.
-*
-*
-* @package   OpenEMR
-* @link      https://www.open-emr.org
-* @author    Eldho Chacko <eldho@zhservices.com>
-* @author    Paul Simon K <paul@zhservices.com>
-* @author    Brady Miller <brady.g.miller@gmail.com>
-* @author    Rod Roark <rod@sunsetsystems.com>
-* @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
-* @copyright Copyright (c) 2019-2020 Brady Miller <brady.g.miller@gmail.com>
-* @copyright Copyright (c) 2020 Rod Roark <rod@sunsetsystems.com>
-* @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ * Payments in database can be searched through this screen and edit popup is also its part.
+ * Deletion of the payment is done with logging.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Eldho Chacko <eldho@zhservices.com>
+ * @author    Paul Simon K <paul@zhservices.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @copyright Copyright (c) 2019-2020 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2020 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/payment.inc.php");
 
+use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Billing\Payments\DeletePayment;
 use OpenEMR\OeUI\OemrUI;
+
+$srcDir = OEGlobalsBag::getInstance()->getSrcDir();
+require_once($srcDir . '/options.inc.php');
+
+$ResultSearch = null;
+$PaymentDateString = '';
+$StringSessionId = '';
 
 if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCore('acct', 'eob', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/bill or acct/eob: Search Payment", xl("Search Payment"));
@@ -37,7 +40,7 @@ if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCor
 $eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
 
 //===============================================================================
-//Deletion of payment and its corresponding distributions.
+// Deletion of payment and its corresponding distributions.
 //===============================================================================
 set_time_limit(0);
 if (isset($_POST["mode"])) {
@@ -54,9 +57,9 @@ if (isset($_POST["mode"])) {
                 sqlStatement("update form_encounter set last_level_closed=last_level_closed - 1 where pid =? and encounter=?", [$PId, $Encounter]);
             }
         }
-        //dispatch this payment is being deleted trigger refund process
+        // dispatch this payment is being deleted trigger refund process
         $eventDispatcher->dispatch(new DeletePayment($DeletePaymentId), DeletePayment::ACTION_DELETE_PAYMENT);
-    //delete and log that action
+    // delete and log that action
         payment_row_delete("ar_session", "session_id ='" . add_escape_custom($DeletePaymentId) . "'");
         payment_row_modify("ar_activity", "deleted = NOW()", "deleted IS NULL AND session_id = '" . add_escape_custom($DeletePaymentId) . "'");
         $Message = 'Delete';
@@ -65,7 +68,7 @@ if (isset($_POST["mode"])) {
     }
 
 //===============================================================================
-//Search section.
+// Search section.
 //===============================================================================
     if ($_POST["mode"] == "SearchPayment") {
         $FromDate = isset($_POST['FromDate']) ? trim((string) $_POST['FromDate']) : '';
@@ -84,11 +87,11 @@ if (isset($_POST["mode"])) {
 
         $sqlBindArray = [];
 
-        if ($PaymentDate == 'date_val') {
+        if ($PaymentDate === 'date_val') {
             $PaymentDateString = ' check_date ';
-        } elseif ($PaymentDate == 'post_to_date') {
+        } elseif ($PaymentDate === 'post_to_date') {
             $PaymentDateString = ' post_to_date ';
-        } elseif ($PaymentDate == 'deposit_date') {
+        } elseif ($PaymentDate === 'deposit_date') {
             $PaymentDateString = ' deposit_date ';
         }
 
@@ -123,11 +126,11 @@ if (isset($_POST["mode"])) {
         }
 
         if ($PayingEntity != '') {
-            if ($PayingEntity == 'insurance') {
+            if ($PayingEntity === 'insurance') {
                 $QueryString .= " $And payer_id !='0'";
             }
 
-            if ($PayingEntity == 'patient') {
+            if ($PayingEntity === 'patient') {
                 $QueryString .= " $And payer_id ='0'";
             }
 
@@ -141,7 +144,7 @@ if (isset($_POST["mode"])) {
         }
 
         if ($PaymentFrom != '') {
-            if ($PayingEntity == 'insurance' || $PayingEntity == '') {
+            if ($PayingEntity === 'insurance' || $PayingEntity == '') {
                 //-------------------
                 $res = sqlStatement("SELECT insurance_companies.name FROM insurance_companies
             where insurance_companies.id =?", [$PaymentFrom]);
@@ -153,7 +156,7 @@ if (isset($_POST["mode"])) {
                 $sqlBindArray[] = $PaymentFrom;
             }
 
-            if ($PayingEntity == 'patient') {
+            if ($PayingEntity === 'patient') {
                 //-------------------
                 $res = sqlStatement("SELECT fname,lname,mname FROM patient_data
             where pid =?", [$PaymentFrom]);
@@ -188,10 +191,10 @@ if (isset($_POST["mode"])) {
                 $StringSessionId .= $rowrs['session_id'] . ',';
             }
 
-            $StringSessionId = substr((string) $StringSessionId, 0, -1);
-            if ($PaymentStatus == 'fully_paid') {
+            $StringSessionId = substr($StringSessionId, 0, -1);
+            if ($PaymentStatus === 'fully_paid') {
                 $QueryString .= " $And session_id in(" . add_escape_custom($StringSessionId) . ") ";
-            } elseif ($PaymentStatus == 'unapplied') {
+            } elseif ($PaymentStatus === 'unapplied') {
                 $QueryString .= " $And session_id not in(" . add_escape_custom($StringSessionId) . ") ";
             }
 
@@ -202,7 +205,7 @@ if (isset($_POST["mode"])) {
             $SortFieldOld = isset($_POST['SortFieldOld']) ? trim((string) $_POST['SortFieldOld']) : '';
             $Sort = isset($_POST['Sort']) ? trim((string) $_POST['Sort']) : '';
             if ($SortFieldOld == $PaymentSortBy) {
-                $Sort = $Sort == 'DESC' || $Sort == '' ? 'ASC' : 'DESC';
+                $Sort = $Sort === 'DESC' || $Sort == '' ? 'ASC' : 'DESC';
             } else {
                 $Sort = 'ASC';
             }
@@ -222,8 +225,8 @@ if (isset($_POST["mode"])) {
 <title><?php echo xlt("Search Payment") ?></title>
 <?php Header::setupHeader(['datetime-picker']); ?>
 
-<?php include_once(OEGlobalsBag::getInstance()->get('srcdir') . "/payment_jav.inc.php"); ?>
-<?php include_once(OEGlobalsBag::getInstance()->get('srcdir') . "/ajax/payment_ajax_jav.inc.php"); ?>
+<?php include_once(OEGlobalsBag::getInstance()->getSrcDir() . "/payment_jav.inc.php"); ?>
+<?php include_once(OEGlobalsBag::getInstance()->getSrcDir() . "/ajax/payment_ajax_jav.inc.php"); ?>
 
 <script>
     function refreshSearch() {
@@ -254,7 +257,7 @@ if (isset($_POST["mode"])) {
             <?php $datetimepicker_timepicker = false; ?>
             <?php $datetimepicker_showseconds = false; ?>
             <?php $datetimepicker_formatInput = true; ?>
-            <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+            <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
             <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
         });
     });
@@ -339,10 +342,10 @@ $arrOeUiSettings = [
 'heading_title' => xl('Payments'),
 'include_patient_name' => false,// use only in appropriate pages
 'expandable' => true,
-'expandable_files' => ["search_payments_xpd", "new_payment_xpd", "era_payments_xpd"],//all file names need suffix _xpd
-'action' => "",//conceal, reveal, search, reset, link or back
+'expandable_files' => ["search_payments_xpd", "new_payment_xpd", "era_payments_xpd"],// all file names need suffix _xpd
+'action' => "",// conceal, reveal, search, reset, link or back
 'action_title' => "",
-'action_href' => "",//only for actions - reset, link or back
+'action_href' => "",// only for actions - reset, link or back
 'show_help_icon' => false,
 'help_file_name' => ""
 ];
@@ -499,7 +502,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         }
                                         //=============================================
                                         $CountIndex++;
-                                        $bgcolor = $CountIndex % 2 == 1 ? '#ddddff' : '#ffdddd';
+                                        $bgcolor = $CountIndex % 2 === 1 ? '#ddddff' : '#ffdddd';
                                         ?>
                                         <tr bgcolor='<?php echo attr($bgcolor); ?>' class="text">
                                             <td>
@@ -509,7 +512,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 <a class="medium_modal" href="edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>"><?php echo text($RowSearch['session_id']); ?></a>
                                             </td>
                                             <td>
-                                                <a class="medium_modal" href='edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>'"><?php echo $RowSearch['check_date'] == '0000-00-00' ? '&nbsp;' : text(oeFormatShortDate($RowSearch['check_date'])); ?></a>
+                                                <a class="medium_modal" href='edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>'"><?php echo Utilities::isDateEmpty($RowSearch['check_date']) ? '&nbsp;' : text(oeFormatShortDate($RowSearch['check_date'])); ?></a>
                                             </td>
                                             <td>
                                                 <a class="medium_modal" href='edit_payment.php?payment_id=<?php echo attr_url($RowSearch['session_id']); ?>'">

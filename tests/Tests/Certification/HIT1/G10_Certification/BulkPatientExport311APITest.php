@@ -1,5 +1,16 @@
 <?php
 
+/**
+ * Bulk FHIR patient export tests for ONC (g)(10) certification.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@smith-li.com>
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Certification\HIT1\G10_Certification;
 
 use Exception;
@@ -21,7 +32,7 @@ class BulkPatientExport311APITest extends TestCase
     const ENCRYPTION_ALGORITHM_RS384 = 'RS384';
     const ENCRYPTION_ALGORITHM_ES384 = 'ES384';
 
-    static protected string $previousProfileValue;
+    protected static string $previousProfileValue;
 
     /**
      * @return void
@@ -49,9 +60,7 @@ class BulkPatientExport311APITest extends TestCase
      */
     private function getInfernoJWKS(): \stdClass
     {
-        if (!isset(self::$testClient)) {
-            self::$testClient = new BulkAPITestClient(self::$baseUrl);
-        }
+        self::$testClient ??= new BulkAPITestClient(self::$baseUrl);
             self::$testClient->setAuthToken(ApiTestClient::OPENEMR_AUTH_ENDPOINT);
             $jwksResponse = self::$infernoClient->get('/custom/g10_certification/.well-known/jwks.json');
         if ($jwksResponse->getStatusCode() !== 200) {

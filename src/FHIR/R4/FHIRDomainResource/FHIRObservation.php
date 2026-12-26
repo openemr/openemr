@@ -92,7 +92,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
      * The status of the result value.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRObservationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A code that classifies the general type of observation being made.
@@ -104,13 +104,13 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
      * Describes what was observed. Sometimes this is called the observation "name".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The patient, or group of patients, location, or device this observation is about and into whose record the observation is placed. If the actual focus of the observation is different from the subject (or a sample of, part, or region of the subject), the `focus` element or the `code` itself specifies the actual focus of the observation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The actual focus of an observation when it is not the patient of record representing something or someone associated with the patient such as a spouse, parent, fetus, or donor. For example, fetus observations in a mother's record.  The focus of an observation could also be an existing condition,  an intervention, the subject's diet,  another observation of the subject,  or a body structure such as tumor or implanted device.   An example use case would be using the Observation resource to capture whether the mother is trained to change her child's tracheostomy tube. In this example, the child is the patient of record and the mother is the focus.
@@ -122,33 +122,33 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
      * The healthcare event  (e.g. a patient and healthcare provider interaction) during which this observation is made.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $effectiveDateTime = null;
+    public $effectiveDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $effectivePeriod = null;
+    public $effectivePeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $effectiveTiming = null;
+    public $effectiveTiming;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $effectiveInstant = null;
+    public $effectiveInstant;
 
     /**
      * The date and time this version of the observation was made available to providers, typically after the results have been reviewed and verified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $issued = null;
+    public $issued;
 
     /**
      * Who was responsible for asserting the observed value as "true".
@@ -157,65 +157,65 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     public $performer = [];
 
     /**
-     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
+     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity|null
      */
-    public $valueQuantity = null;
+    public $valueQuantity;
 
     /**
-     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
+     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept|null
      */
-    public $valueCodeableConcept = null;
+    public $valueCodeableConcept;
 
     /**
-     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
+     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString|null
      */
-    public $valueString = null;
+    public $valueString;
 
     /**
-     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
+     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean|null
      */
-    public $valueBoolean = null;
+    public $valueBoolean;
 
     /**
-     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
+     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger|null
      */
-    public $valueInteger = null;
+    public $valueInteger;
 
     /**
-     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
+     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange|null
      */
-    public $valueRange = null;
+    public $valueRange;
 
     /**
-     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
+     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio|null
      */
-    public $valueRatio = null;
+    public $valueRatio;
 
     /**
-     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSampledData
+     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSampledData|null
      */
-    public $valueSampledData = null;
+    public $valueSampledData;
 
     /**
-     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTime
+     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTime|null
      */
-    public $valueTime = null;
+    public $valueTime;
 
     /**
-     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
+     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime|null
      */
-    public $valueDateTime = null;
+    public $valueDateTime;
 
     /**
-     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
+     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod|null
      */
-    public $valuePeriod = null;
+    public $valuePeriod;
 
     /**
      * Provides a reason why the expected value in the element Observation.value[x] is missing.
-     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
+     * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept|null
      */
-    public $dataAbsentReason = null;
+    public $dataAbsentReason;
 
     /**
      * A categorical assessment of an observation value.  For example, high, low, normal.
@@ -233,25 +233,25 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
      * Indicates the site on the subject's body where the observation was made (i.e. the target site).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $bodySite = null;
+    public $bodySite;
 
     /**
      * Indicates the mechanism used to perform the observation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $method = null;
+    public $method;
 
     /**
      * The specimen that was used when this observation was made.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $specimen = null;
+    public $specimen;
 
     /**
      * The device used to generate the observation data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $device = null;
+    public $device;
 
     /**
      * Guidance on how to interpret the value by comparison to a normal or recommended range.  Multiple reference ranges are interpreted as an "OR".   In other words, to represent two distinct target populations, two `referenceRange` elements would be used.
@@ -575,7 +575,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
+     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity|null
      */
     public function getValueQuantity()
     {
@@ -583,7 +583,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $valueQuantity
+     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity|null $valueQuantity
      * @return $this
      */
     public function setValueQuantity($valueQuantity)
@@ -593,7 +593,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
+     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept|null
      */
     public function getValueCodeableConcept()
     {
@@ -601,7 +601,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $valueCodeableConcept
+     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept|null $valueCodeableConcept
      * @return $this
      */
     public function setValueCodeableConcept($valueCodeableConcept)
@@ -611,7 +611,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRString
+     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRString|null
      */
     public function getValueString()
     {
@@ -619,7 +619,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $valueString
+     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString|null $valueString
      * @return $this
      */
     public function setValueString($valueString)
@@ -629,7 +629,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
+     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean|null
      */
     public function getValueBoolean()
     {
@@ -637,7 +637,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $valueBoolean
+     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean|null $valueBoolean
      * @return $this
      */
     public function setValueBoolean($valueBoolean)
@@ -647,7 +647,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
+     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger|null
      */
     public function getValueInteger()
     {
@@ -655,7 +655,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $valueInteger
+     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger|null $valueInteger
      * @return $this
      */
     public function setValueInteger($valueInteger)
@@ -665,7 +665,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
+     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRRange|null
      */
     public function getValueRange()
     {
@@ -673,7 +673,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $valueRange
+     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange|null $valueRange
      * @return $this
      */
     public function setValueRange($valueRange)
@@ -683,7 +683,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
+     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio|null
      */
     public function getValueRatio()
     {
@@ -691,7 +691,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $valueRatio
+     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio|null $valueRatio
      * @return $this
      */
     public function setValueRatio($valueRatio)
@@ -701,7 +701,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRSampledData
+     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRSampledData|null
      */
     public function getValueSampledData()
     {
@@ -709,7 +709,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSampledData $valueSampledData
+     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSampledData|null $valueSampledData
      * @return $this
      */
     public function setValueSampledData($valueSampledData)
@@ -719,7 +719,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRTime
+     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRTime|null
      */
     public function getValueTime()
     {
@@ -727,7 +727,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTime $valueTime
+     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTime|null $valueTime
      * @return $this
      */
     public function setValueTime($valueTime)
@@ -737,7 +737,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
+     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime|null
      */
     public function getValueDateTime()
     {
@@ -745,7 +745,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $valueDateTime
+     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime|null $valueDateTime
      * @return $this
      */
     public function setValueDateTime($valueDateTime)
@@ -755,7 +755,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
+     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod|null
      */
     public function getValuePeriod()
     {
@@ -763,7 +763,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $valuePeriod
+     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod|null $valuePeriod
      * @return $this
      */
     public function setValuePeriod($valuePeriod)
@@ -774,7 +774,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
 
     /**
      * Provides a reason why the expected value in the element Observation.value[x] is missing.
-     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
+     * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept|null
      */
     public function getDataAbsentReason()
     {
@@ -783,7 +783,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
 
     /**
      * Provides a reason why the expected value in the element Observation.value[x] is missing.
-     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $dataAbsentReason
+     * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept|null $dataAbsentReason
      * @return $this
      */
     public function setDataAbsentReason($dataAbsentReason)
@@ -1361,38 +1361,28 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Observation xmlns="http://hl7.org/fhir"></Observation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Observation xmlns="http://hl7.org/fhir"></Observation>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
-        if (0 < count($this->basedOn)) {
-            foreach ($this->basedOn as $basedOn) {
-                $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
-            }
+        foreach ($this->basedOn as $basedOn) {
+            $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
         }
-        if (0 < count($this->partOf)) {
-            foreach ($this->partOf as $partOf) {
-                $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
-            }
+        foreach ($this->partOf as $partOf) {
+            $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
         }
-        if (0 < count($this->category)) {
-            foreach ($this->category as $category) {
-                $category->xmlSerialize(true, $sxe->addChild('category'));
-            }
+        foreach ($this->category as $category) {
+            $category->xmlSerialize(true, $sxe->addChild('category'));
         }
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));
@@ -1400,10 +1390,8 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->subject)) {
             $this->subject->xmlSerialize(true, $sxe->addChild('subject'));
         }
-        if (0 < count($this->focus)) {
-            foreach ($this->focus as $focus) {
-                $focus->xmlSerialize(true, $sxe->addChild('focus'));
-            }
+        foreach ($this->focus as $focus) {
+            $focus->xmlSerialize(true, $sxe->addChild('focus'));
         }
         if (isset($this->encounter)) {
             $this->encounter->xmlSerialize(true, $sxe->addChild('encounter'));
@@ -1423,10 +1411,8 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->issued)) {
             $this->issued->xmlSerialize(true, $sxe->addChild('issued'));
         }
-        if (0 < count($this->performer)) {
-            foreach ($this->performer as $performer) {
-                $performer->xmlSerialize(true, $sxe->addChild('performer'));
-            }
+        foreach ($this->performer as $performer) {
+            $performer->xmlSerialize(true, $sxe->addChild('performer'));
         }
         if (isset($this->valueQuantity)) {
             $this->valueQuantity->xmlSerialize(true, $sxe->addChild('valueQuantity'));
@@ -1464,15 +1450,11 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->dataAbsentReason)) {
             $this->dataAbsentReason->xmlSerialize(true, $sxe->addChild('dataAbsentReason'));
         }
-        if (0 < count($this->interpretation)) {
-            foreach ($this->interpretation as $interpretation) {
-                $interpretation->xmlSerialize(true, $sxe->addChild('interpretation'));
-            }
+        foreach ($this->interpretation as $interpretation) {
+            $interpretation->xmlSerialize(true, $sxe->addChild('interpretation'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
         if (isset($this->bodySite)) {
             $this->bodySite->xmlSerialize(true, $sxe->addChild('bodySite'));
@@ -1486,25 +1468,17 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->device)) {
             $this->device->xmlSerialize(true, $sxe->addChild('device'));
         }
-        if (0 < count($this->referenceRange)) {
-            foreach ($this->referenceRange as $referenceRange) {
-                $referenceRange->xmlSerialize(true, $sxe->addChild('referenceRange'));
-            }
+        foreach ($this->referenceRange as $referenceRange) {
+            $referenceRange->xmlSerialize(true, $sxe->addChild('referenceRange'));
         }
-        if (0 < count($this->hasMember)) {
-            foreach ($this->hasMember as $hasMember) {
-                $hasMember->xmlSerialize(true, $sxe->addChild('hasMember'));
-            }
+        foreach ($this->hasMember as $hasMember) {
+            $hasMember->xmlSerialize(true, $sxe->addChild('hasMember'));
         }
-        if (0 < count($this->derivedFrom)) {
-            foreach ($this->derivedFrom as $derivedFrom) {
-                $derivedFrom->xmlSerialize(true, $sxe->addChild('derivedFrom'));
-            }
+        foreach ($this->derivedFrom as $derivedFrom) {
+            $derivedFrom->xmlSerialize(true, $sxe->addChild('derivedFrom'));
         }
-        if (0 < count($this->component)) {
-            foreach ($this->component as $component) {
-                $component->xmlSerialize(true, $sxe->addChild('component'));
-            }
+        foreach ($this->component as $component) {
+            $component->xmlSerialize(true, $sxe->addChild('component'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -73,25 +73,25 @@ class FHIRRiskEvidenceSynthesisPrecisionEstimate extends FHIRBackboneElement imp
      * Examples include confidence interval and interquartile range.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Use 95 for a 95% confidence interval.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $level = null;
+    public $level;
 
     /**
      * Lower bound of confidence interval.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $from = null;
+    public $from;
 
     /**
      * Upper bound of confidence interval.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $to = null;
+    public $to;
 
     /**
      * @var string
@@ -240,15 +240,13 @@ class FHIRRiskEvidenceSynthesisPrecisionEstimate extends FHIRBackboneElement imp
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<RiskEvidenceSynthesisPrecisionEstimate xmlns="http://hl7.org/fhir"></RiskEvidenceSynthesisPrecisionEstimate>');
-        }
+        $sxe ??= new \SimpleXMLElement('<RiskEvidenceSynthesisPrecisionEstimate xmlns="http://hl7.org/fhir"></RiskEvidenceSynthesisPrecisionEstimate>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

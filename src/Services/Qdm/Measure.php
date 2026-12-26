@@ -5,7 +5,7 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qdm;
@@ -93,38 +93,16 @@ class Measure extends AbstractType
     public ?array $value_set_ids = null;
 
     /**
-     * Measure constructor.
-     *
-     * @param $measure
-     *
      * wrap a CQM measure with some extra functionality for reports
      */
     public function __construct($measure)
     {
         parent::__construct($measure);
-        //$this->id = ($measure['_id'] ?? [])['oid'] ?? '';
+        // $this->id = ($measure['_id'] ?? [])['oid'] ?? '';
+        // calculation_method is the bundle's own, which says PATIENT for every measure. MeasureCalculator
+        // does not rely on it: it tells from the CQL whether a measure counts patients or visits.
 
-        $this->calculation_method = 'EPISODE_OF_CARE';
-        // CMS22v10 is EPISODE_OF_CARE, which seems to be default in measure file, but these measures
-        // require PATIENT
-
-        // refactored to be more generic across all measures years
-        // need to look into this more
-        if (
-            str_starts_with((string) $measure['cms_id'], 'CMS69') ||
-            str_starts_with((string) $measure['cms_id'], 'CMS122') ||
-            str_starts_with((string) $measure['cms_id'], 'CMS124') ||
-            str_starts_with((string) $measure['cms_id'], 'CMS125') ||
-            str_starts_with((string) $measure['cms_id'], 'CMS127') ||
-            str_starts_with((string) $measure['cms_id'], 'CMS130') ||
-            str_starts_with((string) $measure['cms_id'], 'CMS138') ||
-            str_starts_with((string) $measure['cms_id'], 'CMS147') ||
-            str_starts_with((string) $measure['cms_id'], 'CMS165')
-        ) {
-            $this->calculation_method = 'PATIENT';
-        }
-
-        //$this->_measure = $measure;
+        // $this->_measure = $measure;
         $this->population_sets = [];
         if ($measure['population_sets']) {
             foreach ($measure['population_sets'] as $population_set) {
@@ -170,7 +148,7 @@ class Measure extends AbstractType
         return $population_set_array;
     }
 
-    private function addStratificationToArray($stratification, $population_set_id, &$population_set_array)
+    private function addStratificationToArray($stratification, $population_set_id, &$population_set_array): void
     {
         $stratification_id = null;
 
@@ -194,7 +172,6 @@ class Measure extends AbstractType
     }
 
     /**
-     * @param string $population_set_key
      * @return PopulationSet[]
      */
     public function population_set_for_key(string $population_set_key): ?array
@@ -235,7 +212,7 @@ class Measure extends AbstractType
         $population_set_hash = $this->population_sets_and_stratifications_for_measure();
         $filtered_set_hash = array_filter(
             $population_set_hash,
-            function ($ps) use ($population_set_key) {
+            function ($ps) use ($population_set_key): bool {
                 $set_id = $ps['population_set_id'] ?? null;
                 $strat_id = $ps['stratification_id'] ?? null;
                 return $set_id == $population_set_key || $strat_id == $population_set_key;
@@ -264,7 +241,10 @@ class Measure extends AbstractType
          */
     }
 
-    public function population_keys()
+    /**
+     * @return list<('DENEX' | 'DENEXCEP' | 'DENOM' | 'IPP' | 'MSRPOPL' | 'MSRPOPLEX' | 'NUMER' | 'NUMEX')>
+     */
+    public function population_keys(): array
     {
         // we could probably cache this call if we needed to optimize...
         $popKeys = [];
@@ -292,7 +272,7 @@ class Measure extends AbstractType
         return $serialized;
     }
 
-    public function getJsonArrayDefinition()
+    public function getJsonArrayDefinition(): bool
     {
         // get our populated measure if we have one or return the json.
         return $this->_measure || $this->jsonSerialize();

@@ -13,13 +13,13 @@ namespace OpenEMR\Services;
 
 use Exception;
 use InvalidArgumentException;
+use MyMailer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Validators\ProcessingResult;
-use PHPMailer\PHPMailer\PHPMailer;
 
 class DrugSalesService extends BaseService
 {
@@ -35,11 +35,6 @@ class DrugSalesService extends BaseService
         return ['uuid', 'patient_uuid', 'prescription_uuid','encounter_uuid', 'dispenser_uuid'];
     }
 
-    /**
-     * @param $search
-     * @param $isAndCondition
-     * @return ProcessingResult
-     */
     public function search($search, $isAndCondition = true): ProcessingResult
     {
         $sql = "SELECT
@@ -281,14 +276,13 @@ class DrugSalesService extends BaseService
             }
 
             $uuid = UuidRegistry::getRegistryForTable(self::TABLE_NAME)->createUuid();
-            $sale_id = QueryUtils::sqlInsert(
+            return QueryUtils::sqlInsert(
                 "INSERT INTO drug_sales ( " .
                 "uuid, drug_id, inventory_id, prescription_id, pid, encounter, user, " .
                 "sale_date, quantity, fee, created_by, updated_by ) VALUES ( " .
                 "?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [$uuid, $drug_id, $prescription_id, $patient_id, $encounter_id, $user, $sale_date, $quantity, $fee, $userId, $userId]
             );
-            return $sale_id;
         }
 
         // Combining is never allowed for prescriptions and will not work with
@@ -304,9 +298,14 @@ class DrugSalesService extends BaseService
         $total_on_hand = 0;
         $gotexpired = false;
 
-        // If the user has a default warehouse, sort those lots first.
+        // If the user has a default warehouse, sort those lots first.  The
+        // warehouse value is attacker-controllable (it originates from Fee Sheet
+        // POST data), so it must be bound as a parameter rather than interpolated
+        // into the ORDER BY clause.  Its placeholder is appended to $sqlarr below,
+        // after any WHERE-clause warehouse filter, so the parameter order matches
+        // the placeholder order in the final SQL string.
         $orderby = ($default_warehouse === '') ?
-            "" : "di.warehouse_id != '$default_warehouse', ";
+            "" : "di.warehouse_id != ?, ";
         $orderby .= "lo.seq, di.expiration, di.lot_number, di.inventory_id";
 
         // Retrieve lots in order of expiration date within warehouse preference.
@@ -323,6 +322,9 @@ class DrugSalesService extends BaseService
         }
 
         $query .= "ORDER BY $orderby";
+        if ($default_warehouse !== '') {
+            $sqlarr[] = $default_warehouse;
+        }
         $res = QueryUtils::sqlStatementThrowException($query, $sqlarr);
 
         // First pass.  Pick out lots to be used in filling this order, figure out
@@ -488,12 +490,9 @@ class DrugSalesService extends BaseService
             return;
         }
 
-        $mail = new PHPMailer();
+        $mail = new MyMailer();
         $mail->From = $recipient;
         $mail->FromName = 'In-House Pharmacy';
-        $mail->isMail();
-        $mail->Host = "localhost";
-        $mail->Mailer = "mail";
         $mail->Body = $body;
         $mail->Subject = $subject;
         $mail->AddAddress($recipient);

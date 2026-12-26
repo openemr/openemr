@@ -8,15 +8,20 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020-2025 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2020-2025 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -26,9 +31,10 @@ use OpenEMR\Core\OEGlobalsBag;
 class OAuth2KeyConfig
 {
     /**
-     * @var string encryption key stored in the database
+     * Encryption key stored in the database; null until configKeyPairs() or
+     * key creation loads it.
      */
-    private $oaEncryptionKey;
+    private ?string $oaEncryptionKey = null;
 
     /**
      * @var string OAUTH2 passphrase used for the private key
@@ -41,9 +47,11 @@ class OAuth2KeyConfig
     private $privateKey;
 
     /**
-     * @var string File location of the oauth2 public key
+     * File location of the oauth2 public key
+     *
+     * @var non-empty-string
      */
-    private $publicKey;
+    private readonly string $publicKey;
 
     private readonly CryptoInterface $cryptoGen;
 
@@ -79,12 +87,19 @@ class OAuth2KeyConfig
         return $this->passphrase;
     }
 
-    public function getEncryptionKey()
+    /**
+     * @throws OAuth2KeyException if the key has not been loaded yet
+     */
+    public function getEncryptionKey(): string
     {
+        if ($this->oaEncryptionKey === null || $this->oaEncryptionKey === '') {
+            throw new OAuth2KeyException('oauth2 encryption key is not loaded; call configKeyPairs() first');
+        }
         return $this->oaEncryptionKey;
     }
 
-    public function getPublicKeyLocation()
+    /** @return non-empty-string */
+    public function getPublicKeyLocation(): string
     {
         return $this->publicKey;
     }
@@ -109,7 +124,12 @@ class OAuth2KeyConfig
         //  collect the encryption key from database (confirm existence) and ensure it can by properly decrypted
         $eKey = sqlQueryNoLog("SELECT `name`, `value` FROM `keys` WHERE `name` = 'oauth2key'");
         if (!empty($eKey['name']) && ($eKey['name'] == 'oauth2key')) {
-            $this->oaEncryptionKey = $this->cryptoGen->decryptStandard(is_string($eKey['value']) ? $eKey['value'] : null);
+            try {
+                $this->oaEncryptionKey = $this->cryptoGen->decryptFromDatabase(is_string($eKey['value']) ? $eKey['value'] : null);
+            } catch (CryptoGenException) {
+                EventAuditLogger::getInstance()->newEvent("oauth2", $authUser, $authProvider, 0, "oauth2 ConfigKeyPairs: oauth2 encryption key decryption failed");
+                throw new OAuth2KeyException("oauth2 encryption key decryption failed");
+            }
             if (empty($this->oaEncryptionKey)) {
                 // if decrypted key is empty, then critical error and must log and exit
                 EventAuditLogger::getInstance()->newEvent("oauth2", $authUser, $authProvider, 0, "oauth2 ConfigKeyPairs: oauth2 encryption key was blank after it was decrypted");
@@ -123,7 +143,12 @@ class OAuth2KeyConfig
         // collect the passphrase from database (confirm existence) and ensure it can by properly decrypted
         $pKey = sqlQueryNoLog("SELECT `name`, `value` FROM `keys` WHERE `name` = 'oauth2passphrase'");
         if (!empty($pKey['name']) && ($pKey['name'] == 'oauth2passphrase')) {
-            $this->passphrase = $this->cryptoGen->decryptStandard(is_string($pKey['value']) ? $pKey['value'] : null);
+            try {
+                $this->passphrase = $this->cryptoGen->decryptFromDatabase(is_string($pKey['value']) ? $pKey['value'] : null);
+            } catch (CryptoGenException) {
+                EventAuditLogger::getInstance()->newEvent("oauth2", $authUser, $authProvider, 0, "oauth2 ConfigKeyPairs: oauth2 passphrase decryption failed");
+                throw new OAuth2KeyException("oauth2 passphrase decryption failed");
+            }
             if (empty($this->passphrase)) {
                 // if decrypted pssphrase is empty, then critical error and must log and exit
                 EventAuditLogger::getInstance()->newEvent("oauth2", $authUser, $authProvider, 0, "oauth2 ConfigKeyPairs: oauth2 passphrase was blank after it was decrypted");
@@ -209,7 +234,8 @@ class OAuth2KeyConfig
             "encrypt_key" => true,
             "encrypt_key_cipher" => OPENSSL_CIPHER_AES_256_CBC
         ];
-        $msg_error = $msgEnv = getenv('OPENSSL_CONF') . "\n";
+        $msg_error = getenv('OPENSSL_CONF') . "\n";
+        $msgEnv = getenv('OPENSSL_CONF') . "\n";
         $keys = openssl_pkey_new($keysConfig);
         if (!$keys) {
             while ($msg = openssl_error_string()) {
@@ -239,8 +265,8 @@ class OAuth2KeyConfig
         chmod($this->privateKey, 0640);
         file_put_contents($this->publicKey, $pubkey);
         chmod($this->publicKey, 0660);
-        sqlStatementNoLog("INSERT INTO `keys` (`name`, `value`) VALUES ('oauth2key', ?)", [$this->cryptoGen->encryptStandard($this->oaEncryptionKey)]);
-        sqlStatementNoLog("INSERT INTO `keys` (`name`, `value`) VALUES ('oauth2passphrase', ?)", [$this->cryptoGen->encryptStandard($this->passphrase)]);
+        sqlStatementNoLog("INSERT INTO `keys` (`name`, `value`) VALUES ('oauth2key', ?)", [$this->cryptoGen->encryptForDatabase($this->oaEncryptionKey)]);
+        sqlStatementNoLog("INSERT INTO `keys` (`name`, `value`) VALUES ('oauth2passphrase', ?)", [$this->cryptoGen->encryptForDatabase($this->passphrase)]);
         EventAuditLogger::getInstance()->newEvent("oauth2", $authUser, $authProvider, 1, $logLabel . "Successful");
     }
 }

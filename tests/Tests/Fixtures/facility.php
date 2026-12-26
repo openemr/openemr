@@ -47,10 +47,10 @@ return [
     'iban' => '',
     'info' => '',
     'organization_type' => 'prov',
-    'uuid' => 'uuid(\'facility\')',
+    'uuid' => "uuid('facility')",
     ],
     [
-    'name' => 'test-fixture-Saint Luke\'s Hospital of Kansas City',
+    'name' => "test-fixture-Saint Luke's Hospital of Kansas City",
     'phone' => '(816)932-2000',
     'fax' => '(619) 555-7822',
     'street' => '4401 Wornall Rd,',
@@ -84,7 +84,7 @@ return [
     'iban' => '',
     'info' => '',
     'organization_type' => 'dept',
-    'uuid' => 'uuid(\'facility\')',
+    'uuid' => "uuid('facility')",
     ],
     [
     'name' => 'test-fixture-Health Level Seven International',
@@ -121,6 +121,6 @@ return [
     'iban' => '',
     'info' => '',
     'organization_type' => 'edu',
-    'uuid' => 'uuid(\'facility\')',
+    'uuid' => "uuid('facility')",
     ],
 ];

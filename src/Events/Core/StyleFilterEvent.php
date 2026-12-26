@@ -26,7 +26,6 @@ class StyleFilterEvent extends TemplatePageEvent
     private $styles;
 
     /**
-     * constructor.
      * @param string $pageName Name of the page that is rendering the scripts
      */
     public function __construct(string $pageName)
@@ -35,9 +34,6 @@ class StyleFilterEvent extends TemplatePageEvent
         $this->styles = [];
     }
 
-    /**
-     * @return array
-     */
     public function getStyles(): array
     {
         return $this->styles;
@@ -45,7 +41,6 @@ class StyleFilterEvent extends TemplatePageEvent
 
     /**
      * @param array $scripts
-     * @return StyleFilterEvent
      */
     public function setStyles(array $styles): StyleFilterEvent
     {

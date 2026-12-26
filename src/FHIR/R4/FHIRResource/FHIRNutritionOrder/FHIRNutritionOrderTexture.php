@@ -73,13 +73,13 @@ class FHIRNutritionOrderTexture extends FHIRBackboneElement implements \JsonSeri
      * Any texture modifications (for solid foods) that should be made, e.g. easy to chew, chopped, ground, and pureed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $modifier = null;
+    public $modifier;
 
     /**
      * The food type(s) (e.g. meats, all foods)  that the texture modification applies to.  This could be all foods types.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $foodType = null;
+    public $foodType;
 
     /**
      * @var string
@@ -176,15 +176,13 @@ class FHIRNutritionOrderTexture extends FHIRBackboneElement implements \JsonSeri
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<NutritionOrderTexture xmlns="http://hl7.org/fhir"></NutritionOrderTexture>');
-        }
+        $sxe ??= new \SimpleXMLElement('<NutritionOrderTexture xmlns="http://hl7.org/fhir"></NutritionOrderTexture>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->modifier)) {
             $this->modifier->xmlSerialize(true, $sxe->addChild('modifier'));

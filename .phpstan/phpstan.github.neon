@@ -6,10 +6,19 @@ parameters:
   strictRules:
     allRules: false
     disallowedEmpty: true
+    # A method or property named by a variable is invisible to analysis and
+    # grep, so removing its target breaks only at run time (see README).
+    noVariableVariables: true
   scanDirectories:
     - ../vendor/adodb/adodb-php
   scanFiles:
     - ../vendor/phpunit/phpunit/src/Framework/TestCase.php
   excludePaths:
-    - ../sites/default/documents/smarty
     - ../tests/Rector
+    # Fixture files for SqlReservedWordRuleTest deliberately contain SQL
+    # patterns the rule should flag; excluding them keeps full-codebase
+    # PHPStan runs from reporting those intentional bugs.
+    - ../tests/Tests/Isolated/PHPStan/Sql/data
+    # Fixture for ForbiddenSessionSuperglobalRuleTest — deliberately reads and
+    # writes $_SESSION so the rule has something to flag.
+    - ../tests/Tests/Isolated/PHPStan/data

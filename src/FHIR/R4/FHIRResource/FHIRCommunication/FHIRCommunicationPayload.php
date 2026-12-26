@@ -72,17 +72,17 @@ class FHIRCommunicationPayload extends FHIRBackboneElement implements \JsonSeria
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $contentString = null;
+    public $contentString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $contentAttachment = null;
+    public $contentAttachment;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $contentReference = null;
+    public $contentReference;
 
     /**
      * @var string
@@ -199,15 +199,13 @@ class FHIRCommunicationPayload extends FHIRBackboneElement implements \JsonSeria
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CommunicationPayload xmlns="http://hl7.org/fhir"></CommunicationPayload>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CommunicationPayload xmlns="http://hl7.org/fhir"></CommunicationPayload>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->contentString)) {
             $this->contentString->xmlSerialize(true, $sxe->addChild('contentString'));

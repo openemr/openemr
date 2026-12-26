@@ -73,13 +73,13 @@ class FHIRDocumentReferenceRelatesTo extends FHIRBackboneElement implements \Jso
      * The type of relationship that this document has with anther document.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDocumentRelationshipType
      */
-    public $code = null;
+    public $code;
 
     /**
      * The target document of this relationship.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $target = null;
+    public $target;
 
     /**
      * @var string
@@ -176,15 +176,13 @@ class FHIRDocumentReferenceRelatesTo extends FHIRBackboneElement implements \Jso
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DocumentReferenceRelatesTo xmlns="http://hl7.org/fhir"></DocumentReferenceRelatesTo>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DocumentReferenceRelatesTo xmlns="http://hl7.org/fhir"></DocumentReferenceRelatesTo>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

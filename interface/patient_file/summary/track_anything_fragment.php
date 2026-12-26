@@ -13,20 +13,25 @@
  */
 
 require_once("../../globals.php");
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
 
-$session = SessionWrapperFactory::getInstance()->getActiveSession();
-if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-    CsrfUtils::csrfNotVerified();
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
+// Tracks are clinical measurements; the dashboard shows the card only to users with patients/med.
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    AccessDeniedHelper::deny('ACL check failed for patients/med: Track Anything fragment');
 }
 
 ?>
 <div id='labdata' style='margin-top: 3px; margin-left: 10px; margin-right: 10px'><!--outer div-->
 <br />
 <?php
-//retrieve tracks.
+// retrieve tracks.
 $spell = "SELECT form_name, MAX(form_track_anything_results.track_timestamp) as maxdate, form_id " .
             "FROM forms " .
             "JOIN form_track_anything_results ON forms.form_id = form_track_anything_results.track_anything_id " .
@@ -35,7 +40,7 @@ $spell = "SELECT form_name, MAX(form_track_anything_results.track_timestamp) as 
             "GROUP BY form_name " .
             "ORDER BY maxdate DESC ";
 $result = sqlStatement($spell, [$pid, 'track_anything']);
-if (!sqlNumRows($result)) { //If there are no disclosures recorded
+if (!sqlNumRows($result)) { // If there are no disclosures recorded
     ?>
   <span class='text'> <?php echo xlt("No tracks have been documented.");
     ?>

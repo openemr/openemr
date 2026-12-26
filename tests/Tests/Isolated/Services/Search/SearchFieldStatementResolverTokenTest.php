@@ -10,7 +10,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc. <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -24,7 +24,7 @@ use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Services\Search\TokenSearchValue;
 use PHPUnit\Framework\TestCase;
 
-class SearchFieldStatementResolverTokenTest extends TestCase
+final class SearchFieldStatementResolverTokenTest extends TestCase
 {
     /**
      * When missing=true (code === true), the generated SQL must use
@@ -40,12 +40,14 @@ class SearchFieldStatementResolverTokenTest extends TestCase
 
         $this->assertStringContainsString('IS NULL', $sql);
         $this->assertStringContainsString("CAST(enddate AS CHAR) = ''", $sql);
+        $this->assertStringContainsString("TRIM(CAST(enddate AS BINARY)) = ''", $sql);
         $this->assertStringNotContainsString("enddate = ''", $sql);
     }
 
     /**
      * When missing=false (code === false), the generated SQL must use
-     * CAST(field AS CHAR) != '' instead of field != ''.
+     * CAST(field AS CHAR) != '' instead of field != '', and also accept a
+     * value whose bytes the CHAR cast cannot read.
      */
     public function testMissingFalseUsesCastForEmptyStringComparison(): void
     {
@@ -57,6 +59,7 @@ class SearchFieldStatementResolverTokenTest extends TestCase
 
         $this->assertStringContainsString('IS NOT NULL', $sql);
         $this->assertStringContainsString("CAST(enddate AS CHAR) != ''", $sql);
+        $this->assertStringContainsString("TRIM(CAST(enddate AS BINARY)) != ''", $sql);
         $this->assertStringNotContainsString("enddate != ''", $sql);
     }
 }

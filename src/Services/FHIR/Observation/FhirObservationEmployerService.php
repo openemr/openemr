@@ -75,13 +75,14 @@ class FhirObservationEmployerService extends FhirServiceBase implements IPatient
     {
         return isset(self::COLUMN_MAPPINGS[$code]);
     }
-    public function supportsCategory($category)
+    public function supportsCategory($category): bool
     {
         return $category === self::CATEGORY_SOCIAL_HISTORY;
     }
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array<string, FhirSearchParameterDefinition>
      */
     protected function loadSearchParameters(): array
@@ -105,9 +106,7 @@ class FhirObservationEmployerService extends FhirServiceBase implements IPatient
 
     public function getListService(): ListService
     {
-        if (!isset($this->listService)) {
-            $this->listService = new ListService();
-        }
+        $this->listService ??= new ListService();
         return $this->listService;
     }
 
@@ -118,9 +117,7 @@ class FhirObservationEmployerService extends FhirServiceBase implements IPatient
 
     public function getEmployerService(): EmployerService
     {
-        if (!isset($this->employerService)) {
-            $this->employerService = new EmployerService();
-        }
+        $this->employerService ??= new EmployerService();
         return $this->employerService;
     }
 
@@ -142,9 +139,7 @@ class FhirObservationEmployerService extends FhirServiceBase implements IPatient
             ]);
             foreach ($listOptions as $record) {
                 $listId = $record['list_id'];
-                if (!isset($this->listOptionsByListId[$listId])) {
-                    $this->listOptionsByListId[$listId] = [];
-                }
+                $this->listOptionsByListId[$listId] ??= [];
                 $this->listOptionsByListId[$listId][$record['option_id']] = $record;
             }
             foreach (['IndustryODH', 'Industry'] as $listId) {
@@ -171,7 +166,7 @@ class FhirObservationEmployerService extends FhirServiceBase implements IPatient
             if (str_contains(FhirCodeSystemConstants::INDUSTRY_NAICS_DETAIL_ODH, $prefix)) {
                 // special case for industry codes
                 return FhirCodeSystemConstants::INDUSTRY_NAICS_DETAIL_ODH;
-            } else if (str_contains(FhirCodeSystemConstants::OCCUPATION_ODH, $prefix)) {
+            } elseif (str_contains(FhirCodeSystemConstants::OCCUPATION_ODH, $prefix)) {
                 // special case for occupation codes
                 return FhirCodeSystemConstants::OCCUPATION_ODH;
             }
@@ -193,7 +188,6 @@ class FhirObservationEmployerService extends FhirServiceBase implements IPatient
 
     /**
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

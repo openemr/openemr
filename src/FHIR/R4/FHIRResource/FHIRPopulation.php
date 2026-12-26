@@ -73,30 +73,30 @@ class FHIRPopulation extends FHIRBackboneElement implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $ageRange = null;
+    public $ageRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $ageCodeableConcept = null;
+    public $ageCodeableConcept;
 
     /**
      * The gender of the specific population.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $gender = null;
+    public $gender;
 
     /**
      * Race of the specific population.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $race = null;
+    public $race;
 
     /**
      * The existing physiological conditions of the specific population to which this applies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $physiologicalCondition = null;
+    public $physiologicalCondition;
 
     /**
      * @var string
@@ -268,15 +268,13 @@ class FHIRPopulation extends FHIRBackboneElement implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Population xmlns="http://hl7.org/fhir"></Population>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Population xmlns="http://hl7.org/fhir"></Population>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->ageRange)) {
             $this->ageRange->xmlSerialize(true, $sxe->addChild('ageRange'));

@@ -80,7 +80,7 @@ class FHIREpisodeOfCare extends FHIRDomainResource implements \JsonSerializable
      * planned | waitlist | active | onhold | finished | cancelled.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIREpisodeOfCareStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The history of statuses that the EpisodeOfCare has been through (without requiring processing the history of the resource).
@@ -104,19 +104,19 @@ class FHIREpisodeOfCare extends FHIRDomainResource implements \JsonSerializable
      * The patient who is the focus of this episode of care.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * The organization that has assumed the specific responsibilities for the specified duration.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $managingOrganization = null;
+    public $managingOrganization;
 
     /**
      * The interval during which the managing organization assumes the defined responsibility.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Referral Request(s) that are fulfilled by this EpisodeOfCare, incoming referrals.
@@ -128,7 +128,7 @@ class FHIREpisodeOfCare extends FHIRDomainResource implements \JsonSerializable
      * The practitioner that is the care manager/care coordinator for this patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $careManager = null;
+    public $careManager;
 
     /**
      * The list of practitioners that may be facilitating this episode of care for specific purposes.
@@ -561,38 +561,28 @@ class FHIREpisodeOfCare extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<EpisodeOfCare xmlns="http://hl7.org/fhir"></EpisodeOfCare>');
-        }
+        $sxe ??= new \SimpleXMLElement('<EpisodeOfCare xmlns="http://hl7.org/fhir"></EpisodeOfCare>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
         }
-        if (0 < count($this->statusHistory)) {
-            foreach ($this->statusHistory as $statusHistory) {
-                $statusHistory->xmlSerialize(true, $sxe->addChild('statusHistory'));
-            }
+        foreach ($this->statusHistory as $statusHistory) {
+            $statusHistory->xmlSerialize(true, $sxe->addChild('statusHistory'));
         }
-        if (0 < count($this->type)) {
-            foreach ($this->type as $type) {
-                $type->xmlSerialize(true, $sxe->addChild('type'));
-            }
+        foreach ($this->type as $type) {
+            $type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->diagnosis)) {
-            foreach ($this->diagnosis as $diagnosis) {
-                $diagnosis->xmlSerialize(true, $sxe->addChild('diagnosis'));
-            }
+        foreach ($this->diagnosis as $diagnosis) {
+            $diagnosis->xmlSerialize(true, $sxe->addChild('diagnosis'));
         }
         if (isset($this->patient)) {
             $this->patient->xmlSerialize(true, $sxe->addChild('patient'));
@@ -603,23 +593,17 @@ class FHIREpisodeOfCare extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->period)) {
             $this->period->xmlSerialize(true, $sxe->addChild('period'));
         }
-        if (0 < count($this->referralRequest)) {
-            foreach ($this->referralRequest as $referralRequest) {
-                $referralRequest->xmlSerialize(true, $sxe->addChild('referralRequest'));
-            }
+        foreach ($this->referralRequest as $referralRequest) {
+            $referralRequest->xmlSerialize(true, $sxe->addChild('referralRequest'));
         }
         if (isset($this->careManager)) {
             $this->careManager->xmlSerialize(true, $sxe->addChild('careManager'));
         }
-        if (0 < count($this->team)) {
-            foreach ($this->team as $team) {
-                $team->xmlSerialize(true, $sxe->addChild('team'));
-            }
+        foreach ($this->team as $team) {
+            $team->xmlSerialize(true, $sxe->addChild('team'));
         }
-        if (0 < count($this->account)) {
-            foreach ($this->account as $account) {
-                $account->xmlSerialize(true, $sxe->addChild('account'));
-            }
+        foreach ($this->account as $account) {
+            $account->xmlSerialize(true, $sxe->addChild('account'));
         }
         if ($returnSXE) {
             return $sxe;

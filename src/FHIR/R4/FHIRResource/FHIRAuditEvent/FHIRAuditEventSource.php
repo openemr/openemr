@@ -73,13 +73,13 @@ class FHIRAuditEventSource extends FHIRBackboneElement implements \JsonSerializa
      * Logical source location within the healthcare enterprise network.  For example, a hospital or other provider location within a multi-entity provider group.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $site = null;
+    public $site;
 
     /**
      * Identifier of the source where the event was detected.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $observer = null;
+    public $observer;
 
     /**
      * Code specifying the type of source where event originated.
@@ -217,15 +217,13 @@ class FHIRAuditEventSource extends FHIRBackboneElement implements \JsonSerializa
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<AuditEventSource xmlns="http://hl7.org/fhir"></AuditEventSource>');
-        }
+        $sxe ??= new \SimpleXMLElement('<AuditEventSource xmlns="http://hl7.org/fhir"></AuditEventSource>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->site)) {
             $this->site->xmlSerialize(true, $sxe->addChild('site'));
@@ -233,10 +231,8 @@ class FHIRAuditEventSource extends FHIRBackboneElement implements \JsonSerializa
         if (isset($this->observer)) {
             $this->observer->xmlSerialize(true, $sxe->addChild('observer'));
         }
-        if (0 < count($this->type)) {
-            foreach ($this->type as $type) {
-                $type->xmlSerialize(true, $sxe->addChild('type'));
-            }
+        foreach ($this->type as $type) {
+            $type->xmlSerialize(true, $sxe->addChild('type'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -80,73 +80,73 @@ class FHIRClaim extends FHIRDomainResource implements \JsonSerializable
      * The status of the resource instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRFinancialResourceStatusCodes
      */
-    public $status = null;
+    public $status;
 
     /**
      * The category of claim, e.g. oral, pharmacy, vision, institutional, professional.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * A finer grained suite of claim type codes which may convey additional information such as Inpatient vs Outpatient and/or a specialty service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $subType = null;
+    public $subType;
 
     /**
      * A code to indicate whether the nature of the request is: to request adjudication of products and services previously rendered; or requesting authorization and adjudication for provision in the future; or requesting the non-binding adjudication of the listed products and services which could be provided in the future.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUse
      */
-    public $use = null;
+    public $use;
 
     /**
      * The party to whom the professional services and/or products have been supplied or are being considered and for whom actual or forecast reimbursement is sought.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * The period for which charges are being submitted.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $billablePeriod = null;
+    public $billablePeriod;
 
     /**
      * The date this resource was created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $created = null;
+    public $created;
 
     /**
      * Individual who created the claim, predetermination or preauthorization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $enterer = null;
+    public $enterer;
 
     /**
      * The Insurer who is target of the request.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $insurer = null;
+    public $insurer;
 
     /**
      * The provider which is responsible for the claim, predetermination or preauthorization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $provider = null;
+    public $provider;
 
     /**
      * The provider-required urgency of processing the request. Typical values include: stat, routine deferred.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * A code to indicate whether and for whom funds are to be reserved for future claims.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $fundsReserve = null;
+    public $fundsReserve;
 
     /**
      * Other claims which are related to this claim such as prior submissions or claims for related services or for the same event.
@@ -158,31 +158,31 @@ class FHIRClaim extends FHIRDomainResource implements \JsonSerializable
      * Prescription to support the dispensing of pharmacy, device or vision products.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $prescription = null;
+    public $prescription;
 
     /**
      * Original prescription which has been superseded by this prescription to support the dispensing of pharmacy services, medications or products.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $originalPrescription = null;
+    public $originalPrescription;
 
     /**
      * The party to be reimbursed for cost of the products and services according to the terms of the policy.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRClaim\FHIRClaimPayee
      */
-    public $payee = null;
+    public $payee;
 
     /**
      * A reference to a referral resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $referral = null;
+    public $referral;
 
     /**
      * Facility where the services were provided.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $facility = null;
+    public $facility;
 
     /**
      * The members of the team who provided the products and services.
@@ -218,7 +218,7 @@ class FHIRClaim extends FHIRDomainResource implements \JsonSerializable
      * Details of an accident which resulted in injuries which required the products and services listed in the claim.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRClaim\FHIRClaimAccident
      */
-    public $accident = null;
+    public $accident;
 
     /**
      * A claim line. Either a simple  product or service or a 'group' of details which can each be a simple items or groups of sub-details.
@@ -230,7 +230,7 @@ class FHIRClaim extends FHIRDomainResource implements \JsonSerializable
      * The total value of the all the items in the claim.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $total = null;
+    public $total;
 
     /**
      * @var string
@@ -1050,20 +1050,16 @@ class FHIRClaim extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Claim xmlns="http://hl7.org/fhir"></Claim>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Claim xmlns="http://hl7.org/fhir"></Claim>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -1101,10 +1097,8 @@ class FHIRClaim extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->fundsReserve)) {
             $this->fundsReserve->xmlSerialize(true, $sxe->addChild('fundsReserve'));
         }
-        if (0 < count($this->related)) {
-            foreach ($this->related as $related) {
-                $related->xmlSerialize(true, $sxe->addChild('related'));
-            }
+        foreach ($this->related as $related) {
+            $related->xmlSerialize(true, $sxe->addChild('related'));
         }
         if (isset($this->prescription)) {
             $this->prescription->xmlSerialize(true, $sxe->addChild('prescription'));
@@ -1121,38 +1115,26 @@ class FHIRClaim extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->facility)) {
             $this->facility->xmlSerialize(true, $sxe->addChild('facility'));
         }
-        if (0 < count($this->careTeam)) {
-            foreach ($this->careTeam as $careTeam) {
-                $careTeam->xmlSerialize(true, $sxe->addChild('careTeam'));
-            }
+        foreach ($this->careTeam as $careTeam) {
+            $careTeam->xmlSerialize(true, $sxe->addChild('careTeam'));
         }
-        if (0 < count($this->supportingInfo)) {
-            foreach ($this->supportingInfo as $supportingInfo) {
-                $supportingInfo->xmlSerialize(true, $sxe->addChild('supportingInfo'));
-            }
+        foreach ($this->supportingInfo as $supportingInfo) {
+            $supportingInfo->xmlSerialize(true, $sxe->addChild('supportingInfo'));
         }
-        if (0 < count($this->diagnosis)) {
-            foreach ($this->diagnosis as $diagnosis) {
-                $diagnosis->xmlSerialize(true, $sxe->addChild('diagnosis'));
-            }
+        foreach ($this->diagnosis as $diagnosis) {
+            $diagnosis->xmlSerialize(true, $sxe->addChild('diagnosis'));
         }
-        if (0 < count($this->procedure)) {
-            foreach ($this->procedure as $procedure) {
-                $procedure->xmlSerialize(true, $sxe->addChild('procedure'));
-            }
+        foreach ($this->procedure as $procedure) {
+            $procedure->xmlSerialize(true, $sxe->addChild('procedure'));
         }
-        if (0 < count($this->insurance)) {
-            foreach ($this->insurance as $insurance) {
-                $insurance->xmlSerialize(true, $sxe->addChild('insurance'));
-            }
+        foreach ($this->insurance as $insurance) {
+            $insurance->xmlSerialize(true, $sxe->addChild('insurance'));
         }
         if (isset($this->accident)) {
             $this->accident->xmlSerialize(true, $sxe->addChild('accident'));
         }
-        if (0 < count($this->item)) {
-            foreach ($this->item as $item) {
-                $item->xmlSerialize(true, $sxe->addChild('item'));
-            }
+        foreach ($this->item as $item) {
+            $item->xmlSerialize(true, $sxe->addChild('item'));
         }
         if (isset($this->total)) {
             $this->total->xmlSerialize(true, $sxe->addChild('total'));

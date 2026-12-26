@@ -7,7 +7,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2025 OpenCoreEMR Inc
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -72,8 +72,7 @@ class PaginationUtils implements PaginationInterface
         string $separator = '&nbsp;&nbsp;',
         string $prevText = '<<',
         string $nextText = '>>'
-    ): string
-    {
+    ): string {
         // Validate input parameters for pagination
         if ($pageSize <= 0) {
             throw new \InvalidArgumentException('Page size must be greater than zero');

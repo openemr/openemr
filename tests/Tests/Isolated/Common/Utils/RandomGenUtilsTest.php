@@ -8,7 +8,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,21 +19,8 @@ namespace OpenEMR\Tests\Isolated\Common\Utils;
 use OpenEMR\Common\Utils\RandomGenUtils;
 use PHPUnit\Framework\TestCase;
 
-class RandomGenUtilsTest extends TestCase
+final class RandomGenUtilsTest extends TestCase
 {
-    public function testProduceRandomBytesReturnsCorrectLength(): void
-    {
-        $bytes = RandomGenUtils::produceRandomBytes(16);
-        $this->assertSame(16, strlen($bytes));
-    }
-
-    public function testProduceRandomBytesReturnsRandomData(): void
-    {
-        $bytes1 = RandomGenUtils::produceRandomBytes(32);
-        $bytes2 = RandomGenUtils::produceRandomBytes(32);
-        $this->assertNotSame($bytes1, $bytes2);
-    }
-
     public function testProduceRandomStringDefaultLength(): void
     {
         $str = RandomGenUtils::produceRandomString();

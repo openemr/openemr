@@ -12,7 +12,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//Need to unwrap data to ensure user/patient is authorized
+// Need to unwrap data to ensure user/patient is authorized
 $data = (array)(json_decode(file_get_contents("php://input"), true, 512, JSON_THROW_ON_ERROR));
 $req_pid = $data['pid'];
 $user = $data['user'];
@@ -41,7 +41,7 @@ if ($isPortal) {
         $user = $req_pid;
     } else {
         SessionWrapperFactory::getInstance()->destroyPortalSession();
-        echo js_escape("error");
+        echo '"error"';
         exit();
     }
 }
@@ -68,12 +68,12 @@ if ($isAdmin) {
     $req_pid = 0;
 }
 if ($type === 'witness-signature') {
-    echo(js_escape('Witness Signature'));
+    echo '"Witness Signature"';
     exit();
 }
 if ($req_pid === 0 || empty($user)) {
     if (!$isAdmin) {
-        echo(js_escape('error not an admin'));
+        echo '"error not an admin"';
         exit();
     }
 }
@@ -88,7 +88,7 @@ if (($data['mode'] ?? null) === 'fetch_info') {
 
     $signer = $isAdmin ? $user_result['userName'] : $pt_result['ptName'];
     if (!$signer) {
-        echo js_escape("error");
+        echo '"error"';
         exit();
     }
 }
@@ -113,7 +113,7 @@ if (($row['status'] ?? null) == 'filed') {
         exit();
     }
     echo js_escape($row['sig_image']);
-} elseif (($row['status'] ?? null) == 'waiting' || $status == 'waiting') {
+} elseif (($row['status'] ?? null) == 'waiting' || $status === 'waiting') {
     $info_query['message'] = 'waiting';
     echo js_escape($info_query);
 }

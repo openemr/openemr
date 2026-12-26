@@ -6,60 +6,54 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2021 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/patient.inc.php");
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
 require_once("history.inc.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/options.js.php");
-require_once("$srcdir/validation/LBF_Validation.php");
+require_once($srcdir . "/options.inc.php");
+require_once($srcdir . "/options.js.php");
+require_once($srcdir . "/validation/LBF_Validation.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Forms\SmokingStatusCodes;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
 
+/** @var string $date_init */
+$date_init = OEGlobalsBag::getInstance()->get('date_init', '');
+
 $CPR = 4; // cells per row
 
 // Check authorization.
-if (AclMain::aclCheckCore('patients', 'med')) {
-    $tmp = getPatientData($pid, "squad");
-    if ($tmp['squad'] && ! AclMain::aclCheckCore('squads', $tmp['squad'])) {
-        AccessDeniedHelper::deny('Not authorized for squad: ' . $tmp['squad']);
-    }
-}
-
 if (!AclMain::aclCheckCore('patients', 'med', '', ['write','addonly'])) {
     AccessDeniedHelper::deny('Unauthorized access to patient history');
 }
 
-$session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <html>
 <head>
     <?php Header::setupHeader(['datetime-picker', 'common', 'select2']); ?>
 <title><?php echo xlt("History & Lifestyle");?></title>
-<?php include_once(OEGlobalsBag::getInstance()->get('srcdir') . "/options.js.php"); ?>
+<?php include_once($srcdir . "/options.js.php"); ?>
+
+<?php
+echo '<script type="module" src="' . attr(OEGlobalsBag::getInstance()->getWebRoot()) . '/public/js/smoking_status_code.js?v='
+    . attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes'))
+    . '" data-smoking-status-codes="' . attr(SmokingStatusCodes::scriptLiteral(SmokingStatusCodes::fetch())) . '"></script>' . PHP_EOL;
+?>
 
 <script>
- //Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
- var code_options_js = Array();
-
-    <?php
-    $smoke_codes = getSmokeCodes();
-
-    foreach ($smoke_codes as $val => $code) {
-            echo "code_options_js" . "[" . js_escape($val) . "]=" . js_escape($code) . ";\n";
-    }
-    ?>
-
 function divclick(cb, divid) {
  var divstyle = document.getElementById(divid).style;
  if (cb.checked) {
@@ -130,15 +124,6 @@ function radioChange(rbutton)
             if(radList[i].checked) radList[i].checked = false;
          }
      }
-     //Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
-     if(rbutton!=""){
-         if(code_options_js[rbutton]!="")
-            $("#smoke_code").html(" ( "+code_options_js[rbutton]+" )");
-         else
-             $("#smoke_code").html("");
-     }
-     else
-        $("#smoke_code").html("");
 }
 
 //function for selecting the smoking status in drop down list based on the selection in radio button.
@@ -160,7 +145,8 @@ function smoking_statusClicked(cb)
      {
      document.getElementById('form_tobacco').selectedIndex = 6;
      }
-     radioChange(document.getElementById('form_tobacco').value);
+     // The select's own change handlers sync the radio buttons and the code display.
+     document.getElementById('form_tobacco').dispatchEvent(new Event('change'));
 }
 
 // The ID of the input element to receive a found code.
@@ -191,16 +177,11 @@ function sel_related(e) {
 <script>
 /// todo, move this to a common library
 $(function () {
-    if($("#form_tobacco").val()!=""){
-        if(code_options_js[$("#form_tobacco").val()]!=""){
-            $("#smoke_code").html(" ( "+code_options_js[$("#form_tobacco").val()]+" )");
-        }
-    }
     tabbify();
 
     $(".select-dropdown").select2({
         theme: "bootstrap4",
-        <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/select2.js.php'); ?>
+        <?php require($srcdir . '/js/xl/select2.js.php'); ?>
     });
     if (typeof error !== 'undefined') {
         if (error) {
@@ -212,14 +193,14 @@ $(function () {
         <?php $datetimepicker_timepicker = false; ?>
         <?php $datetimepicker_showseconds = false; ?>
         <?php $datetimepicker_formatInput = true; ?>
-        <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+        <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
         <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
     });
     $('.datetimepicker').datetimepicker({
         <?php $datetimepicker_timepicker = true; ?>
         <?php $datetimepicker_showseconds = false; ?>
         <?php $datetimepicker_formatInput = true; ?>
-        <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+        <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
         <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
     });
 
@@ -245,10 +226,10 @@ $arrOeUiSettings = [
     'heading_title' => xl('Edit History and Lifestyle'),
     'include_patient_name' => true,
     'expandable' => false,
-    'expandable_files' => [],//all file names need suffix _xpd
-    'action' => "back",//conceal, reveal, search, reset, link or back
+    'expandable_files' => [],// all file names need suffix _xpd
+    'action' => "back",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "history.php",//only for actions - reset, link or back
+    'action_href' => "history.php",// only for actions - reset, link or back
     'show_help_icon' => false,
     'help_file_name' => ""
 ];
@@ -260,7 +241,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 <div id="container_div" class="container-xl mt-3">
     <div class="row">
         <div class="col-12">
-            <?php require_once("$include_root/patient_file/summary/dashboard_header.php"); ?>
+            <?php require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/interface/patient_file/summary/dashboard_header.php"); ?>
         </div>
     </div>
     <div class="row">
@@ -273,7 +254,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
             }
             $condition_str = '';
 
-            /*Get the constraint from the DB-> LBF forms accordinf the form_id*/
+            /* Get the constraint from the DB-> LBF forms accordinf the form_id */
             $constraints = LBF_Validation::generate_validate_constraints("HIS");
             ?>
             <script> var constraints = <?php echo $constraints;?>; </script>
@@ -304,7 +285,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
             </form>
 
             <!-- include support for the list-add selectbox feature -->
-            <?php require OEGlobalsBag::getInstance()->get('fileroot') . "/library/options_listadd.inc.php"; ?>
+            <?php require OEGlobalsBag::getInstance()->getProjectDir() . "/library/options_listadd.inc.php"; ?>
         </div>
     </div>
 </div><!--end of container div-->
@@ -336,11 +317,11 @@ var skipArray = [
     });
 </script>
 
-<?php /*Include the validation script and rules for this form*/
+<?php /* Include the validation script and rules for this form */
 $form_id = "HIS";
-//LBF forms use the new validation depending on the global value
+// LBF forms use the new validation depending on the global value
 $use_validate_js = OEGlobalsBag::getInstance()->getBoolean('new_validate');
 
-?><?php include_once("$srcdir/validation/validation_script.js.php");?>
+?><?php include_once($srcdir . "/validation/validation_script.js.php");?>
 
 </html>

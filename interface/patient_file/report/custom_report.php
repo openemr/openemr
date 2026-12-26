@@ -15,31 +15,33 @@
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/forms.inc.php");
-require_once("$srcdir/pnotes.inc.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/lists.inc.php");
-require_once("$srcdir/report.inc.php");
-require_once(__DIR__ . "/../../../custom/code_types.inc.php");
-require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->get('srcdir') . '/ESign/Api.php';
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
+require_once($srcdir . "/options.inc.php");
+require_once($srcdir . "/report.inc.php");
+require_once $srcdir . '/ESign/Api.php';
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get("include_root") . "/orders/single_order_results.inc.php");
-require_once("$srcdir/appointments.inc.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get('fileroot') . "/controllers/C_Document.class.php");
+require_once($srcdir . "/appointments.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/controllers/C_Document.class.php");
 
 use ESign\Api;
 use Mpdf\Mpdf;
+use Mpdf\MpdfException;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Forms\FormReportRenderer;
-use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Forms\PatientReportFormTitles;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\MedicalDevice\MedicalDevice;
 use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
-$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 if (!AclMain::aclCheckCore('patients', 'pat_rep')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/pat_rep: Custom Report", xl("Custom Report"));
@@ -47,8 +49,16 @@ if (!AclMain::aclCheckCore('patients', 'pat_rep')) {
 
 $facilityService = new FacilityService();
 
+$ISSUE_TYPES = IssueTypeRegistry::issueTypes();
+/** @var array<string, mixed> $insurance_data_array */
+$insurance_data_array = OEGlobalsBag::getInstance()->get('insurance_data_array', []);
+
 $staged_docs = [];
 $archive_name = '';
+$tback = '';
+$tmp_files_remove = [];
+$prevIssueType = '';
+$v_js_includes = OEGlobalsBag::getInstance()->getString('v_js_includes');
 
 // For those who care that this is the patient report.
 OEGlobalsBag::getInstance()->set('PATIENT_REPORT_ACTIVE', true);
@@ -84,7 +94,7 @@ $auth_demo = AclMain::aclCheckCore('patients', 'demo');
 
 $esignApi = new Api();
 
-$printable = empty($_GET['printable']) ? false : true;
+$printable = !empty($_GET['printable']);
 if ($PDF_OUTPUT) {
     $printable = true;
 }
@@ -124,7 +134,7 @@ function getContent()
 ?>
 
 <?php if ($PDF_OUTPUT) { ?>
-    <?php Header::setupAssets(['pdf-style', 'esign-theme-only']); ?>
+    <?php echo Header::setupAssets(['pdf-style', 'esign-theme-only']); ?>
 <?php } else { ?>
 <html>
 <head>
@@ -157,7 +167,7 @@ function getContent()
     <?php if (!$PDF_OUTPUT) { ?>
         <?php // if the track_anything form exists, then include the styling
         if (file_exists(__DIR__ . "/../../forms/track_anything/style.css")) { ?>
-            <?php Header::setupAssets('track-anything'); ?>
+            <?php echo Header::setupAssets(['track-anything']); ?>
         <?php } ?>
 
 </head>
@@ -168,12 +178,9 @@ function getContent()
         <div id="report_custom w-100">  <!-- large outer DIV -->
             <?php
             $ar = count($_GET) > 0 ? $_GET : $_POST;
+            $formTitles = PatientReportFormTitles::fromRegistry();
 
             if ($printable) {
-                /*******************************************************************
-                 * $sql = "SELECT * FROM facility ORDER BY billing_location DESC LIMIT 1";
-                 *******************************************************************/
-                $facility = null;
                 if ($session->get('pc_facility')) {
                     $facility = $facilityService->getById($session->get('pc_facility'));
                 } else {
@@ -189,10 +196,10 @@ function getContent()
                 // Use logo if it exists as 'practice_logo.gif' in the site dir
                 // old code used the global custom dir which is no longer a valid
                 $practice_logo = "";
-                $plogo = glob("$OE_SITE_DIR/images/*");// let's give the user a little say in image format.
+                $plogo = glob(\OpenEMR\Core\OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . "/images/*");// let's give the user a little say in image format.
                 $plogo = preg_grep('~practice_logo\.(gif|png|jpg|jpeg)$~i', $plogo);
                 if (!empty($plogo)) {
-                    $k = current(array_keys($plogo));
+                    $k = array_key_first($plogo);
                     $practice_logo = $plogo[$k];
                 }
 
@@ -228,7 +235,6 @@ function getContent()
                             $form_id_arr = [];
                             $form_dir_arr = [];
                             $last_key = '';
-                            //ksort($ar);
                             foreach ($ar as $key_search => $val_search) {
                                 if ($key_search == 'pdf' || $key_search == '') {
                                     continue;
@@ -241,13 +247,14 @@ function getContent()
                                 }
                             }
 
-                            //echo json_encode(json_encode($array_key_id));
                             if (count($form_id_arr) > 0) {
                                 $query = "SELECT DISTINCT(form_name),formdir FROM forms WHERE form_id IN ( '" . implode("','", $form_id_arr) . "') AND formdir IN ( '" . implode("','", $form_dir_arr) . "')";
                                 $arr = sqlStatement($query);
                                 echo "<select multiple size='4' class='form-control' id='forms_to_search' onchange='clear_last_visit();remove_mark_all();find_all();' >";
                                 while ($res_forms_ids = sqlFetchArray($arr)) {
-                                    echo "<option value='" . attr($res_forms_ids['formdir']) . "' selected>" . text($res_forms_ids['form_name']) . "</option>";
+                                    $directory = is_string($res_forms_ids['formdir'] ?? null) ? $res_forms_ids['formdir'] : '';
+                                    $storedName = is_string($res_forms_ids['form_name'] ?? null) ? $res_forms_ids['form_name'] : null;
+                                    echo "<option value='" . attr($directory) . "' selected>" . text($formTitles->title($directory, $storedName)) . "</option>";
                                 }
                                 echo "</select>";
                             }
@@ -278,7 +285,6 @@ function getContent()
             // include ALL form's report.php files
             $inclookupres = sqlStatement("select distinct formdir from forms where pid = ? AND deleted=0", [$pid]);
             while ($result = sqlFetchArray($inclookupres)) {
-                // include_once("{$GLOBALS['incdir']}/forms/" . $result["formdir"] . "/report.php");
                 $formdir = $result['formdir'];
             }
 
@@ -297,23 +303,23 @@ function getContent()
                 //
                 if (stristr((string) $key, "include_")) {
                     if ($val == "recurring_days") {
-                        /// label/header for recurring days
+                        // / label/header for recurring days
                         echo "<hr />";
                         echo "<div class='text' id='appointments'>\n";
                         print "<h4>" . xlt('Recurrent Appointments') . ":</h4>";
 
-                        //fetch the data of the recurring days
+                        // fetch the data of the recurring days
                         $recurrences = fetchRecurrences($pid);
 
-                        //print the recurring days to screen
-                        if (empty($recurrences)) { //if there are no recurrent appointments:
+                        // print the recurring days to screen
+                        if (empty($recurrences)) { // if there are no recurrent appointments:
                             echo "<div class='text' >";
                             echo "<span>" . xlt('None{{Appointment}}') . "</span>";
                             echo "</div>";
                             echo "<br />";
                         } else {
                             foreach ($recurrences as $row) {
-                                //checks if there are recurrences and if they are current (git didn't end yet)
+                                // checks if there are recurrences and if they are current (git didn't end yet)
                                 if (!recurrence_is_current($row['pc_endDate'])) {
                                     continue;
                                 }
@@ -342,7 +348,7 @@ function getContent()
                         print "<h4>" . xlt('Patient Data') . ":</h4>";
                         // printRecDataOne($patient_data_array, getRecPatientData ($pid), $N);
                         $result1 = getPatientData($pid);
-                        $result2 = getEmployerData($pid);
+                        $result2 = (new EmployerService())->getMostRecentEmployerData($pid);
                         echo "   <div class='table-responsive'><table class='table'>\n";
                         display_layout_rows('DEM', $result1, $result2);
                         echo "   </table></div>\n";
@@ -411,7 +417,7 @@ function getContent()
                             echo "<tr><td class='font-weight-bold'>" . xlt('Total') . "</td><td class='text'>" . text(oeFormatMoney($total)) . "</td></tr>";
                             echo "</table></div>";
                             echo "<pre>";
-                            //print_r($billings);
+                            // print_r($billings);
                             echo "</pre>";
                         } else {
                             printPatientBilling($pid);
@@ -497,7 +503,7 @@ function getContent()
                             // -There is an exception. Need to manually see if it a pdf since
                             //  the image_type_to_extension() is not working to identify pdf.
                             $extension = strtolower(substr($fname, strrpos($fname, ".")));
-                            if ($extension != '.pdf') { // Will print pdf header within pdf import
+                            if ($extension !== '.pdf') { // Will print pdf header within pdf import
                                 echo "<h5>" . xlt('Document') . " '" . text($fname) . "-" . text($d->get_id()) . "'</h5>";
                             }
 
@@ -554,7 +560,7 @@ function getContent()
                                     $tmp_files_remove[] = $from_file_tmp_web_name;
                                     echo " /><br /><br />";
                                 } else {
-                                    echo "<img src='" . OEGlobalsBag::getInstance()->get('webroot') .
+                                    echo "<img src='" . OEGlobalsBag::getInstance()->getWebRoot() .
                                         "/controller.php?document&retrieve&patient_id=&document_id=" .
                                         attr_url($document_id) . "&as_file=false&original_file=true&disable_exit=false&show_original=true'><br /><br />";
                                 }
@@ -625,7 +631,7 @@ function getContent()
                                         if ($extension === '.pdf' || $extension === '.zip') {
                                             echo "<strong>" . xlt('Available Document') . ":</strong><em> " . text($fname) . "</em><br />";
                                         } else {
-                                            echo "<img src='" . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?document&retrieve&patient_id=&document_id=" . attr_url($document_id) . "&as_file=false&original_file=false'><br /><br />";
+                                            echo "<img src='" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&patient_id=&document_id=" . attr_url($document_id) . "&as_file=false&original_file=false'><br /><br />";
                                         }
                                     }
                                 }
@@ -693,7 +699,7 @@ function getContent()
                                 echo text(lookup_code_descriptions($dcode)) . "<br />\n";
                             }
 
-                            //echo $diagnosis." -- ".lookup_code_descriptions($diagnosis)."\n";
+                            // echo $diagnosis." -- ".lookup_code_descriptions($diagnosis)."\n";
                             echo "</div>";
                         }
 
@@ -708,7 +714,7 @@ function getContent()
                             echo "   </table></div>\n";
                         }
 
-                        echo "</div>\n"; //end the issue DIV
+                        echo "</div>\n"; // end the issue DIV
                     } else {
                         // we have an "encounter form" form field whose name is like
                         // dirname_formid, with a value which is the encounter ID.
@@ -724,13 +730,11 @@ function getContent()
                             $dateres = getEncounterDateByEncounter($form_encounter);
                             $formId = getFormIdByFormdirAndFormid($res[1], $form_id);
 
-                            if ($res[1] == 'newpatient') {
-                                echo "<div class='text encounter'>\n";
-                                echo "<h4>" . xlt($formres["form_name"]) . "</h4>";
-                            } else {
-                                echo "<div class='text encounter_form'>";
-                                echo "<h4>" . text(xl_form_title($formres["form_name"])) . "</h4>";
-                            }
+                            echo $res[1] == 'newpatient'
+                                ? "<div class='text encounter'>\n"
+                                : "<div class='text encounter_form'>";
+                            $storedName = $formres['form_name'] ?? null;
+                            echo "<h4>" . text($formTitles->title($res[1], is_string($storedName) ? $storedName : null)) . "</h4>";
                             if (!empty($dateres['date'])) {
                             // show the encounter's date
                                 echo "(" . text(oeFormatSDFT(strtotime((string) $dateres["date"]))) . ") ";
@@ -748,9 +752,12 @@ function getContent()
                                 <?php
                                 if (!empty($res[1])) {
                                     $esign = $esignApi->createFormESign($formId, $res[1], $form_encounter);
-                                    if ($esign->isSigned('report') && OEGlobalsBag::getInstance()->getBoolean('esign_report_show_only_signed')) {
-                                        $reportRenderer->renderReport($res[1], 'custom_report.php', $pid, $form_encounter, $N, $form_id, $res[1]);
-                                    } elseif (!OEGlobalsBag::getInstance()->getBoolean('esign_report_show_only_signed')) {
+                                    // A form counts as signed when it is signed, or locked by its encounter's signature.
+                                    $onlySigned = OEGlobalsBag::getInstance()->getBoolean('esign_report_show_only_signed');
+                                    $formRowId = filter_var($formId, FILTER_VALIDATE_INT);
+                                    $formSigned = $onlySigned && is_int($formRowId)
+                                        && $esignApi->isFormSignedForReport($formRowId, $res[1]);
+                                    if (!$onlySigned || $formSigned) {
                                         $reportRenderer->renderReport($res[1], 'custom_report.php', $pid, $form_encounter, $N, $form_id, $res[1]);
                                     } else {
                                         echo "<h6>" . xlt("Not signed.") . "</h6>";
@@ -816,62 +823,33 @@ function getContent()
         try {
             $pdf->writeHTML($content); // convert html
         } catch (MpdfException $exception) {
-            die(text($exception));
+            throw new HttpException(Response::HTTP_INTERNAL_SERVER_ERROR, 'Failed to render the patient report HTML into a PDF', $exception);
         }
 
-        if ($PDF_OUTPUT == 1) {
-            try {
-                if ($PDF_FAX === 1) {
-                    $fax_pdf = $pdf->Output($fn, 'S');
-                    $tmp_file = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . '/' . $fn; // is deleted in sendFax...
-                    file_put_contents($tmp_file, $fax_pdf);
-                    echo $tmp_file;
-                    exit();
-                } else {
-                    if (!empty($archive_name) && count($staged_docs) > 0) {
-                        $rtn = zip_content(basename($fn), $archive_name, $pdf->Output($fn, 'S'));
-                        header('Content-Description: File Transfer');
-                        header('Content-Transfer-Encoding: binary');
-                        header('Expires: 0');
-                        header("Cache-control: private");
-                        header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
-                        header("Content-Type: application/zip; charset=utf-8");
-                        header("Content-Length: " . filesize($archive_name));
-                        header('Content-Disposition: attachment; filename="' . basename($archive_name) . '"');
+        if ($PDF_FAX === 1) {
+            $fax_pdf = $pdf->Output($fn, 'S');
+            $tmp_file = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . '/' . $fn; // is deleted in sendFax...
+            file_put_contents($tmp_file, $fax_pdf);
+            echo $tmp_file;
+            return;
+        }
+        if ($archive_name !== '' && count($staged_docs) > 0) {
+            $rtn = zip_content(basename($fn), $archive_name, $pdf->Output($fn, 'S'));
+            header('Content-Description: File Transfer');
+            header('Content-Transfer-Encoding: binary');
+            header('Expires: 0');
+            header("Cache-control: private");
+            header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
+            header("Content-Type: application/zip; charset=utf-8");
+            header("Content-Length: " . filesize($archive_name));
+            header('Content-Disposition: attachment; filename="' . basename($archive_name) . '"');
 
-                        ob_end_clean();
-                        @readfile($archive_name) or error_log("Archive temp file not found: " . $archive_name);
+            ob_end_clean();
+            @readfile($archive_name) or error_log("Archive temp file not found: " . $archive_name);
 
-                        unlink($archive_name);
-                    } else {
-                        $pdf->Output($fn, OEGlobalsBag::getInstance()->get('pdf_output')); // D = Download, I = Inline
-                    }
-                }
-            } catch (MpdfException $exception) {
-                die(text($exception));
-            }
+            unlink($archive_name);
         } else {
-            // This is the case of writing the PDF as a message to the CMS portal.
-            $ptdata = getPatientData($pid, 'cmsportal_login');
-            $contents = $pdf->Output('', true);
-            echo "<html><head>\n";
-            Header::setupHeader();
-            echo "</head><body>\n";
-            $result = cms_portal_call([
-                'action' => 'putmessage',
-                'user' => $ptdata['cmsportal_login'],
-                'title' => xl('Your Clinical Report'),
-                'message' => xl('Please see the attached PDF.'),
-                'filename' => 'report.pdf',
-                'mimetype' => 'application/pdf',
-                'contents' => base64_encode((string) $contents)
-            ]);
-            if ($result['errmsg']) {
-                die(text($result['errmsg']));
-            }
-
-            echo "<p class='mt-3'>" . xlt('Report has been sent to the patient.') . "</p>\n";
-            echo "</body></html>\n";
+            $pdf->Output($fn, OEGlobalsBag::getInstance()->get('pdf_output')); // D = Download, I = Inline
         }
         foreach ($tmp_files_remove as $tmp_file) {
             // Remove the tmp files that were created
@@ -880,7 +858,7 @@ function getContent()
     } else {
         ?>
         <?php if (!$printable) { ?>
-        <script src="<?php echo OEGlobalsBag::getInstance()->get('web_root') ?>/interface/patient_file/report/custom_report.js?v=<?php echo $v_js_includes; ?>"></script>
+        <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/interface/patient_file/report/custom_report.js?v=<?php echo $v_js_includes; ?>"></script>
         <script>
             const searchBarHeight = document.querySelectorAll('.report_search_bar')[0].clientHeight;
             document.getElementById('backLink').style.marginTop = `${searchBarHeight}px`;

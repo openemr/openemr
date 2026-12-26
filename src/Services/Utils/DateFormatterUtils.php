@@ -12,13 +12,14 @@
  * @copyright Copyright (c) 2010-2014 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2022 Discover and Change, Inc. <snielson@discoverandchange.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Utils;
 
 use DateTime;
+use DateTimeImmutable;
 use OpenEMR\Core\OEGlobalsBag;
 use Symfony\Component\HttpFoundation\ParameterBag;
 
@@ -37,18 +38,57 @@ class DateFormatterUtils
     public const TIME_FORMAT_24HR = 0;
     public const TIME_FORMAT_12HR = 1;
 
+    /**
+     * Strictly parse a MySQL DATE or DATETIME column value into a 'Y-m-d' string.
+     *
+     * Unlike strtotime(), this rejects values that only parse with warnings
+     * (e.g. overflow dates such as '2026-02-30'), MySQL zero dates
+     * ('0000-00-00 00:00:00'), and non-string input. Returns null when the
+     * value is not a valid calendar date.
+     */
+    public static function dbDateToYmd(mixed $value): ?string
+    {
+        if (!is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        $date = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $value)
+            ?: DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        // getLastErrors() reflects the most recent createFromFormat() call,
+        // which is the one that produced $date. On PHP >= 8.3 it returns
+        // false when there were no errors or warnings.
+        $errors = DateTimeImmutable::getLastErrors();
+
+        if ($date === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
+            return null;
+        }
+
+        return $date->format('Y-m-d');
+    }
+
+    /**
+     * Format a MySQL DATETIME for display, leaving missing or invalid timestamps blank.
+     */
+    public static function formatDbDateTime(?string $value, ?ParameterBag $globals = null): string
+    {
+        if ($value === null || strlen($value) !== 19 || self::dbDateToYmd($value) === null) {
+            return '';
+        }
+
+        return self::oeFormatDateTime($value, globals: $globals);
+    }
+
     public static function isNotEmptyDateTimeString(?string $dateString): bool
     {
-        return $dateString !== null
-            && $dateString !== ''
-            && $dateString !== '0000-00-00 00:00:00'
-            && $dateString !== '1970-01-01 00:00:00';
+        return !in_array($dateString, [null, '', '0000-00-00 00:00:00', '1970-01-01 00:00:00'], true);
     }
 
     /**
      * Convert a date from the configured display format to YYYY-MM-DD (ISO 8601).
      *
-     * @param mixed $DateValue The date string in the configured format
+     * A value that is already an ISO date is returned unchanged, whatever the display format.
+     *
+     * @param mixed $DateValue The date string in the configured format, or an ISO date
      * @param ?ParameterBag $globals Optional globals bag for testing
      */
     public static function DateToYYYYMMDD($DateValue, ?ParameterBag $globals = null)
@@ -65,6 +105,12 @@ class DateFormatterUtils
         }
 
         if ($dateFormat === self::DATE_FORMAT_US || $dateFormat === self::DATE_FORMAT_INTL) {
+            // Scripts type an ISO date whatever the display format (the issue form's Resolved
+            // outcome and Active checkbox). Split on '/', it came out malformed ("-2026-11-4-"
+            // on a US site), which the database stores as a zero date.
+            if (is_string($DateValue) && preg_match('/^\d{4}-\d{1,2}-\d{1,2}(?!\d)/', $DateValue) === 1) {
+                return $DateValue;
+            }
             $DateValueArray = explode('/', (string) $DateValue);
             if ($dateFormat === self::DATE_FORMAT_US) {
                 return $DateValueArray[2] . '-' . $DateValueArray[0] . '-' . $DateValueArray[1];
@@ -83,7 +129,6 @@ class DateFormatterUtils
      * format of Y-m-d, d/m/Y, or m/d/Y depending on the global settings to be parsed correctly.
      * If an empty string is passed in then the current date is returned as a DateTime object.
      *
-     * @param string $DateValue
      * @param bool $includeSeconds Whether seconds are included in the time portion
      * @param ?ParameterBag $globals Optional globals bag for testing
      * @return bool|DateTime false if the date could not be parsed

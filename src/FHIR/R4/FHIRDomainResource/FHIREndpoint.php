@@ -80,25 +80,25 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * active | suspended | error | off | test.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIREndpointStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A coded value that represents the technical details of the usage of this endpoint, such as what WSDLs should be used in what way. (e.g. XDS.b/DICOM/cds-hook).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $connectionType = null;
+    public $connectionType;
 
     /**
      * A friendly name that this endpoint can be referred to with.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * The organization that manages this endpoint (even if technically another organization is hosting this in the cloud, it is the organization associated with the data).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $managingOrganization = null;
+    public $managingOrganization;
 
     /**
      * Contact details for a human to contact about the subscription. The primary use of this for system administrator troubleshooting.
@@ -110,7 +110,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * The interval during which the endpoint is expected to be operational.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * The payload type describes the acceptable content that can be communicated on the endpoint.
@@ -128,7 +128,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * The uri that describes the actual end-point to connect to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $address = null;
+    public $address;
 
     /**
      * Additional headers / information to send as part of the notification.
@@ -511,20 +511,16 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Endpoint xmlns="http://hl7.org/fhir"></Endpoint>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Endpoint xmlns="http://hl7.org/fhir"></Endpoint>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -538,31 +534,23 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->managingOrganization)) {
             $this->managingOrganization->xmlSerialize(true, $sxe->addChild('managingOrganization'));
         }
-        if (0 < count($this->contact)) {
-            foreach ($this->contact as $contact) {
-                $contact->xmlSerialize(true, $sxe->addChild('contact'));
-            }
+        foreach ($this->contact as $contact) {
+            $contact->xmlSerialize(true, $sxe->addChild('contact'));
         }
         if (isset($this->period)) {
             $this->period->xmlSerialize(true, $sxe->addChild('period'));
         }
-        if (0 < count($this->payloadType)) {
-            foreach ($this->payloadType as $payloadType) {
-                $payloadType->xmlSerialize(true, $sxe->addChild('payloadType'));
-            }
+        foreach ($this->payloadType as $payloadType) {
+            $payloadType->xmlSerialize(true, $sxe->addChild('payloadType'));
         }
-        if (0 < count($this->payloadMimeType)) {
-            foreach ($this->payloadMimeType as $payloadMimeType) {
-                $payloadMimeType->xmlSerialize(true, $sxe->addChild('payloadMimeType'));
-            }
+        foreach ($this->payloadMimeType as $payloadMimeType) {
+            $payloadMimeType->xmlSerialize(true, $sxe->addChild('payloadMimeType'));
         }
         if (isset($this->address)) {
             $this->address->xmlSerialize(true, $sxe->addChild('address'));
         }
-        if (0 < count($this->header)) {
-            foreach ($this->header as $header) {
-                $header->xmlSerialize(true, $sxe->addChild('header'));
-            }
+        foreach ($this->header as $header) {
+            $header->xmlSerialize(true, $sxe->addChild('header'));
         }
         if ($returnSXE) {
             return $sxe;

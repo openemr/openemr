@@ -29,6 +29,7 @@ use OpenEMR\Services\SDOH\HistorySdohService;
 
 $logger = ServiceContainer::getLogger();
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
 
 /** Lookup a list option title by (list_id, option_id). */
 function hs_lo_title(string $listId, ?string $value): string
@@ -83,8 +84,8 @@ function hs_badge_class(?string $val): string
 
 $authorized = AclMain::aclCheckCore('patients', 'med');
 $siteId = $session->get('site_id');
-$self_form = OEGlobalsBag::getInstance()->get('webroot') . "/interface/patient_file/history/history_sdoh.php";
-$list_url  = OEGlobalsBag::getInstance()->get('webroot') . "/interface/patient_file/history/history_sdoh_list.php";
+$self_form = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/history/history_sdoh.php";
+$list_url  = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/history/history_sdoh_list.php";
 
 $info = [];
 if ($authorized && !empty($pid)) {
@@ -171,14 +172,12 @@ $totalScore = (string) (($info['instrument_score'] ?? '') !== '' ? (int)$info['i
 </head>
 <body class="body_top">
     <div id="container_div" class="container mt-3">
-        <h4><?php echo xlt("Social Determinants of Health (SDOH)"); ?></h4>
+        <h1 class="sr-only"><?php echo xlt("Social Determinants of Health (SDOH)"); ?></h1>
         <div class="row">
             <div class="col-sm-12">
                 <?php
-                // highlight nav tab
-                $list_id = "sdoh";
                 $menuPatient = new PatientMenuRole();
-                $menuPatient->displayHorizNavBarMenu();
+                $menuPatient->displayHorizNavBarMenu(activeMenuId: 'sdoc1');
                 ?>
             </div>
         </div>

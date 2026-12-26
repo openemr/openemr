@@ -88,7 +88,7 @@ class TeleHealthUserRepository extends BaseService
         return null;
     }
 
-    protected function createResultRecordFromDatabaseResult($row)
+    protected function createResultRecordFromDatabaseResult($row): TeleHealthUser
     {
         $dateFormat = "Y-m-d H:i:s";
         $user = new TeleHealthUser();
@@ -137,19 +137,19 @@ class TeleHealthUserRepository extends BaseService
      * good idea either.  Since the business requirement is that users can't see their password we will generate the
      * password and use our standard encrypt method just in case the DB is taken.
      */
-    public function createUniquePassword()
+    public function createUniquePassword(): string
     {
         $factory = new UuidFactory();
         $uuidString = $factory->uuid4()->toString();
         $cryptoGen = ServiceContainer::getCrypto();
         // we could make this even stronger by using the API password for the encryption password...
         // but this is probably good enough
-        return $cryptoGen->encryptStandard($uuidString);
+        return $cryptoGen->encryptForDatabase($uuidString);
     }
 
-    public function decryptPassword($password)
+    public function decryptPassword($password): string
     {
         $cryptoGen = ServiceContainer::getCrypto();
-        return $cryptoGen->decryptStandard(is_string($password) ? $password : null);
+        return $cryptoGen->decryptFromDatabase(is_string($password) ? $password : null);
     }
 }

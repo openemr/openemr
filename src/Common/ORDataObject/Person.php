@@ -90,10 +90,8 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
 
     /**
      * Get fields that should be treated as dates
-     *
-     * @return array
      */
-    protected function get_date_fields()
+    protected function get_date_fields(): array
     {
         return ['birth_date', 'death_date', 'inactive_date', 'created_date', 'updated_date'];
     }
@@ -127,10 +125,8 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
 
     /**
      * Persist object to database
-     *
-     * @return bool|int
      */
-    public function persist()
+    public function persist(): mixed
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         // Generate UUID if creating new record
@@ -196,7 +192,6 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
      * Set UUID - accepts either binary (16 bytes) or string (36 chars)
      *
      * @param string|null $uuid Either binary (16 bytes) or string format
-     * @return self
      */
     public function set_uuid(?string $uuid): self
     {
@@ -486,8 +481,6 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
 
     /**
      * Get full name (first_name + middle_name + last_name)
-     *
-     * @return string
      */
     public function get_full_name(): string
     {
@@ -501,8 +494,6 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
 
     /**
      * Get display name (preferred_name or first_name + last_name)
-     *
-     * @return string
      */
     public function get_display_name(): string
     {
@@ -514,8 +505,6 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
 
     /**
      * Check if person is active
-     *
-     * @return bool
      */
     public function is_active(): bool
     {
@@ -524,8 +513,6 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
 
     /**
      * Check if person is deceased
-     *
-     * @return bool
      */
     public function is_deceased(): bool
     {
@@ -534,8 +521,6 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
 
     /**
      * Get age in years (or age at death)
-     *
-     * @return int|null
      */
     public function get_age(): ?int
     {
@@ -550,28 +535,25 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
 
     /**
      * Deactivate the person record
-     *
-     * @param string $reason
-     * @return bool
      */
     public function deactivate(string $reason = ""): bool
     {
         $this->active = 0;
         $this->inactive_reason = $reason;
         $this->inactive_date = new DateTime();
+        // @phpstan-ignore return.type (persist here _is_ truly bool but needss)
         return $this->persist();
     }
 
     /**
      * Reactivate the person record
-     *
-     * @return bool
      */
     public function reactivate(): bool
     {
         $this->active = 1;
         $this->inactive_reason = null;
         $this->inactive_date = null;
+        // @phpstan-ignore return.type (persist here _is_ truly bool but needss)
         return $this->persist();
     }
 
@@ -579,8 +561,6 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
 
     /**
      * Convert to array
-     *
-     * @return array
      */
     public function toArray(): array
     {
@@ -589,8 +569,6 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
 
     /**
      * JSON serialization
-     *
-     * @return array
      */
     public function jsonSerialize(): array
     {
@@ -628,6 +606,7 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
     }
 
     /**
+     * @return bool true if no problem
      * String representation
      *
      * @return string

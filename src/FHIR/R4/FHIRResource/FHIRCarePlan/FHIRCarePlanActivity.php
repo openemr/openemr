@@ -91,13 +91,13 @@ class FHIRCarePlanActivity extends FHIRBackboneElement implements \JsonSerializa
      * The details of the proposed activity represented in a specific resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $reference = null;
+    public $reference;
 
     /**
      * A simple summary of a planned activity suitable for a general care plan system (e.g. form driven) that doesn't know about specific resources such as procedure etc.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRCarePlan\FHIRCarePlanDetail
      */
-    public $detail = null;
+    public $detail;
 
     /**
      * @var string
@@ -299,30 +299,22 @@ class FHIRCarePlanActivity extends FHIRBackboneElement implements \JsonSerializa
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CarePlanActivity xmlns="http://hl7.org/fhir"></CarePlanActivity>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CarePlanActivity xmlns="http://hl7.org/fhir"></CarePlanActivity>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->outcomeCodeableConcept)) {
-            foreach ($this->outcomeCodeableConcept as $outcomeCodeableConcept) {
-                $outcomeCodeableConcept->xmlSerialize(true, $sxe->addChild('outcomeCodeableConcept'));
-            }
+        foreach ($this->outcomeCodeableConcept as $outcomeCodeableConcept) {
+            $outcomeCodeableConcept->xmlSerialize(true, $sxe->addChild('outcomeCodeableConcept'));
         }
-        if (0 < count($this->outcomeReference)) {
-            foreach ($this->outcomeReference as $outcomeReference) {
-                $outcomeReference->xmlSerialize(true, $sxe->addChild('outcomeReference'));
-            }
+        foreach ($this->outcomeReference as $outcomeReference) {
+            $outcomeReference->xmlSerialize(true, $sxe->addChild('outcomeReference'));
         }
-        if (0 < count($this->progress)) {
-            foreach ($this->progress as $progress) {
-                $progress->xmlSerialize(true, $sxe->addChild('progress'));
-            }
+        foreach ($this->progress as $progress) {
+            $progress->xmlSerialize(true, $sxe->addChild('progress'));
         }
         if (isset($this->reference)) {
             $this->reference->xmlSerialize(true, $sxe->addChild('reference'));

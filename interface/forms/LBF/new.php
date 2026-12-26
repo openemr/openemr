@@ -16,11 +16,19 @@
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\LayoutColumnUpdate;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\CodeTypesService;
+use OpenEMR\Services\EmployerService;
+use OpenEMR\Services\FormService;
 
 // block of code to securely support use by the patient portal
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -34,11 +42,7 @@ if ($patientPortalSession) {
 }
 
 require_once "../../globals.php";
-require_once "$srcdir/api.inc.php";
-require_once "$srcdir/forms.inc.php";
 require_once "$srcdir/options.inc.php";
-require_once "$srcdir/patient.inc.php";
-require_once OEGlobalsBag::getInstance()->get('fileroot') . '/custom/code_types.inc.php';
 require_once "$srcdir/FeeSheetHtml.class.php";
 
 /**
@@ -47,10 +51,11 @@ require_once "$srcdir/FeeSheetHtml.class.php";
  * @var int $pid
  * @var int $encounter
  * @var int $userauthorized
- * @var array $code_types
  * @var string $BS_COL_CLASS
  */
 
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $CPR = 4; // cells per row
 
@@ -115,7 +120,6 @@ $from_issue_form = !empty($_REQUEST['from_issue_form']);
 
 $formname = $_GET['formname'] ?? '';
 $formid = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-$portalid = isset($_GET['portalid']) ? (int)$_GET['portalid'] : 0;
 // know LBF origin
 $form_origin = isset($_GET['formOrigin']) ? (int)$_GET['formOrigin'] : null;
 $is_portal_module = $form_origin === 2;
@@ -141,6 +145,10 @@ if ($patientPortalSession && !empty($formid)) {
 
 $visitid = (int)(empty($_GET['visitid']) ? $encounter : $_GET['visitid']);
 
+if ($is_core) {
+    EncounterFormAccess::assertFormBelongsToSessionPatient($formid, is_string($formname) ? $formname : '');
+}
+
 // If necessary get the encounter from the forms table entry for this form.
 if ($formid && !$visitid && $is_core) {
     $frow = sqlQuery(
@@ -149,9 +157,6 @@ if ($formid && !$visitid && $is_core) {
         [$formid, $formname]
     );
     $visitid = (int)$frow['encounter'];
-    if ($frow['pid'] != $pid) {
-        die("Internal error: patient ID mismatch!");
-    }
 }
 
 if (!$from_trend_form && !$visitid && !$from_lbf_edit && $is_core) {
@@ -207,7 +212,7 @@ if (!AclMain::aclCheckCore('admin', 'super') && !empty($LBF_ACO)) {
     $auth_aco_write = AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1], '', 'write');
     $auth_aco_addonly = AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1], '', 'addonly');
     // echo "\n<!-- '$auth_aco_write' '$auth_aco_addonly' -->\n"; // debugging
-    if (!$auth_aco_write && !($auth_aco_addonly && !$formid)) {
+    if (!$auth_aco_write && (!$auth_aco_addonly || $formid)) {
         AccessDeniedHelper::deny('Unauthorized access to LBF form');
     }
 }
@@ -232,6 +237,30 @@ if (
     !empty($_POST['bn_save_checkout']) ||
     !empty($_POST['bn_save_close'])
 ) {
+    $columnRows = QueryUtils::fetchRecords(
+        "SELECT field_id, source, data_type FROM layout_options "
+        . "WHERE form_id = ? AND uor > 0 AND field_id != '' AND "
+        . "edit_options != 'H' AND edit_options NOT LIKE '%0%' "
+        . "ORDER BY group_id, seq",
+        [$formname]
+    );
+    foreach ($columnRows as $checkRow) {
+        $dataType = $checkRow['data_type'] ?? null;
+        if ($dataType === 31 || $dataType === '31') {
+            continue;
+        }
+        $checkId = $checkRow['field_id'] ?? null;
+        if (!is_string($checkId)) {
+            throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
+        }
+        $checkSource = $checkRow['source'] ?? null;
+        if ($checkSource === 'D' && !str_starts_with($checkId, 'em_')) {
+            LayoutColumnUpdate::patientStatement($checkId);
+        } elseif ($checkSource === 'V') {
+            LayoutColumnUpdate::encounterStatement($checkId);
+        }
+    }
+
     $newid = 0;
     if (!$formid) {
         // Creating a new form. Get the new form_id by inserting and deleting a dummy row.
@@ -240,7 +269,7 @@ if (
             "( field_id, field_value ) VALUES ( '', '' )");
         sqlStatement("DELETE FROM lbf_data WHERE form_id = ? AND " .
             "field_id = ''", [$newid]);
-        addForm($visitid, $formtitle, $newid, $formname, $pid, $userauthorized);
+        (new FormService())->addForm($visitid, $formtitle, $newid, $formname, $pid, $userauthorized);
     }
 
     $my_form_id = $formid ?: $newid;
@@ -297,14 +326,13 @@ if (
             } elseif (str_starts_with((string) $field_id, 'em_')) {
                 $field_id = substr((string) $field_id, 3);
                 $new = [$field_id => $value];
-                updateEmployerData($pid, $new);
+                (new EmployerService())->updateEmployerData($pid, $new);
             } else {
+                if (!is_string($field_id)) {
+                    throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
+                }
                 $newPatientData[$field_id] = $value;
-                $esc_field_id = escape_sql_column_name($field_id, ['patient_data']);
-                sqlStatement(
-                    "UPDATE patient_data SET `$esc_field_id` = ? WHERE pid = ?",
-                    [$value, $pid]
-                );
+                sqlStatement(LayoutColumnUpdate::patientStatement($field_id), [$value, $pid]);
             }
 
             continue;
@@ -320,12 +348,10 @@ if (
             continue;
         } elseif ($source == 'V') {
             // Save to form_encounter.
-            $esc_field_id = escape_sql_column_name($field_id, ['form_encounter']);
-            sqlStatement(
-                "UPDATE form_encounter SET `$esc_field_id` = ? WHERE " .
-                "pid = ? AND encounter = ?",
-                [$value, $pid, $visitid]
-            );
+            if (!is_string($field_id)) {
+                throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
+            }
+            sqlStatement(LayoutColumnUpdate::encounterStatement($field_id), [$value, $pid, $visitid]);
             continue;
         }
 
@@ -359,18 +385,10 @@ if (
     // we will handle the employer_data saving this way for now.
     if (!empty($newPatientData)) {
         if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
-            updateEmployerData($pid, [
+            (new EmployerService())->updateEmployerData($pid, [
                 'occupation' => $newPatientData['occupation']
                 ,'industry' => $newPatientData['industry']
             ]);
-        }
-    }
-
-    if ($portalid) {
-        // Delete the request from the portal.
-        $result = cms_portal_call(['action' => 'delpost', 'postid' => $portalid]);
-        if ($result['errmsg']) {
-            die(text($result['errmsg']));
         }
     }
 
@@ -381,8 +399,9 @@ if (
         // If there is an inventory error then no services or products will be saved, and
         // the form will be redisplayed with an error alert and everything else saved.
         if (!$alertmsg) {
-            $fs->save($bill, $prod, null, null);
+            // The save prices a new line at the patient's level when the user can't see prices.
             $fs->updatePriceLevel($_POST['form_fs_pricelevel']);
+            $fs->save($bill, $prod, null, null);
         }
     }
 
@@ -449,7 +468,7 @@ if (
 
     </style>
 
-    <?php require_once OEGlobalsBag::getInstance()->get('srcdir') . "/options.js.php"; ?>
+    <?php require_once OEGlobalsBag::getInstance()->getSrcDir() . "/options.js.php"; ?>
 
     <!-- LiterallyCanvas support -->
     <?php echo lbf_canvas_head(); ?>
@@ -481,7 +500,7 @@ if (
 
             $(".select-dropdown").select2({
                 theme: "bootstrap4",
-                <?php require OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/select2.js.php'; ?>
+                <?php require OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/select2.js.php'; ?>
             });
             if (typeof error !== 'undefined') {
                 if (error) {
@@ -521,7 +540,7 @@ if (
                 <?php $datetimepicker_formatInput = true; ?>
                 <?php $datetimepicker_minDate = false; ?>
                 <?php $datetimepicker_maxDate = false; ?>
-                <?php require OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
+                <?php require OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
             $('.datetimepicker').datetimepicker({
@@ -530,7 +549,7 @@ if (
                 <?php $datetimepicker_formatInput = true; ?>
                 <?php $datetimepicker_minDate = false; ?>
                 <?php $datetimepicker_maxDate = false; ?>
-                <?php require OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
+                <?php require OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
             $('.datepicker-past').datetimepicker({
@@ -539,7 +558,7 @@ if (
                 <?php $datetimepicker_formatInput = true; ?>
                 <?php $datetimepicker_minDate = false; ?>
                 <?php $datetimepicker_maxDate = '+1970/01/01'; ?>
-                <?php require OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
+                <?php require OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
             $('.datetimepicker-past').datetimepicker({
@@ -548,7 +567,7 @@ if (
                 <?php $datetimepicker_formatInput = true; ?>
                 <?php $datetimepicker_minDate = false; ?>
                 <?php $datetimepicker_maxDate = '+1970/01/01'; ?>
-                <?php require OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
+                <?php require OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
             $('.datepicker-future').datetimepicker({
@@ -557,7 +576,7 @@ if (
                 <?php $datetimepicker_formatInput = true; ?>
                 <?php $datetimepicker_minDate = '-1970/01/01'; ?>
                 <?php $datetimepicker_maxDate = false; ?>
-                <?php require OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
+                <?php require OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
             $('.datetimepicker-future').datetimepicker({
@@ -566,7 +585,7 @@ if (
                 <?php $datetimepicker_formatInput = true; ?>
                 <?php $datetimepicker_minDate = '-1970/01/01'; ?>
                 <?php $datetimepicker_maxDate = false; ?>
-                <?php require OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
+                <?php require OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'; ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
         });
@@ -602,7 +621,7 @@ if (
                         pricelevel: f.form_fs_pricelevel ? f.form_fs_pricelevel.value : "",
                         selector: selector
                     });
-                    $.getScript('<?php echo OEGlobalsBag::getInstance()->get('web_root') ?>/library/ajax/code_attributes_ajax.php?' + params);
+                    $.getScript('<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/ajax/code_attributes_ajax.php?' + params);
                 }
                 return '';
             }
@@ -742,7 +761,7 @@ if (
                 "<td class='text border-top-0'>" + desc + "&nbsp;</td>" +
                 "<td class='text border-top-0'>" +
                 "<select class='form-control' name='form_fs_bill[" + lino + "][provid]'>" +
-                "<?php echo addslashes((string) $fs->genProviderOptionList('-- ' . xl('Default') . ' --')) ?>" +
+                <?php echo js_escape((string) $fs->genProviderOptionList('-- ' . xl('Default') . ' --')) ?> +
                 "</select>&nbsp;" +
                 "</td>" +
                 "<td class='text border-top-0 text-right'>" + price + "&nbsp;</td>" +
@@ -822,7 +841,7 @@ if (
                 csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken($session)); ?>,
                 pricelevel: f.form_fs_pricelevel.value
             });
-            $.getScript('<?php echo OEGlobalsBag::getInstance()->get('web_root') ?>/library/ajax/code_attributes_ajax.php?' + params);
+            $.getScript('<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/ajax/code_attributes_ajax.php?' + params);
         }
 
         // Respond to clicking a checkbox for adding (or removing) a specific product.
@@ -851,7 +870,7 @@ if (
                 pricelevel: f.form_fs_pricelevel.value,
                 selector: a[2]
             });
-            $.getScript('<?php echo OEGlobalsBag::getInstance()->get('web_root') ?>/library/ajax/code_attributes_ajax.php?' + params);
+            $.getScript('<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/ajax/code_attributes_ajax.php?' + params);
         }
 
         // Respond to clicking a checkbox for adding (or removing) a specific diagnosis.
@@ -879,7 +898,7 @@ if (
                 csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken($session)); ?>,
                 pricelevel: f.form_fs_pricelevel ? f.form_fs_pricelevel.value : ""
             });
-            $.getScript('<?php echo OEGlobalsBag::getInstance()->get('web_root') ?>/library/ajax/code_attributes_ajax.php?' + params);
+            $.getScript('<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/ajax/code_attributes_ajax.php?' + params);
         }
 
         // Respond to selecting a package of codes.
@@ -892,7 +911,7 @@ if (
                     list: sel.value,
                     pricelevel: f.form_fs_pricelevel ? f.form_fs_pricelevel.value : ""
                 });
-                $.getScript('<?php echo OEGlobalsBag::getInstance()->get('web_root') ?>/library/ajax/code_attributes_ajax.php?' + params);
+                $.getScript('<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/ajax/code_attributes_ajax.php?' + params);
             }
             sel.selectedIndex = 0;
         }
@@ -937,7 +956,7 @@ if (
         // small devices. In particular we prefer horizontal arrangement of multiple
         // items in the same row and column.
         echo "<form method='post' class='form-inline' " .
-            "action='$rootdir/forms/LBF/new.php?formname=" . attr_url($formname) . "&id=" . attr_url($formid) . "&portalid=" . attr_url($portalid) . "&formOrigin=" . attr_url($form_origin) . "&isPortal=" . attr_url($patient_portal) . "' " .
+            "action='$rootdir/forms/LBF/new.php?formname=" . attr_url($formname) . "&id=" . attr_url($formid) . "&formOrigin=" . attr_url($form_origin) . "&isPortal=" . attr_url($patient_portal) . "' " .
             "onsubmit='return validate(this)'>\n";
         ?>
         <!-- row width will size to col content width -->
@@ -945,9 +964,6 @@ if (
         <div class="row w-100 overflow-auto">
             <div class="col-12">
                 <?php
-                $cmsportal_login = '';
-                $portalres = false;
-
                 if (!$from_trend_form) {
                     $enrow = sqlQuery("SELECT p.fname, p.mname, p.lname, p.cmsportal_login, " .
                         "fe.date FROM " .
@@ -1010,7 +1026,7 @@ if (
                             ?>
                         </div>
                     </div>
-                    <?php $cmsportal_login = $enrow['cmsportal_login'] ?? '';
+                    <?php
                 } // end not from trend form
                 ?>
 
@@ -1053,19 +1069,19 @@ if (
                     $data_type = $frow['data_type'];
                     $field_id = $frow['field_id'];
                     $list_id = $frow['list_id'];
-                    $edit_options = $frow['edit_options'];
+                    $edit_options = is_string($frow['edit_options']) ? $frow['edit_options'] : null;
                     $source = $frow['source'];
-                    $jump_new_row = isOption($edit_options, 'J');
-                    $prepend_blank_row = isOption($edit_options, 'K');
+                    $jump_new_row = LayoutsUtils::isOption($edit_options, 'J');
+                    $prepend_blank_row = LayoutsUtils::isOption($edit_options, 'K');
 
                     $CPR = empty($grparr[$this_group]['grp_columns']) ? $TOPCPR : $grparr[$this_group]['grp_columns'];
 
-                    $graphable = isOption($edit_options, 'G') !== false;
+                    $graphable = LayoutsUtils::isOption($edit_options, 'G');
                     if ($graphable) {
                         $form_is_graphable = true;
                     }
 
-                    if (isOption($edit_options, 'EP') && $patient_portal) {
+                    if (LayoutsUtils::isOption($edit_options, 'EP') && $patient_portal) {
                         continue;
                     }
 
@@ -1074,27 +1090,20 @@ if (
 
                     $currvalue = '';
 
-                    if (isOption($edit_options, 'H') !== false) {
+                    if (LayoutsUtils::isOption($edit_options, 'H')) {
                         // This data comes from static history
                         if (isset($shrow[$field_id])) {
                             $currvalue = $shrow[$field_id];
                         }
                     } else {
-                        if (!$formid && $portalres) {
-                            // Copying CMS Portal form data into this field if appropriate.
-                            $currvalue = cms_field_to_lbf($data_type, $field_id, $portalres['fields']);
-                        }
-
-                        if ($currvalue === '') {
-                            $currvalue = lbf_current_value($frow, $formid, (!empty($is_lbf)) ? 0 : $encounter);
-                        }
+                        $currvalue = lbf_current_value($frow, $formid, (!empty($is_lbf)) ? 0 : $encounter);
 
                         if ($currvalue === false) {
                             continue; // column does not exist, should not happen
                         }
 
                         // Handle "P" edit option to default to the previous value of a form field.
-                        if (!$from_trend_form && empty($currvalue) && isOption($edit_options, 'P') !== false) {
+                        if (!$from_trend_form && empty($currvalue) && LayoutsUtils::isOption($edit_options, 'P')) {
                             if ($source == 'F' && !$formid) {
                                 // Form attribute for new form, get value from most recent form instance.
                                 // Form attributes of existing forms are expected to have existing values.
@@ -1126,6 +1135,19 @@ if (
                                 }
                             }
                         } // End "P" option logic.
+                    }
+
+                    // A new form has no stored data, so fall back to the field's
+                    // configured default value. Restrict this to fields stored with
+                    // the form: patient, history and visit fields belong to records
+                    // that already exist, and saving writes them straight back, so a
+                    // default there would overwrite a stored blank. An existing form
+                    // is left alone as well, so a value the user deliberately cleared
+                    // stays cleared.
+                    $is_form_field = !in_array($source, ['D', 'H', 'E', 'V'], true);
+                    $default_value = is_array($frow) ? ($frow['default_value'] ?? '') : '';
+                    if (!$formid && $is_form_field && $default_value !== '' && ($currvalue === '' || $currvalue === null)) {
+                        $currvalue = $default_value;
                     }
 
                     $this_levels = $this_group;
@@ -1175,7 +1197,7 @@ if (
                             // <label> was inheriting .justify-content-center from .form-inline,
                             // dunno why but we fix that here.
                             echo "<br /><span><label class='mb-1 justify-content-start' role='button'><input class='mr-1' type='checkbox' name='form_cb_" . attr($group_seq) . "' value='1' " . "onclick='return divclick(this," . attr_js('div_' . $group_seq) . ");'";
-                            if ($display_style == 'block') {
+                            if ($display_style === 'block') {
                                 echo " checked";
                             }
                             echo " /><strong>" . text(xl_layout_label($group_name)) . "</strong></label></span>\n";
@@ -1249,9 +1271,9 @@ if (
                             if ($prepend_blank_row) {
                                 $tmp .= ' mt-3';
                             }
-                            if (isOption($edit_options, 'RS')) {
+                            if (LayoutsUtils::isOption($edit_options, 'RS')) {
                                 $tmp .= ' RS';
-                            } elseif (isOption($edit_options, 'RO')) {
+                            } elseif (LayoutsUtils::isOption($edit_options, 'RO')) {
                                 $tmp .= ' RO';
                             }
                             echo "<div class='$tmp'>";
@@ -1259,9 +1281,9 @@ if (
                             if ($prepend_blank_row) {
                                 echo "<tr><td class='text border-top-0' colspan='" . attr($CPR) . "'>&nbsp;</td></tr>\n";
                             }
-                            if (isOption($edit_options, 'RS')) {
+                            if (LayoutsUtils::isOption($edit_options, 'RS')) {
                                 echo " <tr class='RS'>";
-                            } elseif (isOption($edit_options, 'RO')) {
+                            } elseif (LayoutsUtils::isOption($edit_options, 'RO')) {
                                 echo " <tr class='RO'>";
                             } else {
                                 echo " <tr>";
@@ -1284,7 +1306,7 @@ if (
                     if ($titlecols > 0) {
                         lbf_new_end_cell();
                         $tmp = ' text-wrap';
-                        if (isOption($edit_options, 'SP')) {
+                        if (LayoutsUtils::isOption($edit_options, 'SP')) {
                             $datacols = 0;
                             $titlecols = $CPR;
                             $tmp = '';
@@ -1335,9 +1357,9 @@ if (
                     if ($datacols > 0) {
                         lbf_new_end_cell();
                         $tmp = ' text';
-                        if (isOption($edit_options, 'DS')) {
+                        if (LayoutsUtils::isOption($edit_options, 'DS')) {
                             $tmp .= ' RS';
-                        } elseif (isOption($edit_options, 'DO')) {
+                        } elseif (LayoutsUtils::isOption($edit_options, 'DO')) {
                             $tmp .= ' RO';
                         }
                         if ($USING_BOOTSTRAP) {
@@ -1403,7 +1425,7 @@ if (
                     // Create the checkbox and div for the Services Section.
                     echo "<br /><span class='font-weight-bold'><input type='checkbox' name='form_cb_fs_services' value='1' " .
                         "onclick='return divclick(this, \"div_fs_services\");'";
-                    if ($display_style == 'block') {
+                    if ($display_style === 'block') {
                         echo " checked";
                     }
                     echo " />&nbsp;<strong>" . xlt('Services') . "</strong></span>\n";
@@ -1533,7 +1555,7 @@ if (
                     // Create the checkbox and div for the Products Section.
                     echo "<br /><span class='font-weight-bold'><input type='checkbox' name='form_cb_fs_products' value='1' " .
                         "onclick='return divclick(this, \"div_fs_products\");'";
-                    if ($display_style == 'block') {
+                    if ($display_style === 'block') {
                         echo " checked";
                     }
                     echo " />&nbsp;<strong>" . xlt('Products') . "</strong></span>\n";
@@ -1627,7 +1649,7 @@ if (
                     // Create the checkbox and div for the Diagnoses Section.
                     echo "<br /><span class='font-weight-bold'><input type='checkbox' name='form_cb_fs_diags' value='1' " .
                         "onclick='return divclick(this, \"div_fs_diags\");'";
-                    if ($display_style == 'block') {
+                    if ($display_style === 'block') {
                         echo " checked";
                     }
                     echo " />&nbsp;<b>" . xlt('Diagnoses') . "</b></span>\n";
@@ -1674,7 +1696,7 @@ if (
                     }
 
                     // A row for Search.
-                    $ctype = collect_codetypes('diagnosis', 'csv');
+                    $ctype = (new CodeTypesService())->collectCodeTypes('diagnosis', 'csv');
                     echo "<p class='font-weight-bold'>";
                     echo "<input type='button' class='btn btn-primary' value='" . xla('Search Diagnoses') . "' onclick='sel_related(null," . attr_js($ctype) . ")' />";
                     echo "</p>\n";
@@ -1716,7 +1738,7 @@ if (
                     // Create the checkbox and div for the Referrals Section.
                     echo "<br /><span class='bold'><input type='checkbox' name='form_cb_referrals' value='1' " .
                         "onclick='return divclick(this, \"div_referrals\");'";
-                    if ($display_style == 'block') {
+                    if ($display_style === 'block') {
                         echo " checked";
                     }
                     echo " />&nbsp;<b>" . xlt('Referrals') . "</b></span>\n";
@@ -1892,7 +1914,7 @@ if (
                 } ?>
 
                 <!-- include support for the list-add selectbox feature -->
-                <?php require OEGlobalsBag::getInstance()->get('fileroot') . "/library/options_listadd.inc.php"; ?>
+                <?php require OEGlobalsBag::getInstance()->getProjectDir() . "/library/options_listadd.inc.php"; ?>
 
                 <script>
                     // Array of action conditions for the checkSkipConditions() function.

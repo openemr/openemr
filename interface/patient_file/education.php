@@ -13,15 +13,14 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/options.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Crypto\KeySource;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
-$educationdir = "$OE_SITE_DIR/documents/education";
+$educationdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . "/documents/education";
 
 $codetype  = empty($_REQUEST['type'    ]) ? '' : $_REQUEST['type'    ];
 $codevalue = empty($_REQUEST['code'    ]) ? '' : $_REQUEST['code'    ];
@@ -32,9 +31,7 @@ $errmsg = '';
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['bn_submit'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     if ($source == 'MLP') {
         // MedlinePlus Connect Web Application.  See:
@@ -61,53 +58,51 @@ if (!empty($_POST['bn_submit'])) {
         // Set code value in URL.
         $url .= '&mainSearchCriteria.v.c=' . urlencode((string) $codevalue);
         // Set language in URL if relevant. MedlinePlus supports only English or Spanish.
-        if ($language == 'es' || $language == 'spanish') {
+        if ($language === 'es' || $language === 'spanish') {
             $url .= '&informationRecipient.languageCode.c=es';
         }
 
         echo "<html><body>"
-        //."<script type=\"text/javascript\" src=\"". $webroot ."/interface/main/tabs/js/include_opener.js\"></script>"
+        // ."<script type=\"text/javascript\" src=\"". $webroot ."/interface/main/tabs/js/include_opener.js\"></script>"
         . "<script>\n";
         echo "document.location.href = " . js_escape($url) . ";\n";
         echo "</script></body></html>\n";
 
         exit();
-    } else {
-        $lang = 'en';
-        if ($language == 'es' || $language == 'spanish') {
-            $lang = 'es';
-        }
-        $filename = strtolower("{$codetype}_{$codevalue}_{$lang}.pdf");
-        check_file_dir_name($filename);
-        $filepath = $educationdir . '/' . basename($filename);
-
-        if (is_file($filepath)) {
-            $fileData = file_get_contents($filepath);
-
-            // Decrypt file, if applicable.
-            $cryptoGen = ServiceContainer::getCrypto();
-            if ($cryptoGen->cryptCheckStandard($fileData)) {
-                $fileData = $cryptoGen->decryptStandard($fileData, keySource: KeySource::Database);
-            }
-
-            header('Content-Description: File Transfer');
-            header('Content-Transfer-Encoding: binary');
-            header('Expires: 0');
-            header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
-            header('Pragma: public');
-            // attachment, not inline
-            $safeFilename = str_replace(['"', "\r", "\n"], '', $filename);
-            header("Content-Disposition: attachment; filename=\"" . $safeFilename . "\"");
-            header("Content-Type: application/pdf");
-            header("Content-Length: " . strlen($fileData));
-            ob_clean();
-            flush();
-            echo $fileData;
-            exit();
-        } else {
-            $errmsg = xl('There is no local content for this topic.');
-        }
     }
+
+    $lang = 'en';
+    if ($language === 'es' || $language === 'spanish') {
+        $lang = 'es';
+    }
+    $filename = strtolower("{$codetype}_{$codevalue}_{$lang}.pdf");
+    check_file_dir_name($filename);
+    $filepath = $educationdir . '/' . basename($filename);
+
+    if (is_file($filepath)) {
+        $fileData = file_get_contents($filepath);
+
+        // Decrypt file, if applicable.
+        $cryptoGen = ServiceContainer::getCrypto();
+        $fileData = $cryptoGen->decryptFromFilesystem($fileData);
+
+        header('Content-Description: File Transfer');
+        header('Content-Transfer-Encoding: binary');
+        header('Expires: 0');
+        header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
+        header('Pragma: public');
+        // attachment, not inline
+        $safeFilename = str_replace(['"', "\r", "\n"], '', $filename);
+        header('Content-Disposition: attachment; filename="' . $safeFilename . '"');
+        header("Content-Type: application/pdf");
+        header("Content-Length: " . strlen($fileData));
+        ob_clean();
+        flush();
+        echo $fileData;
+        exit();
+    }
+
+    $errmsg = xl('There is no local content for this topic.');
 }
 ?>
 <html>

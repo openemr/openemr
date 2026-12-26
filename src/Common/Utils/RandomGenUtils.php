@@ -10,17 +10,13 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Utils;
 
 class RandomGenUtils
 {
-    /**
-     * @deprecated Use random_bytes() directly
-     */
-    public static function produceRandomBytes(int $length): string
-    {
-        return random_bytes($length);
-    }
+    public const DEFAULT_TOKEN_LENGTH = 32;
 
     /**
      * Produce random string using random_int

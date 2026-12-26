@@ -14,7 +14,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//Need to unwrap data to ensure user/patient is authorized
+// Need to unwrap data to ensure user/patient is authorized
 $data = (array)(json_decode(file_get_contents("php://input")));
 $req_pid = $data['pid'];
 $user = $data['user'];
@@ -25,6 +25,7 @@ $output = urldecode((string) $data['output']);
 $ignoreAuth = false;
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 
 // this script is used by both the patient portal and main openemr; below does authorization.
 if ($isPortal) {
@@ -40,7 +41,7 @@ if ($isPortal) {
 
         // Portal users can only create patient signatures, not admin signatures
         if ($type === 'admin-signature') {
-            echo js_escape("error: unauthorized signature type");
+            echo '"error: unauthorized signature type"';
             exit();
         }
 
@@ -48,7 +49,7 @@ if ($isPortal) {
         $user = $req_pid;
     } else {
         SessionWrapperFactory::getInstance()->destroyPortalSession();
-        echo js_escape("error invalid session,");
+        echo '"error invalid session,"';
         exit();
     }
 }
@@ -62,13 +63,13 @@ if (!$isPortal) {
     }
 
     if ($userManipulatedFlag) {
-        echo js_escape("error");
+        echo '"error"';
         exit();
     }
 }
 
 if ($type === 'witness-signature') {
-    echo(js_escape('Done'));
+    echo '"Done"';
     exit();
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -91,6 +92,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         sqlStatement($qstr, [$req_pid, $lastmod, $status, $type, $user, $signer, null, $sig_hash, $ip, $created, $output]);
     }
 
-    echo json_encode('Done', JSON_THROW_ON_ERROR);
+    echo Json::encode('Done');
     exit();
 }

@@ -16,12 +16,12 @@ namespace ESign;
 
 use OpenEMR\Core\OEGlobalsBag;
 
-require_once OEGlobalsBag::getInstance()->get('srcdir') . '/ESign/ButtonIF.php';
-require_once OEGlobalsBag::getInstance()->get('srcdir') . '/ESign/ViewableIF.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/ButtonIF.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/ViewableIF.php';
 
 class Encounter_Button implements ButtonIF
 {
-    private $_viewer = null;
+    private readonly Viewer $_viewer;
 
     public function __construct($encounterId)
     {
@@ -35,9 +35,9 @@ class Encounter_Button implements ButtonIF
         return OEGlobalsBag::getInstance()->getBoolean('esign_all');
     }
 
-    public function getViewScript()
+    public function getViewScript(): string
     {
-        return OEGlobalsBag::getInstance()->get('srcdir') . '/ESign/views/encounter/esign_button.php';
+        return OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/views/encounter/esign_button.php';
     }
 
     public function render(?SignableIF $signable = null)

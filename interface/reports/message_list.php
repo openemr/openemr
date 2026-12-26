@@ -17,8 +17,7 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/options.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 require_once("../drugs/drugs.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -35,9 +34,7 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 $userService = new UserService();
@@ -73,7 +70,7 @@ if (!empty($_POST['form_csvexport'])) {
             <?php $datetimepicker_timepicker = false; ?>
             <?php $datetimepicker_showseconds = false; ?>
             <?php $datetimepicker_formatInput = true; ?>
-            <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+            <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
             <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
         });
     });
@@ -187,16 +184,16 @@ if (!empty($_POST['form_csvexport'])) {
 if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
     if ($_POST['form_csvexport']) {
         // CSV headers:
-        echo csvEscape(xl('Date')) . ',';
-        echo csvEscape(xl('User')) . ',';
-        echo csvEscape(xl('Last Name')) . ',';
-        echo csvEscape(xl('First Name')) . ',';
-        echo csvEscape(xl('PID')) . ',';
-        echo csvEscape(xl('DOB')) . ',';
-        echo csvEscape(xl('Type')) . ',';
-        echo csvEscape(xl('Status')) . ',';
-        echo csvEscape(xl('Updated By')) . ',';
-        echo csvEscape(xl('Last Update')) . "\n";
+        echo xlc('Date') . ',';
+        echo xlc('User') . ',';
+        echo xlc('Last Name') . ',';
+        echo xlc('First Name') . ',';
+        echo xlc('PID') . ',';
+        echo xlc('DOB') . ',';
+        echo xlc('Type') . ',';
+        echo xlc('Status') . ',';
+        echo xlc('Updated By') . ',';
+        echo xlc('Last Update') . "\n";
     } else {
         ?>
 <div id="report_results">
@@ -222,7 +219,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
 
     if (!empty($form_patient_id)) {
         $where .= " AND p.pubpid = ?";
-        array_push($sqlBindArray, $form_patient_id);
+        $sqlBindArray[] = $form_patient_id;
     }
 
     $query = "SELECT pn.id, pn.date, pn.body, pn.pid, pn.user, pn.groupname, " .
@@ -244,8 +241,8 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
         $patient_name    = $row['lname'] . ', ' . $row['fname'] . ' ' . $row['mname'];
         $patient_id      = $row['pubpid'];
         $patient_dob     = $row['dob'];
-        $msg_type        = $row['title'];
-        $msg_status      = $row['message_status'];
+        $msg_type        = is_string($row['title'] ?? null) ? $row['title'] : '';
+        $msg_status      = is_string($row['message_status'] ?? null) ? $row['message_status'] : '';
         $updateById      = $row['update_by'];
         if ($updateById) {
             $userRecord = $userService->getUser($updateById);
@@ -264,8 +261,10 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
             echo csvEscape($row['fname']) . ',';
             echo csvEscape($patient_id) . ',';
             echo csvEscape($patient_dob) . ',';
-            echo csvEscape(xl($msg_type)) . ',';
-            echo csvEscape(xl($msg_status)) . ',';
+            // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
+            echo xlc($msg_type) . ',';
+            // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
+            echo xlc($msg_status) . ',';
             echo csvEscape($update_by) . ',';
             echo csvEscape(oeFormatShortDate(substr((string) $update_date, 0, 10))) . "\n";
         } else {

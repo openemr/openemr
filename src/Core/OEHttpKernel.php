@@ -4,11 +4,11 @@ namespace OpenEMR\Core;
 
 use OpenEMR\BC\ServiceContainer;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Controller\ArgumentResolverInterface;
 use Symfony\Component\HttpKernel\Controller\ControllerResolverInterface;
 use Symfony\Component\HttpKernel\HttpKernel;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 class OEHttpKernel extends HttpKernel
 {
@@ -38,9 +38,7 @@ class OEHttpKernel extends HttpKernel
     }
     public function getSystemLogger(): LoggerInterface
     {
-        if (empty($this->logger)) {
-            $this->logger = ServiceContainer::getLogger();
-        }
+        $this->logger ??= ServiceContainer::getLogger();
         return $this->logger;
     }
     public function setSystemLogger(LoggerInterface $logger): void

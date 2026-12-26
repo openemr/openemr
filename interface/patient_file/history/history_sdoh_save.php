@@ -12,22 +12,19 @@
 
 require_once("../../globals.php");
 
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\SDOH\HistorySdohService;
 
-$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $pid = (int)$session->get('pid');
 
-if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"] ?? '', session: $session)) {
-    CsrfUtils::csrfNotVerified();
-}
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 if (!AclMain::aclCheckCore('patients', 'med', '', ['write', 'addonly'])) {
     AccessDeniedHelper::deny('Unauthorized access to SDOH save');
 }
@@ -66,11 +63,11 @@ $encounter = isset($_POST['encounter']) ? (int)$_POST['encounter'] : null;
 $uid = $session->get('authUserID');
 
 $clean = fn($k): string => trim($_POST[$k] ?? '');
-$intOrNull = function ($k) {
+$intOrNull = function ($k): ?int {
     $v = trim($_POST[$k] ?? '');
     return ($v === '') ? null : (int)$v;
 };
-$dateOrNull = function ($k) {
+$dateOrNull = function ($k): ?string {
     $v = trim($_POST[$k] ?? '');
     return ($v === '') ? null : $v;
 };
@@ -144,6 +141,12 @@ $data = [
 try {
     $sdohService = new HistorySdohService();
     if ($rec_id) {
+        // The page-level gate at :28 accepts `addonly` for *creating* new SDOH
+        // assessments; updating an existing record requires `write` to match
+        // the ACL contract (addonly = "may view and add but not modify").
+        if (!AclMain::aclCheckCore('patients', 'med', '', ['write'])) {
+            AccessDeniedHelper::deny('Unauthorized update of existing SDOH record');
+        }
         $data['updated_by'] = $uid;
         $result = $sdohService->update($rec_id, $data);
         if (!$result->isValid()) {
@@ -158,16 +161,16 @@ try {
         if (!$result->isValid()) {
             $logger->error("history_sdoh_save: Failed to insert sdoh record", ['validationErrors' => $result->getValidationMessages(), 'internalErrors' => $result->getInternalErrors()]);
             throw new Exception("Failed to insert sdoh record.");
-        } else {
-            $id = $result->getFirstDataResult()['id'];
         }
+
+        $id = $result->getFirstDataResult()['id'];
     }
     // TODO: not sure we need to do this here but it doesn't hurt.
     UuidRegistry::createMissingUuidsForTables(['form_history_sdoh']);
     // TODO: there doesn't appear to be any error handling if the save fails... this seems pretty important.
     // Return to demographics (or wherever you prefer)
     // Redirect to health concerns selection page
-    $redirectUrl = OEGlobalsBag::getInstance()->get('webroot') . "/interface/patient_file/history/history_sdoh_health_concerns.php"
+    $redirectUrl = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/history/history_sdoh_health_concerns.php"
         . "?pid=" . urlencode((string) $pid)
         . "&sdoh_id=" . urlencode((string) $id);
     header("Location: $redirectUrl");
@@ -175,5 +178,4 @@ try {
     $logger->error("Exception saving sdoh record: " . $e->getMessage(), ['exception' => $e]);
     die(xlt("Error saving SDOH record."));
 }
-//header("Location: " . $GLOBALS['webroot'] . "/interface/patient_file/history/history_sdoh_widget.php?pid=" . urlencode((string) $pid));
 exit;

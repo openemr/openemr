@@ -16,8 +16,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once(__DIR__ . "/../../globals.php");
-require_once(OEGlobalsBag::getInstance()->get("srcdir") . "/api.inc.php");
-require_once(OEGlobalsBag::getInstance()->get('srcdir') . "/group.inc.php");
+require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/group.inc.php");
 require_once("functions.php");
 function group_attendance_report($pid, $encounter, $cols, $id): void
 {
@@ -52,7 +51,7 @@ function group_attendance_report($pid, $encounter, $cols, $id): void
                 <td><span class='font-weight-bold'><?php echo xlt('Comments'); ?></span></td>
             </tr>
             <?php
-            if ($participants) {
+            if ($participants !== []) {
                 foreach ($participants as $participant) {
                     $name = $participant['lname'] . ', ' . $participant['fname'];
                     $attnStatus = getAttendanceStatus($participant['meeting_patient_status'])

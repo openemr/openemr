@@ -34,8 +34,6 @@ class ContextWidgetController
     /**
      * Render a compact navbar dropdown for the page heading title nav
      * This is a streamlined version for the title bar area
-     *
-     * @return string
      */
     public function renderNavbarDropdown(): string
     {
@@ -53,7 +51,7 @@ class ContextWidgetController
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $csrfToken = CsrfUtils::collectCsrfToken(session: $session);
-        $webRoot = OEGlobalsBag::getInstance()->get('webroot') ?? '';
+        $webRoot = OEGlobalsBag::getInstance()->getWebRoot();
         $moduleUrl = $webRoot . '/interface/modules/custom_modules/oe-module-dashboard-context';
 
         // Get current context label for display
@@ -689,8 +687,6 @@ class ContextWidgetController
 
     /**
      * Render the context manager widget (main dashboard card widget)
-     *
-     * @return string
      */
     public function renderWidget(): string
     {
@@ -712,7 +708,7 @@ class ContextWidgetController
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $csrfToken = CsrfUtils::collectCsrfToken(session: $session);
-        $webRoot = OEGlobalsBag::getInstance()->get('webroot') ?? '';
+        $webRoot = OEGlobalsBag::getInstance()->getWebRoot();
         $moduleUrl = $webRoot . '/interface/modules/custom_modules/oe-module-dashboard-context';
         ob_start();
         ?>

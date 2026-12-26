@@ -13,22 +13,19 @@
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/forms.inc.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormReportRenderer;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"], session: $session)) {
-    CsrfUtils::csrfNotVerified();
-}
+CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
 $ptid     = $_GET['ptid'] + 0;
 $encid    = $_GET['encid'] + 0;
 $formname = strtr(
     $_GET['formname'],
-    ['.' => '', '\\' => '', '/' => '', '\'' => '', '"' => '', "\r" => '', "\n" => '']
+    ['.' => '', '\\' => '', '/' => '', "'" => '', '"' => '', "\r" => '', "\n" => '']
 );
 $formid   = $_GET['formid'] + 0;
 

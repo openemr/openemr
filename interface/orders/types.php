@@ -43,7 +43,7 @@ if ($popup && $_POST['form_save'] ?? '') {
     $ptrow = sqlQuery("SELECT name FROM procedure_type WHERE procedure_type_id = ?", [$form_order]);
     $name = $ptrow['name'];
     ?>
-    <script src="<?php echo $webroot ?>/interface/main/tabs/js/include_opener.js"></script>
+    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/interface/main/tabs/js/include_opener.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <script>
     if (opener.closed || ! opener.set_proc_type) {
         alert(<?php echo xlj('The destination form was closed; I cannot act on your selection.'); ?>);
@@ -139,7 +139,7 @@ if ($popup && $_POST['form_save'] ?? '') {
 
     <?php
     if ($popup) { ?>
-        <?php Header::setupAssets('topdialog'); ?>
+        <?php echo Header::setupAssets(['topdialog']); ?>
     <?php } ?>
 
 
@@ -147,7 +147,7 @@ if ($popup && $_POST['form_save'] ?? '') {
 
     <?php
     if ($popup) {
-        require(OEGlobalsBag::getInstance()->get('srcdir') . "/restoreSession.php");
+        require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php");
     }
     ?>
 
@@ -289,6 +289,7 @@ if ($popup && $_POST['form_save'] ?? '') {
 
 <body>
     <?php
+    $help_icon = '';
     if (OEGlobalsBag::getInstance()->get('enable_help') == 1) {
         $help_icon = '<a class="oe-pull-away oe-help-redirect" data-target="#myModal" data-toggle="modal" href="#" id="help-href" name="help-href" style="color:#676666" title="' . xla("Click to view Help") . '"><i class="fa fa-question-circle" aria-hidden="true"></i></a>';
     } elseif (OEGlobalsBag::getInstance()->get('enable_help') == 2) {
@@ -342,7 +343,7 @@ if ($popup && $_POST['form_save'] ?? '') {
                         </table>
                     </div>
                     <div id="con0"></div>
-                    <?php //can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
+                    <?php // can change position of buttons by creating a class 'position-override' and adding rule text-align:center or right as the case may be in individual stylesheets ?>
                     <div class="form-group">
                         <div class="col-sm-12 text-left position-override">
                             <div class="btn-group" role="group">
@@ -362,11 +363,11 @@ if ($popup && $_POST['form_save'] ?? '') {
         </div>
     </div><!--End of Container div-->
     <?php
-    //home of the help modal ;)
-    //$GLOBALS['enable_help'] = 0; // Please comment out line if you want help modal to function on this page
+    // home of the help modal ;)
+    // $GLOBALS['enable_help'] = 0; // Please comment out line if you want help modal to function on this page
     if (OEGlobalsBag::getInstance()->get('enable_help') == 1) {
         echo "<script>var helpFile = 'configure_orders_help.php'</script>";
-        //help_modal.php lives in interface, set path accordingly
+        // help_modal.php lives in interface, set path accordingly
         require "../help_modal.php";
     }
     ?>

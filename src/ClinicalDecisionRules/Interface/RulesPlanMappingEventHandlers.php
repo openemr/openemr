@@ -6,31 +6,20 @@
  * Functions to allow safe database modifications
  * during changes to rules-plan mapping in Admin UI.
  *
- * Copyright (C) 2014 Jan Jajalla <Jajalla23@gmail.com>
- * Copyright (C) 2014 Roberto Vasquez <robertogagliotta@gmail.com>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author  Jan Jajalla <jajalla23@gmail.com>
- * @author  Roberto Vasquez <roberto.gagliotta@gmail.com>
- * @link    https://www.open-emr.org
+ * @package   OpenEMR
+ * @author    Jan Jajalla <jajalla23@gmail.com>
+ * @author    Roberto Vasquez <roberto.gagliotta@gmail.com>
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2014 Jan Jajalla <Jajalla23@gmail.com>
+ * @copyright Copyright (c) 2014 Roberto Vasquez <robertogagliotta@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\ClinicalDecisionRules\Interface;
 
 class RulesPlanMappingEventHandlers
 {
-    public static function getNonCQMPlans()
+    public static function getNonCQMPlans(): array
     {
         $plans = [];
 
@@ -55,7 +44,7 @@ class RulesPlanMappingEventHandlers
         return $plans;
     }
 
-    public static function getRulesInPlan($plan_id)
+    public static function getRulesInPlan($plan_id): array
     {
         $rules = [];
 
@@ -72,7 +61,7 @@ class RulesPlanMappingEventHandlers
         return $rules;
     }
 
-    public static function getRulesNotInPlan($plan_id)
+    public static function getRulesNotInPlan($plan_id): array
     {
         $rules = [];
 
@@ -95,7 +84,7 @@ class RulesPlanMappingEventHandlers
         return $rules;
     }
 
-    public static function addNewPlan($plan_name, $plan_rules)
+    public static function addNewPlan($plan_name, $plan_rules): string
     {
         //Validate if plan name already exists
         $sql_st = "SELECT `option_id` " .
@@ -230,7 +219,7 @@ class RulesPlanMappingEventHandlers
         }
     }
 
-    public static function generatePlanID()
+    public static function generatePlanID(): string
     {
         $plan_id = 1;
         $sql_st = "SELECT MAX(SUBSTR(clin_plans.id, 1, LOCATE('_plan', clin_plans.id)-1)) as max_planid " .
@@ -251,7 +240,7 @@ class RulesPlanMappingEventHandlers
         return $plan_id;
     }
 
-    public static function isPlanActive($plan_id)
+    public static function isPlanActive($plan_id): bool
     {
         $sql_st = "SELECT `normal_flag` " .
             "FROM `clinical_plans` " .

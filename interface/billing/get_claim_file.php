@@ -26,9 +26,7 @@ if (!AclMain::aclCheckCore('acct', 'eob', '', 'write') && !AclMain::aclCheckCore
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"], session: $session)) {
-    CsrfUtils::csrfNotVerified();
-}
+CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
 $content_type = "text/plain";
 
@@ -47,10 +45,18 @@ $fname = convert_safe_file_dir_name($_GET['key']);
 // the loc, if set, may tell us where the file is
 $location = $_GET['location'] ?? '';
 $claim_file_found = false;
+$claim_file_dir = '';
 if ($location === 'tmp') {
-    $claim_file_dir = rtrim(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
-    if (file_exists($claim_file_dir . $fname)) {
-        $claim_file_found = true;
+    // The temporary files directory is shared with other features (CCDA export,
+    // statement PDFs, mPDF scratch output, fax scratch output). Only serve
+    // filenames that match the batch-file pattern produced by
+    // BillingClaimBatch::__construct — `YYYY-MM-DD-HHMMSS-batch.{pdf,txt}` —
+    // so a billing user cannot pull unrelated tmp artifacts by basename.
+    if (preg_match('/^\d{4}-\d{2}-\d{2}-\d{6}-batch\.(pdf|txt)$/', $fname) === 1) {
+        $claim_file_dir = rtrim(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        if (file_exists($claim_file_dir . $fname)) {
+            $claim_file_found = true;
+        }
     }
 }
 
@@ -69,7 +75,7 @@ if (
         LIMIT 1";
     $row = sqlQuery($sql, [$x12_partner_id]);
     if ($row) {
-        $claim_file_dir = $row['x12_sftp_local_dir'];
+        $claim_file_dir = is_string($row['x12_sftp_local_dir']) ? $row['x12_sftp_local_dir'] : '';
     }
 
     if (file_exists($claim_file_dir . $fname)) {
@@ -83,7 +89,7 @@ if ($claim_file_found === false) {
 
 $fname = $claim_file_dir . $fname;
 
-if (strtolower(substr($fname, (strlen($fname) - 4))) == ".pdf") {
+if (strtolower(substr($fname, (strlen($fname) - 4))) === ".pdf") {
     $content_type = "application/pdf";
 }
 

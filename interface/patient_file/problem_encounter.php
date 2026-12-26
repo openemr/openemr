@@ -15,32 +15,29 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/lists.inc.php");
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PatientIssuesService;
 
-$session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 /**
  * @global $pid  pid should always be defined but to deal with phpstan issues we'll put this statement here
  */
 $pid ??= null;
-$patdata = getPatientData($pid, "fname,lname,squad");
+$webroot = OEGlobalsBag::getInstance()->getWebRoot();
+$ISSUE_TYPES = IssueTypeRegistry::issueTypes();
+$patdata = getPatientData($pid, "fname,lname");
 
 $thisauth = ((AclMain::aclCheckCore('encounters', 'notes', '', 'write') ||
             AclMain::aclCheckCore('encounters', 'notes_a', '', 'write')) &&
             AclMain::aclCheckCore('patients', 'med', '', 'write'));
-
-if ($patdata['squad'] && ! AclMain::aclCheckCore('squads', $patdata['squad'])) {
-     $thisauth = 0;
-}
 
 if (!$thisauth) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for encounters/notes or patients/med: Issues and Encounters", xl("Issues and Encounters"));
@@ -51,9 +48,7 @@ $endjs = "";    // holds javascript to write at the end
 
 // If the Save button was clicked...
 if (!empty($_POST['form_save'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     $form_pid = $_POST['form_pid'];
     $form_pelist = $_POST['form_pelist'];
@@ -67,16 +62,14 @@ if (!empty($_POST['form_save'])) {
     for ($i = 0; $i < $numsets; ++$i) {
         $list_id   = $matches[1][$i];
         $encounter = $matches[2][$i];
-        if (!isset($encountersByListId[$list_id])) {
-            $encountersByListId[$list_id] = [];
-        }
+        $encountersByListId[$list_id] ??= [];
         $encountersByListId[$list_id][] = $encounter;
     }
     $patientIssuesService->replacePatientEncounterIssues($pid, $encountersByListId, $session->get('authUserID'));
 
 
     echo "<html><body>"
-    . "<script type=\"text/javascript\" src=\"" . $webroot . "/interface/main/tabs/js/include_opener.js\"></script>"
+    . '<script type="text/javascript" src="' . $webroot . "/interface/main/tabs/js/include_opener.js?v=" . attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')) . '"></script>'
     . "<script>\n";
     if ($alertmsg) {
         echo " alert(" . js_escape($alertmsg) . ");\n";
@@ -125,7 +118,7 @@ var pselected = new Object();
 var eselected = new Object();
 var keyid = null; // id of currently hilited key, if any
 
-<?php require(OEGlobalsBag::getInstance()->get('srcdir') . "/restoreSession.php"); ?>
+<?php require($srcdir . "/restoreSession.php"); ?>
 
 // callback from add_edit_issue.php:
 function refreshIssue(issue, title) {

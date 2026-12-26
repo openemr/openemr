@@ -14,9 +14,9 @@
 // script is brought in as require_once in index.php when applicable
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\OEGlobalsBag;
 use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
@@ -42,6 +42,13 @@ if (!$globalsBag->getBoolean('portal_onsite_two_register') || empty($globalsBag-
     die();
 }
 
+// The emailed verify link can open in a fresh session; the patient API iframe needs a CSRF key.
+// Keep an existing key so the patient's other open portal tabs still validate.
+$csrfKey = $session->get('csrf_private_key');
+if ($csrfKey === null || $csrfKey === '') {
+    CsrfUtils::setupCsrfKey($session);
+}
+
 SessionUtil::unsetSession('itsme');
 SessionUtil::setSession('authUser', 'portal-user');
 SessionUtil::setSession('pid', true);
@@ -63,7 +70,7 @@ $data = [
 ];
 
 // Render Register Twig template
-$twig = (new TwigContainer(null, $globalsBag->getKernel()))->getTwig();
+$twig = ServiceContainer::getTwig();
 try {
     echo $twig->render('portal/registration/portal_register.html.twig', $data);
 } catch (LoaderError | SyntaxError | RuntimeError $e) {

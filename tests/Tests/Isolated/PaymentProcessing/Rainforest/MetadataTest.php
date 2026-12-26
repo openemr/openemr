@@ -6,7 +6,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc.
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -21,7 +21,7 @@ use OpenEMR\PaymentProcessing\Rainforest\Metadata;
 use PHPUnit\Framework\TestCase;
 use UnexpectedValueException;
 
-class MetadataTest extends TestCase
+final class MetadataTest extends TestCase
 {
     private function makeEncounterData(): EncounterData
     {

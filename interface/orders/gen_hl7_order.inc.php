@@ -9,7 +9,7 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2012-2013 Rod Roark <rod@sunsetsystems.com>
- * @copyright Copyright (c) 2025 OpenCoreEMR Inc.
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -28,7 +28,6 @@
 * Then export as a CSV file and read it into your favorite spreadsheet app.
 */
 
-require_once("$webserver_root/custom/code_types.inc.php");
 
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Orders\Hl7OrderGenerationException;
@@ -39,11 +38,11 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
  * Get array of insurance payers for the specified patient as of the specified
  * date. If no date is passed then the current date is used.
  *
- * @param  integer $pid             Patient ID.
+ * @param int $pid Patient ID.
  * @param  date    $encounter_date  YYYY-MM-DD date.
  * @return array   Array containing an array of data for each payer.
  */
-function default_loadPayerInfo($pid, $date = '')
+function default_loadPayerInfo($pid, $date = ''): array
 {
     if (empty($date)) {
         $date = date('Y-m-d');
@@ -172,7 +171,7 @@ function default_gen_hl7_order(int $orderid): Hl7OrderResult
     $d0;
 
     // NTE segment(s).
-    //$msql = sqlStatement("SELECT title FROM lists WHERE type='medication' AND pid='".$porow['pid']."'");
+    // $msql = sqlStatement("SELECT title FROM lists WHERE type='medication' AND pid='".$porow['pid']."'");
     $msql = sqlStatement("SELECT drug FROM prescriptions WHERE active=1 AND patient_id=?", [$porow['pid']]);
     $drugs = [];
     while ($mres = sqlFetchArray($msql)) {
@@ -380,11 +379,11 @@ function default_gen_hl7_order(int $orderid): Hl7OrderResult
 /**
  * Transmit HL7 for the specified lab.
  *
- * @param  integer $ppid  Procedure provider ID.
+ * @param int $ppid Procedure provider ID.
  * @param  string  $out   The HL7 text to be sent.
  * @return string         Error text, or empty if no errors.
  */
-function default_send_hl7_order($ppid, $out)
+function default_send_hl7_order($ppid, $out): string
 {
     global $srcdir;
 

@@ -85,25 +85,25 @@ class FHIRDocumentReferenceContext extends FHIRBackboneElement implements \JsonS
      * The time period over which the service that is described by the document was provided.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * The kind of facility where the patient was seen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $facilityType = null;
+    public $facilityType;
 
     /**
      * This property may convey specifics about the practice setting where the content was created, often reflecting the clinical specialty.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $practiceSetting = null;
+    public $practiceSetting;
 
     /**
      * The Patient Information as known when the document was published. May be a reference to a version specific, or contained.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $sourcePatientInfo = null;
+    public $sourcePatientInfo;
 
     /**
      * Related identifiers or resources associated with the DocumentReference.
@@ -363,25 +363,19 @@ class FHIRDocumentReferenceContext extends FHIRBackboneElement implements \JsonS
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DocumentReferenceContext xmlns="http://hl7.org/fhir"></DocumentReferenceContext>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DocumentReferenceContext xmlns="http://hl7.org/fhir"></DocumentReferenceContext>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->encounter)) {
-            foreach ($this->encounter as $encounter) {
-                $encounter->xmlSerialize(true, $sxe->addChild('encounter'));
-            }
+        foreach ($this->encounter as $encounter) {
+            $encounter->xmlSerialize(true, $sxe->addChild('encounter'));
         }
-        if (0 < count($this->event)) {
-            foreach ($this->event as $event) {
-                $event->xmlSerialize(true, $sxe->addChild('event'));
-            }
+        foreach ($this->event as $event) {
+            $event->xmlSerialize(true, $sxe->addChild('event'));
         }
         if (isset($this->period)) {
             $this->period->xmlSerialize(true, $sxe->addChild('period'));
@@ -395,10 +389,8 @@ class FHIRDocumentReferenceContext extends FHIRBackboneElement implements \JsonS
         if (isset($this->sourcePatientInfo)) {
             $this->sourcePatientInfo->xmlSerialize(true, $sxe->addChild('sourcePatientInfo'));
         }
-        if (0 < count($this->related)) {
-            foreach ($this->related as $related) {
-                $related->xmlSerialize(true, $sxe->addChild('related'));
-            }
+        foreach ($this->related as $related) {
+            $related->xmlSerialize(true, $sxe->addChild('related'));
         }
         if ($returnSXE) {
             return $sxe;

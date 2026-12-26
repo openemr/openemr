@@ -17,11 +17,13 @@
  * @author  Ken Chapple <ken@mi-squared.com>
  * @author  Daniel Pflieger <daniel@mi-squared.com> <daniel@growlingflea.com>
  * @author  Robert Down <robertdown@live.com>
+ * @author  Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Tyler Wrenn <tyler@tylerwrenn.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Daniel Pflieger <daniel@mi-squared.com> <daniel@growlingflea.com>
  * @copyright Copyright (c) 2021-2023 Robert Down <robertdown@live.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -29,9 +31,12 @@
 Header("X-Frame-Options: DENY");
 Header("Content-Security-Policy: frame-ancestors 'none'");
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Auth\LoginAppChoice;
+use OpenEMR\Common\Auth\LoginFacilityCookie;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\TemplatePageEvent;
 use OpenEMR\Services\FacilityService;
@@ -52,9 +57,9 @@ $sessionAllowWrite = true;
 require_once("../globals.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+$request = CurrentRequest::get();
 
-$twig = new TwigContainer(null, $globalsBag->getKernel());
-$t = $twig->getTwig();
+$t = ServiceContainer::getTwig();
 
 $logoService = new LogoService();
 $primaryLogo = $logoService->getLogo("core/login/primary");
@@ -62,7 +67,11 @@ $secondaryLogo = $logoService->getLogo("core/login/secondary");
 $smallLogoOne = $logoService->getLogo("core/login/small_logo_1");
 $smallLogoTwo = $logoService->getLogo("core/login/small_logo_2");
 
-$layout = $globalsBag->get('login_page_layout');
+// Fall back to the documented default (see library/globals.inc.php) when the
+// `login_page_layout` row is absent — happens on freshly seeded databases that
+// haven't run the 7.0.0 → 7.0.1 upgrade. Without this the next line passes
+// null into TemplatePageEvent and the login page 500s with no way to recover.
+$layout = $globalsBag->getString('login_page_layout') ?: 'login/layouts/vertical_band.html.twig';
 
 // mdsupport - Add 'App' functionality for user interfaces without standard menu and frames
 // If this script is called with app parameter, validate it without showing other apps.
@@ -94,8 +103,9 @@ if (count($emr_app)) {
         $emr_app['*OpenEMR'] = $std_app;
     }
 
-    if (isset($_REQUEST['app']) && $emr_app[$_REQUEST['app']]) {
-        $div_app = sprintf('<input type="hidden" name="appChoice" value="%s">', attr($_REQUEST['app']));
+    $requestedApp = LoginAppChoice::fromRequest($request, $emr_app);
+    if ($requestedApp !== null) {
+        $div_app = sprintf('<input type="hidden" name="appChoice" value="%s">', attr($requestedApp));
     } else {
         $opt_htm = '';
         foreach ($emr_app as $opt_disp => $opt_value) {
@@ -136,7 +146,7 @@ function getDefaultLanguage(): array
     $id = 1;
     $desc = "English";
 
-    if (count($langs) == 1) {
+    if (count($langs) === 1) {
         $id = $langs[0]["lang_id"];
         $desc = $langs[0]["lang_description"];
     }
@@ -180,7 +190,7 @@ $facilitySelected = false;
 if ($globalsBag->getBoolean('login_into_facility')) {
     $facilityService = new FacilityService();
     $facilities = $facilityService->getAllFacility();
-    $facilitySelected = ($globalsBag->getBoolean('set_facility_cookie') && isset($_COOKIE['pc_facility'])) ? $_COOKIE['pc_facility'] : null;
+    $facilitySelected = LoginFacilityCookie::fromRequest($request, $globalsBag->getBoolean('set_facility_cookie'));
 }
 
 $defaultLanguage = getDefaultLanguage();
@@ -219,13 +229,13 @@ if ($sameSite) {
 
 $cookie = json_encode($cookie);
 
-if ($_GET['testing_mode'] ?? 0 == 1) {
+if (($request->query->all()['testing_mode'] ?? null) === '1') {
     $session->set('testing_mode', 1);
 }
 
 $viewArgs = [
     'title' => $openemr_name,
-    'displayLanguage' => $globalsBag->get("language_menu_login") && (count($languageList) != 1),
+    'displayLanguage' => $globalsBag->get("language_menu_login") && (count($languageList) !== 1),
     'defaultLangID' => $defaultLanguage['id'],
     'defaultLangName' => $defaultLanguage['language'],
     'languageList' => $languageList,
@@ -259,7 +269,7 @@ $viewArgs = [
 ];
 
 /**
- * @var EventDispatcher;
+ * @var \Symfony\Component\EventDispatcher\EventDispatcherInterface $ed
  */
 $ed = $globalsBag->getKernel()->getEventDispatcher();
 

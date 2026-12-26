@@ -17,6 +17,7 @@ use Exception;
 use GuzzleHttp\Client;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthGlobal;
+use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -40,15 +41,9 @@ class SphereRevert
      */
     private $custpass;
 
-    /**
-     * @var AuthGlobal
-     */
-    private $authGlobalPin;
+    private readonly AuthGlobal $authGlobalPin;
 
-    /**
-     * @var Client
-     */
-    private $client;
+    private readonly Client $client;
 
     /**
      * @var string
@@ -72,30 +67,34 @@ class SphereRevert
         $this->authGlobalPin = new AuthGlobal('sphere_credit_void_confirm_pin');
 
         $this->cryptoGen = ServiceContainer::getCrypto();
-        if ($front == 'patient') {
-            $this->custid = $this->cryptoGen->decryptStandard(OEGlobalsBag::getInstance()->getString('sphere_patientfront_trxcustid'));
-            $this->custpass = $this->cryptoGen->decryptStandard(OEGlobalsBag::getInstance()->getString('sphere_ecomm_tc_link_pass'));
-        } elseif ($front == 'clinic-retail') {
-            $this->custid = $this->cryptoGen->decryptStandard(OEGlobalsBag::getInstance()->getString('sphere_clinicfront_retail_trxcustid'));
-            $this->custpass = $this->cryptoGen->decryptStandard(OEGlobalsBag::getInstance()->getString('sphere_retail_tc_link_pass'));
-        } else { // $front == 'clinic-phone'
-            $this->custid = $this->cryptoGen->decryptStandard(OEGlobalsBag::getInstance()->getString('sphere_clinicfront_trxcustid'));
-            $this->custpass = $this->cryptoGen->decryptStandard(OEGlobalsBag::getInstance()->getString('sphere_moto_tc_link_pass'));
+        try {
+            if ($front === 'patient') {
+                $this->custid = $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_patientfront_trxcustid'));
+                $this->custpass = $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_ecomm_tc_link_pass'));
+            } elseif ($front === 'clinic-retail') {
+                $this->custid = $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_clinicfront_retail_trxcustid'));
+                $this->custpass = $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_retail_tc_link_pass'));
+            } else { // $front == 'clinic-phone'
+                $this->custid = $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_clinicfront_trxcustid'));
+                $this->custpass = $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_moto_tc_link_pass'));
+            }
+        } catch (CryptoGenException $e) {
+            $this->logger->error("SphereRevert failed to decrypt credentials", ['exception' => $e]);
+            throw $e;
         }
 
         $this->client = new Client(['base_uri' => Sphere::TRUSTEE_API_URL]);
 
         // Calculate the OpenEMR server returnUrl
-        $this->returnUrl = OEGlobalsBag::getInstance()->get('site_addr_oath') . OEGlobalsBag::getInstance()->get('web_root') . '/sphere/initial_response.php';
+        $this->returnUrl = OEGlobalsBag::getInstance()->get('site_addr_oath') . OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/sphere/initial_response.php';
     }
 
     /**
-     * Get token
      * @throws Exception
      */
     public function getToken(string $action, string $transid, string $confirmPinInput, string $uuidTx): string
     {
-        if (($action != 'void') && ($action != 'credit')) {
+        if (($action !== 'void') && ($action !== 'credit')) {
             $this->logger->error("SphereRevert getToken action needs to be void or credit. Exiting.");
             exit;
         }
@@ -126,13 +125,13 @@ class SphereRevert
 
         // for testing of token, need to trim off the = at end if it exists
         $trimmedToken = trim($token, '=');
-        if ((strlen($trimmedToken) == 43) && (ctype_alnum($trimmedToken))) {
+        if ((strlen($trimmedToken) === 43) && (ctype_alnum($trimmedToken))) {
             // success, so return token
             return $token;
-        } else {
-            // not successful, so return error message
-            throw new Exception($token);
         }
+
+        // not successful, so return error message
+        throw new Exception($token);
     }
 
     /**
@@ -146,16 +145,9 @@ class SphereRevert
 
         //  (remove hash key/value at end of querystring before calculating hash)
         $processQuerystring = substr($querystring, 0, strpos($querystring, "&hash="));
-        if (hash_equals($hash, hash_hmac('sha1', $processQuerystring, $this->custpass))) {
-            return true;
-        }
-
-        return false;
+        return hash_equals($hash, hash_hmac('sha1', $processQuerystring, $this->custpass));
     }
 
-    /**
-     * Complete transaction
-     */
     public function completeTransaction(string $token): array
     {
         $response = $this->client->request('POST', 'complete.php', [
@@ -180,8 +172,6 @@ class SphereRevert
 
     /**
      * Return revert sphere code in javascript block.
-     *
-     * @return string
      */
     public static function renderRevertSphereJs(): string
     {
@@ -264,7 +254,7 @@ class SphereRevert
             function processSphereRevert(token, front, action, transId, uuidTx) {
                 // Note that the returnUrl needs to match the returnurl that is created in getToken() function, so
                 //  if modify this, also need to modify there
-                let returnUrl = ' . js_escape(OEGlobalsBag::getInstance()->get("site_addr_oath") . OEGlobalsBag::getInstance()->get("web_root")) . ' + "/sphere/initial_response.php?action=" + encodeURIComponent(action) + "&front=" + encodeURIComponent(front) + "&uuid_tx=" + encodeURIComponent(uuidTx) + "&revert=1&csrf_token=" + ' . js_url(CsrfUtils::collectCsrfToken($session, 'sphere_revert')) . ';
+                let returnUrl = ' . js_escape(OEGlobalsBag::getInstance()->get("site_addr_oath") . OEGlobalsBag::getInstance()->getKernel()->getWebRoot()) . ' + "/sphere/initial_response.php?action=" + encodeURIComponent(action) + "&front=" + encodeURIComponent(front) + "&uuid_tx=" + encodeURIComponent(uuidTx) + "&revert=1&csrf_token=" + ' . js_url(CsrfUtils::collectCsrfToken($session, 'sphere_revert')) . ';
                 let mainUrl = ' . js_escape(Sphere::TRUSTEE_API_URL) . ' + "payment.php?aggregators=1&aggregator1=" + ' . js_escape(Sphere::AGGREGATOR_ID) . ' + "&transid=" + encodeURIComponent(transId) + "&token=" + encodeURIComponent(token) + "&action=" + encodeURIComponent(action) + "&returnurl=" + encodeURIComponent(returnUrl);
                 dlgopen(mainUrl, "_blank", 950, 650, "", "Sphere " + action, {allowExternal: true});
             }

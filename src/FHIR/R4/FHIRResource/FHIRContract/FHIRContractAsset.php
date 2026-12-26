@@ -73,7 +73,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * Differentiates the kind of the asset .
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $scope = null;
+    public $scope;
 
     /**
      * Target entity type about which the term may be concerned.
@@ -97,7 +97,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * Specifies the applicability of the term to an asset resource instance, and instances it refers to orinstances that refer to it, and/or are owned by the offeree.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $relationship = null;
+    public $relationship;
 
     /**
      * Circumstance of the asset.
@@ -109,7 +109,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * Description of the quality and completeness of the asset that imay be a factor in its valuation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $condition = null;
+    public $condition;
 
     /**
      * Type of Asset availability for use or ownership.
@@ -133,7 +133,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * Clause or question text (Prose Object) concerning the asset in a linked form, such as a QuestionnaireResponse used in the formation of the contract.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * Id [identifier??] of the clause or question text about the asset in the referenced form or QuestionnaireResponse.
@@ -691,82 +691,58 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ContractAsset xmlns="http://hl7.org/fhir"></ContractAsset>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ContractAsset xmlns="http://hl7.org/fhir"></ContractAsset>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->scope)) {
             $this->scope->xmlSerialize(true, $sxe->addChild('scope'));
         }
-        if (0 < count($this->type)) {
-            foreach ($this->type as $type) {
-                $type->xmlSerialize(true, $sxe->addChild('type'));
-            }
+        foreach ($this->type as $type) {
+            $type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->typeReference)) {
-            foreach ($this->typeReference as $typeReference) {
-                $typeReference->xmlSerialize(true, $sxe->addChild('typeReference'));
-            }
+        foreach ($this->typeReference as $typeReference) {
+            $typeReference->xmlSerialize(true, $sxe->addChild('typeReference'));
         }
-        if (0 < count($this->subtype)) {
-            foreach ($this->subtype as $subtype) {
-                $subtype->xmlSerialize(true, $sxe->addChild('subtype'));
-            }
+        foreach ($this->subtype as $subtype) {
+            $subtype->xmlSerialize(true, $sxe->addChild('subtype'));
         }
         if (isset($this->relationship)) {
             $this->relationship->xmlSerialize(true, $sxe->addChild('relationship'));
         }
-        if (0 < count($this->context)) {
-            foreach ($this->context as $context) {
-                $context->xmlSerialize(true, $sxe->addChild('context'));
-            }
+        foreach ($this->context as $context) {
+            $context->xmlSerialize(true, $sxe->addChild('context'));
         }
         if (isset($this->condition)) {
             $this->condition->xmlSerialize(true, $sxe->addChild('condition'));
         }
-        if (0 < count($this->periodType)) {
-            foreach ($this->periodType as $periodType) {
-                $periodType->xmlSerialize(true, $sxe->addChild('periodType'));
-            }
+        foreach ($this->periodType as $periodType) {
+            $periodType->xmlSerialize(true, $sxe->addChild('periodType'));
         }
-        if (0 < count($this->period)) {
-            foreach ($this->period as $period) {
-                $period->xmlSerialize(true, $sxe->addChild('period'));
-            }
+        foreach ($this->period as $period) {
+            $period->xmlSerialize(true, $sxe->addChild('period'));
         }
-        if (0 < count($this->usePeriod)) {
-            foreach ($this->usePeriod as $usePeriod) {
-                $usePeriod->xmlSerialize(true, $sxe->addChild('usePeriod'));
-            }
+        foreach ($this->usePeriod as $usePeriod) {
+            $usePeriod->xmlSerialize(true, $sxe->addChild('usePeriod'));
         }
         if (isset($this->text)) {
             $this->text->xmlSerialize(true, $sxe->addChild('text'));
         }
-        if (0 < count($this->linkId)) {
-            foreach ($this->linkId as $linkId) {
-                $linkId->xmlSerialize(true, $sxe->addChild('linkId'));
-            }
+        foreach ($this->linkId as $linkId) {
+            $linkId->xmlSerialize(true, $sxe->addChild('linkId'));
         }
-        if (0 < count($this->answer)) {
-            foreach ($this->answer as $answer) {
-                $answer->xmlSerialize(true, $sxe->addChild('answer'));
-            }
+        foreach ($this->answer as $answer) {
+            $answer->xmlSerialize(true, $sxe->addChild('answer'));
         }
-        if (0 < count($this->securityLabelNumber)) {
-            foreach ($this->securityLabelNumber as $securityLabelNumber) {
-                $securityLabelNumber->xmlSerialize(true, $sxe->addChild('securityLabelNumber'));
-            }
+        foreach ($this->securityLabelNumber as $securityLabelNumber) {
+            $securityLabelNumber->xmlSerialize(true, $sxe->addChild('securityLabelNumber'));
         }
-        if (0 < count($this->valuedItem)) {
-            foreach ($this->valuedItem as $valuedItem) {
-                $valuedItem->xmlSerialize(true, $sxe->addChild('valuedItem'));
-            }
+        foreach ($this->valuedItem as $valuedItem) {
+            $valuedItem->xmlSerialize(true, $sxe->addChild('valuedItem'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -6,22 +6,11 @@
  * Functions for collection/displaying/sending patient reminders. This is
  * part of the CDR engine, which can be found at library/clinical_rules.php.
  *
- * Copyright (C) 2010-2012 Brady Miller <brady.g.miller@gmail.com>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author  Brady Miller <brady.g.miller@gmail.com>
- * @link    https://www.open-emr.org
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2010-2012 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 /**
@@ -38,7 +27,7 @@ require_once(__DIR__ . "/maviq_phone_api.php");
 /**
  * Display the patient reminder widget.
  *
- * @param  integer  $patient_id  pid of selected patient
+ * @param int $patient_id pid of selected patient
  * @param  string   $dateTarget  target date (format Y-m-d H:i:s). If blank then will test with current date as target.
  */
 function patient_reminder_widget($patient_id, $dateTarget = ''): void
@@ -99,9 +88,9 @@ function patient_reminder_widget($patient_id, $dateTarget = ''): void
  * </pre>
  *
  * @param  string   $dateTarget  target date (format Y-m-d H:i:s). If blank then will test with current date as target.
- * @param  integer  $batchSize   number of patients to batch (default is 25; plan to optimize this default setting in the future)
- * @param  integer  $report_id   id of report in database (if already bookmarked)
- * @param  boolean  $also_send   if TRUE, then will also call send_reminder when done
+ * @param int $batchSize number of patients to batch (default is 25; plan to optimize this default setting in the future)
+ * @param int $report_id id of report in database (if already bookmarked)
+ * @param bool $also_send if TRUE, then will also call send_reminder when done
  * @return array                 see above for data structure of returned array
  */
 function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $report_id = null, $also_send = false)
@@ -182,8 +171,6 @@ function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $repor
 }
 
 /**
- * Function to update reminders.
- *
  * Function that updates reminders and returns an array with a specific data structure.
  * <pre>The data structure of the return array includes the following elements
  *  'total_active_actions'         - Number of active actions.
@@ -198,12 +185,12 @@ function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $repor
  * </pre>
  *
  * @param  string   $dateTarget  target date (format Y-m-d H:i:s). If blank then will test with current date as target.
- * @param  integer  $patient_id  pid of patient. If blank then will check all patients.
- * @param  integer  $start       applicable patient to start at (when batching process)
- * @param  integer  $batchSize   number of patients to batch (when batching process)
+ * @param int $patient_id pid of patient. If blank then will check all patients.
+ * @param int $start applicable patient to start at (when batching process)
+ * @param int $batchSize number of patients to batch (when batching process)
  * @return array                 see above for data structure of returned array
  */
-function update_reminders($dateTarget = '', $patient_id = '', $start = null, $batchSize = null)
+function update_reminders($dateTarget = '', $patient_id = '', $start = null, $batchSize = null): array
 {
 
     $logging = [];
@@ -325,8 +312,6 @@ function update_reminders($dateTarget = '', $patient_id = '', $start = null, $ba
 
 
 /**
- * Function to send reminders.
- *
  * Function that sends reminders and returns an array with a specific data structure.
  * <pre>The data structure of the return array includes the following elements
  *   'total_pre_unsent_reminders'  - Number of reminders before processing.
@@ -339,7 +324,7 @@ function update_reminders($dateTarget = '', $patient_id = '', $start = null, $ba
  *
  * @return array                 see above for data structure of returned array
  */
-function send_reminders()
+function send_reminders(): array
 {
 
     $logging = [];
@@ -437,7 +422,7 @@ function send_reminders()
 /**
  * Function to fetch reminders.
  *
- * @param  integer/array  $patient_id  pid(s) of patient(s).
+ * @param int|array $patient_id pid(s) of patient(s).
  * @param  string         $type        Can choose unsent ('unsent') vs all active (BLANK) reminders
  * @param  string         $due_status  due status of reminders (soon_due,due,past_due). If blank, then will return all.
  * @param  string         $select      Select component of select statement. If blank, then will return all columns.

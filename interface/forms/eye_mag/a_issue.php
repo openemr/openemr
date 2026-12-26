@@ -19,32 +19,43 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 /*
 TODO: Code cleanup */
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\SmokingStatusCodes;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\IssueQuickPick;
+use OpenEMR\Services\CodeTypesService;
 
 $form_folder = "eye_mag";
 require_once('../../globals.php');
 
 
-require_once(OEGlobalsBag::getInstance()->get('srcdir') . '/lists.inc.php');
-require_once(OEGlobalsBag::getInstance()->get('srcdir') . '/patient.inc.php');
-require_once(OEGlobalsBag::getInstance()->get('srcdir') . '/options.inc.php');
-require_once(OEGlobalsBag::getInstance()->get('fileroot') . '/custom/code_types.inc.php');
-require_once(OEGlobalsBag::getInstance()->get('srcdir') . '/csv_like_join.php');
+require_once(OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php');
 require_once("../../forms/" . $form_folder . "/php/" . $form_folder . "_functions.php");
 
 
-$pid = (int) (empty($_REQUEST['pid']) ? $pid : $_REQUEST['pid']);
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+// Deep-linked page opened via URL with ?pid=X; use the query bag (typed int,
+// no in-band sentinel). Falls back to the current session pid when the URL
+// omits pid (in-encounter navigation).
+$requestPid = CurrentRequest::get()->query->getInt('pid');
+$pid = $requestPid > 0 ? $requestPid : PatientSessionUtil::getPid();
 $info_msg = "";
 
-$session = SessionWrapperFactory::getInstance()->getActiveSession();
+$ISSUE_TYPES = IssueTypeRegistry::issueTypes();
+$ISSUE_CLASSIFICATIONS = IssueTypeRegistry::issueClassifications();
 
 // A nonempty thisenc means we are to link the issue to the encounter.
 // ie. we are going to use this as a billing issue?
@@ -54,9 +65,6 @@ $encounter = 0 + (empty($_REQUEST['encounter']) ? $session->get('encounter') : $
 $issue = $_REQUEST['issue'] ?? '';
 $deletion = $_REQUEST['deletion'] ?? '';
 $form_save = $_REQUEST['form_save'] ?? '';
-if (!$pid) {
-    $pid = $session->get('pid');
-}
 
 $form_id = $_REQUEST['form_id'];
 $form_type = $_REQUEST['form_type'];
@@ -75,6 +83,17 @@ if (
     AccessDeniedHelper::deny('Adding eye exam issue is not authorized');
 }
 
+// Align session pid with the URL patient so the wrapping chart header and
+// menu render for the same patient the queries below load. Placed after the
+// ACL check above so an unauthorized caller cannot pollute session pid.
+// Fires on bootstrap (empty session) AND on context switch (bookmark for a
+// different patient while another chart is open). Both need a CSRF token
+// in the link.
+if ($requestPid > 0 && $requestPid !== PatientSessionUtil::getPid()) {
+    PatientSessionUtil::requireCsrfForLinkSwitch(CurrentRequest::get(), $requestPid);
+    setpid($requestPid);
+}
+
 $PMSFH = build_PMSFH($pid);
 $patient = getPatientData($pid, "*");
 $providerID = findProvider($pid, $encounter);
@@ -83,6 +102,7 @@ if (!($session->get('providerID') ?? '') && $providerID) {
 }
 
 $irow = [];
+$subtype = '';
 if ($issue) {
     $irow = sqlQuery("SELECT * FROM lists WHERE id = ?", [
         $issue
@@ -92,6 +112,7 @@ if ($issue) {
     $irow['subtype'] = $subtype;
 }
 
+$type_index = 0;
 if (!empty($irow['type'])) {
     foreach ($ISSUE_TYPES as $key => $value) {
         if ($key == $irow['type']) {
@@ -101,15 +122,24 @@ if (!empty($irow['type'])) {
     }
 }
 
-$given = "ROSGENERAL,ROSHEENT,ROSCV,ROSPULM,ROSGI,ROSGU,ROSDERM,ROSNEURO,ROSPSYCH,ROSMUSCULO,ROSIMMUNO,ROSENDOCRINE,ROSCOMMENTS";
-$query = "SELECT $given from form_eye_ros where id=? and pid=?";
-$rres = sqlQuery($query, [
-    $form_id,
-    $pid
-]);
-foreach (explode(',', $given) as $item) {
-    ${$item} = $rres[$item];
-}
+$rres = sqlQuery(
+    "SELECT ROSGENERAL, ROSHEENT, ROSCV, ROSPULM, ROSGI, ROSGU, ROSDERM, ROSNEURO, ROSPSYCH, ROSMUSCULO, ROSIMMUNO, ROSENDOCRINE, ROSCOMMENTS"
+    . " FROM form_eye_ros WHERE id = ? AND pid = ?",
+    [$form_id, $pid]
+);
+$ROSGENERAL    = $rres['ROSGENERAL']    ?? '';
+$ROSHEENT      = $rres['ROSHEENT']      ?? '';
+$ROSCV         = $rres['ROSCV']         ?? '';
+$ROSPULM       = $rres['ROSPULM']       ?? '';
+$ROSGI         = $rres['ROSGI']         ?? '';
+$ROSGU         = $rres['ROSGU']         ?? '';
+$ROSDERM       = $rres['ROSDERM']       ?? '';
+$ROSNEURO      = $rres['ROSNEURO']      ?? '';
+$ROSPSYCH      = $rres['ROSPSYCH']      ?? '';
+$ROSMUSCULO    = $rres['ROSMUSCULO']    ?? '';
+$ROSIMMUNO     = $rres['ROSIMMUNO']     ?? '';
+$ROSENDOCRINE  = $rres['ROSENDOCRINE']  ?? '';
+$ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
 ?>
 <html>
 <head>
@@ -118,110 +148,41 @@ foreach (explode(',', $given) as $item) {
         var aitypes = new Array(); // issue type attributes
         var aopts = new Array(); // Option objects
         <?php
-//This builds the little quick pick list in this section.
+// This builds the little quick pick list in this section.
 // If the provider has more 2 items already defined in the last month, they are collated
 // and ranked by frequency, sort alphabetically and <=10 are listed.
 // If not, we use the defaults from list_options/
-        $i = '0';
         $providerID = $session->get('providerID');
+        $quickPickProviderId = is_numeric($providerID) ? (int) $providerID : 0;
         foreach ($PMSFH[0] as $key => $value) {
             echo " aopts['" . attr($key) . "'] = [];\n";
-            $local = '1';
             echo " aitypes['" . attr($key) . "'] = '0';\n";
-            if ($key == "PMH") { // "0" = medical_problem_issue_list leave out Dental "4"
-                $qry = sqlStatement("SELECT title, title as option_id, diagnosis as codes, count(title) AS freq  FROM `lists` WHERE `type` LIKE ? and subtype = '' and pid in (select pid from form_encounter where provider_id =? and date BETWEEN NOW() - INTERVAL 30 DAY AND NOW()) GROUP BY title order by freq desc limit 20", [
-                    "medical_problem",
-                    $providerID
-                ]);
 
-                if (sqlNumRows($qry) < '4') { //if they are just starting out, use the list_options for all
-                    $qry = sqlStatement("SELECT * FROM list_options WHERE list_id = ? and subtype not like 'eye'", [
-                        "medical_problem_issue_list"
-                    ]);
-                }
-            } elseif ($key == "Medication") {
-                $qry = sqlStatement("SELECT title, title as option_id, diagnosis as codes, count(title) AS freq  FROM `lists` WHERE `type` LIKE ? and subtype = '' and pid in (select pid from form_encounter where provider_id =? and date BETWEEN NOW() - INTERVAL 30 DAY AND NOW()) GROUP BY title order by freq desc limit 10", [
-                    "medication",
-                    $providerID
-                ]);
-                if (sqlNumRows($qry) < '4') { //if they are just starting out, use the list_options for all
-                    $qry = sqlStatement("SELECT * FROM list_options WHERE list_id = ? and subtype not like 'eye'", [
-                        "medication_issue_list"
-                    ]);
-                }
-            } elseif ($key == "Surgery") {
-                $qry = sqlStatement("SELECT title, title as option_id, diagnosis as codes, count(title) AS freq  FROM `lists` WHERE `type` LIKE ? and
-    subtype = '' and pid in (select pid from form_encounter where provider_id =?
-    and date BETWEEN NOW() - INTERVAL 30 DAY AND NOW()) GROUP BY title order by freq desc limit 10", [
-                    "surgery",
-                    $providerID
-                ]);
-
-                if (sqlNumRows($qry) < '4') { //if they are just starting out, use the list_options for all
-                    $qry = sqlStatement("SELECT * FROM list_options WHERE list_id = ? and subtype not like 'eye'", [
-                        "surgery_issue_list"
-                    ]);
-                }
-            } elseif ($key == "Allergy") {
-                $qry = sqlStatement("SELECT title, title as option_id, diagnosis as codes, count(title) AS freq  FROM `lists` WHERE `type` LIKE ? and subtype = '' and pid in (select pid from form_encounter where provider_id =? and date BETWEEN NOW() - INTERVAL 30 DAY AND NOW()) GROUP BY title order by freq desc limit 10", [
-                    "allergy",
-                    $providerID
-                ]);
-                if (sqlNumRows($qry) < '4') { //if they are just starting out, use the list_options for all
-                    $qry = sqlStatement("SELECT * FROM list_options WHERE list_id = ? and subtype not like 'eye'", [
-                        "allergy_issue_list"
-                    ]);
-                }
-            } elseif ($key == "POH") { // POH medical group
-                $query = "SELECT title, title as option_id, diagnosis as codes, count(title) AS freq  FROM `lists` WHERE `type` LIKE 'medical_problem' and subtype = 'eye' and pid in (select pid from form_encounter where provider_id =? and date BETWEEN NOW() - INTERVAL 30 DAY AND NOW()) GROUP BY title order by freq desc limit 10";
-                $qry = sqlStatement($query, [
-                    $providerID
-                ]);
-                if (sqlNumRows($qry) < '4') { //if they are just starting out, use the list_options for all
-                    $qry = sqlStatement("SELECT * FROM list_options WHERE list_id = 'medical_problem_issue_list' and subtype = 'eye'");
-                }
-            } elseif ($key == "POS") { // POS surgery group
-                $query = "SELECT title, title as option_id, diagnosis as codes, count(title) AS freq  FROM `lists` WHERE `type` LIKE 'surgery' and subtype = 'eye' and pid in (select pid from form_encounter where provider_id =? and date BETWEEN NOW() - INTERVAL 30 DAY AND NOW()) GROUP BY title order by freq desc limit 10";
-                $qry = sqlStatement($query, [
-                    $providerID
-                ]);
-
-                if (sqlNumRows($qry) < '4') { //if they are just starting out, use the list_options for all
-                    $qry = sqlStatement("SELECT * FROM list_options WHERE list_id = 'surgery_issue_list' and subtype = 'eye'");
-                }
-            } elseif ($key == "Eye Meds") { // POS surgery group
-                $query = "SELECT title, title as option_id, diagnosis as codes, count(title) AS freq FROM `lists` WHERE `type` LIKE 'medication' and subtype = 'eye' and pid in ( select pid from form_encounter where provider_id =? and date BETWEEN NOW() - INTERVAL 30 DAY AND NOW()) GROUP BY title order by freq desc limit 10";
-                $qry = sqlStatement($query, [
-                    $providerID
-                ]);
-                if (sqlNumRows($qry) < '4') { //if they are just starting out, use the list_options for all
-                    $qry = sqlStatement("SELECT * FROM list_options WHERE list_id = 'medication_issue_list' and subtype = 'eye'");
-                }
-            } elseif ($key == "FH") {
-                $local = "";
-                $qry = "";
-            } elseif ($key == "SOCH") {
-                $local = "";
-                $qry = "";
-            } elseif ($key == "ROS") {
-                $local = "";
-                $qry = "";
+            // FH, SocHx and ROS have no quick-pick list of their own; they are built below.
+            $panel = IssueQuickPick::tryFrom($key);
+            if ($panel === null) {
+                continue;
             }
 
-            if ($local == "1") { // leave FH/SocHx/ROS for later - done below separately
-                while ($res = sqlFetchArray($qry ?? '')) { //Should we take the top 10 and display alphabetically?
-                    echo " aopts['" . attr($key) . "'][aopts['" . attr($key) . "'].length] = new Option(" . js_escape(xl_list_label(trim((string) $res['title']))) . ", " . js_escape(trim((string) $res['option_id'])) . ", false, false);\n";
-                    if ($res['codes']) {
-                        echo " aopts['" . attr($key) . "'][aopts['" . attr($key) . "'].length-1].setAttribute('data-code','" . attr(trim((string) $res['codes'])) . "');\n";
-                    }
+            $recent = $panel->recentTitlesQuery($quickPickProviderId);
+            $picks = QueryUtils::fetchRecords($recent->sql, $recent->params);
+            if (count($picks) < IssueQuickPick::MIN_RECENT_TITLES) {
+                // The provider is just starting out; offer the stock list instead.
+                $stock = $panel->stockTitlesQuery();
+                $picks = QueryUtils::fetchRecords($stock->sql, $stock->params);
+            }
+
+            foreach ($picks as $res) { // Should we take the top 10 and display alphabetically?
+                echo " aopts['" . attr($key) . "'][aopts['" . attr($key) . "'].length] = new Option(" . js_escape(xl_list_label(trim((string) $res['title']))) . ", " . js_escape(trim((string) $res['option_id'])) . ", false, false);\n";
+                if ($res['codes']) {
+                    echo " aopts['" . attr($key) . "'][aopts['" . attr($key) . "'].length-1].setAttribute('data-code','" . attr(trim((string) $res['codes'])) . "');\n";
                 }
             }
-            ++$i;
         }
 
         ?>
 
-        <?php require(OEGlobalsBag::getInstance()->get('srcdir') . "/restoreSession.php"); ?>
+        <?php require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php"); ?>
 
         function newtype(index) {
             var f = document.forms[0];
@@ -487,11 +448,11 @@ foreach (explode(',', $given) as $item) {
             <?php
             if ((($irow['type'] ?? '') == 'PMH') || (($irow['type'] ?? '') == 'POH')) {
                 ?>
-            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr(collect_codetypes("medical_problem", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
+            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr((new CodeTypesService())->collectCodeTypes("medical_problem", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
                 <?php
             } else {
                 ?>
-            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr(collect_codetypes("diagnosis", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
+            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
                 <?php
             }
             ?>
@@ -502,12 +463,12 @@ foreach (explode(',', $given) as $item) {
         function validate() {
             var f = document.forms[0];
             if (f.form_begin.value > f.form_end.value && (f.form_end.value)) {
-                alert("<?php echo addslashes(xl('Please Enter End Date greater than Begin Date!')); ?>");
+                alert(<?php echo xlj('Please Enter End Date greater than Begin Date!'); ?>);
                 return false;
             }
             if (f.form_type.value != 'ROS' && f.form_type.value != 'FH' && f.form_type.value != 'SOCH') {
                 if (!f.form_title.value) {
-                    alert("<?php echo addslashes(xl('Please enter a title!')); ?>");
+                    alert(<?php echo xlj('Please enter a title!'); ?>);
                     return false;
                 }
             }
@@ -556,7 +517,7 @@ foreach (explode(',', $given) as $item) {
             //Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
             if (rbutton != "") {
                 if (code_options_js[rbutton] != "")
-                    $("#smoke_code").html(" ( " + code_options_js[rbutton] + " )");
+                    $("#smoke_code").text(" ( " + code_options_js[rbutton] + " )");
                 else
                     $("#smoke_code").html("");
             } else
@@ -590,14 +551,8 @@ foreach (explode(',', $given) as $item) {
             }
         }
         //Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
-        var code_options_js = Array();
-
         <?php
-        $smoke_codes = getSmokeCodes();
-
-        foreach ($smoke_codes as $val => $code) {
-            echo "code_options_js" . "['" . attr($val) . "']='" . attr($code) . "';\n";
-        }
+        echo 'var code_options_js = ' . SmokingStatusCodes::scriptLiteral(SmokingStatusCodes::fetch()) . ';' . PHP_EOL;
         ?>
 
     </script>
@@ -605,8 +560,9 @@ foreach (explode(',', $given) as $item) {
 
     <?php Header::setupHeader(['datetime-picker', 'purecss', 'shortcut', 'opener', 'dialog'  ]); ?>
 
-    <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->get('rootdir'); ?>/forms/<?php echo $form_folder; ?>/css/style.css">
-    <script src="<?php echo OEGlobalsBag::getInstance()->get('webroot'); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr($encounter); ?>&providerID=<?php echo attr($providerID); ?>"></script>
+    <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir(); ?>/forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
+    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/impplan_store.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr($encounter); ?>&providerID=<?php echo attr($providerID); ?>"></script>
 </head>
 
 <body>
@@ -621,45 +577,39 @@ foreach (explode(',', $given) as $item) {
                 global $counter_header;
                 $count_header = '0';
                 $output = [];
+                $HELLO = [];
                 foreach ($PMSFH[0] as $key => $value) {
                     $checked = '';
                     if ($key == "POH") {
                         $checked = " checked='checked' ";
                     }
 
-                    $key_short_title = $key;
-                    if ($key == "Medication") {
-                        $key_short_title = "Meds";
-                        $title = "Medications";
-                    }
-
-                    if ($key == "Problem") {
-                        $key_short_title = "PMH";
-                        $title = "Past Medical History";
-                    }
-
-                    if ($key == "Surgery") {
-                        $key_short_title = "Surg";
-                        $title = "Past Surgical History";
-                    }
-
-                    if ($key == "SOCH") {
-                        $key_short_title = "Soc";
-                        $title = "Social History";
-                    }
-                    if ($key == "Allergy") {
-                        $key_short_title = "All";
-                        $title = "Allergies";
-                    }
-                    if ($key == "Eye Meds") {
-                        $key_short_title = "EyeM";
-                        $title = "Eye Medications";
-                    }
-
-                    $HELLO[attr($key) ] = '<input type="radio" name="form_type" id="PMSFH_' . attr($key) . '" value="' . attr($key) . '" ' . $checked . ' onclick="top.restoreSession();newtype(\'' . attr($key) . '\');" /><span>' . '<label class="input-helper input-helper--checkbox" for="PMSFH_' . attr($key) . '" title="' . xla($title ?? '') . '" />' . xlt($key_short_title) . '</label></span>&nbsp;';
+                    // Translate fixed section labels with literal xla()/xlt() so
+                    // translation does not depend on the translate_lists global.
+                    [$titleAttr, $shortTitleText] = match ($key) {
+                        "Medication" => [xla("Medications"), xlt("Meds")],
+                        "Surgery"    => [xla("Past Surgical History"), xlt("Surg")],
+                        "SOCH"       => [xla("Social History"), xlt("Soc")],
+                        "Allergy"    => [xla("Allergies"), xlt("All")],
+                        "Eye Meds"   => [xla("Eye Medications"), xlt("EyeM")],
+                        "PMH"        => [xla("Past Medical History"), xlt("PMH")],
+                        "POH"        => ['', xlt("POH")],
+                        "POS"        => ['', xlt("POS")],
+                        "FH"         => ['', xlt("FH")],
+                        "ROS"        => ['', xlt("ROS")],
+                        default      => ['', text($key)],
+                    };
+                    $keyAttr = attr($key);
+                    $inputId = "PMSFH_{$keyAttr}";
+                    $HELLO[$keyAttr] = <<<HTML
+                        <input type="radio" name="form_type" id="{$inputId}" value="{$keyAttr}" {$checked} onclick="top.restoreSession();newtype('{$keyAttr}');" />
+                        <span>
+                            <label class="input-helper input-helper--checkbox" for="{$inputId}" title="{$titleAttr}">{$shortTitleText}</label>
+                        </span>&nbsp;
+                        HTML;
                 }
 
-//put them in the desired display order
+// put them in the desired display order
                 echo $HELLO['POH'] . $HELLO['POS'] . $HELLO['Eye Meds'] . $HELLO['PMH'] . $HELLO['Medication'] . $HELLO['Surgery'] . $HELLO['Allergy'] . $HELLO['FH'] . $HELLO['SOCH'] . $HELLO['ROS'];
                 ?>
             </div>
@@ -734,7 +684,7 @@ foreach (explode(',', $given) as $item) {
                             ?>
                         </td>
                         <td class="indent20">
-                            <a class="text-body" href="<?php echo OEGlobalsBag::getInstance()->get('webroot'); ?>/interface/super/edit_list.php?list_id=occurrence" target="RTop" title="<?php echo xla('Click here to Edit the Course/Occurrence List'); ?>"><i class="fa fa-pencil-alt fa-fw"></i></a>
+                            <a class="text-body" href="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/super/edit_list.php?list_id=occurrence" target="RTop" title="<?php echo xla('Click here to Edit the Course/Occurrence List'); ?>"><i class="fa fa-pencil-alt fa-fw"></i></a>
                         </td>
                     </tr>
 
@@ -837,6 +787,7 @@ foreach (explode(',', $given) as $item) {
                     }
 
                     $group_fields_query = sqlStatement("SELECT * FROM layout_options " . "WHERE form_id = 'HIS' AND group_id = '4' AND uor > 0 " . "ORDER BY seq");
+                    $result2 = [];
                     while ($group_fields = sqlFetchArray($group_fields_query)) {
                         $titlecols = $group_fields['titlecols'];
                         $datacols = $group_fields['datacols'];
@@ -878,8 +829,8 @@ foreach (explode(',', $given) as $item) {
 
                             $fldlength = empty($frow['fld_length']) ? 20 : $frow['fld_length'];
                             $fldlength = htmlspecialchars((string) $fldlength, ENT_QUOTES);
-                            $result2[$field_id]['resnote'] = htmlspecialchars((string) $result2[$field_id]['resnote'], ENT_QUOTES);
-                            $result2[$field_id]['resdate'] = htmlspecialchars((string) $result2[$field_id]['resdate'], ENT_QUOTES);
+                            $result2[$field_id]['resnote'] = htmlspecialchars($result2[$field_id]['resnote'], ENT_QUOTES);
+                            $result2[$field_id]['resdate'] = htmlspecialchars($result2[$field_id]['resdate'], ENT_QUOTES);
                         } elseif ($data_type == 2) {
                             $result2[$field_id]['resnote'] = nl2br(htmlspecialchars($currvalue, ENT_NOQUOTES));
                         }
@@ -916,7 +867,7 @@ foreach (explode(',', $given) as $item) {
                         <tr>
                             <td></td>
                             <td>
-                                <select name="form_tobacco" id="form_tobacco" onchange="radioChange(this.options[this.selectedIndex].value)" title="<?php xla('Tobacco use'); ?>">
+                                <select name="form_tobacco" id="form_tobacco" onchange="radioChange(this.options[this.selectedIndex].value)" title="<?php echo xla('Tobacco use'); ?>">
                                     <option value="" <?php if (($result2['tobacco']['reslist'] ?? '') == '') {
                                         echo "selected";
                                                      } ?>><?php echo xlt('Unassigned'); ?></option>
@@ -1377,7 +1328,7 @@ foreach (explode(',', $given) as $item) {
             <?php $datetimepicker_formatInput = true; ?>
             <?php $datetimepicker_minDate = false; ?>
             <?php $datetimepicker_maxDate = false; ?>
-            <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+            <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
             <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
         });
         $('.datepicker-past').datetimepicker({
@@ -1386,7 +1337,7 @@ foreach (explode(',', $given) as $item) {
             <?php $datetimepicker_formatInput = true; ?>
             <?php $datetimepicker_minDate = false; ?>
             <?php $datetimepicker_maxDate = '+1970/01/01'; ?>
-            <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+            <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
             <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
         });
         $('.datepicker-future').datetimepicker({
@@ -1395,7 +1346,7 @@ foreach (explode(',', $given) as $item) {
             <?php $datetimepicker_formatInput = true; ?>
             <?php $datetimepicker_minDate = '-1970/01/01'; ?>
             <?php $datetimepicker_maxDate = false; ?>
-            <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+            <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
             <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
         });
     });

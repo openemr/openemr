@@ -73,25 +73,25 @@ class FHIRSubstanceSpecificationStructure extends FHIRBackboneElement implements
      * Stereochemistry type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $stereochemistry = null;
+    public $stereochemistry;
 
     /**
      * Optical activity type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $opticalActivity = null;
+    public $opticalActivity;
 
     /**
      * Molecular formula.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $molecularFormula = null;
+    public $molecularFormula;
 
     /**
      * Specified per moiety according to the Hill system, i.e. first C, then H, then alphabetical, each moiety separated by a dot.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $molecularFormulaByMoiety = null;
+    public $molecularFormulaByMoiety;
 
     /**
      * Applicable for single substances that contain a radionuclide or a non-natural isotopic ratio.
@@ -103,7 +103,7 @@ class FHIRSubstanceSpecificationStructure extends FHIRBackboneElement implements
      * The molecular weight or weight range (for proteins, polymers or nucleic acids).
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationMolecularWeight
      */
-    public $molecularWeight = null;
+    public $molecularWeight;
 
     /**
      * Supporting literature.
@@ -395,15 +395,13 @@ class FHIRSubstanceSpecificationStructure extends FHIRBackboneElement implements
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceSpecificationStructure xmlns="http://hl7.org/fhir"></SubstanceSpecificationStructure>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceSpecificationStructure xmlns="http://hl7.org/fhir"></SubstanceSpecificationStructure>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->stereochemistry)) {
             $this->stereochemistry->xmlSerialize(true, $sxe->addChild('stereochemistry'));
@@ -417,23 +415,17 @@ class FHIRSubstanceSpecificationStructure extends FHIRBackboneElement implements
         if (isset($this->molecularFormulaByMoiety)) {
             $this->molecularFormulaByMoiety->xmlSerialize(true, $sxe->addChild('molecularFormulaByMoiety'));
         }
-        if (0 < count($this->isotope)) {
-            foreach ($this->isotope as $isotope) {
-                $isotope->xmlSerialize(true, $sxe->addChild('isotope'));
-            }
+        foreach ($this->isotope as $isotope) {
+            $isotope->xmlSerialize(true, $sxe->addChild('isotope'));
         }
         if (isset($this->molecularWeight)) {
             $this->molecularWeight->xmlSerialize(true, $sxe->addChild('molecularWeight'));
         }
-        if (0 < count($this->source)) {
-            foreach ($this->source as $source) {
-                $source->xmlSerialize(true, $sxe->addChild('source'));
-            }
+        foreach ($this->source as $source) {
+            $source->xmlSerialize(true, $sxe->addChild('source'));
         }
-        if (0 < count($this->representation)) {
-            foreach ($this->representation as $representation) {
-                $representation->xmlSerialize(true, $sxe->addChild('representation'));
-            }
+        foreach ($this->representation as $representation) {
+            $representation->xmlSerialize(true, $sxe->addChild('representation'));
         }
         if ($returnSXE) {
             return $sxe;

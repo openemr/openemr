@@ -1,13 +1,13 @@
 <?php
 
-// Copyright (C) 2010 Maviq <info@maviq.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010 Maviq <info@maviq.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
+use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Core\OEGlobalsBag;
 
 if (!extension_loaded("curl")) {
@@ -20,7 +20,7 @@ class MaviqClient
     {
     }
 
-    public function sendRequest($path, $method = "POST", $vars = [])
+    public function sendRequest($path, $method = "POST", $vars = []): RestResponse
     {
 
         echo "Path: {$path}\n";
@@ -128,7 +128,7 @@ class RestResponse
         $this->Url = $matches[1];
         $this->QueryString = $matches[2];
         if ($this->HttpStatus != 204) {
-            $this->ResponseXml = @simplexml_load_string((string) $this->ResponseText);
+            $this->ResponseXml = XmlUtils::tryLoadString((string) $this->ResponseText);
         }
 
         if ($this->IsError = ($this->HttpStatus >= 400)) {

@@ -21,7 +21,6 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -32,9 +31,7 @@ use OpenEMR\Core\OEGlobalsBag;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 // Specify if product or warehouse is the first column.
@@ -99,17 +96,6 @@ function getEndInventory($product_id = 0, $warehouse_id = '~')
 
 /**
  * Render a line item for the inventory activity report HTML table.
- *
- * @param int $product_id
- * @param int $warehouse_id
- * @param int $patient_id
- * @param int $encounter_id
- * @param string $rowprod
- * @param string $rowwh
- * @param string $transdate
- * @param array $qtys
- * @param string $irnumber
- * @return void
  */
 function inventoryActivityLineItem(
     int $product_id,
@@ -224,10 +210,12 @@ function inventoryActivityLineItem(
 
         $secqtys = [0, 0, 0, 0, 0];
         if ($product_first) {
-            $whleft = $warehouse = $rowwh;
+            $whleft = $rowwh;
+            $warehouse = $rowwh;
             $last_warehouse_id = $warehouse_id;
         } else {
-            $prodleft = $product = $rowprod;
+            $prodleft = $rowprod;
+            $product = $rowprod;
             $last_product_id = $product_id;
         }
     }
@@ -283,10 +271,12 @@ function inventoryActivityLineItem(
 
         $priqtys = [0, 0, 0, 0, 0];
         if ($product_first) {
-            $prodleft = $product = $rowprod;
+            $prodleft = $rowprod;
+            $product = $rowprod;
             $last_product_id = $product_id;
         } else {
-            $whleft = $warehouse = $rowwh;
+            $whleft = $rowwh;
+            $warehouse = $rowwh;
             $last_warehouse_id = $warehouse_id;
         }
     }
@@ -390,29 +380,29 @@ if ($form_action == 'export') {
     header("Content-Description: File Transfer");
   // CSV headers:
     if ($product_first) {
-        echo csvEscape(xl('Product')) . ',';
-        echo csvEscape(xl('Warehouse')) . ',';
+        echo xlc('Product') . ',';
+        echo xlc('Warehouse') . ',';
     } else {
-        echo csvEscape(xl('Warehouse')) . ',';
-        echo csvEscape(xl('Product')) . ',';
+        echo xlc('Warehouse') . ',';
+        echo xlc('Product') . ',';
     }
 
     if ($_POST['form_details']) {
-        echo csvEscape(xl('Date')) . ',';
-        echo csvEscape(xl('Invoice')) . ',';
-        echo csvEscape(xl('Sales')) . ',';
-        echo csvEscape(xl('Distributions')) . ',';
-        echo csvEscape(xl('Purchases')) . ',';
-        echo csvEscape(xl('Transfers')) . ',';
-        echo csvEscape(xl('Adjustments')) . "\n";
+        echo xlc('Date') . ',';
+        echo xlc('Invoice') . ',';
+        echo xlc('Sales') . ',';
+        echo xlc('Distributions') . ',';
+        echo xlc('Purchases') . ',';
+        echo xlc('Transfers') . ',';
+        echo xlc('Adjustments') . "\n";
     } else {
-        echo csvEscape(xl('Start')) . ',';
-        echo csvEscape(xl('Sales')) . ',';
-        echo csvEscape(xl('Distributions')) . ',';
-        echo csvEscape(xl('Purchases')) . ',';
-        echo csvEscape(xl('Transfers')) . ',';
-        echo csvEscape(xl('Adjustments')) . ',';
-        echo csvEscape(xl('End')) . "\n";
+        echo xlc('Start') . ',';
+        echo xlc('Sales') . ',';
+        echo xlc('Distributions') . ',';
+        echo xlc('Purchases') . ',';
+        echo xlc('Transfers') . ',';
+        echo xlc('Adjustments') . ',';
+        echo xlc('End') . "\n";
     }
 } else { // end export
     ?>
@@ -457,7 +447,7 @@ table.mymaintable td, table.mymaintable th {
             <?php $datetimepicker_timepicker = false; ?>
             <?php $datetimepicker_showseconds = false; ?>
             <?php $datetimepicker_formatInput = true; ?>
-            <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+            <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
             <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
         });
     });
@@ -658,7 +648,7 @@ if ($form_action) { // if submit or export
     // If a product was specified.
     if ($form_product) {
         $query .= " AND di.drug_id = ?";
-        array_push($sqlBindArray, $form_product);
+        $sqlBindArray[] = $form_product;
     }
 
     if ($product_first) {

@@ -6,7 +6,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc.
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -40,7 +40,7 @@ class PopulationSelectorsHost
 }
 
 #[Group('isolated')]
-class PopulationSelectorsTest extends TestCase
+final class PopulationSelectorsTest extends TestCase
 {
     /** @param list<PopulationRecord> $populations */
     private function makeHost(array $populations): PopulationSelectorsHost

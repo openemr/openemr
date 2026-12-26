@@ -2,6 +2,7 @@
 
 /**
  * CreateAPIDocumentation.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -16,7 +17,7 @@ use OpenApi\Analysers\ReflectionAnalyser;
 use OpenApi\Generator;
 use OpenApi\Processors\DocBlockDescriptions;
 use OpenApi\Processors\OperationId;
-use OpenApi\SourceFinder;
+use OpenApi\Utils\SourceFinder;
 use OpenEMR\Core\OEGlobalsBag;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputDefinition;
@@ -41,11 +42,7 @@ class CreateAPIDocumentationCommand extends Command
     }
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        // Use $GLOBALS directly instead of OEGlobalsBag because bin/console
-        // sets up $GLOBALS['fileroot'] before the command runs, but OEGlobalsBag
-        // may not be fully initialized when --skip-globals is used.
-        /** @var string $fileroot */
-        $fileroot = OEGlobalsBag::getInstance()->get('fileroot');
+        $fileroot = OEGlobalsBag::getInstance()->getProjectDir();
         $fileDestinationFolder = $fileroot . DIRECTORY_SEPARATOR . "swagger" . DIRECTORY_SEPARATOR;
         $fileDestinationYaml =  $fileDestinationFolder . "openemr-api.yaml";
 
@@ -63,7 +60,6 @@ class CreateAPIDocumentationCommand extends Command
         $openapi = $generator
             ->setAnalyser($analyser)
             ->generate(new SourceFinder([
-                $fileroot . '/_rest_routes.inc.php',
                 $fileroot . '/apis/routes',
                 $fileroot . '/src/RestControllers',
             ]));
@@ -98,11 +94,11 @@ class CreateAPIDocumentationCommand extends Command
         if ($resultYaml === false) {
             $output->writeln("No write access to " . $fileDestinationYaml);
             return Command::FAILURE;
-        } else {
-            $output->writeln("API file generated at " . $fileDestinationYaml);
-            $output->writeln("Your API documentation can now be viewed by going to <webroot>/swagger/");
-            $output->writeln("For example on the easy docker installation this would be https://localhost:9300/swagger/");
-            return Command::SUCCESS;
         }
+
+        $output->writeln("API file generated at " . $fileDestinationYaml);
+        $output->writeln("Your API documentation can now be viewed by going to <webroot>/swagger/");
+        $output->writeln("For example on the easy docker installation this would be https://localhost:9300/swagger/");
+        return Command::SUCCESS;
     }
 }

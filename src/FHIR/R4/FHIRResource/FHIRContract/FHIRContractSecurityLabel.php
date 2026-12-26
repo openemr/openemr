@@ -79,7 +79,7 @@ class FHIRContractSecurityLabel extends FHIRBackboneElement implements \JsonSeri
      * Security label privacy tag that species the level of confidentiality protection required for this term and/or term elements.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $classification = null;
+    public $classification;
 
     /**
      * Security label privacy tag that species the applicable privacy and security policies governing this term and/or term elements.
@@ -267,33 +267,25 @@ class FHIRContractSecurityLabel extends FHIRBackboneElement implements \JsonSeri
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ContractSecurityLabel xmlns="http://hl7.org/fhir"></ContractSecurityLabel>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ContractSecurityLabel xmlns="http://hl7.org/fhir"></ContractSecurityLabel>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->number)) {
-            foreach ($this->number as $number) {
-                $number->xmlSerialize(true, $sxe->addChild('number'));
-            }
+        foreach ($this->number as $number) {
+            $number->xmlSerialize(true, $sxe->addChild('number'));
         }
         if (isset($this->classification)) {
             $this->classification->xmlSerialize(true, $sxe->addChild('classification'));
         }
-        if (0 < count($this->category)) {
-            foreach ($this->category as $category) {
-                $category->xmlSerialize(true, $sxe->addChild('category'));
-            }
+        foreach ($this->category as $category) {
+            $category->xmlSerialize(true, $sxe->addChild('category'));
         }
-        if (0 < count($this->control)) {
-            foreach ($this->control as $control) {
-                $control->xmlSerialize(true, $sxe->addChild('control'));
-            }
+        foreach ($this->control as $control) {
+            $control->xmlSerialize(true, $sxe->addChild('control'));
         }
         if ($returnSXE) {
             return $sxe;

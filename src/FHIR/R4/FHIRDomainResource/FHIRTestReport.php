@@ -74,49 +74,49 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      * Identifier for the TestScript assigned for external purposes outside the context of FHIR.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * A free text natural language name identifying the executed TestScript.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * The current state of this test report.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTestReportStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Ideally this is an absolute URL that is used to identify the version-specific TestScript that was executed, matching the `TestScript.url`.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $testScript = null;
+    public $testScript;
 
     /**
      * The overall result from the execution of the TestScript.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTestReportResult
      */
-    public $result = null;
+    public $result;
 
     /**
      * The final score (percentage of tests passed) resulting from the execution of the TestScript.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $score = null;
+    public $score;
 
     /**
      * Name of the tester producing this report (Organization or individual).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $tester = null;
+    public $tester;
 
     /**
      * When the TestScript was executed and this TestReport was generated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $issued = null;
+    public $issued;
 
     /**
      * A participant in the test execution, either the execution engine, a client, or a server.
@@ -128,7 +128,7 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      * The results of the series of required setup operations before the tests were executed.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTestReport\FHIRTestReportSetup
      */
-    public $setup = null;
+    public $setup;
 
     /**
      * A test executed from the test script.
@@ -140,7 +140,7 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      * The results of the series of operations required to clean up after all the tests were executed (successfully or otherwise).
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTestReport\FHIRTestReportTeardown
      */
-    public $teardown = null;
+    public $teardown;
 
     /**
      * @var string
@@ -516,15 +516,13 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TestReport xmlns="http://hl7.org/fhir"></TestReport>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TestReport xmlns="http://hl7.org/fhir"></TestReport>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->identifier)) {
             $this->identifier->xmlSerialize(true, $sxe->addChild('identifier'));
@@ -550,18 +548,14 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->issued)) {
             $this->issued->xmlSerialize(true, $sxe->addChild('issued'));
         }
-        if (0 < count($this->participant)) {
-            foreach ($this->participant as $participant) {
-                $participant->xmlSerialize(true, $sxe->addChild('participant'));
-            }
+        foreach ($this->participant as $participant) {
+            $participant->xmlSerialize(true, $sxe->addChild('participant'));
         }
         if (isset($this->setup)) {
             $this->setup->xmlSerialize(true, $sxe->addChild('setup'));
         }
-        if (0 < count($this->test)) {
-            foreach ($this->test as $test) {
-                $test->xmlSerialize(true, $sxe->addChild('test'));
-            }
+        foreach ($this->test as $test) {
+            $test->xmlSerialize(true, $sxe->addChild('test'));
         }
         if (isset($this->teardown)) {
             $this->teardown->xmlSerialize(true, $sxe->addChild('teardown'));

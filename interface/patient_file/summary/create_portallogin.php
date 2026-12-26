@@ -23,11 +23,25 @@
  */
 
 require_once("../../globals.php");
-require_once('../../../library/amc.php');
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+$pid = $session->get('pid', 0);
 
 use OpenEMR\Common\{Csrf\CsrfUtils, Session\SessionWrapperFactory};
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Services\PatientAccessOnsiteService;
 use OpenEMR\Core\OEGlobalsBag;
+
+// Portal credential management; align the permission check with the
+// `patientportal/portal` administration surface.
+if (!AclMain::aclCheckCore('patientportal', 'portal')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patientportal/portal: Create Portal Login", xl("Patient Portal"));
+}
+// The service layer accepts pid=0 and will read/write `patient_access_onsite`
+// against that value; require an open chart before reaching it.
+if (!is_numeric($pid) || (int) $pid <= 0) {
+    AccessDeniedHelper::denyWithTemplate("No patient selected: Create Portal Login", xl("Patient Portal"));
+}
 
 $patientAccessOnSiteService = new PatientAccessOnsiteService();
 $credentials = $patientAccessOnSiteService->getOnsiteCredentialsForPid($pid);
@@ -41,14 +55,11 @@ if ($option == '2') {
     $forced_reset_disable = 1; // sets database to ignore force reset on login
 }
 
-$session = SessionWrapperFactory::getInstance()->getActiveSession();
 $credPlainMessage = '';
 $credEmailSent = false;
 $credEmailAddress = '';
 if (isset($_POST['form_save']) && $_POST['form_save'] === 'submit') {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     $postForcedResetDisable = $_POST['forced_reset_disable'] ?? 0;
     $rawForcedResetDisable = is_numeric($postForcedResetDisable) ? intval($postForcedResetDisable) : 0;
     $forced_reset_disable = $option == '2' ? $rawForcedResetDisable : $option;

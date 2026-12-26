@@ -47,7 +47,7 @@ class EDI270
     {
     }
 
-    public static function createISA($row, $X12info, $segTer, $compEleSep)
+    public static function createISA($row, $X12info, $segTer, $compEleSep): string
     {
         $ISA = [];
         $ISA[0] = "ISA"; // Interchange Control Header Segment ID
@@ -78,7 +78,7 @@ class EDI270
     }
 
 // GS Segment  - EDI-270 format
-    public static function createGS($row, $X12info, $segTer, $compEleSep)
+    public static function createGS($row, $X12info, $segTer, $compEleSep): string
     {
         $GS = [];
         $GS[0] = "GS";                      // Functional Group Header Segment ID
@@ -96,7 +96,7 @@ class EDI270
     }
 
 // ST Segment  - EDI-270 format
-    public static function createST($row, $X12info, $segTer, $compEleSep)
+    public static function createST($row, $X12info, $segTer, $compEleSep): string
     {
         $ST = [];
         $ST[0] = "ST";                              // Transaction Set Header Segment ID
@@ -109,7 +109,7 @@ class EDI270
     }
 
 // BHT Segment  - EDI-270 format
-    public static function createBHT($row, $X12info, $segTer, $compEleSep)
+    public static function createBHT($row, $X12info, $segTer, $compEleSep): string
     {
         $BHT = [];
         $BHT[0] = "BHT";                        // Beginning of Hierarchical Transaction Segment ID
@@ -126,7 +126,7 @@ class EDI270
     }
 
 // HL Segment  - EDI-270 format
-    public static function createHL($row, $nHlCounter, $X12info, $segTer, $compEleSep)
+    public static function createHL($row, $nHlCounter, $X12info, $segTer, $compEleSep): string
     {
         $HL = [];
         $HL[0] = "HL";             // Hierarchical Level Segment ID
@@ -151,7 +151,7 @@ class EDI270
     }
 
 // NM1 Segment  - EDI-270 format
-    public static function createNM1($row, $nm1Cast, $X12info, $segTer, $compEleSep)
+    public static function createNM1($row, $nm1Cast, $X12info, $segTer, $compEleSep): string
     {
         $NM1 = [];
         $NM1[0] = "NM1";                    // Subscriber Name Segment ID
@@ -203,7 +203,7 @@ class EDI270
     }
 
 // REF Segment  - EDI-270 format
-    public static function createREF($row, $ref, $X12info, $segTer, $compEleSep)
+    public static function createREF($row, $ref, $X12info, $segTer, $compEleSep): string
     {
         $REF = [];
         $REF[0] = "REF";                            // Subscriber Additional Identification    does not want this for anything
@@ -220,7 +220,7 @@ class EDI270
     }
 
 // TRN Segment - EDI-270 format
-    public function createTRN($row, $tracno, $refiden, $X12info, $segTer, $compEleSep)
+    public function createTRN($row, $tracno, $refiden, $X12info, $segTer, $compEleSep): string
     {
         $TRN = [];
         $TRN[0] = "TRN";                        // Subscriber Trace Number Segment ID
@@ -234,7 +234,7 @@ class EDI270
     }
 
 // DMG Segment - EDI-270 format
-    public static function createDMG($row, $X12info, $segTer, $compEleSep)
+    public static function createDMG($row, $X12info, $segTer, $compEleSep): string
     {
         $DMG = [];
         $DMG[0] = "DMG";                            // Date or Time or Period Segment ID
@@ -247,7 +247,7 @@ class EDI270
     }
 
 // DTP Segment - EDI-270 format
-    public static function createDTP($row, $qual, $X12info, $segTer, $compEleSep)
+    public static function createDTP($row, $qual, $X12info, $segTer, $compEleSep): string
     {
         $DTP = [];
         $DTP[0] = "DTP";                            // Date or Time or Period Segment ID
@@ -269,7 +269,7 @@ class EDI270
     }
 
 // EQ Segment - EDI-270 format
-    public static function createEQ($row, $X12info, $segTer, $compEleSep)
+    public static function createEQ($row, $X12info, $segTer, $compEleSep): string
     {
         $EQ = [];
         $EQ[0] = "EQ";                                     // Subscriber Eligibility or Benefit Inquiry Information
@@ -280,7 +280,7 @@ class EDI270
     }
 
 // SE Segment - EDI-270 format
-    public static function createSE($row, $segmentcount, $X12info, $segTer, $compEleSep)
+    public static function createSE($row, $segmentcount, $X12info, $segTer, $compEleSep): string
     {
         $SE = [];
         $SE[0] = "SE";                              // Transaction Set Trailer Segment ID
@@ -292,7 +292,7 @@ class EDI270
     }
 
 // GE Segment - EDI-270 format
-    public static function createGE($row, $X12info, $segTer, $compEleSep)
+    public static function createGE($row, $X12info, $segTer, $compEleSep): string
     {
         $GE = [];
         $GE[0] = "GE";                          // Functional Group Trailer Segment ID
@@ -304,7 +304,7 @@ class EDI270
     }
 
 // IEA Segment - EDI-270 format
-    public static function createIEA($row, $X12info, $segTer, $compEleSep)
+    public static function createIEA($row, $X12info, $segTer, $compEleSep): string
     {
         $IEA = [];
         $IEA[0] = "IEA";                        // Interchange Control Trailer Segment ID
@@ -315,7 +315,7 @@ class EDI270
         return trim($IEA['Created']);
     }
 
-    public static function translateRelationship($relationship)
+    public static function translateRelationship($relationship): string
     {
         return match ($relationship) {
             "spouse" => "01",
@@ -335,7 +335,7 @@ class EDI270
         $trcNo = 1234501;
         $refiden = 5432101;
         foreach ($res as $row) {
-            if ($nHlCounter == 1) {
+            if ($nHlCounter === 1) {
                 // create ISA
                 $PATEDI = self::createISA($row, $X12info, $segTer, $compEleSep);
                 // create GS
@@ -447,7 +447,9 @@ class EDI270
         } else {
             return false;
         }
-        $down_accum = $log = $error_accum = '';
+        $down_accum = '';
+        $log = '';
+        $error_accum = '';
         foreach ($res as $row) {
             if (!$X12info) {
                 $X12info = self::getX12Partner($row['partner']);
@@ -521,76 +523,86 @@ class EDI270
     {
 
         $i = 0;
-        echo "	<div id='report_results'>
+        $thFacilityName = xlt('Facility Name');
+        $thFacilityNpi = xlt('Facility NPI');
+        $thInsuranceComp = xlt('Insurance Comp');
+        $thApptDate = xlt('Appt Date');
+        $thPolicyNo = xlt('Policy No');
+        $thPatientName = xlt('Patient Name');
+        $thDob = xlt('DOB');
+        $thGender = xlt('Gender');
+        $thSsn = xlt('SSN');
+        echo <<<HTML
+    <div id='report_results'>
     <table class='table table-striped table-hover'>
         <thead>
-            <th>" . text(xl('Facility Name')) . "</th>
-            <th>" . text(xl('Facility NPI')) . "</th>
-            <th>" . text(xl('Insurance Comp')) . "</th>
-            <th>" . text(xl('Appt Date')) . "</th>
-            <th>" . text(xl('Policy No')) . "</th>
-            <th>" . text(xl('Patient Name')) . "</th>
-            <th>" . text(xl('DOB')) . "</th>
-            <th>" . text(xl('Gender')) . "</th>
-            <th>" . text(xl('SSN')) . "</th>
-            <th>	&nbsp;			  </th>
+            <tr>
+                <th>{$thFacilityName}</th>
+                <th>{$thFacilityNpi}</th>
+                <th>{$thInsuranceComp}</th>
+                <th>{$thApptDate}</th>
+                <th>{$thPolicyNo}</th>
+                <th>{$thPatientName}</th>
+                <th>{$thDob}</th>
+                <th>{$thGender}</th>
+                <th>{$thSsn}</th>
+                <th></th>
+            </tr>
         </thead>
-        <tbody>";
+        <tbody>
+HTML;
 
+        $imgBase = attr(OEGlobalsBag::getInstance()->getKernel()->getImagesRelative());
+        $deleteTitle = xla('Delete Row');
         foreach ($res as $row) {
             $i += 1;
-            // what the heck is below for... looks abandoned.
-            $elig = [];
-            $elig[0] = $row['facility_name'];              // Inquiring Provider Name  calendadr
-            $elig[1] = $row['facility_npi'];               // Inquiring Provider NPI
-            $elig[2] = $row['payer_name'];                     // Payer Name  our insurance co name
-            $elig[3] = $row['policy_number'];              // Subscriber ID
-            $elig[4] = $row['subscriber_lname'];               // Subscriber Last Name
-            $elig[5] = $row['subscriber_fname'];               // Subscriber First Name
-            $elig[6] = $row['subscriber_mname'];               // Subscriber Middle Initial
-            $elig[7] = $row['subscriber_dob'];                 // Subscriber Date of Birth
-            $elig[8] = substr((string) $row['subscriber_sex'], 0, 1);       // Subscriber Sex
-            $elig[9] = $row['subscriber_ss'];              // Subscriber SSN
-            $elig[10] = self::translateRelationship($row['subscriber_relationship']);    // Pt Relationship to insured
-            $elig[11] = $row['lname'];                  // Dependent Last Name
-            $elig[12] = $row['fname'];                  // Dependent First Name
-            $elig[13] = $row['mname'];                  // Dependent Middle Initial
-            $elig[14] = $row['dob'];                    // Dependent Date of Birth
-            $elig[15] = substr((string) $row['sex'], 0, 1);              // Dependent Sex
-            $elig[16] = $row['pc_eventDate'];               // Date of service
-            $elig[17] = "30";                       // Service Type
-            $elig[18] = $row['pubpid'];                     // Patient Account Number pubpid
-
-            echo "	<tr id='PR" . $i . "_" . text($row['policy_number']) . "'>
-				<td class ='detail'>" . text($row['facility_name']) . "</td>
-				<td class ='detail'>" . text($row['facility_npi']) . "</td>
-				<td class ='detail'>" . text($row['payer_name']) . "</td>
-				<td class ='detail'>" . text(date("m/d/Y", strtotime((string) $row['pc_eventDate']))) . "</td>
-				<td class ='detail'>" . text($row['policy_number']) . "</td>
-				<td class ='detail'>" . text($row['subscriber_lname'] . " " . $row['subscriber_fname']) . "</td>
-				<td class ='detail'>" . text($row['subscriber_dob']) . "</td>
-				<td class ='detail'>" . text($row['subscriber_sex']) . "</td>
-				<td class ='detail'>" . text($row['subscriber_ss']) . "</td>
-				<td class ='detail'>
-				<img src=\"" . OEGlobalsBag::getInstance()->get('images_static_relative') . "/deleteBtn.png\" title=" . text(xl('Delete Row')) . " style='cursor:pointer;cursor:hand;' onclick='deletetherow(\"" . $i . "_" . text($row['policy_number']) . "\")'>
-				</td>
-			</tr>
-		";
-            unset($elig); // see ..
+            $policyNumber = (string) $row['policy_number'];
+            $policyNumberDisplay = text($policyNumber);
+            $trId = $i . '_' . $policyNumber;
+            $trIdAttr = attr('PR' . $trId);
+            $trIdJs = attr_js($trId);
+            $facilityName = text($row['facility_name']);
+            $facilityNpi = text($row['facility_npi']);
+            $payerName = text($row['payer_name']);
+            $eventDate = text(date('m/d/Y', strtotime((string) $row['pc_eventDate'])));
+            $subscriberName = text($row['subscriber_lname'] . ' ' . $row['subscriber_fname']);
+            $subscriberDob = text($row['subscriber_dob']);
+            $subscriberSex = text($row['subscriber_sex']);
+            $subscriberSs = text($row['subscriber_ss']);
+            echo <<<HTML
+    <tr id="{$trIdAttr}">
+        <td class='detail'>{$facilityName}</td>
+        <td class='detail'>{$facilityNpi}</td>
+        <td class='detail'>{$payerName}</td>
+        <td class='detail'>{$eventDate}</td>
+        <td class='detail'>{$policyNumberDisplay}</td>
+        <td class='detail'>{$subscriberName}</td>
+        <td class='detail'>{$subscriberDob}</td>
+        <td class='detail'>{$subscriberSex}</td>
+        <td class='detail'>{$subscriberSs}</td>
+        <td class='detail'>
+            <img src="{$imgBase}/deleteBtn.png" title="{$deleteTitle}" style='cursor:pointer;cursor:hand;' onclick='deletetherow({$trIdJs})'>
+        </td>
+    </tr>
+HTML;
         }
 
-        if ($i == 0) {
-            echo "	<tr>
-				<td class='norecord' colspan=9>
-					<div style='padding:5px;font-family:arial;font-size:13px;text-align:center;'>" . text(xl('No records found')) . "</div>
-				</td>
-			</tr>	";
+        if ($i === 0) {
+            $noRecordsFound = xlt('No records found');
+            echo <<<HTML
+    <tr>
+        <td class='norecord' colspan=10>
+            <div style='padding:5px;font-family:arial;font-size:13px;text-align:center;'>{$noRecordsFound}</div>
+        </td>
+    </tr>
+HTML;
         }
-        echo "	</tbody>
-			</table>";
+        echo '</tbody>';
+        echo '</table>';
+        echo '</div>';
     }
 
-// To Show Eligibility Verification data
+    // To Show Eligibility Verification data
     public static function showEligibilityInformation($pid, $flag = false)
     {
         $query =
@@ -771,7 +783,7 @@ class EDI270
         }
 
         $payloadId = "3b8c13f5-11e2-43bf-bc47-737cca04f3fe"; // a default fallback
-        if (function_exists('openssl_random_pseudo_bytes') === true) {
+        if (function_exists('openssl_random_pseudo_bytes')) {
             $data = openssl_random_pseudo_bytes(16);
             $data[6] = chr(ord($data[6]) & 0x0f | 0x40);
             $data[8] = chr(ord($data[8]) & 0x3f | 0x80);
@@ -780,8 +792,7 @@ class EDI270
         $boundary = RandomGenUtils::createUniqueToken(12);
 
         $cryptoGen = ServiceContainer::getCrypto();
-        $decrypted_password = $cryptoGen->decryptStandard(is_string($X12info['x12_sftp_pass']) ? $X12info['x12_sftp_pass'] : null);
-        $rt_password = $decrypted_password;
+        $rt_password = $cryptoGen->decryptFromDatabase(is_string($X12info['x12_sftp_pass']) ? $X12info['x12_sftp_pass'] : null);
         $rt_user = $X12info['x12_sftp_login'];
         $sender_id = $X12info['x12_sender_id'];
         $receiver_id = $X12info['x12_receiver_id'];
@@ -866,7 +877,7 @@ class EDI270
         return $formData['Payload'];
     }
 
-    public static function mimeParse(string $formBody, $contentType)
+    public static function mimeParse(string $formBody, $contentType): array
     {
         // Normalize
         $mimeBody = preg_replace('~\r\n?~', "\r\n", $formBody);
@@ -891,9 +902,7 @@ class EDI270
                 // Check if the field is an array (i.e., name ends with "[]")
                 if (str_ends_with($name, '[]')) {
                     $name = substr($name, 0, -2);
-                    if (!isset($mimeData[$name])) {
-                        $mimeData[$name] = [];
-                    }
+                    $mimeData[$name] ??= [];
                     $mimeData[$name][] = $content;
                 } else {
                     $mimeData[$name] = $content;
@@ -915,7 +924,7 @@ class EDI270
         return $rtn['pid'] ?: 0;
     }
 
-    public static function parseEdi271($content)
+    public static function parseEdi271($content): string
     {
 
         $codes = new edih_271_codes('*', '^');
@@ -977,13 +986,13 @@ class EDI270
                         break;
 
                     case 'NM1':
-                        if ($loop['id'] === 1) {//"PR" payer
+                        if ($loop['id'] === 1) {// "PR" payer
                             $in['payer_org'] = $elements[3];
                             $in['payer_member_id'] = $elements[9];
-                        } elseif ($loop['id'] === 2) { //"1P" or "FA"
+                        } elseif ($loop['id'] === 2) { // "1P" or "FA"
                             $in['provider_org'] = $elements[3];
                             $in['provider_member_id'] = $elements[9];
-                        } elseif ($elements[1] == "IL" || $loop['context'] == "TRN") { //"IL"
+                        } elseif ($elements[1] == "IL" || $loop['context'] == "TRN") { // "IL"
                             $in['trace'] = $trace;
                             $in['subscriber_lname'] = $elements[3];
                             $in['subscriber_fname'] = $elements[4];
@@ -1018,7 +1027,7 @@ class EDI270
                         }
                         $trace++;
                         if ($in['pid']) {
-                            $in['benefits'] = $benefits ?: [];
+                            $in['benefits'] = $benefits;
                             $subscribers[] = $in;
                             $loop['context'] = $elements[0];
                             $benefits = [];
@@ -1072,7 +1081,7 @@ class EDI270
                             'message' => '' // any MSG segments that may be assoc with this EB.
                         ];
                         $loop['context'] = "EB";
-                        array_push($benefits, $eb);
+                        $benefits[] = $eb;
                         break;
 
                     case 'AAA':
@@ -1081,7 +1090,7 @@ class EDI270
                             'reason_code' => $elements[3] . " : " . $codes->get_271_code("AAA03", $elements[3]),
                             'follow_up' => $elements[4] . " : " . $codes->get_271_code("AAA04", $elements[4])
                         ];
-                        array_push($AAA, $error);
+                        $AAA[] = $error;
                         break;
 
                     case 'MSG':
@@ -1093,9 +1102,9 @@ class EDI270
                         break;
 
                     case 'SE':
-                        $in['benefits'] = $benefits ?: [];
+                        $in['benefits'] = $benefits;
                         if ($in['pid']) {
-                            array_push($subscribers, $in);
+                            $subscribers[] = $in;
                         }
                         $loop['context'] = $elements[0];
                         $benefits = [];
@@ -1124,7 +1133,7 @@ class EDI270
         return $log;
     }
 
-    public static function makeEligibilityReport($subscribers = [])
+    public static function makeEligibilityReport($subscribers = []): string
     {
         $binfo = '';
         foreach ($subscribers as $subscriber) {

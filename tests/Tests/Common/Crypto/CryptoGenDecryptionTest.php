@@ -13,7 +13,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -28,6 +28,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * @deprecated (This is to bulk-suppress testing of deprecated methods)
+ */
 final class CryptoGenDecryptionTest extends TestCase
 {
     private static CryptoFixtureManager $fixtureManager;
@@ -143,7 +146,7 @@ final class CryptoGenDecryptionTest extends TestCase
         $ciphertext = self::$fixtureManager->getCiphertext(7);
 
         // Decode, tamper with first byte of HMAC, re-encode
-        $decoded = base64_decode(substr($ciphertext, 3));
+        $decoded = \OpenEMR\Common\Utils\LenientBase64::decode(substr($ciphertext, 3));
         $tampered = chr(ord($decoded[0]) ^ 0xFF) . substr($decoded, 1);
         $tamperedCiphertext = '007' . base64_encode($tampered);
 

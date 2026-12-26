@@ -13,20 +13,19 @@
  */
 
 require_once('../../globals.php');
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get('srcdir') . '/patient.inc.php');
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get('srcdir') . '/csv_like_join.php');
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get('fileroot') . '/custom/code_types.inc.php');
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
+$code_types = CodeTypeRegistry::codeTypes();
+
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 $info_msg = "";
@@ -41,7 +40,7 @@ if (!empty($form_code_type)) {
     $default = $form_code_type;
     // if they've submitted a code type we only want to use those.
     $allowed_codes = [$default];
-} elseif (!empty($allowed_codes) && count($allowed_codes) == 1) {
+} elseif (!empty($allowed_codes) && count($allowed_codes) === 1) {
     $default = $allowed_codes[0];
 } elseif (!empty($_REQUEST['default'])) {
     $default = $_REQUEST['default'];
@@ -97,7 +96,6 @@ $focus = "document.theform.search_term.select();";
 <body onload="<?php echo $focus; ?>">
     <div class="container-fluid">
         <?php
-        $string_target_element = "";
         $string_target_element = !empty($target_element) ? "?target_element=" . attr_url($target_element) . "&" : "?";
         ?>
         <?php if (!empty($allowed_codes)) { ?>
@@ -210,12 +208,12 @@ $focus = "document.theform.search_term.select();";
                                 // on the form for placing the code.
                                 $anchor = "<a href='' " .
                                     "onclick='return selcode_target(" . attr_js($dynCodeType) .
-                                    ", " . attr_js($itercode) . ", \"\", " . attr_js($itertext) .
+                                    ", " . attr_js($itercode) . ', "", ' . attr_js($itertext) .
                                     ", " . attr_js($target_element) . ")'>";
                             } else {
                                 $anchor = "<a href='' " .
                                     "onclick='return selcode(" . attr_js($dynCodeType) .
-                                    ", " . attr_js($itercode) . ", \"\", " . attr_js($itertext) . ")'>";
+                                    ", " . attr_js($itercode) . ', "", ' . attr_js($itertext) . ")'>";
                             }
                             echo " <tr>";
                             echo "  <td>$anchor" . text($itercode) . "</a></td>\n";

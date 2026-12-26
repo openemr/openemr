@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * QRDA Ajax Download
  *
  * @package   OpenEMR
@@ -13,34 +12,41 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+
 require_once("../interface/globals.php");
-require_once("$srcdir/report_database.inc.php");
-require_once("../ccr/uuid.php");
 require_once("qrda_category1_functions.php");
 require_once("qrda_category1.inc.php");
 require_once("qrda_functions.php");
-
-use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Session\SessionWrapperFactory;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!CsrfUtils::verifyCsrfToken($_REQUEST["csrf_token_form"], session: $session)) {
     CsrfUtils::csrfNotVerified();
 }
 
-$reportID = filter_input(INPUT_POST, 'reportID', FILTER_VALIDATE_INT);
-$ruleID = filter_input(INPUT_POST, 'ruleID') ?: '';  // validated later by its presence in $criteriaPatients
-$fileName = filter_input(INPUT_GET, 'fileName') ?: '';  // validated later by check_file_dir_name()
-$provider_id = filter_input(INPUT_POST, 'provider_id', FILTER_VALIDATE_INT);
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    http_response_code(403);
+    exit;
+}
 
-if ($reportID === null || $reportID === false) {
+$reportID = InputInt::of(CurrentRequest::get()->request, 'reportID');
+$ruleID = InputString::of(CurrentRequest::get()->request, 'ruleID') ?: '';  // validated later by its presence in $criteriaPatients
+$fileName = InputString::of(CurrentRequest::get()->query, 'fileName') ?: '';  // validated later by check_file_dir_name()
+$provider_id = InputInt::of(CurrentRequest::get()->request, 'provider_id');
+
+if ($reportID === null) {
     echo xlt("FAILURE: Invalid report ID");
     exit(0);
 }
 
 if ($fileName) {
-    $fileList = explode(",", (string) $fileName);
-    //if ( strpos($fileName,",") !== FALSE ) {
+    $fileList = explode(",", $fileName);
+    // if ( strpos($fileName,",") !== FALSE ) {
     if (count($fileList) > 1) {
         // Multiple files, zip them together
         $zip = new ZipArchive();
@@ -89,7 +95,7 @@ if (!isset($criteriaPatients[$ruleID])) {
 }
 $patients = $criteriaPatients[$ruleID];
 
-//var_dump($dataSheet);
+// var_dump($dataSheet);
 
 $from_date = date('Y', strtotime((string) $target_date)) . "-01-01";
 $to_date =  date('Y', strtotime((string) $target_date)) . "-12-31";
@@ -120,7 +126,7 @@ if (count($patients)) {
     }
 
     $zip->close();
-    //Deleting the files after closing the zip
+    // Deleting the files after closing the zip
     foreach ($files as $eachFile) {
         $filePath = $qrda_file_path . $eachFile;
         unlink($filePath);

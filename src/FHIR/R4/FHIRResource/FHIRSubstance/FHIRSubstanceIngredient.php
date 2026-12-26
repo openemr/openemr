@@ -73,17 +73,17 @@ class FHIRSubstanceIngredient extends FHIRBackboneElement implements \JsonSerial
      * The amount of the ingredient in the substance - a concentration ratio.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $substanceCodeableConcept = null;
+    public $substanceCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $substanceReference = null;
+    public $substanceReference;
 
     /**
      * @var string
@@ -202,15 +202,13 @@ class FHIRSubstanceIngredient extends FHIRBackboneElement implements \JsonSerial
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceIngredient xmlns="http://hl7.org/fhir"></SubstanceIngredient>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceIngredient xmlns="http://hl7.org/fhir"></SubstanceIngredient>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->quantity)) {
             $this->quantity->xmlSerialize(true, $sxe->addChild('quantity'));

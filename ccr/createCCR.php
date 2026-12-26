@@ -12,6 +12,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -19,7 +20,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPMailer\PHPMailer\PHPMailer;
 
 // check if using the patient portal
-//(if so, then use the portal authorization)
+// (if so, then use the portal authorization)
 $notPatientPortal = false;
 if (isset($_GET['portal_auth'])) {
     $landingpage = "../portal/index.php";
@@ -45,9 +46,7 @@ if (isset($_GET['portal_auth'])) {
 
 require_once(__DIR__ . "/../interface/globals.php");
 require_once(__DIR__ . "/../library/sql-ccr.inc.php");
-require_once(__DIR__ . "/uuid.php");
 require_once(__DIR__ . "/transmitCCD.php");
-require_once(__DIR__ . "/../custom/code_types.inc.php");
 
 
 if ($notPatientPortal) {
@@ -60,14 +59,14 @@ if ($notPatientPortal) {
 function createCCR($action, $raw = "no", $requested_by = ""): void
 {
 
-    $authorID = getUuid();
-    $patientID = getUuid();
-    $sourceID = getUuid();
-    $oemrID = getUuid();
+    $authorID = ServiceContainer::getUuidFactory()->uuid4()->toString();
+    $patientID = ServiceContainer::getUuidFactory()->uuid4()->toString();
+    $sourceID = ServiceContainer::getUuidFactory()->uuid4()->toString();
+    $oemrID = ServiceContainer::getUuidFactory()->uuid4()->toString();
 
     $result = getActorData();
     while ($res = sqlFetchArray($result[2])) {
-        ${"labID{$res['id']}"} = getUuid();
+        ${"labID{$res['id']}"} = ServiceContainer::getUuidFactory()->uuid4()->toString();
     }
 
        $ccr = new DOMDocument('1.0', 'UTF-8');
@@ -77,56 +76,56 @@ function createCCR($action, $raw = "no", $requested_by = ""): void
        $e_ccr = $ccr->createElementNS('urn:astm-org:CCR', 'ContinuityOfCareRecord');
        $ccr->appendChild($e_ccr);
 
-       /////////////// Header
+       // ///////////// Header
 
        require_once("createCCRHeader.php");
        $e_Body = $ccr->createElement('Body');
        $e_ccr->appendChild($e_Body);
 
-       /////////////// Problems
+       // ///////////// Problems
 
        $e_Problems = $ccr->createElement('Problems');
        require_once("createCCRProblem.php");
        $e_Body->appendChild($e_Problems);
 
-       /////////////// Alerts
+       // ///////////// Alerts
 
        $e_Alerts = $ccr->createElement('Alerts');
        require_once("createCCRAlerts.php");
        $e_Body->appendChild($e_Alerts);
 
-       ////////////////// Medication
+       // //////////////// Medication
 
        $e_Medications = $ccr->createElement('Medications');
        require_once("createCCRMedication.php");
        $e_Body->appendChild($e_Medications);
 
-       ///////////////// Immunization
+       // /////////////// Immunization
 
        $e_Immunizations = $ccr->createElement('Immunizations');
        require_once("createCCRImmunization.php");
        $e_Body->appendChild($e_Immunizations);
 
 
-       /////////////////// Results
+       // ///////////////// Results
 
        $e_Results = $ccr->createElement('Results');
        require_once("createCCRResult.php");
        $e_Body->appendChild($e_Results);
 
 
-       /////////////////// Procedures
+       // ///////////////// Procedures
 
-       //$e_Procedures = $ccr->createElement('Procedures');
-       //require_once("createCCRProcedure.php");
-       //$e_Body->appendChild($e_Procedures);
+       // $e_Procedures = $ccr->createElement('Procedures');
+       // require_once("createCCRProcedure.php");
+       // $e_Body->appendChild($e_Procedures);
 
-       //////////////////// Footer
+       // ////////////////// Footer
 
        // $e_VitalSigns = $ccr->createElement('VitalSigns');
        // $e_Body->appendChild($e_VitalSigns);
 
-       /////////////// Actors
+       // ///////////// Actors
 
        $e_Actors = $ccr->createElement('Actors');
        require_once("createCCRActor.php");
@@ -197,10 +196,10 @@ function gnrtCCR($ccr, $raw = "no", $requested_by = ""): void
             unlink($zipName);
             unlink($xmlName);
                 exit(0);
-        } else {
-                    displayError(xl("ERROR: Unable to Create Zip Archive."));
-                    return;
         }
+
+        displayError(xl("ERROR: Unable to Create Zip Archive."));
+        return;
     } elseif (str_starts_with((string) $raw, "send")) {
         $recipient = trim(stripslashes(substr((string) $raw, 5)));
         $ccd_out = $ccr->saveXml();
@@ -296,10 +295,10 @@ function viewCCD($ccr, $raw = "no", $requested_by = ""): void
             unlink($zipName);
             unlink($xmlName);
             exit(0);
-        } else {
-            displayError(xl("ERROR: Unable to Create Zip Archive."));
-            return;
         }
+
+        displayError(xl("ERROR: Unable to Create Zip Archive."));
+        return;
     }
 
     if (str_starts_with((string) $raw, "send")) {
@@ -338,7 +337,7 @@ function sourceType($ccr, $uuid)
 
 function displayError($message): void
 {
-    echo '<script>alert("' . addslashes((string) $message) . '");</script>';
+    echo '<script>alert(' . js_escape((string) $message) . ');</script>';
 }
 
 

@@ -14,17 +14,22 @@
  */
 
 require_once(__DIR__ . "/../../globals.php");
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/forms.inc.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Session\EncounterSessionUtil;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
+
+// Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
+$srcdir = OEGlobalsBag::getInstance()->getSrcDir();
+$encounter = EncounterSessionUtil::getEncounter();
+$userauthorized = PatientSessionUtil::getUserAuthorized();
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-    CsrfUtils::csrfNotVerified();
-}
+CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 if (!$encounter) { // comes from globals.php
     die(xlt("Internal error: we do not seem to be in an encounter!"));
@@ -45,7 +50,7 @@ if ($id && $id != 0) {
     $getMaxid = sqlFetchArray($res2);
     $newid = $getMaxid['largestId'] ? $getMaxid['largestId'] + 1 : 1;
 
-    addForm($encounter, "Functional and Cognitive Status Form", $newid, "functional_cognitive_status", $session->get('pid'), $userauthorized);
+    (new FormService())->addForm($encounter, "Functional and Cognitive Status Form", $newid, "functional_cognitive_status", $session->get('pid'), $userauthorized);
 }
 
 $code_text = array_filter($code_text);

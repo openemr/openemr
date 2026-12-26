@@ -13,7 +13,7 @@
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/options.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -30,7 +30,7 @@ if (!$authWrite && !$authAddonly) {
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-//if the edit button for editing disclosure is set.
+// if the edit button for editing disclosure is set.
 if (isset($_GET['editlid'])) {
     if (!$authWrite) {
         echo xlt('Not Authorized');
@@ -87,7 +87,7 @@ $(function () {
         <?php $datetimepicker_timepicker = true; ?>
         <?php $datetimepicker_showseconds = false; ?>
         <?php $datetimepicker_formatInput = false; ?>
-        <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+        <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
         <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
     });
 });
@@ -142,10 +142,10 @@ $(function () {
                         <label><?php echo xlt('Type of Disclosure'); ?>:</label>
                         <?php
                         if (!empty($editlid)) {
-                            //To incorporate the disclosure types  into the list_options listings
+                            // To incorporate the disclosure types  into the list_options listings
                             generate_form_field(['data_type' => 1,'field_id' => 'disclosure_type','list_id' => 'disclosure_type','fld_length' => '10','max_length' => '63','empty_title' => 'SKIP'], $app_event);
                         } else {
-                            //To incorporate the disclosure types  into the list_options listings
+                            // To incorporate the disclosure types  into the list_options listings
                             generate_form_field(['data_type' => 1,'field_id' => 'disclosure_type','list_id' => 'disclosure_type','fld_length' => '10','max_length' => '63','empty_title' => 'SKIP'], ($title ?? ''));
                         } ?>
                     </div>

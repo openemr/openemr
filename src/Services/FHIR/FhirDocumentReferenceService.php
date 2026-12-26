@@ -2,6 +2,7 @@
 
 /**
  * FhirDocumentReferenceService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -61,7 +62,7 @@ class FhirDocumentReferenceService extends FhirServiceBase implements IPatientCo
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             'patient' => $this->getPatientContextSearchField(),
@@ -95,12 +96,12 @@ class FhirDocumentReferenceService extends FhirServiceBase implements IPatientCo
 
             if (isset($fhirSearchParameters['category'])) {
                 $category = $fhirSearchParameters['category'];
-                $categorySearchField = new TokenSearchField('category', explode(",",$category));
+                $categorySearchField = TokenSearchField::fromEscapedFHIRString('category', $category);
                 ;
 
                 $service = $this->getServiceForCategory($categorySearchField, 'clinical-notes');
                 $fhirSearchResult = $service->getAll($fhirSearchParameters, $puuidBind);
-            } else if (isset($fhirSearchParameters['type'])) {
+            } elseif (isset($fhirSearchParameters['type'])) {
                 $service = $this->getServiceForCode(new TokenSearchField('type', $fhirSearchParameters['type']), '');
                 // if we have a service let's search on that
                 if (isset($service)) {
@@ -124,10 +125,11 @@ class FhirDocumentReferenceService extends FhirServiceBase implements IPatientCo
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
-    function getProfileURIs(): array
+    public function getProfileURIs(): array
     {
         $profileSets = [
             $this->getProfileForVersions(self::US_CORE_PROFILE, $this->getSupportedVersions())

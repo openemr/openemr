@@ -14,12 +14,16 @@
  */
 
 require_once("../globals.php");
-require_once("../../library/patient.inc.php");
-require_once("../../library/forms.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+
+if (!AclMain::aclCheckCore('acct', 'eob', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/eob: EOB Posting - Patient Note", xl("EOB Posting - Patient Note"));
+}
 
 $info_msg = "";
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -39,9 +43,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
     $row = sqlQuery("Select billing_note From patient_data Where pid=?", [$patient_id]);
     if (isset($_POST['form_save'])) {
-        if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-            CsrfUtils::csrfNotVerified();
-        }
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
         $thevalue = trim((string) $_POST['form_note']);
 

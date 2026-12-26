@@ -6,7 +6,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -32,8 +32,7 @@ trait CipherTestHelperTrait
      */
     private function extractRawCiphertext(string $encoded): Ciphertext
     {
-        $raw = base64_decode(substr($encoded, 3), strict: true);
-        self::assertIsString($raw, 'Test vector base64 decode failed');
+        $raw = \ParagonIE\ConstantTime\Base64::decode(substr($encoded, 3), true);
         return new Ciphertext($raw);
     }
 }

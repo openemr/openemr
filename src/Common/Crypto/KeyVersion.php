@@ -19,7 +19,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2025 OpenCoreEMR Inc.
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -90,8 +90,7 @@ enum KeyVersion: int
      * Create KeyVersion from string representation
      *
      * @param string $version The string version (e.g., "one", "two", etc.)
-     * @return self
-     * @throws InvalidArgumentException If version string is invalid
+     * @throws \InvalidArgumentException If version string is invalid
      */
     public static function fromString(string $version): self
     {
@@ -126,5 +125,19 @@ enum KeyVersion: int
         }
 
         return self::from((int)$prefix);
+    }
+
+    /**
+     * The KeyVersion named by the first 3 bytes of a string, or null when they
+     * name none.
+     */
+    public static function tryFromPrefix(string $value): ?self
+    {
+        $prefix = substr($value, 0, self::PREFIX_LENGTH);
+        if (strlen($prefix) !== self::PREFIX_LENGTH || !ctype_digit($prefix)) {
+            return null;
+        }
+
+        return self::tryFrom((int) $prefix);
     }
 }

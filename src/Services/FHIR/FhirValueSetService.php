@@ -2,6 +2,7 @@
 
 /**
  * FhirDeviceService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Robert Jones (Analog Informatics Corporation) <robert@analoginfo.com>, <robert@justjones.org>
@@ -28,21 +29,15 @@ use OpenEMR\Services\Search\SearchFieldType;
 use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
 
-class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfileService, IFhirExportableResourceService
+class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfileService, IFhirExportableResourceService, INonPatientCompartmentResourceService
 {
     use FhirServiceBaseEmptyTrait;
     use BulkExportSupportAllOperationsTrait;
     use FhirBulkExportDomainResourceTrait;
 
-    /**
-     * @var AppointmentService
-     */
-    private $appointmentService;
+    private readonly AppointmentService $appointmentService;
 
-    /**
-     * @var ListService
-     */
-    private $listOptionService;
+    private readonly ListService $listOptionService;
 
     /**
      * NB: started w Device as a base, but DocumentReference is what I needed... no underlying service either
@@ -81,7 +76,6 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
      *  | adjreason                       | Bad check         | Bad check             |  15 |          0 |            1 |         | NULL  |       |
      *  | adjreason                       | Bad debt          | Bad debt              |  20 |          0 |            1 |         | NULL  |       |
      *  | adjreason                       | Coll w/o          | Coll w/o              |  25 |          0 |            1 |         | NULL  |       |
-     *
      */
 
 
@@ -99,10 +93,10 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return [
-            '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, [new ServiceField('id', ServiceField::TYPE_STRING)]),
+            '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, [new ServiceField('option_id', ServiceField::TYPE_STRING)]),
             '_lastUpdated' => $this->getLastModifiedSearchField(),
         ];
     }
@@ -112,7 +106,7 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
         return new FhirSearchParameterDefinition('_lastUpdated', SearchFieldType::DATETIME, ['sublist_updated_date', 'last_updated']);
     }
 
-    private function getLastModifiedSearchFieldForAppointmentCategories()
+    private function getLastModifiedSearchFieldForAppointmentCategories(): FhirSearchParameterDefinition
     {
         return new FhirSearchParameterDefinition('_lastUpdated', SearchFieldType::DATETIME, ['pc_last_updated']);
     }
@@ -136,7 +130,7 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
             ServiceContainer::getLogger()->error("search exception thrown", ['exception' => $exception,
                 'field' => $exception->getField()]);
             // put our exception information here
-            $fhirSearchResult->setValidationMessages([$exception->getField() => $exception->getMessage()]);
+            FhirSearchSyntaxError::record($fhirSearchResult, $exception);
         }
         return $fhirSearchResult;
     }
@@ -146,25 +140,26 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
-    function getProfileURIs(): array
+    public function getProfileURIs(): array
     {
         return [self::USCGI_PROFILE_URI];
     }
 
-    private function addAppointmentCategoriesValueSetForSearch(ProcessingResult $fhirSearchResult, array $fhirSearchParameters, ?string $puuidBind = null)
+    private function addAppointmentCategoriesValueSetForSearch(ProcessingResult $fhirSearchResult, array $fhirSearchParameters, ?string $puuidBind = null): ProcessingResult
     {
         $this->getSearchFieldFactory()->setSearchFieldDefinition('_lastUpdated', $this->getLastModifiedSearchFieldForAppointmentCategories());
         $oeSearchParameters = $this->createOpenEMRSearchParameters($fhirSearchParameters, $puuidBind);
         if (
-            !isset($oeSearchParameters['_id'])
+            !isset($oeSearchParameters['option_id'])
             // _id parameter can be array (AND) or comma-delimited (OR). Since a resource can only
             // have one ID, an array will have at most one element, so just check for our type.
-            || $oeSearchParameters['_id']->hasCodeValue(self::APPOINTMENT_TYPE)
+            || $oeSearchParameters['option_id']->hasCodeValue(self::APPOINTMENT_TYPE)
         ) {
-            if (!isset($oeSearchParameters['_id'])) {
+            if (!isset($oeSearchParameters['option_id'])) {
                 // if we have any match on categories we want to return everything... hate the double db call
                 // but rather than mess with a complex query we will just do it this way
                 $processingResult = $this->appointmentService->searchCalendarCategories($oeSearchParameters);
@@ -196,7 +191,7 @@ class FhirValueSetService extends FhirServiceBase implements IResourceUSCIGProfi
         return $fhirSearchResult;
     }
 
-    private function addListOptionsValueSetsForSearch(ProcessingResult $fhirSearchResult, array $fhirSearchParameters, ?string $puuidBind = null)
+    private function addListOptionsValueSetsForSearch(ProcessingResult $fhirSearchResult, array $fhirSearchParameters, ?string $puuidBind = null): ProcessingResult
     {
         $this->getSearchFieldFactory()->setSearchFieldDefinition('_lastUpdated', $this->getLastModifiedSearchField());
         $oeSearchParameters = $this->createOpenEMRSearchParameters($fhirSearchParameters, $puuidBind);

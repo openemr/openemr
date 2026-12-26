@@ -5,8 +5,8 @@
  * @link       https://www.open-emr.org
  * @author     Sherwin Gaddis <sherwingaddis@gmail.com>
  * @author     Jerry Padgett <sjpadgett@gmail.com>
- * @copyright  Copyright (c) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
- * @copyright  Copyright (c) 2024 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2024 Jerry Padgett <sjpadgett@gmail.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -30,7 +30,7 @@ $log_properties = new LogProperties();
 $logurlparam = $log_properties->logReview();
 $provider_info = $log_properties->getProviderEmail();
 
-if ($logurlparam == 'error') {
+if ($logurlparam === 'error') {
     echo TransmitProperties::styleErrors(xlt("Cipher failure check encryption key"));
     exit;
 }

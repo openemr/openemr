@@ -2,9 +2,8 @@
 
 /**
  * SessionWrapperFactory is a singleton factory for session wrapper. Its purpose is to provide the appropriate session wrapper
- * for part of the application that is requesting. It does it based on the ` App ` cookie value, and it can distinguish between
- * the core and portal application requests. Additionally, it can distinguish if Redis is used for session storage and
- * cache the value for subsequent requests.
+ * for part of the application that is requesting. It does it based on the `App` cookie value, and it can distinguish between
+ * the core and portal application requests.
  * Once when the core is ported to the Symfony Session, we can remove this wrapper and use Symfony Session directly.
  *
  * @package   OpenEMR
@@ -16,7 +15,7 @@
 
 namespace OpenEMR\Common\Session;
 
-use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\HttpSessionFactory;
 use OpenEMR\Common\Session\Storage\ReadAndCloseNativeSessionStorage;
 use OpenEMR\Core\OEGlobalsBag;
@@ -35,11 +34,18 @@ class SessionWrapperFactory
     private bool $readOnly = true;
 
     /**
-     * Whether Redis is used for session storage. When true, read_and_close
-     * is disabled because Redis has no file lock contention — the reopen
-     * cycle would only add unnecessary round-trips.
+     * @param string $webRoot The deployment root; i.e. the cookie path
      */
-    private ?bool $isRedisSession = null;
+    public function __construct(
+        private readonly string $webRoot,
+    ) {
+    }
+
+    protected static function createInstance(): static
+    {
+        $webRoot = OEGlobalsBag::getInstance()->getString('web_root');
+        return new self(webRoot: $webRoot);
+    }
 
     public function isSessionActive(): bool
     {
@@ -51,27 +57,9 @@ class SessionWrapperFactory
         $this->readOnly = $readOnly;
     }
 
-    /**
-     * Returns the effective readOnly value, accounting for Redis sessions
-     * where read_and_close provides no benefit.
-     */
     public function getEffectiveReadOnly(): bool
     {
-        if ($this->isRedisSession()) {
-            return false;
-        }
-
         return $this->readOnly;
-    }
-
-    private function isRedisSession(): bool
-    {
-        if ($this->isRedisSession === null) {
-            $mode = getenv('SESSION_STORAGE_MODE', true);
-            $this->isRedisSession = ($mode === 'predis-sentinel');
-        }
-
-        return $this->isRedisSession;
     }
 
     public function setActiveSession(SessionInterface $session, ?SessionStorageInterface $storage = null): void
@@ -160,9 +148,8 @@ class SessionWrapperFactory
 
     private function createPortalSession(): SessionInterface
     {
-        $web_root = OEGlobalsBag::getInstance()->getString('web_root');
-        $request = HttpRestRequest::createFromGlobals();
-        $sessionFactory = new HttpSessionFactory($request, $web_root, HttpSessionFactory::SESSION_TYPE_PORTAL, $this->getEffectiveReadOnly());
+        $request = CurrentRequest::get();
+        $sessionFactory = new HttpSessionFactory($request, $this->webRoot, HttpSessionFactory::SESSION_TYPE_PORTAL, $this->getEffectiveReadOnly());
         $this->activeSession = $sessionFactory->createSession();
         $this->activeStorage = $sessionFactory->getLastCreatedStorage();
         return $this->activeSession;
@@ -170,9 +157,8 @@ class SessionWrapperFactory
 
     private function createCoreSession(): SessionInterface
     {
-        $web_root = OEGlobalsBag::getInstance()->getString('web_root');
-        $request = HttpRestRequest::createFromGlobals();
-        $sessionFactory = new HttpSessionFactory($request, $web_root, HttpSessionFactory::SESSION_TYPE_CORE, $this->getEffectiveReadOnly());
+        $request = CurrentRequest::get();
+        $sessionFactory = new HttpSessionFactory($request, $this->webRoot, HttpSessionFactory::SESSION_TYPE_CORE, $this->getEffectiveReadOnly());
         $this->activeSession = $sessionFactory->createSession();
         $this->activeStorage = $sessionFactory->getLastCreatedStorage();
         return $this->activeSession;

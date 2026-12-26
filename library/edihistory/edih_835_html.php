@@ -14,37 +14,19 @@
 
 
 // lookup codes
-//require_once("$srcdir/edihistory/codes/edih_835_code_class.php");
-//require_once("$srcdir/edihistory/codes/edih_271_code_class.php");
+// require_once("$srcdir/edihistory/codes/edih_835_code_class.php");
+// require_once("$srcdir/edihistory/codes/edih_271_code_class.php");
 
-/**
- * callback to round floats to 2 digit precision
- *
- * @param float
- * @param string
- * @return float
- */
-function edih_round_cb(&$v, $k)
-{
-    $v = round((int)$v, 2);
-    return $v;
-}
 /**
  * Create summary html string for an x12 835 claim payment
  *
- * @param array
- * @param object
- * @param object
- * @param array
- * @param string
- *
- * @return string
+ * @param array{e: string, s: string, r?: string} $delimiters
  */
-function edih_835_clp_summary($trans_array, $codes27x, $codes835, $delimiters, $fname = '')
+function edih_835_clp_summary(array $trans_array, edih_271_codes $codes27x, edih_835_codes $codes835, array $delimiters, string $fname = ''): string
 {
     // NM1 CPL
     $str_html = "";
-    if (is_array($trans_array) && count($trans_array)) {
+    if (count($trans_array)) {
         if (csv_singlerecord_test($trans_array)) {
             $clp_ar = [];
             $clp_ar[] = $trans_array;
@@ -57,8 +39,8 @@ function edih_835_clp_summary($trans_array, $codes27x, $codes835, $delimiters, $
         return $str_html;
     }
 
-    $de = $delimiters['e'] ?? "";
-    $ds = $delimiters['s'] ?? "";
+    $de = $delimiters['e'];
+    $ds = $delimiters['s'];
     $dr = $delimiters['r'] ?? "";
     //
     if (!$de || !$ds) {
@@ -68,28 +50,10 @@ function edih_835_clp_summary($trans_array, $codes27x, $codes835, $delimiters, $
     }
 
     //
-    $fn = ($fname) ? trim((string) $fname) : "";
+    $fn = ($fname) ? trim($fname) : "";
     //
-    // get the code objects right
-    $cd835 = $cd27x = '';
-    if ('edih_835_codes' == $codes835::class) {
-        $cd835 = $codes835;
-    } elseif ('edih_835_codes' == $codes27x::class) {
-        $cd835 = $codes27x;
-    }
-
-    if ('edih_271_codes' == $codes27x::class) {
-        $cd27x = $codes27x;
-    } elseif ('edih_271_codes' == $codes835::class) {
-        $cd27x = $codes835;
-    }
-
-    if (!$cd835 || !$cd27x) {
-        csv_edihist_log('edih_835_payment_html: invalid code class argument');
-        $str_html .= "<p>invalid code class argument</p>" . PHP_EOL;
-        return $str_html;
-    }
-
+    $cd27x = $codes27x;
+    $cd835 = $codes835;
     //
     $tblid = "";
     $capstr = "";
@@ -104,10 +68,11 @@ function edih_835_clp_summary($trans_array, $codes27x, $codes835, $delimiters, $
     foreach ($trans_array as $trans) {
         $capstr = "Summary ";
         $loopid = 'NA';
+        $cls = '';
         foreach ($trans as $seg) {
             //
             $test_str = substr((string) $seg, 0, 3);
-            if ($test_str == 'SVC') {
+            if ($test_str === 'SVC') {
                 break;
             }
 
@@ -123,8 +88,20 @@ function edih_835_clp_summary($trans_array, $codes27x, $codes835, $delimiters, $
                 //
                 $clp09ar = ['1' => 'Original', '7' => 'Replacement',  '8' => 'Void'];
                 //
-                $clp01 = $clp02 = $clp03 = $clp04 = $clp05 = $clp06 = $clp07 = '';
-                $clp08 = $clp09 = $clp11 = $clp12 = $clp13 = $capstr = $tblid = '';
+                $clp01 = '';
+                $clp02 = '';
+                $clp03 = '';
+                $clp04 = '';
+                $clp05 = '';
+                $clp06 = '';
+                $clp07 = '';
+                $clp08 = '';
+                $clp09 = '';
+                $clp11 = '';
+                $clp12 = '';
+                $clp13 = '';
+                $capstr = '';
+                $tblid = '';
                 foreach ($sar as $k => $v) {
                     switch ($k) {
                         case 0:
@@ -187,9 +164,7 @@ function edih_835_clp_summary($trans_array, $codes27x, $codes835, $delimiters, $
                     $qty01 = (isset($sar[1]) && $sar[1]) ? $cd835->get_835_code('AMT', $sar[1]) : "";
                     $qty02 = (isset($sar[2]) && $sar[2]) ? edih_format_money($sar[2]) : "";
                     //
-                    if ($loopid == '2100') {
-                        $clp_html .= ($qty01) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($qty01 . " " . $qty02) . "</td></tr>" . PHP_EOL : "";
-                    }
+                    $clp_html .= ($qty01) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($qty01 . " " . $qty02) . "</td></tr>" . PHP_EOL : "";
 
                     //
                     continue;
@@ -219,9 +194,11 @@ function edih_835_clp_summary($trans_array, $codes27x, $codes835, $delimiters, $
                     } else {
                         $sbr_html .= "<tr class='sbr'><td><em>" . text($descr) . "</em></td><td colspan=3>" . text($name) . " </td></tr>" . PHP_EOL;
                     }
-
                     //
-                    $descr = $name = $nm108 = $nm109 = '';
+                    $descr = '';
+                    $name = '';
+                    $nm108 = '';
+                    $nm109 = '';
                     continue;
                 }
 
@@ -292,19 +269,13 @@ function edih_835_clp_summary($trans_array, $codes27x, $codes835, $delimiters, $
 /**
  * Create html string for an x12 835 claim payment
  *
- * @param array
- * @param object
- * @param object
- * @param array
- * @param string
- *
- * @return string
+ * @param array{e: string, s: string, r?: string} $delimiters
  */
-function edih_835_transaction_html($trans_array, $codes27x, $codes835, $delimiters, $fname = '')
+function edih_835_transaction_html(array $trans_array, edih_271_codes $codes27x, edih_835_codes $codes835, array $delimiters, string $fname = ''): string
 {
     //
     $str_html = "";
-    if (is_array($trans_array) && count($trans_array)) {
+    if (count($trans_array)) {
         if (csv_singlerecord_test($trans_array)) {
             $clp_ar = [];
             $clp_ar[] = $trans_array;
@@ -317,8 +288,8 @@ function edih_835_transaction_html($trans_array, $codes27x, $codes835, $delimite
         return $str_html;
     }
 
-    $de = $delimiters['e'] ?? "";
-    $ds = $delimiters['s'] ?? "";
+    $de = $delimiters['e'];
+    $ds = $delimiters['s'];
     $dr = $delimiters['r'] ?? "";
     //
     if (!$de || !$ds) {
@@ -328,28 +299,10 @@ function edih_835_transaction_html($trans_array, $codes27x, $codes835, $delimite
     }
 
     //
-    $fn = ($fname) ? trim((string) $fname) : "";
+    $fn = ($fname) ? trim($fname) : "";
     //
-    // get the code objects right
-    $cd835 = $cd27x = '';
-    if ('edih_835_codes' == $codes835::class) {
-        $cd835 = $codes835;
-    } elseif ('edih_835_codes' == $codes27x::class) {
-        $cd835 = $codes27x;
-    }
-
-    if ('edih_271_codes' == $codes27x::class) {
-        $cd27x = $codes27x;
-    } elseif ('edih_271_codes' == $codes835::class) {
-        $cd27x = $codes835;
-    }
-
-    if (!$cd835 || !$cd27x) {
-        csv_edihist_log('edih_835_payment_html: invalid code class argument');
-        $str_html .= "<p>invalid code class argument</p>" . PHP_EOL;
-        return $str_html;
-    }
-
+    $cd27x = $codes27x;
+    $cd835 = $codes835;
     //
     $str_html = "";
     //
@@ -363,6 +316,11 @@ function edih_835_transaction_html($trans_array, $codes27x, $codes835, $delimite
     $svc_html = "";
     $sbr_html = "";
     $moa_html = "";
+    $cls = '';
+    $loopid = '';
+    $cur03 = '';
+    $cur04 = '';
+    $n405 = '';
     //
     foreach ($clp_ar as $trans) {
         $lq_ar = [];
@@ -410,13 +368,13 @@ function edih_835_transaction_html($trans_array, $codes27x, $codes835, $delimite
                 $dtm05 = $sar[5] ?? '';
                 $dtm06 = (isset($sar[6])) ? edih_format_date($sar[2]) : '';
                 //
-                //if ( $elem02 == 'D8' && $elem03) {
-                        //$dtmar = edih_format_date($elem03);
-                    //} elseif ( $elem02 == 'RD8' && $elem03) {
-                        //$dtmar = edih_format_date( substr($elem03, 0, 8) );
-                        //$dtmar .= ' - '.edih_format_date( substr($elem03, -8) );
-                    //}
-                //}
+                // if ( $elem02 == 'D8' && $elem03) {
+                        // $dtmar = edih_format_date($elem03);
+                    // } elseif ( $elem02 == 'RD8' && $elem03) {
+                        // $dtmar = edih_format_date( substr($elem03, 0, 8) );
+                        // $dtmar .= ' - '.edih_format_date( substr($elem03, -8) );
+                    // }
+                // }
                 if ($loopid == '2100') {
                     $clp_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3><em>" . text($dtm01) . "</em> " . text($dtm02) . "</td></tr>" . PHP_EOL;
                 } elseif ($loopid == '2110') {
@@ -432,7 +390,14 @@ function edih_835_transaction_html($trans_array, $codes27x, $codes835, $delimite
                 $sar = explode($de, (string) $seg);
                 //
                 $per01_ar = ['CX' => 'Claims Dept','BL' => 'Technical Dept','IC' => 'Website'];
-                $per01 = $per02 = $per03 = $per04 = $per05 = $per06 = $per07 = $per08 = '';
+                $per01 = '';
+                $per02 = '';
+                $per03 = '';
+                $per04 = '';
+                $per05 = '';
+                $per06 = '';
+                $per07 = '';
+                $per08 = '';
                 foreach ($sar as $k => $v) {
                     switch ($k) {
                         case 0:
@@ -447,19 +412,19 @@ function edih_835_transaction_html($trans_array, $codes27x, $codes835, $delimite
                             $per03 = $v;
                             break;
                         case 4:
-                            $per04 = ($per03 == 'TE') ? edih_format_telephone($v) : $v;
+                            $per04 = ($per03 === 'TE') ? edih_format_telephone($v) : $v;
                             break;
                         case 5:
                             $per05 = $v;
                             break;
                         case 6:
-                            $per06 = ($per03 == 'TE') ? edih_format_telephone($v) :  $v;
+                            $per06 = ($per03 === 'TE') ? edih_format_telephone($v) :  $v;
                             break;
                         case 7:
                             $per07 = $v;
                             break;
                         case 8:
-                            $per08 = ($per03 == 'TE') ? edih_format_telephone($v) :  $v;
+                            $per08 = ($per03 === 'TE') ? edih_format_telephone($v) :  $v;
                     }
                 }
 
@@ -479,8 +444,7 @@ function edih_835_transaction_html($trans_array, $codes27x, $codes835, $delimite
                 $loopid = '2100';
                 $cls = 'clp';
                 //
-                $clp01 = $clp02 = $clp03 = $clp04 = $clp05 = $clp06 = $clp07 = $clp08 = $clp09 = $clp11 = $clp12 = $clp13 = $capstr = '';
-                //
+                $capstr = '';
                 $clp01 = (isset($sar[1]) && $sar[1]) ? $sar[1] : '';                                        // Pt ID CLM01
                 $clp02 = (isset($sar[2]) && $sar[2]) ? $cd835->get_835_code('CLAIM_STATUS', $sar[2]) : '';  // status code
                 $clp03 = (isset($sar[3]) && $sar[3]) ? edih_format_money($sar[3]) : '0';                    // fee amount
@@ -525,8 +489,8 @@ function edih_835_transaction_html($trans_array, $codes27x, $codes835, $delimite
                 if (isset($sar[1]) && $sar[1]) {
                     $cas_ar[$loopid][$sar[1]] = array_chunk(array_slice($sar, 2), 3);
                     // debug
-                    //echo '== array_chunk'.PHP_EOL;
-                    //var_dump( $cas_ar ).PHP_EOL;
+                    // echo '== array_chunk'.PHP_EOL;
+                    // var_dump( $cas_ar ).PHP_EOL;
                 }
 
                 //
@@ -575,9 +539,11 @@ function edih_835_transaction_html($trans_array, $codes27x, $codes835, $delimite
                 } elseif ($loopid == '2110') {
                     $svc_html .= $nm1_str;
                 }
-
                 //
-                $descr = $name = $nm108 = $nm109 = '';
+                $descr = '';
+                $name = '';
+                $nm108 = '';
+                $nm109 = '';
                 continue;
             }
 
@@ -750,15 +716,15 @@ function edih_835_transaction_html($trans_array, $codes27x, $codes835, $delimite
                 // Health Care Remark Codes
                 $lq01 = (isset($sar[1]) && $sar[1]) ? $sar[1] : "";
                 if (isset($sar[2])) {
-                    $lq02 = ($lq01 == 'HE') ? $sar[2] : "";
-                    //$lq02 = $cd835->get_835_code('RARC', $sar[2]);
-                    $rarc_str .= ($rarc_str) ? ' ' . $sar[2] : '<em>Service Remarks</em> ' . text($sar[2]);
+                    $lq02 = ($lq01 === 'HE') ? $sar[2] : "";
+                    // $lq02 = $cd835->get_835_code('RARC', $sar[2]);
+                    $rarc_str .= ($rarc_str) ? ' ' . text($sar[2]) : '<em>Service Remarks</em> ' . text($sar[2]);
                     $lq_ar[] = $sar[2];
                 } else {
                     $lq02 = "";
                 }
 
-                //$lq02 = (isset($sar[2]) && $sar[2] && $lq01 == 'HE') ? $cd835->get_835_code('RARC', $sar[2]) : "";
+                // $lq02 = (isset($sar[2]) && $sar[2] && $lq01 == 'HE') ? $cd835->get_835_code('RARC', $sar[2]) : "";
                 //
                 // $svc_html .= ($rarc_str) ? "<tr class='$cls'><td>&gt;</td><td colspan=3>$rarc_str</td></tr>".PHP_EOL : "";
                 //
@@ -778,11 +744,7 @@ function edih_835_transaction_html($trans_array, $codes27x, $codes835, $delimite
         $str_html .= ($rarc_str) ? "<tr class='svc'><td>&gt;</td><td colspan=3>$rarc_str</td></tr>" . PHP_EOL : "";
         if (count($cas_ar)) {
             foreach ($cas_ar as $key => $cas) {
-                if (!is_array($cas) && !count($cas)) {
-                    continue;
-                }
-
-                if ($key == '2100' && count($cas)) {
+                if ($key == '2100') {
                     $cls = 'remc';
                     $str_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3><em>Claim Level Adjustments</em></td></tr>" . PHP_EOL;
                 } else {
@@ -792,23 +754,26 @@ function edih_835_transaction_html($trans_array, $codes27x, $codes835, $delimite
 
                 $cg = '';
                 foreach ($cas as $ky => $trp) {
-                    //echo '==== cas_ar unwind cas as ky trp '.$ky.PHP_EOL;
-                    //var_dump ($trp).PHP_EOL;
+                    // echo '==== cas_ar unwind cas as ky trp '.$ky.PHP_EOL;
+                    // var_dump ($trp).PHP_EOL;
                     //
-                    if (!is_array($trp) && !count($trp)) {
-                        continue;
-                    }
-
                     $cg = $cd835->get_835_code('CAS_GROUP', $ky);
+                    $cd = '';
+                    $cr = '';
+                    $ca = '';
+                    $cq = '';
                     foreach ($trp as $tr) {
                         // debug
-                        //echo '==== cas_ar unwind trp as tr '.PHP_EOL;
-                        //var_dump ($tr).PHP_EOL;
+                        // echo '==== cas_ar unwind trp as tr '.PHP_EOL;
+                        // var_dump ($tr).PHP_EOL;
                         //
-                        $cd = $cr = $ca = $cq = '';
+                        $cd = '';
+                        $cr = '';
+                        $ca = '';
+                        $cq = '';
                         foreach ($tr as $k => $c) {
-                            //echo '==== cas_ar unwind tr as k c '.$k.PHP_EOL;
-                            //var_dump ($c).PHP_EOL;
+                            // echo '==== cas_ar unwind tr as k c '.$k.PHP_EOL;
+                            // var_dump ($c).PHP_EOL;
                             //
                             switch ((int)$k) {
                                 case 0:
@@ -845,7 +810,7 @@ function edih_835_transaction_html($trans_array, $codes27x, $codes835, $delimite
             $str_html .= ($rarc_str) ? "<tr class='" . attr($cls) . "'><td colspan=4>$rarc_str</td></tr>" . PHP_EOL : "";
             foreach ($lq_ar as $lq) {
                 $lqr = $cd835->get_835_code('RARC', $lq);
-                $str_html .= "<tr class='" . attr($cls) . "'><td style='text-align: center;'>$lq</td><td colspan=3>" . text($lqr) . "</td></tr>" . PHP_EOL;
+                $str_html .= "<tr class='" . attr($cls) . "'><td style='text-align: center;'>" . text($lq) . "</td><td colspan=3>" . text($lqr) . "</td></tr>" . PHP_EOL;
             }
         }
 
@@ -864,60 +829,25 @@ function edih_835_transaction_html($trans_array, $codes27x, $codes835, $delimite
 /**
  * Create an HTML rendition of the 835 check payment transaction.
  *
- *
- * @param array
- * @param object
- * @param object
- * @param array
- * @param string
+ * @param array{e: string, s: string, r?: string} $delimiters
  *
  * @return string     HTML table
  */
-function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fname = '')
+function edih_835_payment_html(array $segments, edih_271_codes $codes27x, edih_835_codes $codes835, array $delimiters, string $fname = ''): string
 {
     //
     $str_html = '';
-    $pid = $chk = '';
-    if (is_array($segments) && count($segments)) {
-        $trans_ar = $segments;
-    } else {
-        csv_edihist_log("edih_835_payment_html: invalid segments argument");
-        $str_html .= "<p>invalid segments argument</p>" . PHP_EOL;
-        return $str_html;
-    }
-
-    if (is_array($delimiters) && count($delimiters)) {
-        $de = $delimiters['e'];
-        $ds = $delimiters['s'];
-        $dr = $delimiters['r'];
-    } else {
-        csv_edihist_log("edih_835_payment_html: invalid delimiters argument");
-        $str_html .= "<p>invalid delimiters argument</p>" . PHP_EOL;
-        return $str_html;
-    }
-
+    $pid = '';
+    $chk = '';
+    $trans_ar = $segments;
+    $de = $delimiters['e'];
+    $ds = $delimiters['s'];
+    $dr = $delimiters['r'] ?? '';
     //
-    $fn = ($fname) ? trim((string) $fname) : "";
+    $fn = ($fname) ? trim($fname) : "";
     //
-    // get the code objects right
-    $cd835 = $cd27x = '';
-    if ('edih_835_codes' == $codes835::class) {
-        $cd835 = $codes835;
-    } elseif ('edih_835_codes' == $codes27x::class) {
-        $cd835 = $codes27x;
-    }
-
-    if ('edih_271_codes' == $codes27x::class) {
-        $cd27x = $codes27x;
-    } elseif ('edih_271_codes' == $codes835::class) {
-        $cd27x = $codes835;
-    }
-
-    if (!$cd835 || !$cd27x) {
-        csv_edihist_log('edih_835_payment_html: invalid code class argument');
-        $str_html .= "<p>invalid code class argument</p>" . PHP_EOL;
-        return $str_html;
-    }
+    $cd27x = $codes27x;
+    $cd835 = $codes835;
 
     //
     // collect all strings into this variable
@@ -933,7 +863,7 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
     $clp_html = "";
     $trl_html = "";
     //
-    $acctng = ['pmt' => 0,'fee' => 0,'clmpmt' => 0,'clmadj' => 0, 'ptrsp' => 0, 'svcptrsp' => 0, 'svcfee' => 0,'svcadj' => 0,'plbadj' => 0];
+    $acctng = ['pmt' => 0, 'fee' => 0, 'clmpmt' => 0, 'clmadj' => 0, 'ptrsp' => 0, 'svcptrsp' => 0, 'svcfee' => 0, 'svcpmt' => 0, 'svcadj' => 0, 'plbadj' => 0];
     //
     foreach ($trans_ar as $trans) {
         $clpsegs = [];
@@ -944,6 +874,11 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
         $lxkey = '';
         $capstr = "Remittance ";
         $tblid = "";
+        $loopid = '';
+        $cls = '';
+        $cur03 = '';
+        $cur04 = '';
+        $n405 = '';
         //
         foreach ($trans as $seg) {
             //
@@ -978,7 +913,7 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
                 $bpr15 = (isset($sar[15]) && $sar[15]) ? $sar[15] : '';                             // account number
                 $bpr16 = (isset($sar[16]) && $sar[16]) ? edih_format_date($sar[16]) : '';           // check or payment date
                 //
-                if ($bpr04 == 'NON') {
+                if ($bpr04 === 'NON') {
                     $pmt_html .= "<tr class='" . attr($cls) . "'><td>" . text($bpr16) . "</td><td>" . text($bpr03 . " " . $bpr04) . "</td><td colspan=2>Non Payment</td></tr>" . PHP_EOL;
                 } else {
                     $pmt_html .= "<tr class='" . attr($cls) . "'><td>" . text($bpr16) . "</td><td>" . text($bpr03 . " " . $bpr04) . "</td><td colspan=2>" . text($bpr02) . " to " . text($bpr13 . " " . $bpr12 . " " . $bpr14) . "</td></tr>" . PHP_EOL;
@@ -989,7 +924,7 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
                 }
 
                 $pmt_html .= ($bpr11) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3><em>Pmt No.</em> " . text($bpr11 . " " . $bpr01) . "</td></tr>" . PHP_EOL : "";
-                $acctng['pmt'] = (isset($sar[2]) && $sar[2]) ? (float)$sar[2] : "";
+                $acctng['pmt'] = (isset($sar[2]) && $sar[2]) ? (float)$sar[2] : 0;
                 //
                 continue;
             }
@@ -1033,13 +968,13 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
                 $ref01 = (isset($sar[1])) ? $cd27x->get_271_code('REF', $sar[1]) : '';  // entity ID code
                 $ref02 = $sar[2] ?? '';  // entity ID
                 //
-                if ($loopid == 'header') {
+                if ($loopid === 'header') {
                     // should not be present for payee receiver
                     $pmt_html .= "<tr class='" . text($cls) . "'><td>&gt;</td><td colspan=3><em>" . text($ref01) . "</em> " . text($ref02) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '1000A') {
+                } elseif ($loopid === '1000A') {
                     // source
                     $src_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3><em>" . text($ref01) . "</em> " . text($ref02) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '1000B') {
+                } elseif ($loopid === '1000B') {
                     // receiver
                     $rcv_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3><em>" . text($ref01) . "</em> " . text($ref02) . "</td></tr>" . PHP_EOL;
                 } elseif ($loopid == '2100') {
@@ -1062,15 +997,15 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
                 $dtm05 = $sar[5] ?? '';
                 $dtm06 = (isset($sar[6])) ? edih_format_date($sar[2]) : '';
                 //
-                //if ( $elem02 == 'D8' && $elem03) {
-                        //$dtmar = edih_format_date($elem03);
-                    //} elseif ( $elem02 == 'RD8' && $elem03) {
-                        //$dtmar = edih_format_date( substr($elem03, 0, 8) );
-                        //$dtmar .= ' - '.edih_format_date( substr($elem03, -8) );
-                    //}
-                //}
+                // if ( $elem02 == 'D8' && $elem03) {
+                        // $dtmar = edih_format_date($elem03);
+                    // } elseif ( $elem02 == 'RD8' && $elem03) {
+                        // $dtmar = edih_format_date( substr($elem03, 0, 8) );
+                        // $dtmar .= ' - '.edih_format_date( substr($elem03, -8) );
+                    // }
+                // }
                 //
-                if ($loopid == 'header') {
+                if ($loopid === 'header') {
                     // should not be present for payee or receiver
                     $pmt_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3><em>" . text($dtm01) . "</em> " . text($dtm02) . "</td></tr>" . PHP_EOL;
                 } elseif ($loopid == '2100') {
@@ -1092,11 +1027,11 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
                 $n103 = (isset($sar[3])) ? $cd27x->get_271_code('NM108', $sar[3]) : '';  // entity ID type code
                 $n104 = $sar[4] ?? '';
                 //
-                if ($loopid == 'header') {
+                if ($loopid === 'header') {
                     $loopid = '1000A';
                     $cls = 'src';
                     $src_html .= "<tr class='" . attr($cls) . "'><td><em>" . text($n101) . "</em></td><td colspan=3>" . text($n102) . " <em>" . text($n103) . "</em> " . text($n104) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '1000A') {
+                } elseif ($loopid === '1000A') {
                     $loopid = '1000B';
                     $cls = 'rcv';
                     $rcv_html .= "<tr class='" . attr($cls) . "'><td><em>" . text($n101) . "</em></td><td colspan=3>" . text($n102) . " <em>" . text($n103) . "</em> " . text($n104) . "</td></tr>" . PHP_EOL;
@@ -1113,9 +1048,9 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
                 $n301 = $sar[1] ?? '';  // address
                 $n302 = $sar[2] ?? '';  // address line 2
                 //
-                if ($loopid == '1000A') {
+                if ($loopid === '1000A') {
                     $src_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($n301 . " " . $n302) . "</td></tr>" . PHP_EOL;
-                } elseif ($loopid == '1000B') {
+                } elseif ($loopid === '1000B') {
                     $rcv_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($n301 . " " . $n302) . "</td></tr>" . PHP_EOL;
                 }
 
@@ -1133,10 +1068,10 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
                 $n404 = $sar[4] ?? '';  // Country
                 $n407 = $sar[7] ?? '';  // Country subdivision
                 //
-                if ($loopid == '1000A') {
+                if ($loopid === '1000A') {
                     $src_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($n401 . " " . $n402 . " " . $n403) . "</td></tr>" . PHP_EOL;
                     $src_html .= ($n404 || $n407) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($n404 . " " . $n405) . "</td></tr>" . PHP_EOL : "";
-                } elseif ($loopid == '1000B') {
+                } elseif ($loopid === '1000B') {
                     $rcv_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($n401 . " " . $n402 . " " . $n403) . "</td></tr>" . PHP_EOL;
                     $rcv_html .= ($n404 || $n407) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($n404 . " " .  $n405) . "</td></tr>" . PHP_EOL : "";
                 }
@@ -1155,7 +1090,14 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
 
                 $sar = explode($de, (string) $seg);
                 $per01_ar = ['CX' => 'Claims Dept','BL' => 'Technical Dept','IC' => 'Website'];
-                $per01 = $per02 = $per03 = $per04 = $per05 = $per06 = $per07 = $per08 = '';
+                $per01 = '';
+                $per02 = '';
+                $per03 = '';
+                $per04 = '';
+                $per05 = '';
+                $per06 = '';
+                $per07 = '';
+                $per08 = '';
                 foreach ($sar as $k => $v) {
                     switch ($k) {
                         case 0:
@@ -1170,27 +1112,27 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
                             $per03 = $v;
                             break;
                         case 4:
-                            $per04 = ($per03 == 'TE') ? edih_format_telephone($v) : $v;
+                            $per04 = ($per03 === 'TE') ? edih_format_telephone($v) : $v;
                             break;
                         case 5:
                             $per05 = $v;
                             break;
                         case 6:
-                            $per06 = ($per03 == 'TE') ? edih_format_telephone($v) : $v;
+                            $per06 = ($per03 === 'TE') ? edih_format_telephone($v) : $v;
                             break;
                         case 7:
                             $per07 = $v;
                             break;
                         case 8:
-                            $per08 = ($per03 == 'TE') ? edih_format_telephone($v) : $v;
+                            $per08 = ($per03 === 'TE') ? edih_format_telephone($v) : $v;
                     }
                 }
 
                 //
-                if ($loopid == '1000A') {
+                if ($loopid === '1000A') {
                     $src_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($per01 . " " . $per02 . " " . $per03 . " " . $per04) . " </td></tr>" . PHP_EOL;
                     $src_html .= ($per05 || $per07) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($per05 . " " . $per06 . " " . $per07 . " " . $per08) . "</td></tr>" . PHP_EOL : "";
-                } elseif ($loopid == '1000B') {
+                } elseif ($loopid === '1000B') {
                     $rcv_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($per01 . " " . $per02 . " " . $per03 . " " . $per04) . " </td></tr>" . PHP_EOL;
                     $rcv_html .= ($per05 || $per07) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($per05 . " " . $per06 . " " . $per07 . " " . $per08) . "</td></tr>" . PHP_EOL : "";
                 }
@@ -1227,7 +1169,7 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
             //
             if (strncmp('LX' . $de, (string) $seg, 3) === 0) {
                 // LX can end loop 1000B or a claim grouping
-                if ($loopid == '1000B') {
+                if ($loopid === '1000B') {
                     // finish off pmt, src, and rcv
                     $rcv_html .= "</tbody>" . PHP_EOL . "</table>" . PHP_EOL;
                 } elseif ($loopid == '2110') {
@@ -1254,7 +1196,7 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
                 //
                 $loopid = '2000';
                 $cls = 'lx';
-                //$lx_ct = count($lx_ar);
+                // $lx_ct = count($lx_ar);
                 $lx_html .= ($lxkey) ? "<tr class='" . attr($cls) . "'><td colspan=4><em>Claim Group</em> " . text($lxkey) . "</td></tr>" . PHP_EOL : "";
                 continue;
             }
@@ -1324,10 +1266,10 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
                 // can signal end of claim transaction
                 $loopid = 'summary';
                 $cls = 'pmt';
-                //if (count($clpsegs)) {
-                    //$clp_html .= edih_835_transaction_html($clpsegs, $codes27x, $codes835, $delimiters);
-                    //$clpsegs = array();
-                //}
+                // if (count($clpsegs)) {
+                    // $clp_html .= edih_835_transaction_html($clpsegs, $codes27x, $codes835, $delimiters);
+                    // $clpsegs = array();
+                // }
                 //
                 $sar = explode($de, (string) $seg);
                 // provider ID and fiscal year end date
@@ -1338,6 +1280,10 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
                 //
                 $plbar = array_slice($sar, 2);
                 $plbar = array_chunk($plbar, 2);
+                $plb_rc = '';
+                $plb_tr = '';
+                $plb_rt = '';
+                $plb_amt = '';
                 // reason code and amount
                 foreach ($plbar as $plb) {
                     foreach ($plb as $k => $p) {
@@ -1374,24 +1320,22 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
                 $loopid = 'trailer';
                 $cls = 'pmt';
                 // include our accounting totals
-                if (is_array($acctng) && count($acctng)) {
-                    array_walk($acctng, edih_round_cb(...));
-                    $bal = ($acctng['fee'] == ($acctng['pmt'] + $acctng['clmadj'] + $acctng['svcadj'] + $acctng['svcptrsp'] + $acctng['plbadj']) ) ? "Balanced" : "Not Balanced";
-                    $acct_str = text($bal) . ": <em>Fee</em> " . text($acctng['fee']) . " <em>Pmt</em> " . text($acctng['pmt']) . " ";
-                    $acct_str .= "<em>ClpAdj</em> " . text($acctng['clmadj']) . " <em>SvcAdj</em> " . text($acctng['svcadj']) . " ";
-                    $acct_str .= "<em>PtRsp</em> " . text($acctng['ptrsp']) . " (<em>svcPtRsp</em> " . text($acctng['svcptrsp']) . ") <em>PlbAdj</em> " . text($acctng['plbadj']) . " ";
-                    //
-                    $pmt_html .= "<tr class='" . attr($cls) . "'><td colspan=4>$acct_str</td></tr>" . PHP_EOL;
-                }
+                // round floats to 2 digit precision
+                $acctng = array_map(static fn($v): float => round((float)$v, 2), $acctng);
+                $bal = \OpenEMR\Billing\EdiHistory\RemitAccounting::isBalanced($acctng) ? "Balanced" : "Not Balanced";
+                // accounting totals are rounded floats; numeric, so no escaping needed
+                $acct_str = text($bal) . ": <em>Fee</em> " . $acctng['fee'] . " <em>Pmt</em> " . $acctng['pmt'] . " ";
+                $acct_str .= "<em>ClpAdj</em> " . $acctng['clmadj'] . " <em>SvcAdj</em> " . $acctng['svcadj'] . " ";
+                $acct_str .= "<em>PtRsp</em> " . $acctng['ptrsp'] . " (<em>svcPtRsp</em> " . $acctng['svcptrsp'] . ") <em>PlbAdj</em> " . $acctng['plbadj'] . " ";
+                //
+                $pmt_html .= "<tr class='" . attr($cls) . "'><td colspan=4>$acct_str</td></tr>" . PHP_EOL;
 
                 //
                 // create the html page
                 $str_html .= "<table id=" . attr($tblid) . " class='h835' columns=4><caption>" . text($capstr) . "</caption>" . PHP_EOL;
                 $str_html .= $hdr_html;
-                if ($pmt_html) {
-                    $str_html .= $pmt_html;
-                    $pmt_html = "";
-                }
+                $str_html .= $pmt_html;
+                $pmt_html = "";
 
                 if ($src_html) {
                     $str_html .= $src_html;
@@ -1449,13 +1393,13 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
                     $trl_html = "";
                 }
 
-                //$str_html .= "</tbody>".PHP_EOL."</table>".PHP_EOL;
+                // $str_html .= "</tbody>".PHP_EOL."</table>".PHP_EOL;
                 //
                 continue;
             }
 
             if (strncmp('CLP' . $de, (string) $seg, 4) === 0) {
-                if ($loopid == '1000B') {
+                if ($loopid === '1000B') {
                     // end of 1000B (receiver) loop
                     $rcv_html .= ($clp_ct) ? "" : "</tbody>" . PHP_EOL . "</table>" . PHP_EOL;
                 } elseif ($loopid == '2000') {
@@ -1464,7 +1408,7 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
                 }
 
                 $loopid = '2100';
-                //array('pmt'=>0, 'clmpmt'=>0, 'clmadj'=0, 'prvadj'=>0, 'ptrsp'=>0,'lx'=>array());
+                // array('pmt'=>0, 'clmpmt'=>0, 'clmadj'=0, 'prvadj'=>0, 'ptrsp'=>0,'lx'=>array());
                 $sar = explode($de, (string) $seg);
                 $acctng['fee'] += (isset($sar[3]) && $sar[3]) ? (float)$sar[3] : 0;
                 $acctng['clmpmt'] += (isset($sar[4]) && $sar[4]) ? (float)$sar[4] : 0;
@@ -1483,15 +1427,18 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
             if (strncmp('SVC' . $de, (string) $seg, 4) === 0) {
                 $loopid = '2110';
                 $sar = explode($de, (string) $seg);
-                $pmtm = $pmts = 1;
+                $pmtm = 1;
+                $pmts = 1;
+                $svcfee = 0;
+                $svcpmt = 0;
                 foreach ($sar as $k => $v) {
-                    if ($k == 2) {
+                    if ($k === 2) {
                         $svcfee = ($v) ? (float)$v : 0;
-                    } elseif ($k == 3) {
+                    } elseif ($k === 3) {
                         $svcpmt = ($v) ? (float)$v : 0;
-                    } elseif ($k == 5) {
+                    } elseif ($k === 5) {
                         $pmtm = ($v) ? (int)$v : 1;
-                    } elseif ($k == 7) {
+                    } elseif ($k === 7) {
                         $pmts = ($v) ? (int)$v : 1;
                     }
                 }
@@ -1528,7 +1475,7 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
                         }
                     }
 
-                    if ($ctg == 'PR') {
+                    if ($ctg === 'PR') {
                         $acctng['svcptrsp'] += ($cav) ? (float)$cav : 0;
                     } else {
                         $acctky = ($loopid == '2100') ? 'clmadj' : 'svcadj';
@@ -1558,19 +1505,19 @@ function edih_835_payment_html($segments, $codes27x, $codes835, $delimiters, $fn
  * @uses csv_check_x12_obj()
  *
  * @param string  $filename the filename
- * @param string  TRN02 identifier from 835 check ir EFT
- * @param string  CLM01 identifier from 837 CLM
+ * @param string $trace TRN02 identifier from 835 check ir EFT
+ * @param string $clm01 CLM01 identifier from 837 CLM
  *
  * @return string  error message or a table with file information
  */
-function edih_835_html($filename, $trace = '', $clm01 = '', $summary = false)
+function edih_835_html($filename, $trace = '', $clm01 = '', $summary = false): string
 {
     //
     $html_str = '';
     //
     if (trim($filename)) {
         $obj835 = csv_check_x12_obj($filename, 'f835');
-        if ($obj835 && 'edih_x12_file' == $obj835::class) {
+        if ($obj835 !== false) {
             $fn = $obj835->edih_filename();
             $delims = $obj835->edih_delimiters();
             $env_ar = $obj835->edih_x12_envelopes();
@@ -1598,10 +1545,10 @@ function edih_835_html($filename, $trace = '', $clm01 = '', $summary = false)
         $html_str .= "<p>Did not get delimiters for " . text($fn) . "</p>" . PHP_EOL;
         return $html_str;
     }
-
     //
     // if given, one only of trace or clm01
-    $pid = $chk = '';
+    $pid = '';
+    $chk = '';
     if ($clm01) {
         $pid = trim((string)$clm01);
     } elseif ($trace) {

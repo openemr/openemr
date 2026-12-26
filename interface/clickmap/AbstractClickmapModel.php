@@ -1,20 +1,16 @@
 <?php
 
+/**
+ * This file contains the AbstractClickmapModel class, used to model form contents.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) Medical Information Integration, LLC <info@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Core\OEGlobalsBag;
-
-/*
- * Copyright Medical Information Integration,LLC info@mi-squared.com
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- *
- * @file AbstractClickmapModel.php
- *
- * @brief This file contains the AbstractClickmapModel class, used to model form contents.
- *
- */
 
 /* for $GLOBALS['srcdir','pid'] */
 /* remember that include paths are calculated relative to the including script, not this file. */
@@ -26,7 +22,6 @@ require_once(__DIR__ . '/../globals.php');
  * @brief code This class extends the OrDataObject class, which is used to model form data for a smarty generated form.
  *
  * This class extends the ORDataObject class, to model the contents of an image-based form.
- *
  */
 abstract class AbstractClickmapModel extends ORDataObject
 {
@@ -94,41 +89,23 @@ abstract class AbstractClickmapModel extends ORDataObject
      *
      * @return string The title of this form.
      */
-    abstract function getTitle();
+    abstract public function getTitle();
 
     /**
      * @brief Override this abstract function with your implementation of getCode.
      *
      * @return string A string that's a 'code' for this form.
      */
-    abstract function getCode();
-
-    /**
-     * @brief Fill in this object's members with the contents from the database representing the stored form.
-     */
-    function populate()
-    {
-        /* Run our parent's implementation. */
-        parent::populate();
-    }
-
-    /**
-     * @brief Store the current structure members representing the form into the database.
-     */
-    function persist()
-    {
-        /* Run our parent's implementation. */
-        parent::persist();
-    }
+    abstract public function getCode();
 
     /* The rest of this object consists of set_ and get_ pairs, for setting and getting the value of variables that are members of this object. */
 
-    function get_id()
+    public function get_id()
     {
         return $this->id;
     }
 
-    function set_id($id)
+    public function set_id($id)
     {
         if (!empty($id) && is_numeric($id)) {
             $this->id = $id;
@@ -137,12 +114,12 @@ abstract class AbstractClickmapModel extends ORDataObject
         }
     }
 
-    function get_pid()
+    public function get_pid()
     {
         return $this->pid;
     }
 
-    function set_pid($pid)
+    public function set_pid($pid)
     {
         if (!empty($pid) && is_numeric($pid)) {
             $this->pid = $pid;
@@ -151,12 +128,12 @@ abstract class AbstractClickmapModel extends ORDataObject
         }
     }
 
-    function get_activity()
+    public function get_activity()
     {
         return $this->activity;
     }
 
-    function set_activity($tf)
+    public function set_activity($tf)
     {
         if (!empty($tf) && is_numeric($tf)) {
             $this->activity = $tf;
@@ -168,7 +145,7 @@ abstract class AbstractClickmapModel extends ORDataObject
     /* get_date()
      *
      */
-    function get_date()
+    public function get_date()
     {
         return $this->date;
     }
@@ -176,7 +153,7 @@ abstract class AbstractClickmapModel extends ORDataObject
     /* set_date()
      *
      */
-    function set_date($dt)
+    public function set_date($dt)
     {
         if (!empty($dt)) {
             $this->date = $dt;
@@ -185,12 +162,12 @@ abstract class AbstractClickmapModel extends ORDataObject
         }
     }
 
-    function get_user()
+    public function get_user()
     {
         return $this->user;
     }
 
-    function set_user($u)
+    public function set_user($u)
     {
         if (!empty($u)) {
             $this->user = $u;
@@ -199,12 +176,12 @@ abstract class AbstractClickmapModel extends ORDataObject
         }
     }
 
-    function get_data()
+    public function get_data()
     {
         return $this->data;
     }
 
-    function set_data($data)
+    public function set_data($data)
     {
         if (!empty($data)) {
             $this->data = $data;

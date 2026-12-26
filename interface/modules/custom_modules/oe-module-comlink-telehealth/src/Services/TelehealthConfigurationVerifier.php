@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Verifies the Comlink telehealth configuration and provisioning of users.
+ *
+ * @package openemr
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2023 Comlink Inc <https://comlinkinc.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace Comlink\OpenEMR\Modules\TeleHealthModule\Services;
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\Exception\TelehealthProvisioningServiceRequestException;
@@ -54,6 +64,9 @@ class TelehealthConfigurationVerifier
                     // provision the user through the normal process
                     $provider = $this->provisioningService->getOrCreateTelehealthProvider($user);
                 }
+                if (!$provider instanceof TeleHealthUser) {
+                    throw new TelehealthProvisioningServiceRequestException('Could not find the telehealth user after provisioning');
+                }
                 $bridgeSettings = $this->getVerifyBridgeSettings($provider);
                 http_response_code(200);
                 $resultObject['message'] = xlt('Settings verified');
@@ -73,13 +86,10 @@ class TelehealthConfigurationVerifier
     private function isProvisionedUser(array $user): bool
     {
         $providerTelehealthSettings = $this->userRepository->getUser($user['uuid']);
-        if (empty($providerTelehealthSettings)) {
-            return false;
-        }
-        return true;
+        return $providerTelehealthSettings instanceof TeleHealthUser;
     }
 
-    private function suspendAndActivateUser(array $user)
+    private function suspendAndActivateUser(array $user): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         $providerTelehealthSettings = $this->userRepository->getUser($user['uuid']);
         $didSuspend = $this->telehealthRegistration->suspendUser($providerTelehealthSettings->getUsername(), $providerTelehealthSettings->getAuthToken());
@@ -95,16 +105,15 @@ class TelehealthConfigurationVerifier
         }
     }
 
-    private function getVerifyBridgeSettings(TeleHealthUser $user)
+    private function getVerifyBridgeSettings(TeleHealthUser $user): array
     {
         $password = $this->userRepository->decryptPassword($user->getAuthToken());
         $hashedPassword = TelehealthAuthUtils::getFormattedPassword($password);
-        $data = ["userId" => $user->getUsername(), "passwordHash" => $hashedPassword
+        return ["userId" => $user->getUsername(), "passwordHash" => $hashedPassword
             , "type" => "normal"
             , 'telehealthApiUrl' => $this->config->getTelehealthAPIURI()
             , 'successMessage' => xlj("Successfully verified settings")
             , 'errorMessage' => xlj("Telehealth Video API URI is invalid")
         ];
-        return $data;
     }
 }

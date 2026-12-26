@@ -13,7 +13,6 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/registry.inc.php");
 require_once("batchcom.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -27,12 +26,16 @@ if (!AclMain::aclCheckCore('admin', 'notification')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/notification: SMS Notification", xl("SMS Notification"));
 }
 
+$form_err = '';
+$notification_id = '';
+$sms_gateway_type = '';
+$provider_name = '';
+$message = '';
+
 // process form
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'save')) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     if (! is_numeric($_POST['notification_id'])) {  // shouldn't happen
         $form_err .= xl('Missing/invalid notification id') . '<br />';
@@ -62,7 +65,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'save')) {
                         $_POST['provider_name'], $_POST['message'],
                         '', '', 'SMS'];
         $query = "REPLACE INTO `automatic_notification` $sql_text VALUES $sql_value";
-        //echo $query;
+        // echo $query;
         $id = sqlInsert($query, $values);
         $sql_msg = xl("ERROR!... in Update");
         if ($id) {
@@ -89,7 +92,7 @@ if ($result) {
 // the db, not an enum, so new values can be added here with no db change.
 $sms_gateway =  ['CLICKATELL','TMB4'];
 
-//START OUT OUR PAGE....
+// START OUT OUR PAGE....
 ?>
 <html>
 <head>
@@ -137,7 +140,7 @@ $sms_gateway =  ['CLICKATELL','TMB4'];
                 </div>
                 <div class="col-md-6 form-group">
                     <label for="provider_name"><?php echo xlt('Name of Provider'); ?>:</label>
-                    <input class="form-control" type="text" name="provider_name" size="40" value="<?php echo attr($provider_name); ?>" placeholder="<?php xla('provider name'); ?>">
+                    <input class="form-control" type="text" name="provider_name" size="40" value="<?php echo attr($provider_name); ?>" placeholder="<?php echo xla('provider name'); ?>">
                 </div>
             </div>
             <div class="row">

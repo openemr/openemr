@@ -16,15 +16,15 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\PhoneNumberService;
 
 if (!AclMain::aclCheckCore('patients', 'med')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Immunization Registry", xl("Immunization Registry"));
@@ -32,9 +32,7 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 $form_from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : '';
@@ -50,7 +48,7 @@ function format_cvx_code($cvx_code)
     return $cvx_code;
 }
 
-function format_ethnicity($ethnicity)
+function format_ethnicity($ethnicity): string
 {
 
     return match ($ethnicity) {
@@ -60,6 +58,20 @@ function format_ethnicity($ethnicity)
         default => "U^Unknown^HL70189",
     };
 }
+
+// Format a phone for HL7 the way the removed PhoneNumberService::toHL7Phone() did: a possible
+// number uses toHL7(), any other 7-digit value keeps its digits, and anything else is all zeros.
+$formatHl7Phone = static function (mixed $phone): string {
+    if (!is_string($phone)) {
+        return '000^0000000';
+    }
+    $parsed = PhoneNumber::tryParse($phone);
+    if ($parsed?->isPossible()) {
+        return $parsed->toHL7();
+    }
+    $digits = Preg::replace('/\D/', '', $phone);
+    return strlen($digits) === 7 ? '000^' . $digits : '000^0000000';
+};
 
 $sqlBindArray = [];
 $query =
@@ -101,12 +113,12 @@ $query .=
 
 if (!empty($form_from_date)) {
     $query .= "i.vis_date >= ? and ";
-    array_push($sqlBindArray, $form_from_date);
+    $sqlBindArray[] = $form_from_date;
 }
 
 if (!empty($form_to_date)) {
     $query .= "i.vis_date <= ? and ";
-    array_push($sqlBindArray, $form_to_date);
+    $sqlBindArray[] = $form_to_date;
 }
 
 $form_code = $_POST['form_code'] ?? [];
@@ -117,7 +129,7 @@ if (empty($form_code)) {
     $codes = '';
     foreach ($form_code as $code) {
         $codes .= '?,';
-        array_push($sqlBindArray, $code);
+        $sqlBindArray[] = $code;
     }
     $codes = substr($codes, 0, -1);
     $query_codes .= $codes . ") and ";
@@ -127,7 +139,7 @@ $query .= "i.patient_id=p.pid and " .
     $query_codes .
     "i.cvx_code = c.code and ";
 
-//do not show immunization added erroneously
+// do not show immunization added erroneously
 $query .= "i.added_erroneously = 0";
 
 $D = "\r";
@@ -191,8 +203,8 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
             "2106-3^" . $r['race'] . "^HL70005" . "|" . // 10. Race // Ram change
             $r['address'] . "^^M" . "|" . // 11. Address. Default to address type  Mailing Address(M)
             "|" . // 12. county code
-            "^PRN^^^^" . PhoneNumberService::toHL7Phone($r['phone_home']) . "|" . // 13. Phone Home. Default to Primary Home Number(PRN)
-            "^WPN^^^^" . PhoneNumberService::toHL7Phone($r['phone_biz']) . "|" . // 14. Phone Work.
+            "^PRN^^^^" . $formatHl7Phone($r['phone_home']) . "|" . // 13. Phone Home. Default to Primary Home Number(PRN)
+            "^WPN^^^^" . $formatHl7Phone($r['phone_biz']) . "|" . // 14. Phone Work.
             "|" . // 15. Primary language
             $r['status'] . "|" . // 16. Marital status
             "|" . // 17. Religion
@@ -264,7 +276,7 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
     <?php Header::setupHeader(['datetime-picker', 'report-helper']); ?>
 
     <script>
-        <?php require(OEGlobalsBag::getInstance()->get('srcdir') . "/restoreSession.php"); ?>
+        <?php require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php"); ?>
         function confirmHl7() {
             let msg = <?php echo js_escape(xlt('This step will generate a file which you have to save for future use.') .
                 '<br />' . xlt('The file cannot be generated again. Do you want to proceed?')); ?>;
@@ -286,7 +298,7 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
                 <?php $datetimepicker_timepicker = false; ?>
                 <?php $datetimepicker_showseconds = false; ?>
                 <?php $datetimepicker_formatInput = true; ?>
-                <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
         });
@@ -357,7 +369,7 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
                                             " where ct.ct_key='CVX' ORDER BY name";
                                         $cres = sqlStatement($query1);
                                         echo "   <select multiple='multiple' size='3' name='form_code[]' class='form-control'>\n";
-                                        //echo "    <option value=''>-- " . xl('All Codes') . " --\n";
+                                        // echo "    <option value=''>-- " . xl('All Codes') . " --\n";
                                         while ($crow = sqlFetchArray($cres)) {
                                             $codeid = $crow['id'];
                                             echo "    <option value='" . attr($codeid) . "'";

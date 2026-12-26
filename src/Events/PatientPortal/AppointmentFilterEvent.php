@@ -3,6 +3,7 @@
 /**
  * AppointmentFilterEvent allows you to filter the patient appointment records and add any additional data elements or
  * properties to appointments that will be sent to the patient appointment templates
+ *
  * @see templates/portal/appointment-item.html.twig for reference
  *
  * @package openemr
@@ -12,6 +13,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\PatientPortal;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -20,28 +23,32 @@ class AppointmentFilterEvent extends Event
 {
     /**
      * ,
-    ['dbRecord' => $row, 'appointment' => $formattedRecord]
+     * ['dbRecord' => $row, 'appointment' => $formattedRecord]
      */
     public const EVENT_NAME = 'home.appointment.filter';
 
     /**
-     * @var array
+     * @var array<string, mixed>
      */
-    private $dbRecord;
+    private array $dbRecord;
 
     /**
-     * @var array
+     * @var array<string, mixed>
      */
-    private $appointment;
+    private array $appointment;
 
-    public function __construct($dbRecord, $appointment)
+    /**
+     * @param array<string, mixed> $dbRecord
+     * @param array<string, mixed> $appointment
+     */
+    public function __construct(array $dbRecord, array $appointment)
     {
         $this->setDbRecord($dbRecord);
         $this->setAppointment($appointment);
     }
 
     /**
-     * @return array
+     * @return array<string, mixed>
      */
     public function getDbRecord(): array
     {
@@ -49,8 +56,7 @@ class AppointmentFilterEvent extends Event
     }
 
     /**
-     * @param array $dbRecord
-     * @return AppointmentFilterEvent
+     * @param array<string, mixed> $dbRecord
      */
     public function setDbRecord(array $dbRecord): AppointmentFilterEvent
     {
@@ -59,7 +65,7 @@ class AppointmentFilterEvent extends Event
     }
 
     /**
-     * @return array
+     * @return array<string, mixed>
      */
     public function getAppointment(): array
     {
@@ -67,8 +73,7 @@ class AppointmentFilterEvent extends Event
     }
 
     /**
-     * @param array $appointment
-     * @return AppointmentFilterEvent
+     * @param array<string, mixed> $appointment
      */
     public function setAppointment(array $appointment): AppointmentFilterEvent
     {

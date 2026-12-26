@@ -41,6 +41,9 @@
  *     is to use the standard php session locking on code that works on critical session variables during
  *     authorization related scripts and in cases of single process use (such as with command line scripts
  *     and non-local api calls) since there is no performance benefit in single process use.
+ *     This no-lock mechanism (via read_and_close) works for both the native file session handler and
+ *     the predis-sentinel session handler — the read_and_close option causes PHP to call open/read/close
+ *     on the handler immediately, releasing any lock the handler holds.
  *  10. For OpenEMR 6.0.0 added a oauth2 session, which requires following settings:
  *      cookie_samesite = None (In theory, should just need Lax (since just GET requests), however, need None for Smart Apps used
  *                              within OpenEMR to work)
@@ -53,7 +56,6 @@
  *         used prior to database connection, so beware of that.
  *      b. Incorporated debug/error logging.
  *      c. Added support for predis redis sentinel mode for session storage.
- *
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -92,7 +94,7 @@ class SessionUtil
 
     public const DEFAULT_GC_MAXLIFETIME = 14400; // 4 hours
 
-    private static ?SessionHandlerInterface $sessionHandler;
+    private static ?SessionHandlerInterface $sessionHandler = null;
 
     /**
      * @param string|array<string, mixed> $session_key_or_array
@@ -211,7 +213,7 @@ class SessionUtil
     {
         $settings = SessionConfigurationBuilder::forSetup();
         $handler = self::getSessionHandler();
-        $storage = new NativeSessionStorage($settings, $handler);
+        $storage = new NativeSessionStorage($settings->toSessionStartOptions(), $handler);
         $session = new Session($storage);
         $session->start();
         SessionWrapperFactory::getInstance()->setActiveSession($session);
@@ -243,8 +245,10 @@ class SessionUtil
             ]
         );
 
-        // Destroy the session.
-        session_destroy();
+        // Destroy the session if active.
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
         ServiceContainer::getLogger()->debug("SessionUtil: destroyed session and cookie", [
             'session_name' => $sessionName,
         ]);
@@ -273,9 +277,9 @@ class SessionUtil
 
     /**
      * Get the session handler based on environment settings.
-     * @return SessionHandlerInterface|null
      */
-    public static function getSessionHandler(): ?SessionHandlerInterface {
+    public static function getSessionHandler(): ?SessionHandlerInterface
+    {
         if (!isset(self::$sessionHandler)) {
             // handler defaults to symfony default handler, but if using predis sentinel, then get that handler
             $handler = null;

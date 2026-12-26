@@ -10,13 +10,13 @@
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2016-2026 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2024 Open Plan IT Ltd. <support@openplanit.com>
+ * @copyright Copyright (c) 2024 Open Plan IT Ltd. <support@openplanit.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Controllers\Portal\PortalPatientReportController;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientReport\PatientReportFilterEvent;
@@ -33,7 +33,7 @@ if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_
     $pid = $session->get('pid');
     $user = $session->get('sessionUser');
 } else {
-    //landing page definition -- where to go if something goes wrong
+    // landing page definition -- where to go if something goes wrong
     $landingpage = "../index.php?site=" . urlencode((string) $session->get('site_id'));
 
     SessionWrapperFactory::getInstance()->destroyPortalSession();
@@ -45,30 +45,27 @@ $ignoreAuth_onsite_portal = true;
 global $ignoreAuth_onsite_portal;
 
 require_once('../../interface/globals.php');
-require_once("$srcdir/lists.inc.php");
-require_once("$srcdir/forms.inc.php");
-require_once("$srcdir/patient.inc.php");
 
 // get various authorization levels
-$auth_notes_a = true; //AclMain::aclCheckCore('encounters', 'notes_a');
-$auth_notes = true; //AclMain::aclCheckCore('encounters', 'notes');
-$auth_coding_a = true; //AclMain::aclCheckCore('encounters', 'coding_a');
-$auth_coding = true; //AclMain::aclCheckCore('encounters', 'coding');
-$auth_relaxed = true; //AclMain::aclCheckCore('encounters', 'relaxed');
-$auth_med = true; //AclMain::aclCheckCore('patients'  , 'med');
-$auth_demo = true; //AclMain::aclCheckCore('patients'  , 'demo');
+$auth_notes_a = true; // AclMain::aclCheckCore('encounters', 'notes_a');
+$auth_notes = true; // AclMain::aclCheckCore('encounters', 'notes');
+$auth_coding_a = true; // AclMain::aclCheckCore('encounters', 'coding_a');
+$auth_coding = true; // AclMain::aclCheckCore('encounters', 'coding');
+$auth_relaxed = true; // AclMain::aclCheckCore('encounters', 'relaxed');
+$auth_med = true; // AclMain::aclCheckCore('patients'  , 'med');
+$auth_demo = true; // AclMain::aclCheckCore('patients'  , 'demo');
 
 $ignoreAuth_onsite_portal = true;
 
 $portalPatientReportController = new PortalPatientReportController();
-$twig = (new TwigContainer(null, $globalsBag->getKernel()))->getTwig();
+$twig = ServiceContainer::getTwig();
 
 $issues = [];
 $data = [];
 try {
     $data['phone_country_code'] = $globalsBag->getInt('phone_country_code');
     $data['returnurl'] = (!empty($returnurl)) ? "$rootdir/patient_file/encounter/$returnurl" : '';
-    $data['issues'] = $portalPatientReportController->getIssues($ISSUE_TYPES, $pid);
+    $data['issues'] = $portalPatientReportController->getIssues(IssueTypeRegistry::issueTypes(), $pid);
     $data['encounters'] = $portalPatientReportController->getEncounters($pid);
     $data['procedureOrders'] = $portalPatientReportController->getProcedureOrders($pid);
     $data['phimail_enable'] = $globalsBag->getBoolean('phimail_enable');

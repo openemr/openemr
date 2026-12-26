@@ -73,13 +73,13 @@ class FHIRBundleLink extends FHIRBackboneElement implements \JsonSerializable
      * A name which details the functional use for this link - see [http://www.iana.org/assignments/link-relations/link-relations.xhtml#link-relations-1](http://www.iana.org/assignments/link-relations/link-relations.xhtml#link-relations-1).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $relation = null;
+    public $relation;
 
     /**
      * The reference details for the link.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * @var string
@@ -176,15 +176,13 @@ class FHIRBundleLink extends FHIRBackboneElement implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<BundleLink xmlns="http://hl7.org/fhir"></BundleLink>');
-        }
+        $sxe ??= new \SimpleXMLElement('<BundleLink xmlns="http://hl7.org/fhir"></BundleLink>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->relation)) {
             $this->relation->xmlSerialize(true, $sxe->addChild('relation'));

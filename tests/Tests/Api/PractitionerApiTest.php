@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class PractitionerApiTest extends TestCase
+final class PractitionerApiTest extends TestCase
 {
     const PRACTITIONER_API_ENDPOINT = "/apis/default/api/practitioner";
 
@@ -102,7 +102,7 @@ class PractitionerApiTest extends TestCase
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
 
         $practitionerUuid = $responseBody["data"]["uuid"];
-        assert(is_string($practitionerUuid));
+        self::assertIsString($practitionerUuid);
 
         $this->practitionerRecord["email"] = "help@pennfirm.com";
         $actualResponse = $this->testClient->put(self::PRACTITIONER_API_ENDPOINT, $practitionerUuid, $this->practitionerRecord);
@@ -138,7 +138,7 @@ class PractitionerApiTest extends TestCase
         /** @var array<string, mixed> $responseBody */
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
         $practitionerUuid = $responseBody["data"]["uuid"];
-        assert(is_string($practitionerUuid));
+        self::assertIsString($practitionerUuid);
         $practitionerId = $responseBody["data"]["id"];
 
         $actualResponse = $this->testClient->getOne(self::PRACTITIONER_API_ENDPOINT, $practitionerUuid);

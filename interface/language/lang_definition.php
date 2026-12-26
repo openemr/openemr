@@ -21,6 +21,7 @@
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Translation\TranslationCache;
 
 // Ensure this script is not called separately
 if (!isset($langModuleFlag) || $langModuleFlag !== true) {
@@ -107,9 +108,7 @@ $case_sensitive_collation = "COLLATE utf8mb4_bin";
 $case_insensitive_collation = "COLLATE utf8mb4_general_ci";
 
 if (!empty($_POST['load'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
   // query for entering new definitions; uses cons_id because the constant already exists.
     if (!empty($_POST['cons_id'])) {
@@ -167,14 +166,13 @@ if (!empty($_POST['load'])) {
     }
 
     if ($go == 'yes') {
+        TranslationCache::bumpSharedVersion();
         echo xlt("New Definition set added");
     }
 }
 
 if (!empty($_POST['edit'])) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     if ($_POST['language_select'] == '') {
          exit(xlt("Please select a language"));
@@ -189,14 +187,14 @@ if (!empty($_POST['edit'])) {
     $lang_filter_def .= '%';
 
     $bind_sql_array = [];
-    array_push($bind_sql_array, $lang_filter);
+    $bind_sql_array[] = $lang_filter;
     $sql = "SELECT lc.cons_id, lc.constant_name, ld.def_id, ld.definition, ld.lang_id " .
     "FROM lang_definitions AS ld " .
     "RIGHT JOIN ( lang_constants AS lc, lang_languages AS ll ) ON " .
     "( lc.cons_id = ld.cons_id AND ll.lang_id = ld.lang_id ) " .
     "WHERE lc.constant_name " . $case_insensitive_collation . " LIKE ? AND ( ll.lang_id = 1 ";
-    if ($lang_id != 1) {
-                array_push($bind_sql_array, $lang_id);
+    if ($lang_id !== 1) {
+                $bind_sql_array[] = $lang_id;
         $sql .= "OR ll.lang_id=? ";
         $what = "SELECT * from lang_languages where lang_id=? LIMIT 1";
         $res = sqlStatement($what, [$lang_id]);
@@ -209,19 +207,19 @@ if (!empty($_POST['edit'])) {
 
     $res = sqlStatement($sql, $bind_sql_array);
 
-        $isResults = false; //flag to record whether there are any results
+        $isResults = false; // flag to record whether there are any results
     echo ('<table><form method="post" action="?m=definition&csrf_token_form='
         . CsrfUtils::collectCsrfToken(session: $session) . '" onsubmit="return top.restoreSession()">');
     echo ('<input type="hidden" name="csrf_token_form" value="' . CsrfUtils::collectCsrfToken(session: $session) . '" />');
     // only english definitions
-    if ($lang_id == 1) {
+    if ($lang_id === 1) {
         while ($row = sqlFetchArray($res)) {
-                $isShow = false; //flag if passes the definition filter
+                $isShow = false; // flag if passes the definition filter
                 $stringTemp = '<tr><td>' . text($row['constant_name']) . '</td>';
             // if there is no definition
             if (empty($row['def_id'])) {
                 $cons_name = "cons_id[" . $row['cons_id'] . "]";
-                if ($lang_filter_def == '%') {
+                if ($lang_filter_def === '%') {
                     $isShow = true;
                 }
 
@@ -239,7 +237,7 @@ if (!empty($_POST['edit'])) {
                 '" value="' . attr($row['definition']) . '">';
             $stringTemp .= '</td><td></td></tr>';
             if ($isShow) {
-                //definition filter passed, so show
+                // definition filter passed, so show
                 echo $stringTemp;
                 $isResults = true;
             }
@@ -255,7 +253,7 @@ if (!empty($_POST['edit'])) {
                     continue;
             }
 
-                $isShow = false; //flag if passes the definition filter
+                $isShow = false; // flag if passes the definition filter
             $stringTemp = '<tr><td>' . text($row['constant_name']) . '</td>';
             $def = ($row['definition'] == '' or $row['definition'] == 'NULL') ? " " : $row['definition'];
 
@@ -263,7 +261,7 @@ if (!empty($_POST['edit'])) {
             $row = sqlFetchArray($res); // jump one to get the second language selected
             if ($row['def_id'] == '' or $row['def_id'] == 'NULL') {
                 $cons_name = "cons_id[" . $row['cons_id'] . "]";
-                if ($lang_filter_def == '%') {
+                if ($lang_filter_def === '%') {
                     $isShow = true;
                 }
 
@@ -282,7 +280,7 @@ if (!empty($_POST['edit'])) {
                 attr($row['definition']) . '">';
             $stringTemp .= '</td></tr>';
             if ($isShow) {
-        //definition filter passed, so show
+        // definition filter passed, so show
                 echo $stringTemp;
                 $isResults = true;
             }

@@ -73,13 +73,13 @@ class FHIRMedicinalProductNamePart extends FHIRBackboneElement implements \JsonS
      * A fragment of a product name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $part = null;
+    public $part;
 
     /**
      * Identifying type for this part of the name (e.g. strength part).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var string
@@ -176,15 +176,13 @@ class FHIRMedicinalProductNamePart extends FHIRBackboneElement implements \JsonS
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductNamePart xmlns="http://hl7.org/fhir"></MedicinalProductNamePart>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductNamePart xmlns="http://hl7.org/fhir"></MedicinalProductNamePart>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->part)) {
             $this->part->xmlSerialize(true, $sxe->addChild('part'));

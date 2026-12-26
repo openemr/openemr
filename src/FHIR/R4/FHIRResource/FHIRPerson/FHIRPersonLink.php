@@ -73,13 +73,13 @@ class FHIRPersonLink extends FHIRBackboneElement implements \JsonSerializable
      * The resource to which this actual person is associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $target = null;
+    public $target;
 
     /**
      * Level of assurance that this link is associated with the target resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentityAssuranceLevel
      */
-    public $assurance = null;
+    public $assurance;
 
     /**
      * @var string
@@ -176,15 +176,13 @@ class FHIRPersonLink extends FHIRBackboneElement implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<PersonLink xmlns="http://hl7.org/fhir"></PersonLink>');
-        }
+        $sxe ??= new \SimpleXMLElement('<PersonLink xmlns="http://hl7.org/fhir"></PersonLink>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->target)) {
             $this->target->xmlSerialize(true, $sxe->addChild('target'));

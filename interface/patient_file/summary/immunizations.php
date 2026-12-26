@@ -11,9 +11,12 @@
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/immunization_helper.php");
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
+$session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
+require_once($srcdir . "/options.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\Types\EncounterListOptionType;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -23,7 +26,9 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\PatientMenuRole;
 
-$session = SessionWrapperFactory::getInstance()->getActiveSession();
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Immunizations", xl("Immunizations"));
+}
 
 /**
  * @var int $pid should come from globals, but to fix phpstan issues we are declaring it here
@@ -31,9 +36,21 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // @phpstan-ignore nullCoalesce.variable
 $pid ??= $session->get('pid') ?? null;
 
+// Defaults used when mode is not 'add' or 'edit' so PHPStan can verify
+// the form rendering below without relying on conditional definitions.
+$id = 0;
+$immunization_id = '';
+$administered_by = '';
+$administered_by_id = '';
+$code_text = '';
+
 if (isset($_GET['mode'])) {
-    if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
+    CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
+    if (
+        in_array($_GET['mode'], ['add', 'delete', 'added_error'], true)
+        && !AclMain::aclCheckCore('patients', 'med', '', ['write', 'addonly'])
+    ) {
+        AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med write: Immunizations", xl("Immunizations"));
     }
 
     /*
@@ -103,8 +120,16 @@ if (isset($_GET['mode'])) {
         $newid = sqlInsert($sql, $sqlBindArray);
         $administered_date = date('Y-m-d H:i');
         $education_date = date('Y-m-d');
-        $immunization_id = $cvx_code = $manufacturer = $lot_number = $administered_by_id = $note = $id = $ordered_by_id = "";
-        $administered_by = $vis_date = "";
+        $immunization_id = "";
+        $cvx_code = "";
+        $manufacturer = "";
+        $lot_number = "";
+        $administered_by_id = "";
+        $note = "";
+        $id = "";
+        $ordered_by_id = "";
+        $administered_by = "";
+        $vis_date = "";
         $newid = $_GET['id'] ?: $newid;
         if (OEGlobalsBag::getInstance()->getBoolean('observation_results_immunization')) {
             saveImmunizationObservationResults($newid, $_GET);
@@ -113,20 +138,24 @@ if (isset($_GET['mode'])) {
         // log the event
         EventAuditLogger::getInstance()->newEvent("delete", $session->get('authUser'), $session->get('authProvider'), 1, "Immunization id " . $_GET['id'] . " deleted from pid " . $pid);
         // delete the immunization
-        $sql = "DELETE FROM immunizations WHERE id =? LIMIT 1";
-        sqlStatement($sql, [$_GET['id']]);
+        $sql = "DELETE FROM immunizations WHERE id = ? AND patient_id = ? LIMIT 1";
+        sqlStatement($sql, [$_GET['id'], $pid]);
     } elseif ($_GET['mode'] == "added_error") {
         $sql = "UPDATE immunizations " .
                "SET added_erroneously=? "  .
-               "WHERE id=?";
+               "WHERE id=? AND patient_id=?";
         $sql_arg_array = [
             ($_GET['isError'] === 'true'),
-            $_GET['id']
+            $_GET['id'],
+            $pid,
         ];
         sqlStatement($sql, $sql_arg_array);
     } elseif ($_GET['mode'] == "edit") {
-        $sql = "select * from immunizations where id = ?";
-        $result = sqlQuery($sql, [$_GET['id']]);
+        $sql = "select * from immunizations where id = ? AND patient_id = ?";
+        $result = sqlQuery($sql, [$_GET['id'], $pid]);
+        if (!is_array($result)) {
+            AccessDeniedHelper::denyWithTemplate("Immunization not found for current patient", xl("Immunizations"));
+        }
 
         $administered_date = new DateTime($result['administered_date']);
         $uuid = null;
@@ -178,7 +207,7 @@ if (isset($_GET['mode'])) {
         $immuniz_completion_status = $result['completion_status'];
         $immuniz_information_source = $result['information_source'];
         $immuniz_refusal_reason     = $result['refusal_reason'];
-        //set id for page
+        // set id for page
         $id = $_GET['id'];
 
         $immunizationEncounter = $result['encounter_id'];
@@ -194,8 +223,8 @@ if (OEGlobalsBag::getInstance()->getBoolean('use_custom_immun_list')) {
     $useCVX = false;
 } else {
     if (!empty($_GET['mode']) && ($_GET['mode'] == "edit")) {
-        //depends on if a cvx code is enterer already
-        $useCVX = empty($cvx_code) ? false : true;
+        // depends on if a cvx code is enterer already
+        $useCVX = !empty($cvx_code);
     } else { // $_GET['mode'] == "add"
         $useCVX = true;
     }
@@ -226,26 +255,26 @@ if (!empty($entered_by_id)) {
 }
 
 if (!empty($_POST['type']) && ($_POST['type'] == 'duplicate_row')) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     $observation_criteria = getImmunizationObservationLists('1');
     echo json_encode($observation_criteria);
     exit;
 }
 
 if (!empty($_POST['type']) && ($_POST['type'] == 'duplicate_row_2')) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     $observation_criteria_value = getImmunizationObservationLists('2');
     echo json_encode($observation_criteria_value);
     exit;
 }
 
-function getImmunizationObservationLists($k)
+/**
+ * @return mixed[]
+ */
+function getImmunizationObservationLists($k): array
 {
     if ($k == 1) {
+        $observation_criteria = [];
         $observation_criteria_res = sqlStatement("SELECT * FROM list_options WHERE list_id = ? AND activity=1 ORDER BY seq, title", ['immunization_observation']);
         for ($iter = 0; $row = sqlFetchArray($observation_criteria_res); $iter++) {
             $observation_criteria[0]['option_id'] = '';
@@ -254,19 +283,20 @@ function getImmunizationObservationLists($k)
         }
 
         return $observation_criteria;
-    } else {
-        $observation_criteria_value_res = sqlStatement("SELECT * FROM list_options WHERE list_id = ? AND activity=1 ORDER BY seq, title", ['imm_vac_eligibility_results']);
-        for ($iter = 0; $row = sqlFetchArray($observation_criteria_value_res); $iter++) {
-            $observation_criteria_value[0]['option_id'] = '';
-            $observation_criteria_value[0]['title']     = 'Unassigned';
-            $observation_criteria_value[++$iter] = $row;
-        }
-
-        return $observation_criteria_value;
     }
+
+    $observation_criteria_value = [];
+    $observation_criteria_value_res = sqlStatement("SELECT * FROM list_options WHERE list_id = ? AND activity=1 ORDER BY seq, title", ['imm_vac_eligibility_results']);
+    for ($iter = 0; $row = sqlFetchArray($observation_criteria_value_res); $iter++) {
+        $observation_criteria_value[0]['option_id'] = '';
+        $observation_criteria_value[0]['title']     = 'Unassigned';
+        $observation_criteria_value[++$iter] = $row;
+    }
+
+    return $observation_criteria_value;
 }
 
-function getImmunizationObservationResults()
+function getImmunizationObservationResults(): array
 {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $obs_res_q = "SELECT
@@ -288,20 +318,24 @@ function saveImmunizationObservationResults($id, $immunizationdata): void
 {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $imm_obs_data = getImmunizationObservationResults();
-    if (!empty($imm_obs_data) && count($imm_obs_data) > 0) {
-        foreach ($imm_obs_data as $val) {
-            if ($val['imo_id'] && $val['imo_id'] != 0) {
-                $sql2                   = " DELETE
+    foreach ($imm_obs_data as $val) {
+        if ($val['imo_id'] && $val['imo_id'] != 0) {
+            $sql2                   = " DELETE
                                             FROM
                                               immunization_observation
                                             WHERE imo_im_id = ?
                                               AND imo_pid = ?";
-                $result2                = sqlQuery($sql2, [$val['imo_im_id'],$val['imo_pid']]);
-            }
+            $result2                = sqlQuery($sql2, [$val['imo_im_id'],$val['imo_pid']]);
         }
     }
 
     for ($i = 0; $i < $immunizationdata['tr_count']; $i++) {
+        $code = '';
+        $code_text = '';
+        $code_type = '';
+        $vis_published_dateval = '';
+        $vis_presented_dateval = '';
+        $imo_criteria_value = '';
         if ($immunizationdata['observation_criteria'][$i] == 'vaccine_type') {
             $code                     = $immunizationdata['cvx_vac_type_code'][$i];
             $code_text                = $immunizationdata['code_text_hidden'][$i];
@@ -885,14 +919,14 @@ $(function () {
     <?php $datetimepicker_timepicker = false; ?>
     <?php $datetimepicker_showseconds = false; ?>
     <?php $datetimepicker_formatInput = false; ?>
-    <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+    <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
     <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
   });
   $('.datetimepicker').datetimepicker({
     <?php $datetimepicker_timepicker = true; ?>
     <?php $datetimepicker_showseconds = false; ?>
     <?php $datetimepicker_formatInput = false; ?>
-    <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+    <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
     <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
   });
   // special cases to deal with datepicker items that are added dynamically
@@ -901,7 +935,7 @@ $(function () {
         <?php $datetimepicker_timepicker = false; ?>
         <?php $datetimepicker_showseconds = false; ?>
         <?php $datetimepicker_formatInput = false; ?>
-        <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+        <?php require($srcdir . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
         <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
     });
   });
@@ -1226,7 +1260,7 @@ function sel_code(id)
     id = id.split('sct_code_');
     var checkId = id[1];
     $('#clickId').val(checkId);
-    dlgopen('<?php echo OEGlobalsBag::getInstance()->get('webroot') . "/interface/patient_file/encounter/" ?>find_code_popup.php', '_blank', 700, 400);
+    dlgopen('<?php echo OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/encounter/" ?>find_code_popup.php', '_blank', 700, 400);
 }
 
 $(function () {

@@ -73,19 +73,19 @@ class FHIRImplementationGuideTemplate extends FHIRBackboneElement implements \Js
      * Type of template specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * The source location for the template.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $source = null;
+    public $source;
 
     /**
      * The scope in which the template applies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $scope = null;
+    public $scope;
 
     /**
      * @var string
@@ -208,15 +208,13 @@ class FHIRImplementationGuideTemplate extends FHIRBackboneElement implements \Js
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImplementationGuideTemplate xmlns="http://hl7.org/fhir"></ImplementationGuideTemplate>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImplementationGuideTemplate xmlns="http://hl7.org/fhir"></ImplementationGuideTemplate>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

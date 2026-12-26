@@ -86,13 +86,13 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      * Textual description.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The legal status of supply of the medicinal product as classified by the regulator.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $legalStatusOfSupply = null;
+    public $legalStatusOfSupply;
 
     /**
      * Marketing information.
@@ -104,7 +104,7 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      * Manufacturer of this Package Item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $marketingAuthorization = null;
+    public $marketingAuthorization;
 
     /**
      * Manufacturer of this Package Item.
@@ -456,25 +456,19 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductPackaged xmlns="http://hl7.org/fhir"></MedicinalProductPackaged>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductPackaged xmlns="http://hl7.org/fhir"></MedicinalProductPackaged>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
-        if (0 < count($this->subject)) {
-            foreach ($this->subject as $subject) {
-                $subject->xmlSerialize(true, $sxe->addChild('subject'));
-            }
+        foreach ($this->subject as $subject) {
+            $subject->xmlSerialize(true, $sxe->addChild('subject'));
         }
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));
@@ -482,28 +476,20 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
         if (isset($this->legalStatusOfSupply)) {
             $this->legalStatusOfSupply->xmlSerialize(true, $sxe->addChild('legalStatusOfSupply'));
         }
-        if (0 < count($this->marketingStatus)) {
-            foreach ($this->marketingStatus as $marketingStatus) {
-                $marketingStatus->xmlSerialize(true, $sxe->addChild('marketingStatus'));
-            }
+        foreach ($this->marketingStatus as $marketingStatus) {
+            $marketingStatus->xmlSerialize(true, $sxe->addChild('marketingStatus'));
         }
         if (isset($this->marketingAuthorization)) {
             $this->marketingAuthorization->xmlSerialize(true, $sxe->addChild('marketingAuthorization'));
         }
-        if (0 < count($this->manufacturer)) {
-            foreach ($this->manufacturer as $manufacturer) {
-                $manufacturer->xmlSerialize(true, $sxe->addChild('manufacturer'));
-            }
+        foreach ($this->manufacturer as $manufacturer) {
+            $manufacturer->xmlSerialize(true, $sxe->addChild('manufacturer'));
         }
-        if (0 < count($this->batchIdentifier)) {
-            foreach ($this->batchIdentifier as $batchIdentifier) {
-                $batchIdentifier->xmlSerialize(true, $sxe->addChild('batchIdentifier'));
-            }
+        foreach ($this->batchIdentifier as $batchIdentifier) {
+            $batchIdentifier->xmlSerialize(true, $sxe->addChild('batchIdentifier'));
         }
-        if (0 < count($this->packageItem)) {
-            foreach ($this->packageItem as $packageItem) {
-                $packageItem->xmlSerialize(true, $sxe->addChild('packageItem'));
-            }
+        foreach ($this->packageItem as $packageItem) {
+            $packageItem->xmlSerialize(true, $sxe->addChild('packageItem'));
         }
         if ($returnSXE) {
             return $sxe;

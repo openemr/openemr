@@ -17,8 +17,7 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once "$srcdir/options.inc.php";
+require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -34,9 +33,7 @@ if (!AclMain::aclCheckCore('acct', 'rep') && !AclMain::aclCheckCore('acct', 'rep
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 $form_provider  = $_POST['form_provider'] ?? null;
@@ -46,23 +43,13 @@ if (!AclMain::aclCheckCore('acct', 'rep_a')) {
 }
 
 if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
-    $form_details = (!empty($_POST['form_details'])) ? true : false;
+    $form_details = !empty($_POST['form_details']);
 } else {
     $form_details = false;
 }
 
 /**
  * Render a line item for the sales by item html table.
- *
- * @param int $patient_id
- * @param int $encounter_id
- * @param string $rowcat
- * @param string $description
- * @param string $transdate
- * @param int $qty
- * @param float $amount
- * @param string $irnumber
- * @return void
  */
 function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat, string $description, string $transdate, int $qty, float $amount, string $irnumber = ''): void
 {
@@ -348,7 +335,7 @@ if (!empty($_POST['form_csvexport'])) {
                 <?php $datetimepicker_timepicker = false; ?>
                 <?php $datetimepicker_showseconds = false; ?>
                 <?php $datetimepicker_formatInput = true; ?>
-                <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+                <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
                 <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
             });
         });
@@ -563,12 +550,12 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
     // If a facility was specified.
     if ($form_facility) {
         $query .= " AND fe.facility_id = ?";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     if ($form_provider) {
         $query .= " AND fe.provider_id = ?";
-        array_push($sqlBindArray, $form_provider);
+        $sqlBindArray[] = $form_provider;
     }
 
     $query .= " ORDER BY lo.title, b.code, fe.date, fe.id";
@@ -601,12 +588,12 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
     // If a facility was specified.
     if ($form_facility) {
         $query .= " AND fe.facility_id = ?";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     if ($form_provider) {
         $query .= " AND fe.provider_id = ?";
-        array_push($sqlBindArray, $form_provider);
+        $sqlBindArray[] = $form_provider;
     }
 
     $query .= " ORDER BY d.name, fe.date, fe.id";

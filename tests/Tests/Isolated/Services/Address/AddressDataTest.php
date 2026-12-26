@@ -6,7 +6,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc. <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Services\Address;
 use OpenEMR\Services\Address\AddressData;
 use PHPUnit\Framework\TestCase;
 
-class AddressDataTest extends TestCase
+final class AddressDataTest extends TestCase
 {
     public function testConstructor(): void
     {

@@ -1,33 +1,15 @@
 <?php
 
-// +-----------------------------------------------------------------------------+
-// Copyright (C) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
-//
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-//
-// A copy of the GNU General Public License is included along with this program:
-// openemr/interface/login/GnuGPL.html
-// For more information write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-//
-// Author:   Eldho Chacko <eldho@zhservices.com>
-//           Paul Simon K <paul@zhservices.com>
-//
-// +------------------------------------------------------------------------------+
-//===============================================================================
-//This section handles payment related javascript functions.Add, Search and Edit screen uses these functions.
-//===============================================================================
+/**
+ * This section handles payment related javascript functions.Add, Search and Edit screen uses these functions.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Eldho Chacko <eldho@zhservices.com>
+ * @author    Paul Simon K <paul@zhservices.com>
+ * @copyright Copyright (c) 2010 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -252,7 +234,7 @@ use OpenEMR\Core\OEGlobalsBag;
         let ChargeAmount = formatNumber(document.getElementById('HiddenChargeAmount' + CountIndex).value * 1);
         let Remainder = formatNumber(document.getElementById('HiddenRemainderTd' + CountIndex).value * 1);
         if (document.getElementById('Allowed' + CountIndex).id === PassedObject.id) {
-            if (document.getElementById('HiddenIns' + CountIndex).value === 1) {
+            if (parseInt(document.getElementById('HiddenIns' + CountIndex).value, 10) === 1) {
                 document.getElementById('AdjAmount' + CountIndex).value = Math.round((ChargeAmount - Allowed) * 100) / 100;
             } else {
                 document.getElementById('AdjAmount' + CountIndex).value = Math.round((Remainder - Allowed) * 100) / 100;
@@ -261,7 +243,7 @@ use OpenEMR\Core\OEGlobalsBag;
         let AdjustmentAmount = formatNumber(document.getElementById('AdjAmount' + CountIndex).value * 1);
         let CopayAmount = formatNumber(document.getElementById('HiddenCopayAmount' + CountIndex).value * 1);
         let Takeback = formatNumber(document.getElementById('Takeback' + CountIndex).value * 1);
-        if (document.getElementById('HiddenIns' + CountIndex).value === 1 && Allowed !== 0) {//Means it is primary's first payment.
+        if (parseInt(document.getElementById('HiddenIns' + CountIndex).value, 10) === 1 && Allowed !== 0) { //Means it is primary's first payment.
             document.getElementById('RemainderTd' + CountIndex).innerHTML = Math.round((ChargeAmount - AdjustmentAmount - CopayAmount - Payment + Takeback) * 100) / 100;
         } else {//All other case.
             document.getElementById('RemainderTd' + CountIndex).innerHTML = Math.round((Remainder - AdjustmentAmount - Payment + Takeback) * 100) / 100;
@@ -337,7 +319,6 @@ use OpenEMR\Core\OEGlobalsBag;
     function FormValidations() {//Screen validations are done here.
         if (document.getElementById('check_date').value == '') {
             let message = <?php echo xlj('Please Fill the Date') ?>;
-            message='<h4 class="bg-light text-danger">'+message+'</h4>';
             // a good use of syncAlertMsg when a promise or an await (then({})) with actions and/or
             // for an alert to time out, is not needed. et al validation alerts.
             (async (message, time) => {

@@ -15,6 +15,7 @@
 
 namespace OpenEMR\Services;
 
+use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -85,12 +86,9 @@ class PatientNameHistoryService extends BaseService
     }
 
 
-    public static function formatPreviousName($item)
+    public static function formatPreviousName($item): string
     {
-        if (
-            $item['previous_name_enddate'] === '0000-00-00'
-            || $item['previous_name_enddate'] === '00/00/0000'
-        ) {
+        if (Utilities::isDateEmpty($item['previous_name_enddate'])) {
             $item['previous_name_enddate'] = '';
         }
         $item['previous_name_enddate'] = oeFormatShortDate($item['previous_name_enddate']);
@@ -105,7 +103,7 @@ class PatientNameHistoryService extends BaseService
     }
 
 
-    public function getPatientNameHistory($pid)
+    public function getPatientNameHistory($pid): array
     {
         $sql = "SELECT pid,
             id,

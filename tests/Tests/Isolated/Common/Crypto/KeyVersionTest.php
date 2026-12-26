@@ -8,16 +8,18 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Crypto;
 
 use OpenEMR\Common\Crypto\KeyVersion;
 use PHPUnit\Framework\TestCase;
 
-class KeyVersionTest extends TestCase
+final class KeyVersionTest extends TestCase
 {
     public function testToStringReturnsWordForm(): void
     {
@@ -132,6 +134,19 @@ class KeyVersionTest extends TestCase
     {
         $this->expectException(\ValueError::class);
         KeyVersion::fromPrefix('000data');
+    }
+
+    public function testTryFromPrefixReturnsTheVersion(): void
+    {
+        $this->assertSame(KeyVersion::SEVEN, KeyVersion::tryFromPrefix('007encrypted_data'));
+    }
+
+    public function testTryFromPrefixReturnsNullWhenThePrefixNamesNoVersion(): void
+    {
+        $this->assertNull(KeyVersion::tryFromPrefix('01'));
+        $this->assertNull(KeyVersion::tryFromPrefix('abc123'));
+        $this->assertNull(KeyVersion::tryFromPrefix('999data'));
+        $this->assertNull(KeyVersion::tryFromPrefix('000data'));
     }
 
     public function testRoundTripStringConversion(): void

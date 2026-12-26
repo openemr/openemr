@@ -11,6 +11,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Database\AdodbTransactionCommit;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -23,7 +24,7 @@ class ADODB_mysqli_log extends ADODB_mysqli
      * @param  array|bool $inputarr    binded variables array (optional)
      * @return ADORecordSet|false   returns false if error
      */
-    function Execute($sql, $inputarr = false, $insertNeedReturn = false)
+    public function Execute($sql, $inputarr = false, $insertNeedReturn = false)
     {
         $retval = parent::Execute($sql, $inputarr);
         if ($retval === false) {
@@ -53,6 +54,30 @@ class ADODB_mysqli_log extends ADODB_mysqli
     }
 
     /**
+     * Commits the transaction, returning false when the COMMIT fails
+     * (see AdodbTransactionCommit). Smart transactions and $ok = false are
+     * left to the driver.
+     *
+     * @param bool $ok false rolls the transaction back instead of committing it
+     * @return bool whether the transaction was committed
+     */
+    public function CommitTrans($ok = true)
+    {
+        if ($this->transOff || !$ok) {
+            return parent::CommitTrans($ok);
+        }
+        return AdodbTransactionCommit::commit($this);
+    }
+
+    /**
+     * Turns autocommit back on when a transaction ends, as the driver does.
+     */
+    public function restoreAutocommit(): void
+    {
+        mysqli_autocommit($this->_connectionID, true);
+    }
+
+    /**
      * ADODB Execute function wrapper to skip auditing in OpenEMR.
      *
      * Bypasses the OpenEMR auditing engine.
@@ -61,7 +86,7 @@ class ADODB_mysqli_log extends ADODB_mysqli
      * @param array|bool $inputarr binded variables array (optional)
      * @return ADORecordSet|false false if error
      */
-    function ExecuteNoLog($sql, $inputarr = false)
+    public function ExecuteNoLog($sql, $inputarr = false)
     {
         return parent::Execute($sql, $inputarr);
     }

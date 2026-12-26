@@ -28,48 +28,47 @@ class TeleHealthRemoteRegistrationService
 {
     /**
      * API url endpoint to send registration requests to.
-     * @var string
      */
-    private $apiURL;
-
-    /*
-     * UserID for api authentication needed for comlink video service
-     * @var string
-     */
-    private $apiId;
-
-    /*
-     * Password for api authentication needed for comlink video service
-     * @var string
-     */
-    private $apiPassword;
-
-    /*
-     * CMSID for api authentication needed for comlink video service
-     * @var string
-     */
-    private $apiCMSID;
-
+    private readonly string $apiURL;
 
     /**
-     * Client
+     * UserID for api authentication needed for comlink video service
      */
-    private $httpClient;
+    private readonly string $apiId;
+
+    /**
+     * Password for api authentication needed for comlink video service
+     */
+    private readonly string $apiPassword;
+
+    /**
+     * CMSID for api authentication needed for comlink video service
+     */
+    private readonly string $apiCMSID;
+
+    /**
+     * HTTP client for API requests
+     */
+    private Client $httpClient;
 
     /**
      * Unique installation id of the OpenEMR Institution
-     * @var string
      */
-    private $institutionId;
+    private readonly string $institutionId;
 
     /**
      * Name of the OpenEMR institution
-     * @var string
      */
-    private $institutionName;
+    private readonly string $institutionName;
 
+    /**
+     * System logger instance
+     */
     private readonly LoggerInterface $logger;
 
+    /**
+     * User repository for managing telehealth users
+     */
     private TeleHealthUserRepository $userRepository;
 
     public function __construct(TelehealthGlobalConfig $config, private readonly TelehealthRegistrationCodeService $codeService, ?LoggerInterface $logger = null)
@@ -81,11 +80,13 @@ class TeleHealthRemoteRegistrationService
         $this->institutionId = $config->getInstitutionId();
         $this->institutionName = $config->getInstitutionName();
         $this->userRepository = new TeleHealthUserRepository();
-        $this->httpClient = new Client();
+        // Every call is a JSON POST carrying the API credentials in headers. A redirect would turn it
+        // into a GET without the body anyway, so none is followed.
+        $this->httpClient = new Client(['allow_redirects' => false]);
         $this->logger = $logger ?? ServiceContainer::getLogger();
     }
 
-    public function createPatientRegistration($patient)
+    public function createPatientRegistration($patient): bool
     {
         $registrationRequest = new UserVideoRegistrationRequest();
         $registrationRequest->setDbRecordId($patient['id']);
@@ -102,7 +103,7 @@ class TeleHealthRemoteRegistrationService
         return !empty($userId);
     }
 
-    public function createUserRegistration($user)
+    public function createUserRegistration($user): bool
     {
         $registrationRequest = new UserVideoRegistrationRequest();
         $registrationRequest->setDbRecordId($user['id']);
@@ -119,9 +120,6 @@ class TeleHealthRemoteRegistrationService
         return !empty($userId);
     }
 
-    /**
-     * @return TeleHealthUserRepository
-     */
     public function getUserRepository(): TeleHealthUserRepository
     {
         return $this->userRepository;
@@ -138,7 +136,6 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Allows the http client used for api requests to be set for testing or extension purposes
-     * @param Client $client
      */
     public function setHttpClient(Client $client)
     {
@@ -147,7 +144,6 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Allows the user repository to be set for testing or extension purposes
-     * @param TeleHealthUserRepository $userRepository
      */
     public function setTelehealthUserRepository(TeleHealthUserRepository $userRepository)
     {
@@ -156,7 +152,7 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Provisions a new user with the Comlink video api system
-     * @param UserVideoRegistrationRequest $request
+     *
      * @return false|int returns false if the user fails to add, otherwise returns the integer id of the provisioned user
      */
     public function addNewUser(UserVideoRegistrationRequest $request)
@@ -175,27 +171,27 @@ class TeleHealthRemoteRegistrationService
             ServiceContainer::getLogger()->error("TeleHealthRemoteRegistrationService: Failed to provision user {username}", ['username' => $request->getUsername()
                 , 'response' => $response]);
             return false;
-        } else {
-            try {
-                $userSaveRecord = new TeleHealthUser();
-                $userSaveRecord->setIsPatient($request->isPatient());
-                $userSaveRecord->setDbRecordId($request->getDbRecordId());
-                $userSaveRecord->setUsername($request->getUsername());
-                $userSaveRecord->setAuthToken($securePassword);
-                $userSaveRecord->setDateRegistered(new \DateTime());
-                $userSaveRecord->setIsActive(true);
-                $userSaveRecord->setRegistrationCode($request->getRegistrationCode());
-                $userId = $this->userRepository->saveUser($userSaveRecord);
-                $this->logger->debug("Registered user on comlink api ", ['username' => $request->getUsername(), 'id' => $userId]);
-            } catch (SqlQueryException $exception) {
-                $this->logger->error("User registered on comlink api but did not save to database", ['exception' => $exception, 'record' => $userSaveRecord]);
-                throw $exception;
-            }
-            return $userId;
         }
+
+        $userSaveRecord = new TeleHealthUser();
+        try {
+            $userSaveRecord->setIsPatient($request->isPatient());
+            $userSaveRecord->setDbRecordId($request->getDbRecordId());
+            $userSaveRecord->setUsername($request->getUsername());
+            $userSaveRecord->setAuthToken($securePassword);
+            $userSaveRecord->setDateRegistered(new \DateTime());
+            $userSaveRecord->setIsActive(true);
+            $userSaveRecord->setRegistrationCode($request->getRegistrationCode());
+            $userId = $this->userRepository->saveUser($userSaveRecord);
+            $this->logger->debug("Registered user on comlink api ", ['username' => $request->getUsername(), 'id' => $userId]);
+        } catch (SqlQueryException $exception) {
+            $this->logger->error("User registered on comlink api but did not save to database", ['exception' => $exception, 'record' => $userSaveRecord]);
+            throw $exception;
+        }
+        return $userId;
     }
 
-    private function getEndpointUrl($endpoint)
+    private function getEndpointUrl(string $endpoint): string
     {
         return $this->apiURL . $endpoint;
     }
@@ -215,7 +211,7 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Updates an existing provisioned user with the Comlink video api system.  Everything but username can be changed
-     * @param UserVideoRegistrationRequest $request
+     *
      * @return false|int returns false if the user fails to update, otherwise returns the integer id of the updated user
      */
     public function updateUserFromRequest(UserVideoRegistrationRequest $request)
@@ -240,14 +236,14 @@ class TeleHealthRemoteRegistrationService
             $this->logger->error("TeleHealthRemoteRegistrationService: Failed to update provisioned user {username}", ['username' => $request->getUsername()
                 , 'response' => $response]);
             return false;
-        } else {
-            $dbUserRecord->setAuthToken($securePassword);
-            $dbUserRecord->setIsActive(true);
-            $dbUserRecord->setRegistrationCode($request->getRegistrationCode());
-            $userId = $this->userRepository->saveUser($dbUserRecord);
-            $this->logger->debug("Updated user on comlink api ", ['username' => $request->getUsername(), 'id' => $userId]);
-            return $userId;
         }
+
+        $dbUserRecord->setAuthToken($securePassword);
+        $dbUserRecord->setIsActive(true);
+        $dbUserRecord->setRegistrationCode($request->getRegistrationCode());
+        $userId = $this->userRepository->saveUser($dbUserRecord);
+        $this->logger->debug("Updated user on comlink api ", ['username' => $request->getUsername(), 'id' => $userId]);
+        return $userId;
     }
 
     public function suspendUser(string $username, string $password): bool
@@ -268,9 +264,9 @@ class TeleHealthRemoteRegistrationService
         if ($response['status'] != 200) {
             $this->logger->error("TeleHealthRemoteRegistrationService: Failed to suspend user {username}", ['username' => $username, 'response' => $response]);
             return false;
-        } else {
-            $this->logger->debug("Suspended user on comlink api ", ['username' => $username]);
         }
+
+        $this->logger->debug("Suspended user on comlink api ", ['username' => $username]);
         $dbUserRecord->setIsActive(false);
         $this->userRepository->saveUser($dbUserRecord);
         return true;
@@ -293,15 +289,15 @@ class TeleHealthRemoteRegistrationService
         if ($response['status'] != 200) {
             $this->logger->error("TeleHealthRemoteRegistrationService: Failed to resume user {username}", ['username' => $username, 'response' => $response]);
             return false;
-        } else {
-            $this->logger->debug("Resumed user on comlink api ", ['username' => $username]);
         }
+
+        $this->logger->debug("Resumed user on comlink api ", ['username' => $username]);
         $dbUserRecord->setIsActive(true);
         $this->userRepository->saveUser($dbUserRecord);
         return true;
     }
 
-    public function deactivateUser(string $username, string $password)
+    public function deactivateUser(string $username, string $password): bool
     {
         // first make sure we can do the api request
         $dbUserRecord = $this->userRepository->getUser($username);
@@ -316,15 +312,15 @@ class TeleHealthRemoteRegistrationService
         if ($response['status'] != 200) {
             $this->logger->error("TeleHealthRemoteRegistrationService: Failed to deactivate user {username}", ['username' => $username, 'response' => $response]);
             return false;
-        } else {
-            $this->logger->debug("Deactivated user on comlink api ", ['username' => $username]);
         }
+
+        $this->logger->debug("Deactivated user on comlink api ", ['username' => $username]);
         $dbUserRecord->setIsActive(false);
         $this->userRepository->saveUser($dbUserRecord);
         return true;
     }
 
-    public function verifyProvisioningServiceIsValid()
+    public function verifyProvisioningServiceIsValid(): array
     {
         $randomUuid = UuidV4::uuid4()->toString();
         $randomPassword = UuidV4::uuid4()->toString();
@@ -334,12 +330,8 @@ class TeleHealthRemoteRegistrationService
         return ['status' => $response['internalStatus'], 'message' => $response['internalError']];
     }
 
-    private function sendAPIRequest($endpointUrl, array $body)
+    private function sendAPIRequest(string $endpointUrl, array $body): array
     {
-        if (empty($this->httpClient)) {
-            throw new \BadMethodCallException("httpClient must be setup in order to send request");
-        }
-
         // because this could be an already existing event we've tried saving before we decode the json, even though
         // on the first event notification we may be doubling the work
         $client = $this->getHttpClient();
@@ -355,12 +347,19 @@ class TeleHealthRemoteRegistrationService
                     ,"SvcmgrTk2" => $this->apiPassword
                     ,"SvcmgrTk3" => $this->apiCMSID
                 ],
-                "body" => json_encode($body)
+                "body" => json_encode($body),
+                // Set per request too, so a client given through setHttpClient() also stops at a redirect.
+                "allow_redirects" => false,
             ];
             $response = $client->post($endpointUrl, $httpRequestOptions);
             $statusCode = $response->getStatusCode();
             $response->getBody()->rewind();
             $bodyResponse = $response->getBody()->getContents();
+            if ($statusCode >= 300 && $statusCode < 400) {
+                // Redirects aren't followed, so the endpoint was never reached.
+                $internalStatusCode = $statusCode;
+                $internalErrorResponse = 'The registration endpoint answered with a redirect, which is not followed';
+            }
         } catch (GuzzleException $exception) {
             $this->logger->error(
                 "TeleHealthRemoteRegistrationService: Failed to send registration request to {endUrl}: " . $exception->getMessage(),

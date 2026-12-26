@@ -5,7 +5,7 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qdm\Services;
@@ -20,11 +20,11 @@ use OpenEMR\Services\Qdm\QdmRecord;
 
 abstract class AbstractMedicationService extends AbstractQdmService implements QdmServiceInterface
 {
-    abstract function getModelClass();
+    abstract public function getModelClass();
 
     public function getSqlStatement()
     {
-        $sql = "SELECT
+        return "SELECT
                     patient_id AS pid,
                     drug,
                     rxnorm_drugcode,
@@ -42,13 +42,6 @@ abstract class AbstractMedicationService extends AbstractQdmService implements Q
                 LEFT JOIN list_options RL ON P.route = RL.option_id AND RL.list_id = 'drug_routes'
                 LEFT JOIN list_options FL ON P.interval = FL.option_id AND FL.list_id = 'drug_intervals'
                 ";
-
-        return $sql;
-    }
-
-    public function getPatientIdColumn()
-    {
-        return 'patient_id';
     }
 
     public function makeQdmModel(QdmRecord $recordObj)
@@ -71,8 +64,9 @@ abstract class AbstractMedicationService extends AbstractQdmService implements Q
                 'high' => new DateTime([
                     'date' => $end_date
                 ]),
-                'lowClosed' => $start_date ? true : false,
-                'highClosed' => $this->validDateOrNull($end_date) ? true : false
+                'lowClosed' => (bool) $start_date,
+                // No end date means ongoing: in CQL a closed null end is unbounded, an open one unknown (#14526)
+                'highClosed' => true
             ]),
             'route' => null // In sample files, route was null, probably doesn't matter for eCQM
         ]);

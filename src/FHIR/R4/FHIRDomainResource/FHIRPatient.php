@@ -85,7 +85,7 @@ It is often used to filter patient lists to exclude inactive patients
 Deceased patients may also be marked as inactive for the same reasons, but may be active for some time after death.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $active = null;
+    public $active;
 
     /**
      * A name associated with the individual.
@@ -103,23 +103,23 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * Administrative Gender - the gender that the patient is considered to have for administration and record keeping purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAdministrativeGender
      */
-    public $gender = null;
+    public $gender;
 
     /**
      * The date of birth for the individual.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $birthDate = null;
+    public $birthDate;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $deceasedBoolean = null;
+    public $deceasedBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $deceasedDateTime = null;
+    public $deceasedDateTime;
 
     /**
      * An address for the individual.
@@ -131,17 +131,17 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * This field contains a patient's most recent marital (civil) status.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $maritalStatus = null;
+    public $maritalStatus;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $multipleBirthBoolean = null;
+    public $multipleBirthBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $multipleBirthInteger = null;
+    public $multipleBirthInteger;
 
     /**
      * Image of the patient.
@@ -171,7 +171,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * Organization that is the custodian of the patient record.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $managingOrganization = null;
+    public $managingOrganization;
 
     /**
      * Link to another patient resource that concerns the same actual patient.
@@ -774,33 +774,25 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Patient xmlns="http://hl7.org/fhir"></Patient>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Patient xmlns="http://hl7.org/fhir"></Patient>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->active)) {
             $this->active->xmlSerialize(true, $sxe->addChild('active'));
         }
-        if (0 < count($this->name)) {
-            foreach ($this->name as $name) {
-                $name->xmlSerialize(true, $sxe->addChild('name'));
-            }
+        foreach ($this->name as $name) {
+            $name->xmlSerialize(true, $sxe->addChild('name'));
         }
-        if (0 < count($this->telecom)) {
-            foreach ($this->telecom as $telecom) {
-                $telecom->xmlSerialize(true, $sxe->addChild('telecom'));
-            }
+        foreach ($this->telecom as $telecom) {
+            $telecom->xmlSerialize(true, $sxe->addChild('telecom'));
         }
         if (isset($this->gender)) {
             $this->gender->xmlSerialize(true, $sxe->addChild('gender'));
@@ -814,10 +806,8 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
         if (isset($this->deceasedDateTime)) {
             $this->deceasedDateTime->xmlSerialize(true, $sxe->addChild('deceasedDateTime'));
         }
-        if (0 < count($this->address)) {
-            foreach ($this->address as $address) {
-                $address->xmlSerialize(true, $sxe->addChild('address'));
-            }
+        foreach ($this->address as $address) {
+            $address->xmlSerialize(true, $sxe->addChild('address'));
         }
         if (isset($this->maritalStatus)) {
             $this->maritalStatus->xmlSerialize(true, $sxe->addChild('maritalStatus'));
@@ -828,33 +818,23 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
         if (isset($this->multipleBirthInteger)) {
             $this->multipleBirthInteger->xmlSerialize(true, $sxe->addChild('multipleBirthInteger'));
         }
-        if (0 < count($this->photo)) {
-            foreach ($this->photo as $photo) {
-                $photo->xmlSerialize(true, $sxe->addChild('photo'));
-            }
+        foreach ($this->photo as $photo) {
+            $photo->xmlSerialize(true, $sxe->addChild('photo'));
         }
-        if (0 < count($this->contact)) {
-            foreach ($this->contact as $contact) {
-                $contact->xmlSerialize(true, $sxe->addChild('contact'));
-            }
+        foreach ($this->contact as $contact) {
+            $contact->xmlSerialize(true, $sxe->addChild('contact'));
         }
-        if (0 < count($this->communication)) {
-            foreach ($this->communication as $communication) {
-                $communication->xmlSerialize(true, $sxe->addChild('communication'));
-            }
+        foreach ($this->communication as $communication) {
+            $communication->xmlSerialize(true, $sxe->addChild('communication'));
         }
-        if (0 < count($this->generalPractitioner)) {
-            foreach ($this->generalPractitioner as $generalPractitioner) {
-                $generalPractitioner->xmlSerialize(true, $sxe->addChild('generalPractitioner'));
-            }
+        foreach ($this->generalPractitioner as $generalPractitioner) {
+            $generalPractitioner->xmlSerialize(true, $sxe->addChild('generalPractitioner'));
         }
         if (isset($this->managingOrganization)) {
             $this->managingOrganization->xmlSerialize(true, $sxe->addChild('managingOrganization'));
         }
-        if (0 < count($this->link)) {
-            foreach ($this->link as $link) {
-                $link->xmlSerialize(true, $sxe->addChild('link'));
-            }
+        foreach ($this->link as $link) {
+            $link->xmlSerialize(true, $sxe->addChild('link'));
         }
         if ($returnSXE) {
             return $sxe;

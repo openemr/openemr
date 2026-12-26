@@ -25,14 +25,16 @@ jobs:
     strategy:
       matrix:
         # Single-element matrix provides named variable and job title
-        php-version: ['8.4']
+        php-version: ['8.5']
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
     - name: Setup PHP and Composer
       uses: ./.github/actions/setup-php-composer
       with:
         php-version: ${{ matrix.php-version }}
+    - name: Enable Problem Matcher
+      run: echo "::add-matcher::$GITHUB_WORKSPACE/.github/problem-matchers/phpcs.json"
     - name: Check PHP Styling
       # emacs report format produces file:line:col output that the
       # problem matcher converts into inline PR annotations.
@@ -44,12 +46,12 @@ jobs:
     strategy:
       matrix:
         # Single-element matrix provides named variable and job title
-        node-version: ['22']
+        node-version: ['24']
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
     - name: Install npm package
-      uses: actions/setup-node@v6
+      uses: actions/setup-node@v7
       with:
         node-version: ${{ matrix.node-version }}
     - name: Get NPM Cache Directory
@@ -60,7 +62,7 @@ jobs:
           npm config get cache
         } >> "$GITHUB_OUTPUT"
     - name: Cache node modules
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       with:
         path: ${{ steps.npm-cache-dir.outputs.dir }}
         key: ${{ runner.os }}-node-${{ matrix.node-version }}-${{ hashFiles('**/package-lock.json') }}
@@ -69,8 +71,12 @@ jobs:
           ${{ runner.os }}-node-
     - name: NPM CI
       run: npm ci
+    - name: Enable Problem Matcher
+      run: echo "::add-matcher::$GITHUB_WORKSPACE/.github/problem-matchers/stylelint.json"
     - name: Check CSS Styling
-      run: npm run stylelint
+      # unix formatter output is file:line:col lines that the problem
+      # matcher converts into inline PR annotations.
+      run: npm run stylelint -- --formatter unix
 
   js_linting:
     runs-on: ubuntu-24.04
@@ -78,12 +84,12 @@ jobs:
     strategy:
       matrix:
         # Single-element matrix provides named variable and job title
-        node-version: ['22']
+        node-version: ['24']
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
     - name: Install npm package
-      uses: actions/setup-node@v6
+      uses: actions/setup-node@v7
       with:
         node-version: ${{ matrix.node-version }}
     - name: Get NPM Cache Directory
@@ -94,7 +100,7 @@ jobs:
           npm config get cache
         } >> "$GITHUB_OUTPUT"
     - name: Cache node modules
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       with:
         path: ${{ steps.npm-cache-dir.outputs.dir }}
         key: ${{ runner.os }}-node-${{ matrix.node-version }}-${{ hashFiles('**/package-lock.json') }}
@@ -103,5 +109,9 @@ jobs:
           ${{ runner.os }}-node-
     - name: NPM CI
       run: npm ci
+    - name: Enable Problem Matcher
+      # Replaces the eslint-stylish matcher that setup-node registers,
+      # which requires a rule ID and so skips parse errors.
+      run: echo "::add-matcher::$GITHUB_WORKSPACE/.github/problem-matchers/eslint.json"
     - name: Check JS Linting
       run: npm run lint:js

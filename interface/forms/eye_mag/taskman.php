@@ -26,7 +26,7 @@ if (!$_SERVER['SERVER_NAME']) {
 }
 
 if (!$_SERVER['HTTP_HOST']) {
-    $_SERVER['HTTP_HOST'] = 'default'; //need to figure out how to do this for non-default installs
+    $_SERVER['HTTP_HOST'] = 'default'; // need to figure out how to do this for non-default installs
 }
 
 // Check if running as a cronjob
@@ -36,26 +36,25 @@ if (php_sapi_name() === 'cli') {
     $sessionAllowWrite = true;
 }
 require_once(__DIR__ . "/../../globals.php");
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/forms.inc.php");
+
+use OpenEMR\Core\OEGlobalsBag;
+
+$srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 require_once("php/" . $form_name . "_functions.php");
 require_once($srcdir . "/../controllers/C_Document.class.php");
 require_once($srcdir . "/documents.php");
 
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/lists.inc.php");
-require_once("$srcdir/report.inc.php");
+require_once($srcdir . "/options.inc.php");
+require_once($srcdir . "/report.inc.php");
 require_once("php/taskman_functions.php");
 require_once("report.php");
 
 
 
 /**
- *
- *  Script to fax something to someone somewhere.
- *  This is currently set up for an in house secure email-fax gateway.
- *  This will need to be modified to use a HylaFax server if that is what you use.
+ * Script to fax something to someone somewhere.
+ * This is currently set up for an in house secure email-fax gateway.
+ * This will need to be modified to use a HylaFax server if that is what you use.
  *
  *  We will need these as variables then:
  *      From, To, Object(s) to send
@@ -71,7 +70,6 @@ require_once("report.php");
  *      3.  If the Object is ready to be created, create it. (e-signed required? <-- not implemented)
  *      4.  If the Object is created and it is a Report, Flag DB done (completed =1).
  *      5.  If the Object is created and it is a Fax, send it, and Flag DB done.
- *
  */
 global $encounter;
 global $pid;

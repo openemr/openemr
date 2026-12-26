@@ -8,7 +8,6 @@
  * @copyright Copyright (c) 2022 Sherwin Gaddis <sherwingaddis@gmail.com>
  * @copyright Copyright (c) 2022-2023 Stephen Waite <stephen.waite@open-emr.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
 require_once(dirname(__FILE__, 3) . "/interface/globals.php");
@@ -28,9 +27,7 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"], session: $session)) {
-    CsrfUtils::csrfNotVerified();
-}
+CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
 $immunizations = json_decode((string) $_GET['data'], true);
 

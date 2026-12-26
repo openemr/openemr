@@ -10,10 +10,9 @@
  * @copyright Copyright (c) 2005 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2017 Roberto Vasquez <robertogagliotta@gmail.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ */
 
  require_once("../interface/globals.php");
- require_once("../library/patient.inc.php");
 
  use OpenEMR\Common\Acl\AccessDeniedHelper;
  use OpenEMR\Common\Acl\AclMain;
@@ -36,7 +35,7 @@ function custom_xml_Add($tag, $text): void
             $out .= "\t";
         }
 
-        $out .= "<$tag>$text</$tag>\n";
+        $out .= "<$tag>" . xmlEscape($text) . "</$tag>\n";
     }
 }
 
@@ -85,7 +84,7 @@ function addInsurance($row, $seq): void
 }
 
  // This mess gets all the info for the patient.
- //~Well, now it does...-Art
+ // ~Well, now it does...-Art
  $insrow = [];
 foreach (['primary','secondary','tertiary'] as $value) {
     $insrow[] = sqlQuery("SELECT id FROM insurance_data WHERE " .
@@ -149,7 +148,7 @@ foreach (['primary','secondary','tertiary'] as $value) {
 
  $row = sqlFetchArray(sqlStatement($query, [($insrow[0]['id'] ?? null), ($insrow[1]['id'] ?? null), ($insrow[2]['id'] ?? null), $pid]));
 
- $rowed = getEmployerData($pid);
+ $rowed = (new \OpenEMR\Services\EmployerService())->getMostRecentEmployerData($pid);
 
  OpenTag("patient");
 

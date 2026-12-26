@@ -1,16 +1,15 @@
 <?php
 
-// Copyright (C) 2011 Brady Miller <brady.g.miller@gmail.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-//
-// This file contains functions to:
-//   --manage AMC items in the amc_misc_data sql table
-//   --support the AMC Tracking report
+/**
+ * This file contains functions to:
+ * --manage AMC items in the amc_misc_data sql table
+ * --support the AMC Tracking report
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 // Main function to process items in the amc_misc_data sql table
 // Parameter:
@@ -39,7 +38,7 @@ function processAmcCall($amc_id, $complete, $mode, $patient_id, $object_category
 
   // Ensure $complete is a boolean
   // (since this is run via javascript/ajax, need to convert the boolean)
-    if (!($complete === true || $complete === false)) {
+    if ($complete !== true && $complete !== false) {
         if ($complete === "true") {
             $complete = true;
         }
@@ -203,7 +202,7 @@ function amcTrackingRequest($amc_id, $start = '', $end = '', $provider_id = '')
 
   # Collect the patient list first (from the provider)
     $patients = [];
-    if (empty($provider)) {
+    if (empty($provider_id)) {
         // Look at entire practice
         $rez = sqlStatement("SELECT `pid`, `fname`, `lname` FROM `patient_data`");
         for ($iter = 0; $row = sqlFetchArray($rez); $iter++) {
@@ -212,7 +211,7 @@ function amcTrackingRequest($amc_id, $start = '', $end = '', $provider_id = '')
     } else {
         // Look at one provider
         $rez = sqlStatement("SELECT `pid`, `fname`, `lname` FROM `patient_data` " .
-        "WHERE providerID=?", [$provider]);
+        "WHERE providerID=?", [$provider_id]);
         for ($iter = 0; $row = sqlFetchArray($rez); $iter++) {
              $patients[$iter] = $row;
         }
@@ -301,7 +300,7 @@ function amcTrackingRequest($amc_id, $start = '', $end = '', $provider_id = '')
 // $start in YYYY-MM-DD
 // $end in YYYY-MM-DD
 // $holiday is an array containing YYYY-MM-DD
-function businessDaysDifference($startDate, $endDate, $holidays = [])
+function businessDaysDifference($startDate, $endDate, $holidays = []): float
 {
   //The total number of days between the two dates. We compute the no. of seconds and divide it to 60*60*24
   //We add one to include both dates in the interval.

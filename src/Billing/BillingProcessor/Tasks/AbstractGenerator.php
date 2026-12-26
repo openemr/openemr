@@ -38,8 +38,6 @@ abstract class AbstractGenerator extends AbstractProcessingTask implements Gener
      *
      * If the generator doesn't implement validation, and there's
      * no action specified, just run generate()
-     *
-     * @param BillingClaim $claim
      */
     public function execute(BillingClaim $claim)
     {
@@ -70,8 +68,6 @@ abstract class AbstractGenerator extends AbstractProcessingTask implements Gener
      *
      * If the generator doesn't implement validation, and there's
      * no action specified, just run completeToFile()
-     *
-     * @param array $context
      */
     public function complete(array $context)
     {
@@ -98,14 +94,12 @@ abstract class AbstractGenerator extends AbstractProcessingTask implements Gener
      * user. This prints javascript that will call the get_claim_file.php
      * endpoint and initiate the download.
      *
-     * @param $filename
-     * @param $location
      * @param bool $delete
      */
     public function printDownloadClaimFileJS($filename, $location = '', $delete = false)
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $url = OEGlobalsBag::getInstance()->get('webroot') . '/interface/billing/get_claim_file.php?' .
+        $url = OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/interface/billing/get_claim_file.php?' .
             'key=' . urlencode((string) $filename) .
             '&location=' . urlencode((string) $location) .
             '&delete=' . urlencode($delete) .

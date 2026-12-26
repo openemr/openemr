@@ -73,23 +73,23 @@ class FHIRPlanDefinitionRelatedAction extends FHIRBackboneElement implements \Js
      * The element id of the related action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $actionId = null;
+    public $actionId;
 
     /**
      * The relationship of this action to the related action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRActionRelationshipType
      */
-    public $relationship = null;
+    public $relationship;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $offsetDuration = null;
+    public $offsetDuration;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $offsetRange = null;
+    public $offsetRange;
 
     /**
      * @var string
@@ -234,15 +234,13 @@ class FHIRPlanDefinitionRelatedAction extends FHIRBackboneElement implements \Js
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<PlanDefinitionRelatedAction xmlns="http://hl7.org/fhir"></PlanDefinitionRelatedAction>');
-        }
+        $sxe ??= new \SimpleXMLElement('<PlanDefinitionRelatedAction xmlns="http://hl7.org/fhir"></PlanDefinitionRelatedAction>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->actionId)) {
             $this->actionId->xmlSerialize(true, $sxe->addChild('actionId'));

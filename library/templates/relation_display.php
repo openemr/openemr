@@ -14,8 +14,6 @@
  */
 
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Twig\TwigContainer;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\ContactAddressService;
 use OpenEMR\Services\ContactRelationService;
 use OpenEMR\Services\ContactService;
@@ -52,7 +50,6 @@ try {
 
         // For each relationship, get addresses and telecoms
         foreach ($relatedPersonRecords as $record) {
-
             // Get target person's contact record
             $targetId = $record['person_id'];
             $targetContact = $contactService->getOrCreateForEntity('person', $targetId);
@@ -161,6 +158,5 @@ $logger->debug("Error loading relations for display", [
 ]);
 
 // Render the template
-$twigContainer = new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel());
-$twig = $twigContainer->getTwig();
+$twig = ServiceContainer::getTwig();
 echo $twig->render('patient/demographics/relation_display.html.twig', $templateVars);

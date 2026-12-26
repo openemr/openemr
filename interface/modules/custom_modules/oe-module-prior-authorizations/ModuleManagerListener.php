@@ -18,18 +18,6 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-/*
- * Do not declare a namespace
- * If you want Laminas manager to set namespace set it in getModuleNamespace
- * otherwise uncomment below and set path.
- *
- * */
-
-/*
-    $classLoader = new \OpenEMR\Core\ModulesClassLoader($GLOBALS['fileroot']);
-    $classLoader->registerNamespaceIfNotExists("OpenEMR\\Modules\\ClaimRevConnector\\", __DIR__ . DIRECTORY_SEPARATOR . 'src');
-*/
-
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Core\AbstractModuleActionListener;
 
@@ -43,27 +31,22 @@ class ModuleManagerListener extends AbstractModuleActionListener
     }
 
     /**
-     * @param        $methodName
-     * @param        $modId
-     * @param string $currentActionStatus
      * @return string On method success a $currentAction status should be returned or error string.
      */
     public function moduleManagerAction($methodName, $modId, string $currentActionStatus = 'Success'): string
     {
         if (method_exists(self::class, $methodName)) {
             return self::$methodName($modId, $currentActionStatus);
-        } else {
-            // no reason to report, action method is missing.
-            return $currentActionStatus;
         }
+
+        // no reason to report, action method is missing.
+        return $currentActionStatus;
     }
 
     /**
      * Required method to return namespace
      * If namespace isn't provided return empty string
      * and register namespace at top of this script..
-     *
-     * @return string
      */
     public static function getModuleNamespace(): string
     {
@@ -74,19 +57,12 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * Required method to return this class object
      * so it will be instantiated in Laminas Manager.
-     *
-     * @return ModuleManagerListener
      */
     public static function initListenerSelf(): ModuleManagerListener
     {
         return new self();
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function help_requested($modId, $currentActionStatus): mixed
     {
         // must call a script that implements a dialog to show help.
@@ -97,30 +73,18 @@ class ModuleManagerListener extends AbstractModuleActionListener
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function enable($modId, $currentActionStatus): mixed
     {
         // Return the current action status from Module Manager in case of error from its action.
         return $currentActionStatus;
     }
 
-    /**
-     * @param $modId
-     * @param $currentActionStatus
-     * @return mixed
-     */
     private function disable($modId, $currentActionStatus): mixed
     {
         return $currentActionStatus;
     }
 
     /**
-     * @param $modId
-     * @param $currentActionStatus
      * @return mixed
      */
     private function unregister($modId, $currentActionStatus)

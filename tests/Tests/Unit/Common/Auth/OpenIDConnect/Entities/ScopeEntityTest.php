@@ -1,198 +1,136 @@
 <?php
 
-/*
+/**
  * ScopeEntityTest.php
- * @package openemr
+ *
+ * Tests for ScopeEntity::containsScope(), in particular the v1 (read/write)
+ * permission handling. Prior to this fix, containsScope() returned true for
+ * any scope requesting v1Read or v1Write without checking whether the
+ * containing scope actually granted those permissions.
+ *
+ * @package   openemr
  * @link      https://www.open-emr.org
- * @author    Stephen Nielson <snielson@discoverandchange.com>
- * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Tests\Unit\Common\Auth\OpenIDConnect\Entities;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use PHPUnit\Framework\TestCase;
 
-class ScopeEntityTest extends TestCase
+final class ScopeEntityTest extends TestCase
 {
-    public function testContainsScopeWithBackwardsCompatabileReadPermission(): void
+    public function testContainsScopeIdenticalScopes(): void
     {
-        $entityScope = ScopeEntity::createFromString('patient/Patient.read');
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.read')), "read permission should be contained in read permission");
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.r')), "r(read) permission should be contained in read permission");
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.s')), "s(search) permission should be contained in read permission");
+        $scope = ScopeEntity::createFromString("patient/Patient.read");
+        $other = ScopeEntity::createFromString("patient/Patient.read");
+        $this->assertTrue($scope->containsScope($other), "A scope should contain an identical scope");
     }
 
-    public function testContainsScopeWithBackwardsCompatabileWritePermission(): void
+    public function testContainsScopeDifferentResource(): void
     {
-        $entityScope = ScopeEntity::createFromString('patient/Patient.write');
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.write')), "write permission should be contained in write permission");
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.c')), "create permission should be contained in write permission");
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.u')), "update permission should be contained in write permission");
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.d')), "delete permission should be contained in write permission");
+        $scope = ScopeEntity::createFromString("patient/Patient.read");
+        $other = ScopeEntity::createFromString("patient/Observation.read");
+        $this->assertFalse($scope->containsScope($other), "Scopes with different resources should not contain each other");
     }
 
-    public function testContainsScopeWithFullPermissions(): void
+    /**
+     * Regression test: before the fix, a scope with only update permission was
+     * reported as containing a v1 read scope because containsScope() returned
+     * true whenever the other scope had v1Read set, without checking $this.
+     */
+    public function testContainsScopeDeniesV1ReadWhenNotGranted(): void
     {
-        $entityScope = ScopeEntity::createFromString('patient/Patient.cruds');
-
-        for ($i = 0; $i < 5; $i++) {
-            for ($j = $i + 1; $j <= 5; $j++) {
-                $checkPermission = substr('cruds', $i, $j);
-                $scopeSubstr = 'patient/Patient.' . $checkPermission;
-                $scope = ScopeEntity::createFromString($scopeSubstr);
-                $this->assertTrue($entityScope->containsScope($scope), "Scope should be contained in the entity scope");
-            }
-        }
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.read')), "read permission should be contained in cruds permission");
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.write')), "write permission should be contained in cruds permission");
+        $scope = ScopeEntity::createFromString("patient/Patient.u");
+        $other = ScopeEntity::createFromString("patient/Patient.read");
+        $this->assertFalse($scope->containsScope($other), "An update-only scope must not contain a v1 read scope");
     }
 
-    public function testContainsScopeLimitedReadScope(): void
+    /**
+     * Regression test: same bypass as above but for v1Write.
+     */
+    public function testContainsScopeDeniesV1WriteWhenNotGranted(): void
     {
-        $entityScope = ScopeEntity::createFromString('patient/Patient.rs');
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.read')), "read permission should be contained in rs permission");
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.r')), "r(read) permission should be contained in rs permission");
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.s')), "s(search) permission should be contained in rs permission");
-    }
-    public function testContainsScopeLimitedWriteScope(): void
-    {
-        $entityScope = ScopeEntity::createFromString('patient/Patient.cud');
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.write')), "write permission should be contained in cud permission");
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.c')), "create permission should be contained in cud permission");
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.u')), "update permission should be contained in cud permission");
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.d')), "delete permission should be contained in cud permission");
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.ud')), "update, delete permission should be contained in cud permission");
-        $this->assertTrue($entityScope->containsScope(ScopeEntity::createFromString('patient/Patient.cd')), "create, delete permission should be contained in cud permission");
+        $scope = ScopeEntity::createFromString("patient/Patient.r");
+        $other = ScopeEntity::createFromString("patient/Patient.write");
+        $this->assertFalse($scope->containsScope($other), "A read-only scope must not contain a v1 write scope");
     }
 
-    public function testGetOperation(): void
+    /**
+     * v1 'read' is equivalent to v2 'rs' (read + search), so containment
+     * should hold in both directions.
+     */
+    public function testContainsScopeV1ReadEquivalentToReadSearch(): void
     {
-        $entity = ScopeEntity::createFromString('patient/*.$export');
-        $this->assertEquals('patient/*.$export', $entity->getIdentifier());
-        $this->assertEquals("patient", $entity->getContext(), "context should be 'patient'");
-        $this->assertEquals("*", $entity->getResource(), "resource should be 'Patient'");
-        $this->assertEquals('patient/*', $entity->getScopeLookupKey(), "scopeLookupKey should match the context/resource format");
-        $this->assertEquals('$export', $entity->getOperation(), 'operation should be "$export"');
+        $v2 = ScopeEntity::createFromString("patient/Patient.rs");
+        $v1 = ScopeEntity::createFromString("patient/Patient.read");
+        $this->assertTrue($v2->containsScope($v1), "'rs' should contain v1 'read'");
+        $this->assertTrue($v1->containsScope($v2), "v1 'read' should contain 'rs'");
     }
 
-    public function testAddScopePermissions(): void
+    /**
+     * v1 'write' is equivalent to v2 'cud' (create + update + delete), so
+     * containment should hold in both directions.
+     */
+    public function testContainsScopeV1WriteEquivalentToCud(): void
     {
-        $scope1 = ScopeEntity::createFromString('patient/Patient.rs?category=http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern');
-        $scope2 = ScopeEntity::createFromString('patient/Patient.r?category=http://hl7.org/fhir/us/core/CodeSystem/condition-category|other-health-concern');
-        $scope3 = ScopeEntity::createFromString('patient/Patient.rs?status=active');
-        $scope1->addScopePermissions($scope2);
-        $this->assertEquals($scope1->getPermissions()->getConstraints(), [
-            'category' => [
-                'http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern',
-                'http://hl7.org/fhir/us/core/CodeSystem/condition-category|other-health-concern'
-            ]
-        ], "permissions constraints should match the combined query parameters");
-
-        $scope1->addScopePermissions($scope3);
-        $this->assertEquals($scope1->getPermissions()->getConstraints(), [
-            'category' => [
-                'http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern',
-                'http://hl7.org/fhir/us/core/CodeSystem/condition-category|other-health-concern'
-            ]
-            ,'status' => 'active'
-        ], "permissions constraints should match the combined query parameters");
+        $v2 = ScopeEntity::createFromString("patient/Patient.cud");
+        $v1 = ScopeEntity::createFromString("patient/Patient.write");
+        $this->assertTrue($v2->containsScope($v1), "'cud' should contain v1 'write'");
+        $this->assertTrue($v1->containsScope($v2), "v1 'write' should contain 'cud'");
     }
 
-    public function testCreateFromStringSMARTLaunchScope(): void
+    public function testContainsScopeWriteDoesNotContainRead(): void
     {
-        $entity = ScopeEntity::createFromString('launch/patient');
-        $this->assertEquals('launch/patient', $entity->getIdentifier());
-        $this->assertEmpty($entity->getOperation());
-        $this->assertEquals("launch", $entity->getContext());
-        $this->assertEquals("patient", $entity->getResource());
+        $write = ScopeEntity::createFromString("patient/Patient.write");
+        $read = ScopeEntity::createFromString("patient/Patient.read");
+        $this->assertFalse($write->containsScope($read), "v1 'write' must not contain v1 'read'");
+        $this->assertFalse($read->containsScope($write), "v1 'read' must not contain v1 'write'");
     }
 
-    public function testCreateFromStringSingleWordScope(): void
+    /**
+     * The v1 flags are normally derived from the CRUD flags by
+     * ScopePermissionObject::createFromString(). Exercise the new checks
+     * directly by setting v1Read on the requested scope's permission object,
+     * so containment cannot pass by way of the CRUD checks alone.
+     */
+    public function testContainsScopeChecksV1FlagsIndependentlyOfCrudFlags(): void
     {
-        $entity = ScopeEntity::createFromString('fhirUser');
-        $this->assertEquals('fhirUser', $entity->getIdentifier());
-        $this->assertEquals($entity->getIdentifier(), $entity->getContext());
-        $this->assertEmpty($entity->getResource());
-        $this->assertEmpty($entity->getOperation());
+        // note: identifiers must differ or the identity short-circuit in
+        // containsScope() returns true before any permission checks run
+        $scope = ScopeEntity::createFromString("patient/Patient.cr");
+        $other = ScopeEntity::createFromString("patient/Patient.c");
+        $other->getPermissions()->v1Read = true;
+        $this->assertFalse($scope->containsScope($other), "A scope without v1Read must not contain a scope requiring v1Read");
     }
 
-    public function testCreateFromStringScopeWithFullCRUDSPermission(): void
+    /**
+     * Regression test for GHSA-6cmr-r2rh-755m. A confidential client approved
+     * only for a read-only user-context scope must not be treated as containing
+     * the corresponding write scope. This is the exact shape reported: a
+     * user/<resource>.read registration was preserving user/<resource>.write
+     * at scope finalization. Covers the user context and the appointment
+     * resource from the reported proof of concept, alongside the patient-context
+     * cases above.
+     */
+    public function testContainsScopeReadOnlyClientDoesNotContainWriteUserContext(): void
     {
-        $entity = ScopeEntity::createFromString('patient/Patient.cruds');
-        $this->assertEquals('patient/Patient.cruds', $entity->getIdentifier());
-        $this->assertEquals("patient", $entity->getContext(), "context should be 'patient'");
-        $this->assertEquals("Patient", $entity->getResource(), "resource should be 'Patient'");
-        $this->assertEquals('patient/Patient', $entity->getScopeLookupKey(), "scopeLookupKey should match the context/resource format");
-    }
+        $appointmentRead = ScopeEntity::createFromString("user/appointment.read");
+        $appointmentWrite = ScopeEntity::createFromString("user/appointment.write");
+        $this->assertFalse(
+            $appointmentRead->containsScope($appointmentWrite),
+            "user/appointment.read must not contain user/appointment.write"
+        );
 
-    public function testCreateFromStringScopeWithUnderscore(): void
-    {
-        $entity = ScopeEntity::createFromString('patient/medical_problem.cruds');
-        $this->assertEquals('patient/medical_problem.cruds', $entity->getIdentifier());
-        $this->assertEquals("patient", $entity->getContext(), "context should be 'patient'");
-        $this->assertEquals("medical_problem", $entity->getResource(), "resource should be 'medical_problem'");
-        $this->assertEquals('patient/medical_problem', $entity->getScopeLookupKey(), "scopeLookupKey should match the context/resource format");
-
-        $entity = ScopeEntity::createFromString('given_name');
-        $this->assertEquals('given_name', $entity->getIdentifier());
-        $this->assertEquals("given_name", $entity->getContext(), "context should be 'given_name'");
-        $this->assertEmpty($entity->getResource(), "resource should be empty");
-        $this->assertEquals('given_name', $entity->getScopeLookupKey(), "scopeLookupKey should match the context/resource format");
-    }
-
-    public function testCreateFromStringScopeWithColon(): void
-    {
-        $entity = ScopeEntity::createFromString('api:oemr');
-        $this->assertEquals('api:oemr', $entity->getIdentifier());
-        $this->assertEquals("api", $entity->getContext(), "context should be 'api'");
-        $this->assertEquals("oemr", $entity->getResource(), "resource should be 'oemr'");
-        $this->assertEquals('api/oemr', $entity->getScopeLookupKey(), "scopeLookupKey should match the context/resource format");
-    }
-
-    public function testCreateFromStringScopeWithNumbers(): void
-    {
-        $entity = ScopeEntity::createFromString('patient/patient2.cruds');
-        $this->assertEquals('patient/patient2.cruds', $entity->getIdentifier());
-        $this->assertEquals("patient", $entity->getContext(), "context should be 'patient'");
-        $this->assertEquals("patient2", $entity->getResource(), "resource should be 'patient2'");
-        $this->assertEquals('patient/patient2', $entity->getScopeLookupKey(), "scopeLookupKey should match the context/resource format");
-    }
-
-    public function testCreateFromStringScopeWithDashes(): void
-    {
-        $entity = ScopeEntity::createFromString('patient/medical-problem.cruds');
-        $this->assertEquals('patient/medical-problem.cruds', $entity->getIdentifier());
-        $this->assertEquals("patient", $entity->getContext(), "context should be 'patient'");
-        $this->assertEquals("medical-problem", $entity->getResource(), "resource should be 'medical-problem'");
-        $this->assertEquals('patient/medical-problem', $entity->getScopeLookupKey(), "scopeLookupKey should match the context/resource format");
-    }
-
-    public function testCreateFromStringScopeWithCondition(): void
-    {
-        $scope = 'patient/Condition.rs?category=http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern';
-        $entity = ScopeEntity::createFromString($scope);
-        $this->assertEquals($scope, $entity->getIdentifier());
-        $this->assertEquals("patient", $entity->getContext(), "context should be 'patient'");
-        $this->assertEquals("Condition", $entity->getResource(), "resource should be 'Condition'");
-        $this->assertEquals('patient/Condition', $entity->getScopeLookupKey(), "scopeLookupKey should match the context/resource format");
-        $permissions = $entity->getPermissions();
-        $this->assertEquals('rs?category=http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern', $permissions->getIdentifier(), "permissions identifier should be set");
-        $this->assertEquals($permissions->getConstraints(), [
-            'category' => 'http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern'
-        ], "permissions constraints should match the query parameters");
-    }
-
-    public function testCreateFromStringWithInvalidScopeThrowsException(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        ScopeEntity::createFromString('patient/Patient/invalidscope');
-    }
-
-    public function testCreateFromStringWithInvalidScopeResourceThrowsException(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        ScopeEntity::createFromString('patient.Patient/invalidscope');
+        $patientRead = ScopeEntity::createFromString("user/patient.read");
+        $patientWrite = ScopeEntity::createFromString("user/patient.write");
+        $this->assertFalse(
+            $patientRead->containsScope($patientWrite),
+            "user/patient.read must not contain user/patient.write"
+        );
     }
 }

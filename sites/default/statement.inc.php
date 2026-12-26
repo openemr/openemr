@@ -25,7 +25,6 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Core\OEGlobalsBag;
 
 // The location/name of a temporary file to hold printable statements.
@@ -33,13 +32,10 @@ use OpenEMR\Core\OEGlobalsBag;
 
 $STMT_TEMP_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/openemr_statements.txt";
 $STMT_TEMP_FILE_PDF = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/openemr_statements.pdf";
-/** @var array{print_command?: string} $moreSecure */
-$moreSecure = OEGlobalsBag::getInstance()->get('more_secure');
-$STMT_PRINT_CMD = (ServiceContainer::getCrypto())->decryptStandard($moreSecure['print_command'] ?? null);
 
 /** There are two options to print a batch of PDF statements:
- *  1.  The original statement, a text based statement, using CezPDF
- *      Altering this statement is labor intensive, but capable of being altered any way desired...
+ * 1.  The original statement, a text based statement, using CezPDF
+ *     Altering this statement is labor intensive, but capable of being altered any way desired...
  *
  *  2.  Branded Statement, whose core is build from 1., the original statement, using mPDF.
  *
@@ -47,32 +43,32 @@ $STMT_PRINT_CMD = (ServiceContainer::getCrypto())->decryptStandard($moreSecure['
  *      In the base/default install this is located at '/openemr/sites/default/images/practice_logo.gif',
  *      Adjust directory paths per your installation.
  *      Further customize 2. manually in functions report_2() and create_HTML_statement(), below.
- *
  */
 function make_statement($stmt)
 {
     if (OEGlobalsBag::getInstance()->get('statement_appearance') == "1") {
         if (!empty($_POST['form_portalnotify']) && is_auth_portal($stmt['pid'])) {
             return osp_create_HTML_statement($stmt);
-        } else {
-            return create_HTML_statement($stmt);
         }
-    } else {
-        return create_statement($stmt);
+
+        return create_HTML_statement($stmt);
     }
+
+    return create_statement($stmt);
 }
 /**
  * This prints a header for documents.  Keeps the brand uniform...
- *  @param string $pid patient_id
- *  @param string $direction, options "web" or anything else.  Web provides apache-friendly url links.
- *  @return outputs to be displayed however requested
+ *
+ * @param string $pid patient_id
+ * @param string $direction, options "web" or anything else.  Web provides apache-friendly url links.
+ * @return outputs to be displayed however requested
  */
 function report_header_2($stmt, $providerID = '1')
 {
     $titleres = getPatientData($stmt['pid'], "fname,lname,DOB");
-    //Author Daniel Pflieger - daniel@growlingflea.com
-    //We get the service facility from the encounter.  In cases with multiple service facilities
-    //OpenEMR sends the correct facility
+    // Author Daniel Pflieger - daniel@growlingflea.com
+    // We get the service facility from the encounter.  In cases with multiple service facilities
+    // OpenEMR sends the correct facility
 
     $service_query = sqlStatement("SELECT * FROM `form_encounter` fe join facility f on fe.facility_id = f.id where fe.id = ?", [$stmt['fid']]);
     $facility = sqlFetchArray($service_query);
@@ -93,12 +89,12 @@ function report_header_2($stmt, $providerID = '1')
                     $practice_logo = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/images/practice_logo.gif"; // can see is safe...
             }
 
-                //Author Daniel Pflieger - daniel@growlingflea.com
-                //We only put space for a logo if it exists.
-                //if it does we put the patient name and the service facility on a separate line.
-                //Patients with long names cause formatting issues and it makes the statement look
-                //unprofessional. Additionally, the end user should be able to choose the
-                //statement logo from Administration -> statement.
+                // Author Daniel Pflieger - daniel@growlingflea.com
+                // We only put space for a logo if it exists.
+                // if it does we put the patient name and the service facility on a separate line.
+                // Patients with long names cause formatting issues and it makes the statement look
+                // unprofessional. Additionally, the end user should be able to choose the
+                // statement logo from Administration -> statement.
                 //
             if (is_file($practice_logo)) { // note: file_exist() will return true if path exist but not file. a truly function name misnomer.
                 echo "<td style='width:15%; height: auto; text-align:center;'>\n";
@@ -136,7 +132,7 @@ function create_HTML_statement($stmt)
         return ""; // get out if no data
     }
 
-#minimum_amount_due_to _print
+# minimum_amount_due_to _print
     if ($stmt['amount'] <= (OEGlobalsBag::getInstance()->get('minimum_amount_to_print')) && OEGlobalsBag::getInstance()->getBoolean('use_statement_print_exclusion') && ($_POST['form_category'] !== "All")) {
         return "";
     }
@@ -248,7 +244,7 @@ function create_HTML_statement($stmt)
             $description = str_replace("Procedure", xl('Office Visit') . ":", $description);
         }
 
-        //92002-14 are Eye Office Visit Codes
+        // 92002-14 are Eye Office Visit Codes
 
         $dos = $line['dos'];
         ksort($line['detail']);
@@ -290,12 +286,12 @@ function create_HTML_statement($stmt)
                         if ($note_flag) {
                             // only 1 note per item or results in too much detail
                             continue;
-                        } else {
-                            $desc = xl('Note') . ' ' . substr((string) oeFormatShortDate($ddate), 0, 6) .
-                                substr((string) oeFormatShortDate($ddate), 8, 2) .
-                                ': ' . ': ' . $ddata['rsn'] . ' ' . $ddata['pmt_method'] . ' ' . $ddata['insurance_company'];
-                            $note_flag = true;
                         }
+
+                        $desc = xl('Note') . ' ' . substr((string) oeFormatShortDate($ddate), 0, 6) .
+                            substr((string) oeFormatShortDate($ddate), 8, 2) .
+                            ': ' . ': ' . $ddata['rsn'] . ' ' . $ddata['pmt_method'] . ' ' . $ddata['insurance_company'];
+                        $note_flag = true;
                     } else {
                         continue; // no need to print notes for 2nd insurances
                     }
@@ -393,7 +389,7 @@ function create_HTML_statement($stmt)
         $label_due,
         $stmt['amount']
     );
-    $out .= sprintf("__________________________________________________________________\n");
+    $out .= "__________________________________________________________________\n";
     $out .= "\n";
     $out .= sprintf("%-s\n", $label_call);
     $out .= sprintf("%-s\n", $label_prompt);
@@ -424,7 +420,7 @@ function create_HTML_statement($stmt)
         $events = fetchNextXAppts($current_date2, $stmt['pid'], $num_appts);
         $j = 0;
         $out .= sprintf("%-s\n", $label_appointments);
-        #loop to add the appointments
+        # loop to add the appointments
         for ($x = 1; $x <= $num_appts; $x++) {
             $next_appoint_date = oeFormatShortDate($events[$j]['pc_eventDate']);
             $next_appoint_time = substr((string) $events[$j]['pc_startTime'], 0, 5);
@@ -474,7 +470,7 @@ function create_HTML_statement($stmt)
 
     $out .= '</div><br />
    <pre>';
-    if (!empty($stmt['to'][3])) { //to avoid double blank lines the if condition is put.
+    if (!empty($stmt['to'][3])) { // to avoid double blank lines the if condition is put.
         $out .= sprintf("   %-32s\n", $stmt['to'][3]);
     }
 
@@ -497,8 +493,7 @@ function create_HTML_statement($stmt)
     $out .= "      </div></div>";
     $out .= "\014";
     echo $out;
-    $output = ob_get_clean();
-    return $output;
+    return ob_get_clean();
 }
 
     // This function builds a printable statement or collection letter from
@@ -536,50 +531,50 @@ function create_HTML_statement($stmt)
 
     // A sample of the text based format follows:
 
-    //[Your Clinic Name]             Patient Name          2009-12-29
-    //[Your Clinic Address]          Chart Number: 1848
-    //[City, State Zip]              Insurance information on file
+    // [Your Clinic Name]             Patient Name          2009-12-29
+    // [Your Clinic Address]          Chart Number: 1848
+    // [City, State Zip]              Insurance information on file
     //
     //
-    //ADDRESSEE                      REMIT TO
-    //Patient Name                     [Your Clinic Name]
-    //patient address                  [Your Clinic Address]
-    //city, state zipcode              [City, State Zip]
+    // ADDRESSEE                      REMIT TO
+    // Patient Name                     [Your Clinic Name]
+    // patient address                  [Your Clinic Address]
+    // city, state zipcode              [City, State Zip]
     //                                 If paying by VISA/MC/AMEX/Dis
     //
-    //Card_____________________  Exp______ Signature___________________
+    // Card_____________________  Exp______ Signature___________________
     //                     Return above part with your payment
     //-----------------------------------------------------------------
     //
-    //_______________________ STATEMENT SUMMARY _______________________
+    // _______________________ STATEMENT SUMMARY _______________________
     //
-    //Visit Date  Description                                    Amount
+    // Visit Date  Description                                    Amount
     //
-    //2009-08-20  Procedure 99345                                198.90
+    // 2009-08-20  Procedure 99345                                198.90
     //            Paid 2009-12-15:                               -51.50
-    //... more details ...
+    // ... more details ...
     //...
     //...
     // skipping blanks in example
     //
     //
-    //Name: Patient Name              Date: 2009-12-29     Due:   147.40
+    // Name: Patient Name              Date: 2009-12-29     Due:   147.40
     //_________________________________________________________________
     //
-    //Please call if any of the above information is incorrect
-    //We appreciate prompt payment of balances due
+    // Please call if any of the above information is incorrect
+    // We appreciate prompt payment of balances due
     //
-    //[Your billing contact name]
+    // [Your billing contact name]
     //  Billing Department
     //  [Your billing dept phone]
 
-function create_statement($stmt)
+function create_statement($stmt): string
 {
     if (! $stmt['pid']) {
         return ""; // get out if no data
     }
 
-    #minimum_amount_to _print
+    # minimum_amount_to _print
     if ($stmt['amount'] <= (OEGlobalsBag::getInstance()->get('minimum_amount_to_print')) && OEGlobalsBag::getInstance()->getBoolean('use_statement_print_exclusion')) {
         return "";
     }
@@ -680,11 +675,11 @@ function create_statement($stmt)
     $out .= sprintf("       %-30s %s\n", $stmt['to'][1], $remit_addr);
     $out .= sprintf("       %-30s %s\n", $stmt['to'][2], $remit_csz);
 
-    if ($stmt['to'][3] != '') { //to avoid double blank lines the if condition is put.
+    if ($stmt['to'][3] != '') { // to avoid double blank lines the if condition is put.
         $out .= sprintf("   %-32s\n", $stmt['to'][3]);
     }
 
-    $out .= sprintf("_________________________________________________________________\n");
+    $out .= "_________________________________________________________________\n";
     $out .= "\n";
     $out .= sprintf("%-32s\n", $label_payby . ' ' . $label_cards);
     $out .= "\n";
@@ -695,7 +690,7 @@ function create_statement($stmt)
         $label_cvv,
         $label_sign
     );
-    $out .= sprintf("-----------------------------------------------------------------\n");
+    $out .= "-----------------------------------------------------------------\n";
     $out .= sprintf("%-20s %s\n", null, $label_retpay);
     $out .= "\n";
     $out .= sprintf("_______________________ %s _______________________\n", $label_pgbrk);
@@ -727,7 +722,7 @@ function create_statement($stmt)
             $description = str_replace("Procedure", xl('Office Visit') . ":", $description);
         }
 
-        //92002-14 are Eye Office Visit Codes
+        // 92002-14 are Eye Office Visit Codes
 
         $dos = $line['dos'];
         ksort($line['detail']);
@@ -817,7 +812,7 @@ function create_statement($stmt)
         $label_due,
         $stmt['amount']
     );
-    $out .= sprintf("__________________________________________________________________\n");
+    $out .= "__________________________________________________________________\n";
     $out .= "\n";
     $out .= sprintf("%-s\n", $label_call);
     $out .= sprintf("%-s\n", $label_prompt);
@@ -846,7 +841,7 @@ function create_statement($stmt)
         $events = fetchNextXAppts($current_date2, $stmt['pid'], $num_appts);
         $j = 0;
         $out .= sprintf("%-s\n", $label_appointments);
-        #loop to add the appointments
+        # loop to add the appointments
         for ($x = 1; $x <= $num_appts; $x++) {
             $next_appoint_date = oeFormatShortDate($events[$j]['pc_eventDate']);
             $next_appoint_time = substr((string) $events[$j]['pc_startTime'], 0, 5);
@@ -878,7 +873,7 @@ function osp_create_HTML_statement($stmt)
         return ""; // get out if no data
     }
 
-    #minimum_amount_due_to _print
+    # minimum_amount_due_to _print
     if ($stmt['amount'] <= (OEGlobalsBag::getInstance()->get('minimum_amount_to_print')) && OEGlobalsBag::getInstance()->getBoolean('use_statement_print_exclusion')) {
         return "";
     }
@@ -992,7 +987,7 @@ function osp_create_HTML_statement($stmt)
             $description = str_replace("Procedure", xl('Office Visit') . ":", $description);
         }
 
-        //92002-14 are Eye Office Visit Codes
+        // 92002-14 are Eye Office Visit Codes
 
         $dos = $line['dos'];
         ksort($line['detail']);
@@ -1037,7 +1032,7 @@ function osp_create_HTML_statement($stmt)
     // This generates blank lines until we are at line 20.
     //  At line 20 we start middle third.
 
-    //while ($count++ < 16) $out .= "\n";
+    // while ($count++ < 16) $out .= "\n";
     # Generate the string of aging text.  This will look like:
     # Current xxx.xx / 31-60 x.xx / 61-90 x.xx / Over-90 xxx.xx
     # ....+....1....+....2....+....3....+....4....+....5....+....6....+
@@ -1081,7 +1076,7 @@ function osp_create_HTML_statement($stmt)
         $label_due,
         $stmt['amount']
     );
-    $out .= sprintf("__________________________________________________________________\n");
+    $out .= "__________________________________________________________________\n";
     $out .= "\n";
     $out .= sprintf("%-s\n", $label_call);
     $out .= sprintf("%-s\n", $label_prompt);
@@ -1112,7 +1107,7 @@ function osp_create_HTML_statement($stmt)
         $events = fetchNextXAppts($current_date2, $stmt['pid'], $num_appts);
         $j = 0;
         $out .= sprintf("%-s\n", $label_appointments);
-        #loop to add the appointments
+        # loop to add the appointments
         for ($x = 1; $x <= $num_appts; $x++) {
             $next_appoint_date = oeFormatShortDate($events[$j]['pc_eventDate']);
             $next_appoint_time = substr((string) $events[$j]['pc_startTime'], 0, 5);
@@ -1145,14 +1140,14 @@ function osp_create_HTML_statement($stmt)
     $out .= "      </td><td style=width:2.0in;vertical-align:middle;'>";
     $practice_cards = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/images/visa_mc_disc_credit_card_logos_176x35.gif";
     if (file_exists(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/images/visa_mc_disc_credit_card_logos_176x35.gif")) {
-        //$out .= "<img onclick='getPayment()' src='$practice_cards' style='width:100%;margin:4px auto;'><br /><p>\n".$label_totaldue.": ".$stmt['amount']."</p>";
+        // $out .= "<img onclick='getPayment()' src='$practice_cards' style='width:100%;margin:4px auto;'><br /><p>\n".$label_totaldue.": ".$stmt['amount']."</p>";
         $out .= "<br /><p>" . $label_totaldue . ": " . $stmt['amount'] . "</p>";
     }
 
     $out .= "</td></tr></table>";
 
     $out .= '</div><br />';
-    if ($stmt['to'][3] != '') { //to avoid double blank lines the if condition is put.
+    if ($stmt['to'][3] != '') { // to avoid double blank lines the if condition is put.
         $out .= sprintf("   %-32s\n", $stmt['to'][3]);
     }
 
@@ -1176,6 +1171,5 @@ function osp_create_HTML_statement($stmt)
     $out .= "\014
   <br /><br />"; // this is a form feed
     echo $out;
-    $output = ob_get_clean();
-    return $output;
+    return ob_get_clean();
 }

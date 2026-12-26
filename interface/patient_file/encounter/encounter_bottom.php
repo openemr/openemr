@@ -11,7 +11,6 @@
  */
 
 require_once("../../globals.php");
-require_once("$srcdir/encounter.inc.php");
 ?>
 <html>
 <head>

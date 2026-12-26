@@ -74,7 +74,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * Identifier for a family of the event.  For example, a menu item, program, rule, policy, function code, application name or URL. It identifies the performed function.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $type = null;
+    public $type;
 
     /**
      * Identifier for the category of event.
@@ -86,31 +86,31 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * Indicator for type of action performed during the event that generated the audit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAuditEventAction
      */
-    public $action = null;
+    public $action;
 
     /**
      * The period during which the activity occurred.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * The time when the event was recorded.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $recorded = null;
+    public $recorded;
 
     /**
      * Indicates whether the event succeeded or failed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAuditEventOutcome
      */
-    public $outcome = null;
+    public $outcome;
 
     /**
      * A free text description of the outcome of the event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $outcomeDesc = null;
+    public $outcomeDesc;
 
     /**
      * The purposeOfUse (reason) that was used during the event being recorded.
@@ -128,7 +128,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * The system that is reporting the event.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRAuditEvent\FHIRAuditEventSource
      */
-    public $source = null;
+    public $source;
 
     /**
      * Specific instances of data or objects that have been accessed.
@@ -502,23 +502,19 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<AuditEvent xmlns="http://hl7.org/fhir"></AuditEvent>');
-        }
+        $sxe ??= new \SimpleXMLElement('<AuditEvent xmlns="http://hl7.org/fhir"></AuditEvent>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->subtype)) {
-            foreach ($this->subtype as $subtype) {
-                $subtype->xmlSerialize(true, $sxe->addChild('subtype'));
-            }
+        foreach ($this->subtype as $subtype) {
+            $subtype->xmlSerialize(true, $sxe->addChild('subtype'));
         }
         if (isset($this->action)) {
             $this->action->xmlSerialize(true, $sxe->addChild('action'));
@@ -535,23 +531,17 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->outcomeDesc)) {
             $this->outcomeDesc->xmlSerialize(true, $sxe->addChild('outcomeDesc'));
         }
-        if (0 < count($this->purposeOfEvent)) {
-            foreach ($this->purposeOfEvent as $purposeOfEvent) {
-                $purposeOfEvent->xmlSerialize(true, $sxe->addChild('purposeOfEvent'));
-            }
+        foreach ($this->purposeOfEvent as $purposeOfEvent) {
+            $purposeOfEvent->xmlSerialize(true, $sxe->addChild('purposeOfEvent'));
         }
-        if (0 < count($this->agent)) {
-            foreach ($this->agent as $agent) {
-                $agent->xmlSerialize(true, $sxe->addChild('agent'));
-            }
+        foreach ($this->agent as $agent) {
+            $agent->xmlSerialize(true, $sxe->addChild('agent'));
         }
         if (isset($this->source)) {
             $this->source->xmlSerialize(true, $sxe->addChild('source'));
         }
-        if (0 < count($this->entity)) {
-            foreach ($this->entity as $entity) {
-                $entity->xmlSerialize(true, $sxe->addChild('entity'));
-            }
+        foreach ($this->entity as $entity) {
+            $entity->xmlSerialize(true, $sxe->addChild('entity'));
         }
         if ($returnSXE) {
             return $sxe;

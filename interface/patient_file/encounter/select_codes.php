@@ -12,15 +12,16 @@
  */
 
 require_once('../../globals.php');
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get('srcdir') . '/patient.inc.php');
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get('srcdir') . '/csv_like_join.php');
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get('fileroot') . '/custom/code_types.inc.php');
+$srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $codetype = empty($_GET['codetype']) ? '' : $_GET['codetype'];
 if (!empty($codetype)) {
@@ -61,7 +62,7 @@ if (!empty($codetype)) {
 
                 // This callback function passes some form data on each call to the ajax handler.
                 "fnServerParams": function (aoData) {
-                    aoData.push({"name": "what", "value": <?php echo js_escape('codes'); ?>});
+                    aoData.push({"name": "what", "value": "codes"});
                     aoData.push({"name": "codetype", "value": document.forms[0].form_code_type.value});
                     aoData.push({"name": "inactive", "value": (document.forms[0].form_include_inactive.checked ? 1 : 0)});
                 },
@@ -182,7 +183,7 @@ if (!empty($codetype)) {
             <?php
             echo "<div class='form-group row mb-3'>\n";
             if (isset($allowed_codes)) {
-                if (count($allowed_codes) == 1) {
+                if (count($allowed_codes) === 1) {
                     echo "<div class='col'><input type='text' name='form_code_type' value='" . attr($codetype) . "' size='5' readonly /></div>\n";
                 } else {
                     echo "<div class='col'><select name='form_code_type' onchange='oTable.fnDraw()'>\n";

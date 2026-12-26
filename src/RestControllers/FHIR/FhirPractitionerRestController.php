@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirPractitionerRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -14,7 +12,6 @@
 namespace OpenEMR\RestControllers\FHIR;
 
 use OpenApi\Attributes as OA;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleEntry;
 use OpenEMR\RestControllers\RestControllerHelper;
@@ -23,6 +20,7 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 use OpenEMR\Services\FHIR\FhirValidationService;
 use OpenEMR\Services\FHIR\Serialization\FhirPractitionerSerializer;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -31,27 +29,28 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class FhirPractitionerRestController
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     private FhirPractitionerService $fhirPractitionerService;
     private FhirResourcesService $fhirService;
     private FhirValidationService $fhirValidate;
 
-    public function __construct()
+    public function __construct(?FhirPractitionerService $practitionerService = null)
     {
         $this->fhirService = new FhirResourcesService();
-        $this->fhirPractitionerService = new FhirPractitionerService();
+        $this->fhirPractitionerService = $practitionerService ?? new FhirPractitionerService();
         $this->fhirValidate = new FhirValidationService();
     }
 
-    public function setSystemLogger(LoggerInterface $systemLogger): void
+    public function setLogger(LoggerInterface $logger): void
     {
-        $this->fhirPractitionerService->setSystemLogger($systemLogger);
-        $this->logger = $systemLogger;
+        $this->fhirPractitionerService->setLogger($logger);
+        $this->logger = $logger;
     }
 
     /**
      * Creates a new FHIR practitioner resource
+     *
      * @param array $fhirJson The FHIR practitioner resource
      * @returns Response 201 if the resource is created, 400 if the resource is invalid
      */
@@ -151,7 +150,7 @@ class FhirPractitionerRestController
     {
         $fhirValidate = $this->fhirValidate->validate($fhirJson);
         if (!empty($fhirValidate)) {
-            return RestControllerHelper::handleFhirProcessingResult($fhirValidate, 400);
+            return RestControllerHelper::responseHandler($fhirValidate, null, 400);
         }
 
         $object = FhirPractitionerSerializer::deserialize($fhirJson);
@@ -162,6 +161,7 @@ class FhirPractitionerRestController
 
     /**
      * Updates an existing FHIR practitioner resource
+     *
      * @param string $fhirId The FHIR practitioner resource id (uuid)
      * @param array $fhirJson The updated FHIR practitioner resource (complete resource)
      * @returns ResponseInterface 200 if the resource is created, 400 if the resource is invalid
@@ -251,6 +251,7 @@ class FhirPractitionerRestController
 
     /**
      * Queries for a single FHIR practitioner resource by FHIR id
+     *
      * @param string $fhirId The FHIR practitioner resource id (uuid)
      * @returns 200 if the operation completes successfully
      */
@@ -338,6 +339,7 @@ class FhirPractitionerRestController
      * - name (title, first name, middle name, last name)
      * - phone (phone, work, cell)
      * - telecom (email, phone)
+     *
      * @return Response FHIR bundle with query results, if found
      */
     #[OA\Get(
@@ -476,6 +478,10 @@ class FhirPractitionerRestController
     public function getAll($searchParams)
     {
         $processingResult = $this->fhirPractitionerService->getAll($searchParams);
+        $searchError = RestControllerHelper::getFhirSearchErrorResponse($processingResult);
+        if ($searchError !== null) {
+            return $searchError;
+        }
         $bundleEntries = [];
         foreach ($processingResult->getData() as $searchResult) {
             $bundleEntry = [
@@ -483,10 +489,9 @@ class FhirPractitionerRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('Practitioner', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 }

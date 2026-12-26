@@ -73,13 +73,13 @@ class FHIRPractitionerRoleNotAvailable extends FHIRBackboneElement implements \J
      * The reason that can be presented to the user as to why this time is not available.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Service is not available (seasonally or for a public holiday) from this date.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $during = null;
+    public $during;
 
     /**
      * @var string
@@ -176,15 +176,13 @@ class FHIRPractitionerRoleNotAvailable extends FHIRBackboneElement implements \J
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<PractitionerRoleNotAvailable xmlns="http://hl7.org/fhir"></PractitionerRoleNotAvailable>');
-        }
+        $sxe ??= new \SimpleXMLElement('<PractitionerRoleNotAvailable xmlns="http://hl7.org/fhir"></PractitionerRoleNotAvailable>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));

@@ -74,29 +74,29 @@ class FHIRBiologicallyDerivedProductProcessing extends FHIRBackboneElement imple
      * Description of of processing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Processing code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $procedure = null;
+    public $procedure;
 
     /**
      * Substance added during processing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $additive = null;
+    public $additive;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $timeDateTime = null;
+    public $timeDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $timePeriod = null;
+    public $timePeriod;
 
     /**
      * @var string
@@ -267,15 +267,13 @@ class FHIRBiologicallyDerivedProductProcessing extends FHIRBackboneElement imple
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<BiologicallyDerivedProductProcessing xmlns="http://hl7.org/fhir"></BiologicallyDerivedProductProcessing>');
-        }
+        $sxe ??= new \SimpleXMLElement('<BiologicallyDerivedProductProcessing xmlns="http://hl7.org/fhir"></BiologicallyDerivedProductProcessing>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));

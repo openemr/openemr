@@ -47,10 +47,10 @@ class USPSAddressVerifyV3
         $encryptedClientSecret = $globals->getString('usps_apiv3_client_secret');
 
         $this->clientId = !empty($encryptedClientId)
-            ? $cryptoGen->decryptStandard(is_string($encryptedClientId) ? $encryptedClientId : null)
+            ? $cryptoGen->decryptFromDatabase($encryptedClientId)
             : '';
         $this->clientSecret = !empty($encryptedClientSecret)
-            ? $cryptoGen->decryptStandard(is_string($encryptedClientSecret) ? $encryptedClientSecret : null)
+            ? $cryptoGen->decryptFromDatabase($encryptedClientSecret)
             : '';
 
         $this->client = new Client([
@@ -162,8 +162,8 @@ class USPSAddressVerifyV3
     }
 
     /**
-    * Perform the address verification request
-    */
+     * Perform the address verification request
+     */
     protected function doRequest(array $query): array
     {
         $response = $this->client->get(self::ADDRESS_ENDPOINT, [

@@ -17,8 +17,8 @@ namespace ESign;
 
 use OpenEMR\Core\OEGlobalsBag;
 
-require_once OEGlobalsBag::getInstance()->get('srcdir') . '/ESign/Abstract/Model.php';
-require_once OEGlobalsBag::getInstance()->get('srcdir') . '/ESign/ViewableIF.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Abstract/Model.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/ViewableIF.php';
 
 class Viewer extends Abstract_Model
 {
@@ -59,7 +59,6 @@ class Viewer extends Abstract_Model
     {
         ob_start();
         $this->render($viewable, $attributes);
-        $buffer = ob_get_clean();
-        return $buffer;
+        return ob_get_clean();
     }
 }

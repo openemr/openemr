@@ -26,16 +26,16 @@ class UserSettingsService
     public static function effectiveUser($user)
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        return (is_null($user) ? $session->get('authUserID') : $user);
+        return ($user ?? $session->get('authUserID'));
     }
 
     /**
      * Return user setting(s) from the 'users' table
      *
      * @param string $label - Setting key
-     * @param int $user - user id number from users table
+     * @param ?int $user - user id number from users table
      * @param int $defaultUser - user id to check as alternative/default
-     * @return Effective user setting for $label (NULL if does not exist)
+     * @return ?string Effective user setting for $label (NULL if it does not exist)
      */
     public static function getUserSetting($label, $user = null, $defaultUser = 0)
     {
@@ -57,9 +57,9 @@ class UserSettingsService
      * @param string $label - Setting key
      * @param string $value - Setting value
      * @param int $user - user id number from users table
-     * @return boolean - true if setting exist and false if does not exist
+     * @return bool - true if setting exist and false if does not exist
      */
-    public static function checkUserSetting($label, $value, $user = null)
+    public static function checkUserSetting($label, $value, $user = null): bool
     {
 
         $user = self::effectiveUser($user);
@@ -67,19 +67,17 @@ class UserSettingsService
         $curval = self::getUserSetting($label, $user);
         if (is_null($curval)) {
             return false;
-        } else {
-            return ($curval === $value);
         }
+
+        return ($curval === $value);
     }
 
     /**
-     * Set a user setting
-     *
      * @param string $label - Setting key
      * @param string $value - Setting value
      * @param int $user - user id number from users table
-     * @param boolean $createDefault - If no current global default value, create one.
-     * @param boolean $overwrite - If this is set to true, then overwrite the current setting
+     * @param bool $createDefault - If no current global default value, create one.
+     * @param bool $overwrite - If this is set to true, then overwrite the current setting
      */
     public static function setUserSetting($label, $value, $user = null, $createDefault = true, $overwrite = true)
     {
@@ -104,7 +102,7 @@ class UserSettingsService
         }
     }
 
-//This will remove the selected user setting from the 'user_settings' table.
+// This will remove the selected user setting from the 'user_settings' table.
 // $label is used to determine which setting to remove
 // $user is the user id number from users table
     public static function removeUserSetting($label, $user = null)
@@ -117,6 +115,9 @@ class UserSettingsService
             "WHERE setting_user=? AND setting_label=?", [$user, $label]);
     }
 
+    /**
+     * @return array<mixed>|false|null
+     */
     public static function getUserIDInfo($id)
     {
         return sqlQuery("SELECT fname, lname, username FROM users where id=?", [$id]);
@@ -124,11 +125,12 @@ class UserSettingsService
 
     /**
      * Function to retain current user's choices from prior sessions
+     *
      * @param string $uspfx - Caller specified prefix to be used in settings key, typically script name
      * @param string $postvar - $_POST variable name containing current value
      * @param string $label - Caller specified constant added to $uspfx to create settings key
      * @param string $initval - Initial value to be saved in case user setting does not exist
-     * @return Prior setting (if found) or initial value to be used in script
+     * @return mixed Prior setting (if found) or initial value to be used in script
      */
     public static function prevSetting($uspfx, $postvar, $label, $initval)
     {
@@ -138,15 +140,15 @@ class UserSettingsService
         if (isset($_POST[$postvar])) {
             // If script provides current value, store it for future use.
             $pset = $_POST[$postvar];
-            if ($pset != getUserSetting($setting_key)) {
+            if ($pset != self::getUserSetting($setting_key)) {
                 self::setUserSetting($setting_key, $_POST[$postvar]);
             }
         } else {
             // Script requires prior value
-            $pset = getUserSetting($setting_key);
+            $pset = self::getUserSetting($setting_key);
             if (is_null($pset)) {
                 self::setUserSetting($setting_key, $initval);
-                $pset = getUserSetting($setting_key);
+                $pset = self::getUserSetting($setting_key);
             }
         }
 
@@ -155,6 +157,7 @@ class UserSettingsService
 
     /**
      * Function to set the state of expandable forms as per user choice, user default or global default
+     *
      * @return string the current state of the file after updating table user_settings
      */
     public static function collectAndOrganizeExpandSetting($filenames = [])

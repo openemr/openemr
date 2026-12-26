@@ -7,17 +7,20 @@
  * @link      https://www.open-emr.org
  * @author    Amiel Elboim <amielel@matrix.co.il>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2016 Shachar Zilbershlag <shaharzi@matrix.co.il>
  * @copyright Copyright (c) 2016 Amiel Elboim <amielel@matrix.co.il>
  * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once("$srcdir/options.inc.php");
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/group.inc.php");
-require_once("$srcdir/classes/POSRef.class.php");
+declare(strict_types=1);
 
+require_once("$srcdir/options.inc.php");
+require_once("$srcdir/group.inc.php");
+
+use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -42,7 +45,7 @@ if ($viewmode) {
 }
 
 // Sort comparison for sensitivities by their order attribute.
-function sensitivity_compare($a, $b)
+function sensitivity_compare($a, $b): int
 {
     return ($a[2] < $b[2]) ? -1 : 1;
 }
@@ -62,11 +65,11 @@ $ires = sqlStatement("SELECT id, type, title, begdate FROM lists WHERE " .
 
 <!-- validation library -->
 <?php
-//Not lbf forms use the new validation, please make sure you have the corresponding values in the list Page validation
+// Not lbf forms use the new validation, please make sure you have the corresponding values in the list Page validation
 $use_validate_js = 1;
-require_once(OEGlobalsBag::getInstance()->get('srcdir') . "/validation/validation_script.js.php"); ?>
+require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/validation_script.js.php"); ?>
 
-<?php include_once(OEGlobalsBag::getInstance()->get('srcdir') . "/ajax/facility_ajax_jav.inc.php"); ?>
+<?php include_once(OEGlobalsBag::getInstance()->getSrcDir() . "/ajax/facility_ajax_jav.inc.php"); ?>
 <script>
 
 /*
@@ -84,8 +87,8 @@ require_once(OEGlobalsBag::getInstance()->get('srcdir') . "/validation/validatio
 */
 
     <?php
-    //Gets validation rules from Page Validation list.
-    //Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
+    // Gets validation rules from Page Validation list.
+    // Note that for technical reasons, we are bypassing the standard validateUsingPageRules() call.
     $collectthis = collectValidationPageRules("/interface/forms/newGroupEncounter/common.php");
     $collectthis = empty($collectthis) ? "undefined" : json_sanitize($collectthis["new-encounter-form"]["rules"]);
     ?>
@@ -103,7 +106,7 @@ require_once(OEGlobalsBag::getInstance()->get('srcdir') . "/validation/validatio
     <?php $datetimepicker_timepicker = false; ?>
     <?php $datetimepicker_showseconds = false; ?>
     <?php $datetimepicker_formatInput = true; ?>
-    <?php require(OEGlobalsBag::getInstance()->get('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
+    <?php require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-2-5-4.js.php'); ?>
     <?php // can add any additional javascript settings to datetimepicker here; need to prepend first setting with a comma ?>
   });
 
@@ -254,7 +257,7 @@ $help_icon = '';
                                 <label for='form_onset_date' class="col-form-label col-sm-2"><?php echo xlt('Onset/hosp. date'); ?>:</label>
                                 <div class="col-sm-3">
                                     <input type='text' class='form-control datepicker' name='form_onset_date' id='form_onset_date'
-                                           value='<?php echo $viewmode && $result['onset_date'] != '0000-00-00 00:00:00' ? attr(oeFormatShortDate(substr((string) $result['onset_date'], 0, 10))) : ''; ?>'
+                                           value='<?php echo $viewmode && !Utilities::isDateEmpty($result['onset_date']) ? attr(oeFormatShortDate(substr((string) $result['onset_date'], 0, 10))) : ''; ?>'
                                            title='<?php echo xla('Date of onset or hospitalization'); ?>' />
                                 </div>
                             <?php if (OEGlobalsBag::getInstance()->get('ippf_specific')) {
@@ -290,7 +293,7 @@ $help_icon = '';
                                         <?php
                                         $pc = new POSRef();
                                         foreach ($pc->get_pos_ref() as $pos) {
-                                            echo "<option value=\"" . attr($pos["code"]) . "\" ";
+                                            echo '<option value="' . attr($pos["code"]) . '" ';
                                             if ($pos["code"] == $result['pos_code'] || $pos["code"] == $posCode) {
                                                 echo "selected";
                                             }
@@ -369,7 +372,8 @@ if (!$viewmode) { ?>
             // User pressed the cancel button, so re-direct to today's encounter
             top.restoreSession();
             parent.left_nav.setEncounter(datestr, enc, window.name);
-            parent.left_nav.loadFrame('enc2', window.name, 'patient_file/encounter/encounter_top.php?set_encounter=' + encodeURIComponent(enc));
+            const params = new URLSearchParams({set_encounter: enc, csrf_token_form: top.csrf_token_js});
+            parent.left_nav.loadFrame('enc2', window.name, 'patient_file/encounter/encounter_top.php?' + params);
             return;
         }
         // otherwise just continue normally

@@ -1,14 +1,13 @@
 <?php
 
 /**
- *
  * This is to allow internationalization by OpenEMR of the jquery-datetimepicker.
  * (with and without a time selector)
  * This is the alternate template when do not have access to the javascript and
  * need to instead send variables to the javascript script.
  *
  * Example code in the script that will use the picker:
- *    require($GLOBALS['srcdir'] . '/js/xl/jquery-datetimepicker-alternate-2-5-4.js.php'); (php command)
+ *    require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/jquery-datetimepicker-alternate-2-5-4.js.php'); (php command)
  *
  * Example code in the javascript for datepicker:
  *    $('.jquery-date-picker').datetimepicker({
@@ -40,7 +39,6 @@
  *        step: datetimepicker_step,
  *        timepicker:true
  *    });
- *
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

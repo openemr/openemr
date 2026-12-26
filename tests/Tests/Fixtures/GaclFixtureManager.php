@@ -7,7 +7,7 @@ namespace OpenEMR\Tests\Fixtures;
  *
  * @package   OpenEMR
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2025 OpenCoreEMR Inc.
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  * @link      https://www.open-emr.org
  */
@@ -20,6 +20,7 @@ class GaclFixtureManager extends BaseFixtureManager
 
     /**
      * Installs GACL breakglass fixtures into the database
+     *
      * @return int Number of fixtures installed
      */
     public function installFixtures(): int

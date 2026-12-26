@@ -73,12 +73,12 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $eventCoding = null;
+    public $eventCoding;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $eventUri = null;
+    public $eventUri;
 
     /**
      * The destination application which the message is intended for.
@@ -90,43 +90,43 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
      * Identifies the sending system to allow the use of a trust relationship.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $sender = null;
+    public $sender;
 
     /**
      * The person or device that performed the data entry leading to this message. When there is more than one candidate, pick the most proximal to the message. Can provide other enterers in extensions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $enterer = null;
+    public $enterer;
 
     /**
      * The logical author of the message - the person or device that decided the described event should happen. When there is more than one candidate, pick the most proximal to the MessageHeader. Can provide other authors in extensions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $author = null;
+    public $author;
 
     /**
      * The source application from which this message originated.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMessageHeader\FHIRMessageHeaderSource
      */
-    public $source = null;
+    public $source;
 
     /**
      * The person or organization that accepts overall responsibility for the contents of the message. The implication is that the message event happened under the policies of the responsible party.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $responsible = null;
+    public $responsible;
 
     /**
      * Coded indication of the cause for the event - indicates  a reason for the occurrence of the event that is a focus of this message.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * Information about the message that this message is a response to.  Only present if this message is a response.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMessageHeader\FHIRMessageHeaderResponse
      */
-    public $response = null;
+    public $response;
 
     /**
      * The actual data of the message - a reference to the root/focus class of the event.
@@ -138,7 +138,7 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
      * Permanent link to the MessageDefinition for this message.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $definition = null;
+    public $definition;
 
     /**
      * @var string
@@ -510,15 +510,13 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MessageHeader xmlns="http://hl7.org/fhir"></MessageHeader>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MessageHeader xmlns="http://hl7.org/fhir"></MessageHeader>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->eventCoding)) {
             $this->eventCoding->xmlSerialize(true, $sxe->addChild('eventCoding'));
@@ -526,10 +524,8 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->eventUri)) {
             $this->eventUri->xmlSerialize(true, $sxe->addChild('eventUri'));
         }
-        if (0 < count($this->destination)) {
-            foreach ($this->destination as $destination) {
-                $destination->xmlSerialize(true, $sxe->addChild('destination'));
-            }
+        foreach ($this->destination as $destination) {
+            $destination->xmlSerialize(true, $sxe->addChild('destination'));
         }
         if (isset($this->sender)) {
             $this->sender->xmlSerialize(true, $sxe->addChild('sender'));
@@ -552,10 +548,8 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->response)) {
             $this->response->xmlSerialize(true, $sxe->addChild('response'));
         }
-        if (0 < count($this->focus)) {
-            foreach ($this->focus as $focus) {
-                $focus->xmlSerialize(true, $sxe->addChild('focus'));
-            }
+        foreach ($this->focus as $focus) {
+            $focus->xmlSerialize(true, $sxe->addChild('focus'));
         }
         if (isset($this->definition)) {
             $this->definition->xmlSerialize(true, $sxe->addChild('definition'));

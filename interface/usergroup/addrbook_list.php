@@ -16,7 +16,7 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/options.inc.php");
+require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -31,9 +31,7 @@ if (!AclMain::aclCheckCore('admin', 'practice')) {
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 $popup = empty($_GET['popup']) ? 0 : 1;
@@ -57,32 +55,32 @@ $query = "SELECT u.*, lo.option_id AS ab_name, lo.option_value as ab_option FROM
   "WHERE u.active = 1 AND ( u.authorized = 1 OR ( u.username = '' OR u.username IS NULL )) ";
 if ($form_organization) {
     $query .= "AND u.organization LIKE ? ";
-    array_push($sqlBindArray, $form_organization . "%");
+    $sqlBindArray[] = $form_organization . "%";
 }
 
 if ($form_lname) {
     $query .= "AND u.lname LIKE ? ";
-    array_push($sqlBindArray, $form_lname . "%");
+    $sqlBindArray[] = $form_lname . "%";
 }
 
 if ($form_fname) {
     $query .= "AND u.fname LIKE ? ";
-    array_push($sqlBindArray, $form_fname . "%");
+    $sqlBindArray[] = $form_fname . "%";
 }
 
 if ($form_specialty) {
     $query .= "AND u.specialty LIKE ? ";
-    array_push($sqlBindArray, "%" . $form_specialty . "%");
+    $sqlBindArray[] = "%" . $form_specialty . "%";
 }
 
 if ($form_npi) {
     $query .= "AND u.npi LIKE ? ";
-    array_push($sqlBindArray, "%" . $form_npi . "%");
+    $sqlBindArray[] = "%" . $form_npi . "%";
 }
 
 if ($form_abook_type) {
     $query .= "AND u.abook_type LIKE ? ";
-    array_push($sqlBindArray, $form_abook_type);
+    $sqlBindArray[] = $form_abook_type;
 }
 
 if ($form_external) {
@@ -227,12 +225,12 @@ while ($row = sqlFetchArray($res)) {
 </div>
 
 <?php if ($popup) { ?>
-    <?php Header::setupAssets('topdialog'); ?>
+    <?php echo Header::setupAssets(['topdialog']); ?>
 <?php } ?>
 <script>
 
 <?php if ($popup) {
-    require(OEGlobalsBag::getInstance()->get('srcdir') . "/restoreSession.php");
+    require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php");
 } ?>
 
 // Callback from popups to refresh this display.

@@ -20,6 +20,9 @@
   You may obtain a copy of the License at  http://www.apache.org/licenses/LICENSE-2.0
 -->
 <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:n1="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+   <!-- Shared allowlist template for narrative-block attribute copying. -->
+   <xsl:import href="_narrative-block-attrs.xsl"/>
+
    <xsl:output method="html" indent="yes" version="4.01" encoding="ISO-8859-1" doctype-system="http://www.w3.org/TR/html4/strict.dtd" doctype-public="-//W3C//DTD HTML 4.01//EN"/>
    <!-- global variable title -->
    <xsl:variable name="title">
@@ -1059,7 +1062,19 @@
       <xsl:choose>
          <!-- if there is a reference, use that in an IFRAME -->
          <xsl:when test='n1:text/n1:reference'>
-            <IFRAME name='nonXMLBody' id='nonXMLBody' WIDTH='80%' HEIGHT='600' src='{n1:text/n1:reference/@value}'/>
+            <IFRAME name='nonXMLBody' id='nonXMLBody' WIDTH='80%' HEIGHT='600' sandbox=''>
+               <xsl:call-template name="localSource"><xsl:with-param name="address" select="n1:text/n1:reference/@value"/></xsl:call-template>
+            </IFRAME>
+            <!-- The sandbox keeps browsers from showing a PDF in the frame, so the address is also a link -->
+            <p>
+               <a target="_blank" rel="noopener noreferrer">
+                  <xsl:call-template name="localSource">
+                     <xsl:with-param name="address" select="n1:text/n1:reference/@value"/>
+                     <xsl:with-param name="attribute" select="'href'"/>
+                  </xsl:call-template>
+                  <xsl:value-of select="n1:text/n1:reference/@value"/>
+               </a>
+            </p>
          </xsl:when>
          <xsl:when test='n1:text/@mediaType="text/plain"'>
             <pre>
@@ -1221,63 +1236,68 @@
       <xsl:text>: </xsl:text>
    </xsl:template>
    <!--  Tables   -->
+   <!--
+     Attribute-node template. Not reached by current callers (parent
+     element templates handle attribute copying via safe-copy-narrative-attrs),
+     but kept and gated so any future <xsl:apply-templates select="@*"/> call
+     also respects the allowlist rather than blindly copying.
+   -->
    <xsl:template match="n1:table/@*|n1:thead/@*|n1:tfoot/@*|n1:tbody/@*|n1:colgroup/@*|n1:col/@*|n1:tr/@*|n1:th/@*|n1:td/@*">
-      <xsl:copy>
-         <xsl:copy-of select="@*"/>
-         <xsl:apply-templates/>
-      </xsl:copy>
+      <xsl:if test="contains($narrative-block-attr-allowlist, concat(' ', local-name(.), ' '))">
+         <xsl:copy/>
+      </xsl:if>
    </xsl:template>
    <xsl:template match="n1:table">
       <table class="narr_table">
-         <xsl:copy-of select="@*"/>
+         <xsl:call-template name="safe-copy-narrative-attrs"/>
          <xsl:apply-templates/>
       </table>
    </xsl:template>
    <xsl:template match="n1:thead">
       <thead>
-         <xsl:copy-of select="@*"/>
+         <xsl:call-template name="safe-copy-narrative-attrs"/>
          <xsl:apply-templates/>
       </thead>
    </xsl:template>
    <xsl:template match="n1:tfoot">
       <tfoot>
-         <xsl:copy-of select="@*"/>
+         <xsl:call-template name="safe-copy-narrative-attrs"/>
          <xsl:apply-templates/>
       </tfoot>
    </xsl:template>
    <xsl:template match="n1:tbody">
       <tbody>
-         <xsl:copy-of select="@*"/>
+         <xsl:call-template name="safe-copy-narrative-attrs"/>
          <xsl:apply-templates/>
       </tbody>
    </xsl:template>
    <xsl:template match="n1:colgroup">
       <colgroup>
-         <xsl:copy-of select="@*"/>
+         <xsl:call-template name="safe-copy-narrative-attrs"/>
          <xsl:apply-templates/>
       </colgroup>
    </xsl:template>
    <xsl:template match="n1:col">
       <col>
-         <xsl:copy-of select="@*"/>
+         <xsl:call-template name="safe-copy-narrative-attrs"/>
          <xsl:apply-templates/>
       </col>
    </xsl:template>
    <xsl:template match="n1:tr">
       <tr class="narr_tr">
-         <xsl:copy-of select="@*"/>
+         <xsl:call-template name="safe-copy-narrative-attrs"/>
          <xsl:apply-templates/>
       </tr>
    </xsl:template>
    <xsl:template match="n1:th">
       <th class="narr_th">
-         <xsl:copy-of select="@*"/>
+         <xsl:call-template name="safe-copy-narrative-attrs"/>
          <xsl:apply-templates/>
       </th>
    </xsl:template>
    <xsl:template match="n1:td">
       <td>
-         <xsl:copy-of select="@*"/>
+         <xsl:call-template name="safe-copy-narrative-attrs"/>
          <xsl:apply-templates/>
       </td>
    </xsl:template>
@@ -1301,7 +1321,7 @@
  @mediaType='image/jpeg']">
                <br clear="all"/>
                <xsl:element name="img">
-                  <xsl:attribute name="src"><xsl:value-of select="//n1:regionOfInterest[@ID=$imageRef]//n1:observationMedia/n1:value/n1:reference/@value"/></xsl:attribute>
+                  <xsl:call-template name="localSource"><xsl:with-param name="address" select="//n1:regionOfInterest[@ID=$imageRef]//n1:observationMedia/n1:value/n1:reference/@value"/></xsl:call-template>
                </xsl:element>
             </xsl:if>
          </xsl:when>
@@ -1310,7 +1330,7 @@
             <xsl:if test="//n1:observationMedia[@ID=$imageRef]/n1:value[@mediaType='image/gif' or @mediaType='image/jpeg']">
                <br clear="all"/>
                <xsl:element name="img">
-                  <xsl:attribute name="src"><xsl:value-of select="//n1:observationMedia[@ID=$imageRef]/n1:value/n1:reference/@value"/></xsl:attribute>
+                  <xsl:call-template name="localSource"><xsl:with-param name="address" select="//n1:observationMedia[@ID=$imageRef]/n1:value/n1:reference/@value"/></xsl:call-template>
                </xsl:element>
             </xsl:if>
          </xsl:otherwise>
@@ -2281,4 +2301,15 @@ td {
           </xsl:text>
       </style>
    </xsl:template>
+  <!-- Sets the src of an image or frame, or a link's href, unless the address would make the reader's browser
+       contact another host. Browsers ignore white space and case in the scheme and read a backslash as a slash.
+       An embedded SVG image is left out too: in a frame it could load images from another host. -->
+  <xsl:template name="localSource">
+    <xsl:param name="address"/>
+    <xsl:param name="attribute" select="'src'"/>
+    <xsl:variable name="plain" select="translate($address, '\ABCDEFGHIJKLMNOPQRSTUVWXYZ&#9;&#10;&#13;&#32;', '/abcdefghijklmnopqrstuvwxyz')"/>
+    <xsl:if test="starts-with($plain, 'data:image/gif') or starts-with($plain, 'data:image/jpeg') or starts-with($plain, 'data:image/png') or not(contains($plain, ':') or starts-with($plain, '//'))">
+      <xsl:attribute name="{$attribute}"><xsl:value-of select="$address"/></xsl:attribute>
+    </xsl:if>
+  </xsl:template>
 </xsl:stylesheet>

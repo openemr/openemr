@@ -1,22 +1,27 @@
 <?php
 
 /**
- * TransactionRestController
  * This controller creates, updates, and retrieves transactions
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jonathan Moore <Jdcmoore@aol.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2022 Jonathan Moore <Jdcmoore@aol.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\RestControllers;
 
 use OpenApi\Attributes as OA;
+use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\PatientTransactionService;
 use OpenEMR\Validators\ProcessingResult;
+use Psr\Http\Message\ResponseInterface;
 
 #[OA\Schema(
     schema: 'api_transaction_request',
@@ -56,10 +61,7 @@ use OpenEMR\Validators\ProcessingResult;
 )]
 class TransactionRestController
 {
-    /**
-     * @var PatientTransactionService
-     */
-    private $patientTransactionService;
+    private readonly PatientTransactionService $patientTransactionService;
 
     /**
      * White list of patient search fields
@@ -76,8 +78,7 @@ class TransactionRestController
     /**
      * Process a HTTP POST request used to create a patient record.
      *
-     * @param  $data - array of patient fields.
-     * @return a 201/Created status code and the patient identifier if successful.
+     * @param array<mixed> $data patient transaction fields
      */
     #[OA\Post(
         path: '/api/patient/{pid}/transaction',
@@ -106,7 +107,7 @@ class TransactionRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function CreateTransaction($pid, $data)
+    public function CreateTransaction(string $pid, array $data, HttpRestRequest $request): ResponseInterface
     {
         $processingResult = new ProcessingResult();
 
@@ -120,9 +121,12 @@ class TransactionRestController
         $serviceResult = $this->patientTransactionService->insert($pid, $data);
         $processingResult->addData($serviceResult);
 
-        return RestControllerHelper::handleProcessingResult($processingResult, 201, true);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 201, true);
     }
 
+    /**
+     * @param array<mixed> $data patient transaction fields
+     */
     #[OA\Put(
         path: '/api/transaction/{tid}',
         description: 'Updates a transaction',
@@ -150,13 +154,13 @@ class TransactionRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function UpdateTransaction($tid, $data)
+    public function UpdateTransaction(string $tid, array $data, HttpRestRequest $request): ResponseInterface
     {
         $processingResult = new ProcessingResult();
 
         $data = $this->patientTransactionService->update($tid, $data);
         $processingResult->addData($data);
-        return RestControllerHelper::handleProcessingResult($processingResult, 200, false);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200, false);
     }
 
     /**
@@ -182,14 +186,15 @@ class TransactionRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function GetPatientTransactions($pid)
+    public function GetPatientTransactions(string $pid, HttpRestRequest $request): ResponseInterface
     {
         $processingResult = $this->patientTransactionService->getAll($pid);
 
-        if (!$processingResult->hasErrors() && count($processingResult->getData()) == 0) {
-            return RestControllerHelper::handleProcessingResult($processingResult, 404);
-        }
-
-        return RestControllerHelper::handleProcessingResult($processingResult, 200, true);
+        // A collection endpoint should return 200 with an empty list for
+        // a transaction-less patient — not 404 (that shape is for the
+        // single-resource lookup where "no such row" is the correct
+        // signal). Mirrors the same fix PR #14605 applied to
+        // AppointmentRestController and PR #14681 to ListRestController.
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200, true);
     }
 }

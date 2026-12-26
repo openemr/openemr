@@ -1,16 +1,14 @@
 <?php
 
 /**
- *
  * This is to allow internationalization by OpenEMR of the datatables-net asset.
  *
  * Example code in script:
  *    $translationsDatatablesOverride = array('search'=>(xla('Search all columns') . ':')) (optional php command)
- *    require($GLOBALS['srcdir'] . '/js/xl/datatables-net.js.php'); (php command)
+ *    require(OEGlobalsBag::getInstance()->getSrcDir() . '/js/xl/datatables-net.js.php'); (php command)
  *
  * Note there is a optional mechanism to override translations via the
  *  $translationsDatatablesOverride array.
- *
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

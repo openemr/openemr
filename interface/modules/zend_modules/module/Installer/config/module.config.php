@@ -11,13 +11,15 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Installer\Controller\InstallerController;
+use Installer\Model\InstModuleTable;
 use Interop\Container\ContainerInterface;
 use Laminas\Router\Http\Segment;
 
 return [
     'controllers' => [
         'factories' => [
-            Installer\Controller\InstallerController::class => function (ContainerInterface $container, $requestedName) {
+            Installer\Controller\InstallerController::class => function (ContainerInterface $container, $requestedName): InstallerController {
                 $instModuleTable = new Installer\Model\InstModuleTable($container);
                 return new Installer\Controller\InstallerController($instModuleTable);
             },
@@ -25,7 +27,7 @@ return [
     ],
     'service_manager' => [
         'factories' => [
-            Installer\Model\InstModuleTable::class => fn(ContainerInterface $container, $requestedName) => new Installer\Model\InstModuleTable($container),
+            InstModuleTable::class => fn(ContainerInterface $container, $requestedName): InstModuleTable => new InstModuleTable($container),
         ]
     ],
     'router' => [

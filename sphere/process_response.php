@@ -14,8 +14,11 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -39,9 +42,7 @@ if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
     require_once(__DIR__ . "/../interface/globals.php");
 }
 
-if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token"], $session, 'sphere')) {
-    CsrfUtils::csrfNotVerified();
-}
+CsrfUtils::checkCsrfInput(INPUT_GET, key: 'csrf_token', subject: 'sphere', dieOnFail: true);
 
 if (OEGlobalsBag::getInstance()->get('payment_gateway') != 'Sphere') {
     die(xlt("Feature not activated"));
@@ -67,21 +68,38 @@ if (OEGlobalsBag::getInstance()->get('payment_gateway') != 'Sphere') {
         echo "<script>opener.sphereNotSuccess(" . xlj("Transaction Cancelled") . ");dlgclose();</script>";
     } elseif (($_POST['status_name'] == 'baddata') || ($_POST['status_name'] == 'error')) {
         PaymentProcessing::saveAudit('sphere', $_GET['patient_id_cc'], 0, $auditData, $_POST['ticket'], $_POST['transid'] ?? null, $_POST['action_name'] ?? null, $_POST['amount'] ?? null);
-        echo "<script>opener.sphereNotSuccess(" . js_escape(xl("Transaction Error") . $description) . ");dlgclose();</script>";
+        $msg = js_escape(xl("Transaction Error") . $description);
+        echo "<script>opener.sphereNotSuccess(" . $msg . ");dlgclose();</script>";
     } elseif ($_POST['status_name'] == 'decline') {
         PaymentProcessing::saveAudit('sphere', $_GET['patient_id_cc'], 0, $auditData, $_POST['ticket'], $_POST['transid'], $_POST['action_name'], $_POST['amount']);
-        echo "<script>opener.sphereNotSuccess(" . js_escape(xl("Transaction Declined") . $description) . ");dlgclose();</script>";
+        $msg = js_escape(xl("Transaction Declined") . $description);
+        echo "<script>opener.sphereNotSuccess(" . $msg . ");dlgclose();</script>";
     } elseif ($_POST['status_name'] == 'approved') {
         // Success!
         PaymentProcessing::saveAudit('sphere', $_GET['patient_id_cc'], 1, $auditData, $_POST['ticket'], $_POST['transid'], $_POST['action_name'], $_POST['amount']);
         if ($_GET['front'] == 'patient') {
-            echo "<script>opener.sphereSuccess(" . js_escape((ServiceContainer::getCrypto())->encryptStandard(json_encode($auditData) ?: null)) . ");dlgclose();</script>";
+            // Store payment result in session keyed by ticket - paylib.php retrieves it
+            $ticket = InputString::of(CurrentRequest::get()->request, 'ticket') ?? '';
+            $patientId = InputInt::of(CurrentRequest::get()->query, 'patient_id_cc') ?: 0;
+            SessionUtil::setSession('sphere_payment_result_' . $ticket, [
+                'patient_id' => $patientId,
+                'transid' => InputString::of(CurrentRequest::get()->request, 'transid') ?? '',
+                'authcode' => InputString::of(CurrentRequest::get()->request, 'authcode') ?? '',
+                'name' => InputString::of(CurrentRequest::get()->request, 'name') ?? '',
+                'status_name' => InputString::of(CurrentRequest::get()->request, 'status_name') ?? '',
+                'cc' => InputString::of(CurrentRequest::get()->request, 'cc') ?? '',
+                'ccBrand' => InputString::of(CurrentRequest::get()->request, 'ccBrand') ?? '',
+                // What Sphere charged, so paylib.php can compare it with the invoice selection.
+                'amount' => InputString::of(CurrentRequest::get()->request, 'amount') ?? '',
+            ]);
+            echo "<script>opener.sphereSuccess();dlgclose();</script>";
         } else { // $_GET['front'] == 'clinic-phone' || $_GET['front'] == 'clinic-retail'
             echo "<script>opener.sphereSuccess(" . js_escape($_POST['transid']) . ");dlgclose();</script>";
         }
     } else {
         PaymentProcessing::saveAudit('sphere', $_GET['patient_id_cc'], 0, $auditData, $_POST['ticket'], $_POST['transid'] ?? null, $_POST['action_name'] ?? null, $_POST['amount'] ?? null);
-        echo "<script>opener.sphereNotSuccess(" . js_escape(xl("Transaction Not Successful") . $description) . ");dlgclose();</script>";
+        $msg = js_escape(xl("Transaction Not Successful") . $description);
+        echo "<script>opener.sphereNotSuccess(" . $msg . ");dlgclose();</script>";
     }
     ?>
 </head>

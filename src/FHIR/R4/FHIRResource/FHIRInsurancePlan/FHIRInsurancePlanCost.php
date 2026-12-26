@@ -73,13 +73,13 @@ class FHIRInsurancePlanCost extends FHIRBackboneElement implements \JsonSerializ
      * Type of cost (copay; individual cap; family cap; coinsurance; deductible).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Whether the cost applies to in-network or out-of-network providers (in-network; out-of-network; other).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $applicability = null;
+    public $applicability;
 
     /**
      * Additional information about the cost, such as information about funding sources (e.g. HSA, HRA, FSA, RRA).
@@ -91,7 +91,7 @@ class FHIRInsurancePlanCost extends FHIRBackboneElement implements \JsonSerializ
      * The actual cost value. (some of the costs may be represented as percentages rather than currency, e.g. 10% coinsurance).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -249,15 +249,13 @@ class FHIRInsurancePlanCost extends FHIRBackboneElement implements \JsonSerializ
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<InsurancePlanCost xmlns="http://hl7.org/fhir"></InsurancePlanCost>');
-        }
+        $sxe ??= new \SimpleXMLElement('<InsurancePlanCost xmlns="http://hl7.org/fhir"></InsurancePlanCost>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));
@@ -265,10 +263,8 @@ class FHIRInsurancePlanCost extends FHIRBackboneElement implements \JsonSerializ
         if (isset($this->applicability)) {
             $this->applicability->xmlSerialize(true, $sxe->addChild('applicability'));
         }
-        if (0 < count($this->qualifiers)) {
-            foreach ($this->qualifiers as $qualifiers) {
-                $qualifiers->xmlSerialize(true, $sxe->addChild('qualifiers'));
-            }
+        foreach ($this->qualifiers as $qualifiers) {
+            $qualifiers->xmlSerialize(true, $sxe->addChild('qualifiers'));
         }
         if (isset($this->value)) {
             $this->value->xmlSerialize(true, $sxe->addChild('value'));

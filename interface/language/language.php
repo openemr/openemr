@@ -11,7 +11,6 @@
  */
 
 require_once("../globals.php");
-require_once("$srcdir/registry.inc.php");
 require_once("language.inc.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -19,7 +18,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
 // Generates a Javascript section to activate the specified tab.
-function activate_lang_tab($linkid)
+function activate_lang_tab($linkid): string
 {
     $s = "<script>\n";
     foreach (
@@ -38,7 +37,7 @@ function activate_lang_tab($linkid)
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-//START OUT OUR PAGE....
+// START OUT OUR PAGE....
 ?>
 <html>
 <head>
@@ -85,9 +84,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                     <div class="col-sm-12 col-md-12 col-lg-12">
                         <?php
                         if (!empty($_GET['m'])) {
-                            if (!CsrfUtils::verifyCsrfToken($_GET["csrf_token_form"], session: $session)) {
-                                CsrfUtils::csrfNotVerified();
-                            }
+                            CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
                             // Set a variable, so below scripts can
                             // not be run on their own

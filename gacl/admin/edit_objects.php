@@ -10,22 +10,24 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
-    if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 //ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl: ACL Administration", xl("ACL Administration"));
+if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
 
 require_once("gacl_admin.inc.php");
 
+/** @var \OpenEMR\Gacl\GaclAdminApi $gacl_api */
+/** @var \ADOConnection $db */
+/** @var \Smarty $smarty */
+
 //GET takes precedence.
 $object_type = !empty($_GET['object_type']) ? $_GET['object_type'] : $_POST['object_type'];
 
-switch(strtolower(trim((string) $object_type))) {
+switch (strtolower(trim((string) $object_type))) {
     case 'aco':
         $object_type = 'aco';
         $object_table = $gacl_api->_db_table_prefix . 'aco';
@@ -50,9 +52,8 @@ switch(strtolower(trim((string) $object_type))) {
 $postAction = $_POST['action'] ?? null;
 switch ($postAction) {
     case 'Delete':
-
         if (count($_POST['delete_object']) > 0) {
-            foreach($_POST['delete_object'] as $id) {
+            foreach ($_POST['delete_object'] as $id) {
                 $gacl_api->del_object($id, $object_type, TRUE);
             }
         }
@@ -91,7 +92,7 @@ switch ($postAction) {
         break;
     default:
         //Grab section name
-        $query = "select name from $object_sections_table where value = ". $db->qstr($_GET['section_value']);
+        $query = "select name from $object_sections_table where value = ". $db->qStr($_GET['section_value']);
         $section_name = $db->GetOne($query);
 
         $query = "select
@@ -101,9 +102,9 @@ switch ($postAction) {
                                     order_value,
                                     name
                         from    $object_table
-                        where   section_value=". $db->qstr($_GET['section_value']) ."
+                        where   section_value=". $db->qStr($_GET['section_value']) ."
                         order by order_value";
-        $rs = $db->pageexecute($query, $gacl_api->_items_per_page, ($_GET['page'] ?? null));
+        $rs = $db->PageExecute($query, $gacl_api->_items_per_page, ($_GET['page'] ?? null));
         $rows = $rs->GetRows();
 
         foreach ($rows as $row) {
@@ -118,7 +119,8 @@ switch ($postAction) {
                                             ];
         }
 
-        for($i=0; $i < 5; $i++) {
+        $new_objects = [];
+        for ($i=0; $i < 5; $i++) {
                 $new_objects[] = [
                                                 'id' => $i,
                                                 'section_value' => NULL,
@@ -146,11 +148,11 @@ $smarty->assign('object_type_escaped', attr($object_type));
 
 $smarty->assign('return_page', $_SERVER['REQUEST_URI']);
 
-$smarty->assign('current','edit_'. $object_type .'s');
+$smarty->assign('current', 'edit_'. $object_type .'s');
 $smarty->assign('page_title', 'Edit '. strtoupper($object_type) .' Objects');
 
-$smarty->assign("phpgacl_version", $gacl_api->get_version() );
-$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version() );
+$smarty->assign("phpgacl_version", $gacl_api->get_version());
+$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version());
 
 $smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken(session: $session));
 

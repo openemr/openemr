@@ -1,0 +1,48 @@
+{#
+ # Invoice page: the statements this visit has been on, from the statement log.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Stephen Waite <stephen.waite@cmsvt.com>
+ # @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% set methods = {
+    'mail': "Mail"|xl,
+    'email': "Email"|xl,
+    'portal': "Portal"|xl,
+    'other': "Other"|xl,
+} %}
+<div class="form-row">
+    <div class="form-group col-lg" id="statement_history">
+        <label class="col-form-label">{{ "Statements"|xlt }}:</label>
+        {% if history.entries is empty %}
+            <p class="form-control-plaintext">{{ "None logged for this visit."|xlt }}</p>
+        {% else %}
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th>{{ "Date"|xlt }}</th>
+                        <th>{{ "Sent By"|xlt }}</th>
+                        <th class="text-right">{{ "Amount"|xlt }}</th>
+                        <th>{{ "Statement"|xlt }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in history.entries %}
+                        <tr>
+                            <td>{{ entry.statementDate|shortDate|text }}</td>
+                            <td>{{ (methods[entry.method] ?? entry.method)|text }}</td>
+                            <td class="text-right">{{ entry.amount|money|text }}</td>
+                            <td>
+                                {% if entry.documentId is not null %}
+                                    <a href="{{ webroot|attr }}/controller.php?document&amp;retrieve&amp;patient_id={{ pid|attr_url }}&amp;document_id={{ entry.documentId|attr_url }}&amp;as_file=false" target="_blank" rel="noopener">{{ "View"|xlt }}</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+</div>

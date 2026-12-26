@@ -6,7 +6,9 @@
  * @package OpenEMR
  * @link    https://www.open-emr.org
  * @author  Jerry Padgett <sjpadgett@gmail.com>
+ * @author  Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2017-2024 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -16,12 +18,86 @@ use OpenEMR\Billing\BillingProcessor\BillingClaimBatchControlNumber;
 
 class X125010837I
 {
-    public static function x12Date($frmdate)
+    /**
+     * An 837 date from an MMDDYY form date, with the century set to 20.
+     */
+    public static function x12Date($frmdate): string
     {
         return ('20' . substr((string) $frmdate, 4, 2) . substr((string) $frmdate, 0, 2) . substr((string) $frmdate, 2, 2));
     }
 
+    /**
+     * Build CLM05 from UB-04 box 4, the type of bill (e.g. 0771, or 771 without the leading zero).
+     * CLM05 is the two-digit facility type code, the qualifier A and the claim frequency code,
+     * so 0771 becomes 77:A:1. The frequency code may be a letter (e.g. 081A). Returns an empty
+     * string when the type of bill is not in that form or the facility type starts with zero.
+     */
+    public static function claimFacilityCode(string $typeOfBill): string
+    {
+        if (preg_match('/^0?([1-9]\d)([0-9A-Z])$/', strtoupper(trim($typeOfBill)), $matches) !== 1) {
+            return '';
+        }
+        return $matches[1] . ':A:' . $matches[2];
+    }
+
     public $ub04id = [];
+
+
+    /**
+     * Digits for a UB04 physician NPI before it is written to NM109.
+     *
+     * Qualifier fields are not passed here. A value that is not an NPI is blank.
+     * A zero placeholder is blank.
+     */
+    public static function physicianNpi(mixed $value): string
+    {
+        if (is_int($value)) {
+            $value = strval($value);
+        }
+        if (!is_string($value)) {
+            return '';
+        }
+
+        $digits = Claim::npiDigits($value);
+        if ($digits === '0') {
+            return '';
+        }
+
+        return $digits;
+    }
+
+    /**
+     * Qualifier text for a UB04 physician NM108.
+     *
+     * The text is not rewritten. A zero placeholder is absent.
+     */
+    public static function physicianQualifier(mixed $value): string
+    {
+        if (!is_string($value) || $value === '' || $value === '0') {
+            return '';
+        }
+
+        return $value;
+    }
+
+    /**
+     * The 837I text for one encounter. A UB04 physician NPI is digits in NM109.
+     */
+
+    /**
+     * NM108 and NM109 for a physician segment.
+     *
+     * A hyphen in the NPI is not sent. A missing qualifier or NPI leaves both empty.
+     */
+    public static function physicianIdentifier(string $qualifier, mixed $npi): string
+    {
+        $digits = self::physicianNpi($npi);
+        if ($qualifier === '' || $digits === '') {
+            return '**';
+        }
+
+        return '*' . $qualifier . '*' . $digits;
+    }
 
     public static function generateX12837I($pid, $encounter, $x12_partner, &$log, $ub04id)
     {
@@ -47,12 +123,12 @@ class X125010837I
             "*" . $claim->x12gsisa03() .
             "*" . $claim->x12gsisa04() .
             "*" . $claim->x12gsisa05() .
-            "*" . $claim->x12_sender_id() .
+            "*" . str_pad($claim->x12_sender_id(), 15) .
             "*" . $claim->x12gsisa07() .
-            "*" . $claim->x12gsreceiverid() .
+            "*" . str_pad($claim->x12gsreceiverid(), 15) .
             // date of transmission "*030911" .
             "*" . date('Ymd', $today) .
-            //Time of transmission "*1630" .
+            // Time of transmission "*1630" .
             "*" . date('Hi', $today) .
             "*" . "^" .
             "*" . "00501" .
@@ -90,8 +166,8 @@ class X125010837I
             "~\n";
 
         ++$edicount;
-        //Field length is limited to 35. See nucc dataset page 63 www.nucc.org
-        $billingFacilityName = substr((string) $claim->billingFacilityName(), 0, 60);
+        // Field length is limited to 35. See nucc dataset page 63 www.nucc.org
+        $billingFacilityName = substr($claim->billingFacilityName(), 0, 60);
         if ($billingFacilityName == '') {
             $log .= "*** billing facility name in 1000A loop is empty\n";
         }
@@ -142,8 +218,8 @@ class X125010837I
         // Situational PRV segment (for provider taxonomy code) omitted here.
         // Situational CUR segment (foreign currency information) omitted here.
         ++$edicount;
-        //Field length is limited to 35. See nucc dataset page 63 www.nucc.org
-        $billingFacilityName = substr((string) $claim->billingFacilityName(), 0, 60);
+        // Field length is limited to 35. See nucc dataset page 63 www.nucc.org
+        $billingFacilityName = substr($claim->billingFacilityName(), 0, 60);
         $out .= "NM1" .       // Loop 2010AA Billing Provider stays in the 837I
             "*" . "85" .
             "*" . "2" .
@@ -218,7 +294,7 @@ class X125010837I
         }
         ++$edicount;
 
-        //SBR01 is either a P or S    SBR02 for care is always 18 "patient"  SBR09 is always MA
+        // SBR01 is either a P or S    SBR02 for care is always 18 "patient"  SBR09 is always MA
         $out .= "SBR" .       // Subscriber Information
             "*" . $claim->payerSequence() .
             "*" . ($claim->isSelfOfInsured() ? '18' : '') .
@@ -270,7 +346,7 @@ class X125010837I
         // Segment REF*Y4 (Property and Casualty Claim Number) omitted.
         // Segment PER*IC (Property and Casualty Subscriber Contact Information) omitted.
         ++$edicount;
-        $payerName = substr((string) $claim->payerName(), 0, 60);
+        $payerName = substr($claim->payerName(), 0, 60);
         $out .= "NM1" .       // Loop 2010BB Payer
             "*PR" .
             "*" . "2" .
@@ -358,10 +434,13 @@ class X125010837I
             "*" . sprintf("%.2f", $clm_total_charges) . // Zirmed computes and replaces this
             "*" .
             "*";
-        // Service location this need to be bill type from ub form type_of_bill
-        if (strlen($ub04id[7] ?? '') >= 3) {
-            $out .= "*" . substr((string) $ub04id[7], 1, 1) . ":" . substr((string) $ub04id[7], 2, 1) . ":" . substr((string) $ub04id[7], 3, 1);
+        // CLM05 service location, from the UB-04 type of bill (box 4)
+        $typeOfBill = $ub04id[7] ?? '';
+        $facilityCode = self::claimFacilityCode(is_string($typeOfBill) || is_int($typeOfBill) ? (string) $typeOfBill : '');
+        if ($facilityCode === '') {
+            $log .= "*** Error: Missing or invalid Type of Bill (UB-04 box 4)!\n";
         }
+        $out .= "*" . $facilityCode;
 
         $out .= "*" .
             "*" . "A" .
@@ -475,22 +554,17 @@ class X125010837I
         }
 
         // Segment CRC (EPSDT Referral) omitted.
-        // Diagnoses, up to $max_per_seg per HI segment. Check this
-        $max_per_seg = 18;
+        // Diagnoses: only the principal one is sent, see
+        // https://github.com/openemr/openemr/issues/16737
         $da = $claim->diagArray();
         $diag_type_code = 'ABK'; // ICD10
         $tmp = 0;
         foreach ($da as $diag) {
-            if ($tmp == 1) {
+            if ($tmp === 1) {
                 continue;
             }
-            if ($tmp % $max_per_seg == 0) {
-                if ($tmp) {
-                    $out .= "~\n";
-                }
-                ++$edicount;
-                $out .= "HI"; // Health Diagnosis Codes
-            }
+            ++$edicount;
+            $out .= "HI"; // Health Diagnosis Codes
             $out .= "*" . $diag_type_code . ":" . $diag;
             $diag_type_code = $claim->diagtype == "ICD9" ? 'BF' : 'ABF';
 
@@ -669,10 +743,9 @@ class X125010837I
             ++$edicount;
             // Loop 2310A Attending Physician
             $out .= "NM1" . "*71" . "*1" . "*" . $ub04id[388] . "*" . $ub04id[389] . "*" . "*";
-            if ($ub04id[379]) { // NPI
-                $out .= "*" . "XX" . "*" . $ub04id[379];
-            } else {
-                $out .= "*" . "*";
+            $attendingId = self::physicianIdentifier('XX', $ub04id[379] ?? null);
+            $out .= $attendingId;
+            if ($attendingId === '**') {
                 $log .= "*** Attending Physician has no NPI.\n";
             }
             $out .= "~\n";
@@ -691,10 +764,9 @@ class X125010837I
 
             $out .= "NM1" . // Loop 2310B operating Physician
                 "*72" . "*1" . "*" . $ub04id[400] . "*" . $ub04id[400] . "*" . "*";
-            if ($ub04id[390]) {
-                $out .= "*" . "XX" . "*" . $ub04id[390];
-            } else {
-                $out .= "*" . "*";
+            $operatingId = self::physicianIdentifier('XX', $ub04id[390] ?? null);
+            $out .= $operatingId;
+            if ($operatingId === '**') {
                 $log .= "*** Operating Physician has no NPI qualifier.\n";
             }
             $out .= "~\n";
@@ -702,7 +774,7 @@ class X125010837I
             if ($ub04id[391]) {
                 ++$edicount;
                 $out .= "REF" . // operating Physician Secondary Identification
-                    "*" . $claim->$ub04id[391] . "*" . $ub04id[392] . "~\n";
+                    "*" . $claim->{$ub04id}[391] . "*" . $ub04id[392] . "~\n";
             }
         }
 
@@ -713,10 +785,12 @@ class X125010837I
 
             $out .= "NM1" . // Loop 2310C other operating Physician
                 "*73" . "*1" . "*" . $ub04id[413] . "*" . $ub04id[414] . "*" . "*";
-            if ($ub04id[405]) {
-                $out .= "*" . $ub04id[405] . "*" . $ub04id[406];
-            } else {
-                $out .= "*" . "*";
+            $otherId = self::physicianIdentifier(
+                self::physicianQualifier($ub04id[405] ?? null),
+                $ub04id[406] ?? null
+            );
+            $out .= $otherId;
+            if ($otherId === '**') {
                 $log .= "*** Other Operating Physician has no NPI.\n";
             }
             $out .= "~\n";
@@ -732,10 +806,12 @@ class X125010837I
 
             $out .= "NM1" . // Loop 2310C other operating Physician
                 "*73" . "*1" . "*" . $ub04id[427] . "*" . $ub04id[428] . "*" . "*";
-            if ($ub04id[420]) {
-                $out .= "*" . $ub04id[419] . "*" . $ub04id[420];
-            } else {
-                $out .= "*" . "*";
+            $secondOtherId = self::physicianIdentifier(
+                self::physicianQualifier($ub04id[419] ?? null),
+                $ub04id[420] ?? null
+            );
+            $out .= $secondOtherId;
+            if ($secondOtherId === '**') {
                 $log .= "*** Other Operating Physician has no NPI.\n";
             }
             $out .= "~\n";
@@ -765,7 +841,7 @@ class X125010837I
         } else {
             // This loop can only get skipped if we are generating a 5010 claim
             if (!($claim->providerNPIValid())) {
-                //If the loop was skipped because the provider NPI was invalid, generate a warning for the log.
+                // If the loop was skipped because the provider NPI was invalid, generate a warning for the log.
                 $log .= "*** Skipping 2310B because " . $claim->providerLastName() . "," . $claim->providerFirstName() . " has invalid NPI.\n";
             }
             /*
@@ -791,7 +867,7 @@ class X125010837I
 
             $out .= "NM1" . // Loop 2310E Service Location
                 "*77" . "*2";
-            $facilityName = substr((string) $claim->facilityName(), 0, 60);
+            $facilityName = substr($claim->facilityName(), 0, 60);
             if ($claim->facilityName() || $claim->facilityNPI() || $claim->facilityETIN()) {
                 $out .= "*" . $facilityName;
             }
@@ -942,7 +1018,7 @@ class X125010837I
 
             // Segment REF (Other Subscriber Secondary Identification) omitted.
             ++$edicount;
-            $payerName = substr((string) $claim->payerName($ins), 0, 60);
+            $payerName = substr($claim->payerName($ins), 0, 60);
             $out .= "NM1" . // Loop 2330B Payer info for other insco. Page 322/359.
                 "*" . "PR" .
                 "*" . "2" .
@@ -1010,7 +1086,7 @@ class X125010837I
             ++$edicount;
 
             // Revenue code from form
-            $tmp = $ub04id[$os]; //$revcode[$prockey][revenue_code];
+            $tmp = $ub04id[$os]; // $revcode[$prockey][revenue_code];
             if (empty($tmp)) {
                 $log .= "*** Error: Missing Revenue Code for " . $claim->cptKey($prockey) . "!\n";
             }
@@ -1022,7 +1098,7 @@ class X125010837I
 
             $out .= "~\n";
 
-            if (!$claim->cptCharges($prockey)) {
+            if ($claim->cptLacksCharge($prockey)) {
                 $log .= "*** Procedure '" . $claim->cptKey($prockey) . "' has no charges!\n";
             }
 
@@ -1038,9 +1114,17 @@ class X125010837I
             ++$edicount;
 
             $out .= "DTP" . // Date of Service. Needs to be when service performed.
-                "*" . "472" . "*" . "D8" . "*" . $ub04id[$dosos] . "~\n"; //$claim->serviceDate()
+                "*" . "472" . "*" . "D8" . "*" . $ub04id[$dosos] . "~\n"; // $claim->serviceDate()
 
-            $testnote = rtrim((string) $claim->cptNotecodes($prockey));
+            // The REF segments of loop 2400 come before its NTE.
+            $lineItemControlNumber = $claim->lineItemControlNumber($prockey);
+            if ($lineItemControlNumber !== '') {
+                ++$edicount;
+                $out .= "REF" . // Line Item Control Number.
+                    "*" . "6R" . "*" . $lineItemControlNumber . "~\n";
+            }
+
+            $testnote = rtrim($claim->cptNotecodes($prockey));
             if (!empty($testnote)) {
                 ++$edicount;
                 $out .= "NTE" . // Explain Unusual Circumstances.
@@ -1063,8 +1147,6 @@ class X125010837I
             // Segment REF*9B (Repriced Line Item Reference Number) omitted.
             // Segment REF*9D (Adjusted Repriced Line Item Reference Number) omitted.
             // Segment REF*G1 (Prior Authorization) omitted.
-            // Segment REF*6R (Line Item Control Number) omitted.
-            // (Really oughta have this for robust 835 posting!)
             // Segment REF*EW (Mammography Certification Number) omitted.
             // Segment REF*X4 (CLIA Number) omitted.
             // Segment REF*F4 (Referring CLIA Facility Identification) omitted.
@@ -1091,7 +1173,7 @@ class X125010837I
                     "*" . $ndc .
                     "~\n";
 
-                if (!preg_match('/^\d\d\d\d\d-\d\d\d\d-\d\d$/', (string) $ndc, $tmp) && !preg_match('/^\d{11}$/', (string) $ndc)) {
+                if (!preg_match('/^\d\d\d\d\d-\d\d\d\d-\d\d$/', $ndc, $tmp) && !preg_match('/^\d{11}$/', $ndc)) {
                     $log .= "*** NDC code '$ndc' has invalid format!\n";
                 }
 

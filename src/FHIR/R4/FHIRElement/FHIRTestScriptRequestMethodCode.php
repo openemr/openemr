@@ -73,7 +73,7 @@ class FHIRTestScriptRequestMethodCode extends FHIRElement implements \JsonSerial
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -138,15 +138,13 @@ class FHIRTestScriptRequestMethodCode extends FHIRElement implements \JsonSerial
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TestScriptRequestMethodCode xmlns="http://hl7.org/fhir"></TestScriptRequestMethodCode>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TestScriptRequestMethodCode xmlns="http://hl7.org/fhir"></TestScriptRequestMethodCode>');
         $sxe->addAttribute('value', $this->value);
         if ($returnSXE) {
             return $sxe;

@@ -22,21 +22,20 @@
 
 require_once("../globals.php");
 
-use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Uuid\UniqueInstallationUuid;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\TemplatePageEvent;
 use OpenEMR\Services\ProductRegistrationService;
 use OpenEMR\Services\VersionService;
 
-$twig = new TwigContainer();
-$t = $twig->getTwig();
+$t = ServiceContainer::getTwig();
 
 $versionService = new VersionService();
 
 // Auto-generate the link if no override is specified. This is tied directly to the OpenEMR Wiki
 $userManual = (OEGlobalsBag::getInstance()->getString('user_manual_link') === '')
-    ? "https://open-emr.org/wiki/index.php/OpenEMR_" . $versionService->asString(false, false) . "_Users_Guide"
+    ? "https://open-emr.org/wiki/index.php/OpenEMR_" . $versionService->getSoftwareVersion()->base . "_Users_Guide"
     : OEGlobalsBag::getInstance()->getString('user_manual_link');
 
 // Collect registered email, if applicable
@@ -45,8 +44,8 @@ $emailRegistered = (new ProductRegistrationService())->getRegistrationEmail() ??
 $viewArgs = [
     'onlineSupportHref' => OEGlobalsBag::getInstance()->getString("online_support_link"),
     'ackHref' => "../../acknowledge_license_cert.html",
-    'applicationTitle' => $openemr_name,
-    'versionNumber' => $versionService->asString(),
+    'applicationTitle' => OEGlobalsBag::getInstance()->getString('openemr_name'),
+    'versionNumber' => (string) $versionService->getSoftwareVersion(),
     'supportPhoneNumber' => OEGlobalsBag::getInstance()->getString('support_phone_number') ?? false,
     'theUUID' => UniqueInstallationUuid::getUniqueInstallationUuid(),
     'userManualHref' => $userManual,

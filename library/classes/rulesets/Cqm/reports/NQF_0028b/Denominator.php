@@ -1,20 +1,20 @@
 <?php
 
-// Copyright (C) 2011 Brady Miller <brady.g.miller@gmail.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 class NQF_0028b_Denominator implements CqmFilterIF
 {
-    public function getTitle()
+    public function getTitle(): string
     {
         return "NQF 0028b Denominator";
     }
 
-    public function test(CqmPatient $patient, $beginDate, $endDate)
+    public function test(CqmPatient $patient, $beginDate, $endDate): bool
     {
         // See if user has been a tobacco user before or simultaneously to the encounter within two years (24 months)
         $date_array = [];
@@ -46,7 +46,7 @@ class NQF_0028b_Denominator implements CqmFilterIF
         return false;
     }
 
-    private function getApplicableEncounters()
+    private function getApplicableEncounters(): array
     {
         return [
             Encounter::ENC_OFF_VIS,

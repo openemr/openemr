@@ -10,6 +10,8 @@
  *
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\PatientDemographics;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -19,7 +21,6 @@ use Symfony\Contracts\EventDispatcher\Event;
  *
  * @package OpenEMR\Events
  * @subpackage PatientDemographics
- *
  */
 class RenderPharmacySectionEvent extends Event
 {

@@ -8,7 +8,7 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2012-2013 Rod Roark <rod@sunsetsystems.com>
- * @copyright Copyright (c) 2025 OpenCoreEMR Inc.
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -32,7 +32,6 @@ if (!defined('OPENEMR_GLOBALS_LOADED')) {
 * Then export as a CSV file and read it into your favorite spreadsheet app.
 */
 
-require_once("$webserver_root/custom/code_types.inc.php");
 
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Orders\Hl7OrderGenerationException;
@@ -43,11 +42,11 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
  * Get array of insurance payers for the specified patient as of the specified
  * date. If no date is passed then the current date is used.
  *
- * @param  integer $pid             Patient ID.
+ * @param int $pid Patient ID.
  * @param  date    $encounter_date  YYYY-MM-DD date.
  * @return array   Array containing an array of data for each payer.
  */
-function universal_loadPayerInfo($pid, $date = '')
+function universal_loadPayerInfo($pid, $date = ''): array
 {
     if (empty($date)) {
         $date = date('Y-m-d');
@@ -207,7 +206,7 @@ function universal_gen_hl7_order(int $orderid): Hl7OrderResult
     $ins_type = trim((string) $porow['billing_type']);
     $payers = universal_loadPayerInfo($porow['pid'], $porow['date_ordered']);
     $setid = 0;
-    if ($ins_type == 'T') {
+    if ($ins_type === 'T') {
         // only send primary and secondary insurance
         foreach ($payers as $payer) {
             $payer_object = $payer['object'];
@@ -254,7 +253,7 @@ function universal_gen_hl7_order(int $orderid): Hl7OrderResult
         ++$setid;
         $out .= "IN1|$setid||||||||||||||||||||||||||||||||||||||||||||||$ins_type" . $d0;
     }
-    if ($ins_type != 'C') {
+    if ($ins_type !== 'C') {
         $out .= "GT1" .
             $d1 . "1" .                      // Set ID (always just 1 of these)
             $d1 .
@@ -394,11 +393,11 @@ function universal_gen_hl7_order(int $orderid): Hl7OrderResult
 /**
  * Transmit HL7 for the specified lab.
  *
- * @param  integer $ppid  Procedure provider ID.
+ * @param int $ppid Procedure provider ID.
  * @param  string  $out   The HL7 text to be sent.
  * @return string         Error text, or empty if no errors.
  */
-function universal_send_hl7_order($ppid, $out)
+function universal_send_hl7_order($ppid, $out): string
 {
     global $srcdir;
 

@@ -73,23 +73,23 @@ class FHIRMedicinalProductAuthorizationProcedure extends FHIRBackboneElement imp
      * Identifier for this procedure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * Type of procedure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $datePeriod = null;
+    public $datePeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $dateDateTime = null;
+    public $dateDateTime;
 
     /**
      * Applications submitted to obtain a marketing authorization.
@@ -275,15 +275,13 @@ class FHIRMedicinalProductAuthorizationProcedure extends FHIRBackboneElement imp
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductAuthorizationProcedure xmlns="http://hl7.org/fhir"></MedicinalProductAuthorizationProcedure>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductAuthorizationProcedure xmlns="http://hl7.org/fhir"></MedicinalProductAuthorizationProcedure>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->identifier)) {
             $this->identifier->xmlSerialize(true, $sxe->addChild('identifier'));
@@ -297,10 +295,8 @@ class FHIRMedicinalProductAuthorizationProcedure extends FHIRBackboneElement imp
         if (isset($this->dateDateTime)) {
             $this->dateDateTime->xmlSerialize(true, $sxe->addChild('dateDateTime'));
         }
-        if (0 < count($this->application)) {
-            foreach ($this->application as $application) {
-                $application->xmlSerialize(true, $sxe->addChild('application'));
-            }
+        foreach ($this->application as $application) {
+            $application->xmlSerialize(true, $sxe->addChild('application'));
         }
         if ($returnSXE) {
             return $sxe;

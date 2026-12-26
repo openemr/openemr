@@ -73,7 +73,7 @@ class FHIRVerificationResultPrimarySource extends FHIRBackboneElement implements
      * Reference to the primary source.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $who = null;
+    public $who;
 
     /**
      * Type of primary source (License Board; Primary Education; Continuing Education; Postal Service; Relationship owner; Registration Authority; legal source; issuing source; authoritative source).
@@ -91,19 +91,19 @@ class FHIRVerificationResultPrimarySource extends FHIRBackboneElement implements
      * Status of the validation of the target against the primary source (successful; failed; unknown).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $validationStatus = null;
+    public $validationStatus;
 
     /**
      * When the target was validated against the primary source.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $validationDate = null;
+    public $validationDate;
 
     /**
      * Ability of the primary source to push updates/alerts (yes; no; undetermined).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $canPushUpdates = null;
+    public $canPushUpdates;
 
     /**
      * Type of alerts/updates the primary source can send (specific requested changes; any changes; as defined by source).
@@ -363,28 +363,22 @@ class FHIRVerificationResultPrimarySource extends FHIRBackboneElement implements
     }
 
     /**
-     * @param boolean $returnSXE
+     * @param bool $returnSXE
      * @param \SimpleXMLElement $sxe
      * @return string|\SimpleXMLElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<VerificationResultPrimarySource xmlns="http://hl7.org/fhir"></VerificationResultPrimarySource>');
-        }
+        $sxe ??= new \SimpleXMLElement('<VerificationResultPrimarySource xmlns="http://hl7.org/fhir"></VerificationResultPrimarySource>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->who)) {
             $this->who->xmlSerialize(true, $sxe->addChild('who'));
         }
-        if (0 < count($this->type)) {
-            foreach ($this->type as $type) {
-                $type->xmlSerialize(true, $sxe->addChild('type'));
-            }
+        foreach ($this->type as $type) {
+            $type->xmlSerialize(true, $sxe->addChild('type'));
         }
-        if (0 < count($this->communicationMethod)) {
-            foreach ($this->communicationMethod as $communicationMethod) {
-                $communicationMethod->xmlSerialize(true, $sxe->addChild('communicationMethod'));
-            }
+        foreach ($this->communicationMethod as $communicationMethod) {
+            $communicationMethod->xmlSerialize(true, $sxe->addChild('communicationMethod'));
         }
         if (isset($this->validationStatus)) {
             $this->validationStatus->xmlSerialize(true, $sxe->addChild('validationStatus'));
@@ -395,10 +389,8 @@ class FHIRVerificationResultPrimarySource extends FHIRBackboneElement implements
         if (isset($this->canPushUpdates)) {
             $this->canPushUpdates->xmlSerialize(true, $sxe->addChild('canPushUpdates'));
         }
-        if (0 < count($this->pushTypeAvailable)) {
-            foreach ($this->pushTypeAvailable as $pushTypeAvailable) {
-                $pushTypeAvailable->xmlSerialize(true, $sxe->addChild('pushTypeAvailable'));
-            }
+        foreach ($this->pushTypeAvailable as $pushTypeAvailable) {
+            $pushTypeAvailable->xmlSerialize(true, $sxe->addChild('pushTypeAvailable'));
         }
         if ($returnSXE) {
             return $sxe;

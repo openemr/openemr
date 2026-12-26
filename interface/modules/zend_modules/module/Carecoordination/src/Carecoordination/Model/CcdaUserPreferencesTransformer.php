@@ -31,7 +31,6 @@ class CcdaUserPreferencesTransformer
     private $maxSections;
 
     /**
-     * CcdaUserPreferencesTransformer constructor.
      * @param int|null $maxSections The maximum number of sections to display, null or 0 for unlimited
      * @param array $sortPreferences map of templateDocumentOids to array of section oids where the order of the array is the sort preference for the document
      */
@@ -73,16 +72,20 @@ class CcdaUserPreferencesTransformer
         $structuredBodies = $xpath->query($query);
 
         foreach ($structuredBodies as $body) {
-            if (!empty($sortedSections)) {
-                foreach ($sortedSections as $section) {
-                    $foundSectionNodes = $xpath->query("n1:component[n1:section/n1:templateId/@root = '" . $section . "']", $body);
-                    if ($foundSectionNodes !== false && $foundSectionNodes->length > 0) {
-                        foreach ($foundSectionNodes as $node) {
-                            // if our found node is already the first child we will just leave it alone and skip over.
-                            if ($node !== $body->firstChild) {
-                                // if firstChild is empty it will just append
-                                $body->insertBefore($node, $body->firstChild);
-                            }
+            if (!$body instanceof \DOMElement) {
+                continue;
+            }
+            foreach ($sortedSections as $section) {
+                $foundSectionNodes = $xpath->query("n1:component[n1:section/n1:templateId/@root = '" . $section . "']", $body);
+                if ($foundSectionNodes !== false && $foundSectionNodes->length > 0) {
+                    foreach ($foundSectionNodes as $node) {
+                        if (!$node instanceof \DOMNode) {
+                            continue;
+                        }
+                        // if our found node is already the first child we will just leave it alone and skip over.
+                        if ($node !== $body->firstChild) {
+                            // if firstChild is empty it will just append
+                            $body->insertBefore($node, $body->firstChild);
                         }
                     }
                 }
@@ -93,7 +96,11 @@ class CcdaUserPreferencesTransformer
                 // component sections until we get to our max number of nodes
                 if ($body->childElementCount && $body->childElementCount > $maxChildren) {
                     for ($i = $body->childElementCount; $i > $maxChildren; --$i) {
-                        $body->removeChild($body->lastElementChild);
+                        $lastElement = $body->lastElementChild;
+                        if ($lastElement === null) {
+                            break;
+                        }
+                        $body->removeChild($lastElement);
                     }
                 }
             }
@@ -102,36 +109,22 @@ class CcdaUserPreferencesTransformer
         return $ccdaDoc->saveXML();
     }
 
-    /**
-     * @return array
-     */
     public function getSortPreferences(): array
     {
         return $this->sortPreferences;
     }
 
-    /**
-     * @param array $sortPreferences
-     * @return CcdaUserPreferencesTransformer
-     */
     public function setSortPreferences(array $sortPreferences): CcdaUserPreferencesTransformer
     {
         $this->sortPreferences = $sortPreferences;
         return $this;
     }
 
-    /**
-     * @return int
-     */
     public function getMaxSections(): int
     {
         return $this->maxSections;
     }
 
-    /**
-     * @param int $maxSections
-     * @return CcdaUserPreferencesTransformer
-     */
     public function setMaxSections(int $maxSections): CcdaUserPreferencesTransformer
     {
         $this->maxSections = $maxSections;
@@ -142,10 +135,10 @@ class CcdaUserPreferencesTransformer
      * given an array of user preferences per document type we search through the given document and determine from
      * the templateId what type of document we are dealing with.  We can then grab our sorted section array values
      * that have been set by the user.
-     * @param \DOMXPath $xpath
+     *
      * @param array $sortedSections
      */
-    private function getDocumentSortPreferencesForCcda(&$xpath, $sortedSections)
+    private function getDocumentSortPreferencesForCcda(\DOMXPath &$xpath, $sortedSections)
     {
         $baseQuery = "/n1:ClinicalDocument/n1:templateId";
         foreach ($sortedSections as $docTemplateOid => $sections) {

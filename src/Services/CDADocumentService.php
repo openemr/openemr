@@ -18,7 +18,7 @@ use CouchDB;
 use DOMDocument;
 use Exception;
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Crypto\KeySource;
+use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use RuntimeException;
@@ -26,8 +26,6 @@ use XSLTProcessor;
 use ZipArchive;
 
 /**
- * Class CDADocumentService
- *
  * @package OpenEMR\Services
  */
 class CDADocumentService extends BaseService
@@ -46,12 +44,11 @@ class CDADocumentService extends BaseService
      */
     private function getXslPath(): string
     {
-        return OEGlobalsBag::getInstance()->get('fileroot') . self::XSL_PATH;
+        return OEGlobalsBag::getInstance()->getKernel()->getProjectDir() . self::XSL_PATH;
     }
 
     /**
      * @param int|string $pid
-     * @return array|false|null
      */
     public function getLastCdaMeta($pid): false|array|null
     {
@@ -65,7 +62,6 @@ class CDADocumentService extends BaseService
 
     /**
      * @param string $id UUID
-     * @return false|string
      */
     public function getFile(string $id): false|string
     {
@@ -83,9 +79,9 @@ class CDADocumentService extends BaseService
             $respData = is_object($resp) && property_exists($resp, 'data') ? $resp->data : null;
             if ($row['encrypted']) {
                 $cryptoGen = ServiceContainer::getCrypto();
-                $content = $cryptoGen->decryptStandard(is_string($respData) ? $respData : '', keySource: KeySource::Database);
+                $content = $cryptoGen->decryptFromFilesystem(is_string($respData) ? $respData : '');
             } else {
-                $content = base64_decode(is_string($respData) ? $respData : '');
+                $content = \OpenEMR\Common\Utils\LenientBase64::decode(is_string($respData) ? $respData : '');
             }
         } elseif (!empty($row['ccda_data'])) {
             $fileData = file_get_contents($row['ccda_data']);
@@ -94,7 +90,7 @@ class CDADocumentService extends BaseService
             }
             if ($row['encrypted']) {
                 $cryptoGen = ServiceContainer::getCrypto();
-                $content = $cryptoGen->decryptStandard($fileData, keySource: KeySource::Database);
+                $content = $cryptoGen->decryptFromFilesystem($fileData);
             } else {
                 $content = $fileData;
             }
@@ -130,8 +126,6 @@ class CDADocumentService extends BaseService
             []
         );
         $content = $result->getContent();
-        unset($result);
-
         if (str_starts_with($content, 'ERROR:')) {
             ServiceContainer::getLogger()->error("Error generating CCDA: {message}", ['message' => $content]);
             throw new Exception(xlt("Error generating CCDA") . ": " . $content);
@@ -227,7 +221,6 @@ class CDADocumentService extends BaseService
             }
 
             return $zipContent;
-
         } finally {
             if (file_exists($zipPath)) {
                 unlink($zipPath);
@@ -276,12 +269,14 @@ class CDADocumentService extends BaseService
             throw new RuntimeException(xlt("CDA stylesheet not found"));
         }
 
-        $xml = simplexml_load_string($content);
-        if ($xml === false) {
-            $errors = libxml_get_errors();
-            libxml_clear_errors();
-            ServiceContainer::getLogger()->error("Failed to parse CCDA XML", ['errors' => $errors]);
-            throw new RuntimeException(xlt("Failed to parse CCDA XML"));
+        try {
+            $xml = XmlUtils::loadString($content);
+        } catch (RuntimeException $e) {
+            ServiceContainer::getLogger()->error(
+                'Failed to parse CCDA XML for HTML transformation: {error}',
+                ['error' => $e->getMessage()]
+            );
+            throw new RuntimeException(xlt("Failed to parse CCDA XML"), 0, $e);
         }
 
         $xsl = new DOMDocument();
@@ -309,7 +304,6 @@ class CDADocumentService extends BaseService
             }
 
             return $htmlContent;
-
         } finally {
             if (file_exists($outputFile)) {
                 if (!unlink($outputFile)) {
