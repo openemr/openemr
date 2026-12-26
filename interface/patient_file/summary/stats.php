@@ -156,7 +156,7 @@ foreach ($ISSUE_TYPES as $key => $arr) {
     if ($old_key == "medication" && OEGlobalsBag::getInstance()->getBoolean('erx_enable') && $erx_upload_complete === 1) {
         $display_current_medications_below = 0;
 
-$res = sqlStatement("SELECT * FROM prescriptions WHERE patient_id=? AND active='1'", [$pid]);
+        $res = sqlStatement("SELECT * FROM prescriptions WHERE patient_id=? AND active='1'", [$pid]);
         $list = [];
         $rxArr = [];
         while ($row = sqlFetchArray($res)) {
