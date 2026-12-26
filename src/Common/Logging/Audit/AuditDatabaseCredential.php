@@ -68,7 +68,19 @@ final readonly class AuditDatabaseCredential
         if (file_exists($path)) {
             // An unreadable file is not a missing credential. Rewriting it
             // would rotate the database password we can no longer read.
-            return is_readable($path) && is_writable($path);
+            // A file owned by someone else can still be group-writable, and
+            // chmod then fails after a valid credential has been written.
+            if (!is_readable($path) || !is_writable($path)) {
+                return false;
+            }
+            if (function_exists('posix_geteuid') && function_exists('fileowner')) {
+                $owner = fileowner($path);
+                if (is_int($owner) && $owner !== posix_geteuid()) {
+                    return false;
+                }
+            }
+
+            return true;
         }
         $directory = $siteDir . '/documents/logs_and_misc';
         if (is_dir($directory)) {
