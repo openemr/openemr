@@ -7498,7 +7498,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
-    'count' => 38,
+    'count' => 37,
     'path' => __DIR__ . '/../../templates/super/rules/controllers/browse/plans_config.php',
 ];
 $ignoreErrors[] = [

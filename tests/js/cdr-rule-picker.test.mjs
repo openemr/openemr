@@ -19,7 +19,7 @@
 import { readFileSync } from 'node:fs';
 import jQuery from 'jquery';
 import select2 from 'select2';
-import { getRuleChanges, mountRulePicker } from '../../public/js/cdr_rule_picker.js';
+import { getRuleChanges, mountRulePicker, startLoad } from '../../public/js/cdr_rule_picker.js';
 
 const translatedSource = readFileSync(
     new URL('../../library/js/xl/select2-translated.js', import.meta.url),
@@ -103,5 +103,21 @@ describe('CDR rule picker', () => {
         mountRulePicker(container, RULES.slice(0, 1));
         expect(container.querySelectorAll('select')).toHaveLength(1);
         expect(chosenTitles()).toEqual(['Rule A']);
+    });
+
+    test('starting a load empties the picker and supersedes the earlier load', () => {
+        const isFirstLatest = startLoad(container);
+        expect(container.childElementCount).toBe(0);
+        expect(isFirstLatest()).toBe(true);
+
+        const isSecondLatest = startLoad(container);
+        expect(isFirstLatest()).toBe(false);
+        expect(isSecondLatest()).toBe(true);
+    });
+
+    test('loads of different containers are independent', () => {
+        const isLatest = startLoad(container);
+        startLoad(document.createElement('div'));
+        expect(isLatest()).toBe(true);
     });
 });

@@ -146,8 +146,11 @@ echo Header::setupAssets(['select2', 'select2-translated'])
                         alert(<?php echo xlj('Plan Updated Successfully'); ?>);
                     }
 
-                    $loadRules(plan_id, 0);
-
+                    // Leave the page alone if another plan was selected while this one saved.
+                    if ($('#cdr-plans-select').find('option:selected').attr('id') === plan_id) {
+                        $loadRules(plan_id, 0);
+                        return;
+                    }
                 } else if (obj.status_code == '001') {
                     alert(<?php echo xlj('Unknown Error'); ?>);
 
@@ -183,7 +186,8 @@ echo Header::setupAssets(['select2', 'select2-translated'])
     });
 
     $loadRules = function (selected_plan, selected_plan_pid) {
-        $("#cdr_rules").empty(selected_plan);
+        const container = document.getElementById('cdr_rules');
+        const isLatest = window.cdrRulePicker.startLoad(container);
         $('#new_plan_container').empty();
 
         if (selected_plan != 'select_plan') {
@@ -199,40 +203,37 @@ echo Header::setupAssets(['select2', 'select2-translated'])
                 $newPlan();
 
             } else {
-                $loadPlanStatus(selected_plan, selected_plan_pid);
+                $loadPlanStatus(selected_plan, selected_plan_pid, isLatest);
             }
 
-            $.post
-            (
+            $.post(
                 'index.php?action=ajax!getRulesInAndNotInPlan&plan_id=' + encodeURIComponent(selected_plan)
             ).done(function (data) {
-                window.cdrRulePicker.mount(document.getElementById('cdr_rules'), data);
-                $("body").removeClass("loading");
+                if (isLatest()) { window.cdrRulePicker.mount(container, data); }
+            }).fail($reportError).always(function () {
+                if (isLatest()) { $("body").removeClass("loading"); }
             });
         } else {
+            $("body").removeClass("loading");
             $("#cdr_hide_show-div").hide();
             $("#delete_plan").hide();
         }
     }
 
-    $loadPlanStatus = function (selected_plan, selected_plan_pid) {
-        $.post
-        (
+    $reportError = function (jqXHR, textStatus) {
+        console.log(textStatus);
+        alert(<?php echo xlj('Error'); ?>);
+    }
+
+    $loadPlanStatus = function (selected_plan, selected_plan_pid, isLatest) {
+        $.post(
             'index.php?action=ajax!getPlanStatus&plan_id=' + encodeURIComponent(selected_plan)
             + '&plan_pid=' + encodeURIComponent(selected_plan_pid)
         ).done(function (obj) {
-
-            if (obj.is_plan_active) {
-                $activatePlan();
-            } else {
-                $deactivatePlan();
+            if (isLatest()) {
+                if (obj.is_plan_active) { $activatePlan(); } else { $deactivatePlan(); }
             }
-
-        }).fail(function (jqXHR, textStatus) {
-            console.log(textStatus);
-            alert(<?php echo xlj('Error'); ?>);
-        });
-
+        }).fail($reportError);
     }
 
     $newPlan = function () {
@@ -271,10 +272,7 @@ echo Header::setupAssets(['select2', 'select2-translated'])
             if (obj == '002') {
                 alert(<?php echo xlj('Plan Status Failed to Change'); ?>);
             }
-        }).fail(function (jqXHR, textStatus) {
-            console.log(textStatus);
-            alert(<?php echo xlj('Error'); ?>);
-        });
+        }).fail($reportError);
     }
 
     $activatePlan = function () {

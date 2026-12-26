@@ -17,6 +17,25 @@
  * @typedef {{rule_id: string, rule_title: string, selected: string}} PlanRule
  */
 
+/** @type {WeakMap<HTMLElement, object>} each container's most recent load */
+const latestLoads = new WeakMap();
+
+/**
+ * Empty the container and start a load that replaces any earlier one.
+ *
+ * Responses can arrive out of order, so check the returned function before
+ * using one: a late response would replace another plan's unsaved changes.
+ *
+ * @param {HTMLElement} container
+ * @returns {() => boolean} whether this is still the container's latest load
+ */
+export function startLoad(container) {
+    const load = {};
+    latestLoads.set(container, load);
+    container.replaceChildren();
+    return () => latestLoads.get(container) === load;
+}
+
 /**
  * @param {Document} doc
  * @param {string} label
@@ -80,6 +99,8 @@ export function mountRulePicker(container, rules, win = window) {
     showCount();
     win.select2Translated(select, win.getComputedStyle(container).direction || 'ltr', {
         closeOnSelect: false,
+        // The theme floats the chosen rules; keep them inside the box.
+        selectionCssClass: 'clearfix pb-1',
         theme: 'bootstrap4',
         width: '100%',
     });
@@ -102,5 +123,5 @@ export function getRuleChanges(container) {
 
 if (typeof window !== 'undefined') {
     // The plan page's classic script can't import a module.
-    window.cdrRulePicker = { mount: mountRulePicker, getChanges: getRuleChanges };
+    window.cdrRulePicker = { startLoad, mount: mountRulePicker, getChanges: getRuleChanges };
 }

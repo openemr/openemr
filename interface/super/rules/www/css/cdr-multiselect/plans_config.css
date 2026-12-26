@@ -69,9 +69,3 @@ body.loading .modal {
   pointer-events: none;
   z-index: 1001;
 }
-
-/* The select2 theme floats the chosen rules; keep them inside the box. */
-.cdr-rules-class .select2-selection--multiple {
-  display: flow-root;
-  padding-bottom: 5px;
-}
