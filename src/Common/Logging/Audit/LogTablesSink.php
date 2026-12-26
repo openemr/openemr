@@ -54,7 +54,7 @@ readonly class LogTablesSink implements SinkInterface
                 'exceptionClass' => $exception::class,
             ];
             if ($this->logger !== null) {
-                $this->logger->error('Audit record was not saved', $context);
+                $this->logger->error('Audit record was not fully saved', $context);
             }
         }
     }
