@@ -69,10 +69,15 @@ if (isset($_POST["mode"]) && $_POST["mode"] == "disclosure") {
             echo xlt('Not Authorized');
             exit;
         }
-        if (mb_strlen($recipient_name, 'UTF-8') > PhiAccessDisclosureService::MAX_RECIPIENT_LENGTH) {
+        $patientId = $pid;
+        $openPatient = is_int($patientId)
+            ? $patientId > 0
+            : (is_string($patientId) && ctype_digit($patientId) && (int) $patientId > 0 && (string) (int) $patientId === ltrim($patientId, '0'));
+        if (!$openPatient) {
+            $disclosureNotice = xl('Open a patient chart before recording a disclosure.');
+        } elseif (mb_strlen($recipient_name, 'UTF-8') > PhiAccessDisclosureService::MAX_RECIPIENT_LENGTH) {
             $disclosureNotice = xl('Recipient name must be 255 characters or fewer.');
         } else {
-            // insert the disclosure records in the extended_log table.
             EventAuditLogger::getInstance()->recordDisclosure($dates, $event, $pid, $recipient_name, $disclosure_desc, $uname);
         }
     }

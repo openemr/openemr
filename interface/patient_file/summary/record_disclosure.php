@@ -18,6 +18,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Logging\PhiAccessDisclosureService;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -37,6 +38,15 @@ if (isset($_GET['editlid'])) {
         exit;
     }
     $editlid = $_GET['editlid'];
+    $editRow = (new PhiAccessDisclosureService())->find($editlid, $session->get('pid', 0));
+    if ($editRow === null) {
+        echo xlt('That disclosure is not on the open chart.');
+        exit;
+    }
+    $description = $editRow['description'];
+    $app_event = $editRow['event'];
+    $disc_date = $editRow['date'];
+    $recipient_name = $editRow['recipient'];
 }
 ?>
 <!DOCTYPE html>
@@ -124,11 +134,6 @@ $(function () {
                         <label><?php echo xlt('Date'); ?>:</label>
                         <?php
                         if (!empty($editlid)) {
-                            $dres = sqlQuery("select date,recipient,description,event from extended_log where id=?", [$editlid]);
-                            $description = $dres["description"];
-                            $app_event = $dres["event"];
-                            $disc_date = $dres["date"];
-                            $recipient_name = $dres["recipient"];
                             ?>
                             <input type="hidden" name="disclosure_id" value="<?php echo attr($editlid); ?>">
                             <input type="hidden" name="updatemode" value="disclosure_update">
@@ -154,10 +159,10 @@ $(function () {
                         <label><?php echo xlt('Recipient of the Disclosure'); ?>:</label>
                         <?php
                         if (!empty($editlid)) {
-                            ?> <input type="entry" class="form-control" name="recipient_name" size="20" maxlength="255" value="<?php echo attr($recipient_name); ?>" />
+                            ?> <input type="entry" class="form-control" name="recipient_name" size="20" value="<?php echo attr($recipient_name); ?>" />
                             <?php
                         } else {?>
-                            <input type="entry" class="form-control" name="recipient_name" size="20" maxlength="255" value="" />
+                            <input type="entry" class="form-control" name="recipient_name" size="20" value="" />
                             <?php
                         }?>
                     </div>

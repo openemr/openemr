@@ -1031,6 +1031,40 @@ final class EventAuditLoggerTest extends TestCase
         $this->assertPatientPredicate($seen, 'UPDATE extended_log', 456, 123);
     }
 
+    public function testADisclosureWithoutAPatientIsRejected(): void
+    {
+        foreach ([0, '0', null] as $patientId) {
+            $seen = $this->captureDisclosureSql(1, function () use ($patientId): void {
+                try {
+                    $this->eventAuditLogger->recordDisclosure(
+                        '2025-01-01 12:00:00',
+                        'disclosure',
+                        $patientId,
+                        'External Provider',
+                        'Medical records disclosed for treatment',
+                        'testuser',
+                    );
+                    $this->fail('Expected a missing patient to be rejected.');
+                } catch (\InvalidArgumentException) {
+                }
+            });
+            $this->assertSame([], $seen);
+        }
+    }
+
+    public function testAnEditLoadsOnlyThisPatientsDisclosure(): void
+    {
+        $seen = $this->captureDisclosureSql(0, function (): void {
+            $row = (new \OpenEMR\Common\Logging\PhiAccessDisclosureService())->find(456, 10);
+            $this->assertNull($row);
+            $this->assertNull((new \OpenEMR\Common\Logging\PhiAccessDisclosureService())->find(456, 0));
+        });
+
+        $this->assertCount(1, $seen);
+        $this->assertStringContainsString('AND patient_id = ?', $seen[0][0]);
+        $this->assertSame([456, 10], $seen[0][1]);
+    }
+
     /**
      * Test logHttpRequest method with audit logging disabled
      */

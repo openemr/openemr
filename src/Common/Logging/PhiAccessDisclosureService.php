@@ -31,6 +31,10 @@ final class PhiAccessDisclosureService
         mixed $description,
         mixed $user,
     ): void {
+        $patientValue = self::positiveId($patientId);
+        if ($patientValue === null) {
+            throw new \InvalidArgumentException('A disclosure needs a patient');
+        }
         $recipientValue = self::recipient($recipient);
         $this->write(
             'INSERT INTO extended_log (date, event, user, recipient, patient_id, description) VALUES (?, ?, ?, ?, ?, ?)',
@@ -39,10 +43,51 @@ final class PhiAccessDisclosureService
                 self::text($event),
                 self::text($user),
                 $recipientValue,
-                self::id($patientId),
+                $patientValue,
                 self::text($description),
             ],
         );
+    }
+
+    /**
+     * The disclosure row for this patient, or null when it is not on the chart.
+     *
+     * @return array{date: string, recipient: string, description: string, event: string}|null
+     */
+    public function find(mixed $id, mixed $patientId): ?array
+    {
+        $idValue = self::positiveId($id);
+        $patientValue = self::positiveId($patientId);
+        if ($idValue === null || $patientValue === null) {
+            return null;
+        }
+        $row = QueryUtils::querySingleRow(
+            <<<'SQL'
+            SELECT
+                date,
+                recipient,
+                description,
+                event
+            FROM extended_log
+            WHERE id = ? AND patient_id = ?
+            SQL,
+            [$idValue, $patientValue],
+            log: false,
+        );
+        if (!is_array($row)) {
+            return null;
+        }
+        $date = $row['date'] ?? null;
+        $recipient = $row['recipient'] ?? null;
+        $description = $row['description'] ?? null;
+        $event = $row['event'] ?? null;
+
+        return [
+            'date' => is_string($date) ? $date : '',
+            'recipient' => is_string($recipient) ? $recipient : '',
+            'description' => is_string($description) ? $description : '',
+            'event' => is_string($event) ? $event : '',
+        ];
     }
 
     /**
@@ -156,15 +201,6 @@ final class PhiAccessDisclosureService
         }
 
         return '';
-    }
-
-    private static function id(mixed $value): int|string
-    {
-        if (is_int($value) || is_string($value)) {
-            return $value;
-        }
-
-        return 0;
     }
 
     /**
