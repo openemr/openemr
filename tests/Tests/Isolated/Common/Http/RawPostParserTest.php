@@ -82,7 +82,9 @@ final class RawPostParserTest extends TestCase
         $parsed = $this->parse('a%5B9223372036854775807%5D=1&a%5B%5D=2&b=3');
 
         $this->assertSame('3', $parsed['b']);
-        $this->assertSame('1', $parsed['a'][PHP_INT_MAX]);
+        $arm = $parsed['a'] ?? null;
+        $this->assertIsArray($arm);
+        $this->assertSame('1', $arm[PHP_INT_MAX]);
     }
 
     public function testALaterIndexDoesNotThrowAfterTheMaximum(): void
@@ -90,9 +92,11 @@ final class RawPostParserTest extends TestCase
         $parsed = $this->parse('a%5B9223372036854775807%5D=1&a%5B0%5D=2&a%5B%5D=3&b=4');
 
         $this->assertSame('4', $parsed['b']);
-        $this->assertSame('1', $parsed['a'][PHP_INT_MAX]);
-        $this->assertSame('2', $parsed['a'][0]);
-        $this->assertArrayNotHasKey(1, $parsed['a']);
+        $arm = $parsed['a'] ?? null;
+        $this->assertIsArray($arm);
+        $this->assertSame('1', $arm[PHP_INT_MAX]);
+        $this->assertSame('2', $arm[0]);
+        $this->assertArrayNotHasKey(1, $arm);
     }
 
     public function testAnUnclosedBracketStaysATopLevelName(): void

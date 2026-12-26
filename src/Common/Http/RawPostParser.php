@@ -260,6 +260,8 @@ final class RawPostParser
 
     /**
      * A restored field. filter_input still reads the truncated input, so the save has to read this array.
+     *
+     * @param array<array-key, mixed> $post
      */
     public static function postedString(array $post, string $key): ?string
     {
