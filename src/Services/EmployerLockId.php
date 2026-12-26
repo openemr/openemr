@@ -25,7 +25,7 @@ final class EmployerLockId
             return $pid > 0 ? $pid : 0;
         }
         if (is_float($pid)) {
-            if (!is_finite($pid) || $pid <= 0 || $pid > PHP_INT_MAX) {
+            if (!is_finite($pid) || $pid <= 0 || $pid >= (float) PHP_INT_MAX) {
                 return 0;
             }
             $whole = (int) $pid;
