@@ -315,16 +315,11 @@ class LbfCreateAndEditTest extends TestCase
      */
     private function openForm(CookieJar $cookies, array $fields, int $formId = 0): string
     {
-        $body = $this->request(
+        return $this->request(
             $cookies,
             $this->appBase() . '/interface/forms/LBF/new.php?formname=' . self::FORM . '&id=' . $formId,
             $fields
         );
-        if ($this->lastStatus >= 500) {
-            $this->fail('The save returned HTTP ' . $this->lastStatus . '.');
-        }
-
-        return $body;
     }
 
     /**
@@ -342,6 +337,9 @@ class LbfCreateAndEditTest extends TestCase
             ? $client->get($url)
             : $client->post($url, ['form_params' => $fields]);
         $this->lastStatus = $response->getStatusCode();
+        if ($this->lastStatus < 200 || $this->lastStatus >= 300) {
+            $this->fail('The request returned HTTP ' . $this->lastStatus . '.');
+        }
 
         return (string) $response->getBody();
     }

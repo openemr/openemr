@@ -114,6 +114,13 @@ final class EmployerServiceUpdateTest extends TestCase
         ]);
         $cleared = $this->latest();
         self::assertSame('', $cleared['city']);
+
+        $this->service->updateEmployerData($this->pid, [
+            'name' => self::NAME_PREFIX . 'Zero',
+            'city' => '0',
+        ]);
+        $zero = $this->latest();
+        self::assertSame('0', $zero['city']);
     }
 
     /**

@@ -295,6 +295,51 @@ class LbfSavePathTest extends TestCase
         $this->assertSame('ZZ mill', $cleared['industry']);
     }
 
+
+    /**
+     * A patient industry field is mirrored, and a city-only save adds no employer row.
+     */
+    #[Test]
+    public function testAPatientIndustryIsMirroredAndACityOnlySaveAddsNoEmployerRow(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO employer_data (pid, occupation, industry, city, date)
+            VALUES (?, ?, ?, ?, DATE_SUB(NOW(), INTERVAL 1 DAY))
+            SQL,
+            [self::PID, 'ZZ nurse', 'old', 'Keepme']
+        );
+        $before = QueryUtils::fetchSingleValue(
+            'SELECT COUNT(*) AS employer_rows FROM employer_data WHERE pid = ?',
+            'employer_rows',
+            [self::PID]
+        );
+        $this->layoutField('industry', 'D', 73, 2, '');
+        $this->postForm([
+            'form_industry' => 'ZZ mill',
+            'bn_save' => 'Save',
+        ]);
+        $row = QueryUtils::querySingleRow(
+            'SELECT occupation, industry FROM employer_data WHERE pid = ? ORDER BY date DESC, id DESC LIMIT 1',
+            [self::PID]
+        );
+        $this->assertIsArray($row);
+        $this->assertSame('ZZ nurse', $row['occupation']);
+        $this->assertSame('ZZ mill', $row['industry']);
+
+        $this->layoutField('city', 'D', 74, 2, '');
+        $this->postForm([
+            'form_city' => 'Other',
+            'bn_save' => 'Save',
+        ]);
+        $after = QueryUtils::fetchSingleValue(
+            'SELECT COUNT(*) AS employer_rows FROM employer_data WHERE pid = ?',
+            'employer_rows',
+            [self::PID]
+        );
+        $this->assertSame((int) $before + 1, (int) $after);
+    }
+
     /**
      * A shared layout value is stored and read back.
      */
@@ -403,7 +448,7 @@ class LbfSavePathTest extends TestCase
             $base . '/interface/forms/LBF/new.php?formname=' . self::FORM . '&id=' . $formId,
             $fields
         );
-        if (!$allowServerError && $this->lastStatus >= 500) {
+        if (!$allowServerError && ($this->lastStatus < 200 || $this->lastStatus >= 300)) {
             $this->fail('The save returned HTTP ' . $this->lastStatus . '.');
         }
 
