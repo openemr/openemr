@@ -16,8 +16,8 @@ namespace OpenEMR\Tests\Isolated\Common\Logging;
 
 use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Common\Auth\AuthEvent;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Common\Logging\Audit\Event;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Common\Logging\Audit\SinkInterface;
 use OpenEMR\Common\Logging\AuditConfig;
 use OpenEMR\Common\Logging\BreakglassCheckerInterface;
@@ -244,7 +244,6 @@ final class EventAuditLoggerAuthFailureTest extends TestCase
                 ->method('record')
                 ->with(self::callback(function (Event $event): bool {
                     $decoded = \OpenEMR\Common\Utils\LenientBase64::decode($event->comments);
-                    self::assertIsString($decoded);
                     self::assertStringContainsString('127.0.0.1', $decoded);
                     self::assertStringNotContainsString('10.0.0.1', $decoded);
                     return true;

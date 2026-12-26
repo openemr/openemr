@@ -26,7 +26,7 @@ final class BearerAuditClientAddressTest extends TestCase
     {
         $bag = OEGlobalsBag::getInstance();
         $had = $bag->has('trusted_proxies');
-        $previous = $had ? $bag->get('trusted_proxies') : null;
+        $previous = $had ? $bag->getString('trusted_proxies') : null;
         try {
             $bag->set('trusted_proxies', '192.0.2.10');
             $request = new HttpRestRequest(server: [
