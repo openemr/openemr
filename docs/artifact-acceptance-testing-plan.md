@@ -93,9 +93,17 @@ The wrong response is "put test machinery back in the artifact." The
 right response is "test the artifact from the outside." That's what this
 plan does.
 
+**Resolved in Phase 5 (2026-12-14).** Both forces are addressed from
+8.7.0 on: the published image is built from `git archive` with the
+tarball's build steps and checked against the tarball, and the in-image
+PHPUnit runs use a separate, unpublished `test` stage. See
+[Phase 5](#phase-5--retire-the-tests-in-image-dependency-shipped-2026-12-14-5a-16264-5b-16281-5d-16294).
+
 ## Current state and the problem
 
-Today's test surfaces:
+Test surfaces when this plan started (2026-07). The kcov row and the
+last gap changed in Phase 5: kcov now runs against the unpublished `test`
+stage, and the published image no longer carries `tests/`.
 
 | Surface | Runs where | Runs against | Scope |
 |---|---|---|---|
@@ -158,9 +166,12 @@ executing PHPUnit against the artifact's exposed URLs, DB, and browser.
 Once acceptance tests exist and prove their value:
 
 - Retire or restructure `docker-test-core.yml`'s `kcov` profile
+  (done differently in Phase 5: kcov and the in-image suites moved to
+  an unpublished `test` stage rather than being retired)
 - Land the Dockerfile `git clone` → `git archive` switch that
   openemr/openemr#12790 explored — docker image content parity with the
-  tarball becomes achievable
+  tarball becomes achievable (shipped in Phase 5, with a CI check that
+  compares the image to a tarball built from the same commit)
 - Consider making acceptance tests required checks on release-prep PRs
   (replacing today's implicit reliance on docker-test-release for that
   coverage)
@@ -174,10 +185,11 @@ Once acceptance tests exist and prove their value:
 | `test-all.yml` (unchanged) | GitHub runner | ci/*/docker-compose.yml rigs | Configuration matrix testing (PHP × webserver × DB) |
 | `docker-test-release.yml` (evolves) | GitHub runner | Built Docker image | Basic smoke — either stays as a fast pre-acceptance gate, or absorbed into acceptance-docker.yml, depending on Phase 3 choice |
 
-Deleted:
+Restructured (Phase 5):
 
-- `docker-test-core.yml` `kcov` profile (or restructured to mount tests
-  from host, [decision deferred](#decisions-to-lock-before-phase-2))
+- `docker-test-core.yml`'s in-image PHPUnit runs and the `kcov` profile
+  now build an unpublished `test` stage that adds the test files back
+  on top of `production`; the published `final` stage carries none.
 
 ## What lives where (concrete)
 
@@ -517,7 +529,7 @@ insertions:
 
 - Phase 6 was added 2026-07-24 as a scoped-out follow-up to Phase 5
   — Phase 5 alone doesn't unlock full-fidelity PR-image validation
-  (see [Phase 5](#phase-5--retire-the-tests-in-image-dependency)
+  (see [Phase 5](#phase-5--retire-the-tests-in-image-dependency-shipped-2026-12-14-5a-16264-5b-16281-5d-16294)
   and [Phase 6](#phase-6--full-fidelity-pr-image-testing-source-mode-indirection)
   for the misread-and-correction thread that generated Phase 6).
 - Phase 3.5 was formalized 2026-07-26 as the tarball counterpart to
@@ -1444,60 +1456,162 @@ meaningful coverage of API + FHIR + one critical E2E flow, plus
 tarball-path wizard walkthroughs (install + upgrade) covered.
 Roughly 2 weeks.
 
-### Phase 5 — Retire the tests-in-image dependency
+### Phase 5 — Retire the tests-in-image dependency *(SHIPPED 2026-12-14: 5a #16264, 5b #16281, 5d #16294)*
 
-- Land the Dockerfile `git clone` → `git clone + git archive HEAD
-  | tar -x` change (equivalent to parked openemr/openemr#12790).
-  The clone stays — source is still fetched from GitHub via
-  `${OPENEMR_VERSION}` — but the cloned content is piped through
-  `git archive HEAD` to honor `.gitattributes` `export-ignore`
-  rules. Result: image content matches tarball content (strips
-  `tests/`, `.github/`, `ci/`, `docker/`, `tools/`, most of
-  `Documentation/EHI_Export/`, etc.).
-- Restructure or retire `docker-test-core.yml`'s `kcov` profile
-  (currently runs PHPUnit inside the built container against
-  `tests/`; can't survive the strip. **Required co-change** — it
-  will fail otherwise, not optional).
-- Docker image content aligns with tarball content (SBOM /
-  provenance parity across the two artifacts).
+**STATUS: SHIPPED 2026-12-14.** The published release and binary
+images no longer carry `tests/` or any other `export-ignore` path,
+the release image's tree is built the way the tarball's is, and CI
+checks both properties on every relevant PR. All of it is
+forward-only: rel-800 through rel-860 keep their old Dockerfiles,
+and the new checks skip there (see "Rel branches" below).
 
-**What Phase 5 does NOT do:** it does not enable full-fidelity
-PR-image validation. `${OPENEMR_VERSION}` still drives the source
-fetch from GitHub — Phase 2.5's PR-built images still contain
-master source, not PR source. That's Phase 6's scope; the two
-changes are orthogonal.
+The original plan here was "strip the image, then retire or move
+the `kcov` profile, because PHPUnit inside the container has nothing
+to run." That turned out to be the wrong way round. `docker-test-core.yml`'s
+production-test job runs the unit, fixtures, services, validators,
+controllers and common PHPUnit suites *inside every production
+image*, not just the kcov one, and the CI compose `openemr` service
+had no build target, so it tested the published `final` stage.
+Retiring kcov alone would not have been enough; retiring the
+in-image suites would have dropped real coverage. The shipped design
+keeps the suites and moves the test files into a stage that is
+never published.
 
-**Rel-branch invocation model (important context for both Phase 5
-and Phase 6):** the `ARG OPENEMR_VERSION=...` default in the
-Dockerfile is fallback-only. The correct invocation path always
-goes through `docker-build-release.yml` (orchestrated from master's
-`docker-release-orchestrator.yml`), which reads
-`.github/release-targets.yml` as source of truth and passes
-`--build-arg OPENEMR_VERSION=<value>` — overriding the Dockerfile
-default per-branch. `DockerfileOpenemrVersionMutator` (which sets
-the ARG default to `rel-820` on branch cut) is cosmetic
-self-documentation for anyone running `docker build docker/release/`
-directly — an "if you invoke this the wrong way" safety net, not
-the production path. **Direct `docker build` on a rel branch is
-out-of-scope** — if it produces a hybrid or breaks, that's
-acceptable because nobody does that in production.
+#### 5a — release image built with `git archive` (#16264)
 
-**Risks (validated + acceptable):**
-1. Runtime dependencies on now-stripped export-ignored files — Phase
-   2's acceptance suite + `docker-test-release` catch install + login
-   regressions; hidden runtime paths (admin panel referencing dev
-   files) can't be proven absent without exercising them.
-2. kcov profile break — MUST be handled in same PR (not "optional
-   restructure or retire" — it will fail otherwise).
-3. Local `docker build` behavior shift — users who ran the release
-   Dockerfile locally previously got `tests/` inside the image;
-   per the "rel-branch invocation model" note above, direct
-   `docker build` isn't the correct invocation anyway, so any
-   behavior shift there is bounded to already-out-of-scope usage.
+`docker/release/Dockerfile`:
 
-Exit criterion: `docker-test-release.yml` passes with the stripped
-image; kcov either moved to source-side (dev stack) or dropped.
-Roughly 1 week.
+- **`openemr-source`** clones into `/openemr-full`, records the
+  cloned commit in `/root/openemr-source-commit` (outside the web
+  root), and exports the shipped tree with `git archive HEAD | tar
+  -x` into `/openemr`. `git archive` applies the cloned commit's own
+  `.gitattributes`, so each version's image matches that version's
+  tarball without a hard-coded list.
+- **`test`** (`FROM production`) copies `tests/`, `tools/` and
+  `phpunit*.xml` back from `/openemr-full`. `tools/` is needed
+  because composer's `autoload-dev` maps `OpenEMR\Release\` to it.
+- **`kcov`** copies the app from `test` instead of `production`.
+- **`final`** stays the last stage and is still what the publish
+  workflows build (they pass no `--target`), now without test files.
+
+New check:
+[`.github/scripts/check-release-image-export-ignore.sh`](../.github/scripts/check-release-image-export-ignore.sh).
+It fetches the image's exact source commit and computes, from git at
+that commit, every file `git archive` exports (must be present) and
+every tracked file and top-most directory it leaves out (must be
+absent), so a new `export-ignore` rule is covered automatically.
+Sentinels (`tests/bootstrap.php`, `phpunit.xml`, `tests/`,
+`version.php`) keep a bad clone or archive from passing vacuously.
+It runs in `docker-test-core.yml` on PRs and in
+`docker-build-release.yml` on each pushed per-arch image, before
+`merge-manifest` points a user-facing tag at it.
+
+#### 5b — binary image leaves the test files out (#16281)
+
+`docker/binary/Dockerfile` overlaid `tests/` and the phpunit configs
+in `base`, and `final` was an alias of `base`. The overlay moved to
+a new `FROM base AS test` stage. `.github/docker/compose.yml`'s
+`openemr` service now builds `target:
+${OPENEMR_BUILD_TARGET:-final}`, and `docker-test-core.yml` sets
+`OPENEMR_BUILD_TARGET=test` when the matrix Dockerfile has a `test`
+stage, so the PHPUnit runs get their files back and rel branches
+(no `test` stage) build `final` as before.
+
+The export-ignore check gained `SOURCE_REF` (the binary image runs a
+PHAR built from a release tag and records no commit, so CI passes
+`refs/tags/v<pin>`) and `CHECK_ARCHIVED=false` (the PHAR trims files
+the tarball carries, so only the "nothing export-ignored is present"
+half applies). `docker-test-release.yml` now also triggers on
+`docker/binary/**` and `.github/docker/compose.yml`.
+
+#### 5d — release image built the way the tarball is built (#16294)
+
+After 5a the two artifacts had the same *source* tree but were still
+built by separate code: the Dockerfile and
+[`PackageAssembler`](../tools/release/src/PackageAssembler.php).
+Built from the same commit, the image shipped 88 vendor files the
+tarball prunes, because it never ran `build.xml`'s `vendor-clean`,
+and it ran `npm install` where the tarball runs `npm ci`.
+
+The Dockerfile now matches PackageAssembler's steps: a new
+`openemr-phing` stage installs `phing/phing:^3.0`; the composer
+stage runs `vendor-clean` before `composer dump-autoload`; the
+assets stage runs `npm ci`, `npm run build`, then `assets-clean`.
+`build.xml` is export-ignored, so both stages copy it from
+`/openemr-full` and delete it afterwards.
+
+New check:
+[`.github/scripts/check-release-image-tarball-parity.sh`](../.github/scripts/check-release-image-tarball-parity.sh).
+In the release leg of `docker-test-core.yml`, CI reads
+`/root/openemr-source-commit` from the built image, checks out that
+commit, builds the tarball with `tools/release/bin/package-assemble.php`,
+and compares the two trees path by path (files and symlink targets)
+and sha256 by sha256. Allowed differences:
+
+| Kind | Paths | Why |
+|---|---|---|
+| Image only | `auto_configure.php`, `openemr.sh`, `ssl.sh`, `xdebug.sh` at the root | The container's startup scripts |
+| Tarball only | `.webpack-cache/` | Left behind by the tarball build; a follow-up removes it from PackageAssembler and drops this allowance |
+| Contents differ | `vendor/composer/autoload_real.php` | The image dumps the autoloader with `--apcu` |
+| Contents differ | `vendor/composer/installed.php` | Records the root package's version only where composer could read it from git |
+
+File modes are not compared; the image sets its own. A version gate
+skips releases before 8.7.0, whose Dockerfiles predate the change.
+`docker-test-release.yml` now also triggers on `PackageAssembler.php`,
+`build.xml` and the script.
+
+#### Rel branches
+
+Both scripts are in the byte-identical set (`docker-test-core.yml`
+runs on rel-800 too), each with a bats suite in
+`test-byte-identical-scripts.yml`. They decide for themselves when
+to skip:
+
+- The export-ignore check skips when the checkout's `version.php`
+  is below 8.7.0 *and* its Dockerfile has no `test` stage. That
+  covers rel-800 through rel-860 and any feature branch cut from
+  them. At 8.7.0 or later, a missing or renamed stage fails the
+  check.
+- The parity check skips when the checkout's `version.php` is below
+  8.7.0.
+
+Neither looks at the branch name, so a PR based on a legacy rel
+branch gets the notice and no check.
+
+So 8.7.0 is the first release whose image ships without test files
+and is checked against its tarball. Nothing was backported.
+
+#### What Phase 5 does NOT do
+
+It does not enable full-fidelity PR-image validation.
+`${OPENEMR_VERSION}` still drives the source clone from GitHub, so a
+PR-built image contains the target branch's source, not the PR's.
+That is Phase 6's scope; the two changes are orthogonal.
+
+It also does not retire kcov. Coverage still comes from the `kcov`
+stage, which now builds from `test`.
+
+**Rel-branch invocation model (context for Phase 6 too):** the `ARG
+OPENEMR_VERSION=...` default in the Dockerfile is fallback-only.
+Production builds go through `docker-build-release.yml`
+(orchestrated from master's `docker-release-orchestrator.yml`),
+which reads `.github/release-targets.yml` and passes `--build-arg
+OPENEMR_VERSION=<value>`, overriding the default per branch.
+`DockerfileOpenemrVersionMutator` (which sets the default to
+`rel-NNN` on branch cut) is self-documentation for anyone running
+`docker build docker/release/` directly. Direct `docker build` on a
+rel branch is out of scope: if it produces a hybrid or breaks,
+that's acceptable because nobody does that in production.
+
+**Remaining risk.** A runtime dependency on an export-ignored file
+would now break the shipped image. Phase 2's acceptance suite and
+`docker-test-release` catch install and login regressions against
+`final`. The in-image PHPUnit suites don't help here: they run
+against `test`, which puts `tools/` and `phpunit*.xml` back as well
+as `tests/`, so a test can pass by reaching something under
+`tools/` that `final` doesn't have. A hidden runtime path that needs
+a stripped file (an admin page reading something under `tools/`,
+say) can't be proven absent without exercising it against `final`.
 
 ### Phase 6 — Full-fidelity PR-image testing (source-mode indirection)
 
@@ -2855,13 +2969,17 @@ install); the rest remain worth periodic re-visit.
   scenario but expensive to test comprehensively — quadratic in
   version count. Current default is single-hop (latest → next); add
   multi-hop case-by-case for reported upgrade paths.
-- **Kcov replacement strategy.** This surface retired the artifact-
-  side kcov path in Phase 5 but didn't specify what replaces it for
-  code-coverage measurement. Options: source-side kcov in the dev
-  stack (matches what tests do today, easier to instrument), or drop
-  artifact coverage entirely and rely on acceptance pass/fail as the
-  artifact quality signal. Not currently pressing — codecov/patch on
+- **Kcov long-term home.** Phase 5 kept the image-side kcov path by
+  building it from an unpublished `test` stage, so nothing needed
+  replacing. If that stage ever becomes a burden, the options are
+  source-side kcov in the dev stack, or dropping artifact coverage and
+  relying on acceptance pass/fail. Not pressing — codecov/patch on
   source-side PRs covers the practical need.
+- **Tarball ships `.webpack-cache/`.** PackageAssembler never removes
+  the webpack build cache, so the tarball carries it and the image does
+  not. The Phase 5 parity check allows it for now; remove it in
+  PackageAssembler, then drop the allowance from
+  `check-release-image-tarball-parity.sh`.
 - **Pre-upgrade seeding stage for post-upgrade persistence tests.**
   Phase 4g persistence-flow tests rely on the upgrade-scenario matrix
   cell's existing behavior (runs fresh-install group against FROM_TAG
