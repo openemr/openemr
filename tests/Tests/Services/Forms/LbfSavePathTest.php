@@ -38,6 +38,8 @@ class LbfSavePathTest extends TestCase
 
     private mixed $savedPid = null;
 
+    private int $lastStatus = 0;
+
     /**
      * Save the request and the patient id, then build this run's rows.
      */
@@ -158,8 +160,9 @@ class LbfSavePathTest extends TestCase
             'form_pid' => '1',
             'form_reason' => 'ZZ should not land',
             'bn_save' => 'Save',
-        ]);
+        ], 0, true);
 
+        $this->assertSame(500, $this->lastStatus);
         $this->assertStringContainsString('An error has occurred.', $body);
         $this->assertSame('before', $this->encounterReason());
         $this->assertSame(self::PID, $this->patientId());
@@ -378,7 +381,7 @@ class LbfSavePathTest extends TestCase
     /**
      * @param array<string, mixed> $fields
      */
-    private function postForm(array $fields, int $formId = 0): string
+    private function postForm(array $fields, int $formId = 0, bool $allowServerError = false): string
     {
         $cookies = new CookieJar();
         $base = $this->appBase();
@@ -395,12 +398,16 @@ class LbfSavePathTest extends TestCase
                 . '&set_encounter=' . self::ENCOUNTER
                 . '&csrf_token_form=' . rawurlencode($this->sessionToken($home))
         );
-
-        return $this->request(
+        $body = $this->request(
             $cookies,
             $base . '/interface/forms/LBF/new.php?formname=' . self::FORM . '&id=' . $formId,
             $fields
         );
+        if (!$allowServerError && $this->lastStatus >= 500) {
+            $this->fail('The save returned HTTP ' . $this->lastStatus . '.');
+        }
+
+        return $body;
     }
 
     /**
@@ -417,6 +424,7 @@ class LbfSavePathTest extends TestCase
         $response = $fields === []
             ? $client->get($url)
             : $client->post($url, ['form_params' => $fields]);
+        $this->lastStatus = $response->getStatusCode();
 
         return (string) $response->getBody();
     }
