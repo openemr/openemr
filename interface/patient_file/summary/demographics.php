@@ -30,7 +30,7 @@ require_once("../../globals.php");
 
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 $webserver_root = \OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir();
-// fetchNextXAppts() (in library/appointments.inc.php) writes $resNotNull via the
+// fetchEvents() (in library/appointments.inc.php) writes $resNotNull via the
 // global keyword to signal whether the appointments query returned a non-null result.
 $resNotNull = false;
 require_once($srcdir . "/options.inc.php");
@@ -39,6 +39,7 @@ require_once($srcdir . "/clinical_rules.php");
 require_once($srcdir . "/group.inc.php");
 require_once(__DIR__ . "/../../../library/appointments.inc.php");
 
+use OpenEMR\Appointment\PatientAppointments;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -1853,7 +1854,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     // added to Appointments by Ian Jardine ( epsdky ).
                     if (isset($pid) && !OEGlobalsBag::getInstance()->getBoolean('disable_calendar') && AclMain::aclCheckCore('patients', 'appt')) {
                         $displayAppts = true;
-                        $current_date2 = date('Y-m-d');
                         $events = [];
                         $apptNum = OEGlobalsBag::getInstance()->getInt('number_of_appts_to_show');
                         $apptNum2 = ($apptNum != 0) ? abs($apptNum) : 10;
@@ -1870,7 +1870,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                         $past_appts = [];
 
-                        $events = fetchNextXAppts($current_date2, $pid, $apptNum2 + $extraAppts, true);
+                        $events = is_numeric($pid) ? PatientAppointments::fromCalendar()->upcoming((int) $pid, $apptNum2 + $extraAppts) : [];
 
                         if ($events !== []) {
                             $selectNum = 0;
