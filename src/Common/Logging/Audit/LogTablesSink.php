@@ -31,12 +31,12 @@ class LogTablesSink implements SinkInterface
      * If $crypto is set, the api body data will be stored encrypted and
      * marked as such. If null, they will be blanked out.
      */
+    private ?Connection $application = null;
+
     /**
      * @param null|\Closure(): Connection $fallback opened with the application
      *        account only when the dedicated account cannot connect
      */
-    private ?Connection $application = null;
-
     public function __construct(
         private readonly Connection $conn,
         private readonly ?\Closure $fallback = null,
@@ -168,9 +168,6 @@ class LogTablesSink implements SinkInterface
             throw new \RuntimeException('The audit database account could not be used.');
         }
         $opened = ($this->fallback)();
-        if (!$opened instanceof Connection) {
-            throw new \RuntimeException('The audit database account could not be used.');
-        }
         $this->application = $opened;
 
         return $opened;

@@ -114,13 +114,12 @@ class Gacl
         $dbConfig = DatabaseConnectionOptions::forSite($site);
 
         $persistent = DatabaseConnectionFactory::detectConnectionPersistenceFromGlobalState();
-        $db = DatabaseConnectionFactory::createAdodb($dbConfig, persistent: $persistent);
 
         // fixme: just read this straight out of $options arg
         if (is_object($this->_db)) {
             $this->db = &$this->_db;
         } else {
-            $this->db = $db;
+            $this->db = DatabaseConnectionFactory::createAdodb($dbConfig, persistent: $persistent);
             // Use NUM for slight performance/memory reasons.
             $this->db->SetFetchMode(ADODB_FETCH_NUM);
 

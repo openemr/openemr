@@ -1526,20 +1526,42 @@ $config = ' . $configMarker . '; /////////////
 
             return true;
         }
-        $tables = $this->applicationTableNames();
-        if ($tables !== []) {
-            foreach (\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::narrowApplicationStatements($this->dbname, $this->login, $this->loginhost) as $statement) {
-                $this->execute_sql($statement, false);
-            }
-            foreach (\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::tablePrivilegeStatements($this->dbname, $this->login, $this->loginhost, $tables) as $statement) {
-                $this->execute_sql($statement, false);
-            }
-        }
         if ($this->auditAccountAlreadyExists($auditUser, $this->loginhost) !== false) {
             $this->disconnect();
             $this->user_database_connection();
 
             return true;
+        }
+        $tables = $this->applicationTableNames();
+        if ($tables !== []) {
+            $narrowed = true;
+            foreach (\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::narrowApplicationStatements($this->dbname, $this->login, $this->loginhost) as $statement) {
+                if ($this->execute_sql($statement, false) === false) {
+                    $narrowed = false;
+                    break;
+                }
+            }
+            if ($narrowed) {
+                $grants = \OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::tablePrivilegeStatements(
+                    $this->dbname,
+                    $this->login,
+                    $this->loginhost,
+                    $tables,
+                );
+                foreach ($grants as $statement) {
+                    if ($this->execute_sql($statement, false) === false) {
+                        $narrowed = false;
+                        break;
+                    }
+                }
+            }
+            if (!$narrowed) {
+                $this->grant_privileges();
+                $this->disconnect();
+                $this->user_database_connection();
+
+                return true;
+            }
         }
 
         $password = bin2hex(random_bytes(24));
@@ -1578,16 +1600,14 @@ $config = ' . $configMarker . '; /////////////
     }
 
     /**
-     * True when the audit account is already present, false when it is
-     * absent, null when the server did not answer.
-     */
-
-    /**
      * @return list<string>
      */
     protected function applicationTableNames(): array
     {
-        $result = $this->execute_sql('SHOW FULL TABLES FROM `' . $this->dbname . '` WHERE Table_type = \'BASE TABLE\'', false);
+        $result = $this->execute_sql(
+            "SHOW FULL TABLES FROM `" . $this->dbname . "` WHERE Table_type = 'BASE TABLE'",
+            false,
+        );
         if (!$result instanceof \mysqli_result) {
             return [];
         }
@@ -1606,6 +1626,10 @@ $config = ' . $configMarker . '; /////////////
         return $names;
     }
 
+    /**
+     * True when the audit account is already present, false when it is
+     * absent, null when the server did not answer.
+     */
     protected function auditAccountAlreadyExists(string $user, string $host): ?bool
     {
         $escapedUser = $this->escapeSql($user);
