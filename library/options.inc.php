@@ -62,6 +62,7 @@ use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Forms\Types\BillingCodeType;
 use OpenEMR\Common\Forms\Types\LocalProviderListType;
+use OpenEMR\Common\Forms\Types\ProviderIdList;
 use OpenEMR\Common\Forms\Types\SmokingStatusType;
 use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Layouts\SignerHead;
@@ -1571,12 +1572,7 @@ function generate_form_field($frow, $currvalue): void
             $uname = text($urow['fname'] . ' ' . $urow['lname']);
             $optionId = attr($urow['id']);
             echo "<option value='$optionId'";
-            // Stored ids may carry spaces or leading zeros ("1| 02"), which the
-            // loose search used to match; strip them for the strict search.
-            $selectedValues = array_map(
-                static fn(string $value): string => ltrim(trim($value), "0"),
-                explode("|", (string) $currvalue)
-            );
+            $selectedValues = ProviderIdList::fromStoredValue((string) $currvalue);
 
             if (in_array($optionId, $selectedValues, true)) {
                 echo " selected";

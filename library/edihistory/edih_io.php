@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * edih_io.php
  *
  * @package   OpenEMR
