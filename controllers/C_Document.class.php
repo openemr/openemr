@@ -1108,7 +1108,7 @@ class C_Document extends Controller
         }
 
         // move to new patient
-        if (is_numeric($new_patient_id)) {
+        if (is_string($new_patient_id) && is_numeric($new_patient_id)) {
             // $d was already loaded and access-checked by authorizeDocumentWrite() above
             $sql = "SELECT pid from patient_data where pid = ?";
             $result = QueryUtils::querySingleRow($sql, [$new_patient_id]);
