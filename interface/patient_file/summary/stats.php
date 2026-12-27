@@ -211,7 +211,7 @@ foreach ($ISSUE_TYPES as $key => $arr) {
         ];
 
         $btnLinkBase = "return load_location('" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/__page__')";
-        if (in_array($key, ["allergy", "medication"]) && OEGlobalsBag::getInstance()->getBoolean("erx_enable")) {
+        if (in_array($key, ["allergy", "medication"], true) && OEGlobalsBag::getInstance()->getBoolean("erx_enable")) {
             $viewArgs['btnLabel'] = "Add";
             $btnLinkPage = "eRx.php?page=medentry";
         } else {

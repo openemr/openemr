@@ -541,7 +541,7 @@ function getContent()
                                 unlink($tempFileName);
                             }
 
-                            if (in_array($extension, [".png", ".jpg", ".jpeg", ".gif"])) {
+                            if (in_array($extension, [".png", ".jpg", ".jpeg", ".gif"], true)) {
                                 if ($PDF_OUTPUT) {
                                     // OK to link to the image file because it will be accessed by the
                                     // mPDF parser and not the browser.

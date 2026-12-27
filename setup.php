@@ -88,7 +88,7 @@ function recursive_writable_directory_test($dir): int
         if ($file->isDir()) {
             if (!preg_match("/\.\.$/", (string) $file->getPathname())) {
                 $dirName = realpath($file->getPathname());
-                if (!in_array($dirName, $dirNames)) {
+                if (!in_array($dirName, $dirNames, true)) {
                     $dirNames[] = $dirName;
                 }
             }

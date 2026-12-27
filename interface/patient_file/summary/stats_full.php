@@ -223,7 +223,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         // Only redirect to eRx.php if the user has an eRx role configured,
                         // otherwise allow them to add allergies via the normal interface.
                         $userHasErxRole = false;
-                        if (in_array($t, ['allergy', 'medications']) && OEGlobalsBag::getInstance()->getBoolean('erx_enable')) {
+                        if (in_array($t, ['allergy', 'medications'], true) && OEGlobalsBag::getInstance()->getBoolean('erx_enable')) {
                             $session = SessionWrapperFactory::getInstance()->getActiveSession();
                             $erxRoleRow = QueryUtils::fetchSingleValue(
                                 "SELECT newcrop_user_role FROM users WHERE id = ?",

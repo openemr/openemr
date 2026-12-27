@@ -868,7 +868,7 @@ function csv_dirfile_list($type)
     if (is_dir($search_dir)) {
         if ($dh = opendir($search_dir)) {
             while (($file = readdir($dh)) !== false) {
-                if (in_array($file, ['.', '..', "process_bills.log"])) {
+                if (in_array($file, ['.', '..', "process_bills.log"], true)) {
                     continue;
                 } elseif ($tp === 'f837' && ($file === 'history' || $file === 'README.txt')) {
                     continue;
@@ -1790,12 +1790,12 @@ function csv_denied_by_file($filetype, $filename, $trace = ''): array
                 // check filename, then status
                 if ($trace) {
                     if ($data[4] == $trace) {
-                        if (!in_array($data[3], ['1', '2', '3', '19', '20', '21'])) {
+                        if (!in_array($data[3], ['1', '2', '3', '19', '20', '21'], true)) {
                             $ret_ar[] = $data;
                         }
                     }
                 } elseif ($data[5] == $filename) {
-                    if (!in_array($data[3], ['1', '2', '3', '19', '20', '21'])) {
+                    if (!in_array($data[3], ['1', '2', '3', '19', '20', '21'], true)) {
                         $ret_ar[] = $data;
                     }
                 }

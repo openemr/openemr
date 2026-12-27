@@ -56,7 +56,7 @@ class xmltoarray_parser_htmlfix
         $trans_table = get_html_translation_table(HTML_ENTITIES, ENT_QUOTES);
         $keys = [];
         foreach ($trans_table as $key => $value) {
-            if (!in_array($key, ["<", ">", "&", '"', "'", " "])) {
+            if (!in_array($key, ["<", ">", "&", '"', "'", " "], true)) {
                 $keys[$key] = $value;
             }
         }

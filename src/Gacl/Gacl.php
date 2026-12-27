@@ -89,7 +89,7 @@ class Gacl
             foreach ($options as $key => $value) {
                 $this->debug_text("Option: $key");
 
-                if (in_array($key, $available_options)) {
+                if (in_array($key, $available_options, true)) {
                     $this->debug_text("Valid Config options: $key");
                     // AI / Claude Code refactored to solve phpstan reported issue
                     $stringVal = is_scalar($value) ? (string) $value : '';

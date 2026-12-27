@@ -262,7 +262,7 @@ return RectorConfig::configure()
     )
     ->withDeadCodeLevel(30)
     ->withCodeQualityLevel(31)
-    ->withCodingStyleLevel(11)
+    ->withCodingStyleLevel(12)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(23)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationDocblocksLevel.php shows the docblock levels

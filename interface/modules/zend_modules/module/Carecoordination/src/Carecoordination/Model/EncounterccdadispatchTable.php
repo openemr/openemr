@@ -185,7 +185,8 @@ class EncounterccdadispatchTable
                             'Asian',
                             'Black or African American',
                             'Native Hawaiian or Other Pacific Islander',
-                            'White']
+                            'White'],
+                        true
                     )
                 ) {
                     $option['race']['title'] = $r['title'];

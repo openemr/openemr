@@ -207,7 +207,7 @@ $bigdata = getRegistered("%") or $bigdata = false;
 
                         for ($i = 0; false != ($fname = readdir($dp)); $i++) {
                             if (
-                                !in_array($fname, [".", "..", "CVS", "LBF"]) &&
+                                !in_array($fname, [".", "..", "CVS", "LBF"], true) &&
                                 (is_dir($dpath . $fname) || stristr($fname, ".tar.gz") ||
                                 stristr($fname, ".tar") || stristr($fname, ".zip") ||
                                 stristr($fname, ".gz"))

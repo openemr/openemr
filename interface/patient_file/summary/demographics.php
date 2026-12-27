@@ -353,7 +353,7 @@ function image_widget($doc_id, $doc_catg): void
     $image_width = OEGlobalsBag::getInstance()->getBoolean('generate_doc_thumb') ? '' : 'width=100';
     $extension = substr((string) $image_file_name, strrpos((string) $image_file_name, "."));
     $viewable_types = ['.png', '.jpg', '.jpeg', '.png', '.bmp', '.PNG', '.JPG', '.JPEG', '.PNG', '.BMP'];
-    if (in_array($extension, $viewable_types)) { // extension matches list
+    if (in_array($extension, $viewable_types, true)) { // extension matches list
         $to_url = "<td> <a href = '$web_root" .
             "/controller.php?document&retrieve&patient_id=" . attr_url($pid) . "&document_id=" . attr_url($doc_id) . "&as_file=false&original_file=true&disable_exit=false&show_original=true'" .
             " onclick='top.restoreSession();' class='image_modal'>" .
