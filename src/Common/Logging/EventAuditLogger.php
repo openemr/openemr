@@ -23,8 +23,6 @@ use OpenEMR\BC\{
     ServiceContainer,
 };
 use OpenEMR\Common\Auth\AuthEvent;
-use OpenEMR\Common\Logging\Audit\AuditRequestLabel;
-use OpenEMR\Common\Logging\Audit\SelectRequestSummary;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\Traits\SingletonTrait;
@@ -202,7 +200,6 @@ class EventAuditLogger implements AuditLoggerInterface
             queryEvents: $bag->getBoolean('audit_events_query'),
             httpRequestEvents: $bag->getBoolean('audit_events_http-request'),
             enabledEventTypes: array_values($enabledEventCategories),
-            queryDetail: AuditQueryDetail::fromGlobal($bag->getString('audit_events_query_mode', 'request')),
         );
 
         return new self(
@@ -238,7 +235,6 @@ class EventAuditLogger implements AuditLoggerInterface
         private readonly ?LoggerInterface $failureLogger = null,
         private readonly ?Audit\SinkInterface $forwarder = null,
     ) {
-        $this->pendingSelects = new SelectRequestSummary();
     }
 
     /** @var ?positive-int */
@@ -420,34 +416,6 @@ class EventAuditLogger implements AuditLoggerInterface
         } else {
             $this->recordLogItem($success, $event, $user, $groupname, $comments, $patient_id, $category);
         }
-    }
-
-    /**
-     * A change that is already committed. A failed audit write is logged
-     * with the event and does not fail the save.
-     */
-    public function newCommittedEvent(
-        string $event,
-        string $user,
-        string $groupname,
-        int $success,
-        string $comments = '',
-    ): void {
-        $this->recordLogItem(
-            $success,
-            $event,
-            $user,
-            $groupname,
-            $comments,
-            null,
-            $event,
-            'open-emr',
-            null,
-            null,
-            '',
-            null,
-            true,
-        );
     }
 
     /**
@@ -658,7 +626,7 @@ class EventAuditLogger implements AuditLoggerInterface
 
         $statement = trim((string) $statement);
 
-        if (Preg::match(self::TRANSACTION_CONTROL_PATTERN, $statement) === 1) {
+        if (preg_match(self::TRANSACTION_CONTROL_PATTERN, $statement) === 1) {
             return;
         }
 
@@ -673,32 +641,12 @@ class EventAuditLogger implements AuditLoggerInterface
             return;
         }
 
-        // Reads of only the chain tables would record the check itself.
-        // A clinical read that also names those tables still has to be
-        // recorded.
-        if (self::readsWithoutWriting($statement)) {
-            $readTables = self::outerReadTables($statement, true);
-            $onlyChain = $readTables !== [];
-            foreach ($readTables as $readTable) {
-                if ($readTable !== 'log_comment_encrypt' && $readTable !== 'log_chain_anchor') {
-                    $onlyChain = false;
-                    break;
-                }
-            }
-            if ($onlyChain) {
-                return;
-            }
-        }
-
-        /* Determine the query type (select, update, insert, delete). */
-        $classified = self::sqlFromOuterVerb($statement);
+        /* Determine the query type (select, update, insert, delete) */
         $querytype = "select";
-        $knownVerb = false;
-        $querytypes = ["select", "update", "insert", "delete", "replace", "alter"];
+        $querytypes = ["select", "update", "insert", "delete","replace"];
         foreach ($querytypes as $qtype) {
-            if (stripos($classified, $qtype) === 0) {
+            if (stripos($statement, $qtype) === 0) {
                 $querytype = $qtype;
-                $knownVerb = true;
                 break;
             }
         }
@@ -714,13 +662,12 @@ class EventAuditLogger implements AuditLoggerInterface
         /* Determine the audit event based on the database tables */
         $eventCategory = EventCategory::Other;
         $category = "other";
-        $matchedTable = '';
 
         /* When searching for table names, truncate the SQL statement,
          * removing any WHERE, SET, or VALUE clauses.
          */
-        $scanSql = $classified;
-        $truncated_sql = str_replace("\n", " ", $classified);
+        $truncated_sql = $statement;
+        $truncated_sql = str_replace("\n", " ", $truncated_sql);
         if ($querytype === "select") {
             $startwhere = stripos($truncated_sql, " where ");
             if ($startwhere > 0) {
@@ -815,16 +762,9 @@ class EventAuditLogger implements AuditLoggerInterface
             return;
         }
 
-        /* A patient-record read belongs to the open chart. A schedule, order,
-         * or lab read does not: one page can name many patients, and charging
-         * them all to the open chart hides the patients that were actually read.
-         * A write keeps the open chart only for the patient record itself.
-         */
+        /* If the event is a patient-record, then note the patient id */
         $pid = 0;
-        $attributesSessionPatient = $querytype === 'select'
-            ? $this->selectHasSessionPatient($eventCategory)
-            : $eventCategory === EventCategory::PatientRecord;
-        if ($attributesSessionPatient) {
+        if ($eventCategory === EventCategory::PatientRecord) {
             $pid = $this->patientRecordPatientId();
         }
 
@@ -1187,9 +1127,6 @@ class EventAuditLogger implements AuditLoggerInterface
         $api = null,
         ?string $recordedAt = null,
     ) {
-        // Reads buffered earlier in this request are written first.
-        // The summary consume empties that buffer before it records, so this does not loop.
-        $this->flushPendingQuerySummary();
         if ($patientId == "NULL") {
             $patientId = null;
         }

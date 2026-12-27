@@ -158,5 +158,4 @@ class AuditChainCheckerTest extends TestCase
 
         return $rows;
     }
-
 }

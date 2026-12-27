@@ -534,7 +534,7 @@ class QuestionnaireAvailabilityService
      */
     private function audit(array $event): void
     {
-        $this->auditLogger->newCommittedEvent('questionnaire-observations', $event[0], $event[1], 1, $event[2]);
+        $this->auditLogger->newEvent('questionnaire-observations', $event[0], $event[1], 1, $event[2]);
     }
 
     /**

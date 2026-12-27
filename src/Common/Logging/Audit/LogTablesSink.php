@@ -576,9 +576,14 @@ readonly class LogTablesSink implements BatchSink
     private function logRejectedEvent(Event $event, DbalException $failure): void
     {
         $logger = $this->logger ?? ServiceContainer::getLogger();
-        $logger->error('An audit event was rejected', [
-            'event' => $event->committedContext(),
+        $context = [
+            'event' => $event->event,
+            'category' => $event->category,
             'exception' => $failure,
-        ]);
+        ];
+        if ($event->committedWrite) {
+            $context['event'] = $event->committedContext();
+        }
+        $logger->error('An audit event was rejected', $context);
     }
 }
