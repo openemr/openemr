@@ -110,13 +110,13 @@ function saveProcedureOrderCodes($formid, $postData): array
                 $order_seq = $existing_seq;
             } else {
                 // INSERT new record - get next sequence
-                $order_seq_result = QueryUtils::querySingleRow(
+                $order_seq = (int) QueryUtils::fetchSingleValue(
                     "SELECT IFNULL(MAX(procedure_order_seq), 0) + 1 AS seq
                      FROM procedure_order_code
                      WHERE procedure_order_id = ?",
+                    'seq',
                     [$formid]
                 );
-                $order_seq = (int)$order_seq_result['seq'];
 
                 insertProcedureOrderCode($formid, $order_seq, $orderCodeData, $ptid);
                 $processedSequences[] = $order_seq;
