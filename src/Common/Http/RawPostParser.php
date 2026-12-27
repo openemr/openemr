@@ -222,6 +222,9 @@ final class RawPostParser
         return $depth > $limit;
     }
 
+    /**
+     * @param array<array-key, mixed> $parsed
+     */
     private static function assign(array &$parsed, string $key, string $value): void
     {
         $trimmed = ltrim($key, ' ');
@@ -249,9 +252,6 @@ final class RawPostParser
         return str_replace([' ', '.'], '_', ltrim($name, ' '));
     }
 
-    /**
-     * @param array<array-key, mixed> $node
-     */
     /**
      * @param array<array-key, mixed> $node
      */
@@ -304,6 +304,9 @@ final class RawPostParser
         self::assignRest($node[$stored], $key, $value, $next);
     }
 
+    /**
+     * @param array<array-key, mixed> $node
+     */
     private static function appendValue(array &$node, mixed $value): bool
     {
         if (array_key_exists(PHP_INT_MAX, $node)) {
