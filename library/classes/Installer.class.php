@@ -1534,33 +1534,31 @@ $config = ' . $configMarker . '; /////////////
         }
         $tables = $this->applicationTableNames();
         if ($tables !== []) {
-            $narrowed = true;
-            foreach (\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::narrowApplicationStatements($this->dbname, $this->login, $this->loginhost) as $statement) {
-                if ($this->execute_sql($statement, false) === false) {
-                    $narrowed = false;
-                    break;
-                }
-            }
-            if ($narrowed) {
-                $grants = \OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::tablePrivilegeStatements(
+            $statements = array_merge(
+                \OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::narrowApplicationStatements(
+                    $this->dbname,
+                    $this->login,
+                    $this->loginhost,
+                ),
+                \OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::tablePrivilegeStatements(
                     $this->dbname,
                     $this->login,
                     $this->loginhost,
                     $tables,
-                );
-                foreach ($grants as $statement) {
-                    if ($this->execute_sql($statement, false) === false) {
-                        $narrowed = false;
-                        break;
+                ),
+            );
+            $applied = 0;
+            foreach ($statements as $statement) {
+                if ($this->execute_sql($statement, false) === false) {
+                    if ($applied > 0) {
+                        $this->grant_privileges();
                     }
-                }
-            }
-            if (!$narrowed) {
-                $this->grant_privileges();
-                $this->disconnect();
-                $this->user_database_connection();
+                    $this->disconnect();
+                    $this->user_database_connection();
 
-                return true;
+                    return true;
+                }
+                $applied++;
             }
         }
 
@@ -1644,7 +1642,7 @@ $config = ' . $configMarker . '; /////////////
                 false
             );
         }
-        if ($check === false) {
+        if (!$check instanceof \mysqli_result) {
             return null;
         }
 
