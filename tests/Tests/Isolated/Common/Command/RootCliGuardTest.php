@@ -71,7 +71,7 @@ final class RootCliGuardTest extends TestCase
         self::assertNotFalse($autoload, 'vendor/autoload.php must exist for the subprocess');
 
         $php = '<?php require ' . var_export($autoload, true) . ';'
-            . ' \\OpenEMR\\Common\\Command\\RootCliGuard::assertNotRoot();'
+            . (' ' . \OpenEMR\Common\Command\RootCliGuard::class . '::assertNotRoot();')
             . ' echo "OK";';
         $tmpScript = tempnam(sys_get_temp_dir(), 'rootcliguard-');
         self::assertNotFalse($tmpScript);
