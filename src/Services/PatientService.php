@@ -482,6 +482,8 @@ class PatientService extends BaseService
                 $config,
                 self::ALLOWED_SORT_COLUMNS
             );
+            // both queries below must put patients with equal sort values in the same order, or a page loses records
+            $orderBy = ($orderBy === "" ? "ORDER BY " : $orderBy . ", ") . "patient_data.uuid";
             $offset = SearchConfigClauseBuilder::buildQueryPaginationClause($pagination);
         } else {
             $orderBy = "";

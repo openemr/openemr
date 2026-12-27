@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Tests\Fixtures\FixtureManager;
 use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
@@ -29,6 +30,8 @@ use PHPUnit\Framework\TestCase;
 final class SearchPaginationLinksApiTest extends TestCase
 {
     private const RECORD_COUNT = 5;
+    private const PATIENT_COUNT = 300;
+    private const PATIENT_MATCH_COUNT = 60;
 
     private ApiTestClient $client;
     private FixtureManager $fixtureManager;
@@ -63,6 +66,7 @@ final class SearchPaginationLinksApiTest extends TestCase
             UuidRegistryCleanup::sweepRowsAndUuidEntries('insurance_companies', 'name LIKE ?', [$this->namePrefix . '%']);
             UuidRegistryCleanup::sweepRowsAndUuidEntries('employer_data', 'name LIKE ?', [$this->namePrefix . '%']);
             UuidRegistryCleanup::sweepRowsAndUuidEntries('insurance_data', 'plan_name LIKE ?', [$this->namePrefix . '%']);
+            UuidRegistryCleanup::sweepRowsAndUuidEntries('patient_data', 'pubpid LIKE ?', [$this->namePrefix . '%']);
             $this->fixtureManager->removePatientFixtures();
             $this->client->cleanupRevokeAuth();
         } finally {
@@ -151,6 +155,40 @@ final class SearchPaginationLinksApiTest extends TestCase
         }
     }
 
+    /**
+     * @return array<string, array{array<string, string>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function patientSortProvider(): array
+    {
+        return [
+            'no sort' => [[]],
+            'sort by a value the patients share' => [['_sort' => 'lname']],
+        ];
+    }
+
+    /**
+     * @param array<string, string> $sort
+     */
+    #[Test]
+    #[DataProvider('patientSortProvider')]
+    public function testPatientNextLinksReachEveryMatchOnce(array $sort): void
+    {
+        $expected = $this->seedPatients();
+        $page = $this->fetch('/apis/default/api/patient', ['lname' => $this->namePrefix, ...$sort, '_count' => '10']);
+        $returned = $this->uuids($page);
+        while (isset($page['links']['next'])) {
+            $this->assertLessThan(self::PATIENT_MATCH_COUNT, count($returned), 'the next links must end');
+            $page = $this->follow($page['links']['next']);
+            $returned = [...$returned, ...$this->uuids($page)];
+        }
+
+        sort($expected);
+        sort($returned);
+        $this->assertSame($expected, $returned);
+    }
+
     #[Test]
     public function testPatientNextLinkKeepsThePageSize(): void
     {
@@ -219,11 +257,47 @@ final class SearchPaginationLinksApiTest extends TestCase
     }
 
     /**
+     * Adds patients whose uuid order differs from the order they were added in. Without that,
+     * an unsorted search can return every match even when its order is not fixed.
+     *
+     * @return list<string> the uuids of the patients whose last name is the name prefix
+     */
+    private function seedPatients(): array
+    {
+        $lastPid = QueryUtils::fetchSingleValue('SELECT MAX(`pid`) AS `pid` FROM `patient_data`', 'pid');
+        $this->assertIsNumeric($lastPid);
+
+        $registry = new UuidRegistry(['table_name' => 'patient_data']);
+        $uuids = [];
+        for ($i = 0; $i < self::PATIENT_COUNT; $i++) {
+            $uuids[] = $registry->createUuid();
+        }
+        sort($uuids);
+
+        $matches = [];
+        foreach (array_keys($uuids) as $i) {
+            // 37 shares no factor with the number of patients, so each uuid is used once
+            $uuid = $uuids[$i * 37 % self::PATIENT_COUNT];
+            $isMatch = $i % intdiv(self::PATIENT_COUNT, self::PATIENT_MATCH_COUNT) === 0;
+            $this->insertRow('patient_data', [
+                'uuid' => $uuid,
+                'pid' => (int) $lastPid + 1 + $i,
+                'pubpid' => $this->namePrefix . ' ' . $i,
+                'lname' => $isMatch ? $this->namePrefix : 'no match',
+            ]);
+            if ($isMatch) {
+                $matches[] = UuidRegistry::uuidToString($uuid);
+            }
+        }
+        return $matches;
+    }
+
+    /**
      * @param array<string, int|string> $row
      */
     private function insertRow(string $table, array $row): void
     {
-        $row['uuid'] = (new UuidRegistry(['table_name' => $table]))->createUuid();
+        $row['uuid'] ??= (new UuidRegistry(['table_name' => $table]))->createUuid();
         $columns = implode(', ', array_map(static fn(string $column): string => "`$column`", array_keys($row)));
         $marks = implode(', ', array_fill(0, count($row), '?'));
         QueryUtils::sqlStatementThrowException("INSERT INTO `$table` ($columns) VALUES ($marks)", array_values($row));
@@ -237,9 +311,32 @@ final class SearchPaginationLinksApiTest extends TestCase
     {
         $response = $this->client->get($endpoint, $params);
         $this->assertSame(200, $response->getStatusCode(), $endpoint . '?' . http_build_query($params) . ' returned ' . $response->getBody());
-        /** @var array{data: list<array{uuid: string}>, links: array{first: string, previous?: string, next?: string}} $body */
-        $body = json_decode((string) $response->getBody(), true);
-        return $body;
+        $body = Json::decode((string) $response->getBody());
+        $this->assertIsArray($body);
+
+        $records = $body['data'] ?? null;
+        $this->assertIsArray($records);
+        $data = [];
+        foreach ($records as $record) {
+            $this->assertIsArray($record);
+            $uuid = $record['uuid'] ?? null;
+            $this->assertIsString($uuid);
+            $data[] = ['uuid' => $uuid];
+        }
+
+        $bodyLinks = $body['links'] ?? null;
+        $this->assertIsArray($bodyLinks);
+        $first = $bodyLinks['first'] ?? null;
+        $this->assertIsString($first);
+        $links = ['first' => $first];
+        foreach (['previous', 'next'] as $name) {
+            if (array_key_exists($name, $bodyLinks)) {
+                $link = $bodyLinks[$name];
+                $this->assertIsString($link);
+                $links[$name] = $link;
+            }
+        }
+        return ['data' => $data, 'links' => $links];
     }
 
     /**
