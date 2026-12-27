@@ -21,7 +21,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Documents\DocumentOwner;
+use OpenEMR\Documents\DicomViewerDocument;
 use OpenEMR\Services\MessageService;
 
 // Auth if core or portal.
@@ -64,7 +64,10 @@ if ($action === 'save' || $action === 'fetch') {
         AccessDeniedHelper::deny("Invalid document id for DICOM image state");
     }
     $doc = new Document($doc_id);
-    if (!DocumentOwner::isValid($doc->get_id(), $doc->get_foreign_id()) || !$doc->can_access()) {
+    if (
+        !DicomViewerDocument::canHaveSettings($doc->get_id(), $doc->get_foreign_id(), $doc->get_mimetype())
+        || !$doc->can_access()
+    ) {
         AccessDeniedHelper::deny("Unauthorized attempt to access document $doc_id via DICOM image state");
     }
 

@@ -343,7 +343,9 @@ final class DocumentAccessTest extends TestCase
         bool $saves,
     ): void {
         $pid = $hasPatient ? $this->addPatient($this->admin, $this->adminToken) : '00';
-        $document = $this->upload($pid, self::PATIENT_ID_CARD, self::letters() . '.txt', 'Contents');
+        // The server knows a DICOM file by this marker after the first 128 bytes.
+        $image = str_repeat("\0", 128) . 'DICM' . str_repeat("\0", 128);
+        $document = $this->upload($pid, self::PATIENT_ID_CARD, self::letters() . '.dcm', $image);
         $original = 'Original ' . self::letters();
         $this->viewerSettings($this->admin, $this->adminToken, 'save', $document, $original);
         $permissions = [self::DEMOGRAPHICS, $permission];
@@ -372,6 +374,21 @@ final class DocumentAccessTest extends TestCase
     {
         foreach (['save', 'fetch'] as $action) {
             $response = $this->viewerSettings($this->admin, $this->adminToken, $action, '999999999', 'Settings');
+            $this->assertSame(403, $response->getStatusCode(), $action);
+        }
+    }
+
+    /**
+     * An unassigned document can keep something else where the settings are saved: a C-CDA waiting to
+     * be imported keeps its validation report there.
+     */
+    #[Test]
+    public function anotherKindOfDocumentWithoutAPatientHasNoViewerSettings(): void
+    {
+        $document = $this->upload('00', self::MEDICAL_RECORD, self::letters() . '.txt', 'Contents');
+
+        foreach (['save', 'fetch'] as $action) {
+            $response = $this->viewerSettings($this->admin, $this->adminToken, $action, $document, 'Settings');
             $this->assertSame(403, $response->getStatusCode(), $action);
         }
     }
