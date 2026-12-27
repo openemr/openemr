@@ -893,7 +893,8 @@ if (! $_REQUEST['form_csvexport']) {
             </div>
         </div>
     </div><!--end of container div-->
-    <?php assert(isset($oemr_ui)); $oemr_ui->oeBelowContainerDiv();?>
+    <?php assert(isset($oemr_ui));
+    $oemr_ui->oeBelowContainerDiv();?>
 </body>
 
 </html>
