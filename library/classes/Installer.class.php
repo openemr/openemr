@@ -1651,12 +1651,15 @@ $config = ' . $configMarker . '; /////////////
         // advertising "configured" while gacl_groups_aro_map had no
         // admin row — manifesting as a flaky AclMain::aclCheckCore()
         // failure in Kubernetes CI.
+        $this->installAuditChainKey();
+        if (!$this->openLedgerHasChainKey()) {
+            return false;
+        }
+
         $this->logger->debug('Committing configuration file ($config = 1)');
         if (! $this->write_configuration_file(configured: true)) {
             return false;
         }
-
-        $this->installAuditChainKey();
 
         return true;
     }
@@ -1695,6 +1698,34 @@ $config = ' . $configMarker . '; /////////////
             return;
         }
         \OpenEMR\Common\Logging\Audit\AuditChainKey::provisionOpenLedger($siteDir, $alreadyChained);
+    }
+
+    private function openLedgerHasChainKey(): bool
+    {
+        if (!$this->dbh instanceof \mysqli) {
+            return true;
+        }
+        $siteDir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+        if ($siteDir === '' && str_ends_with($this->conffile, '/sqlconf.php')) {
+            $siteDir = dirname($this->conffile);
+        }
+        if ($siteDir === '' || $siteDir === '.' || $siteDir === '/') {
+            return true;
+        }
+        try {
+            $result = $this->dbh->query(
+                "SELECT 1 FROM log_comment_encrypt WHERE version >= 5 AND chain IS NOT NULL AND chain <> '' LIMIT 1"
+            );
+            $alreadyChained = $result instanceof \mysqli_result && $result->fetch_row() !== null;
+            if ($result instanceof \mysqli_result) {
+                $result->free();
+            }
+        } catch (\mysqli_sql_exception) {
+            return true;
+        }
+
+        return $alreadyChained
+            || \OpenEMR\Common\Logging\Audit\AuditChainKey::stored($siteDir);
     }
 
     /**

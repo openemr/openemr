@@ -649,6 +649,7 @@ header('Content-type: text/html; charset=utf-8');
                     // recorded the current version, so check the duplicates too.
                     $aclStillBehind = PendingUpgrades::compare($versionService->getSoftwareVersion(), $recordedVersion)->acl
                         || $aclMerger->pending('Clinicians', 'write') !== [];
+                    $chainKeyMissing = false;
                     if ($failureCount > 0) {
                         // Leave the version behind so the upgrade can run again
                         // once the failed statements are fixed.
@@ -660,8 +661,7 @@ header('Content-type: text/html; charset=utf-8');
                             ? 'Updating version indicators. ' . xlt('Patch was also installed, updating version patch indicator')
                             : 'Updating version indicators';
 
-                        echo "<p class='text-success'>" . $line . "...</p><br />\n";
-                        $versionService->update($desiredVersion);
+                        $keyReady = false;
                         try {
                             $chainedRow = \OpenEMR\Common\Database\QueryUtils::querySingleRow(
                                 "SELECT 1 AS found FROM log_comment_encrypt WHERE version >= 5 AND chain IS NOT NULL AND chain <> '' LIMIT 1",
@@ -669,22 +669,43 @@ header('Content-type: text/html; charset=utf-8');
                                 false,
                             );
                             $siteDir = $GLOBALS['OE_SITE_DIR'] ?? '';
+                            $site = is_string($siteDir) ? $siteDir : '';
                             \OpenEMR\Common\Logging\Audit\AuditChainKey::provisionOpenLedger(
-                                is_string($siteDir) ? $siteDir : '',
+                                $site,
                                 is_array($chainedRow),
                             );
+                            $keyReady = is_array($chainedRow)
+                                || \OpenEMR\Common\Logging\Audit\AuditChainKey::stored($site);
                         } catch (\OpenEMR\Common\Database\SqlQueryException) {
-                            // The chain table is not readable. Do not mint a key over an unknown ledger.
+                            $keyReady = false;
                         }
-
-                        $outcome = $aclStillBehind
-                            ? '<p class="text-danger">' . xlt('The database upgrade finished, but the access controls are still behind. Fix the errors shown above, then run the upgrade again.') . '</p>'
-                            : "<p><p class='text-success'>" . xlt("Database and Access Control upgrade finished.") . "</p></p>";
+                        if (!$keyReady) {
+                            $chainKeyMissing = true;
+                            $outcome = '<p class="text-danger">'
+                                . xlt('The audit chain key was not stored. The database version was not updated.')
+                                . ' '
+                                . xlt('Fix the site directory, then run the upgrade again.')
+                                . '</p>';
+                        } else {
+                            echo "<p class='text-success'>" . $line . "...</p><br />\n";
+                            $versionService->update($desiredVersion);
+                            if ($aclStillBehind) {
+                                $outcome = '<p class="text-danger">'
+                                    . xlt('The database upgrade finished, but the access controls are still behind.')
+                                    . ' '
+                                    . xlt('Fix the errors shown above, then run the upgrade again.')
+                                    . '</p>';
+                            } else {
+                                $outcome = "<p><p class='text-success'>"
+                                    . xlt('Database and Access Control upgrade finished.')
+                                    . '</p></p>';
+                            }
+                        }
                     }
 
                     echo $outcome . PHP_EOL . '</div></body></html>' . PHP_EOL;
                     $upgradeLock->release();
-                    exit($isCli && ($failureCount > 0 || $aclStillBehind) ? 1 : 0);
+                    exit($isCli && ($failureCount > 0 || $aclStillBehind || $chainKeyMissing) ? 1 : 0);
                 }
                 if ($formSubmitted && !$formAccepted) {
                     echo '<p class="text-danger">' . xlt('The upgrade did not start because the form had expired. Submit it again.') . '</p>' . PHP_EOL;

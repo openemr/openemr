@@ -70,6 +70,17 @@ final readonly class AuditChainKey
      * An already-chained ledger keeps a missing key missing, so a new
      * key cannot make the old links look valid.
      */
+    public static function stored(string $siteDir): bool
+    {
+        try {
+            self::fromSiteDirectory($siteDir, false);
+
+            return true;
+        } catch (\RuntimeException) {
+            return false;
+        }
+    }
+
     public static function provisionOpenLedger(string $siteDir, bool $alreadyChained): void
     {
         if ($alreadyChained || $siteDir === '' || !is_dir($siteDir)) {

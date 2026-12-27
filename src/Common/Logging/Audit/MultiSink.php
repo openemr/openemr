@@ -27,6 +27,21 @@ readonly class MultiSink implements BatchSink
     public function record(Event $event): void
     {
         foreach ($this->sinks as $sink) {
+            if (!$sink instanceof BatchSink) {
+                continue;
+            }
+            $sink->record($event);
+            try {
+                $sink->flush();
+            } catch (\RuntimeException $failure) {
+                $sink->reportUnwrittenCommitted($failure);
+                return;
+            }
+        }
+        foreach ($this->sinks as $sink) {
+            if ($sink instanceof BatchSink) {
+                continue;
+            }
             $sink->record($event);
         }
     }
