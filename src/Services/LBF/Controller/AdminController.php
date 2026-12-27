@@ -26,6 +26,7 @@ use OpenEMR\Services\LBF\ScreenAccess;
 use OpenEMR\Services\LBF\StatementRepository;
 use OpenEMR\Services\LBF\Values;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -325,7 +326,7 @@ class AdminController
     private function redirectAfterChange(string $formId, string $notice): never
     {
         $url = self::editorLocation($this->bootstrap->pageUrl('admin'), $formId, $notice);
-        header('Location: ' . $url, true, 302);
+        (new RedirectResponse($url, Response::HTTP_FOUND))->send();
         exit;
     }
 

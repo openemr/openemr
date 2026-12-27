@@ -19,6 +19,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\LBF\Controller\GenerateController;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -88,7 +89,7 @@ final readonly class OpenForm
                 . '&formid=' . $instanceId
                 . '&patientid=' . $pid
                 . '&visitid=' . $encounter;
-            header('Location: ' . $url, true, 302);
+            (new RedirectResponse($url, Response::HTTP_FOUND))->send();
             return;
         }
 
@@ -103,7 +104,7 @@ final readonly class OpenForm
             . rawurlencode((string) $encounter)
             . '&set_pid=' . rawurlencode((string) $pid)
             . '&csrf_token_form=' . rawurlencode($token);
-        header('Location: ' . $url, true, 302);
+        (new RedirectResponse($url, Response::HTTP_FOUND))->send();
     }
 
     /**

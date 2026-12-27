@@ -937,6 +937,16 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
         ) {
             echo "<div class='w-100' id='partable'>";
             $divnos = 1;
+            $lbfMayPrint = false;
+            if (!$is_group) {
+                $printPid = \OpenEMR\Services\LBF\Values::asInt($pid);
+                $printEncounter = \OpenEMR\Services\LBF\Values::asInt($encounter);
+                if ($printPid > 0 && $printEncounter > 0) {
+                    $lbfPolicy = (new \OpenEMR\Services\LBF\LbfReader())->encounterPolicy($printPid, $printEncounter);
+                    $lbfMayPrint = is_array($lbfPolicy)
+                        && \OpenEMR\Services\LBF\OpenForm::mayOpenEncounter($lbfPolicy);
+                }
+            }
             foreach ($result as $iter) {
                 $formdir = $iter['formdir'];
 
@@ -1045,7 +1055,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     }
                 }
 
-                if (str_starts_with((string) $formdir, 'LBF')) {
+                if (str_starts_with((string) $formdir, 'LBF') && $lbfMayPrint) {
                     // A link for a nice printout of the LBF
                     echo "<a target='_blank' " .
                         "href='" . attr($rootdir . '/forms/LBF/printable.php?' . QueryString::buildUntyped([

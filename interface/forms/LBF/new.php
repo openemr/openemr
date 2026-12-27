@@ -252,9 +252,16 @@ $saveRequested =
     !empty($_POST['bn_save_close']);
 $statementField = '';
 $statementLookupFailed = false;
+$openedStatementField = '';
+if ($saveRequested) {
+    $openedStatementPosted = \OpenEMR\Common\Http\CurrentRequest::get()->request->get('form_statement_field');
+    $openedStatementField = is_string($openedStatementPosted) ? $openedStatementPosted : '';
+}
 if ($saveRequested && $formid && is_string($formname)) {
     try {
-        $statementField = (new LayoutCatalog())->paragraphField($formname);
+        $statementField = (new LayoutCatalog())->protectedParagraphField($formname);
+    } catch (\InvalidArgumentException) {
+        $statementField = '';
     } catch (SqlQueryException $statementLookupError) {
         ServiceContainer::getLogger()->error('Could not check statement paragraph field before saving LBF form', [
             'exception' => $statementLookupError,
@@ -414,8 +421,50 @@ if ($saveRequested && !$statementLookupFailed) {
         }
 
         // It's a normal form field, save to lbf_data.
+        // Generation may have written the previous destination after this
+        // form opened. Leave that stored text when it no longer matches
+        // the copy the editor loaded.
+        if (
+            $formid
+            && $openedStatementField !== ''
+            && $field_id === $openedStatementField
+            && $openedStatementField !== $statementField
+        ) {
+            $openedStored = '';
+            $openedRow = QueryUtils::querySingleRow(
+                <<<'SQL'
+                SELECT field_value
+                FROM lbf_data
+                WHERE
+                    form_id = ?
+                    AND field_id = ?
+                SQL,
+                [$formid, $field_id]
+            );
+            if (is_array($openedRow)) {
+                $rawOpened = $openedRow['field_value'] ?? '';
+                $openedStored = is_scalar($rawOpened) ? (string) $rawOpened : '';
+            }
+            $openedBaseline = \OpenEMR\Common\Http\CurrentRequest::get()->request->getString('form_statement_baseline');
+            if (
+                !GenerateController::paragraphIsCurrent(
+                    $openedBaseline,
+                    (int) $my_form_id,
+                    $openedStatementField,
+                    $openedStored
+                )
+            ) {
+                continue;
+            }
+        }
         // A statement paragraph opened before generate ran must not replace that text.
-        if ($formid && $field_id === $statementField && $statementField !== '') {
+        // A destination chosen after the form opened is an ordinary field on this post.
+        if (
+            $formid
+            && $field_id === $statementField
+            && $statementField !== ''
+            && ($openedStatementField === '' || $openedStatementField === $statementField)
+        ) {
             $storedText = '';
             $storedRow = QueryUtils::querySingleRow(
                 <<<'SQL'
@@ -1066,8 +1115,10 @@ if ($saveRequested && !$statementLookupFailed) {
         $renderedStatementLoaded = false;
         if ($formid) {
             try {
-                $renderedStatementField = is_string($formname) ? (new LayoutCatalog())->paragraphField($formname) : '';
-            } catch (SqlQueryException) {
+                $renderedStatementField = is_string($formname)
+                    ? (new LayoutCatalog())->protectedParagraphField($formname)
+                    : '';
+            } catch (SqlQueryException | \InvalidArgumentException) {
                 $renderedStatementField = '';
             }
             if ($renderedStatementField !== '') {
@@ -1096,6 +1147,23 @@ if ($saveRequested && !$statementLookupFailed) {
                 $statementBaselineInput = "<input type='hidden' name='form_statement_baseline' value='"
                     . attr($baselineValue)
                     . "' />\n";
+                $statementBaselineInput .= "<input type='hidden' name='form_statement_field' value='"
+                    . attr($renderedStatementField)
+                    . "' />\n";
+            } elseif ($statementLookupFailed) {
+                $postedStatement = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
+                $postedBaseline = $postedStatement['form_statement_baseline'] ?? null;
+                $postedField = $postedStatement['form_statement_field'] ?? null;
+                if (is_string($postedBaseline)) {
+                    $statementBaselineInput = "<input type='hidden' name='form_statement_baseline' value='"
+                        . attr($postedBaseline)
+                        . "' />\n";
+                }
+                if (is_string($postedField) && $postedField !== '') {
+                    $statementBaselineInput .= "<input type='hidden' name='form_statement_field' value='"
+                        . attr($postedField)
+                        . "' />\n";
+                }
             }
         }
         echo "<form method='post' class='form-inline' " .

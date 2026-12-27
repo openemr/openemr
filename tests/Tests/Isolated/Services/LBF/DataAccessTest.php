@@ -35,6 +35,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         public int $transactions = 0;
         public bool $lockSucceeds = true;
         public ?\Throwable $fetchFailure = null;
+        public ?\Throwable $formsFailure = null;
         public bool $unlockThrows = false;
         /** @var list<array{op:string,name:string}> */
         public array $locks = [];
@@ -87,6 +88,11 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         public function querySingleRow(string $sql, array $params = []): mixed
         {
             $this->calls[] = ['op' => 'one', 'sql' => $sql, 'binds' => $params];
+            if ($this->formsFailure !== null && str_contains($sql, 'module_lbf_statement_forms')) {
+                $failure = $this->formsFailure;
+                $this->formsFailure = null;
+                throw $failure;
+            }
             if (
                 str_contains($sql, 'layout_group_properties')
                 && str_contains($sql, 'grp_activity = 1')
@@ -1172,6 +1178,66 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                 'statement_text' => 'Mild.',
                 'enabled' => 1,
             ]);
+        }
+
+
+        /**
+         * A layout with no rules does not treat summary_comments as a statement field.
+         */
+        public function testARulelessLayoutDoesNotProtectSummaryComments(): void
+        {
+            $catalog = new LayoutCatalog($this->sql);
+            $this->sql->queue[] = null;
+            $this->sql->queue[] = null;
+            $this->assertSame('', $catalog->protectedParagraphField('LBFecho'));
+
+            $this->sql->queue[] = null;
+            $this->sql->queue[] = ['id' => 9];
+            $this->sql->queue[] = [
+                [
+                    'field_id' => 'summary_comments',
+                    'data_type' => 3,
+                    'title' => 'Sum',
+                    'list_id' => '',
+                    'seq' => 1,
+                    'group_id' => '1',
+                    'source' => 'F',
+                    'edit_options' => '',
+                    'max_length' => 0,
+                ],
+            ];
+            $this->assertSame('summary_comments', $catalog->protectedParagraphField('LBFecho'));
+        }
+
+        /**
+         * A missing destination table does not block a layout that has no rules.
+         */
+        public function testAMissingStatementTableDoesNotProtectARulelessLayout(): void
+        {
+            $catalog = new LayoutCatalog($this->sql);
+            $this->sql->formsFailure = new \OpenEMR\Common\Database\SqlQueryException(
+                "SELECT paragraph_field_id FROM module_lbf_statement_forms WHERE form_id = ?",
+                "Table 'openemr.module_lbf_statement_forms' doesn't exist",
+                sqlError: "Table 'openemr.module_lbf_statement_forms' doesn't exist",
+            );
+            $this->sql->queue[] = null;
+            $this->assertSame('', $catalog->protectedParagraphField('LBFecho'));
+        }
+
+        /**
+         * A destination read that fails still stops a save when rules exist.
+         */
+        public function testAFailedDestinationReadStillFailsWhenRulesExist(): void
+        {
+            $catalog = new LayoutCatalog($this->sql);
+            $this->sql->formsFailure = new \OpenEMR\Common\Database\SqlQueryException(
+                "SELECT paragraph_field_id FROM module_lbf_statement_forms WHERE form_id = ?",
+                'Deadlock found',
+                sqlError: 'Deadlock found',
+            );
+            $this->sql->queue[] = ['id' => 5];
+            $this->expectException(\OpenEMR\Common\Database\SqlQueryException::class);
+            $catalog->protectedParagraphField('LBFecho');
         }
 
     }

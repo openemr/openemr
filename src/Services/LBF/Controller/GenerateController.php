@@ -39,6 +39,7 @@ use OpenEMR\Services\LBF\StatementParagraph;
 use OpenEMR\Services\LBF\StatementRepository;
 use OpenEMR\Services\LBF\Values;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -759,7 +760,7 @@ class GenerateController
             . '&instance_id=' . $instanceId
             . '&dest=' . rawurlencode($dest)
             . '&csrf_token_form=' . rawurlencode($token);
-        header('Location: ' . $url, true, 302);
+        (new RedirectResponse($url, Response::HTTP_FOUND))->send();
         exit;
     }
 

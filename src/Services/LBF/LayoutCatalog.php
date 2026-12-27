@@ -168,7 +168,79 @@ class LayoutCatalog
             return '';
         }
 
+
         return self::textareaId($this->fieldMeta($formId), $configured);
+    }
+
+    /**
+     * Field this save must not clobber.
+     *
+     * A layout with no configured destination and no rules has nothing
+     * to protect, including summary_comments. A missing statement table
+     * is the same as no rules. A failed read of the destination is
+     * ignored only when this layout has no rules.
+     *
+     * @throws \InvalidArgumentException When the form is not an active LBF layout.
+     * @throws SqlQueryException When the destination cannot be read and rules exist.
+     */
+    public function protectedParagraphField(string $formId): string
+    {
+        Identifiers::assertLayoutId($formId);
+        $formsFailed = null;
+        $configured = '';
+        try {
+            $configured = $this->configuredParagraphField($formId);
+        } catch (SqlQueryException $e) {
+            if (!self::missingStatementTable($e)) {
+                $formsFailed = $e;
+            }
+        }
+        if (!$this->hasRules($formId)) {
+            return '';
+        }
+        if ($formsFailed instanceof SqlQueryException) {
+            throw $formsFailed;
+        }
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        return self::textareaId($this->fieldMeta($formId), 'summary_comments');
+    }
+
+    /**
+     * True when this layout has at least one statement rule.
+     *
+     * A missing rules table means the feature is not installed.
+     *
+     * @throws SqlQueryException When the rules table cannot be read for another reason.
+     */
+    public function hasRules(string $formId): bool
+    {
+        Identifiers::assertLayoutId($formId);
+        try {
+            $row = Values::assocRow($this->sql->querySingleRow(
+                "SELECT id FROM module_lbf_statement_rules WHERE form_id = ? LIMIT 1",
+                [$formId]
+            ));
+        } catch (SqlQueryException $e) {
+            if (self::missingStatementTable($e)) {
+                return false;
+            }
+            throw $e;
+        }
+
+        return $row !== null;
+    }
+
+    /**
+     * True when the driver says the statement table is not there.
+     */
+    public static function missingStatementTable(SqlQueryException $error): bool
+    {
+        $text = $error->sqlError !== '' ? $error->sqlError : $error->getMessage();
+
+        return str_contains($text, "doesn't exist") || str_contains($text, '1146');
     }
 
     /**
