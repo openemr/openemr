@@ -2609,6 +2609,32 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(4, $captured[0]->patientId);
     }
 
+    public function testAStraightJoinDeleteStaysOnThePatient(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'DELETE users, p FROM users STRAIGHT_JOIN patient_data p ON p.providerID = users.id WHERE p.pid = 9',
+            true,
+        );
+
+        self::assertSame('patient-record-delete', $captured[0]->event);
+    }
+
     public function testADeleteOfThePatientAliasBesideUsersStaysOnThePatient(): void
     {
         $captured = [];
