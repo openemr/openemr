@@ -62,7 +62,7 @@ class ClientEntity implements ClientEntityInterface
     /**
      * @var bool true if the authorization flow (authentication and scope authorization) should be skipped for logged in ehr users
      */
-    private $skipEHRLaunchAuthorizationFlow;
+    private bool $skipEHRLaunchAuthorizationFlow;
 
 
     private int $dsiType;

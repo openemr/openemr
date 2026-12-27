@@ -42,17 +42,17 @@ class InsuranceCompanyService extends BaseService
     /**
      * @var null | array $cqm_sops cached CQM SOPS
      */
-    private $cqm_sops;
+    private ?array $cqm_sops = null;
 
     /**
      * @var null | array $types cached insurance types
      */
-    private $types;
+    private ?array $types = null;
 
     /**
      * @var null | array $claim_types cached claim types
      */
-    private $claim_types;
+    private ?array $claim_types = null;
 
 
     public function __construct()

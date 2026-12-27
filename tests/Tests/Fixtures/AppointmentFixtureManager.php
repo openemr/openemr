@@ -26,10 +26,7 @@ class AppointmentFixtureManager
 {
     const FIXTURE_PREFIX = "test-fixture";
 
-    /**
-     * @var bool
-     */
-    private $hasInstalledDependencies = false;
+    private bool $hasInstalledDependencies = false;
 
     public function __construct(
         private readonly FixtureManager $patientFixtureManager = new FixtureManager(),

@@ -91,8 +91,8 @@ class UuidRegistry
     private $table_vertical;  // false or array. if table is vertical, will store the critical columns (uuid set for matching columns)
     private $disable_tracker; // disable check and storage of uuid in the main uuid_registry table
     private $couchdb;         // blank or string (documents or ccda label for now, which represents the tables that hold the doc ids).
-    private $document_drive;  // set to true if this is for labeling a document saved to drive
-    private $mapped;          // set to true if this was mapped in uuid_mapping table
+    private readonly int $document_drive;  // set to true if this is for labeling a document saved to drive
+    private readonly int $mapped;          // set to true if this was mapped in uuid_mapping table
 
     public function __construct($associations = [])
     {

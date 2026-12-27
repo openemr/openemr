@@ -23,7 +23,7 @@ class Totp
     /** @var bool|string - totp hashed secret */
     private $_secret = false;
     /** @var string - issuer mentioned in the QR App  */
-    private $_issuer = "OpenEMR";
+    private string $_issuer = "OpenEMR";
 
     /**
      * @param string|false $secret - user secret or false to generate

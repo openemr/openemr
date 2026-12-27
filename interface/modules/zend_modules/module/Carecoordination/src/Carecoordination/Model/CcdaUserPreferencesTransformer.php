@@ -28,7 +28,7 @@ class CcdaUserPreferencesTransformer
     /**
      * @var int the maximum number of clinical section contents to display in the ccda
      */
-    private $maxSections;
+    private int $maxSections;
 
     /**
      * @param int|null $maxSections The maximum number of sections to display, null or 0 for unlimited

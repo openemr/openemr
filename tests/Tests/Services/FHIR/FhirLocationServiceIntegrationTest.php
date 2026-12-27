@@ -33,12 +33,12 @@ final class FhirLocationServiceIntegrationTest extends TestCase
     /**
      * @var array Test data UUIDs for cleanup
      */
-    private $testDataUuids = [];
+    private array $testDataUuids = [];
 
     /**
      * @var array Test facility IDs for cleanup
      */
-    private $testFacilityIds = [];
+    private array $testFacilityIds = [];
 
     protected function setUp(): void
     {

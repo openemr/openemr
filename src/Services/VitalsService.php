@@ -43,7 +43,7 @@ class VitalsService extends BaseService
     /**
      * @var bool whether vital measurement for records retrieved should be converted based upon global settings.
      */
-    private $shouldConvertVitalMeasurements;
+    private bool $shouldConvertVitalMeasurements;
 
     private $dispatcher;
     private $units_of_measurement;

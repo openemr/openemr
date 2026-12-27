@@ -42,7 +42,7 @@ class FormVitalsController
     /**
      * @var array Hashmap of list option vital interpretations where the key is the option_id from list_options
      */
-    private $interpretationsList = [];
+    private readonly array $interpretationsList;
 
     public function __construct(public $template_mod = "general", public $context = '')
     {

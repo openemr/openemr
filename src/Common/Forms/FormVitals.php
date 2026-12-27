@@ -71,7 +71,7 @@ class FormVitals extends ORDataObject
     /**
      * @var FormVitalDetails[]
      */
-    private $_vitals_details = [];
+    private array $_vitals_details = [];
 
     /**
      * @var int Foreign key reference to the encounter (inside form_encounter) this vitals belongs to.

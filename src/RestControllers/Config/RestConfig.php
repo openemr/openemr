@@ -57,7 +57,7 @@ class RestConfig
     public static $server_document_root;
     public static $publicKey;
     private static $INSTANCE;
-    private static $IS_INITIALIZED = false;
+    private static bool $IS_INITIALIZED = false;
     private static bool $notRestCall = false;
 
     /** prevents external construction */

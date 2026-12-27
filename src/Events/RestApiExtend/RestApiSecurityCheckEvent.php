@@ -23,7 +23,7 @@ class RestApiSecurityCheckEvent extends Event
 {
     const EVENT_HANDLE = 'api.route.security.check';
 
-    private $scopeType;
+    private string $scopeType;
 
     /**
      * @var bool Whether to skip the OpenEMR core security checks and return a valid security check response

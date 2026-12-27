@@ -29,10 +29,8 @@ class InstModuleTable
 {
     /**
      * The path for the zend modules locations
-     *
-     * @var string
      */
-    private $module_zend_path;
+    private readonly string $module_zend_path;
 
     public const MODULE_TYPE_ZEND = 1;
     public const MODULE_TYPE_CUSTOM = 0;

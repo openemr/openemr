@@ -44,7 +44,7 @@ class Bootstrap
     /**
      * @var string The folder name of the module.  Set dynamically from searching the filesystem.
      */
-    private $moduleDirectoryName;
+    private readonly string $moduleDirectoryName;
 
     private ?Environment $twig = null;
 

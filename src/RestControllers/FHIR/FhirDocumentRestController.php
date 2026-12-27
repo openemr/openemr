@@ -34,7 +34,7 @@ class FhirDocumentRestController
     /**
      * @var IDocumentDownloader[]  Hash map of mime types to IDocumentDownloader classes
      */
-    private $mimeTypeHandlers;
+    private array $mimeTypeHandlers;
 
     /**
      * @var BaseDocumentDownloader Default document downloader
