@@ -50,15 +50,9 @@ return [
         $sinks = [];
         $auditConn = $c->get(ConnectionManager::class)
             ->get(ConnectionType::NonAudited);
-        // Future: make this configurable
-        $failOpen = false;
-        $globals = \OpenEMR\Core\OEGlobalsBag::getInstance();
-        if ($globals->has('audit_log_on_failure')) {
-            $failOpen = $globals->getString('audit_log_on_failure') === 'open';
-        }
         $sinks[] = new Audit\LogTablesSink(
             conn: $auditConn,
-            failOpen: $failOpen,
+            failOpen: false,
             logger: $c->get(\Psr\Log\LoggerInterface::class),
         );
         if ($c->getBool('ATNA_ENABLED')) {
