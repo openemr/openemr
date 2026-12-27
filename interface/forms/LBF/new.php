@@ -304,6 +304,7 @@ if (
     require_once($srcdir . "/validation/LBF_Validation.php");
     $layoutConstraintJson = LBF_Validation::generate_validate_constraints($formname);
     $layoutRules = \OpenEMR\Common\Forms\LayoutFieldConstraint::map(is_string($layoutConstraintJson) ? $layoutConstraintJson : '');
+    $layoutRuleRejected = false;
     while ($frow = sqlFetchArray($fres)) {
         $field_id = $frow['field_id'];
         $data_type = $frow['data_type'];
@@ -331,6 +332,7 @@ if (
                 && is_array($typedFormat)
                 && \OpenEMR\Common\Forms\LayoutFieldConstraint::rejects(trim($postedDate), ['format' => $typedFormat]) !== null
             ) {
+                $layoutRuleRejected = true;
                 $skippedRule = xl('A value was not saved because it does not match the rule for this field.');
                 if ($alertmsg === '') {
                     $alertmsg = $skippedRule;
@@ -349,6 +351,7 @@ if (
             }
             $dateFormat = OEGlobalsBag::getInstance()->getInt('date_display_format');
             if (\OpenEMR\Common\Forms\LayoutFieldConstraint::rejects((string) $value, $storedRule, $dateFormat) !== null) {
+                $layoutRuleRejected = true;
                 $skippedRule = xl('A value was not saved because it does not match the rule for this field.');
                 if ($alertmsg === '') {
                     $alertmsg = $skippedRule;
@@ -437,8 +440,30 @@ if (
             }
             if ($touchedEmployer) {
                 $previousEmployer = $employerService->getMostRecentEmployerData($pid);
-                $employerRow = is_array($previousEmployer) ? $previousEmployer : [];
-                unset($employerRow['id'], $employerRow['date'], $employerRow['uuid']);
+                if (is_array($previousEmployer)) {
+                    $employerRow = $previousEmployer;
+                    unset($employerRow['id'], $employerRow['date'], $employerRow['uuid']);
+                } else {
+                    // A rejected occupation is absent here. The first history
+                    // row still keeps the chart value.
+                    $employerRow = [];
+                    $chartEmployer = QueryUtils::querySingleRow(
+                        <<<'SQL'
+                        SELECT occupation, industry
+                        FROM patient_data
+                        WHERE pid = ?
+                        SQL,
+                        [$pid]
+                    );
+                    if (is_array($chartEmployer)) {
+                        foreach (['occupation', 'industry'] as $chartName) {
+                            $chartValue = $chartEmployer[$chartName] ?? null;
+                            if (is_string($chartValue)) {
+                                $employerRow[$chartName] = $chartValue;
+                            }
+                        }
+                    }
+                }
                 foreach (['occupation', 'industry'] as $employerName) {
                     if (array_key_exists($employerName, $newPatientData)) {
                         $employerRow[$employerName] = $newPatientData[$employerName];
@@ -471,8 +496,8 @@ if (
         }
         // If there is an inventory error then no services or products will be saved, and
         // the form will be redisplayed with an error alert and everything else saved.
-        // A layout-rule message stays on the screen and does not block the fee sheet.
-        if ($inventoryAlert === '') {
+        // A rejected clinical field is not saved, so neither are its charges.
+        if ($inventoryAlert === '' && !$layoutRuleRejected) {
             // The save prices a new line at the patient's level when the user can't see prices.
             $fs->updatePriceLevel($_POST['form_fs_pricelevel']);
             $fs->save($bill, $prod, null, null);
@@ -2060,7 +2085,7 @@ if (
                         });
                     });
                     <?php }
-                    if (empty($is_core) && !empty($_POST['bn_save_continue'])) { ?>
+                    if (empty($is_core) && !empty($_POST['bn_save_continue']) && !$alertmsg) { ?>
                     /* post event to portal with current formid from save/edit action */
                     parent.postMessage({formid:<?php echo attr($formid) ?>}, window.location.origin);
                     <?php } ?>

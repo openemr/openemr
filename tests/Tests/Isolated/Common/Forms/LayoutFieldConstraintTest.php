@@ -112,7 +112,9 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertSame('url', LayoutFieldConstraint::rejects('https://example..com', ['url' => true]));
         $this->assertSame('url', LayoutFieldConstraint::rejects('https://a-.b', ['url' => true]));
         $this->assertSame('url', LayoutFieldConstraint::rejects('https://[:::]', ['url' => true]));
+        $this->assertSame('url', LayoutFieldConstraint::rejects('https://[a]', ['url' => true]));
         $this->assertNull(LayoutFieldConstraint::rejects('https://[::1]/a', ['url' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('https://[a::]/a', ['url' => true]));
         $this->assertStringContainsString('match[2] === String(port)', LayoutFieldConstraint::checkerSource());
     }
 
@@ -247,4 +249,15 @@ final class LayoutFieldConstraintTest extends TestCase
 
         $this->assertNull(LayoutFieldConstraint::rejects('ABC', $rule));
     }
+    public function testATwelveHourTimeIsADay(): void
+    {
+        $this->assertNull(LayoutFieldConstraint::rejects('01/02/2020 2:30 pm', ['date' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('2020-01-02 14:05', ['date' => true]));
+        $this->assertSame('date', LayoutFieldConstraint::rejects('01/02/2020 2:30', ['date' => true]));
+        $source = LayoutFieldConstraint::checkerSource();
+        $this->assertStringContainsString('[AaPp][Mm]', $source);
+        $this->assertStringContainsString(':[0-9A-Fa-f:.]*', $source);
+    }
+
+
 }

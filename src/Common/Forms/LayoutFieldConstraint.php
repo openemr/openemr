@@ -366,7 +366,8 @@ function lbfTrim(text) {
 function lbfUrl(value) {
     var host = '(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)*'
         + '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?';
-    var ipv6 = '\\[[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*\\]';
+    var ipv6 = '\\[(?:[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*'
+        + '|[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*)\\]';
     var match = new RegExp(
         '^https?:\\/\\/(' + ipv6 + '|' + host + ')(?::(\\d{1,5}))?(?:[\\/?#]\\S*)?$',
         'i'
@@ -382,7 +383,9 @@ function lbfUrl(value) {
 }
 function lbfConstraintDay(text, allowTime, dateFormat) {
     text = lbfTrim(text);
-    var time = allowTime ? '(?:[ T](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?)?' : '';
+    var clock = '(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?';
+    var twelve = '(?:0?[1-9]|1[0-2]):[0-5]\\d(?::[0-5]\\d)? ?[AaPp][Mm]';
+    var time = allowTime ? '(?:[ T](?:' + clock + '|' + twelve + '))?' : '';
     var iso = text.match(new RegExp('^(\\d{4})-(\\d{2})-(\\d{2})' + time + '$'));
     var year = 0;
     var month = 0;
@@ -526,7 +529,9 @@ JS;
     {
         $value = trim($value);
         $dateFormat = self::dateFormat($dateFormat);
-        $time = $allowTime ? '(?:[ T](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)?' : '';
+        $clock = '(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?';
+        $twelve = '(?:0?[1-9]|1[0-2]):[0-5]\d(?::[0-5]\d)? ?[AaPp][Mm]';
+        $time = $allowTime ? '(?:[ T](?:' . $clock . '|' . $twelve . '))?' : '';
         $iso = self::dateParts(Preg::match('/\A(\d{4})-(\d{2})-(\d{2})' . $time . '\z/', $value, $match) === 1 ? $match : []);
         if ($iso !== null) {
             return checkdate($iso[1], $iso[2], $iso[0]) ? sprintf('%04d-%02d-%02d', $iso[0], $iso[1], $iso[2]) : null;
@@ -579,7 +584,8 @@ JS;
         try {
             $matched = Preg::isMatch(
                 '/(*UCP)\Ahttps?:\/\/(?:'
-                . '\[[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*\]'
+                . '\[(?:[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*'
+                . '|[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*)\]'
                 . '|(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*'
                 . '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
                 . ')(?::(?<port>\d{1,5}))?(?:[\/?#]\S*)?\z/iu',
