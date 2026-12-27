@@ -65,8 +65,12 @@ final class DocumentControllerSaveTest extends TestCase
     /** Removes the document, its file and any encounter made for it. */
     protected function tearDown(): void
     {
-        QueryUtils::sqlStatementThrowException('DELETE FROM forms WHERE pid = ?', [self::PATIENT_ID]);
-        QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid = ?', [self::PATIENT_ID]);
+        foreach (['forms', 'form_encounter'] as $table) {
+            QueryUtils::sqlStatementThrowException(
+                "DELETE FROM $table WHERE pid = ? AND encounter IN (SELECT encounter_id FROM documents WHERE id = ? AND encounter_check = 1)",
+                [self::PATIENT_ID, $this->documentId]
+            );
+        }
         QueryUtils::sqlStatementThrowException('DELETE FROM categories_to_documents WHERE document_id = ?', [$this->documentId]);
         QueryUtils::sqlStatementThrowException('DELETE FROM documents WHERE id = ?', [$this->documentId]);
         if (is_file($this->documentFile)) {
@@ -103,9 +107,11 @@ final class DocumentControllerSaveTest extends TestCase
 
         $this->controller()->tag_action_process((string) self::PATIENT_ID, $this->documentId);
 
-        $created = QueryUtils::fetchSingleValue('SELECT encounter FROM form_encounter WHERE pid = ?', 'encounter', [self::PATIENT_ID]);
-        $this->assertNotNull($created);
-        $this->assertEquals($created, $this->saved('encounter_id'));
+        $created = QueryUtils::fetchRecords(
+            'SELECT encounter FROM form_encounter WHERE pid = ? AND encounter = ?',
+            [self::PATIENT_ID, $this->saved('encounter_id')]
+        );
+        $this->assertCount(1, $created);
         $this->assertEquals(1, $this->saved('encounter_check'));
     }
 
