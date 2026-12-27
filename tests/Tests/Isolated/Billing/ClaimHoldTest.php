@@ -205,7 +205,9 @@ class ClaimHoldTest extends TestCase
     ): PreparedClaimProbe {
         OEGlobalsBag::getInstance()->set(self::HOLD_SETTING, $holdOn);
         $denying = $this->billingClaim(self::DENYING_ID, '10', '20');
-        $kept = $this->billingClaim($secondId, '11', '21');
+        $cleanId = str_replace(["\r", "\n"], '', $secondId);
+        $parts = explode('-', $cleanId, 2);
+        $kept = $this->billingClaim($secondId, $parts[0], $parts[1] ?? '');
         $post = $task + [
             'claims' => [
                 self::DENYING_ID => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
