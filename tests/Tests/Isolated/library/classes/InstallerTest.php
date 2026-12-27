@@ -77,6 +77,7 @@ final class InstallerTest extends TestCase
             'set_collation',
             'set_sql_strict',
             'totpClassExists',
+            'chmodFile',
             'touchFile',
             'unlinkFile',
             'writeToFile',
@@ -2365,6 +2366,28 @@ final class InstallerTest extends TestCase
         }
     }
 
+    public function testAClonedSiteKeepsTheChainKeyOwnerOnly(): void
+    {
+        $mockInstaller = $this->createMockInstaller([
+            'source_site_id' => 'source',
+            'clone_database' => '1',
+        ]);
+        $GLOBALS['OE_SITE_DIR'] = '/test/site';
+        $GLOBALS['OE_SITES_BASE'] = '/test/sites';
+        $mockInstaller->method('recurse_copy')->willReturn(true);
+        $mockInstaller->method('fileExists')->willReturnCallback(
+            static fn (string $path): bool => str_ends_with($path, 'audit-chain.key')
+        );
+        $mockInstaller->expects($this->once())
+            ->method('chmodFile')
+            ->with('/test/site/documents/logs_and_misc/audit-chain.key', 0600)
+            ->willReturn(true);
+        $mockInstaller->expects($this->never())
+            ->method('unlinkFile');
+
+        $this->assertTrue($mockInstaller->create_site_directory());
+    }
+
     public function testWriteConfigurationFileSuccess(): void
     {
         $config = [
@@ -3188,6 +3211,7 @@ final class InstallerTest extends TestCase
             'set_collation',
             'set_sql_strict',
             'totpClassExists',
+            'chmodFile',
             'touchFile',
             'unlinkFile',
             'user_database_connection',

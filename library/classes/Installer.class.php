@@ -735,6 +735,11 @@ class Installer implements InstallerInterface
                 if ($this->fileExists($chainKey)) {
                     $this->unlinkFile($chainKey);
                 }
+            } else {
+                $chainKey = $destination_directory . "/documents/logs_and_misc/audit-chain.key";
+                if ($this->fileExists($chainKey)) {
+                    $this->chmodFile($chainKey, 0600);
+                }
             }
         }
 
@@ -2437,6 +2442,16 @@ SETHLP;
     protected function unlinkFile(string $filename): bool
     {
         return unlink($filename);
+    }
+
+    /**
+     * Wrapper for chmod to facilitate unit testing.
+     *
+     * @codeCoverageIgnore
+     */
+    protected function chmodFile(string $filename, int $mode): bool
+    {
+        return chmod($filename, $mode);
     }
 
     /**
