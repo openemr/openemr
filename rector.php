@@ -68,6 +68,7 @@ use Rector\TypeDeclaration\Rector\ClassMethod\AddParamTypeBasedOnPHPUnitDataProv
 use Rector\TypeDeclaration\Rector\ClassMethod\KnownMagicClassMethodTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedPropertyRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\StringReturnTypeFromStrictStringReturnsRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
 use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
@@ -280,6 +281,12 @@ return RectorConfig::configure()
             __DIR__ . '/tests/Tests/Isolated/Api/ApiApplicationTest.php',
             __DIR__ . '/tests/Tests/Isolated/RestControllers/Authorization/OAuth2PublicJsonWebKeyControllerTest.php',
             __DIR__ . '/tests/Tests/Unit/ClinicalDecisionRules/ActionRouterTest.php',
+        ],
+        // The typed $_fhirElementName property lets this rule add a string return type to
+        // the public get_fhirElementName() of about 890 generated classes. A module class
+        // that overrides it without the type then fails to load, so that is a breaking change.
+        StringReturnTypeFromStrictStringReturnsRector::class => [
+            __DIR__ . '/src/FHIR/R4',
         ],
         // Rector 2.9.3+ applies these to far more methods than 2.9.2 did: about
         // 1,100 public methods across 300 files would gain a return type. A
