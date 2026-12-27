@@ -215,6 +215,7 @@ readonly class LogTablesSink implements BatchSink
                 'exception' => $failure,
             ]);
         }
+        $this->buffer->drain();
     }
 
 

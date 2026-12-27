@@ -1319,6 +1319,12 @@ STP2TBLBOT;
                     echo $dump_results;
                     echo "Writing SQL configuration...\n";
                     flush();
+                    $installer->installAuditChainKey();
+                    if (! $installer->auditChainReady()) {
+                        echo "$error.\n";
+                        echo text('The audit chain key was not stored.');
+                        break;
+                    }
                     if (! $installer->write_configuration_file()) {
                         echo "$error.\n";
                         echo text($installer->error_message);
@@ -1396,8 +1402,6 @@ STP2TBLBOT;
                         echo "$ok<br />\n";
                         flush();
                     }
-
-                    $installer->installAuditChainKey();
 
                     // If user has selected to set MFA App Based 2FA, display QR code to scan
                     $mfa = $installer->get_initial_user_mfa_totp();

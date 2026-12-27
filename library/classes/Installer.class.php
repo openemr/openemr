@@ -1673,6 +1673,11 @@ $config = ' . $configMarker . '; /////////////
         $this->provisionAuditChainKey();
     }
 
+    public function auditChainReady(): bool
+    {
+        return $this->openLedgerHasChainKey();
+    }
+
     private function provisionAuditChainKey(): void
     {
         if (!$this->dbh instanceof \mysqli) {
@@ -1721,7 +1726,7 @@ $config = ' . $configMarker . '; /////////////
                 $result->free();
             }
         } catch (\mysqli_sql_exception) {
-            return true;
+            return false;
         }
 
         return $alreadyChained

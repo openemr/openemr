@@ -65,11 +65,6 @@ final readonly class AuditChainKey
         return new self($existing);
     }
 
-    /**
-     * Create the site key when this ledger has never been chained.
-     * An already-chained ledger keeps a missing key missing, so a new
-     * key cannot make the old links look valid.
-     */
     public static function stored(string $siteDir): bool
     {
         try {
@@ -81,6 +76,11 @@ final readonly class AuditChainKey
         }
     }
 
+    /**
+     * Create the site key when this ledger has never been chained.
+     * An already-chained ledger keeps a missing key missing, so a new
+     * key cannot make the old links look valid.
+     */
     public static function provisionOpenLedger(string $siteDir, bool $alreadyChained): void
     {
         if ($alreadyChained || $siteDir === '' || !is_dir($siteDir)) {
