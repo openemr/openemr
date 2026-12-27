@@ -433,19 +433,9 @@ class Installer implements InstallerInterface
      */
     public function grant_privileges(): bool
     {
-        $this->escapeDatabaseName($this->dbname);
-        if (!\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::accepts($this->dbname, $this->login, $this->loginhost)) {
-            $this->die('Illegal character(s) in database name');
-
-            return false;
-        }
-        foreach (\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::narrowApplicationStatements($this->dbname, $this->login, $this->loginhost) as $statement) {
-            if ($this->execute_sql($statement) === false) {
-                return false;
-            }
-        }
-
-        return true;
+        // Schema import drops and recreates tables. The narrower grant is
+        // applied after that import, once the table list is known.
+        return $this->execute_sql("GRANT ALL PRIVILEGES ON " . $this->escapeDatabaseName($this->dbname) . ".* TO '" . $this->escapeSql($this->login) . "'@'" . $this->escapeSql($this->loginhost) . "'");
     }
 
   /**
@@ -1504,10 +1494,14 @@ $config = ' . $configMarker . '; /////////////
             return true;
         }
         $base = $GLOBALS['OE_SITES_BASE'] ?? '';
-        if (!is_string($base) || $base === '') {
-            return true;
+        if (is_string($base) && $base !== '') {
+            $siteDir = $base . '/' . $this->site;
+        } else {
+            $siteDir = $GLOBALS['OE_SITE_DIR'] ?? '';
+            if (!is_string($siteDir) || $siteDir === '') {
+                return true;
+            }
         }
-        $siteDir = $base . '/' . $this->site;
         if (!AuditDatabaseCredential::canStore($siteDir)) {
             return true;
         }
@@ -1532,11 +1526,14 @@ $config = ' . $configMarker . '; /////////////
 
             return true;
         }
-        foreach (\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::narrowApplicationStatements($this->dbname, $this->login, $this->loginhost) as $statement) {
-            $this->execute_sql($statement, false);
-        }
-        foreach (\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::tablePrivilegeStatements($this->dbname, $this->login, $this->loginhost, $this->applicationTableNames()) as $statement) {
-            $this->execute_sql($statement, false);
+        $tables = $this->applicationTableNames();
+        if ($tables !== []) {
+            foreach (\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::narrowApplicationStatements($this->dbname, $this->login, $this->loginhost) as $statement) {
+                $this->execute_sql($statement, false);
+            }
+            foreach (\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::tablePrivilegeStatements($this->dbname, $this->login, $this->loginhost, $tables) as $statement) {
+                $this->execute_sql($statement, false);
+            }
         }
         if ($this->auditAccountAlreadyExists($auditUser, $this->loginhost) !== false) {
             $this->disconnect();
@@ -1590,7 +1587,7 @@ $config = ' . $configMarker . '; /////////////
      */
     protected function applicationTableNames(): array
     {
-        $result = $this->execute_sql('SHOW FULL TABLES WHERE Table_type = \'BASE TABLE\'', false);
+        $result = $this->execute_sql('SHOW FULL TABLES FROM `' . $this->dbname . '` WHERE Table_type = \'BASE TABLE\'', false);
         if (!$result instanceof \mysqli_result) {
             return [];
         }

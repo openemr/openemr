@@ -584,7 +584,7 @@ final class InstallerTest extends TestCase
     {
         $mockInstaller = $this->createMockInstaller(['dbname' => 'testdb', 'login' => 'testuser', 'loginhost' => 'localhost']);
         $sql = [];
-        $mockInstaller->expects($this->exactly(2))
+        $mockInstaller->expects($this->once())
             ->method('execute_sql')
             ->willReturnCallback(static function (string $statement) use (&$sql): bool {
                 $sql[] = $statement;
@@ -595,14 +595,9 @@ final class InstallerTest extends TestCase
         $result = $mockInstaller->grant_privileges();
 
         $this->assertTrue($result);
-        $this->assertSame(
-            "REVOKE ALL PRIVILEGES ON `testdb`.* FROM 'testuser'@'localhost'",
-            $sql[0],
-        );
-        $this->assertStringContainsString('GRANT SELECT, INSERT, CREATE', $sql[1]);
-        $this->assertStringNotContainsString('UPDATE', $sql[1]);
-        $this->assertStringNotContainsString('DELETE', $sql[1]);
-        $this->assertStringNotContainsString('DROP', $sql[1]);
+        $this->assertCount(1, $sql);
+        $this->assertStringContainsString('GRANT ALL PRIVILEGES ON', $sql[0]);
+        $this->assertStringContainsString('testdb', $sql[0]);
     }
 
     public function testGrantPrivilegesWithInvalidDatabaseName(): void
@@ -3941,6 +3936,8 @@ final class InstallerTest extends TestCase
             'root_database_connection',
             'user_database_connection',
         ]);
+        $previousBase = $GLOBALS['OE_SITES_BASE'] ?? null;
+        $GLOBALS['OE_SITES_BASE'] = sys_get_temp_dir() . '/oe-sites-' . bin2hex(random_bytes(4));
         $siteDir = $GLOBALS['OE_SITES_BASE'] . '/auditacct';
         mkdir($siteDir . '/documents/logs_and_misc', 0700, true);
         $sql = [];
@@ -3980,7 +3977,12 @@ final class InstallerTest extends TestCase
             $rendered = (string) shell_exec('php ' . escapeshellarg($path));
             $this->assertSame('', $rendered);
         } finally {
-            (new Filesystem())->remove($siteDir);
+            (new Filesystem())->remove($GLOBALS['OE_SITES_BASE']);
+            if ($previousBase === null) {
+                unset($GLOBALS['OE_SITES_BASE']);
+            } else {
+                $GLOBALS['OE_SITES_BASE'] = $previousBase;
+            }
         }
     }
 
@@ -3995,6 +3997,8 @@ final class InstallerTest extends TestCase
             'root_database_connection',
             'user_database_connection',
         ]);
+        $previousBase = $GLOBALS['OE_SITES_BASE'] ?? null;
+        $GLOBALS['OE_SITES_BASE'] = sys_get_temp_dir() . '/oe-sites-' . bin2hex(random_bytes(4));
         $siteDir = $GLOBALS['OE_SITES_BASE'] . '/auditacct';
         mkdir($siteDir . '/documents/logs_and_misc', 0700, true);
         try {
@@ -4015,11 +4019,14 @@ final class InstallerTest extends TestCase
             $this->assertFileDoesNotExist($siteDir . '/documents/logs_and_misc/audit-db.php');
             $joined = implode("\n", $sql);
             $this->assertStringNotContainsString('CREATE USER', $joined);
-            $this->assertStringContainsString('REVOKE ALL PRIVILEGES ON `openemr`.*', $joined);
-            $this->assertStringNotContainsString('CREATE USER', $joined);
+            $this->assertStringNotContainsString('REVOKE ALL PRIVILEGES', $joined);
         } finally {
-            (new Filesystem())->remove($siteDir);
+            (new Filesystem())->remove($GLOBALS['OE_SITES_BASE']);
+            if ($previousBase === null) {
+                unset($GLOBALS['OE_SITES_BASE']);
+            } else {
+                $GLOBALS['OE_SITES_BASE'] = $previousBase;
+            }
         }
     }
-
 }

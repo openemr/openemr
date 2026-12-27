@@ -1330,6 +1330,12 @@ STP2TBLBOT;
                     echo "$ok.<br />\n";
                     flush();
 
+                    echo "Creating the audit database account...\n";
+                    flush();
+                    $installer->installAuditAccount();
+                    echo "$ok.<br />\n";
+                    flush();
+
                     // Only pertinent if not cloning another installation database
                     if (empty($installer->clone_database)) {
                         echo "Setting version indicators...\n";

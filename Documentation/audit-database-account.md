@@ -15,13 +15,21 @@ The account is granted `INSERT` on `log`, `log_comment_encrypt`, and
 The password is written to
 `sites/<site>/documents/logs_and_misc/audit-db.php`. The file returns
 `user` and `password` and does not print them. It is written through a
-temporary file, set to mode `0600`, then renamed. A readable JSON file
-from an earlier install is copied across and removed. When that
+temporary file, set to mode `0600`, then renamed. A readable audit-db.json is used when audit-db.php is absent.
+The JSON file is removed only when a later write stores audit-db.php. When that
 directory cannot be written, or an existing credential file is
 unreadable or owned by someone else, the install does not create the
 account. The application account continues to append audit rows.
 
-The application account does not keep `GRANT ALL`. It keeps an explicit
+A new install grants all privileges so the schema can be loaded, then
+replaces that grant with an explicit list. `UPDATE`, `DELETE`, and `DROP`
+are granted per table, excluding `log`, `log_comment_encrypt`, and
+`api_log`. An upgrade does not change grants that already exist. A
+database administrator does that narrowing on an existing site. Tables
+created after the install do not receive `UPDATE`, `DELETE`, or `DROP`
+until that per-table grant is run again.
+
+The application account on a new install does not keep `GRANT ALL`. It keeps an explicit
 privilege list, then loses `UPDATE`, `DELETE`, and `DROP` on `log`,
 `log_comment_encrypt`, and `api_log`. `DROP` is what `TRUNCATE` requires.
 `SELECT` and `INSERT` on those tables stay.

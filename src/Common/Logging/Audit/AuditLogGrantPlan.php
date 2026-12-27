@@ -144,7 +144,7 @@ final readonly class AuditLogGrantPlan
         $skip = ['log', 'log_comment_encrypt', 'api_log'];
         $statements = [];
         foreach ($tables as $table) {
-            if (!is_string($table) || Preg::isMatch('/\A[A-Za-z0-9_]+\z/', $table) !== true || in_array($table, $skip, true)) {
+            if (!Preg::isMatch('/\A[A-Za-z0-9_]+\z/', $table) || in_array($table, $skip, true)) {
                 continue;
             }
             $statements[] = 'GRANT UPDATE, DELETE, DROP ON ' . $schema . '.`' . $table . '` TO ' . $account;

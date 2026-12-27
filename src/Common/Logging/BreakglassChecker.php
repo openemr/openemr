@@ -68,6 +68,10 @@ class BreakglassChecker implements BreakglassCheckerInterface
             if ($this->fallback === null || !Audit\LogTablesSink::isConnectFailure($failure)) {
                 throw $failure;
             }
+            \OpenEMR\BC\ServiceContainer::getLogger()->error('The audit database account could not be used', [
+                'exception' => $failure::class,
+                'code' => $failure->getCode(),
+            ]);
             $this->conn = ($this->fallback)();
             $this->fallback = null;
             $result = $this->conn->fetchOne($sql, ['breakglass', $username]);

@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Logging\Audit;
 
 use Doctrine\DBAL\Connection;
+use OpenEMR\BC\ServiceContainer;
 
 class LogTablesSink implements SinkInterface
 {
@@ -101,11 +102,11 @@ class LogTablesSink implements SinkInterface
             'checksum_api' => $checksumGenerateApi,
             'version' => '4',
         ];
-        $conn->insert('log_comment_encrypt', $logCommentData);
+        $conn = $this->insertCompanion($conn, 'log_comment_encrypt', $logCommentData);
 
         // 3. if api log entry, then insert insert associated entry into api_log
         if ($api !== null) {
-            $conn->insert('api_log', $apiLogData);
+            $this->insertCompanion($conn, 'api_log', $apiLogData);
         }
     }
 
@@ -130,13 +131,57 @@ class LogTablesSink implements SinkInterface
             if ($this->fallback === null || !self::isConnectFailure($failure)) {
                 throw $failure;
             }
+            self::logRefusal($failure);
         }
 
-        $fallback = ($this->fallback)();
+        $fallback = $this->openFallback();
         $fallback->insert('log', $logData);
-        $this->application = $fallback;
 
         return $fallback;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function insertCompanion(Connection $conn, string $table, array $data): Connection
+    {
+        try {
+            $conn->insert($table, $data);
+
+            return $conn;
+        } catch (\Doctrine\DBAL\Exception $failure) {
+            if ($conn !== $this->conn || $this->fallback === null || !self::isConnectFailure($failure)) {
+                throw $failure;
+            }
+            self::logRefusal($failure);
+        }
+
+        $fallback = $this->application instanceof Connection ? $this->application : $this->openFallback();
+        $fallback->insert($table, $data);
+
+        return $fallback;
+    }
+
+    private function openFallback(): Connection
+    {
+        if ($this->fallback === null) {
+            throw new \RuntimeException('The audit database account could not be used.');
+        }
+        $opened = ($this->fallback)();
+        if (!$opened instanceof Connection) {
+            throw new \RuntimeException('The audit database account could not be used.');
+        }
+        $this->application = $opened;
+
+        return $opened;
+    }
+
+    private static function logRefusal(\Doctrine\DBAL\Exception $failure): void
+    {
+        ServiceContainer::getLogger()->error('The audit database account could not be used', [
+            'exception' => $failure::class,
+            'code' => $failure->getCode(),
+        ]);
     }
 
     /**
