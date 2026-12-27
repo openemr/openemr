@@ -25,7 +25,7 @@ use OpenEMR\Appointment\VisitList\VisitListMatcher;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class VisitListMatcherTest extends TestCase
+final class VisitListMatcherTest extends TestCase
 {
     private const DATE = '2026-03-09';
 

@@ -14,7 +14,7 @@ use OpenEMR\Services\Qdm\QdmBuilder;
 use OpenEMR\Services\Qdm\QdmRequestAll;
 use PHPUnit\Framework\TestCase;
 
-class AllPatientsTest extends TestCase
+final class AllPatientsTest extends TestCase
 {
     /**
      * Not really a test.

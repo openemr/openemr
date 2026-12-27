@@ -17,7 +17,7 @@ use OpenEMR\Rx\RxList;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
-class RxListTest extends TestCase
+final class RxListTest extends TestCase
 {
     /**
      * Helper method to access protected parseToTokens method

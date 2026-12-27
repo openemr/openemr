@@ -37,7 +37,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Ramsey\Uuid\Uuid;
 
-class JwtAssertionExtendedNegativesTest extends TestCase
+final class JwtAssertionExtendedNegativesTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
 
@@ -244,7 +244,7 @@ class JwtAssertionExtendedNegativesTest extends TestCase
         $this->assertContains(
             $response->getStatusCode(),
             [400, 401],
-            'JWT-assertion rejection must return 4xx. Body: ' . (string) $response->getBody()
+            'JWT-assertion rejection must return 4xx. Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -252,7 +252,7 @@ class JwtAssertionExtendedNegativesTest extends TestCase
             $body['error'] ?? null,
             $allowedErrors,
             'Error type must be one of ' . implode('|', $allowedErrors)
-                . '. Body: ' . (string) $response->getBody()
+                . '. Body: ' . $response->getBody()
         );
     }
 

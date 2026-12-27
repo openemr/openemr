@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 #[Group('isolated')]
 #[Group('core')]
 #[Group('trait')]
-class SingletonTraitTest extends TestCase
+final class SingletonTraitTest extends TestCase
 {
     #[Test]
     public function constructTest(): void
@@ -78,13 +78,18 @@ class SingletonA
     use SingletonTrait;
 }
 
-class SingletonB extends SingletonA {}
+class SingletonB extends SingletonA
+{
+}
 
 class SingletonC extends SingletonB
 {
-    protected function __construct(public readonly string $argument) {}
+    protected function __construct(public readonly string $argument)
+    {
+    }
 
-    protected static function createInstance(): static {
+    protected static function createInstance(): static
+    {
         return new self('argument');
     }
 }

@@ -27,7 +27,7 @@ use OpenEMR\Services\PatientFinder\PatientFinderRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class PatientFinderCriteriaTest extends TestCase
+final class PatientFinderCriteriaTest extends TestCase
 {
     /**
      * @param list<array<string, mixed>> $filters

@@ -37,9 +37,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorageFacto
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Twig\Environment;
 
-class SMARTAuthorizationControllerTest extends TestCase
+final class SMARTAuthorizationControllerTest extends TestCase
 {
-
     const SMART_FINAL_REDIRECT_URL = "http://localhost:8080/smart/final_redirect";
 
     public function testGetSmartAuthorizationPath(): void

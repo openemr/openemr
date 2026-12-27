@@ -50,9 +50,6 @@ abstract class BaseForm
         return $this->id;
     }
 
-    /**
-     * @param int|null $id
-     */
     public function setId(?int $id): BaseForm
     {
         $this->id = $id;
@@ -64,9 +61,6 @@ abstract class BaseForm
         return $this->date;
     }
 
-    /**
-     * @param \DateTime $date
-     */
     public function setDate(\DateTime $date): BaseForm
     {
         $this->date = $date;
@@ -78,9 +72,6 @@ abstract class BaseForm
         return $this->encounter;
     }
 
-    /**
-     * @param int $encounter
-     */
     public function setEncounter(int $encounter): BaseForm
     {
         $this->encounter = $encounter;
@@ -92,9 +83,6 @@ abstract class BaseForm
         return $this->form_name;
     }
 
-    /**
-     * @param string $form_name
-     */
     public function setFormName(string $form_name): BaseForm
     {
         $this->form_name = $form_name;
@@ -106,9 +94,6 @@ abstract class BaseForm
         return $this->form_id;
     }
 
-    /**
-     * @param string $form_id
-     */
     public function setFormId(string $form_id): BaseForm
     {
         $this->form_id = $form_id;
@@ -120,9 +105,6 @@ abstract class BaseForm
         return $this->pid;
     }
 
-    /**
-     * @param int $pid
-     */
     public function setPid(int $pid): BaseForm
     {
         $this->pid = $pid;
@@ -134,9 +116,6 @@ abstract class BaseForm
         return $this->user;
     }
 
-    /**
-     * @param string|null $user
-     */
     public function setUser(?string $user): BaseForm
     {
         $this->user = $user;
@@ -148,9 +127,6 @@ abstract class BaseForm
         return $this->groupname;
     }
 
-    /**
-     * @param string|null $groupname
-     */
     public function setGroupname(?string $groupname): BaseForm
     {
         $this->groupname = $groupname;
@@ -162,9 +138,6 @@ abstract class BaseForm
         return $this->authorized;
     }
 
-    /**
-     * @param int $authorized
-     */
     public function setAuthorized(int $authorized): BaseForm
     {
         $this->authorized = $authorized;
@@ -176,9 +149,6 @@ abstract class BaseForm
         return $this->formdir;
     }
 
-    /**
-     * @param string $formdir
-     */
     public function setFormdir(string $formdir): BaseForm
     {
         $this->formdir = $formdir;
@@ -190,9 +160,6 @@ abstract class BaseForm
         return $this->therapy_group_id;
     }
 
-    /**
-     * @param int|null $therapy_group_id
-     */
     public function setTherapyGroupId(?int $therapy_group_id): BaseForm
     {
         $this->therapy_group_id = $therapy_group_id;
@@ -203,7 +170,7 @@ abstract class BaseForm
 
     public function getEncounterFormDataForSave(): array
     {
-        $array = [
+        return [
             'date' => $this->getDate()->format("Y-m-d H:i:s")
             ,'encounter' => $this->getEncounter()
             ,'form_name' => $this->getFormName()
@@ -215,7 +182,6 @@ abstract class BaseForm
             ,'formdir' => $this->getFormdir()
             ,'therapy_group_id' => $this->getTherapyGroupId()
         ];
-        return $array;
     }
 
     abstract public function getFormTableDataForSave();

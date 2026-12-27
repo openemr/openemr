@@ -34,7 +34,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
-class CarecoordAuthzTraitTest extends TestCase
+final class CarecoordAuthzTraitTest extends TestCase
 {
     /** @var list<int> */
     private array $auditMasterIds = [];

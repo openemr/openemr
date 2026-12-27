@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Billing\X12Receive;
 use OpenEMR\Billing\X12Receive\ReceivePartnerRepository;
 use PHPUnit\Framework\TestCase;
 
-class ReceivePartnerRepositoryTest extends TestCase
+final class ReceivePartnerRepositoryTest extends TestCase
 {
     /**
      * @param array<string, mixed> $overrides

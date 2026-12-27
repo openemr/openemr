@@ -19,7 +19,7 @@ use OpenEMR\Appointment\AppointmentProviders;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class AppointmentProvidersTest extends TestCase
+final class AppointmentProvidersTest extends TestCase
 {
     private const MARKER = 'test-fixture-appointment-providers';
 

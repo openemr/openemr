@@ -26,7 +26,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class FhirProvenanceSurrogateKeyIsolatedTest extends TestCase
+final class FhirProvenanceSurrogateKeyIsolatedTest extends TestCase
 {
     private function surrogateKey(FHIRDomainResource $resource, string $lastUpdated): string
     {

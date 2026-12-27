@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
 use PHPUnit\Metadata\MetadataCollection;
 use Symfony\Component\Filesystem\Filesystem;
 
-class TimelineRecorderIsolatedTest extends TestCase
+final class TimelineRecorderIsolatedTest extends TestCase
 {
     private string $outputFile;
 

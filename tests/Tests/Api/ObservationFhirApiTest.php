@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIREncounter;
 use OpenEMR\Services\FHIR\FhirEncounterService;
@@ -31,7 +32,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-class ObservationFhirApiTest extends TestCase
+final class ObservationFhirApiTest extends TestCase
 {
     private const ENDPOINT = '/apis/default/fhir/Observation';
     private const ABSENT_UUID = '11111111-1111-1111-1111-111111111111';
@@ -119,7 +120,7 @@ class ObservationFhirApiTest extends TestCase
             $response->getStatusCode(),
             'Seeding the heart rate observation should return 201. Body: ' . $responseBody
         );
-        $created = json_decode($responseBody, true, 512, JSON_THROW_ON_ERROR);
+        $created = Json::decode($responseBody);
         $this->assertIsArray($created);
         $uuid = $created['uuid'] ?? null;
         $this->assertIsString($uuid);
@@ -432,7 +433,7 @@ class ObservationFhirApiTest extends TestCase
             $response->getStatusCode(),
             'Seeding observation for second patient should return 201. Body: ' . $responseBody
         );
-        $created = json_decode($responseBody, true, 512, JSON_THROW_ON_ERROR);
+        $created = Json::decode($responseBody);
         $this->assertIsArray($created);
         $uuid = $created['uuid'] ?? null;
         $this->assertIsString($uuid);
@@ -548,7 +549,7 @@ class ObservationFhirApiTest extends TestCase
      */
     private function decodeJson(ResponseInterface $response): array
     {
-        $body = json_decode($response->getBody()->getContents(), true, 512, JSON_THROW_ON_ERROR);
+        $body = Json::decode($response->getBody()->getContents());
         $this->assertIsArray($body);
         return $body;
     }

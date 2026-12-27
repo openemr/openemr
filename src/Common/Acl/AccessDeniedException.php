@@ -2,6 +2,7 @@
 
 /**
  * AccessDeniedException represents a system exception that access was denied due to a ACL Violation
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -16,11 +17,9 @@ use Throwable;
 class AccessDeniedException extends \Exception
 {
     /**
-     * @param string $requiredSection
      * @param string $subCategory
      * @param string $message
      * @param int $code
-     * @param ?Throwable $previous
      */
     public function __construct(
         private readonly string $requiredSection,

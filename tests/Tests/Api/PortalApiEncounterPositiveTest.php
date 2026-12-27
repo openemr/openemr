@@ -24,6 +24,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Tests\Fixtures\PortalPatientFixtureManager;
@@ -32,7 +33,7 @@ use OpenEMR\Tests\Support\OAuth2\PasswordGrant;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PortalApiEncounterPositiveTest extends TestCase
+final class PortalApiEncounterPositiveTest extends TestCase
 {
     private const PORTAL_SCOPE = 'openid api:port patient/patient.read patient/encounter.read';
     private const ENCOUNTER_REASON_PREFIX = 'test-fixture-portal-encounter-';
@@ -254,7 +255,7 @@ class PortalApiEncounterPositiveTest extends TestCase
         // links, etc).
         $this->assertArrayHasKey('data', $body);
         $this->assertIsArray($body['data']);
-        $dataJson = json_encode($body['data'], JSON_THROW_ON_ERROR);
+        $dataJson = Json::encode($body['data']);
         $this->assertStringContainsString(
             self::ENCOUNTER_REASON_PREFIX,
             $dataJson,
@@ -309,7 +310,7 @@ class PortalApiEncounterPositiveTest extends TestCase
     private function rawGet(string $path): array
     {
         $resp = $this->buildClient()->get($this->baseUrl . $path, [
-            'headers' => ['Authorization' => 'Bearer ' . (string) $this->accessToken],
+            'headers' => ['Authorization' => 'Bearer ' . $this->accessToken],
         ]);
         return [
             'status' => $resp->getStatusCode(),
@@ -364,7 +365,7 @@ class PortalApiEncounterPositiveTest extends TestCase
             $cleanup();
         } catch (SqlQueryException $e) {
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

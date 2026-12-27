@@ -42,51 +42,33 @@ class SQLUpgradeEvent extends Event
     ) {
     }
 
-    /**
-     * @return string
-     */
     public function getFilename(): string
     {
         return $this->filename;
     }
 
-    /**
-     * @return SQLUpgradeEvent
-     */
     public function setFilename(string $filename): SQLUpgradeEvent
     {
         $this->filename = $filename;
         return $this;
     }
 
-    /**
-     * @return string
-     */
     public function getPath(): string
     {
         return $this->path;
     }
 
-    /**
-     * @return SQLUpgradeEvent
-     */
     public function setPath(string $path): SQLUpgradeEvent
     {
         $this->path = $path;
         return $this;
     }
 
-    /**
-     * @return ISQLUpgradeService
-     */
     public function getSqlUpgradeService(): ISQLUpgradeService
     {
         return $this->sqlUpgradeService;
     }
 
-    /**
-     * @return SQLUpgradeEvent
-     */
     public function setSqlUpgradeService(ISQLUpgradeService $sqlUpgradeService): SQLUpgradeEvent
     {
         $this->sqlUpgradeService = $sqlUpgradeService;

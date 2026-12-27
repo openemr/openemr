@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-class ReferralClientAccessFhirApiTest extends TestCase
+final class ReferralClientAccessFhirApiTest extends TestCase
 {
     private const FHIR_URL = '/apis/default/fhir/';
 

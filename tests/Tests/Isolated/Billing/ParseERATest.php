@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * Isolated tests for ParseERA, the 835 remittance parser.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
@@ -13,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing;
 
 use OpenEMR\Billing\ParseERA;
+use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -22,7 +25,7 @@ use PHPUnit\Framework\TestCase;
  * strings ('0') rather than floats (0.0), which caused the strict === 0.0
  * comparison in sl_eob_process.php to be permanently dead code.
  */
-class ParseERATest extends TestCase
+final class ParseERATest extends TestCase
 {
     // -------------------------------------------------------------------------
     // Fixtures
@@ -477,5 +480,71 @@ class ParseERATest extends TestCase
     public function testACheckWithoutProviderLevelAdjustmentsHasNone(): void
     {
         $this->assertSame([[], []], $this->plbByCheck($this->getTwoCheckFixture('')));
+    }
+
+    /**
+     * An inpatient adjudication segment (MIA) in the claim loop is ignored
+     * instead of rejecting the whole file, and the claim still posts.
+     */
+    public function testMiaSegmentAtClaimLevelIsIgnored(): void
+    {
+        $segments = explode("\n", $this->getNonZeroPaidFixture());
+        array_splice($segments, 11, 0, ['MIA*0***0*****************MA01~']);
+        // SE01 counts ST through SE.
+        $st = array_search('ST*835*0001~', $segments, true);
+        $se = count($segments) - 3;
+        $this->assertIsInt($st);
+        $segments[$se] = sprintf('SE*%d*0001~', $se - $st + 1);
+        $out = $this->parseFixture(implode("\n", $segments));
+        $this->assertSame('', $this->parseError, 'the parser accepts MIA');
+        $this->assertSame(75.0, $this->firstSvc($out)['paid']);
+    }
+
+    /**
+     * With claim balancing on, a paid claim that has only claim-level detail
+     * (MIA, no SVC or CAS) gets the artificial 'Claim' line for its payment,
+     * without reading a service line that is not there.
+     */
+    public function testClaimWithoutServiceLinesIsBalancedOnAClaimLine(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        $had = $globals->has('force_claim_balancing');
+        $was = $globals->getBoolean('force_claim_balancing');
+        $globals->set('force_claim_balancing', true);
+        $warnings = [];
+        set_error_handler(static function (int $errno, string $errstr) use (&$warnings): bool {
+            $warnings[] = $errstr;
+            return true;
+        });
+        try {
+            $out = $this->parseFixture(implode("\n", [
+                'ISA*00*          *00*          *ZZ*PAYER          *ZZ*RECEIVER       *260101*1200*^*00501*000000001*0*P*:~',
+                'GS*HP*PAYER*RECEIVER*20260101*1200*1*X*005010X221A1~',
+                'ST*835*0001~',
+                'BPR*I*75.00*C*NON************20260101~',
+                'TRN*1*12345*1234567890~',
+                'N1*PR*TEST PAYER~',
+                'N1*PE*TEST PROVIDER*XX*1234567890~',
+                'LX*1~',
+                'CLP*CLAIM001*1*75.00*75.00*0*MA*12345~',
+                'NM1*QC*1*DOE*JOHN****MI*123456789~',
+                'MIA*0***0*****************MA01~',
+                'SE*10*0001~',
+                'GE*1*1~',
+                'IEA*1*000000001~',
+            ]));
+        } finally {
+            restore_error_handler();
+            if ($had) {
+                $globals->set('force_claim_balancing', $was);
+            } else {
+                $globals->remove('force_claim_balancing');
+            }
+        }
+        $this->assertSame('', $this->parseError, 'the parser accepts the claim');
+        $this->assertSame([], $warnings, 'no PHP warnings while balancing');
+        $svc = $this->firstSvc($out);
+        $this->assertSame('Claim', $svc['code']);
+        $this->assertSame(75.0, $svc['paid']);
     }
 }

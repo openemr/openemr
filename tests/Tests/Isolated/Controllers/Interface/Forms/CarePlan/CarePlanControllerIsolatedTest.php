@@ -7,7 +7,7 @@
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (C) 2025 Open Plan IT Ltd. <support@openplanit.com>
+ * @copyright Copyright (c) 2025 Open Plan IT Ltd. <support@openplanit.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Twig\Environment;
 
 #[Group('isolated')]
-class CarePlanControllerIsolatedTest extends TestCase
+final class CarePlanControllerIsolatedTest extends TestCase
 {
     private CarePlanFormService&MockObject $carePlanFormService;
 

@@ -39,7 +39,7 @@ use OpenEMR\Services\PatientReview\ReviewSubmission;
 use OpenEMR\Services\PatientReview\ReviewType;
 use PHPUnit\Framework\TestCase;
 
-class ReviewQueueDatabaseTest extends TestCase
+final class ReviewQueueDatabaseTest extends TestCase
 {
     /** Patient ids no fixture uses, so the rows these tests create are easy to find and remove. */
     private const PID = 990071;
@@ -477,7 +477,7 @@ class ReviewQueueDatabaseTest extends TestCase
         // the plain value, and deletes it on close.
         $crypto = $this->createMock(CryptoInterface::class);
         $crypto->method('encryptForDatabase')->willReturnCallback(static fn(?string $value): string => base64_encode(strrev((string) $value)));
-        $crypto->method('decryptFromDatabase')->willReturnCallback(static fn(?string $value): string => strrev((string) base64_decode((string) $value, true)));
+        $crypto->method('decryptFromDatabase')->willReturnCallback(static fn(?string $value): string => strrev(\ParagonIE\ConstantTime\Base64::decode((string) $value, true)));
         $service = new ReviewQueueService(
             new ReviewRequestRepository(new ReviewRequestMapper()),
             new EventAuditReviewTrail(EventAuditLogger::getInstance(), 'Default'),

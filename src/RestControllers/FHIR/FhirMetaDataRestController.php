@@ -1,7 +1,6 @@
 <?php
 
 /**
- * FhirMetaDataRestController
  * TODO: @adunsulag we should probably rename this to be FhirCapabilityStatementRestController
  *
  * @package   OpenEMR
@@ -49,7 +48,7 @@ class FhirMetaDataRestController
     /**
      * Documentation on the create and update of a type a site opened to patient apps.
      */
-    public const PATIENT_WRITE_DOCUMENTATION = 'A patient app\'s create or update is held for staff review and is not written to the chart until staff approve it. Until then only the app that sent it can read it back, for the same patient, tagged held-for-review; once staff deny it or the app withdraws it (entered-in-error), it is gone (410). Other writes by a patient app are refused with 403.';
+    public const PATIENT_WRITE_DOCUMENTATION = "A patient app's create or update is held for staff review and is not written to the chart until staff approve it. Until then only the app that sent it can read it back, for the same patient, tagged held-for-review; once staff deny it or the app withdraws it (entered-in-error), it is gone (410). Other writes by a patient app are refused with 403.";
 
     public function __construct(?PatientWritePolicy $patientWritePolicy = null)
     {
@@ -141,7 +140,6 @@ class FhirMetaDataRestController
 
     /**
      * Creates the Security Capability Statement and returns it.
-     * @return FHIRCapabilityStatementSecurity
      */
     private function getRestSecurity(): FHIRCapabilityStatementSecurity
     {
@@ -165,7 +163,6 @@ class FhirMetaDataRestController
 
     /**
      * Adds all of the FHIR REST Extensions needed for things such as SMART on FHIR
-     * @param FHIRCapabilityStatementSecurity $statement
      */
     private function addOauthSecurityExtensions(FHIRCapabilityStatementSecurity $statement): void
     {

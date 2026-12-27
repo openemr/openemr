@@ -43,7 +43,7 @@ namespace OpenEMR\Tests\Isolated\Services\Cda {
     use Symfony\Component\Filesystem\Filesystem;
 
     #[Group('isolated')]
-    class CdaValidateDocumentsEttTest extends TestCase
+    final class CdaValidateDocumentsEttTest extends TestCase
     {
         private const VALIDATOR_URL = 'https://ett.example.test/referenceccdaservice/';
 

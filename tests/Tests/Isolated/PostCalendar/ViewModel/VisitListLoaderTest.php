@@ -20,7 +20,7 @@ use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\PostCalendar\ViewModel\VisitListLoader;
 use PHPUnit\Framework\TestCase;
 
-class VisitListLoaderTest extends TestCase
+final class VisitListLoaderTest extends TestCase
 {
     /** @var list<array{string, string, string, array<mixed>}> Each fetchEvents call. */
     private array $eventCalls = [];

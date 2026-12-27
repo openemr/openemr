@@ -16,6 +16,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services\FHIR\Observation;
 
 use OpenEMR\Services\FHIR\FhirServiceBase;
@@ -43,6 +45,7 @@ class FhirObservationQuestionnaireItemService extends FhirServiceBase implements
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array<string, FhirSearchParameterDefinition>
      */
     protected function loadSearchParameters(): array

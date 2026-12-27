@@ -32,7 +32,6 @@ class ExportClinicalNotesFormTableDefinition extends ExportTableDefinition
         $sql = "SELECT $selectQuery FROM `" . self::TABLE_NAME . "` WHERE `" . self::TABLE_NAME
             . "`.`id` IN ( SELECT `forms`.`form_id` FROM `forms` WHERE `formdir`='" . self::FORM_DIR . "' AND `forms`.`pid` IN ("
             . str_repeat("?, ", $patientIdsCount - 1) . "? ) )";
-        $records = QueryUtils::fetchRecords($sql, $patientPids);
-        return $records;
+        return QueryUtils::fetchRecords($sql, $patientPids);
     }
 }

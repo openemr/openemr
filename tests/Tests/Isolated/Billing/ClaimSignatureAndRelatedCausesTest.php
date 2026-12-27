@@ -21,7 +21,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class ClaimSignatureAndRelatedCausesTest extends TestCase
+final class ClaimSignatureAndRelatedCausesTest extends TestCase
 {
     #[DataProvider('relatedCauseProvider')]
     public function testSignatureSourceAndRelatedCauses(

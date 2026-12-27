@@ -1,8 +1,6 @@
 <?php
 
 /**
- * RescheduleInterval
- *
  * The preset intervals the calendar's hover box offers for moving an appointment: 1 week,
  * 2 weeks, 4 weeks and 2 months, counted from the date the appointment is on.
  *

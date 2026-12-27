@@ -36,7 +36,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class RefreshTokenPropertiesTest extends TestCase
+final class RefreshTokenPropertiesTest extends TestCase
 {
     private string $baseUrl;
     /** @var list<string> */
@@ -218,7 +218,7 @@ class RefreshTokenPropertiesTest extends TestCase
         $this->assertSame(
             200,
             $response->getStatusCode(),
-            'Password grant should succeed — body: ' . (string) $response->getBody()
+            'Password grant should succeed — body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);

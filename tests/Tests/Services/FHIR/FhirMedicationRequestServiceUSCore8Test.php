@@ -38,7 +38,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Rfc4122\UuidV4;
 
-class FhirMedicationRequestServiceUSCore8Test extends TestCase
+final class FhirMedicationRequestServiceUSCore8Test extends TestCase
 {
     private FhirMedicationRequestService $fhirMedicationRequestService;
     private array $compliantMedicationRequestData;
@@ -47,7 +47,7 @@ class FhirMedicationRequestServiceUSCore8Test extends TestCase
     protected function setUp(): void
     {
         $this->fhirMedicationRequestService = new FhirMedicationRequestService();
-        $this->fhirMedicationRequestService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirMedicationRequestService->setLogger($this->createMock(LoggerInterface::class));
 
         // US Core compliant medication request data with all required and must support elements
         $this->compliantMedicationRequestData = [

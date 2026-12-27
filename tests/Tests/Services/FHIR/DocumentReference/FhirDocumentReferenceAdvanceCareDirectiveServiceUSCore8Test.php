@@ -49,7 +49,7 @@ use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Rfc4122\UuidV4;
 
 // AI GENERATED CODE - Start
-class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCase
+final class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCase
 {
     private FhirDocumentReferenceAdvanceCareDirectiveService $fhirAdiDocService;
     private array $compliantLivingWillData;
@@ -278,8 +278,10 @@ class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCa
         foreach ($categories as $category) {
             $codings = $category->getCoding();
             foreach ($codings as $coding) {
-                if ((string)$coding->getSystem() === FhirCodeSystemConstants::LOINC &&
-                    (string)$coding->getCode() === '42348-3') {
+                if (
+                    (string)$coding->getSystem() === FhirCodeSystemConstants::LOINC &&
+                    (string)$coding->getCode() === '42348-3'
+                ) {
                     $hasAdiCategory = true;
 
                     // Verify the display text
@@ -326,8 +328,10 @@ class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCa
         foreach ($categories as $category) {
             $codings = $category->getCoding();
             foreach ($codings as $coding) {
-                if ((string)$coding->getSystem() === FhirCodeSystemConstants::LOINC &&
-                    (string)$coding->getCode() === '42348-3') {
+                if (
+                    (string)$coding->getSystem() === FhirCodeSystemConstants::LOINC &&
+                    (string)$coding->getCode() === '42348-3'
+                ) {
                     $hasAdiCategory = true;
                     break 2;
                 }
@@ -534,21 +538,17 @@ class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCa
             $authTimeExtension,
             'us-core-authentication-time extension should be present when authenticator has review date'
         );
-
-        if ($authTimeExtension !== null) {
-            $valueDateTime = $authTimeExtension->getValueDateTime();
-            $this->assertNotNull(
-                $valueDateTime,
-                'us-core-authentication-time extension must have valueDateTime'
-            );
-
-            // Verify format
-            $dateTimeString = (string)$valueDateTime;
-            $this->assertNotEmpty(
-                $dateTimeString,
-                'us-core-authentication-time valueDateTime must have a value'
-            );
-        }
+        $valueDateTime = $authTimeExtension->getValueDateTime();
+        $this->assertNotNull(
+            $valueDateTime,
+            'us-core-authentication-time extension must have valueDateTime'
+        );
+        // Verify format
+        $dateTimeString = (string)$valueDateTime;
+        $this->assertNotEmpty(
+            $dateTimeString,
+            'us-core-authentication-time valueDateTime must have a value'
+        );
     }
 
     #[Test]
@@ -709,24 +709,24 @@ class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCa
 
     #[Test]
     public function testServiceSupportsAdvanceCareDirectiveCategory(): void
-            {
-                // Verify service declares support for advance-care-directive category
-                $this->assertTrue(
-                    $this->fhirAdiDocService->supportsCategory(DocumentReferenceCategoryEnum::ADVANCE_CARE_DIRECTIVE->value),
-                    'Service must support ADVANCE_CARE_DIRECTIVE enum value'
-                );
+    {
+        // Verify service declares support for advance-care-directive category
+        $this->assertTrue(
+            $this->fhirAdiDocService->supportsCategory(DocumentReferenceCategoryEnum::ADVANCE_CARE_DIRECTIVE->value),
+            'Service must support ADVANCE_CARE_DIRECTIVE enum value'
+        );
     }
 
     #[Test]
     public function testGetProfileUrlReturnsUSCore8Profile(): void
-            {
-                $profileUrl = $this->fhirAdiDocService->getProfileUrl();
+    {
+        $profileUrl = $this->fhirAdiDocService->getProfileUrl();
 
-                $this->assertEquals(
-                    'http://hl7.org/fhir/us/core/StructureDefinition/us-core-adi-documentreference',
-                    $profileUrl,
-                    'Service must return US Core 8.0 ADI DocumentReference profile URL'
-                );
+        $this->assertEquals(
+            'http://hl7.org/fhir/us/core/StructureDefinition/us-core-adi-documentreference',
+            $profileUrl,
+            'Service must return US Core 8.0 ADI DocumentReference profile URL'
+        );
     }
 
     #[Test]
@@ -745,8 +745,10 @@ class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCa
         $codings = $type->getCoding();
         $foundCode = false;
         foreach ($codings as $coding) {
-            if ((string)$coding->getSystem() === FhirCodeSystemConstants::LOINC &&
-                (string)$coding->getCode() === $expectedCode) {
+            if (
+                (string)$coding->getSystem() === FhirCodeSystemConstants::LOINC &&
+                (string)$coding->getCode() === $expectedCode
+            ) {
                 $foundCode = true;
                 break;
             }
@@ -895,7 +897,8 @@ class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCa
     }
 
     #[Test]
-    public function testSearchParametersSupport(): void {
+    public function testSearchParametersSupport(): void
+    {
         // Verify service supports required search parameters, an exception will be thrown if the search parameters are invalid
         // US Core 8.0 requires these search parameters
 

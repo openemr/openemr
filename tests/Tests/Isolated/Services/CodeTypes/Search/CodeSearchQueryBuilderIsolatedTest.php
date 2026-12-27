@@ -26,7 +26,7 @@ use OpenEMR\Services\CodeTypes\Search\CodeSearchQueryBuilder;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class CodeSearchQueryBuilderIsolatedTest extends TestCase
+final class CodeSearchQueryBuilderIsolatedTest extends TestCase
 {
     private const COLUMN = 'codes.code_text';
 

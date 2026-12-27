@@ -21,11 +21,12 @@ use OpenEMR\Billing\BillingProcessor\BillingClaimBatch;
 use OpenEMR\Billing\BillingProcessor\BillingLogger;
 use OpenEMR\Billing\BillingProcessor\Tasks\GeneratorUB04X12;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
-class GeneratorUB04X12Test extends TestCase
+final class GeneratorUB04X12Test extends TestCase
 {
     private const PID = 99990072;
     private const ENC = 99990172;
@@ -98,7 +99,7 @@ class GeneratorUB04X12Test extends TestCase
         }
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO claims (patient_id, encounter_id, version, status, submitted_claim) VALUES (?, ?, 1, 1, ?)',
-            [self::PID, self::ENC, json_encode($ub04, JSON_THROW_ON_ERROR)]
+            [self::PID, self::ENC, Json::encode($ub04)]
         );
 
         $claim = new BillingClaim(

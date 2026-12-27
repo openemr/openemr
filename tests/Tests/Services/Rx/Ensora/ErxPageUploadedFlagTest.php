@@ -25,7 +25,7 @@ use Psr\Log\NullLogger;
 
 require_once __DIR__ . '/../../../../../interface/eRxStore.php';
 
-class ErxPageUploadedFlagTest extends TestCase
+final class ErxPageUploadedFlagTest extends TestCase
 {
     /** A patient that exists only in this test's lists rows. */
     private int $pid = 0;

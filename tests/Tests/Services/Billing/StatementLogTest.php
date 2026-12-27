@@ -19,6 +19,7 @@ use OpenEMR\Billing\Statement\PageStatementRunSteps;
 use OpenEMR\Billing\Statement\StatementDelivery;
 use OpenEMR\Billing\Statement\StatementEmail;
 use OpenEMR\Billing\Statement\StatementLog;
+use OpenEMR\Billing\Statement\StatementLogEntry;
 use OpenEMR\Billing\Statement\StatementPortal;
 use OpenEMR\Billing\Statement\StatementVisit;
 use OpenEMR\Common\Database\QueryUtils;
@@ -27,12 +28,14 @@ use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-class StatementLogTest extends TestCase
+final class StatementLogTest extends TestCase
 {
     private const PID = 999931;
     private const OTHER_PID = 999932;
     private const TODAY = '2026-12-02';
     private const USER_ID = 7;
+    private const DOCUMENT_ID = 99993815;
+    private const OTHER_DOCUMENT_ID = 99993816;
 
     /** @var array<int, int> encounter => form_encounter.id */
     private array $ids = [];
@@ -79,6 +82,39 @@ class StatementLogTest extends TestCase
         StatementLog::record(self::PID, StatementDelivery::Email, [], 812, self::TODAY, self::USER_ID);
 
         $this->assertSame([], $this->logged(self::PID));
+    }
+
+    public function testAVisitsStatementsReadBackOldestFirst(): void
+    {
+        $this->addDocument(self::DOCUMENT_ID, self::PID, false);
+        $this->addDocument(self::OTHER_DOCUMENT_ID, self::OTHER_PID, false);
+        $later = [new StatementVisit($this->ids[99993101], 99993101, '30.00'), new StatementVisit($this->ids[99993102], 99993102, '20.50')];
+        StatementLog::record(self::PID, StatementDelivery::Email, $later, self::DOCUMENT_ID, '2026-12-01', self::USER_ID);
+        StatementLog::record(self::PID, StatementDelivery::Portal, [$later[0]], null, '2026-11-01', self::USER_ID);
+        StatementLog::record(self::OTHER_PID, StatementDelivery::Pdf, [new StatementVisit($this->ids[99993201], 99993201, '50.00')], self::OTHER_DOCUMENT_ID, '2026-11-15', self::USER_ID);
+
+        $this->assertEquals([
+            new StatementLogEntry('2026-11-01', 'portal', '30.00', null),
+            new StatementLogEntry('2026-12-01', 'email', '30.00', self::DOCUMENT_ID),
+        ], StatementLog::forVisit(self::PID, 99993101));
+        $this->assertEquals([new StatementLogEntry('2026-12-01', 'email', '20.50', self::DOCUMENT_ID)], StatementLog::forVisit(self::PID, 99993102));
+        $this->assertSame([], StatementLog::forVisit(self::OTHER_PID, 99993101));
+    }
+
+    public function testAStatementWhoseDocumentWasDeletedReadsBackWithNone(): void
+    {
+        $this->addDocument(self::DOCUMENT_ID, self::PID, true);
+        StatementLog::record(self::PID, StatementDelivery::Pdf, [new StatementVisit($this->ids[99993101], 99993101, '30.00')], self::DOCUMENT_ID, '2026-12-01', self::USER_ID);
+
+        $this->assertEquals([new StatementLogEntry('2026-12-01', 'mail', '30.00', null)], StatementLog::forVisit(self::PID, 99993101));
+    }
+
+    public function testAStatementWhoseDocumentWasMovedToAnotherPatientReadsBackWithNone(): void
+    {
+        $this->addDocument(self::DOCUMENT_ID, self::OTHER_PID, false);
+        StatementLog::record(self::PID, StatementDelivery::Pdf, [new StatementVisit($this->ids[99993101], 99993101, '30.00')], self::DOCUMENT_ID, '2026-12-01', self::USER_ID);
+
+        $this->assertEquals([new StatementLogEntry('2026-12-01', 'mail', '30.00', null)], StatementLog::forVisit(self::PID, 99993101));
     }
 
     private function steps(): PageStatementRunSteps
@@ -160,8 +196,17 @@ class StatementLogTest extends TestCase
         );
     }
 
+    private function addDocument(int $id, int $pid, bool $deleted): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO documents (id, foreign_id, mimetype, deleted) VALUES (?, ?, 'application/pdf', ?)",
+            [$id, $pid, $deleted ? 1 : 0]
+        );
+    }
+
     private function cleanUp(): void
     {
+        QueryUtils::sqlStatementThrowException("DELETE FROM documents WHERE id IN (?, ?)", [self::DOCUMENT_ID, self::OTHER_DOCUMENT_ID]);
         foreach ([self::PID, self::OTHER_PID] as $pid) {
             QueryUtils::sqlStatementThrowException("DELETE FROM patient_statements WHERE pid = ?", [$pid]);
             QueryUtils::sqlStatementThrowException("DELETE FROM form_encounter WHERE pid = ?", [$pid]);

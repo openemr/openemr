@@ -31,7 +31,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
-class ClientRepositoryValidateClientNegativesTest extends TestCase
+final class ClientRepositoryValidateClientNegativesTest extends TestCase
 {
     /** @var list<string> */
     private array $trackedClientIds = [];

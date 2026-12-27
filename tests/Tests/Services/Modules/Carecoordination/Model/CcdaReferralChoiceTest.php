@@ -20,7 +20,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class CcdaReferralChoiceTest extends TestCase
+final class CcdaReferralChoiceTest extends TestCase
 {
     private const PATIENT = 990071;
     private const OTHER_PATIENT = 990072;

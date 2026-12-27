@@ -24,7 +24,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class FhirPatientServiceUSCore8Test extends TestCase
+final class FhirPatientServiceUSCore8Test extends TestCase
 {
     // AI Generated code
     private FhirPatientService $fhirPatientService;

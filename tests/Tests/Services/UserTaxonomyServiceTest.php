@@ -16,7 +16,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\UserTaxonomyService;
 use PHPUnit\Framework\TestCase;
 
-class UserTaxonomyServiceTest extends TestCase
+final class UserTaxonomyServiceTest extends TestCase
 {
     private const USER_ID = 99990051;
     private const PRIMARY = '207Q00000X';

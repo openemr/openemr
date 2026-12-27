@@ -54,10 +54,6 @@ class EmployerService extends BaseService
         ];
     }
 
-    /**
-     * @param $openEMRSearchParameters
-     * @param $isAndCondition
-     */
     public function search($openEMRSearchParameters, $isAndCondition = true): ProcessingResult
     {
         try {
@@ -148,11 +144,10 @@ class EmployerService extends BaseService
             $new['uuid'] = $uuid;
             $insert = $this->buildInsertColumns($new);
             $sql = "INSERT INTO employer_data SET " . $insert['set'] . ", `date` = NOW()";
-            $insert = QueryUtils::sqlInsert($sql, $insert['bind']);
-            return $insert;
-        } else {
-            return '';
+            return QueryUtils::sqlInsert($sql, $insert['bind']);
         }
+
+        return '';
     }
 
     // To prevent sql injection on this function, if a variable is used for $given parameter, then
@@ -163,9 +158,9 @@ class EmployerService extends BaseService
         $resultSet = QueryUtils::fetchRecords($sql, [$pid]);
         if (!empty($resultSet)) {
             return $resultSet[0];
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     public function getUuidRegistry(): UuidRegistry

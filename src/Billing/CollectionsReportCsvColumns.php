@@ -75,10 +75,14 @@ final readonly class CollectionsReportCsvColumns
 
     /**
      * The Insurance column: for Due Ins, the plan payment is awaited from;
-     * otherwise the primary plan, as before.
+     * otherwise the plan the Payer filter matched when a payer is chosen, as
+     * on screen, and the primary plan when none is.
      */
-    public function insurance(string $dueInsurance, string $primaryInsurance): string
+    public function insurance(string $dueInsurance, string $primaryInsurance, string $matchedInsurance = ''): string
     {
-        return $this->isDueIns ? $dueInsurance : $primaryInsurance;
+        if ($this->isDueIns) {
+            return $dueInsurance;
+        }
+        return $matchedInsurance !== '' ? $matchedInsurance : $primaryInsurance;
     }
 }

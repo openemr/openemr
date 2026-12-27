@@ -21,7 +21,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\VitalsStorageUnits;
 use PHPUnit\Framework\TestCase;
 
-class VitalsStorageUnitsDatabaseTest extends TestCase
+final class VitalsStorageUnitsDatabaseTest extends TestCase
 {
     public function testTheDatabaseConvertsAsPhpDoes(): void
     {

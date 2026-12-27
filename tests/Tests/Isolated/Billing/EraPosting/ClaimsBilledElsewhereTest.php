@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
-class ClaimsBilledElsewhereTest extends TestCase
+final class ClaimsBilledElsewhereTest extends TestCase
 {
     #[DataProvider('claimIdProvider')]
     public function testTellsAClaimIdOfOursByItsForm(string $claimId, bool $ours): void

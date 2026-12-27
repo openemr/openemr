@@ -26,7 +26,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class DeviceFhirWriteApiTest extends TestCase
+final class DeviceFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/Device';
     private const RESOURCE_TYPE = 'Device';

@@ -27,7 +27,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class UserSettingsGlobalPrefixGuardTest extends TestCase
+final class UserSettingsGlobalPrefixGuardTest extends TestCase
 {
     private string $baseUrl = '';
     private Client $http;

@@ -28,8 +28,7 @@ class DornLabEvent extends Event
         private readonly int $ppid,
         ?string &$hl7 = null,
         ?string &$reqStr = null
-    )
-    {
+    ) {
         if ($hl7 !== null) {
             $this->hl7 =& $hl7;
         }
@@ -79,7 +78,6 @@ class DornLabEvent extends Event
     /**
      * @param string $prefix String to prepend if there are any messages
      * @param bool   $clear  If true, clears the messages array after building the string
-     * @return string
      */
     public function getMessagesAsString(string $prefix = '', bool $clear = false): string
     {

@@ -31,7 +31,7 @@ use OpenEMR\Cqm\Cql\Engine\MeasureCalculator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class MeasureObservationTest extends TestCase
+final class MeasureObservationTest extends TestCase
 {
     private const LIBRARY = 'ObservationTest';
 

@@ -75,8 +75,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
 
     /**
      * Used by fax file drag and drop
-     *
-     * @return string
      */
     public function faxProcessUploads(): string
     {
@@ -90,7 +88,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
      * @param string $subject
      * @param string $message
      * @param string $from
-     * @return string|bool
      */
     public function sendSMS(?string $toPhone = '', $subject = '', $message = '', $from = ''): string|bool
     {
@@ -223,7 +220,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 continue;
             }
             $id = $attachment['id'] ?? null;
-            if (!(is_string($id) || is_int($id)) || (string)$id !== $attachmentId) {
+            if (!is_string($id) && !is_int($id) || (string)$id !== $attachmentId) {
                 continue;
             }
             // RingCentral documents text/plain as the default content type.
@@ -242,9 +239,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         return is_string($value) ? $value : '';
     }
 
-    /**
-     * @return array
-     */
     public function getCredentials(): array
     {
         if (!file_exists($this->cacheDir)) {
@@ -255,8 +249,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
 
     /**
      * API Endpoint for sending
-     *
-     * @return string
      */
     public function forwardFax(): string
     {
@@ -337,14 +329,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         }
     }
 
-    /**
-     * @param $phone
-     * @param $file
-     * @param $name
-     * @param $comments
-     * @param $fileName
-     * @return bool|string
-     */
     public function sendFax($phone = '', $file = '', $name = '', $comments = '', $fileName = null): bool|string
     {
         // Authenticate and refresh token if needed
@@ -488,7 +472,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 $this->sendFaxRequest($phone, $content, $fileName, $comments, $name);
                 // debug error log
                 error_log($phone . ' ' . $fileName . ' ' . $comments . ' ' . $name);
-                return xlt('Fax Successfully Sent') . ($error === true ? ("<br />" . xlt("Email Failed")) : '');
+                return xlt('Fax Successfully Sent') . ($error ? ("<br />" . xlt("Email Failed")) : '');
             } catch (\Throwable $e) {
                 return 'Error: ' . text(js_escape($e->getMessage()));
             }
@@ -515,15 +499,9 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
     }
 
     /**
-     * @param $phone
-     * @param $content
-     * @param $fileName
-     * @param $comments
-     * @param $name
-     * @return void
      * @throws Exception
      */
-    private function sendFaxRequest($phone, $content, $fileName = '', $comments = 'No Comment', $name = ''): void
+    private function sendFaxRequest(string $phone, string $content, $fileName = '', string $comments = 'No Comment', string $name = ''): void
     {
         // $content is the payload bytes: sendFax() read a validated send/ file,
         // an authorized document or inline content into it. It is never read
@@ -552,7 +530,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 $stem = pathinfo((string)$fileName, PATHINFO_FILENAME);
                 $fileName = ($stem !== '' ? $stem : 'fax') . '.' . $wantExt;
             }
-            //error_log($phone . ' ' . $fileName . ' ' . $type . ' ' . $name);
+            // error_log($phone . ' ' . $fileName . ' ' . $type . ' ' . $name);
             $request = $this->rcsdk->createMultipartBuilder()
                 ->setBody([
                     'to' => [['phoneNumber' => $phone, 'name' => $name]],
@@ -567,10 +545,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         }
     }
 
-    /**
-     * @param ApiException $e
-     * @return string
-     */
     private function handleApiException(ApiException $e): string
     {
         $error = $e->apiResponse ? $e->apiResponse->text() : $e->getMessage();
@@ -589,10 +563,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         return "API Error: " . text($e->getMessage()) . " - " . text($e->getCode()) . "\n" . text(json_encode($e->apiResponse ? $e->apiResponse->json() : [], JSON_PRETTY_PRINT));
     }
 
-    /**
-     * @param string $contentType
-     * @return string
-     */
     public function getExtensionFromContentType(string $contentType): string
     {
         return match ($contentType) {
@@ -611,7 +581,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
 
     /**
      * @param string $content
-     * @return void
      */
     public function disposeDoc($content = ''): void
     {
@@ -631,9 +600,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         die(xlt('Problem with download. Use browser back button'));
     }
 
-    /**
-     * @return string
-     */
     public function viewFax(): string
     {
         $authErrorMsg = $this->authenticate();
@@ -683,9 +649,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         }
     }
 
-    /**
-     * @param string $jobId
-     */
     public function fetchFaxFromQueue(string $jobId): mixed
     {
         $authErrorMsg = $this->authenticate();
@@ -709,11 +672,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         }
     }
 
-    /**
-     * @param string $data
-     * @param string $contentType
-     * @return string
-     */
     private function formatFaxDataUrl(string $data, string $contentType): string
     {
         return match ($contentType) {
@@ -732,12 +690,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         return ctype_digit($id);
     }
 
-    /**
-     * @param string $data
-     * @param string $jobId
-     * @param string $contentType
-     * @return string
-     */
     private function saveFaxToFile(string $data, string $jobId, string $contentType): string
     {
         $fileExtension = $this->getFileExtension($contentType);
@@ -752,10 +704,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         return $filePath;
     }
 
-    /**
-     * @param string $contentType
-     * @return string
-     */
     private function getFileExtension(string $contentType): string
     {
         return match ($contentType) {
@@ -766,8 +714,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
     }
 
     /**
-     * @param $encodedFax
-     * @return string
      * @throws Exception
      */
     public function formatFax($encodedFax): string
@@ -778,10 +724,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         return $formatted_document ? base64_encode($formatted_document) : false;
     }
 
-    /**
-     * @param string $messageId
-     * @return string
-     */
     public function downloadFax(string $messageId): string
     {
         $authErrorMsg = $this->authenticate();
@@ -818,10 +760,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         }
     }
 
-    /**
-     * @param string $phone
-     * @return string|bool
-     */
     public function findPatientByPhone(string $phone): bool|string
     {
         if (empty($phone)) {
@@ -857,9 +795,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         return $rtn;
     }
 
-    /**
-     * @return string
-     */
     public function getUser(): string
     {
         $id = $this->request->request->getString('uid');
@@ -869,9 +804,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         return json_encode([$u['fname'], $u['lname'], $u['fax']]);
     }
 
-    /**
-     * @return string
-     */
     public function getNotificationLog(): string
     {
         $fromDate = $this->request->request->getString('datefrom');
@@ -893,9 +825,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         return $responseMsg;
     }
 
-    /**
-     * @return string
-     */
     public function getCallLogs(): string
     {
         $fromDate = $this->request->request->getString('datefrom');
@@ -1023,9 +952,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         return json_encode($rows);
     }
 
-    /**
-     * @return false|string
-     */
     /*public function getPending(): false|string
     {
         // Authenticate and refresh token if needed
@@ -1071,10 +997,13 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         return json_encode($responseMsg ?: [xlt("Nothing to report"), xlt("Nothing to report"), xlt("Nothing to report")]);
     }*/
 
-    private function processMessageStoreList($messageStoreList, $serviceType): false|array|string
+    /**
+     * @param array<mixed> $messageStoreList
+     */
+    private function processMessageStoreList(array $messageStoreList, string $serviceType): false|array|string
     {
         $responseMsg = ['', '', ''];
-        $count = count($messageStoreList ?? []);
+        $count = count($messageStoreList);
         $timePerMessageStore = 1; // seconds
         $start = microtime();
         $useLink = false;
@@ -1162,7 +1091,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         return $responseMsg;
     }
 
-    private function generateActionLinks($id, $uri): array
+    private function generateActionLinks(string $id, $uri): array
     {
         $patientLink = "<a role='button' href='#' onclick=\"createPatient(event, " . attr_js($id) . ", " . attr_js($id) . ", " . attr_js(json_encode([])) . ")\"> <i class='fa fa-chart-simple mr-2' title='" . xla("Chart fax or Create patient and chart fax to documents.") . "'></i></a>";
         $messageLink = "<a role='button' href='#' onclick=\"notifyUser(event, " . attr_js($id) . ", " . attr_js($id) . ", " . attr_js(0) . ")\"> <i class='fa fa-paper-plane mr-2' title='" . xla("Notify a user and attach this fax to message.") . "'></i></a>";
@@ -1197,9 +1126,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         return null;
     }
 
-    /**
-     * @return string|bool
-     */
     public function fetchReminderCount(): string|bool
     {
         $authErrorMsg = $this->authenticate();
@@ -1225,12 +1151,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         }
     }
 
-    /**
-     * @param $pid
-     * @param $jobId
-     * @param $fileName
-     * @return string
-     */
     public function chartFaxDocument($pid, $jobId, $fileName = null): string
     {
         $authErrorMsg = $this->authenticate();

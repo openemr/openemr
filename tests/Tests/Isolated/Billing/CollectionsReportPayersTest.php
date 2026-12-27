@@ -71,6 +71,44 @@ final class CollectionsReportPayersTest extends TestCase
         $this->assertSame($duePayerId, $payers->duePayerId());
     }
 
+    /**
+     * @return array<string, array{list<int>, int, int, bool, int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function payerFilterProvider(): array
+    {
+        $two = [self::MEDICARE, self::MEDEX];
+        return [
+            // payers on file, last level closed, chosen payer, due only => level matched
+            'Due Ins: the plan due matches at its level' => [$two, 1, self::MEDEX, true, 2],
+            'Due Ins: the primary, closed, does not match' => [$two, 1, self::MEDICARE, true, 0],
+            'Due Ins: nothing matches once insurance is closed' => [$two, 2, self::MEDEX, true, 0],
+            'elsewhere: the secondary matches whoever it is due from' => [$two, 0, self::MEDEX, false, 2],
+            'elsewhere: the primary matches after insurance is closed' => [$two, 2, self::MEDICARE, false, 1],
+            'elsewhere: a payer not on the invoice does not match' => [$two, 0, self::TRICARE, false, 0],
+            'self pay matches no payer' => [[], 0, self::MEDICARE, false, 0],
+            'no payer chosen matches nothing' => [$two, 0, 0, false, 0],
+        ];
+    }
+
+    /**
+     * @param list<int> $payerIds
+     */
+    #[Test]
+    #[DataProvider('payerFilterProvider')]
+    public function thePayerFilterFindsThePayerAtItsLevel(
+        array $payerIds,
+        int $lastLevelClosed,
+        int $chosenPayerId,
+        bool $dueOnly,
+        int $level,
+    ): void {
+        $payers = new CollectionsReportPayers($payerIds, $lastLevelClosed, 0);
+
+        $this->assertSame($level, $payers->levelOf($chosenPayerId, $dueOnly));
+    }
+
     #[Test]
     public function thePrimaryIsKnownWhoeverTheInvoiceIsDueFrom(): void
     {

@@ -52,7 +52,6 @@ switch (strtolower(trim((string) $object_type))) {
 $postAction = $_POST['action'] ?? null;
 switch ($postAction) {
     case 'Delete':
-
         if (count($_POST['delete_object']) > 0) {
             foreach ($_POST['delete_object'] as $id) {
                 $gacl_api->del_object($id, $object_type, TRUE);
@@ -83,7 +82,7 @@ switch ($postAction) {
         foreach ($_POST['new_objects'] as $row) {
             [$value, $order, $name] = $row;
 
-            if (!empty($value) AND !empty($name)) {
+            if (!empty($value) and !empty($name)) {
                 $object_id= $gacl_api->add_object($_POST['section_value'], $name, $value, $order, 0, $object_type);
             }
         }
@@ -149,13 +148,12 @@ $smarty->assign('object_type_escaped', attr($object_type));
 
 $smarty->assign('return_page', $_SERVER['REQUEST_URI']);
 
-$smarty->assign('current','edit_'. $object_type .'s');
+$smarty->assign('current', 'edit_'. $object_type .'s');
 $smarty->assign('page_title', 'Edit '. strtoupper($object_type) .' Objects');
 
-$smarty->assign("phpgacl_version", $gacl_api->get_version() );
-$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version() );
+$smarty->assign("phpgacl_version", $gacl_api->get_version());
+$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version());
 
 $smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken(session: $session));
 
 $smarty->display('phpgacl/edit_objects.tpl');
-?>

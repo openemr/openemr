@@ -32,7 +32,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class DentalIssueApiTest extends TestCase
+final class DentalIssueApiTest extends TestCase
 {
     private const FIXTURE_TITLE_PREFIX = "test-fixture-DentalIssueApiTest";
     private const DEMO_PATIENT_PID = 1;
@@ -72,7 +72,7 @@ class DentalIssueApiTest extends TestCase
             'enddate' => null,
             'diagnosis' => '',
         ]);
-        $this->assertEquals(201, $response->getStatusCode(), 'POST should 201. Body: ' . (string) $response->getBody());
+        $this->assertEquals(201, $response->getStatusCode(), 'POST should 201. Body: ' . $response->getBody());
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
         $this->assertArrayHasKey('id', $body);

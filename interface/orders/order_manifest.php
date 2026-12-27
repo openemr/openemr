@@ -8,9 +8,11 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Tyler Wrenn <tyler@tylerwrenn.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2013, 2016 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Tyler Wrenn <tyler@tylerwrenn.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -20,7 +22,11 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\Header;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
+use OpenEMR\Services\InsuranceService;
 
 // Check authorization.
 $thisauth = AclMain::aclCheckCore('patients', 'med');
@@ -32,10 +38,10 @@ function generate_order_summary($orderid): void
 {
 
   // If requested, save checkbox selections as to which procedures are not sendable.
-    if (($_POST['bn_save'] ?? '') !== '') {
+    if (CurrentRequest::get()->request->has('bn_save')) {
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
         if (!AclMain::aclCheckCore('patients', 'med', '', 'write')) {
-            AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med write: Order Summary save", xl("Order Summary"));
+            AccessDeniedHelper::denyWithTemplate('ACL check failed for patients/med write: Order Summary save', xl('Order Summary'));
         }
         sqlStatement(
             "UPDATE procedure_order_code " .
@@ -91,16 +97,14 @@ function generate_order_summary($orderid): void
     $ins_city   = '';
     $ins_state  = '';
     $ins_zip    = '';
-    $irow = getInsuranceDataByDate(
-        $patient_id,
-        $encdate,
-        'primary',
-        "insd.provider, insd.policy_number, insd.group_number"
-    );
-    if (!empty($irow['provider'])) {
-        $ins_policy = $irow['policy_number'];
-        $ins_group  = $irow['group_number'];
-        $insco = new InsuranceCompany($irow['provider']);
+    // The primary policy in force on the visit date, or on the order date for an order with no visit.
+    $dateOrdered = is_array($orow) ? ($orow['date_ordered'] ?? null) : null;
+    $policies = PoliciesOnDay::read(new InsuranceService(), $patient_id, $encdate !== '' ? $encdate : $dateOrdered);
+    $insuranceCompanyId = $policies->companyId(InsuranceLevel::Primary);
+    if ($insuranceCompanyId !== null) {
+        $ins_policy = $policies->column(InsuranceLevel::Primary, 'policy_number');
+        $ins_group  = $policies->column(InsuranceLevel::Primary, 'group_number');
+        $insco = new InsuranceCompany($insuranceCompanyId);
         if (!empty($insco)) {
             $ins_name  = $insco->get_name();
             $tmp       = $insco->get_address();

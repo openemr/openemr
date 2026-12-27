@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Services\Cda;
 use OpenEMR\Services\Cda\CdaVitalsReimport;
 use PHPUnit\Framework\TestCase;
 
-class CdaVitalsReimportTest extends TestCase
+final class CdaVitalsReimportTest extends TestCase
 {
     private const PID = 1;
 

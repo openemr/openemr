@@ -22,7 +22,7 @@ use OpenEMR\Services\FacilityService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FacilityPostalSaveNoticeTest extends TestCase
+final class FacilityPostalSaveNoticeTest extends TestCase
 {
     /**
      * @return array<string, array{string, bool, bool, string, string}>

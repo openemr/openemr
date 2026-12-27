@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PrescriptionRestControllerAclIsolatedTest
- *
  * Textual invariants for the per-patient ACL gate on the staff REST path
  * (/api/prescription). The gate lives on the controller so the FHIR/SMART
  * path — which delegates to PrescriptionService via
@@ -27,7 +25,7 @@ namespace OpenEMR\Tests\Isolated\RestControllers;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class PrescriptionRestControllerAclIsolatedTest extends TestCase
+final class PrescriptionRestControllerAclIsolatedTest extends TestCase
 {
     private string $controllerContent = '';
 

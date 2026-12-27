@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\RestControllers\Subscriber;
 
 use OpenEMR\Core\OEHttpKernel;
@@ -22,7 +24,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 
 class TelemetryListener implements EventSubscriberInterface
 {
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             KernelEvents::TERMINATE => 'onRequestTerminated',

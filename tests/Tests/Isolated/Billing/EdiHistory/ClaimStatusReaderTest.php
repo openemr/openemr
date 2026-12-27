@@ -24,7 +24,7 @@ use OpenEMR\Billing\EdiHistory\ClaimStatusSourceKind;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ClaimStatusReaderTest extends TestCase
+final class ClaimStatusReaderTest extends TestCase
 {
     private const ISA = 'ISA*00*          *00*          *ZZ*CLEARINGHOUSE  *ZZ*SUBMITTER      '
         . '*260127*0412*^*00501*000000101*0*P*:~';

@@ -25,7 +25,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\ParameterBag;
 
-class VisitListPostedBlockTest extends TestCase
+final class VisitListPostedBlockTest extends TestCase
 {
     /**
      * @param array<string, mixed>          $form

@@ -31,7 +31,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class BearerTokenRejectionPropertiesTest extends TestCase
+final class BearerTokenRejectionPropertiesTest extends TestCase
 {
     private string $baseUrl;
     /** @var list<string> */
@@ -107,7 +107,7 @@ class BearerTokenRejectionPropertiesTest extends TestCase
         $this->assertSame(
             401,
             $resp->getStatusCode(),
-            'Expired access token must be rejected with 401. Body: ' . (string) $resp->getBody()
+            'Expired access token must be rejected with 401. Body: ' . $resp->getBody()
         );
     }
 
@@ -132,7 +132,7 @@ class BearerTokenRejectionPropertiesTest extends TestCase
             401,
             $resp->getStatusCode(),
             'Revoked access token must be rejected with 401 even if its exp is still in the future. Body: '
-                . (string) $resp->getBody()
+                . $resp->getBody()
         );
     }
 
@@ -168,7 +168,7 @@ class BearerTokenRejectionPropertiesTest extends TestCase
             200,
             $readResp->getStatusCode(),
             'FHIR Patient GET with user/Patient.read must succeed. Status: '
-                . $readResp->getStatusCode() . ' body: ' . (string) $readResp->getBody()
+                . $readResp->getStatusCode() . ' body: ' . $readResp->getBody()
         );
 
         // Attempt a FHIR Patient POST (create), which requires user/Patient.write.
@@ -190,7 +190,7 @@ class BearerTokenRejectionPropertiesTest extends TestCase
             $resp->getStatusCode(),
             [401, 403],
             'POST to /fhir/Patient with a read-only scope must be denied with 401/403. Status: '
-                . $resp->getStatusCode() . ' body: ' . (string) $resp->getBody()
+                . $resp->getStatusCode() . ' body: ' . $resp->getBody()
         );
     }
 
@@ -246,7 +246,7 @@ class BearerTokenRejectionPropertiesTest extends TestCase
         $this->assertSame(
             200,
             $response->getStatusCode(),
-            'Password grant should succeed — body: ' . (string) $response->getBody()
+            'Password grant should succeed — body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);

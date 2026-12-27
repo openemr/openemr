@@ -37,7 +37,7 @@ class GgUserMenuLinksTest extends PantherTestCase
         $this->base();
         try {
             $this->login(LoginTestData::username, LoginTestData::password);
-            if ($menuLinkItem == 'Logout') {
+            if ($menuLinkItem === 'Logout') {
                 // special case for Logout
                 $this->logOut();
             } else {
@@ -54,8 +54,12 @@ class GgUserMenuLinksTest extends PantherTestCase
         $this->client->quit();
     }
 
-    /** @codeCoverageIgnore Data providers run before coverage instrumentation starts. */
-    public static function menuLinkProvider()
+    /**
+     * @return array<string, array{string, string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function menuLinkProvider(): array
     {
         return [
             'Settings user menu link' => ['fa-cog', 'Settings', 'User Settings'],

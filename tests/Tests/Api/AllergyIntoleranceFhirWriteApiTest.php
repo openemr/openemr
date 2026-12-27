@@ -27,7 +27,7 @@ use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class AllergyIntoleranceFhirWriteApiTest extends TestCase
+final class AllergyIntoleranceFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/AllergyIntolerance';
     private const RESOURCE_TYPE = 'AllergyIntolerance';

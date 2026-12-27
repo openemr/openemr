@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class LoginFacilityTest extends TestCase
+final class LoginFacilityTest extends TestCase
 {
     public function testAChosenFacilityIsKept(): void
     {

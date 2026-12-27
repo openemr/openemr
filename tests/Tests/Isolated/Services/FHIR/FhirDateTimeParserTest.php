@@ -23,7 +23,7 @@ use OpenEMR\Services\FHIR\FhirDateTimeParser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FhirDateTimeParserTest extends TestCase
+final class FhirDateTimeParserTest extends TestCase
 {
     private string $originalTimezone;
 

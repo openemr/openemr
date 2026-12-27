@@ -1,8 +1,6 @@
 <?php
 
 /**
- * BeforePatientCreatedEvent
- *
  * This event is fired before a patient is created so modules can
  * listen for creation of a patient and perform additional
  * processing, or modify insert data.
@@ -13,6 +11,8 @@
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Events\Patient;
 

@@ -29,7 +29,7 @@ use OpenEMR\Appointment\VisitList\VisitListMovePlan;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class VisitListBlockMoveTest extends TestCase
+final class VisitListBlockMoveTest extends TestCase
 {
     private const TODAY = '2026-01-01';
 

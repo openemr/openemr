@@ -26,7 +26,7 @@ use OpenEMR\Appointment\VisitList\VisitListSchedule;
 use OpenEMR\Appointment\VisitList\VisitListService;
 use PHPUnit\Framework\TestCase;
 
-class VisitListFlowBoardTest extends TestCase
+final class VisitListFlowBoardTest extends TestCase
 {
     private const DATE = '2026-03-09';
 

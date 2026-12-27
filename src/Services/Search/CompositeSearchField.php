@@ -49,9 +49,6 @@ class CompositeSearchField implements ISearchField, \Stringable
         $this->isAnd = $isAnd === true;
     }
 
-    /**
-     * @param string $name
-     */
     public function setName(string $name): void
     {
         $this->name = $name;

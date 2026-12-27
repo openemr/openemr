@@ -38,7 +38,7 @@ if (!function_exists('text')) {
 }
 // @codeCoverageIgnoreEnd
 
-class X12FileIsolatedTest extends TestCase
+final class X12FileIsolatedTest extends TestCase
 {
     private string $fixturePath;
     private string $fixtureText;

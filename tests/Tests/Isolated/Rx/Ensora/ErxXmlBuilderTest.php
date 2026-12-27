@@ -37,7 +37,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
 use UnexpectedValueException;
 
-class ErxXmlBuilderTest extends TestCase
+final class ErxXmlBuilderTest extends TestCase
 {
     private const ERX_URL = 'https://erx.example.test/RxEntry.aspx';
 

@@ -33,10 +33,9 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorageFacto
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Event\TerminateEvent;
 
-class ApiResponseLoggerListenerTest extends TestCase
+final class ApiResponseLoggerListenerTest extends TestCase
 {
     /**
-     * @return void
      * @throws Exception
      */
     public function testOnRequestTerminatedWithApiLogOption1(): void
@@ -88,7 +87,7 @@ class ApiResponseLoggerListenerTest extends TestCase
                 // void return
             });
         $apiResponseLoggerListener = new ApiResponseLoggerListener();
-        $apiResponseLoggerListener->setSystemLogger($this->createMock(LoggerInterface::class));
+        $apiResponseLoggerListener->setLogger($this->createMock(LoggerInterface::class));
         $apiResponseLoggerListener->setEventAuditLogger($auditLogger);
         $apiResponseLoggerListener->onRequestTerminated($terminatedEvent);
     }
@@ -131,7 +130,6 @@ class ApiResponseLoggerListenerTest extends TestCase
      * separately, so an auditor can see both what the client sent and what
      * the server replied with. The two columns are no longer identical.
      *
-     * @return void
      * @throws Exception
      */
     public function testOnRequestTerminatedWithApiLogOption2(): void
@@ -200,7 +198,7 @@ class ApiResponseLoggerListenerTest extends TestCase
                 // void return
             });
         $apiResponseLoggerListener = new ApiResponseLoggerListener();
-        $apiResponseLoggerListener->setSystemLogger($this->createMock(LoggerInterface::class));
+        $apiResponseLoggerListener->setLogger($this->createMock(LoggerInterface::class));
         $apiResponseLoggerListener->setEventAuditLogger($auditLogger);
         $apiResponseLoggerListener->onRequestTerminated($terminatedEvent);
     }
@@ -210,7 +208,6 @@ class ApiResponseLoggerListenerTest extends TestCase
      * The listener must normalize that to an empty string so the audit row
      * (and its checksum) never receives a boolean.
      *
-     * @return void
      * @throws Exception
      */
     public function testOnRequestTerminatedWithStreamedResponseLogsEmptyBody(): void

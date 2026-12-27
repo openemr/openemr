@@ -506,9 +506,12 @@ class QuestionnaireAvailabilityService
     /**
      * @param array{string, string, string} $event user, provider and comment
      */
-    private function logUnaudited(array $event, \Throwable $e): void
-    {
-        $this->logger->error('Questionnaire observation recording change saved but not audited', [
+    private function logUnaudited(
+        array $event,
+        \Throwable $e,
+        string $message = 'Questionnaire observation recording change saved but not audited',
+    ): void {
+        $this->logger->error($message, [
             'user' => $event[0],
             'provider' => $event[1],
             'comment' => $event[2],
@@ -570,10 +573,27 @@ class QuestionnaireAvailabilityService
             // Filled by setRecordObservations() while $action ran.
             $committed = $this->queuedAudits();
         } catch (\Throwable $e) {
-            // $action ran to the end, so this is the commit failing: the database marked the
-            // transaction failed and it was rolled back. Reported like any failed write.
-            if ($finished && !$e instanceof SqlQueryException) {
-                throw new SqlQueryException('', 'The transaction was rolled back after a database error', 0, $e);
+            if (!$finished) {
+                // $action failed, so the transaction rolled back and its events describe nothing.
+                throw $e;
+            }
+            // $action ran to the end, so this is the commit failing. Either the database marked
+            // the transaction failed and it was rolled back, or the COMMIT itself failed, and if
+            // the connection dropped mid-COMMIT the writes may have been saved. The events are
+            // not audited, since the changes may not exist, but each goes to the error log so a
+            // change that was saved is still on record. Reported like any failed write, without
+            // claiming either outcome.
+            foreach ($this->queuedAudits() as $event) {
+                try {
+                    $this->logUnaudited($event, $e, 'Questionnaire observation recording change may or may not have been saved, and was not audited');
+                } catch (\RuntimeException) {
+                    // The error log write failed. The commit failure is what the caller needs to
+                    // see, so it is not replaced, and the next event is still logged. A defect (an
+                    // \Error or a \LogicException) is not caught here.
+                }
+            }
+            if (!$e instanceof SqlQueryException) {
+                throw new SqlQueryException('', 'The transaction failed and its writes may not have been saved', 0, $e);
             }
             throw $e;
         } finally {
@@ -1012,7 +1032,7 @@ class QuestionnaireAvailabilityService
             // null, so a missing or malformed value arrives here as 0. Narrowing on it
             // would match only assignments scoped to a category or facility that cannot
             // exist, silently hiding every questionnaire.
-            if ($value === null || $value === '' || $value === 0) {
+            if (in_array($value, [null, '', 0], true)) {
                 continue;
             }
             $clauses[] = 'AND (ca.`' . $column . '` IS NULL OR ca.`' . $column . '` = ?)';

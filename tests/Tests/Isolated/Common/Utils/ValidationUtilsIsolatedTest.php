@@ -21,7 +21,7 @@ use OpenEMR\Common\ValueObjects\PhoneNumber;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ValidationUtilsIsolatedTest extends TestCase
+final class ValidationUtilsIsolatedTest extends TestCase
 {
     /**
      * Test phone numbers organized by region with expected outputs.

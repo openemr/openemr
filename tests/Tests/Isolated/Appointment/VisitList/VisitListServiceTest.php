@@ -33,7 +33,7 @@ use OpenEMR\Appointment\VisitList\VisitListService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class VisitListServiceTest extends TestCase
+final class VisitListServiceTest extends TestCase
 {
     private const CATEGORY_ID = 21;
 
@@ -418,7 +418,15 @@ class VisitListServiceTest extends TestCase
 
         $service->place(42, 1, null, $before);
 
-        $this->assertSame([[1, null, '09:00:00', 42, '7', '2026-03-09'], [1, null, '13:00:00', 43, '8', '2026-03-09']], array_column($statements, 1));
+        $this->assertSame(
+            [
+                [1, null, '09:00:00', 42, '7', '2026-03-09'],
+                [1, null, '13:00:00', 43, '8', '2026-03-09'],
+                // Its Flow Board tracking follows it from the time the editor wrote.
+                ['13:00:00', '13:00:00', 43, '2026-03-09', '09:00:00'],
+            ],
+            array_column($statements, 1)
+        );
     }
 
     public function testPlaceUsesTheSavedStartForACopyMovedToAnotherDate(): void
@@ -473,7 +481,7 @@ class VisitListServiceTest extends TestCase
         $this->assertSame(
             [[self::CATEGORY_ID, '7', '2026-03-09', '2026-03-09', '2026-03-09'], [self::CATEGORY_ID, '8', '2026-03-10', '2026-03-10', '2026-03-10']],
             [$this->queries[2][1], $this->queries[3][1]],
-            'then both lists\' blocks, shared'
+            "then both lists' blocks, shared"
         );
         $this->assertStringEndsWith('LOCK IN SHARE MODE', $this->queries[2][0]);
         $this->assertSame([['7', '2026-03-09'], ['8', '2026-03-10']], [$this->queries[4][1], $this->queries[5][1]], 'then both lists, locked');
@@ -800,7 +808,7 @@ class VisitListServiceTest extends TestCase
         $locked = array_values(array_filter($queries, static fn (array $query): bool => str_contains($query[0], '`pc_aid` IN')));
         $this->assertCount(1, $locked);
         $this->assertStringEndsWith('ORDER BY `pc_eid` FOR UPDATE', $locked[0][0], 'the patients are read locked');
-        $this->assertSame(['7', '2026-03-09', '2026-03-09'], $locked[0][1], 'all of the provider\'s that day');
+        $this->assertSame(['7', '2026-03-09', '2026-03-09'], $locked[0][1], "all of the provider's that day");
         $this->assertSame(
             [[3, 10, '7', '2026-03-09', '09:00:00'], [1, 12, '7', '2026-03-09', '09:00:00'], [2, 11, '7', '2026-03-09', '09:00:00']],
             array_column($statements, 1)
@@ -873,7 +881,7 @@ class VisitListServiceTest extends TestCase
         $service->lockLists([[7, '2026-03-10']], true);
 
         $this->assertStringContainsString('`pc_catid` = ?', $queries[1]);
-        $this->assertStringEndsWith('ORDER BY `pc_eid` FOR UPDATE', $queries[1], 'its blocks, before its own block\'s row');
+        $this->assertStringEndsWith('ORDER BY `pc_eid` FOR UPDATE', $queries[1], "its blocks, before its own block's row");
     }
 
     public function testHoldingListsTakesNoSnapshotBeforeItsLockWaits(): void

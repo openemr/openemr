@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FlowBoardFilters
- *
  * The choices in the Flow Board's filter menus (visit categories, statuses, facilities,
  * providers), which one is picked in each, and how wide the Patient ID box needs to be.
  *

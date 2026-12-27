@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class PatientBarInfoTest extends TestCase
+final class PatientBarInfoTest extends TestCase
 {
     private bool $translationWas = false;
 

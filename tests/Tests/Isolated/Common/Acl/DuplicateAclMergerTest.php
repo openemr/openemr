@@ -19,7 +19,7 @@ use OpenEMR\Gacl\GaclApi;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-class DuplicateAclMergerTest extends TestCase
+final class DuplicateAclMergerTest extends TestCase
 {
     private const MED = ['patients' => ['med'], 'camos' => ['administer']];
     private const APPT = ['patients' => ['appt'], 'admin' => ['drugs']];
@@ -131,6 +131,66 @@ class DuplicateAclMergerTest extends TestCase
         $gacl->method('del_acl')->willReturn(true);
 
         $this->assertSame([17, 30], (new DuplicateAclMerger($gacl))->merge('Clinicians', 'write'));
+    }
+
+    public function testPendingListsMergeableDuplicates(): void
+    {
+        $wider = self::acl(30, self::MED);
+        $wider['aro_groups'] = ['3', '5'];
+        $gacl = $this->gaclWith(['12', '17', '30'], [
+            12 => self::acl(12, self::APPT),
+            17 => self::acl(17, self::MED),
+            30 => $wider,
+        ]);
+        $gacl->expects($this->never())->method('append_acl');
+        $gacl->expects($this->never())->method('del_acl');
+
+        $this->assertSame([17], (new DuplicateAclMerger($gacl))->pending('Clinicians', 'write'));
+    }
+
+    public function testPendingWithoutDuplicates(): void
+    {
+        $gacl = $this->gaclWith(['12'], [12 => self::acl(12, self::APPT)]);
+
+        $this->assertSame([], (new DuplicateAclMerger($gacl))->pending('Clinicians', 'write'));
+    }
+
+    public function testPendingWhenSearchFails(): void
+    {
+        $gacl = $this->createMock(GaclApi::class);
+        $gacl->method('search_acl')->willReturn(false);
+
+        $this->assertNull((new DuplicateAclMerger($gacl))->pending('Clinicians', 'write'));
+    }
+
+    public function testPendingWhenGroupHasNoAcls(): void
+    {
+        $gacl = $this->gaclWith([], []);
+
+        $this->assertSame([], (new DuplicateAclMerger($gacl))->pending('Clinicians', 'write'));
+    }
+
+    public function testPendingWhenKeeperCannotBeRead(): void
+    {
+        $gacl = $this->gaclWith(['12', '17'], [17 => self::acl(17, self::MED)]);
+
+        $this->assertNull((new DuplicateAclMerger($gacl))->pending('Clinicians', 'write'));
+    }
+
+    public function testPendingWhenDuplicateCannotBeRead(): void
+    {
+        $gacl = $this->gaclWith(['12', '17'], [12 => self::acl(12, self::APPT)]);
+
+        $this->assertNull((new DuplicateAclMerger($gacl))->pending('Clinicians', 'write'));
+    }
+
+    public function testLeavesEveryDuplicateWhenOneCannotBeRead(): void
+    {
+        $gacl = $this->gaclWith(['12', '17', '30'], [12 => self::acl(12, self::APPT), 30 => self::acl(30, self::MED)]);
+        $gacl->expects($this->never())->method('append_acl');
+        $gacl->expects($this->never())->method('del_acl');
+
+        $this->assertSame([], (new DuplicateAclMerger($gacl))->merge('Clinicians', 'write'));
     }
 
     /**

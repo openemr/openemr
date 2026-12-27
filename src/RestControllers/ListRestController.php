@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ListRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -133,7 +131,7 @@ class ListRestController
     private static function listResponse(mixed $serviceResult): Response
     {
         if ($serviceResult === []) {
-            return new Response('[]', 200, ['Content-Type' => 'application/json']);
+            return new Response('[]', Response::HTTP_OK, ['Content-Type' => 'application/json']);
         }
         return RestControllerHelper::responseHandler($serviceResult, null, 200);
     }

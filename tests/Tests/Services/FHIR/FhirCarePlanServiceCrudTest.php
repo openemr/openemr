@@ -19,8 +19,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR CarePlan Service CRUD Tests
- *
  * Each FHIR CarePlan = one care_plan form on an encounter, aggregating N form_care_plan rows.
  * Tests require an existing encounter, which we build via FhirEncounterService in setUp.
  *
@@ -32,7 +30,7 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirCarePlanServiceCrudTest extends TestCase
+final class FhirCarePlanServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private FHIRCarePlan $fhirCarePlanFixture;

@@ -20,7 +20,7 @@ use OpenEMR\Appointment\FlowBoard\FlowBoardAppointment;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FlowBoardAppointmentTest extends TestCase
+final class FlowBoardAppointmentTest extends TestCase
 {
     /**
      * @return array<string, mixed>

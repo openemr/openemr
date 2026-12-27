@@ -18,7 +18,7 @@ use OpenEMR\Services\FHIR\UtilsService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class UtilsServiceQuantityTest extends TestCase
+final class UtilsServiceQuantityTest extends TestCase
 {
     /**
      * @return array<string, array{string, string, string, ?string}> unit and code sent, then the unit and UCUM code expected
@@ -73,7 +73,7 @@ class UtilsServiceQuantityTest extends TestCase
             'micrograms in capitals' => ['MCG', 'ug'],
             'a lab unit in capitals' => ['MG/DL', null],
             'a unit of one' => ['1', '1'],
-            'a no-break space after it, which PHP\'s trim() keeps' => ["mg/dL\u{00A0}", 'mg/dL'],
+            "a no-break space after it, which PHP's trim() keeps" => ["mg/dL\u{00A0}", 'mg/dL'],
             'not text' => [5, null],
             'nothing' => [null, null],
         ];

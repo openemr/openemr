@@ -395,9 +395,6 @@ class DashboardContextService
         return $widgets;
     }
 
-    /**
-     * Get default widgets for a context
-     */
     public function getDefaultContextWidgets(string $context): array
     {
         return self::DEFAULT_CONTEXT_WIDGETS[$context] ?? self::DEFAULT_CONTEXT_WIDGETS[self::CONTEXT_PRIMARY_CARE];

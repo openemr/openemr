@@ -60,10 +60,10 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
                             <?php if ($readonly == '') { ?>
                             <button class="btn btn-secondary" onclick="location.href='<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=groupParticipants&group_id=' . attr_url($groupId) . '&csrf_token_form=' . attr_url($csrfToken); ?>'"><?php echo xlt('Cancel');?></button>
                             <button class="btn btn-primary" id="saveForm"><?php echo xlt('Save');?></button>
-                        <?php } else { ?>
+                            <?php } else { ?>
                             <button class="btn btn-primary" onclick="location.href='<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=groupParticipants&editParticipants=1&group_id=' . attr_url($groupId) . '&csrf_token_form=' . attr_url($csrfToken); ?>'"><?php echo xlt('Update');?></button>
+                            <?php } ?>
                         <?php } ?>
-                      <?php } ?>
                     </div>
                 </div>
               <div id="component-border">
@@ -101,7 +101,7 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
                                       <?php if ($edit) { ?>
                                       <input type="submit" class="btn btn-primary" name="save_new" value="<?php echo xla('Adding a participant'); ?>" />
                                       <input id="cancelAddParticipant" class="btn btn-secondary" type="button" value="<?php echo xla('Cancel'); ?>" />
-                                    <?php } ?>
+                                      <?php } ?>
                                   </div>
                               </div>
                               <?php if (isset($message)) { ?>
@@ -110,7 +110,7 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
                                       <p class="<?php echo $addStatus == 'failed' ? 'groups-error-msg' : 'groups-success-msg' ?>"><?php echo text($message); ?></p>
                                   </div>
                               </div>
-                            <?php } ?>
+                              <?php } ?>
                               <hr/>
                           </div>
                       </form>

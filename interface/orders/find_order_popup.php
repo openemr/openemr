@@ -113,10 +113,7 @@ if ($getParams->has('typeid')) {
                     if ($typeid) {
                         require_once("qoe.inc.php");
                         $qoeHtml = generate_qoe_html($typeid, $formId, 0, $formSeq);
-                        echo <<<JS
-                        opener.set_proc_html("{$qoeHtml}", "");
-
-                        JS;
+                        echo ' opener.set_proc_html(' . js_escape($qoeHtml) . ', "");' . "\n";
                     } else {
                         echo ' opener.set_proc_html("", "");' . "\n";
                     }

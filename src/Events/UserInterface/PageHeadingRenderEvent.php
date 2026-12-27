@@ -43,7 +43,6 @@ class PageHeadingRenderEvent extends Event
     private string $titleNavContent = '';
 
     /**
-     * UserEditRenderEvent constructor.
      * @param string $page_id The PageID being rendered
      */
     public function __construct(
@@ -55,8 +54,6 @@ class PageHeadingRenderEvent extends Event
 
     /**
      * Return the page ID being rendered
-     *
-     * @return string
      */
     public function getPageId(): string
     {
@@ -73,7 +70,6 @@ class PageHeadingRenderEvent extends Event
      *
      * @param MenuItemInterface $item The item to add
      * @param integer|null $position The position to push the item too. Optional, default behavior appends. Must be position
-     * @return PageHeadingRenderEvent
      */
     public function setPrimaryMenuItem(MenuItemInterface $item, ?int $position = null): PageHeadingRenderEvent
     {
@@ -118,17 +114,11 @@ class PageHeadingRenderEvent extends Event
         return $items;
     }
 
-    /**
-     * @return array|null
-     */
     public function getActions(): array
     {
         return $this->actions;
     }
 
-    /**
-     * @return PageHeadingRenderEvent
-     */
     public function setActions(array $actions): PageHeadingRenderEvent
     {
         foreach ($actions as $action) {
@@ -144,8 +134,6 @@ class PageHeadingRenderEvent extends Event
     /**
      * Get HTML content to be injected into the title nav area
      * (between the page title and the action buttons)
-     *
-     * @return string
      */
     public function getTitleNavContent(): string
     {
@@ -156,7 +144,6 @@ class PageHeadingRenderEvent extends Event
      * Set HTML content to be injected into the title nav area
      *
      * @param string $content HTML content to inject
-     * @return PageHeadingRenderEvent
      */
     public function setTitleNavContent(string $content): PageHeadingRenderEvent
     {
@@ -168,7 +155,6 @@ class PageHeadingRenderEvent extends Event
      * Append HTML content to the title nav area
      *
      * @param string $content HTML content to append
-     * @return PageHeadingRenderEvent
      */
     public function appendTitleNavContent(string $content): PageHeadingRenderEvent
     {

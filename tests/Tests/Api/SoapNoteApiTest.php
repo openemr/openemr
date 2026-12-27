@@ -35,7 +35,7 @@ use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class SoapNoteApiTest extends TestCase
+final class SoapNoteApiTest extends TestCase
 {
     private const SUBJECTIVE_FIXTURE_PREFIX = "test-fixture-SoapNoteApiTest";
 
@@ -114,7 +114,7 @@ class SoapNoteApiTest extends TestCase
             'assessment' => 'routine',
             'plan' => 'follow up',
         ]);
-        $this->assertEquals(201, $response->getStatusCode(), 'POST should 201. Body: ' . (string) $response->getBody());
+        $this->assertEquals(201, $response->getStatusCode(), 'POST should 201. Body: ' . $response->getBody());
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
         $this->assertArrayHasKey('sid', $body);
@@ -183,7 +183,7 @@ class SoapNoteApiTest extends TestCase
                 'plan' => 'updated plan',
             ]
         );
-        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . (string) $putResponse->getBody());
+        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . $putResponse->getBody());
 
         $follow = $this->testClient->getOne($this->listEndpoint(), (string) $created['sid']);
         $this->assertEquals(200, $follow->getStatusCode());

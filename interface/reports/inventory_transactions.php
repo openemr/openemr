@@ -29,8 +29,6 @@ if (!empty($_POST)) {
 
 /**
  * Render a line item for the inventory transactions report HTML table.
- *
- * @return void
  */
 function inventoryTransactionsLineItem(array $row, bool $xfer = false): void
 {
@@ -313,7 +311,7 @@ if ($form_action == 'export') {
       <a href='#' class='btn btn-primary' onclick='mysubmit("export")' style='margin-left:1em'>
        <span><?php echo xlt('CSV Export'); ?></span>
       </a>
-<?php } ?>
+    <?php } ?>
      </td>
     </tr>
    </table>

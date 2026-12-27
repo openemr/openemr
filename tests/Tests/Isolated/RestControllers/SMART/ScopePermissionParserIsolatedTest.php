@@ -18,7 +18,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\RestControllers\SMART\ScopePermissionParser;
 use PHPUnit\Framework\TestCase;
 
-class ScopePermissionParserIsolatedTest extends TestCase
+final class ScopePermissionParserIsolatedTest extends TestCase
 {
     private bool $translationWasSet = false;
     private bool $translationWas = false;

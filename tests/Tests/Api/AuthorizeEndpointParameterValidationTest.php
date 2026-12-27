@@ -37,7 +37,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
-class AuthorizeEndpointParameterValidationTest extends TestCase
+final class AuthorizeEndpointParameterValidationTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
 

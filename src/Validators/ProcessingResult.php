@@ -40,17 +40,11 @@ class ProcessingResult
         $this->pagination = new QueryPagination();
     }
 
-    /**
-     * @param QueryPagination $pagination
-     */
     public function setPagination(QueryPagination $pagination): void
     {
         $this->pagination = $pagination;
     }
 
-    /**
-     * @return QueryPagination
-     */
     public function getPagination(): QueryPagination
     {
         return $this->pagination;
@@ -86,11 +80,12 @@ class ProcessingResult
 
     /**
      * Appends an internal  error to the current instance.
+     *
      * @param $internalError - The internal error to append.
      */
     public function addInternalError($internalError)
     {
-        array_push($this->internalErrors, $internalError);
+        $this->internalErrors[] = $internalError;
     }
 
     /**
@@ -151,6 +146,7 @@ class ProcessingResult
 
     /**
      * Appends a new data item to the current instance.
+     *
      * @param mixed $newData The new data item.
      */
     public function addData(mixed $newData)
@@ -158,7 +154,7 @@ class ProcessingResult
         $count = count($this->data);
         $limit = max(0, $this->getPagination()->getLimit());
         if ($limit === 0 || $count < $this->getPagination()->getLimit()) {
-            array_push($this->data, $newData);
+            $this->data[] = $newData;
         } else {
             // we exceeded our limit so we are going to just say we have more data and skip the element
             // any time a query actually runs we always grab the limit + 1 data element so we can determine if we have more data
@@ -177,6 +173,7 @@ class ProcessingResult
 
     /**
      * Given another processing result, combine all of its properties into this processing result
+     *
      * @param ProcessingResult $other  The result to combine into the current object.
      */
     public function addProcessingResult(ProcessingResult $other)

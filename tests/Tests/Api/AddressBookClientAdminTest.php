@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
-class AddressBookClientAdminTest extends TestCase
+final class AddressBookClientAdminTest extends TestCase
 {
     private const SCREEN = '/interface/smart/admin-client.php';
 
@@ -183,7 +183,7 @@ class AddressBookClientAdminTest extends TestCase
         $this->assertSame(1, $this->storedEnabled());
 
         $this->http->get($url . '&csrf_token=' . $this->token);
-        $this->assertSame(0, $this->storedEnabled(), 'the screen\'s own token');
+        $this->assertSame(0, $this->storedEnabled(), "the screen's own token");
     }
 
     /**

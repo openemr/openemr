@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class MedExEventsCalculateEventsTest extends TestCase
+final class MedExEventsCalculateEventsTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {

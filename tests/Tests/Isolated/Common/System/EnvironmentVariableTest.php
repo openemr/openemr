@@ -15,7 +15,7 @@ namespace OpenEMR\Tests\Isolated\Common\System;
 use OpenEMR\Common\System\EnvironmentVariable;
 use PHPUnit\Framework\TestCase;
 
-class EnvironmentVariableTest extends TestCase
+final class EnvironmentVariableTest extends TestCase
 {
     private const NAME = 'OPENEMR_ENVIRONMENT_VARIABLE_TEST';
 

@@ -19,7 +19,7 @@ namespace OpenEMR\Tests\Isolated\Events;
 use OpenEMR\Events\BoundFilter;
 use PHPUnit\Framework\TestCase;
 
-class BoundFilterTest extends TestCase
+final class BoundFilterTest extends TestCase
 {
     public function testDefaultFilterClauseIsOne(): void
     {

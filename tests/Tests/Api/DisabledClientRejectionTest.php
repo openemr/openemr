@@ -34,7 +34,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class DisabledClientRejectionTest extends TestCase
+final class DisabledClientRejectionTest extends TestCase
 {
     private string $baseUrl;
     private ?string $clientId = null;
@@ -195,7 +195,7 @@ class DisabledClientRejectionTest extends TestCase
             401,
             $response->getStatusCode(),
             'Disabled client on authorization_code must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -234,7 +234,7 @@ class DisabledClientRejectionTest extends TestCase
             401,
             $response->getStatusCode(),
             'Disabled client on password grant must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -274,7 +274,7 @@ class DisabledClientRejectionTest extends TestCase
             200,
             $tokenResp->getStatusCode(),
             'Password grant should succeed while client is enabled. Body: '
-                . (string) $tokenResp->getBody()
+                . $tokenResp->getBody()
         );
         $tokens = json_decode((string) $tokenResp->getBody(), true);
         $this->assertIsArray($tokens);
@@ -296,7 +296,7 @@ class DisabledClientRejectionTest extends TestCase
             401,
             $refreshResp->getStatusCode(),
             'Disabled client on refresh_token must return 401. '
-                . 'Body: ' . (string) $refreshResp->getBody()
+                . 'Body: ' . $refreshResp->getBody()
         );
         $body = json_decode((string) $refreshResp->getBody(), true);
         $this->assertIsArray($body);
@@ -332,7 +332,7 @@ class DisabledClientRejectionTest extends TestCase
                 'password' => 'pass',
             ],
         ]);
-        $this->assertSame(200, $tokenResp->getStatusCode(), 'Body: ' . (string) $tokenResp->getBody());
+        $this->assertSame(200, $tokenResp->getStatusCode(), 'Body: ' . $tokenResp->getBody());
         $tokens = json_decode((string) $tokenResp->getBody(), true);
         $this->assertIsArray($tokens);
         $accessToken = $tokens['access_token'] ?? null;
@@ -340,7 +340,7 @@ class DisabledClientRejectionTest extends TestCase
         $headers = ['Authorization' => 'Bearer ' . $accessToken, 'Accept' => 'application/fhir+json'];
 
         $before = $http->get($this->baseUrl . '/apis/default/fhir/Patient', ['headers' => $headers]);
-        $this->assertSame(200, $before->getStatusCode(), 'Token should work while the client is enabled. Body: ' . (string) $before->getBody());
+        $this->assertSame(200, $before->getStatusCode(), 'Token should work while the client is enabled. Body: ' . $before->getBody());
 
         $this->disableClient($clientId);
 
@@ -348,7 +348,7 @@ class DisabledClientRejectionTest extends TestCase
         $this->assertSame(
             401,
             $after->getStatusCode(),
-            'An access token of a disabled client must be rejected. Body: ' . (string) $after->getBody()
+            'An access token of a disabled client must be rejected. Body: ' . $after->getBody()
         );
     }
 

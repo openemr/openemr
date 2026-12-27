@@ -26,7 +26,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class AuthorizationLogoutTest extends TestCase
+final class AuthorizationLogoutTest extends TestCase
 {
     private const LOGOUT_ENDPOINT = '/oauth2/default/logout';
     private const TEST_CLIENT_ID = 'test_logout_regression_client';

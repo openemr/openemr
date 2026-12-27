@@ -80,6 +80,7 @@ final readonly class ClaimRecord
         return match ($issue) {
             ClaimIssue::ClaimNotFound => 'claim_not_found',
             ClaimIssue::ClaimIdAmbiguous => 'claim_id_ambiguous',
+            ClaimIssue::LineControlMismatch => 'line_control_mismatch',
             ClaimIssue::AlreadyPosted => 'already_posted',
             ClaimIssue::Denied => 'denied',
             ClaimIssue::Reversal => 'reversal',
@@ -87,6 +88,7 @@ final readonly class ClaimRecord
             ClaimIssue::CodeNotOnInvoice => 'code_not_on_invoice',
             ClaimIssue::UnpaidAdjustment => 'unpaid_adjustment',
             ClaimIssue::LinesPended => 'lines_pended',
+            ClaimIssue::NothingToPost => 'nothing_to_post',
         };
     }
 }

@@ -24,7 +24,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-class StatementRunHandlerTest extends TestCase
+final class StatementRunHandlerTest extends TestCase
 {
     private const TODAY = '2026-11-02';
 

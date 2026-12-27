@@ -21,7 +21,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClaimSetEntity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ClaimExtractorTest extends TestCase
+final class ClaimExtractorTest extends TestCase
 {
     public function testDefaultClaimSetsAreRegistered(): void
     {

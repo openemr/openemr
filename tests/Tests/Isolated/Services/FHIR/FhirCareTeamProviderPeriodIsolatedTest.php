@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class FhirCareTeamProviderPeriodIsolatedTest extends TestCase
+final class FhirCareTeamProviderPeriodIsolatedTest extends TestCase
 {
     /**
      * @param array<string, mixed> $provider

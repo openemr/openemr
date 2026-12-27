@@ -104,19 +104,18 @@ final readonly class ClaimPayment
     }
 
     /**
-     * The line item control numbers (REF*6R) the payer returned on the claim's lines.
+     * The payer's REF*6R values that can name a billing row, excluding LX01 counters 1–999.
      *
-     * @return list<string>
+     * @return list<int>
      */
     public function lineControlNumbers(): array
     {
-        $numbers = [];
-        foreach ($this->serviceLines as $line) {
-            if ($line->lineControlNumber !== '') {
-                $numbers[] = $line->lineControlNumber;
-            }
-        }
-        return $numbers;
+        return LineControlNumbers::fromEra([
+            'line_control_numbers' => array_map(
+                static fn(ServiceLine $line): string => $line->lineControlNumber,
+                $this->serviceLines
+            ),
+        ]);
     }
 
     /**

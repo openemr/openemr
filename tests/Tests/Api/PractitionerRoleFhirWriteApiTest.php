@@ -28,7 +28,7 @@ use OpenEMR\Tests\Fixtures\PractitionerFixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class PractitionerRoleFhirWriteApiTest extends TestCase
+final class PractitionerRoleFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/PractitionerRole';
     private const RESOURCE_TYPE = 'PractitionerRole';
@@ -102,7 +102,7 @@ class PractitionerRoleFhirWriteApiTest extends TestCase
             $this->practitionerFixtureManager->removePractitionerFixtures();
         }
         if (isset($this->facilityFixtureManager)) {
-            $this->facilityFixtureManager->removeInstalledFixtures();
+            $this->facilityFixtureManager->removeFixtures();
         }
         // cleanupClient() goes in finally. setAuthTokenOrFail() can fail after getClient()
         // has already registered the OAuth client, and id_token is still null at that point,

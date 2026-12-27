@@ -32,7 +32,7 @@ use ReflectionClass;
 use ReflectionMethod;
 
 #[Group('isolated')]
-class PrescriptionStrengthDoseQuantityTest extends TestCase
+final class PrescriptionStrengthDoseQuantityTest extends TestCase
 {
     /**
      * @return array<string, array{string, int|float|null}>

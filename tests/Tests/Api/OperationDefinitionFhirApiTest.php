@@ -33,7 +33,7 @@ use Symfony\Component\HttpFoundation\Response;
  * - The definition has no id; read-one looks it up by name.
  * - An unknown operation returns 404 with an empty JSON array, not OperationOutcome.
  */
-class OperationDefinitionFhirApiTest extends TestCase
+final class OperationDefinitionFhirApiTest extends TestCase
 {
     private const ENDPOINT = "/apis/default/fhir/OperationDefinition";
 

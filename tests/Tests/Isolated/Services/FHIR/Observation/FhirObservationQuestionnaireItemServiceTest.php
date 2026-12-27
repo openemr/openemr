@@ -29,7 +29,7 @@ use OpenEMR\Services\Search\SearchFieldType;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-class FhirObservationQuestionnaireItemServiceTest extends TestCase
+final class FhirObservationQuestionnaireItemServiceTest extends TestCase
 {
     private FhirObservationQuestionnaireItemService $fhirService;
     private MockObject&CodeTypesService $codeTypesService;
@@ -507,8 +507,7 @@ class FhirObservationQuestionnaireItemServiceTest extends TestCase
         $fhirObservation->addPerformer($performer);
         $provenanceService = $this->createMock(FhirProvenanceService::class);
         $fhirProvenance = new FHIRProvenance();
-        $provenanceService->expects($this->any())
-            ->method('createProvenanceForDomainResource')
+        $provenanceService->method('createProvenanceForDomainResource')
             ->with($fhirObservation, $performer)
             ->willReturn(
                 $fhirProvenance

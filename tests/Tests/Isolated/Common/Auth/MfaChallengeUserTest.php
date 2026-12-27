@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 #[Group('isolated')]
-class MfaChallengeUserTest extends TestCase
+final class MfaChallengeUserTest extends TestCase
 {
     public function testTheSignedInUserWhenNoLoginIsHeld(): void
     {

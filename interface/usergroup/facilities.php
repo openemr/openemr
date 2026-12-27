@@ -164,7 +164,6 @@ $(function () {
                     </thead>
                     <tbody>
                         <?php
-                        $fres = 0;
                         $fres = $facilityService->getAllFacility();
                         $result2 = [];
                         if ($fres) {
@@ -173,7 +172,7 @@ $(function () {
                             }
 
                             foreach ($result2 as $iter3) {
-                                $varstreet = "";//these are assigned conditionally below,blank assignment is done so that old values doesn't get propagated to next level.
+                                $varstreet = "";// these are assigned conditionally below,blank assignment is done so that old values doesn't get propagated to next level.
                                 $varcity = "";
                                 $varstate = "";
                                 $varmstreet = "";

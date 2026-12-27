@@ -26,7 +26,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class FhirQuestionnaireResponseServiceCrudTest extends TestCase
+final class FhirQuestionnaireResponseServiceCrudTest extends TestCase
 {
     private const QUESTIONNAIRE_TITLE_PREFIX = 'test-fixture QR Questionnaire';
 

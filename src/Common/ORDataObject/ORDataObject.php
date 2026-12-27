@@ -1,8 +1,6 @@
 <?php
 
 /**
- * class ORDataObject
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
@@ -103,7 +101,7 @@ class ORDataObject
             if (!is_callable([$this, $func])) {
                 continue;
             }
-            $val = $this->$func();
+            $val = $this->{$func}();
 
             if (in_array($field, $pkeys, true) && in_array($val, [null, '', '0', 0, 0.0, false], true)) {
                 $last_id = QueryUtils::generateId();
@@ -191,7 +189,7 @@ class ORDataObject
             if (!is_callable([$this, $getter])) {
                 continue;
             }
-            $val = $this->$getter();
+            $val = $this->{$getter}();
             if ($val !== null && $val !== '') {
                 $this->fieldsLoadedWithValue[$field] = true;
             } else {
@@ -212,10 +210,10 @@ class ORDataObject
         if (is_array($results)) {
             foreach ($results as $field_name => $field) {
                 $func = "set_" . $field_name;
-                //echo "f: $field m: $func status: " .  (is_callable(array($this,$func))? "yes" : "no") . "<br />";
+                // echo "f: $field m: $func status: " .  (is_callable(array($this,$func))? "yes" : "no") . "<br />";
                 // Pass a stored '0' to its setter; skip only values that hold nothing.
                 if (is_callable([$this, $func]) && !in_array($field, [null, '', []], true)) {
-                    $this->$func($field);
+                    $this->{$func}($field);
                 }
             }
             $this->recordLoadedFields($results);
@@ -228,7 +226,7 @@ class ORDataObject
         foreach ($fields as $field) {
             $func = "get_" . $field;
             if (is_callable([$this, $func])) {
-                $val = $this->$func();
+                $val = $this->{$func}();
                 $values[$field] = $val;
             }
         }
@@ -307,7 +305,7 @@ class ORDataObject
         }
 
         foreach ($obj_ar as $obj) {
-            $ar[$obj->$value_func()] = $obj->$name_func();
+            $ar[$obj->{$value_func}()] = $obj->{$name_func}();
         }
 
         if ($reverse) {

@@ -26,9 +26,6 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
         parent::__construct($request);
     }
 
-    /**
-     * @return string
-     */
     public function sendSMS(?string $toPhone = '', string $subject = '', string $message = '', string $from = ''): string
     {
         // If this is made as an API call we need to check authorization.
@@ -102,33 +99,21 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
         return $response === false ? null : $response;
     }
 
-    /**
-     * @return string|bool
-     */
     public function fetchReminderCount(): string|bool
     {
         return 0;
     }
 
-    /**
-     * @return false|string|null
-     */
     public function fetchSMSList($uiDateRangeFlag = true): false|string|null
     {
         return "[]"; // Caller expects JSON result, not HTML;
     }
 
-    /**
-     * @return string
-     */
     public function getCallLogs(): string
     {
         return xlt('Not Supported');
     }
 
-    /**
-     * @return int
-     */
     public function authenticate($acl = ['patients', 'appt']): int
     {
         [$s, $v] = $acl;

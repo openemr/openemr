@@ -41,15 +41,9 @@ class SphereRevert
      */
     private $custpass;
 
-    /**
-     * @var AuthGlobal
-     */
-    private $authGlobalPin;
+    private readonly AuthGlobal $authGlobalPin;
 
-    /**
-     * @var Client
-     */
-    private $client;
+    private readonly Client $client;
 
     /**
      * @var string
@@ -74,10 +68,10 @@ class SphereRevert
 
         $this->cryptoGen = ServiceContainer::getCrypto();
         try {
-            if ($front == 'patient') {
+            if ($front === 'patient') {
                 $this->custid = $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_patientfront_trxcustid'));
                 $this->custpass = $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_ecomm_tc_link_pass'));
-            } elseif ($front == 'clinic-retail') {
+            } elseif ($front === 'clinic-retail') {
                 $this->custid = $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_clinicfront_retail_trxcustid'));
                 $this->custpass = $this->cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_retail_tc_link_pass'));
             } else { // $front == 'clinic-phone'
@@ -100,7 +94,7 @@ class SphereRevert
      */
     public function getToken(string $action, string $transid, string $confirmPinInput, string $uuidTx): string
     {
-        if (($action != 'void') && ($action != 'credit')) {
+        if (($action !== 'void') && ($action !== 'credit')) {
             $this->logger->error("SphereRevert getToken action needs to be void or credit. Exiting.");
             exit;
         }
@@ -131,13 +125,13 @@ class SphereRevert
 
         // for testing of token, need to trim off the = at end if it exists
         $trimmedToken = trim($token, '=');
-        if ((strlen($trimmedToken) == 43) && (ctype_alnum($trimmedToken))) {
+        if ((strlen($trimmedToken) === 43) && (ctype_alnum($trimmedToken))) {
             // success, so return token
             return $token;
-        } else {
-            // not successful, so return error message
-            throw new Exception($token);
         }
+
+        // not successful, so return error message
+        throw new Exception($token);
     }
 
     /**
@@ -151,11 +145,7 @@ class SphereRevert
 
         //  (remove hash key/value at end of querystring before calculating hash)
         $processQuerystring = substr($querystring, 0, strpos($querystring, "&hash="));
-        if (hash_equals($hash, hash_hmac('sha1', $processQuerystring, $this->custpass))) {
-            return true;
-        }
-
-        return false;
+        return hash_equals($hash, hash_hmac('sha1', $processQuerystring, $this->custpass));
     }
 
     public function completeTransaction(string $token): array
@@ -182,8 +172,6 @@ class SphereRevert
 
     /**
      * Return revert sphere code in javascript block.
-     *
-     * @return string
      */
     public static function renderRevertSphereJs(): string
     {

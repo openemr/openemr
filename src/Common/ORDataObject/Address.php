@@ -164,6 +164,7 @@ class Address extends ORDataObject implements \JsonSerializable
 
     /**
      * Most users should use set_postalcode to handle regional differences
+     *
      * @param $postalcode The postal code for the address
      */
     public function set_postalcode($postalcode)
@@ -214,9 +215,6 @@ class Address extends ORDataObject implements \JsonSerializable
         return $this->district;
     }
 
-    /**
-     * @param string $district
-     */
     public function set_district(string $district): Address
     {
         $this->district = $district;
@@ -227,6 +225,7 @@ class Address extends ORDataObject implements \JsonSerializable
 
     /**
      * Specify data which should be serialized to JSON
+     *
      * @link https://php.net/manual/en/jsonserializable.jsonserialize.php
      * @return mixed data which can be serialized by <b>json_encode</b>,
      * which is a value of any type other than a resource.

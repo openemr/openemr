@@ -145,11 +145,7 @@ final class OAuthLogContext
     private static function hasNonEmptyValue(array $haystack, string $key): bool
     {
         $value = $haystack[$key] ?? null;
-        return $value !== null
-            && $value !== ''
-            && $value !== '0'
-            && $value !== false
-            && $value !== 0
+        return !in_array($value, [null, '', '0', false, 0], true)
             && $value !== [];
     }
 

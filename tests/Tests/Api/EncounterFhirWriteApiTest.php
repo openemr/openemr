@@ -27,7 +27,7 @@ use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class EncounterFhirWriteApiTest extends TestCase
+final class EncounterFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/Encounter';
     private const RESOURCE_TYPE = 'Encounter';

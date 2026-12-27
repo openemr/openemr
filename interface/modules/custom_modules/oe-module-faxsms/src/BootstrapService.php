@@ -90,9 +90,6 @@ class BootstrapService
         return $result['gl_value'] ?? null;
     }
 
-    /**
-     * @return array
-     */
     public function getVendorGlobals(): array
     {
         $vendors['oefax_enable_sms'] = '';
@@ -114,9 +111,6 @@ class BootstrapService
         return $vendors;
     }
 
-    /**
-     * @return void
-     */
     public function createVendorGlobals(): void
     {
         sqlInsert(
@@ -131,9 +125,6 @@ class BootstrapService
         );
     }
 
-    /**
-     * @return void
-     */
     public function saveVendorGlobals($vendors): void
     {
         // Comes from a Setup form POST pass in. Only want what we want!
@@ -157,7 +148,6 @@ class BootstrapService
      * Grab all Laminas Module setup or columns values.
      *
      * @param string $col
-     * @return array
      */
     public function getModuleRegistry($modId, $col = '*'): array
     {
@@ -171,9 +161,6 @@ class BootstrapService
         return $registry;
     }
 
-    /**
-     * @return void
-     */
     public function saveModuleListenerGlobals($items): void
     {
         foreach ($items as $key => $vendor) {
@@ -184,9 +171,6 @@ class BootstrapService
         }
     }
 
-    /**
-     * @return array|false|null
-     */
     public function persistSetupSettings($settings): array|null|false
     {
         // vendor for backup of setup globals.

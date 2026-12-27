@@ -21,7 +21,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use PHPUnit\Framework\TestCase;
 
-class PolicyReopenServiceTest extends TestCase
+final class PolicyReopenServiceTest extends TestCase
 {
     private const PID = 99990041;
     private const OTHER_PID = 99990042;

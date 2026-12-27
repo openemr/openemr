@@ -1,14 +1,14 @@
 <?php
 
 /**
- * DrugService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -32,9 +32,6 @@ class DrugService extends BaseService
 {
     private const DRUG_TABLE = "drugs";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::DRUG_TABLE);
@@ -57,7 +54,7 @@ class DrugService extends BaseService
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.
      */
-    public function getAll(array $search = [], $isAndCondition = true, $puuidBind = null)
+    public function getAll(array $search = [], $isAndCondition = true, $puuidBind = null): ProcessingResult
     {
         $newSearch = [];
         foreach ($search as $key => $value) {
@@ -77,11 +74,12 @@ class DrugService extends BaseService
 
     /**
      * Returns a single drug record by id.
+     *
      * @param $uuid - The drug uuid identifier in string format.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
      * payload.
      */
-    public function getOne($uuid)
+    public function getOne($uuid): ProcessingResult
     {
         // The uuid column is binary. TokenSearchValue only converts the string form to
         // those bytes when the value is flagged as a uuid -- unflagged, the raw string is
@@ -143,7 +141,6 @@ class DrugService extends BaseService
     /**
      * Updates an existing drugs row by uuid.
      *
-     * @param string $uuid
      * @param array<string, mixed> $data Column => value pairs. The `uuid` key is ignored.
      */
     public function update(string $uuid, array $data): ProcessingResult

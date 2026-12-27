@@ -1,15 +1,12 @@
 <?php
 
-/*
- * Copyright Medical Information Integration,LLC info@mi-squared.com
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
+/**
+ * This file contains the C_AbstractClickmap class, used to control smarty.
  *
- * @file C_AbstractClickmap.php
- *
- * @brief This file contains the C_AbstractClickmap class, used to control smarty.
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) Medical Information Integration, LLC <info@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 /* for encounter','fileroot','pid','srcdir','style','webroot']
@@ -19,6 +16,7 @@
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 require_once(__DIR__ . '/../globals.php');
 
@@ -26,7 +24,6 @@ require_once(__DIR__ . '/../globals.php');
  * @class C_AbstractClickmap
  *
  * @brief This class extends the Controller class, which is used to control the smarty templating engine.
- *
  */
 abstract class C_AbstractClickmap extends Controller
 {
@@ -137,7 +134,7 @@ abstract class C_AbstractClickmap extends Controller
         return $this->fetch($this->template_dir . $this->template_mod . "_new.html");
     }
 
-     /**
+    /**
      * @brief called to store the submitted form's contents to the database, adding the form to the encounter if necissary.
      */
     public function default_action_process()
@@ -155,7 +152,7 @@ abstract class C_AbstractClickmap extends Controller
 
         if (empty($_POST['id'])) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            addForm(
+            (new FormService())->addForm(
                 OEGlobalsBag::getInstance()->get('encounter'),
                 $model->getTitle(),
                 $model->id,

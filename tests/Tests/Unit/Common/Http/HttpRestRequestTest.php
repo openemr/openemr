@@ -9,6 +9,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Unit\Common\Http;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ResourceScopeEntityList;
@@ -16,7 +18,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Http\HttpRestRequest;
 use PHPUnit\Framework\TestCase;
 
-class HttpRestRequestTest extends TestCase
+final class HttpRestRequestTest extends TestCase
 {
     /**
      * Store original superglobals to restore after each test
@@ -193,9 +195,6 @@ class HttpRestRequestTest extends TestCase
         $this->assertEquals('/default/fhir/Patient/123/', $request->getPathInfo(), 'Request path info should handle slashes correctly');
     }
 
-    /**
-     * Test createFromGlobals with empty _REWRITE_COMMAND
-     */
     public function testCreateFromGlobalsWithEmptyRewriteCommand(): void
     {
         $_GET = [

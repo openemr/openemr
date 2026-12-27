@@ -19,7 +19,7 @@ use Prescription;
 use ReflectionClass;
 
 #[Group('isolated')]
-class PrescriptionSizeTest extends TestCase
+final class PrescriptionSizeTest extends TestCase
 {
     /**
      * @return array<string, array{string, string}>

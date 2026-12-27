@@ -35,10 +35,6 @@ class DrugSalesService extends BaseService
         return ['uuid', 'patient_uuid', 'prescription_uuid','encounter_uuid', 'dispenser_uuid'];
     }
 
-    /**
-     * @param $search
-     * @param $isAndCondition
-     */
     public function search($search, $isAndCondition = true): ProcessingResult
     {
         $sql = "SELECT
@@ -280,14 +276,13 @@ class DrugSalesService extends BaseService
             }
 
             $uuid = UuidRegistry::getRegistryForTable(self::TABLE_NAME)->createUuid();
-            $sale_id = QueryUtils::sqlInsert(
+            return QueryUtils::sqlInsert(
                 "INSERT INTO drug_sales ( " .
                 "uuid, drug_id, inventory_id, prescription_id, pid, encounter, user, " .
                 "sale_date, quantity, fee, created_by, updated_by ) VALUES ( " .
                 "?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [$uuid, $drug_id, $prescription_id, $patient_id, $encounter_id, $user, $sale_date, $quantity, $fee, $userId, $userId]
             );
-            return $sale_id;
         }
 
         // Combining is never allowed for prescriptions and will not work with

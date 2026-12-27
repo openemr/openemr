@@ -26,6 +26,7 @@ use OpenEMR\Events\Services\ServiceSaveEvent;
 use OpenEMR\Services\Insurance\EffectiveInsurance;
 use OpenEMR\Services\Insurance\EffectiveInsuranceRow;
 use OpenEMR\Services\Insurance\EffectiveInsuranceRule;
+use OpenEMR\Services\Insurance\InsuranceLevel;
 use OpenEMR\Services\Search\{
     CompositeSearchField,
     DateSearchField,
@@ -45,15 +46,9 @@ class InsuranceService extends BaseService
     private const COVERAGE_TABLE = "insurance_data";
     private const PATIENT_TABLE = "patient_data";
     private const INSURANCE_TABLE = "insurance_companies";
-    /**
-     * @var CoverageValidator $coverageValidator
-     */
-    private $coverageValidator;
+    private readonly CoverageValidator $coverageValidator;
 
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::COVERAGE_TABLE);
@@ -76,6 +71,30 @@ class InsuranceService extends BaseService
     {
         $sql = "SELECT * FROM insurance_data WHERE pid=? AND type=?";
         return sqlQuery($sql, [$id, $type]);
+    }
+
+    /**
+     * The patient's policy at a level with the latest effective date, in force or not, with its
+     * company's name as provider_name, for a screen that picks a policy on file (the subscriber
+     * browser copies one). A screen that shows the policy a patient has on a day reads
+     * PoliciesOnDay instead.
+     *
+     * @return array<mixed> the insurance_data row and provider_name, or [] when there is none
+     */
+    public function getNewestPolicy(int $pid, InsuranceLevel $level): array
+    {
+        $sql = <<<'SQL'
+            SELECT
+                insd.*,
+                ic.name AS provider_name
+            FROM insurance_data AS insd
+            LEFT JOIN insurance_companies AS ic ON insd.provider = ic.id
+            WHERE insd.pid = ? AND insd.type = ?
+            ORDER BY insd.date DESC
+            LIMIT 1
+            SQL;
+        $row = QueryUtils::querySingleRow($sql, [$pid, $level->value]);
+        return is_array($row) ? $row : [];
     }
 
     public function search(array $search, $isAndCondition = true): ProcessingResult
@@ -469,9 +488,8 @@ class InsuranceService extends BaseService
                 'date_end' => $compositeDateEnd
             ]
         );
-        $result = $insuranceDataResult->hasData() ? $insuranceDataResult->getData() : [];
 
-        return $result;
+        return $insuranceDataResult->hasData() ? $insuranceDataResult->getData() : [];
     }
 
     public function getPoliciesOrganizedByTypeForPatientPid($pid): array

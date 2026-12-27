@@ -30,7 +30,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class AppointmentFhirWriteApiTest extends TestCase
+final class AppointmentFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/Appointment';
     private const ID_KEY = 'pc_uuid';
@@ -112,7 +112,7 @@ class AppointmentFhirWriteApiTest extends TestCase
         // uninitialized; PHPUnit still runs tearDown(), and touching a typed property before
         // initialization raises an Error that skips the OAuth cleanup below it.
         if (isset($this->facilityFixtureManager)) {
-            $this->facilityFixtureManager->removeInstalledFixtures();
+            $this->facilityFixtureManager->removeFixtures();
         }
         // cleanupClient() goes in finally. setAuthTokenOrFail() can fail after getClient()
         // has already registered the OAuth client, and id_token is still null at that point,

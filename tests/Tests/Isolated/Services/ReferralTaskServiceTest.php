@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Symfony\Component\HttpFoundation\Request;
 
-class ReferralTaskServiceTest extends TestCase
+final class ReferralTaskServiceTest extends TestCase
 {
     /**
      * @return array<string, array{mixed, mixed, mixed, ?array{int, ?int}}>
@@ -213,8 +213,8 @@ class ReferralTaskServiceTest extends TestCase
             }
         };
 
-        $this->assertNull($service->afterSave(12, 3), 'the REST API\'s path');
-        $this->assertNull($service->createForSavedTransaction('LBTref', '12', '3'), 'the screen\'s path');
+        $this->assertNull($service->afterSave(12, 3), "the REST API's path");
+        $this->assertNull($service->createForSavedTransaction('LBTref', '12', '3'), "the screen's path");
         $this->assertSame(
             [['error', 'A referral was saved but its FHIR Task was not updated', 12], ['error', 'A referral was saved but its FHIR Task was not updated', 12]],
             $logger->records,

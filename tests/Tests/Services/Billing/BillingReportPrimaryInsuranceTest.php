@@ -12,7 +12,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
- * @copyright Copyright (C) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -25,7 +25,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class BillingReportPrimaryInsuranceTest extends TestCase
+final class BillingReportPrimaryInsuranceTest extends TestCase
 {
     // Named so the second company sorts before the first, and with an
     // ampersand, which the drop-down must not hand over already escaped.

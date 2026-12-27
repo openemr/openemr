@@ -10,6 +10,8 @@
  * @copyright Copyright (c) 2022-2023 Robert Down <robertdown@live.com>
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\Patient\Summary\Card;
 
 class RenderModel implements RenderInterface

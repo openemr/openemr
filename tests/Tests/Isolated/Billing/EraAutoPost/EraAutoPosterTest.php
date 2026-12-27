@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Psr\Log\NullLogger;
 
-class EraAutoPosterTest extends TestCase
+final class EraAutoPosterTest extends TestCase
 {
     private string $directory = '';
 

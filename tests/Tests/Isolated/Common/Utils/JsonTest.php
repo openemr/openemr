@@ -18,7 +18,7 @@ use JsonException;
 use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\TestCase;
 
-class JsonTest extends TestCase
+final class JsonTest extends TestCase
 {
     public function testEncodeReturnsJsonText(): void
     {

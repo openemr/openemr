@@ -31,7 +31,7 @@ use OpenEMR\Services\Questionnaire\QuestionnaireEncounterFiling;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
-class QuestionnaireObservationExtractionDatabaseTest extends TestCase
+final class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 {
     private const PUBPID = 'phpunit-questionnaire-observations';
     private const ADDRESS_BOOK_ORGANIZATION = 'phpunit-questionnaire-observations address book';
@@ -286,7 +286,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 
         $failure = null;
         try {
-            QueryUtils::inTransaction(function () use ($responseId): void {
+            QueryUtils::inTransaction(function () use ($responseId): never {
                 $this->extraction->record($responseId, $this->pid, 'admin');
                 throw new \RuntimeException('the approval fails after recording');
             });
@@ -702,7 +702,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         );
 
         $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 182]);
-        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'only the height is still the response\'s');
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), "only the height is still the response's");
 
         $vitals = QueryUtils::querySingleRow('SELECT `weight`, `height`, `pulse`, `activity`, `date`, `user` FROM `form_vitals` WHERE `id` = ?', [$vitalsId]);
         $this->assertIsArray($vitals);
@@ -734,7 +734,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 
         $this->setStatus($responseId, 'in-progress');
         $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
-        $this->assertSame([0, 0], $this->form('vitals', $vitalsId), 'the form stays, with the clinician\'s pulse');
+        $this->assertSame([0, 0], $this->form('vitals', $vitalsId), "the form stays, with the clinician's pulse");
         $this->assertEqualsWithDelta(0.0, (float) self::text($vitals()['weight'] ?? null), 0.000001, 'the weight is cleared');
         $this->assertEqualsWithDelta(88.0, (float) self::text($vitals()['pulse'] ?? null), 0.000001, 'the pulse is kept');
         $this->assertSame('1', self::text($vitals()['activity'] ?? null));
@@ -780,7 +780,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 
         QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `weight` = ? WHERE `id` = ?', [$written, $vitalsId]);
         $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 184]);
-        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'only the height is the response\'s');
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), "only the height is the response's");
         $weight = QueryUtils::fetchSingleValue('SELECT `weight` FROM `form_vitals` WHERE `id` = ?', 'weight', [$vitalsId]);
         $this->assertEqualsWithDelta((float) $written, (float) self::text($weight), 0.000001, 'the weight the clinician set is kept, not replaced with 75 kg');
     }
@@ -800,7 +800,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->saveVitalsFormUnchanged($vitalsId);
 
         $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 182]);
-        $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'both readings are still the response\'s');
+        $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), "both readings are still the response's");
         $this->assertEqualsWithDelta(22.64, $this->vitalsBmi($vitalsId), 0.01, 'the BMI follows them');
         $this->assertSame(
             'Normal',
@@ -826,7 +826,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $theirs = $this->vitalsBmi($vitalsId);
 
         $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 184]);
-        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'only the height is the response\'s');
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), "only the height is the response's");
         $vitals = QueryUtils::querySingleRow('SELECT `weight`, `height` FROM `form_vitals` WHERE `id` = ?', [$vitalsId]);
         $this->assertIsArray($vitals);
         $this->assertEqualsWithDelta(160.0, (float) self::text($vitals['weight']), 0.000001, 'the corrected weight is kept');
@@ -846,7 +846,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->saveVitalsFormUnchanged($vitalsId);
 
         $this->replaceAnswers($responseId, ['pulse' => 80]);
-        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'the pulse is still the response\'s');
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), "the pulse is still the response's");
         $pulse = QueryUtils::fetchSingleValue('SELECT `pulse` FROM `form_vitals` WHERE `id` = ?', 'pulse', [$vitalsId]);
         $this->assertEqualsWithDelta(80.0, (float) self::text($pulse), 0.000001);
     }
@@ -863,9 +863,9 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->saveVitalsFormUnchanged($vitalsId, ['pulse' => '72']);
 
         $this->replaceAnswers($responseId, ['pulse' => 80]);
-        $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'the pulse is the clinician\'s');
+        $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), "the pulse is the clinician's");
         $pulse = QueryUtils::fetchSingleValue('SELECT `pulse` FROM `form_vitals` WHERE `id` = ?', 'pulse', [$vitalsId]);
-        $this->assertEqualsWithDelta(72.0, (float) self::text($pulse), 0.000001, 'the clinician\'s pulse is kept');
+        $this->assertEqualsWithDelta(72.0, (float) self::text($pulse), 0.000001, "the clinician's pulse is kept");
     }
 
     /**
@@ -881,7 +881,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $theirs = $this->vitalsBmi($vitalsId);
 
         $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 184]);
-        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'only the height is the response\'s');
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), "only the height is the response's");
         $this->assertGreaterThan(0.0, $theirs);
         $this->assertEqualsWithDelta($theirs, $this->vitalsBmi($vitalsId), 0.000001, 'the BMI the form computed is kept');
     }
@@ -898,7 +898,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->saveVitalsFormUnchanged($vitalsId);
 
         $this->replaceAnswers($responseId, ['weight' => 3.5, 'height' => 52]);
-        $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'both readings are still the response\'s');
+        $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), "both readings are still the response's");
         $this->assertEqualsWithDelta(12.94, $this->vitalsBmi($vitalsId), 0.01, 'the BMI follows them');
     }
 

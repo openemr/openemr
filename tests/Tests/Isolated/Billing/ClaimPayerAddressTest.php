@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
 #[Group('isolated')]
-class ClaimPayerAddressTest extends TestCase
+final class ClaimPayerAddressTest extends TestCase
 {
     /**
      * @param array{street: string, city: string, state: string, zip: string} $address
@@ -66,17 +66,17 @@ class ClaimPayerAddressTest extends TestCase
      */
     private function claimWithPayer(array $address): Claim
     {
-        $stub = new class ($address) {
+        $stub = new readonly class ($address) {
             /** @param array{street: string, city: string, state: string, zip: string} $address */
-            public function __construct(private readonly array $address)
+            public function __construct(private array $address)
             {
             }
 
             public function get_address(): object
             {
-                return new class ($this->address) {
+                return new readonly class ($this->address) {
                     /** @param array{street: string, city: string, state: string, zip: string} $a */
-                    public function __construct(private readonly array $a)
+                    public function __construct(private array $a)
                     {
                     }
 

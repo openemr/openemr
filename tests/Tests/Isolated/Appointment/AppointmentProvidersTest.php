@@ -20,7 +20,7 @@ use OpenEMR\Appointment\AppointmentProviders;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class AppointmentProvidersTest extends TestCase
+final class AppointmentProvidersTest extends TestCase
 {
     public function testStringAndIntegerColumns(): void
     {

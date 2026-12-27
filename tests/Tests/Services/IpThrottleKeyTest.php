@@ -25,7 +25,7 @@ use OpenEMR\Common\System\EnvironmentVariable;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 
-class IpThrottleKeyTest extends TestCase
+final class IpThrottleKeyTest extends TestCase
 {
     private const PEER = '192.0.2.10';
     private const LEFT_ENTRY = '198.51.100.1';

@@ -69,9 +69,7 @@ class HttpSessionFactory implements SessionFactoryInterface
 
         $storage = new ReadAndCloseNativeSessionStorage($settings, $sessionHandler);
         $this->lastCreatedStorage = $storage;
-
-        $session = new WriteThroughSession($storage, new AttributeBag($sessionKey));
-        return $session;
+        return new WriteThroughSession($storage, new AttributeBag($sessionKey));
     }
 
     public function getRequest(): HttpRestRequest

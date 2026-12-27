@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 
-class FlowBoardChangeEndpointTest extends TestCase
+final class FlowBoardChangeEndpointTest extends TestCase
 {
     /**
      * @param array<string, string|list<string>> $body

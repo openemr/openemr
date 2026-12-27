@@ -217,7 +217,9 @@ Add no new instances of these; remove them opportunistically when you touch a fi
   landed with no consumer and no plan for one (FHIR/standardized endpoints are exercised by
   tests and need no consumer). ([api.md](api.md#services-and-endpoints-must-be-exercised-the-consumer-question))
 - New call sites of an already-`@deprecated` function, or deprecating a function without
-  converting it to a service-backed facade first. ([migration.md](migration.md#deprecating-and-retiring-legacy-functions))
+  converting it to a service-backed facade first, unless no facade fits and its callers have
+  already moved. ([migration.md](migration.md#deprecating-and-retiring-legacy-functions),
+  [when a facade doesn't fit](migration.md#when-a-facade-doesnt-fit))
 - catch-`\Exception` (misses `\Error`), catch-log-continue, leaking `$e->getMessage()` to
   users.
 - Core code naming a module class (use events).
@@ -276,9 +278,9 @@ When in doubt, read working code rather than this document:
 | Centralized query surface | `src/Common/Database/QueryUtils.php` |
 | Twig environment + extensions | `src/Common/Twig/TwigContainer.php` |
 | Whole-app front controller (direction) | `public/index.php` + `bootstrap.php` + `src/BC/FallbackRouter.php` (PR #9943) |
-| REST front controller (API doorway) | `apis/dispatch.php` + `_rest_routes.inc.php` + `src/Common/Http/HttpRestRouteHandler.php` |
+| REST front controller (API doorway) | `apis/dispatch.php` + `apis/routes/` + `src/Common/Http/HttpRestRouteHandler.php` |
 | Typed config access | `src/Core/OEGlobalsBag.php` |
-| Core↔module event seam | `src/Events/Core/` (e.g. `StyleFilterEvent`, `TwigEnvironmentEvent`) |
+| Core↔module event seam | `src/Events/` (e.g. `StyleFilterEvent`, `TwigEnvironmentEvent`); guide and full catalog in [`docs/events/`](../events/README.md) |
 | Permissions / ACL | `src/Common/Acl/AclMain.php` (ACO catalog documented in-file) |
 | Filesystem abstraction | `src/Services/Storage/ManagerInterface.php` + `Manager.php` (Flysystem) |
 | Document management | `src/Services/DocumentService.php`; legacy `library/classes/Document.class.php` |

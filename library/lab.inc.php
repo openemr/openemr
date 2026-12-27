@@ -12,10 +12,6 @@
  */
 
 
-/**
- * @param $pid
- * @param $encounter
- */
 function fetchProcedureId($pid, $encounter): mixed
 {
     $sql = "SELECT procedure_order_id FROM procedure_order WHERE patient_id = ? AND encounter_id = ?";
@@ -24,11 +20,6 @@ function fetchProcedureId($pid, $encounter): mixed
     return $res['procedure_order_id'];
 }
 
-/**
- * @param $oid
- * @param $encounter
- * @return array
- */
 function getProceduresInfo($oid, $encounter): array
 {
 
@@ -52,7 +43,7 @@ function getProceduresInfo($oid, $encounter): array
         $orders[] = $rows['diagnoses'];
         $orders[] = $rows['provider_id'];
         $orders[] = $rows['date_collected'];
-        $orders[] = $rows['lab_id'];            //procedure_order.ppid
+        $orders[] = $rows['lab_id'];            // procedure_order.ppid
         $orders[] = $rows['clinical_hx'];
         $orders[] = $rows['date_ordered'];
         $orders[] = $rows['patient_instructions'];
@@ -65,7 +56,6 @@ function getProceduresInfo($oid, $encounter): array
 }
 
 /**
- * @param $pid
  * @return mixed
  */
 
@@ -77,10 +67,6 @@ function getSelfPay($pid)
     return $res['subscriber_relationship'];
 }
 
-/**
- * @param $prov_id
- * @return array
- */
 function getNPI($prov_id): array
 {
     $sql = "SELECT `npi`, `upin` FROM `users` WHERE `id` = ?";
@@ -100,10 +86,6 @@ function getProcedureProvider($prov_id): array|bool
     return sqlFetchArray($res) ?? [];
 }
 
-/**
- * @param $prov_id
- * @return array|null
- */
 function getLabProviders($prov_id): ?array
 {
     $sql = "select fname, lname from users where authorized = 1 and active = 1 and username != '' and id = ?";
@@ -120,8 +102,7 @@ function getLabProviders($prov_id): ?array
 function getLabconfig(): bool|array|null
 {
     $sql = "SELECT recv_app_id, recv_fac_id FROM procedure_providers ";
-    $res = sqlQuery($sql);
-    return $res;
+    return sqlQuery($sql);
 }
 
 function saveBarCode($bar, $pid, $order): void
@@ -133,9 +114,9 @@ function saveBarCode($bar, $pid, $order): void
 
 function getBarId($lab_id, $pid): bool|array|string|null
 {
-    //housekeeping needs to be done.  -SG 2023-05-03
-    //lab orders can be deleted, and it does not reflect in the requisition table.
-    //the requisition needs to be removed if a lab order is deleted
+    // housekeeping needs to be done.  -SG 2023-05-03
+    // lab orders can be deleted, and it does not reflect in the requisition table.
+    // the requisition needs to be removed if a lab order is deleted
     $checkForLabOrder = "SELECT * FROM `procedure_order` WHERE `procedure_order_id` = ? AND `patient_id` = ?";
     $sql = "SELECT `req_id` FROM `requisition` WHERE `lab_id` = ? AND `pid` = ?";
     $bar = sqlQuery($sql, [$lab_id,$pid]);

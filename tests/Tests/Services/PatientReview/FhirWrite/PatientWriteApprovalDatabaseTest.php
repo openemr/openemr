@@ -48,7 +48,7 @@ use OpenEMR\Services\QuestionnaireService;
 use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 
-class PatientWriteApprovalDatabaseTest extends TestCase
+final class PatientWriteApprovalDatabaseTest extends TestCase
 {
     private const QUESTIONNAIRE_NAME = 'PHPUnit Patient App Write Questionnaire';
     private const PUBPID = 'phpunit-patient-app-write';

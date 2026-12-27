@@ -36,7 +36,7 @@ use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
 #[Group('isolated')]
-class QuestionnaireAvailabilityControllerTest extends TestCase
+final class QuestionnaireAvailabilityControllerTest extends TestCase
 {
     private FakeAvailabilityService $service;
 

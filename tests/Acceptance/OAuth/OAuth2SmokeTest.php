@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Acceptance\OAuth;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tests\Acceptance\Support\ArtifactBrowser;
 use OpenEMR\Tests\Acceptance\Support\JsonBody;
 use OpenEMR\Tests\Acceptance\Support\ResponseHeaders;
@@ -127,14 +128,14 @@ final class OAuth2SmokeTest extends TestCase
             [],
             [],
             ['CONTENT_TYPE' => 'application/json'],
-            json_encode([
+            Json::encode([
                 'application_type' => 'web',
                 'redirect_uris' => ['https://acceptance-harness.example/callback'],
                 'client_name' => 'AcceptanceHarnessApiDisabledGateProbe',
                 'token_endpoint_auth_method' => 'client_secret_post',
                 'contacts' => ['acceptance-harness@openemr.example'],
                 'scope' => 'openid fhirUser',
-            ], JSON_THROW_ON_ERROR),
+            ]),
         );
         $response = $browser->getResponse();
 

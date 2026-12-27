@@ -19,13 +19,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Unit\FHIR\SMART;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\FHIR\SMART\SmartLaunchController;
 use OpenEMR\FHIR\SMART\SMARTLaunchToken;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class SmartLaunchControllerTest extends TestCase
+final class SmartLaunchControllerTest extends TestCase
 {
     /**
      * Client the launch is for. Every case here is refused or ignored before the
@@ -192,7 +193,7 @@ class SmartLaunchControllerTest extends TestCase
     {
         $json = $this->invokePrivate('buildQuestionnaireAppContext', [$responseId, $status]);
         $this->assertIsString($json);
-        $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $decoded = Json::decode($json);
         $this->assertIsArray($decoded);
         $this->assertSame('questionnaire-assessment', $decoded['workflow'] ?? null);
         $this->assertSame('patient-fhir-assessments', $decoded['returnContext'] ?? null);

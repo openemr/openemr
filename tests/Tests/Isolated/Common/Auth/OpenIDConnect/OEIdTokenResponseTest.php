@@ -42,7 +42,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\StreamInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class OEIdTokenResponseTest extends TestCase
+final class OEIdTokenResponseTest extends TestCase
 {
     private OEIdTokenResponse $idTokenResponse;
     private MockObject $session;

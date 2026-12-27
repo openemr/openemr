@@ -8,6 +8,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  * Modified by Daniel Pflieger at GrowlingFlea Software to handle submitters
  *}
+{if !empty($ERROR)}<div class="alert alert-danger" role="alert">{$ERROR|text}</div>{/if}
 <form name="x12_partner" method="post" action="{$FORM_ACTION}" class='form-horizontal' onsubmit="return top.restoreSession()">
     <div class="form-row my-sm-2">
         <label for="name" class="col-form-label col-sm-2">{xlt t='Partner Name'}</label>
@@ -221,7 +222,7 @@
     <div class="form-row my-sm-2">
         <label for="x12_client_secret" class="col-form-label col-sm-2">{xlt t='Client Secret'}</label>
         <div class="col-sm-8">
-            <input type="text" maxlength="400" id="x12_client_secret" name="x12_client_secret" class="form-control" value="{$partner->get_x12_client_secret()|attr}" onKeyDown="PreventIt(event)">
+            <input type="password" autocomplete="new-password" maxlength="400" id="x12_client_secret" name="x12_client_secret" class="form-control" value="{$partner->get_x12_client_secret()|attr}" onKeyDown="PreventIt(event)">
         </div>
     </div>
 
@@ -272,6 +273,17 @@ function add_x12()
 {
 if (document.x12_partner.name.value.length>0)
 {
+// ISA06 and ISA08 are AN 15/15. Block the save instead of setting maxlength,
+// which would cut a pasted ID to 15 characters without a word. The server
+// rejects them too.
+const idFields = [document.x12_partner.x12_sender_id, document.x12_partner.x12_receiver_id];
+const tooLong = idFields.filter(function (field) { return field.value.length > 15; });
+idFields.forEach(function (field) { field.classList.toggle('is-invalid', tooLong.includes(field)); });
+if (tooLong.length > 0) {
+alert({xlj t="Sender ID and Receiver ID must be 15 characters or fewer. Please shorten the value and try again."});
+tooLong[0].focus();
+return;
+}
 top.restoreSession();
 document.x12_partner.submit();
 }

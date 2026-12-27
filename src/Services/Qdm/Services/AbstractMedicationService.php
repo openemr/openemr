@@ -24,7 +24,7 @@ abstract class AbstractMedicationService extends AbstractQdmService implements Q
 
     public function getSqlStatement()
     {
-        $sql = "SELECT
+        return "SELECT
                     patient_id AS pid,
                     drug,
                     rxnorm_drugcode,
@@ -42,8 +42,6 @@ abstract class AbstractMedicationService extends AbstractQdmService implements Q
                 LEFT JOIN list_options RL ON P.route = RL.option_id AND RL.list_id = 'drug_routes'
                 LEFT JOIN list_options FL ON P.interval = FL.option_id AND FL.list_id = 'drug_intervals'
                 ";
-
-        return $sql;
     }
 
     public function makeQdmModel(QdmRecord $recordObj)

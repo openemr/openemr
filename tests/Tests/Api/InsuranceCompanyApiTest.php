@@ -28,7 +28,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class InsuranceCompanyApiTest extends TestCase
+final class InsuranceCompanyApiTest extends TestCase
 {
     private const API_ENDPOINT = "/apis/default/api/insurance_company";
     private const FIXTURE_NAME_PREFIX = "test-fixture-Validate";

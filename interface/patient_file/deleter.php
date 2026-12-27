@@ -253,6 +253,8 @@ function popup_close() {
                 deleter_row_delete("history_data", "pid = ?", [$patient]);
                 deleter_row_delete("insurance_data", "pid = ?", [$patient]);
                 deleter_row_delete("patient_history", "pid = ?", [$patient]);
+                deleter_row_delete("patient_flag", "pid = ?", [$patient]);
+                deleter_row_delete("patient_flag_history", "pid = ?", [$patient]);
 
                 $res = QueryUtils::sqlStatementThrowException("SELECT * FROM forms WHERE pid = ?", [$patient]);
                 while ($row = QueryUtils::fetchArrayFromResultSet($res)) {

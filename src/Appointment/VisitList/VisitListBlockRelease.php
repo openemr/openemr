@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListBlockRelease
- *
  * A Visit List block about to stop being one, because the appointment editor deletes it or
  * saves it with another category: its lists on the dates the change affects, so afterwards
  * the patients can become timed appointments (VisitListService::release()).

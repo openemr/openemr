@@ -11,7 +11,7 @@
  *
  *  Note: This class was developed with assistance from AI (Claude by Anthropic and ChatGPT by OpenAI)
  *        for code structure and implementation guidance.
-*/
+ */
 
 namespace OpenEMR\Common\Session\Predis;
 

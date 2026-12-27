@@ -26,7 +26,7 @@ class ExportTableDefinition
     public string $selectClause;
 
     /**
-     * @var string[]|int[]
+     * @var array<string, array<int|string, int|string>>
      */
     private array $keyColumnsHashmap;
 
@@ -71,7 +71,7 @@ class ExportTableDefinition
         }
     }
 
-    private function addValueToHashmap($key, $value)
+    private function addValueToHashmap(string $key, string|int $value): void
     {
         $hasValue = $this->keyColumnsHashmap[$key][$value] ?? null;
         if (!isset($hasValue)) {
@@ -126,7 +126,7 @@ class ExportTableDefinition
                 $fetchSize = min($batchSize, $bindColumnsCount - $pos);
                 // key has already been escaped when we created the table definitions so we can just search against the valid
                 // table columns, if it exists we are good to go, otherwise we fail.
-                if (array_search($key, $this->tableColumnNames) === false) {
+                if (!in_array($key, $this->tableColumnNames)) {
                     throw new \RuntimeException("Invalid key column name for table " . $this->table . ": $key");
                 }
                 $whereClause = "($key IN (" . str_repeat('?,', $fetchSize - 1) . "?))";

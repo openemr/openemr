@@ -24,7 +24,7 @@ use OpenEMR\Tests\Fixtures\ConditionFixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class TaskFhirApiWriteLevelTest extends TestCase
+final class TaskFhirApiWriteLevelTest extends TestCase
 {
     private const USERNAME = 'fixture-task-viewer';
     private const PASSWORD = 'fixture-Task-viewer-1';

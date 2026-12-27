@@ -19,7 +19,7 @@ use OpenEMR\Validators\BaseValidator;
 use OpenEMR\Validators\FacilityValidator;
 use PHPUnit\Framework\TestCase;
 
-class FacilityValidatorTest extends TestCase
+final class FacilityValidatorTest extends TestCase
 {
     private FacilityValidatorStub $validator;
 

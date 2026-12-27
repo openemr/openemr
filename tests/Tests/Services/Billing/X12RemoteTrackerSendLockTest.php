@@ -28,10 +28,11 @@ use OpenEMR\Billing\BillingProcessor\X12RemoteSendLock;
 use OpenEMR\Billing\BillingProcessor\X12RemoteTracker;
 use OpenEMR\Billing\BillingProcessor\X12RemoteTrackerActions;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 
-class X12RemoteTrackerSendLockTest extends TestCase
+final class X12RemoteTrackerSendLockTest extends TestCase
 {
     private const PARTNER = 99990772;
     private const FILE_PREFIX = 'tracker-send-lock-test-';
@@ -85,7 +86,7 @@ class X12RemoteTrackerSendLockTest extends TestCase
                 self::FILE_PREFIX . $status . '.txt',
                 $status,
                 '[]',
-                $messages === null ? null : json_encode($messages, JSON_THROW_ON_ERROR),
+                $messages === null ? null : Json::encode($messages),
                 self::QUEUED_AT,
                 self::QUEUED_AT,
             ]

@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class FhirQuestionnaireFormServiceIntegrationTest extends TestCase
+final class FhirQuestionnaireFormServiceIntegrationTest extends TestCase
 {
     private SessionInterface $session;
 
@@ -46,7 +46,6 @@ class FhirQuestionnaireFormServiceIntegrationTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws Exception
      */
     public function testSearchByIdWillReturnSingleQuestionnaire(): void
@@ -65,7 +64,7 @@ class FhirQuestionnaireFormServiceIntegrationTest extends TestCase
 
         // test that an inserted questionnaire form will retrieve the questionnaire via the service
         $service = new FhirQuestionnaireFormService();
-        $service->setSystemLogger($this->createMock(LoggerInterface::class));
+        $service->setLogger($this->createMock(LoggerInterface::class));
         $processingResult = $service->getOne($uuid);
 
         $this->assertTrue($processingResult->isValid(), "Processing Result was valid for retrieval");

@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Billing\BillingProcessor\Tasks;
 
 use OpenEMR\Billing\BillingProcessor\BillingClaim;
@@ -39,21 +41,19 @@ abstract class AbstractProcessingTask
 
     /**
      * Mark claim as 'billed' available to all children of
-     * AbstractProcessingTask
      *
-     * @param BillingClaim $claim
      * @return mixed
      */
     public function clearClaim(BillingClaim $claim)
     {
-        $tmp = BillingUtilities::updateClaim(
+        // $sql .= " billed = 1, ";
+        return BillingUtilities::updateClaim(
             true,
             $claim->getPid(),
             $claim->getEncounter(),
             $claim->getPayorId(),
             $claim->getPayorType(),
             2
-        ); // $sql .= " billed = 1, ";
-        return $tmp;
+        );
     }
 }

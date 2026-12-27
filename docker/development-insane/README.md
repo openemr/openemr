@@ -175,7 +175,7 @@ if you have any questions after reviewing the wiki.
 
 ##### Ports
 
-See the `docker-compose.yml` file in the contrib/util/docker directory for port details.
+See [`docker-compose.yml`](docker-compose.yml) for port details.
 
 All host machine ports can be changed by editing the `docker-compose.yml` file.
 Host ports differ from the internal container ports by default to avoid conflicts

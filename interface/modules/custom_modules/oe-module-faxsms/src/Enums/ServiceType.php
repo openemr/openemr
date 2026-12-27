@@ -32,8 +32,6 @@ enum ServiceType: int
 
     /**
      * Get the credential storage key for this service type
-     *
-     * @return string
      */
     public function getVendorKey(): string
     {
@@ -54,8 +52,6 @@ enum ServiceType: int
      *
      * Values are emitted as strings (e.g. '1') to match the output of
      * js_escape(), so JS code can use strict equality (===).
-     *
-     * @return string
      */
     public static function renderJsConstants(): string
     {
@@ -68,8 +64,6 @@ enum ServiceType: int
 
     /**
      * Get the display name for this service type
-     *
-     * @return string
      */
     public function getDisplayName(): string
     {
@@ -87,8 +81,6 @@ enum ServiceType: int
 
     /**
      * Get the translated display name for this service type
-     *
-     * @return string
      */
     public function getTranslatedDisplayName(): string
     {
@@ -106,8 +98,6 @@ enum ServiceType: int
 
     /**
      * Get the translated SMS menu label for this service type
-     *
-     * @return string
      */
     public function getSmsMenuLabel(): string
     {
@@ -121,8 +111,6 @@ enum ServiceType: int
 
     /**
      * Get the translated fax menu label for this service type
-     *
-     * @return string
      */
     public function getFaxMenuLabel(): string
     {

@@ -231,7 +231,7 @@ class BillingProcessor
      *
      * @return string|null
      */
-    protected function extractAction()
+    protected function extractAction(): ?string
     {
         $action = null;
         if (isset($this->post['btn-clear'])) {

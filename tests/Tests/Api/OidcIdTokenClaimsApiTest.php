@@ -49,7 +49,7 @@ use OpenEMR\Tests\Support\OAuth2\DcrClient;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class OidcIdTokenClaimsApiTest extends TestCase
+final class OidcIdTokenClaimsApiTest extends TestCase
 {
     private string $baseUrl;
 
@@ -243,7 +243,7 @@ class OidcIdTokenClaimsApiTest extends TestCase
         $this->assertSame(
             'RS256',
             $header['alg'],
-            'id_token must be signed with RS256 (OpenEMR\'s declared signing algorithm)'
+            "id_token must be signed with RS256 (OpenEMR's declared signing algorithm)"
         );
         $this->assertContains(
             $header['alg'],
@@ -391,8 +391,7 @@ class OidcIdTokenClaimsApiTest extends TestCase
     {
         $parts = explode('.', $jwt);
         $this->assertCount(3, $parts, 'id_token must be a compact-serialization JWT (header.payload.signature)');
-        $payloadRaw = base64_decode(strtr($parts[1], '-_', '+/'), true);
-        $this->assertIsString($payloadRaw, 'id_token payload must base64url-decode cleanly');
+        $payloadRaw = \ParagonIE\ConstantTime\Base64::decode(strtr($parts[1], '-_', '+/'), true);
         $decoded = json_decode($payloadRaw, true);
         $this->assertIsArray($decoded, 'id_token payload must be a JSON object');
         /** @var array<string, mixed> $decoded */
@@ -406,8 +405,7 @@ class OidcIdTokenClaimsApiTest extends TestCase
     {
         $parts = explode('.', $jwt);
         $this->assertCount(3, $parts, 'id_token must be a compact-serialization JWT');
-        $headerRaw = base64_decode(strtr($parts[0], '-_', '+/'), true);
-        $this->assertIsString($headerRaw);
+        $headerRaw = \ParagonIE\ConstantTime\Base64::decode(strtr($parts[0], '-_', '+/'), true);
         $decoded = json_decode($headerRaw, true);
         $this->assertIsArray($decoded, 'id_token header must be a JSON object');
         /** @var array<string, mixed> $decoded */
@@ -461,7 +459,7 @@ class OidcIdTokenClaimsApiTest extends TestCase
             $cleanup();
         } catch (SqlQueryException $e) {
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

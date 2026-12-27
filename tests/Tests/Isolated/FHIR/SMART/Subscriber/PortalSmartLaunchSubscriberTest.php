@@ -42,7 +42,7 @@ use ReflectionClass;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Twig\Environment;
 
-class PortalSmartLaunchSubscriberTest extends TestCase
+final class PortalSmartLaunchSubscriberTest extends TestCase
 {
     /**
      * @var array<mixed>

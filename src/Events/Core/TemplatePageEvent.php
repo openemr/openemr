@@ -28,6 +28,7 @@ class TemplatePageEvent extends Event
     const RENDER_EVENT = "events.core.page";
     /**
      * Context variables used for filtering the event
+     *
      * @var array
      */
     private $context;
@@ -61,17 +62,11 @@ class TemplatePageEvent extends Event
         $this->setTwigVariables($twigVariables);
     }
 
-    /**
-     * @return array
-     */
     public function getContext(): array
     {
         return $this->context;
     }
 
-    /**
-     * @return TemplatePageEvent
-     */
     public function setContext(array $context): TemplatePageEvent
     {
         $this->context = $context;
@@ -85,6 +80,7 @@ class TemplatePageEvent extends Event
 
     /**
      * Sets the context argument
+     *
      * @param $key string
      */
     public function setContextArgument(string $key, $value)
@@ -94,8 +90,6 @@ class TemplatePageEvent extends Event
 
     /**
      * Get the array of twig variables to render to a page
-     *
-     * @return array
      */
     public function getTwigVariables(): array
     {
@@ -133,17 +127,11 @@ class TemplatePageEvent extends Event
         return $this->twigTemplate ?? "";
     }
 
-    /**
-     * @return string
-     */
     public function getPageName(): string
     {
         return $this->pageName;
     }
 
-    /**
-     * @return TemplatePageEvent
-     */
     public function setPageName(string $pageName): TemplatePageEvent
     {
         $this->pageName = $pageName;

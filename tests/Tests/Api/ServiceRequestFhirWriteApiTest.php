@@ -26,7 +26,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class ServiceRequestFhirWriteApiTest extends TestCase
+final class ServiceRequestFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/ServiceRequest';
     private const RESOURCE_TYPE = 'ServiceRequest';

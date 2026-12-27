@@ -25,7 +25,7 @@ use OpenEMR\Appointment\FlowBoard\FlowBoardChangeResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FlowBoardChangeTest extends TestCase
+final class FlowBoardChangeTest extends TestCase
 {
     private const TODAY = '2026-11-28';
 

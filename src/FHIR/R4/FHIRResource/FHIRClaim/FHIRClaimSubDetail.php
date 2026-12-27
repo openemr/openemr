@@ -511,15 +511,11 @@ class FHIRClaimSubDetail extends FHIRBackboneElement implements \JsonSerializabl
         if (isset($this->productOrService)) {
             $this->productOrService->xmlSerialize(true, $sxe->addChild('productOrService'));
         }
-        if (0 < count($this->modifier)) {
-            foreach ($this->modifier as $modifier) {
-                $modifier->xmlSerialize(true, $sxe->addChild('modifier'));
-            }
+        foreach ($this->modifier as $modifier) {
+            $modifier->xmlSerialize(true, $sxe->addChild('modifier'));
         }
-        if (0 < count($this->programCode)) {
-            foreach ($this->programCode as $programCode) {
-                $programCode->xmlSerialize(true, $sxe->addChild('programCode'));
-            }
+        foreach ($this->programCode as $programCode) {
+            $programCode->xmlSerialize(true, $sxe->addChild('programCode'));
         }
         if (isset($this->quantity)) {
             $this->quantity->xmlSerialize(true, $sxe->addChild('quantity'));
@@ -533,10 +529,8 @@ class FHIRClaimSubDetail extends FHIRBackboneElement implements \JsonSerializabl
         if (isset($this->net)) {
             $this->net->xmlSerialize(true, $sxe->addChild('net'));
         }
-        if (0 < count($this->udi)) {
-            foreach ($this->udi as $udi) {
-                $udi->xmlSerialize(true, $sxe->addChild('udi'));
-            }
+        foreach ($this->udi as $udi) {
+            $udi->xmlSerialize(true, $sxe->addChild('udi'));
         }
         if ($returnSXE) {
             return $sxe;

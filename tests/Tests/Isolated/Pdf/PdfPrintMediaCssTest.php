@@ -9,7 +9,11 @@
  *
  * Config_Mpdf sets CSSselectMedia => 'screen' so mPDF skips @media print
  * blocks in any stylesheet it is handed. These tests lock in the mPDF
- * behavior, the Config_Mpdf configuration, and the rationale.
+ * behavior and the Config_Mpdf configuration.
+ *
+ * mPDF 8.3.2 stopped exploding on this block (it now handles @page size
+ * values), but composer.json still allows older mPDF releases, so the
+ * override stays until the minimum version is raised to 8.3.2.
  *
  * @package   OpenEMR
  *
@@ -29,7 +33,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class PdfPrintMediaCssTest extends TestCase
+final class PdfPrintMediaCssTest extends TestCase
 {
     /**
      * The minimal rule set bisected out of the compiled style_pdf.css
@@ -80,18 +84,6 @@ class PdfPrintMediaCssTest extends TestCase
             10,
             $this->renderPages(['CSSselectMedia' => 'screen']),
             'With CSSselectMedia=screen, the Bootstrap print block must be ignored'
-        );
-    }
-
-    public function testDefaultPrintMediaStillExplodesDocumentingWhyTheOverrideExists(): void
-    {
-        // If mPDF ever fixes mpdf/mpdf#1266 this will start failing, which
-        // is the signal that CSSselectMedia (and this test) can be
-        // reevaluated.
-        $this->assertGreaterThan(
-            50,
-            $this->renderPages([]),
-            'mPDF default (print media) is expected to explode on the Bootstrap print block'
         );
     }
 

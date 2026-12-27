@@ -39,7 +39,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\DomCrawler\Crawler;
 
-class AuthorizationGrantPublicClientPkceTest extends TestCase
+final class AuthorizationGrantPublicClientPkceTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
     private const STATE = 'pkce-state-abc';
@@ -137,7 +137,7 @@ class AuthorizationGrantPublicClientPkceTest extends TestCase
             200,
             $tokenResp->getStatusCode(),
             'Public client with correct PKCE code_verifier should succeed — body: '
-                . (string) $tokenResp->getBody()
+                . $tokenResp->getBody()
         );
         $tokens = json_decode((string) $tokenResp->getBody(), true);
         $this->assertIsArray($tokens);
@@ -299,7 +299,7 @@ class AuthorizationGrantPublicClientPkceTest extends TestCase
             400,
             $authResp->getStatusCode(),
             'Public client without code_challenge at /authorize must be rejected. Body: '
-                . (string) $authResp->getBody()
+                . $authResp->getBody()
         );
         $this->assertLessThan(500, $authResp->getStatusCode(), 'Rejection must be a 4xx client-error, not 5xx');
     }
@@ -336,7 +336,7 @@ class AuthorizationGrantPublicClientPkceTest extends TestCase
             [400, 401],
             'Submitting the S256-registered challenge value as the verifier '
                 . '(would succeed under plain method) must be rejected when '
-                . 'S256 was registered. Body: ' . (string) $tokenResp->getBody()
+                . 'S256 was registered. Body: ' . $tokenResp->getBody()
         );
     }
 

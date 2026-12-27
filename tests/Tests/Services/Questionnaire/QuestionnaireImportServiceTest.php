@@ -30,7 +30,7 @@ use OpenEMR\Services\QuestionnaireService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-class QuestionnaireImportServiceTest extends TestCase
+final class QuestionnaireImportServiceTest extends TestCase
 {
     private const NAME = 'Import Rules Test Questionnaire';
     private const OTHER_NAME = 'Import Rules Renamed Questionnaire';

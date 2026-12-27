@@ -16,12 +16,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-// Buffer all output so we can archive it to a file.
-ob_start();
-
-require_once("../globals.php");
-
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\EraAutoPost\RemittanceReader;
 use OpenEMR\Billing\EraCheckPosting;
 use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Billing\EraPosting\ClaimPosting;
@@ -35,11 +31,17 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\Services\Utils\DateFormatterUtils;
+
+// Buffer all output so we can archive it to a file.
+ob_start();
+
+require_once("../globals.php");
 
 if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCore('acct', 'eob', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/bill or acct/eob: ERA Posting", xl("ERA Posting"));
@@ -59,7 +61,7 @@ $last_code = '';
 /** @var string $StringToEcho a manual buffer */
 $StringToEcho = '';
 
-///////////////////////// Assorted Functions /////////////////////////
+// /////////////////////// Assorted Functions /////////////////////////
 
 /**
  * Gets a message line for the EOB report HTML table.
@@ -172,7 +174,6 @@ function getDetailLine(
  * Callback function for ERA check processing.
  *
  * @param array $out The ERA output data containing check information
- * @return void
  */
 function eob_process_era_callback_check(array &$out): void
 {
@@ -237,7 +238,7 @@ function eob_process_era_callback_check(array &$out): void
         $StringToEcho .= "<td><input type='submit' name='CheckSubmit' value='Submit'/></td>";
         $StringToEcho .= "</tr>";
 
-        if ($WarningFlag === true) {
+        if ($WarningFlag) {
             $StringToEcho .= "<tr class='table-danger'><td colspan='4' align='center'>" . xlt('Warning, Check Number already exist in the database') . "</td></tr>";
         }
         foreach ($otherPayerChecks as [$otherCheck, $otherDate, $otherPayers]) {
@@ -280,7 +281,7 @@ function eob_process_era_callback_check(array &$out): void
                 // Kept by number and date: the same number on another date in this file is
                 // another check, and its claims go to its own session.
                 $checkSession = $existingSession > 0 ? $existingSession : SLEOB::arPostSession(
-                    payer_id: $_REQUEST['InsId'],
+                    payer_id: $eraRun->payerFor($thisCheck, $thisCheckDate),
                     check_number: $out['check_number' . $check_count],
                     check_date: $out['check_date' . $check_count],
                     pay_total: $out['check_amount' . $check_count],
@@ -299,7 +300,6 @@ function eob_process_era_callback_check(array &$out): void
  * with ClaimPosting and writes its report lines.
  *
  * @param array $out The ERA output data containing claim information
- * @return void
  */
 function eob_process_era_callback(array &$out): void
 {
@@ -346,7 +346,7 @@ function eob_process_era_callback(array &$out): void
 
         ++$encount;
         $query = CurrentRequest::get()->query;
-        $payerId = $query->getString('InsId');
+        $payerId = $eraRun->payerFor($checkNumber, $checkDate);
         $postUser = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID');
         $claimPosting = new ClaimPosting(
             checkPosting: $eraRun,
@@ -392,13 +392,13 @@ function eob_process_era_callback(array &$out): void
     }
 }
 
-/////////////////////////// End Functions ////////////////////////////
+// ///////////////////////// End Functions ////////////////////////////
 
 $info_msg = "";
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
-$eraname = filter_input(INPUT_GET, 'eraname') ?? '';
+$eraname = InputString::of(CurrentRequest::get()->query, 'eraname') ?? '';
 if (
     !$eraname
     || !preg_match('/^[A-Za-z0-9._-]+$/', $eraname)
@@ -432,6 +432,12 @@ if (
 
 $nameprefix = "$eraDir/$eraname";
 $eraFilePath = $nameprefix . '.edi';
+
+// An ERA uploaded from the EOB search page names no insurance company: each check is
+// posted for the one its claims' coverage names, as unattended posting does.
+if (is_file($eraFilePath)) {
+    EraCheckPosting::forRequest(CurrentRequest::get())->choosePayers((new RemittanceReader())->read($eraFilePath));
+}
 
 if (!$debug) {
     $namesuffix = '';

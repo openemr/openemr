@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Services\Billing\EraPosting;
 use OpenEMR\Billing\EraPosting\PostingLock;
 use PHPUnit\Framework\TestCase;
 
-class PostingLockTest extends TestCase
+final class PostingLockTest extends TestCase
 {
     private const CHECK = 'LOCKTEST-CHK1';
 

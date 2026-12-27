@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class PatientNameDisplayTest extends TestCase
+final class PatientNameDisplayTest extends TestCase
 {
     /**
      * @return array<string, array{string, PatientNameDisplay}>

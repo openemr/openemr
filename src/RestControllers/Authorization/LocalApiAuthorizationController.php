@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Authorizes local API requests made from an OpenEMR session
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers\Authorization;
 
 use OpenEMR\Common\Auth\UuidUserAccount;
@@ -35,7 +45,6 @@ class LocalApiAuthorizationController implements IAuthorizationStrategy
     }
 
     /**
-     * @param HttpRestRequest $request
      * @return bool
      * @throw UnauthorizedHttpException if the request is not authorized
      */

@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class FeeSheetPostedLineTest extends TestCase
+final class FeeSheetPostedLineTest extends TestCase
 {
     public function testTheSameServiceLineIsUsed(): void
     {
@@ -46,7 +46,7 @@ class FeeSheetPostedLineTest extends TestCase
     {
         return [
             // The page was drawn for another visit: its line 0 is another billing line.
-            'another visit\'s line' => [['id' => '9', 'justify' => 'ICD10|D46.9'], 'id', '11'],
+            "another visit's line" => [['id' => '9', 'justify' => 'ICD10|D46.9'], 'id', '11'],
             'another sale' => [['sale_id' => '40'], 'sale_id', 41],
             // A line added on the page but not saved yet has no id.
             'new line' => [['id' => '', 'code' => '99213'], 'id', '11'],

@@ -1,0 +1,30 @@
+{#
+ # Shown by the database upgrade, patch, and access-control upgrade pages
+ # when they have nothing to run. The patch page sets databaseUpgradeNeeded
+ # when the full database upgrade has to run instead.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Michael A. Smith <michael@opencoreemr.com>
+ # @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% extends "core/base.html.twig" %}
+
+{% block pagetitle %}{{ "Nothing to upgrade"|xlt }}{% endblock %}
+
+{% block content %}
+    <div class="row">
+        <div class="col-md-8 mx-auto mt-5 text-center">
+            {% if databaseUpgradeNeeded|default(false) %}
+                <h2>{{ "Upgrade the database first"|xlt }}</h2>
+                <p>{{ "This site's database needs the full database upgrade, which also applies this patch."|xlt }}</p>
+                <a class="btn btn-primary" href="sql_upgrade.php?site={{ siteId|attr_url }}">{{ "Upgrade Database"|xlt }}</a>
+            {% else %}
+                <h2>{{ "Nothing to upgrade"|xlt }}</h2>
+                <p>{{ "This site's database already matches this version of OpenEMR."|xlt }}</p>
+                <a class="btn btn-primary" href="index.php?site={{ siteId|attr_url }}">{{ "Log in"|xlt }}</a>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

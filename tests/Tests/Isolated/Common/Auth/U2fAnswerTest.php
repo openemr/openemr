@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class U2fAnswerTest extends TestCase
+final class U2fAnswerTest extends TestCase
 {
     public function testASignedAnswer(): void
     {

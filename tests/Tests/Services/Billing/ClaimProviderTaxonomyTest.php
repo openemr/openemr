@@ -17,7 +17,7 @@ use OpenEMR\Billing\Claim;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class ClaimProviderTaxonomyTest extends TestCase
+final class ClaimProviderTaxonomyTest extends TestCase
 {
     private const PID = 99990071;
     private const ENC = 99990171;

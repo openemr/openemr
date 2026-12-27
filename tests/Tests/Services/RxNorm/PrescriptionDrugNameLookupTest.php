@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Services\RxNorm;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class PrescriptionDrugNameLookupTest extends TestCase
+final class PrescriptionDrugNameLookupTest extends TestCase
 {
     private const RXCUI = 'ZZ99401';
 

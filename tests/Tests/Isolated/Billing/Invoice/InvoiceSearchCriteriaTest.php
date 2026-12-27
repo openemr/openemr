@@ -20,7 +20,7 @@ use OpenEMR\Billing\InvoiceServiceDates;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class InvoiceSearchCriteriaTest extends TestCase
+final class InvoiceSearchCriteriaTest extends TestCase
 {
     public function testNoFilterListsEveryOpenInvoice(): void
     {

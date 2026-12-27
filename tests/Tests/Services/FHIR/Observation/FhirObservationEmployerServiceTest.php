@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
  * 2. Retrieving and converting them via FhirObservationPatientService
  * 3. Validating against US Core profiles for occupation and sexual orientation observations
  */
-class FhirObservationEmployerServiceTest extends TestCase
+final class FhirObservationEmployerServiceTest extends TestCase
 {
     private PatientService $patientService;
     private EmployerService $employerService;
@@ -153,7 +153,7 @@ class FhirObservationEmployerServiceTest extends TestCase
             [$listId, $optionId]
         );
 
-        if (!$existing) {
+        if ($existing === []) {
             QueryUtils::sqlInsert(
                 "INSERT INTO list_options (list_id, option_id, title, codes, activity) VALUES (?, ?, ?, ?, 1)",
                 [$listId, $optionId, $title, $codes]

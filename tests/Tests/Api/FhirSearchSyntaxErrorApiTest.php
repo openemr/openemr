@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-class FhirSearchSyntaxErrorApiTest extends TestCase
+final class FhirSearchSyntaxErrorApiTest extends TestCase
 {
     private ApiTestClient $testClient;
 

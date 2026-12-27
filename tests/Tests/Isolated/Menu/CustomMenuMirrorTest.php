@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class CustomMenuMirrorTest extends TestCase
+final class CustomMenuMirrorTest extends TestCase
 {
     /**
      * @return array<string, array{string, string}>

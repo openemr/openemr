@@ -21,7 +21,7 @@ use GuzzleHttp\Client;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class HealthEndpointTest extends TestCase
+final class HealthEndpointTest extends TestCase
 {
     private Client $client;
 

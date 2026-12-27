@@ -25,7 +25,7 @@ use SensitiveParameter;
 use Symfony\Component\Filesystem\Filesystem;
 
 #[Small]
-class DatabaseConnectionOptionsTest extends TestCase
+final class DatabaseConnectionOptionsTest extends TestCase
 {
     public function testToDbalParamsWithHostAndPort(): void
     {

@@ -55,9 +55,6 @@ trait AuthenticateTrait
         return false;
     }
 
-    /**
-     * @return int|string
-     */
     private function authenticateRingCentral(): int|string
     {
         self::$authAttemptCount++;
@@ -72,17 +69,14 @@ trait AuthenticateTrait
 
             if ($this->platform->loggedIn()) {
                 return 1;
-            } else {
-                return $this->loginWithJWT();
             }
+
+            return $this->loginWithJWT();
         } catch (\Throwable $e) {
             return text($e->getMessage());
         }
     }
 
-    /**
-     * @return array
-     */
     private function getCachedAuth(string $file): array
     {
         if (!file_exists($file)) {
@@ -127,9 +121,6 @@ trait AuthenticateTrait
         return (time() + 300) < $authData['expire_time'];
     }
 
-    /**
-     * @return int|string
-     */
     private function loginWithJWT(): int|string
     {
         $jwt = trim($this->credentials['jwt'] ?? '');
@@ -159,9 +150,6 @@ trait AuthenticateTrait
         return js_escape(['error' => "Login with JWT failed after {$maxRetries} attempts."]);
     }
 
-    /**
-     * @return void
-     */
     private function cacheAuthData($platform): void
     {
         $data = $platform->auth()->data();
@@ -171,7 +159,6 @@ trait AuthenticateTrait
     }
 
     /**
-     * @return void
      * @throws Exception
      */
     private function initializeSDK(): void

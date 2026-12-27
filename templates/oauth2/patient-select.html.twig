@@ -24,7 +24,7 @@
             {% else %}
             <div class="row w-100">
                 <div class="col">
-                    <form action="{{ searchAction|attr }}" method="GET">
+                    <form action="{{ searchAction|safe_href }}" method="GET">
                         <input class="w-25" name="search[fname]" type="text" class="form-control form-input" placeholder="{{ "First Name"|xla }}"
                         value="{{ fname|attr }}" />
                         <input class="w-25" name="search[mname]" type="text" class="form-control form-input" placeholder="{{ "Middle Name"|xla }}"
@@ -76,7 +76,7 @@
             </div>
         </div>
         {% endif %}
-        <form method="post" name="patientForm" id="patientForm" action="{{ redirect|attr }}">
+        <form method="post" name="patientForm" id="patientForm" action="{{ redirect|safe_href }}">
             <input type="hidden" name="csrf_token" value="{{ csrfToken|attr }}" />
             <input id="patient_id" type="hidden" name="patient_id" value="" />
         </form>

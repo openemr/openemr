@@ -55,8 +55,6 @@ class MyMailer extends PHPMailer
 
     /**
      * Checks if the MyMailer service is configured for mail with all of the host parameters defined
-     *
-     * @return bool
      */
     public static function isConfigured(): bool
     {
@@ -83,12 +81,6 @@ class MyMailer extends PHPMailer
 
     /**
      * Adds an email to the email queue
-     *
-     * @param string $sender
-     * @param string $recipient
-     * @param string $template
-     * @param array  $templateData
-     * @return bool
      */
     public static function emailServiceQueueTemplatedEmail(string $sender, string $recipient, string $subject, string $template, array $templateData): bool
     {
@@ -106,13 +98,6 @@ class MyMailer extends PHPMailer
     }
 
 
-    /**
-     * @param string $sender
-     * @param string $recipient
-     * @param string $subject
-     * @param string $body
-     * @return bool
-     */
     public static function emailServiceQueue(string $sender, string $recipient, string $subject, string $body): bool
     {
         if (empty($sender) || empty($recipient) || empty($subject) || empty($body)) {
@@ -123,9 +108,6 @@ class MyMailer extends PHPMailer
         return true;
     }
 
-    /**
-     * @return void
-     */
     public static function emailServiceRun(): void
     {
         QueryUtils::startTransaction();
@@ -169,9 +151,9 @@ class MyMailer extends PHPMailer
                             $mail->smtpClose();
                             error_log("Failed to send email" . ': ' . errorLogEscape($mail->ErrorInfo));
                             throw new \Exception("Email sending failed" . ': ' . errorLogEscape($mail->ErrorInfo));
-                        } else {
-                            $mail->smtpClose();
                         }
+
+                        $mail->smtpClose();
                     } catch (\Throwable $e) {
                         ServiceContainer::getLogger()->error("Failed to generate email contents: " . $e->getMessage(), ['exception' => $e, 'id' => $ret['id']]);
                         throw $e; // Ensure rollback in case of failure
@@ -194,9 +176,6 @@ class MyMailer extends PHPMailer
         }
     }
 
-    /**
-     * @return void
-     */
     public function emailMethod(): void
     {
         // OpenEMR is hardcoded to UTF-8 (see interface/globals.php). Set it

@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
-class ClientIpResolverIsolatedTest extends TestCase
+final class ClientIpResolverIsolatedTest extends TestCase
 {
     /** @var array<string> */
     private array $savedProxies = [];
@@ -54,7 +54,7 @@ class ClientIpResolverIsolatedTest extends TestCase
             'trusted peer forwards the client' => ['192.0.2.10', '192.0.2.10', '203.0.113.7', '203.0.113.7'],
             'client-supplied left entries are ignored' => ['192.0.2.10', '192.0.2.10', '198.51.100.1, 203.0.113.7', '203.0.113.7'],
             'trusted hops in the chain are skipped' => ['192.0.2.0/24', '192.0.2.10', '203.0.113.7, 192.0.2.20', '203.0.113.7'],
-            'invalid entries are skipped' => ['192.0.2.10', '192.0.2.10', '203.0.113.7, not-an-ip', '203.0.113.7'],
+            'an invalid hop discards the entries before it' => ['192.0.2.10', '192.0.2.10', '203.0.113.7, not-an-ip', '192.0.2.10'],
             'entries are trimmed' => [' 192.0.2.10 , 192.0.2.11 ', '192.0.2.10', '203.0.113.7', '203.0.113.7'],
             'private subnets keyword' => ['PRIVATE_SUBNETS', '10.1.2.3', '203.0.113.7, 172.16.0.5', '203.0.113.7'],
             'ipv6 proxy and client' => ['2001:db8::/32', '2001:db8::1', '2001:db8:ffff::5, 2001:db8::2', '2001:db8:ffff::5'],

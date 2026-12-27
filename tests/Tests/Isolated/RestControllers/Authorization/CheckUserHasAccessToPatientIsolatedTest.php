@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
-class CheckUserHasAccessToPatientIsolatedTest extends TestCase
+final class CheckUserHasAccessToPatientIsolatedTest extends TestCase
 {
     private const VALID_USER_UUID = '11111111-1111-4111-a111-111111111111';
     private const VALID_PATIENT_UUID = '22222222-2222-4222-a222-222222222222';
@@ -58,10 +58,8 @@ class CheckUserHasAccessToPatientIsolatedTest extends TestCase
         $userService = $this->createMock(UserService::class);
         $userService->method('getUserByUUID')->willReturn($userRecord ?? false);
 
-        // NOTE: we deliberately do NOT create a PatientService mock. Its
-        // constructor loads `custom/code_types.inc.php` which requires a live
-        // database. Since the subclass below overrides `findPatientByUuid`,
-        // PatientService is never touched in this test.
+        // There is no PatientService mock: the subclass below overrides
+        // `findPatientByUuid`, so this test never touches PatientService.
 
         $auditLogger = $this->createMock(EventAuditLogger::class);
 
@@ -74,11 +72,6 @@ class CheckUserHasAccessToPatientIsolatedTest extends TestCase
                 EventAuditLogger $auditLogger,
                 private readonly ?array $patientRecord,
                 private readonly bool $aclVerdict,
-                /**
-                 * By-ref writes here surface in the enclosing test scope; PHPStan's
-                 * "never read" check does not model the reference back-channel.
-                 * @phpstan-ignore property.onlyWritten
-                 */
                 private ?array &$aclCallCaptureRef,
             ) {
                 parent::__construct($auditLogger);

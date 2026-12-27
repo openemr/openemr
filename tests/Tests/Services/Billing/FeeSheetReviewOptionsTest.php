@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../../../interface/forms/fee_sheet/review/fee_sheet_options_queries.php';
 
-class FeeSheetReviewOptionsTest extends TestCase
+final class FeeSheetReviewOptionsTest extends TestCase
 {
     // Not a real HCPCS code, and a category no real list uses.
     private const CODE = 'ZZ902';

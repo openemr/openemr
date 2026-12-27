@@ -19,7 +19,7 @@ use OpenEMR\Services\Search\SearchComparator;
 use OpenEMR\Services\Search\SearchFieldComparableValue;
 use PHPUnit\Framework\TestCase;
 
-class SearchFieldComparableValueTest extends TestCase
+final class SearchFieldComparableValueTest extends TestCase
 {
     public function testToStringShowsTheValueAndComparator(): void
     {

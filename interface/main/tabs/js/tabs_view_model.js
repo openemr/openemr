@@ -613,7 +613,9 @@ function openPatientInNewTab()
     openPatientElsewhere('_blank');
 }
 
-function clearPatient(openFinder = true)
+// clearSession false: the session already has no patient (another window closed it), so
+// only the header and the chart tabs need clearing.
+function clearPatient(openFinder = true, clearSession = true)
 {
     top.restoreSession();
     app_view_model.application_data.patient(null);
@@ -633,6 +635,9 @@ function clearPatient(openFinder = true)
         top.document.title = WindowTitleBase;
     }
 
+    if (!clearSession) {
+        return;
+    }
     //Ajax call to clear active patient in session
     $.ajax({
         type: "POST",

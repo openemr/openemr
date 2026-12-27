@@ -1,13 +1,15 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/config.php";
 
-/**
- * class OFX
- *
- */
 class OFX
 {
     public $config;

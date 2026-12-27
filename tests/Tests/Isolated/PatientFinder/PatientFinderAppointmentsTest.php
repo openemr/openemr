@@ -24,7 +24,7 @@ use OpenEMR\Services\PatientFinder\PatientFinderBuiltInColumn;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class PatientFinderAppointmentsTest extends TestCase
+final class PatientFinderAppointmentsTest extends TestCase
 {
     private const NOW = '2026-11-13 12:00:00';
 

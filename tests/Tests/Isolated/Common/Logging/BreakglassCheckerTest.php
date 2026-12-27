@@ -19,7 +19,7 @@ use OpenEMR\Common\Logging\BreakglassChecker;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-class BreakglassCheckerTest extends TestCase
+final class BreakglassCheckerTest extends TestCase
 {
     private Connection&MockObject $conn;
 

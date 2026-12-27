@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirDateTimeParser
- *
  * Single parser for FHIR R4 `date`, `dateTime` and `instant` values arriving on
  * the FHIR write path.
  *

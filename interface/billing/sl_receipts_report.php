@@ -25,7 +25,6 @@
 
 require_once('../globals.php');
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php');
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php');
 // This determines if a particular procedure code corresponds to receipts
 // for the "Clinic" column as opposed to receipts for the practitioner.  Each
 // practice will have its own policies in this regard, so you'll probably
@@ -41,6 +40,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\CodeTypesService;
 
 if (!AclMain::aclCheckCore('acct', 'rep') && !AclMain::aclCheckCore('acct', 'rep_a')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep or acct/rep_a: Cash Receipts by Provider", xl("Cash Receipts by Provider"));
@@ -147,12 +147,12 @@ $form_facility   = $_POST['form_facility'] ?? null;
 
         // This invokes the find-code (procedure/service codes) popup.
         function sel_procedure() {
-            dlgopen('../patient_file/encounter/find_code_popup.php?target_element=form_proc_codefull&codetype=' + <?php echo js_url(collect_codetypes("procedure", "csv")); ?>, '_blank', 500, 400);
+            dlgopen('../patient_file/encounter/find_code_popup.php?target_element=form_proc_codefull&codetype=' + <?php echo js_url((new CodeTypesService())->collectCodeTypes("procedure", "csv")); ?>, '_blank', 500, 400);
         }
 
         // This invokes the find-code (diagnosis codes) popup.
         function sel_diagnosis() {
-            dlgopen('../patient_file/encounter/find_code_popup.php?target_element=form_dx_codefull&codetype=' + <?php echo js_url(collect_codetypes("diagnosis", "csv")); ?>, '_blank', 500, 400);
+            dlgopen('../patient_file/encounter/find_code_popup.php?target_element=form_dx_codefull&codetype=' + <?php echo js_url((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")); ?>, '_blank', 500, 400);
         }
 
     </script>
@@ -223,8 +223,8 @@ $form_facility   = $_POST['form_facility'] ?? null;
                             <td>
                             <select name='form_use_edate' class='form-control'>
                                 <option value='0'><?php echo xlt('Payment Date'); ?></option>
-                                <option value='1'<?php echo ($form_use_edate == 1) ? ' selected' : ''; ?>><?php echo xlt('Service Date'); ?></option>
-                                <option value='2'<?php echo ($form_use_edate == 2) ? ' selected' : ''; ?>><?php echo xlt('Entry Date'); ?></option>
+                                <option value='1'<?php echo ($form_use_edate === 1) ? ' selected' : ''; ?>><?php echo xlt('Service Date'); ?></option>
+                                <option value='2'<?php echo ($form_use_edate === 2) ? ' selected' : ''; ?>><?php echo xlt('Entry Date'); ?></option>
                             </select>
                             </td>
                         </tr>
@@ -418,13 +418,13 @@ $form_facility   = $_POST['form_facility'] ?? null;
                             // If a facility was specified.
                             if ($form_facility) {
                                 $query .= " AND fe.facility_id = ?";
-                                array_push($sqlBindArray, $form_facility);
+                                $sqlBindArray[] = $form_facility;
                             }
 
                             // If a doctor was specified.
                             if ($form_doctor) {
                                 $query .= " AND fe.provider_id = ?";
-                                array_push($sqlBindArray, $form_doctor);
+                                $sqlBindArray[] = $form_doctor;
                             }
 
                             /************************************************************/
@@ -526,7 +526,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                         // If a facility was specified.
                         if ($form_facility) {
                             $query .= " AND fe.facility_id = ?";
-                            array_push($sqlBindArray, $form_facility);
+                            $sqlBindArray[] = $form_facility;
                         }
 
                         // If a doctor was specified.
@@ -556,9 +556,9 @@ $form_facility   = $_POST['form_facility'] ?? null;
 
                             if (empty($form_use_edate)) {
                                 $thedate = !empty($row['deposit_date']) ? $row['deposit_date'] : substr((string) $row['post_time'], 0, 10);
-                            } elseif ($form_use_edate == 1) {
+                            } elseif ($form_use_edate === 1) {
                                 $thedate = substr((string) $row['date'], 0, 10);
-                            } elseif ($form_use_edate == 2) {
+                            } elseif ($form_use_edate === 2) {
                                 $thedate = substr((string) $row['post_time'], 0, 10);
                             }
 
@@ -642,7 +642,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <td>
                                         <?php echo text(FormatMoney::getBucks($doctotal2)) ?>
                 </td>
-                    <?php } ?>
+                                    <?php } ?>
                 </tr>
                                     <?php
                                 }
@@ -671,7 +671,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <td class="detail">
                                     <?php echo empty($row['irnumber']) ? text($row['invnumber']) : text($row['irnumber']); ?>
                 </td>
-                    <?php } ?>
+                                <?php } ?>
                                 <?php
                                 if ($form_proc_code && $form_proc_codetype) {
                                         echo "  <td class='detail' align='right'>";
@@ -688,12 +688,12 @@ $form_facility   = $_POST['form_facility'] ?? null;
                     <td class="detail">
                                         <?php echo text($insconame) ?>
                     </td>
-                                    <?php } ?>
+                                <?php } ?>
                                 <?php if ($form_procedures) { ?>
                 <td class="detail">
                                     <?php echo text($row['memo']) ?>
                 </td>
-                            <?php } ?>
+                                <?php } ?>
                 <td class="detail">
                                 <?php echo text(FormatMoney::getBucks($amount1)) ?>
                 </td>
@@ -701,7 +701,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <td class="detail">
                                     <?php echo text(FormatMoney::getBucks($amount2)) ?>
                 </td>
-                            <?php } ?>
+                                <?php } ?>
                 </tr>
                                 <?php
                             } // end details
@@ -724,7 +724,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <td>
                             <?php echo text(FormatMoney::getBucks($doctotal2)) ?>
                 </td>
-                <?php } ?>
+                        <?php } ?>
                 </tr>
 
                 <!-- TODO: Replace bgcolor with BS4 !-->
@@ -739,7 +739,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <td>
                             <?php echo text(FormatMoney::getBucks($grandtotal2)) ?>
                 </td>
-                <?php } ?>
+                        <?php } ?>
                 </tr>
                         <?php $report_from_date = oeFormatShortDate($form_from_date)  ;
                         $report_to_date = oeFormatShortDate($form_to_date)  ;

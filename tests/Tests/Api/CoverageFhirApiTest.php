@@ -15,13 +15,14 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-class CoverageFhirApiTest extends TestCase
+final class CoverageFhirApiTest extends TestCase
 {
     private const ENDPOINT = '/apis/default/fhir/Coverage';
     private const ABSENT_UUID = '11111111-1111-1111-1111-111111111111';
@@ -61,7 +62,7 @@ class CoverageFhirApiTest extends TestCase
 
         $json = file_get_contents(__DIR__ . '/../Fixtures/FHIR/coverage.json');
         $this->assertIsString($json);
-        $fixtures = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $fixtures = Json::decode($json);
         $this->assertIsArray($fixtures);
         $fixture = $fixtures[0];
         $this->assertIsArray($fixture);
@@ -270,7 +271,7 @@ class CoverageFhirApiTest extends TestCase
     {
         $json = file_get_contents(__DIR__ . '/../Fixtures/FHIR/coverage.json');
         $this->assertIsString($json);
-        $fixtures = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $fixtures = Json::decode($json);
         $this->assertIsArray($fixtures);
         $fixture = $fixtures[0];
         $this->assertIsArray($fixture);
@@ -333,7 +334,7 @@ class CoverageFhirApiTest extends TestCase
     /** @return array<array-key, mixed> */
     private function decodeJson(ResponseInterface $response): array
     {
-        $body = json_decode($response->getBody()->getContents(), true, 512, JSON_THROW_ON_ERROR);
+        $body = Json::decode($response->getBody()->getContents());
         $this->assertIsArray($body);
         return $body;
     }

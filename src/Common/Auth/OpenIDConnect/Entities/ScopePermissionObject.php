@@ -9,6 +9,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Auth\OpenIDConnect\Entities;
 
 use League\OAuth2\Server\Entities\Traits\EntityTrait;
@@ -33,7 +35,6 @@ class ScopePermissionObject
     }
 
     /**
-     * @param string $permissionString
      * @throws \InvalidArgumentException if the permission string is invalid
      */
     public static function createFromString(string $permissionString): ScopePermissionObject

@@ -59,7 +59,7 @@ namespace OpenEMR\Tests\Isolated\Modules\Weno {
 
     #[Group('isolated')]
     #[Group('weno')]
-    class WenoStateWritesTest extends TestCase
+    final class WenoStateWritesTest extends TestCase
     {
         private ?SessionInterface $priorSession = null;
 

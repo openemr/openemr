@@ -41,7 +41,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   OperationOutcome (RestControllerHelper::handleFhirProcessingResult, same
  *   path ConditionFhirApiTest documents).
  */
-class EncounterFhirApiTest extends TestCase
+final class EncounterFhirApiTest extends TestCase
 {
     private ApiTestClient $testClient;
     private EncounterFixtureManager $fixtureManager;

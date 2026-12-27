@@ -362,7 +362,6 @@ function getOrCreateProcedureType($postData, $index): ?int
  * @param int $seq Sequence number
  * @param array $data Order code data
  * @param int $ptid Procedure type ID
- * @return void
  */
 function updateProcedureOrderCode($formid, $seq, $data, $ptid): void
 {
@@ -404,7 +403,6 @@ function updateProcedureOrderCode($formid, $seq, $data, $ptid): void
  *
  * @param int $formid Order ID
  * @param array $processedSequences Array of sequences that were processed
- * @return void
  */
 function deleteRemovedOrderCodes($formid, $processedSequences): void
 {
@@ -497,7 +495,6 @@ function insertProcedureSpecimen($formid, $order_seq, $data)
  *
  * @param int $specimenId Specimen ID
  * @param array $data Specimen data
- * @return void
  */
 function updateProcedureSpecimen($specimenId, $data): void
 {
@@ -551,7 +548,6 @@ function updateProcedureSpecimen($specimenId, $data): void
  * @param int $formid Order ID
  * @param int $order_seq Order sequence
  * @param array $processedIds Array of specimen IDs that were processed
- * @return void
  */
 function deleteRemovedSpecimens($formid, $order_seq, $processedIds): void
 {
@@ -586,7 +582,6 @@ function deleteRemovedSpecimens($formid, $order_seq, $processedIds): void
  * @param int $ptid Procedure type ID
  * @param array $postData POST data
  * @param int $index Current index
- * @return void
  */
 function saveProcedureAnswers($formid, $poseq, $ptid, $postData, $index): void
 {

@@ -20,12 +20,11 @@ class AllergyIntoleranceService extends AbstractQdmService implements QdmService
 {
     public function getSqlStatement(): string
     {
-        $sql = "SELECT pid, begdate, enddate, `date`, diagnosis
+        return "SELECT pid, begdate, enddate, `date`, diagnosis
                 FROM lists
                 WHERE type = 'allergy'
                 AND " . self::countedListEntry('`lists`') . "
                 ";
-        return $sql;
     }
 
     public function makeQdmModel(QdmRecord $recordObj): AllergyIntolerance

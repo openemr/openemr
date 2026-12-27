@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseFactoryInterface;
 
 #[Group('isolated')]
-class Psr17FactoryIsolatedTest extends TestCase
+final class Psr17FactoryIsolatedTest extends TestCase
 {
     protected function setUp(): void
     {

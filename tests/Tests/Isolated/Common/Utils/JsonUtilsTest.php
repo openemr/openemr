@@ -18,7 +18,7 @@ use OpenEMR\Common\Utils\JsonUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class JsonUtilsTest extends TestCase
+final class JsonUtilsTest extends TestCase
 {
     public function testDecodeArrayReturnsObjectsAsArrays(): void
     {

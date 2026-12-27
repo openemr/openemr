@@ -26,7 +26,7 @@ use OpenEMR\Services\Qdm\Services\AbstractQdmService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class AbstractQdmServiceDatabaseTest extends TestCase
+final class AbstractQdmServiceDatabaseTest extends TestCase
 {
     // Synthetic patients; no patient_data rows are needed, and every row made here is removed.
     private const PID = 990620;

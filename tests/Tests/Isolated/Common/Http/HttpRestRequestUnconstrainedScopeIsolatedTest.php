@@ -23,7 +23,7 @@ use OpenEMR\Common\Http\HttpRestRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class HttpRestRequestUnconstrainedScopeIsolatedTest extends TestCase
+final class HttpRestRequestUnconstrainedScopeIsolatedTest extends TestCase
 {
     private const LAB = 'category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory';
     private const SOCIAL = 'category=http://terminology.hl7.org/CodeSystem/observation-category|social-history';

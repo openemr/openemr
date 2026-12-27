@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
-class CdaSectionTemplateRootRoutingTest extends TestCase
+final class CdaSectionTemplateRootRoutingTest extends TestCase
 {
     private const HANDLERS = ['VitalSign', 'allergy', 'procedure'];
 

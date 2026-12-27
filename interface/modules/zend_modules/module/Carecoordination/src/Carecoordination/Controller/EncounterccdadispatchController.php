@@ -363,7 +363,6 @@ class EncounterccdadispatchController extends AbstractActionController
 
     /**
      * Handle consolidated QRDA III download
-     *
      */
     /**
      * Reduce a raw list of pid strings to the integers the current caller is
@@ -439,7 +438,6 @@ class EncounterccdadispatchController extends AbstractActionController
 
     /**
      * Get consolidated QRDA III content (for API or internal use)
-     *
      */
     public function getConsolidatedQrda3Content($pids = null, $measures = []): string
     {
@@ -475,9 +473,6 @@ class EncounterccdadispatchController extends AbstractActionController
         }
     }
 
-    /**
-     * @return string
-     */
     public function get_file_name($dir_source): string
     {
         $tmpfile = '';

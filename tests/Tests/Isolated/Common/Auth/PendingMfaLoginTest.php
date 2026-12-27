@@ -14,6 +14,7 @@ namespace OpenEMR\Tests\Isolated\Common\Auth;
 
 use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Common\Auth\FirstFactor;
+use OpenEMR\Common\Auth\Oidc\Event\OidcLoginRequestEvent;
 use OpenEMR\Common\Auth\PendingMfaLogin;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -23,7 +24,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 #[Group('isolated')]
-class PendingMfaLoginTest extends TestCase
+final class PendingMfaLoginTest extends TestCase
 {
     private const AUTH_KEYS = ['authUser', 'authPass', 'authUserID', 'authProvider', 'userauthorized'];
     private const OTHER_CHALLENGE = '0123456789abcdef0123456789abcdef';
@@ -243,6 +244,8 @@ class PendingMfaLoginTest extends TestCase
             'answer is an array' => [['auth' => 'login'], ['new_login_session_management' => '1', 'form_response' => ['x']]],
             'password is an array' => [['auth' => 'login'], $answer + ['clearPass' => ['x']]],
             'sign-in token is an array' => [['auth' => 'login'], $answer + ['google_signin_token' => ['x']]],
+            'carries an OIDC ID token' => [['auth' => 'login'], $answer + [OidcLoginRequestEvent::ID_TOKEN_FIELD => 'token']],
+            'OIDC ID token is an array' => [['auth' => 'login'], $answer + [OidcLoginRequestEvent::ID_TOKEN_FIELD => ['x']]],
         ];
     }
 

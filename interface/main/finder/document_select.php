@@ -14,10 +14,13 @@
  *
  * Note that only documents the currently logged in user has access to via the document category ACOs will be displayed
  * in the search.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2022 Discover and Change <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -26,9 +29,11 @@ require_once("../../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\DocumentSelectInput;
 use OpenEMR\Services\DocumentService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Search\SearchModifier;
@@ -36,10 +41,9 @@ use OpenEMR\Services\Search\StringSearchField;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-if (!empty($_REQUEST)) {
-    if (!CsrfUtils::verifyCsrfToken($_REQUEST["csrf_token_form"], session: $session)) {
-        CsrfUtils::csrfNotVerified();
-    }
+$request = CurrentRequest::get();
+if (!CsrfUtils::verifyFormRequest($request, $session)) {
+    CsrfUtils::csrfNotVerified();
 }
 // Resolve the patient this finder is scoped to. A request `pid` is honored
 // only when it matches the current session patient context, or when the
@@ -48,12 +52,12 @@ if (!empty($_REQUEST)) {
 // document metadata. Falls back to the session patient when the request
 // omits one. Refuses the search entirely if neither source yields a usable
 // pid.
-$rawRequestPid = $_REQUEST['pid'] ?? null;
+$input = DocumentSelectInput::fromRequest($request);
 $sessionPid = $session->get('pid') ?? null;
 $sessionPidInt = (int) ($sessionPid ?? 0);
 $pid = null;
-if ($rawRequestPid !== null && $rawRequestPid !== '') {
-    $requestedPid = (int) $rawRequestPid;
+$requestedPid = $input->requestedPid;
+if ($requestedPid !== null) {
     if ($sessionPidInt > 0 && $sessionPidInt === $requestedPid) {
         $pid = $requestedPid;
     } elseif (AclMain::aclCheckCore('patients', 'docs')) {
@@ -76,7 +80,7 @@ if (!empty($patientArray)) {
     $patientName = trim(($patientArray['fname'] ?? '') . ' ' . ($patientArray['lname'] ?? ''));
 }
 $MAX_RECORDS = 25;
-$searchparm = trim($_REQUEST['searchparm'] ?? '');
+$searchparm = $input->searchParm;
 $searchResult = [];
 if (!empty($searchparm)) {
     $fuzzySearchName = new StringSearchField("name", [$searchparm], SearchModifier::CONTAINS);
@@ -177,7 +181,7 @@ foreach ($searchResult as $docResult) {
             <div class="form-row">
                 <label for="searchby" class="col-form-label col-form-label-sm col"><?php echo htmlspecialchars(xl('Search by name:'), ENT_NOQUOTES); ?></label>
                 <input type='text' class="form-control form-control-sm col" id='searchparm' name='searchparm' size='12'
-                       value='<?php echo attr($_REQUEST['searchparm'] ?? ''); ?>'
+                       value='<?php echo attr($searchparm); ?>'
                        title='<?php echo xla('Any part of the document name'); ?>' />
                 <div class="col">
                     <input class='btn btn-primary btn-sm' type='submit' id="submitbtn" value='<?php echo htmlspecialchars(xl('Search'), ENT_QUOTES); ?>' />
@@ -188,7 +192,7 @@ foreach ($searchResult as $docResult) {
         </form>
     </div>
 
-    <?php if (! isset($_REQUEST['searchparm'])) : ?>
+    <?php if (!$input->searched) : ?>
         <div id="searchstatus"><?php echo htmlspecialchars(xl('Enter your search criteria above'), ENT_NOQUOTES); ?></div>
     <?php elseif (! is_countable($result)) : ?>
         <div id="searchstatus" class="alert alert-danger rounded-0"><?php echo htmlspecialchars(xl('No records found. Please expand your search criteria.'), ENT_NOQUOTES); ?>

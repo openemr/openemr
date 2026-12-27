@@ -30,11 +30,12 @@ use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Response;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
 #[Group('isolated')]
-class AssessmentDashboardControllerTest extends TestCase
+final class AssessmentDashboardControllerTest extends TestCase
 {
     use TranslationOff;
 
@@ -200,7 +201,7 @@ class AssessmentDashboardControllerTest extends TestCase
 
         $response = $controller->dispatchAction();
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame('2/4', $response->getContent());
     }
 }

@@ -17,7 +17,7 @@ use OpenEMR\Common\Session\Storage\Handler\StoreFailureStrictSessionHandler;
 use PHPUnit\Framework\TestCase;
 use SessionHandler;
 
-class StoreFailureStrictSessionHandlerTest extends TestCase
+final class StoreFailureStrictSessionHandlerTest extends TestCase
 {
     public function testStoreFailureKeepsTheSessionIdAndFailsTheRead(): void
     {

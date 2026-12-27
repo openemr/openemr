@@ -26,7 +26,7 @@ class FrequencyHost
 }
 
 #[Group('isolated')]
-class FrequencyTest extends TestCase
+final class FrequencyTest extends TestCase
 {
     private FrequencyHost $host;
 

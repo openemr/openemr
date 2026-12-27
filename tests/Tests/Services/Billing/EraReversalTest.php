@@ -21,7 +21,7 @@ use OpenEMR\Billing\EraReversalOutcome;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class EraReversalTest extends TestCase
+final class EraReversalTest extends TestCase
 {
     /** Synthetic ids, clear of the demo data. */
     private const PID = 99990031;

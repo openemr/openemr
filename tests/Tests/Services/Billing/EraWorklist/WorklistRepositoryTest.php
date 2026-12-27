@@ -30,7 +30,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Tests\Services\Billing\EraPosting\OtherConnection;
 use PHPUnit\Framework\TestCase;
 
-class WorklistRepositoryTest extends TestCase
+final class WorklistRepositoryTest extends TestCase
 {
     /** Synthetic ids and names, clear of the demo data. */
     private const PARTNER = 99990071;

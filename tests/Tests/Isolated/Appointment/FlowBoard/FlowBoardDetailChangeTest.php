@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
-class FlowBoardDetailChangeTest extends TestCase
+final class FlowBoardDetailChangeTest extends TestCase
 {
     /**
      * @param list<AppointmentSetEvent> $events filled with the events sent

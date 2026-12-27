@@ -31,6 +31,7 @@
 #   2  the comparison could not run
 
 set -Eeuo pipefail
+shopt -s inherit_errexit
 trap 'echo "::error::upgrade-parity: failed at line ${LINENO}" >&2; exit 2' ERR
 
 summary=${GITHUB_STEP_SUMMARY:-/dev/null}

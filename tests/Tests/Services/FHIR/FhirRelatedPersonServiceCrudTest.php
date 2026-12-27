@@ -16,8 +16,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR RelatedPerson Service CRUD Tests
- *
  * RelatedPerson writes touch multiple tables atomically: person, contact (for the
  * related person AND the patient owner if missing), contact_telecom, contact_address,
  * addresses, and contact_relation. Cleanup in tearDown walks the same set.
@@ -30,7 +28,7 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirRelatedPersonServiceCrudTest extends TestCase
+final class FhirRelatedPersonServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private FHIRRelatedPerson $fhirRelatedPersonFixture;

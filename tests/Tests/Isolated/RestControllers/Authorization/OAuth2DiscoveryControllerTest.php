@@ -27,10 +27,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorageFactory;
 
-class OAuth2DiscoveryControllerTest extends TestCase
+final class OAuth2DiscoveryControllerTest extends TestCase
 {
     /**
-     * @return void
      * @throws Exception
      */
     public function testGetDiscoveryResponseWithPasswordGrant(): void

@@ -26,7 +26,7 @@ use OpenEMR\Services\PhoneType;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PharmacyPersistTest extends TestCase
+final class PharmacyPersistTest extends TestCase
 {
     /** @var list<int|string> */
     private array $createdIds = [];

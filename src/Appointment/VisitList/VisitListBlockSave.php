@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListBlockSave
- *
  * A Visit List block as it was before the appointment editor saved it: the dates the save
  * changes and the lists on them, so the patients can be moved with the block afterwards.
  *

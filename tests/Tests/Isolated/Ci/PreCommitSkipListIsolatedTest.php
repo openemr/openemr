@@ -30,7 +30,7 @@ namespace OpenEMR\Tests\Isolated\Ci;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Yaml\Yaml;
 
-class PreCommitSkipListIsolatedTest extends TestCase
+final class PreCommitSkipListIsolatedTest extends TestCase
 {
     private const REPO_ROOT = __DIR__ . '/../../../..';
     private const CONFIG_FILE = self::REPO_ROOT . '/.pre-commit-config.yaml';

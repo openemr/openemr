@@ -28,7 +28,7 @@ use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ClientCredentialsDisabledClientTest extends TestCase
+final class ClientCredentialsDisabledClientTest extends TestCase
 {
     private string $baseUrl;
     /** @var ?non-empty-string */
@@ -118,7 +118,7 @@ class ClientCredentialsDisabledClientTest extends TestCase
             401,
             $response->getStatusCode(),
             'Disabled client on client_credentials must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);

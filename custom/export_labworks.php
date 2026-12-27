@@ -1,11 +1,11 @@
 <?php
 
- // Copyright (C) 2005 Rod Roark <rod@sunsetsystems.com>
- //
- // This program is free software; you can redistribute it and/or
- // modify it under the terms of the GNU General Public License
- // as published by the Free Software Foundation; either version 2
- // of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2005 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
  /////////////////////////////////////////////////////////////////////
  // This program exports patient demographics on demand and sends
@@ -73,7 +73,7 @@ function InsType($field): string
 }
 
  // Error abort function that does not leave the system locked.
-function mydie($msg): void
+function mydie($msg): never
 {
     global $EXPORT_PATH;
     rename("$EXPORT_PATH/locked", "$EXPORT_PATH/unlocked");

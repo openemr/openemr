@@ -22,7 +22,7 @@ use Twig\Loader\FilesystemLoader;
 
 #[Group('isolated')]
 #[Group('twig')]
-class TwigContainerIsolatedTest extends TestCase
+final class TwigContainerIsolatedTest extends TestCase
 {
     /**
      * Initialize the legacy globals required to construct and render the Twig environment.

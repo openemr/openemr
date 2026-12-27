@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  * meaningful when those writes actually happen, so every test here talks to the
  * database rather than a double.
  */
-class ProcedureOrderFixtureManagerTest extends TestCase
+final class ProcedureOrderFixtureManagerTest extends TestCase
 {
     /** LIKE pattern matching every fixture row this suite installs. */
     private const FIXTURE_LIKE = 'test-fixture-%';

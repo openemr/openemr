@@ -23,7 +23,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class QueryUtilsEscapeForLikeIsolatedTest extends TestCase
+final class QueryUtilsEscapeForLikeIsolatedTest extends TestCase
 {
     #[DataProvider('escapeForLikeProvider')]
     public function testEscapeForLike(string $input, string $expected): void

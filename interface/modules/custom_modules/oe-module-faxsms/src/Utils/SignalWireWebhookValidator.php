@@ -20,9 +20,6 @@ final class SignalWireWebhookValidator
 {
     /**
      * Return a safe scalar string from webhook/API values that may be arrays.
-     *
-     * @param string $default
-     * @return string
      */
     public static function scalarString(mixed $value, string $default = ''): string
     {
@@ -48,8 +45,6 @@ final class SignalWireWebhookValidator
 
     /**
      * Return true when a mixed value is an associative array.
-     *
-     * @return bool
      */
     public static function isAssocArray(mixed $value): bool
     {
@@ -62,9 +57,6 @@ final class SignalWireWebhookValidator
 
     /**
      * Normalize an HTTP Content-Type header to a single MIME string.
-     *
-     * @param string $mediaContent
-     * @return string
      */
     public static function normalizeMimeType(mixed $contentTypeHeader, string $mediaContent): string
     {
@@ -84,20 +76,12 @@ final class SignalWireWebhookValidator
         return $contentType !== '' ? $contentType : 'application/pdf';
     }
 
-    /**
-     * @param string $faxId
-     * @return string
-     */
     public static function validateFaxId(string $faxId): string
     {
         $sanitized = preg_replace('/[^a-zA-Z0-9_-]/', '', $faxId);
         return substr($sanitized ?? '', 0, 255);
     }
 
-    /**
-     * @param string $status
-     * @return string
-     */
     public static function validateFaxStatus(string $status): string
     {
         $allowedStatuses = [
@@ -114,21 +98,12 @@ final class SignalWireWebhookValidator
         return in_array($status, $allowedStatuses, true) ? $status : 'unknown';
     }
 
-    /**
-     * @param string $phone
-     * @return string
-     */
     public static function validatePhoneNumber(string $phone): string
     {
         $sanitized = preg_replace('/[^0-9+]/', '', $phone);
         return substr($sanitized ?? '', 0, 20);
     }
 
-    /**
-     * @param int $min
-     * @param int $max
-     * @return int
-     */
     public static function validateInteger(mixed $value, int $min, int $max): int
     {
         $intValue = filter_var($value, FILTER_VALIDATE_INT);
@@ -139,10 +114,6 @@ final class SignalWireWebhookValidator
         return max($min, min($max, $intValue));
     }
 
-    /**
-     * @param string $direction
-     * @return string
-     */
     public static function validateDirection(string $direction): string
     {
         $allowedDirections = ['inbound', 'outbound', 'outbound-api', 'outbound-call'];
@@ -150,31 +121,18 @@ final class SignalWireWebhookValidator
         return in_array($direction, $allowedDirections, true) ? $direction : 'inbound';
     }
 
-    /**
-     * @param string $input
-     * @param int $maxLength
-     * @return string
-     */
     public static function validateString(string $input, int $maxLength): string
     {
         $sanitized = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $input);
         return substr($sanitized ?? '', 0, $maxLength);
     }
 
-    /**
-     * @param string $siteId
-     * @return string
-     */
     public static function validateSiteId(string $siteId): string
     {
         $sanitized = preg_replace('/[^a-zA-Z0-9_-]/', '', $siteId);
         return ($sanitized !== null && $sanitized !== '') ? $sanitized : 'default';
     }
 
-    /**
-     * @param string $url
-     * @return bool
-     */
     public static function isValidSignalWireUrl(string $url): bool
     {
         $parsedUrl = parse_url($url);
@@ -206,7 +164,6 @@ final class SignalWireWebhookValidator
      * Read the SignalWire/Twilio-compatible signature header from server vars.
      *
      * @param array<string, mixed> $server
-     * @return string
      */
     public static function getSignatureHeader(array $server): string
     {
@@ -223,7 +180,6 @@ final class SignalWireWebhookValidator
      * Build the public request URL used for signature validation.
      *
      * @param array<string, mixed> $server
-     * @return string
      */
     public static function buildRequestUrl(array $server): string
     {
@@ -243,12 +199,7 @@ final class SignalWireWebhookValidator
      * validation for newer SDKs and pre-parsed form validation for cXML/
      * Compatibility webhooks, so we intentionally accept either matching form.
      *
-     * @param string $signingKey
-     * @param string $signatureHeader
-     * @param string $requestUrl
-     * @param string $rawBody
      * @param array<string, mixed> $postParams
-     * @return bool
      */
     public static function validateSignature(
         string $signingKey,
@@ -288,10 +239,7 @@ final class SignalWireWebhookValidator
     /**
      * Build Compatibility/Twilio-style signature from URL + sorted POST params.
      *
-     * @param string $signingKey
-     * @param string $requestUrl
      * @param array<string, mixed> $postParams
-     * @return string
      */
     private static function buildCompatibilitySignature(string $signingKey, string $requestUrl, array $postParams): string
     {
@@ -299,7 +247,7 @@ final class SignalWireWebhookValidator
         $signedData = $requestUrl;
 
         foreach ($postParams as $key => $value) {
-            $signedData .= (string)$key . self::signatureValue($value);
+            $signedData .= $key . self::signatureValue($value);
         }
 
         return base64_encode(hash_hmac('sha1', $signedData, $signingKey, true));
@@ -307,8 +255,6 @@ final class SignalWireWebhookValidator
 
     /**
      * Flatten webhook param values for signature validation.
-     *
-     * @return string
      */
     private static function signatureValue(mixed $value): string
     {

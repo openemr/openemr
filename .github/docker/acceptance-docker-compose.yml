@@ -26,19 +26,24 @@
 services:
   openemr:
     image: openemr/openemr:${OPENEMR_TAG:-latest}
-    ports:
+    # !override replaces docker/production/docker-compose.yml's 80:80 and
+    # 443:443 instead of appending to them. Compose merges `ports` lists, so
+    # without it the container still bound host 80 and 443, and a runner
+    # with either port taken failed to start it ("failed to bind host port
+    # for 0.0.0.0:443: address already in use").
+    ports: !override
     - '8580:80'
     - '8543:443'
-    # Healthcheck asserts the specific redirect target `interface/login/login.php`
-    # rather than just following redirects — otherwise `curl --fail --location`
-    # would succeed both when the auto-install completed (302 → login.php) AND
-    # when the container is still serving the pre-install setup wizard (302 →
-    # setup.php). Acceptance tests should fire only after the installer has
-    # actually finished; require the login-page redirect target as proof.
-    #
-    # Uses BusyBox-compatible short-option grep (`-iq`) since the openemr
-    # image is Alpine-based and its grep doesn't support GNU long options.
     healthcheck:
+      # Healthcheck asserts the specific redirect target `interface/login/login.php`
+      # rather than just following redirects — otherwise `curl --fail --location`
+      # would succeed both when the auto-install completed (302 → login.php) AND
+      # when the container is still serving the pre-install setup wizard (302 →
+      # setup.php). Acceptance tests should fire only after the installer has
+      # actually finished; require the login-page redirect target as proof.
+      #
+      # Uses BusyBox-compatible short-option grep (`-iq`) since the openemr
+      # image is Alpine-based and its grep doesn't support GNU long options.
       test:
       - CMD-SHELL
       - >-

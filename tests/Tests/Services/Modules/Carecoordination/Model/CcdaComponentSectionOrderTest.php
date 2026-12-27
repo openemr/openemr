@@ -20,7 +20,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class CcdaComponentSectionOrderTest extends TestCase
+final class CcdaComponentSectionOrderTest extends TestCase
 {
     /**
      * @return array<string, array{SetupTable|MapperTable}>

@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Psr\Log\NullLogger;
 
-class X12RemoteReceiverTest extends TestCase
+final class X12RemoteReceiverTest extends TestCase
 {
     private const ISA = 'ISA*00*          *00*          *ZZ*PAYER          *ZZ*RECEIVER       *260101*1200*^*00501*000000001*0*P*:~';
 
@@ -108,8 +108,8 @@ class X12RemoteReceiverTest extends TestCase
                 return !str_contains($fromPath, 'stuck');
             }
         };
-        $opener = new class ($reachable ? $remote : null) implements RemoteDirectoryOpener {
-            public function __construct(private readonly ?RemoteDirectory $remote)
+        $opener = new readonly class ($reachable ? $remote : null) implements RemoteDirectoryOpener {
+            public function __construct(private ?RemoteDirectory $remote)
             {
             }
 

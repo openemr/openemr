@@ -27,7 +27,7 @@ use OpenEMR\Tests\Fixtures\PractitionerFixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class CareTeamFhirWriteApiTest extends TestCase
+final class CareTeamFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/CareTeam';
     private const RESOURCE_TYPE = 'CareTeam';

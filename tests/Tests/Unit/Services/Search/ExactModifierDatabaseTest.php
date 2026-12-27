@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
  *
  * Four patients are seeded whose last names differ only in case, a trailing space and an accent.
  */
-class ExactModifierDatabaseTest extends TestCase
+final class ExactModifierDatabaseTest extends TestCase
 {
     private const LNAMES = ['Exactcase-fixture', 'exactcase-fixture', 'Exactcase-fixture ', 'Éxactcase-fixture'];
 

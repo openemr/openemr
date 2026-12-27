@@ -48,6 +48,21 @@ final class CollectionsReportCsvColumnsTest extends TestCase
         $this->assertSame('Medicare', $columns->insurance('', 'Medicare'));
     }
 
+    public function testOtherCategoriesShowThePlanTheFilterMatched(): void
+    {
+        // Payer filter on Medex, which is the secondary on this invoice.
+        $columns = $this->columns(isDueIns: false);
+
+        $this->assertSame('Medex (Secondary)', $columns->insurance('', 'Medicare', 'Medex (Secondary)'));
+    }
+
+    public function testDueInsKeepsThePlanDueWhenAPayerIsChosen(): void
+    {
+        $columns = $this->columns(isDueIns: true);
+
+        $this->assertSame('Medex', $columns->insurance('Medex', 'Medicare', 'Medex (Secondary)'));
+    }
+
     public function testDueInsAddsAPrimaryColumnWhenAskedFor(): void
     {
         $columns = $this->columns(isDueIns: true, primaryInsurance: true)->columns();

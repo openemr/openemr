@@ -28,7 +28,7 @@ use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-class FhirServiceRequestServiceRoutingTest extends TestCase
+final class FhirServiceRequestServiceRoutingTest extends TestCase
 {
     private const LABORATORY = '108252007';
     private const REFERRAL = '3457005';
@@ -309,7 +309,6 @@ class FhirServiceRequestServiceRoutingTest extends TestCase
  */
 abstract class RoutingTestStore extends FhirServiceRequestReferralService
 {
-
     public int $calls = 0;
     public ?string $lastBind = null;
     public ?string $failWith = null;

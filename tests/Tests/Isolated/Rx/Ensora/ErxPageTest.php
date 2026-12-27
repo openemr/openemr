@@ -35,7 +35,7 @@ use Symfony\Component\Filesystem\Filesystem;
 use Throwable;
 use UnexpectedValueException;
 
-class ErxPageTest extends TestCase
+final class ErxPageTest extends TestCase
 {
     private bool $hadDisableTranslation = false;
     private mixed $previousDisableTranslation = null;

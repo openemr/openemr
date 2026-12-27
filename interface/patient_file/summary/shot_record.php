@@ -32,16 +32,16 @@ $request = CurrentRequest::get();
 
 $facilityService = new FacilityService();
 
-//collect facility data
+// collect facility data
 $res = $facilityService->getFacilityForUserFormatted($session->get('authUserID'));
 
-//collect patient data
+// collect patient data
 $res2 = sqlQuery("select concat(p.lname,', ',p.fname,' ',p.mname) patient_name " .
                 ",date_format(p.DOB,'%c/%e/%Y') as patient_DOB " .
                 ",concat(p.street,'\n',p.city,', ',p.state,' ',p.postal_code) as patient_address" .
                 " from patient_data p where p.pid = ?", [$pid]);
 
-//collect immunizations
+// collect immunizations
 $res3 = getImmunizationList($pid, $request->query->getString('sortby'), false);
 $data_array = convertToDataArray($res3);
 
@@ -66,11 +66,11 @@ function convertToDataArray($data_array): array
     $current = 0;
     $data = [];
     while ($row = sqlFetchArray($data_array)) {
-        //admin date
+        // admin date
         $temp_date = new DateTime($row['administered_date']);
-        $data[$current][xl('Date') . "\n" . xl('Admin')] = $temp_date->format('Y-m-d H:i'); //->format('%Y-%m-%d %H:%i');
+        $data[$current][xl('Date') . "\n" . xl('Admin')] = $temp_date->format('Y-m-d H:i'); // ->format('%Y-%m-%d %H:%i');
 
-        //Vaccine
+        // Vaccine
         // Figure out which name to use (ie. from cvx list or from the custom list)
         if (OEGlobalsBag::getInstance()->getBoolean('use_custom_immun_list')) {
             $vaccine_display = generate_display_field(['data_type' => '1','list_id' => 'immunizations'], $row['immunization_id']);
@@ -84,7 +84,7 @@ function convertToDataArray($data_array): array
 
         $data[$current][xl('Vaccine')] = $vaccine_display;
 
-        //Amount
+        // Amount
         if ($row['amount_administered'] > 0) {
             $data[$current][xl('Amount') . "\n" . xl('Admin')] = $row['amount_administered'] . " " .
             generate_display_field(['data_type' => '1','list_id' => 'drug_units'], $row['amount_administered_unit']);
@@ -92,34 +92,34 @@ function convertToDataArray($data_array): array
             $data[$current][xl('Amount') . "\n" . xl('Admin')] = "";
         }
 
-        //expiration date fixed by checking for empty value, smw 040214
+        // expiration date fixed by checking for empty value, smw 040214
         if (isset($row['expiration_date'])) {
             $temp_date = new DateTime($row['expiration_date']);
             $data[$current][xl('Expiration') . "\n" . xl('Date')] = $temp_date->format('Y-m-d');
         } else {
-            $data[$current][xl('Expiration') . "\n" . xl('Date')] = '';//$temp_date->format('Y-m-d');
+            $data[$current][xl('Expiration') . "\n" . xl('Date')] = '';// $temp_date->format('Y-m-d');
         }
 
-        //Manufacturer
+        // Manufacturer
         $data[$current][xl('Manufacturer')] = $row['manufacturer'];
 
-        //Lot Number
+        // Lot Number
         $data[$current][xl('Lot') . "\n" . xl('Number')] = $row['lot_number'];
 
-        //Admin By
+        // Admin By
         $data[$current][xl('Admin') . "\n" . xl('By')] = $row['administered_by'];
 
-        //education date
+        // education date
         $temp_date = new DateTime($row['education_date']);
         $data[$current][xl('Patient') . "\n" . xl('Education') . "\n" . xl('Date')] = $temp_date->format('Y-m-d');
 
-        //Route
+        // Route
         $data[$current][xl('Route')] = generate_display_field(['data_type' => '1','list_id' => 'drug_route'], $row['route']);
 
-        //Admin Site
+        // Admin Site
         $data[$current][xl('Admin') . "\n" . xl('Site')] = generate_display_field(['data_type' => '1','list_id' => 'proc_body_site'], $row['administration_site']);
 
-        //Comments
+        // Comments
         $data[$current][xl('Comments')] = $row['note'];
         $current++;
     }
@@ -129,9 +129,9 @@ function convertToDataArray($data_array): array
 
 function printHTML($res, $res2, $data, $title): void
 {
-//print html css
+// print html css
 
-  //convert end of line characters to html (escape for html output first)
+  // convert end of line characters to html (escape for html output first)
     $patterns =  ['/\n/'];
     $replace =  ['<br />'];
     $res['facility_address'] = text($res['facility_address']);
@@ -139,8 +139,8 @@ function printHTML($res, $res2, $data, $title): void
     $res2['patient_address'] = text($res2['patient_address']);
     $res2['patient_address'] = preg_replace($patterns, $replace, $res2['patient_address']);
 
-  //deal with bug (last array index is empty)
-  //array_pop($data);
+  // deal with bug (last array index is empty)
+  // array_pop($data);
 
     ?>
 
@@ -211,29 +211,29 @@ function printHTML($res, $res2, $data, $title): void
   <body>
 
     <?php
-  //plan 15 lines per page
+  // plan 15 lines per page
     $linesPerPage = 15;
     $countTotalPages = (ceil((count($data)) / $linesPerPage));
     for ($i = 0; $i < $countTotalPages; $i++) {
         echo "<div class='paddingdiv'>\n";
 
-        //display facility information (Note it is already escaped)
+        // display facility information (Note it is already escaped)
         echo "<div class='clinicAddress'>" . $res['facility_address'] . "</div>\n";
 
-        //display patient information (Note patient address is already escaped)
+        // display patient information (Note patient address is already escaped)
         echo "<div class='patientAddress'>" . text($res2['patient_name']) . "<br />" .
         text(xl('Date of Birth') . ": " . $res2['patient_DOB']) . "<br />" .
         $res2['patient_address'] . "</div>\n";
 
-        //display table title
+        // display table title
         echo "<div class='tabletitle'>" . text($title) . "</div>\n";
 
         echo "<table cellspacing='0' cellpadding='0'>\n";
 
-        //display header
+        // display header
         echo "<tr>\n";
         foreach ($data[0] as $key => $value) {
-          //convert end of line characters to space
+          // convert end of line characters to space
             $patterns =  ['/\n/'];
             $replace =  [' '];
             $key = preg_replace($patterns, $replace, (string) $key);
@@ -242,12 +242,12 @@ function printHTML($res, $res2, $data, $title): void
 
         echo "</tr>\n";
 
-        //display shot data
+        // display shot data
         for ($j = 0; $j < $linesPerPage; $j++) {
             if ($rowData = array_shift($data)) {
                 echo "<tr>";
                 foreach ($rowData as $value) {
-                    //shading of cells
+                    // shading of cells
                     if ($j == 0) {
                         echo "<td>";
                     } elseif ($j % 2) {
@@ -261,19 +261,19 @@ function printHTML($res, $res2, $data, $title): void
                     echo "</td>";
                 }
             } else {
-            //done displaying shot data, so leave loop
+            // done displaying shot data, so leave loop
                 break;
             }
         }
 
         echo "</table>\n";
 
-        //display signature line
+        // display signature line
         echo "<div class='sign'>" . xlt('Signature') .
         ":________________________________" . "</div>\n";
 
         if ($countTotalPages > 1) {
-            //display page number if greater than one page
+            // display page number if greater than one page
             echo "<div class='pageNumber'>" .
             text(xl('Page') . " " . ($i + 1) . "/" . $countTotalPages) .
             "</div>\n";

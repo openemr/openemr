@@ -36,7 +36,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 
-class ClientRegistrationReadTest extends TestCase
+final class ClientRegistrationReadTest extends TestCase
 {
     private Client $http;
     private ?string $clientId = null;

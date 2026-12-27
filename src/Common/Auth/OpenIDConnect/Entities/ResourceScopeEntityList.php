@@ -105,8 +105,11 @@ class ResourceScopeEntityList extends ArrayObject
         if ($candidate->hasConstraints() && ($wanted->create || $wanted->update || $wanted->delete)) {
             return false;
         }
-
-        $create = $read = $update = $delete = $search = false;
+        $create = false;
+        $read = false;
+        $update = false;
+        $delete = false;
+        $search = false;
         foreach ($this as $item) {
             /**
              * @var ScopeEntity $item
@@ -144,7 +147,6 @@ class ResourceScopeEntityList extends ArrayObject
      * as scopes that have a specific granular restriction.
      * For example contained scopes for user/Condition.r would include user/Condition.rs &&
      * user/Condition.rs?category=http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern
-     * @param ScopeEntity $scope
      */
     public function getContainedScopes(ScopeEntity $scope): array
     {

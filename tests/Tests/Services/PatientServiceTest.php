@@ -14,23 +14,17 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Patient Service Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Dixon Whitmire <dixonwh@gmail.com>
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
-class PatientServiceTest extends TestCase
+final class PatientServiceTest extends TestCase
 {
-    /**
-     * @var PatientService
-     */
-    private $patientService;
-    private $fixtureManager;
+    private PatientService $patientService;
+    private FixtureManager $fixtureManager;
 
     private array $patientFixture;
 

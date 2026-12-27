@@ -23,7 +23,7 @@ use OpenEMR\Services\Qdm\Services\ProcedureService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class CodeTypesServiceSnomedProcedureTest extends TestCase
+final class CodeTypesServiceSnomedProcedureTest extends TestCase
 {
     private const SNOMED_OID = '2.16.840.1.113883.6.96';
 

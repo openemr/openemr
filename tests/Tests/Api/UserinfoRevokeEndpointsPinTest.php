@@ -38,7 +38,7 @@ use GuzzleHttp\Client;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class UserinfoRevokeEndpointsPinTest extends TestCase
+final class UserinfoRevokeEndpointsPinTest extends TestCase
 {
     private const DISCOVERY_PATH = '/oauth2/default/.well-known/openid-configuration';
     private const USERINFO_PATH = '/oauth2/default/userinfo';

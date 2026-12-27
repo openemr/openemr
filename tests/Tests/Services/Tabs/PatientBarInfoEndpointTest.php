@@ -23,8 +23,9 @@ use OpenEMR\Tabs\PatientBarInfoEndpoint;
 use OpenEMR\Tabs\PatientBarInfoService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Response;
 
-class PatientBarInfoEndpointTest extends TestCase
+final class PatientBarInfoEndpointTest extends TestCase
 {
     /** A synthetic id, clear of the demo data. */
     private const PID = 99990071;
@@ -58,7 +59,7 @@ class PatientBarInfoEndpointTest extends TestCase
     {
         $response = $this->endpoint->respond((string) self::PID);
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame('{"parts":["PID ' . self::PID . '"]}', $response->getContent());
         $this->assertSame('application/json', $response->headers->get('Content-Type'));
         $this->assertTrue($response->headers->hasCacheControlDirective('private'));
@@ -84,7 +85,7 @@ class PatientBarInfoEndpointTest extends TestCase
     {
         $response = $this->endpoint->respond($rawPid);
 
-        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
         $this->assertSame('{"parts":[]}', $response->getContent());
     }
 

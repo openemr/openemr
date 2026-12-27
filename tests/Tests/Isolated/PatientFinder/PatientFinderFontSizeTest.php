@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\PatientFinder;
 use OpenEMR\Services\PatientFinder\PatientFinderFontSize;
 use PHPUnit\Framework\TestCase;
 
-class PatientFinderFontSizeTest extends TestCase
+final class PatientFinderFontSizeTest extends TestCase
 {
     public function testStoredSizeIsRead(): void
     {

@@ -20,7 +20,7 @@ use OpenEMR\Common\Utils\MeasurementUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class MeasurementUtilsTest extends TestCase
+final class MeasurementUtilsTest extends TestCase
 {
     #[DataProvider('kgToLbProvider')]
     public function testKgToLb(float $kg, string $expectedLb): void
