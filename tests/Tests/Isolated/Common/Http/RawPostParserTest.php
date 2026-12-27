@@ -221,6 +221,21 @@ final class RawPostParserTest extends TestCase
         $parser->parse();
     }
 
+    public function testALongIndexAtTheNestingLimitIsKept(): void
+    {
+        $index = str_repeat('z', 200_000);
+        $name = 'a' . str_repeat('[b]', 63) . '[' . $index . ']';
+        $parsed = $this->parse($name . '=1');
+
+        $node = $parsed['a'] ?? null;
+        for ($level = 0; $level < 63; $level++) {
+            $this->assertIsArray($node);
+            $node = $node['b'] ?? null;
+        }
+        $this->assertIsArray($node);
+        $this->assertSame('1', $node[$index] ?? null);
+    }
+
     /**
      * @return array<array-key, mixed>
      */

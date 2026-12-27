@@ -208,22 +208,20 @@ final class RawPostParser
             return false;
         }
         $depth = 0;
-        $rest = substr($key, $start);
-        while (str_starts_with($rest, '[')) {
-            $end = strpos($rest, ']');
+        $offset = $start;
+        $length = strlen($key);
+        while ($offset < $length && $key[$offset] === '[') {
+            $end = strpos($key, ']', $offset + 1);
             $depth++;
             if ($end === false || $depth > $limit) {
                 break;
             }
-            $rest = substr($rest, $end + 1);
+            $offset = $end + 1;
         }
 
         return $depth > $limit;
     }
 
-    /**
-     * @param array<array-key, mixed> $parsed
-     */
     private static function assign(array &$parsed, string $key, string $value): void
     {
         $trimmed = ltrim($key, ' ');
@@ -239,7 +237,7 @@ final class RawPostParser
         if (!isset($parsed[$name]) || !is_array($parsed[$name])) {
             $parsed[$name] = [];
         }
-        self::assignRest($parsed[$name], substr($trimmed, $bracket), $value);
+        self::assignRest($parsed[$name], $trimmed, $value, $bracket);
     }
 
     /**
@@ -254,24 +252,32 @@ final class RawPostParser
     /**
      * @param array<array-key, mixed> $node
      */
-    private static function assignRest(array &$node, string $rest, string $value): void
+    /**
+     * @param array<array-key, mixed> $node
+     */
+    private static function assignRest(array &$node, string $key, string $value, int $offset): void
     {
-        if ($rest === '' || $rest === '[]') {
+        $length = strlen($key);
+        $onlyEmpty = false;
+        if ($offset + 2 === $length) {
+            $onlyEmpty = $key[$offset] === '[' && $key[$offset + 1] === ']';
+        }
+        if ($offset >= $length || $onlyEmpty) {
             self::appendValue($node, $value);
             return;
         }
-        if (!str_starts_with($rest, '[')) {
+        if ($key[$offset] !== '[') {
             self::appendValue($node, $value);
             return;
         }
-        $end = strpos($rest, ']');
+        $end = strpos($key, ']', $offset + 1);
         if ($end === false) {
             self::appendValue($node, $value);
             return;
         }
-        $index = substr($rest, 1, $end - 1);
-        $after = substr($rest, $end + 1);
-        $hasNext = str_starts_with($after, '[') && str_contains($after, ']');
+        $index = substr($key, $offset + 1, $end - $offset - 1);
+        $next = $end + 1;
+        $hasNext = $next < $length && $key[$next] === '[' && strpos($key, ']', $next + 1) !== false;
         if ($index === '' || self::blankIndex($index)) {
             if (!$hasNext) {
                 self::appendValue($node, $value);
@@ -284,26 +290,20 @@ final class RawPostParser
             if (!is_int($slot) || !is_array($node[$slot])) {
                 return;
             }
-            self::assignRest($node[$slot], $after, $value);
+            self::assignRest($node[$slot], $key, $value, $next);
             return;
         }
-        $key = self::indexKey($index);
+        $stored = self::indexKey($index);
         if (!$hasNext) {
-            $node[$key] = $value;
+            $node[$stored] = $value;
             return;
         }
-        if (!isset($node[$key]) || !is_array($node[$key])) {
-            $node[$key] = [];
+        if (!isset($node[$stored]) || !is_array($node[$stored])) {
+            $node[$stored] = [];
         }
-        self::assignRest($node[$key], $after, $value);
+        self::assignRest($node[$stored], $key, $value, $next);
     }
 
-    /**
-     * The next integer index after the platform maximum cannot be stored.
-     * Skip that one value and keep the fields that follow it.
-     *
-     * @param array<array-key, mixed> $node
-     */
     private static function appendValue(array &$node, mixed $value): bool
     {
         if (array_key_exists(PHP_INT_MAX, $node)) {
