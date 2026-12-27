@@ -22,6 +22,7 @@ use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\DicomViewerDocument;
+use OpenEMR\Documents\DicomViewerSettings;
 use OpenEMR\Services\MessageService;
 
 // Auth if core or portal.
@@ -72,9 +73,8 @@ if ($action === 'save' || $action === 'fetch') {
     }
 
     if ($action === 'save') {
-        $pass_it = dicom_history_action($action, $doc_id, $json_data);
-        if ($pass_it === 'false') {
-            // query success. send back a translated message for user.
+        if (DicomViewerSettings::save($doc_id, is_string($json_data) ? $json_data : '')) {
+            // send back a translated message for user.
             echo xlj("Server says thanks. Images state saved.");
         } else {
             echo xlj("Error! Images state save failed.");
@@ -83,8 +83,7 @@ if ($action === 'save' || $action === 'fetch') {
         exit();
     }
 
-    $json_data = dicom_history_action($action, $doc_id);
-    echo $json_data;
+    echo DicomViewerSettings::fetch($doc_id);
 
     exit();
 }
@@ -173,21 +172,6 @@ if (!empty($_FILES)) {
 
     addNewDocument($name, $type, $tmp_name, '', $size, $owner, $patient_id, $category_id);
     exit;
-}
-
-function dicom_history_action($action, $doc_id, $json_data = ''): bool|string
-{
-    if ($action == 'save') {
-        $json_data = base64_encode((string) $json_data);
-        return json_encode(sqlQuery("UPDATE documents SET document_data = ? WHERE id = ?", [$json_data, $doc_id]));
-    }
-
-    if ($action == 'fetch') {
-        $qrtn = sqlQuery("Select document_data FROM documents WHERE id = ?", [$doc_id]);
-        return \OpenEMR\Common\Utils\LenientBase64::decode((string) $qrtn['document_data']);
-    }
-
-    return xlj("Unknown");
 }
 
 /**
