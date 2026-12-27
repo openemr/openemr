@@ -46,9 +46,9 @@ switch ($postAction) {
         $formatted_groups = $gacl_api->format_groups($gacl_api->sort_groups($group_type), 'HTML');
 
         $query = '
-			SELECT		a.id, a.name, a.value, count(b.'. $group_type .'_id)
-			FROM		'. $group_table .' a
-			LEFT JOIN	'. $group_map_table .' b ON b.group_id=a.id
+			SELECT		a.id, a.name, a.value, count(b.' . $group_type . '_id)
+			FROM		' . $group_table . ' a
+			LEFT JOIN	' . $group_map_table . ' b ON b.group_id=a.id
 			GROUP BY	a.id,a.name,a.value';
         $rs = $db->Execute($query);
 
@@ -85,8 +85,8 @@ switch ($postAction) {
 $smarty->assign('group_type', $group_type);
 $smarty->assign('return_page', $_SERVER['REQUEST_URI']);
 
-$smarty->assign('current', $group_type .'_group');
-$smarty->assign('page_title', strtoupper($group_type) .' Group Admin');
+$smarty->assign('current', $group_type . '_group');
+$smarty->assign('page_title', strtoupper($group_type) . ' Group Admin');
 
 $smarty->assign('phpgacl_version', $gacl_api->get_version());
 $smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version());

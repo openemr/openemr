@@ -49,7 +49,7 @@ switch ($postAction) {
             //Always reparent children when deleting a group.
             $retry = [];
             foreach ($_POST['delete_group'] as $group_id) {
-                $gacl_api->debug_text('Deleting group_id: '. $group_id);
+                $gacl_api->debug_text('Deleting group_id: ' . $group_id);
 
                 $result = $gacl_api->del_group($group_id, true, $group_type);
                 if ($result == false) {
@@ -94,8 +94,8 @@ switch ($postAction) {
         if (!empty($_GET['group_id'])) {
             $query = '
 				SELECT	id,parent_id,value,name
-				FROM	'. $group_table .'
-				WHERE	id='. (int)$_GET['group_id'];
+				FROM	' . $group_table . '
+				WHERE	id=' . (int)$_GET['group_id'];
 
             [$id, $parent_id, $value, $name] = $db->GetRow($query);
             //showarray($row);
@@ -117,8 +117,8 @@ switch ($postAction) {
 $smarty->assign('group_type', $group_type);
 $smarty->assign('return_page', $return_page);
 
-$smarty->assign('current', 'edit_'. $group_type .'_group');
-$smarty->assign('page_title', 'Edit '. strtoupper($group_type) .' Group');
+$smarty->assign('current', 'edit_' . $group_type . '_group');
+$smarty->assign('page_title', 'Edit ' . strtoupper($group_type) . ' Group');
 
 $smarty->assign('phpgacl_version', $gacl_api->get_version());
 $smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version());
