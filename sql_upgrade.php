@@ -609,7 +609,7 @@ header('Content-type: text/html; charset=utf-8');
                         echo "<p class='text-success'>" . xlt("Updating global configuration defaults") . "..." . "</p><br />\n";
                         $skipGlobalEvent = true; // use in globals.inc.php script to skip event stuff
                         require_once("library/globals.inc.php");
-                        foreach ($GLOBALS_METADATA as $grpname => $grparr) {
+                        foreach ($GLOBALS_METADATA as $grparr) {
                             foreach ($grparr as $fldid => $fldarr) {
                                 [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
                                 if (is_array($fldtype) || (!str_starts_with((string) $fldtype, 'm_'))) {
@@ -621,7 +621,6 @@ header('Content-type: text/html; charset=utf-8');
                                 }
                             }
                         }
-
                     }
 
                     if ($pendingUpgrades->acl || $aclRepairPending) {

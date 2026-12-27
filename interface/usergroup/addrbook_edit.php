@@ -463,11 +463,13 @@ if (!empty($_POST['form_save'])) {
         $existing = QueryUtils::querySingleRow("SELECT username FROM users WHERE id = ?", [$userid]) ?: [];
         $existing_username = AddressBookReferrerFields::rowText($existing['username'] ?? null);
     }
-    if (AddressBookReferrerFields::isExternalPerson(
-        $existing_username,
-        AddressBookReferrerFields::rowText($option_abook_type),
-        $posted->getString('form_abook_type')
-    )) {
+    if (
+        AddressBookReferrerFields::isExternalPerson(
+            $existing_username,
+            AddressBookReferrerFields::rowText($option_abook_type),
+            $posted->getString('form_abook_type')
+        )
+    ) {
         $requireNpi = AddressBookReferrerFields::npiRequired();
         if (
             !AddressBookReferrerFields::saveAllowed(

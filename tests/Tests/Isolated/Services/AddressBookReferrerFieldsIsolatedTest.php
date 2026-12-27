@@ -256,5 +256,4 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
         $this->assertSame('Q', $director['mname']);
         $this->assertSame('Jr', $director['suffix']);
     }
-
 }

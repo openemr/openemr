@@ -265,4 +265,12 @@ final class SQLUpgradeServiceGuardTest extends TestCase
             ],
         ];
     }
+
+    public function testAMissingUpgradeFileIsAFailure(): void
+    {
+        $service = (new SQLUpgradeService())
+            ->setRenderOutputToScreen(false);
+        $service->upgradeFromSqlFile('missing.sql', $this->scriptDir);
+        $this->assertSame(1, $service->getFailureCount());
+    }
 }
