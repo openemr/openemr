@@ -26,8 +26,8 @@ final class FeeLineJustificationTest extends TestCase
             2 => ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''],
         ];
         $types = [
-            'ICD10' => ['diag' => true, 'just' => false],
-            'CPT4' => ['diag' => false, 'just' => true],
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => '*'],
         ];
 
         $saved = FeeLineJustification::apply($lines, $types);
@@ -48,8 +48,8 @@ final class FeeLineJustificationTest extends TestCase
             ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''],
         ];
         $types = [
-            'ICD10' => ['diag' => true, 'just' => false],
-            'CPT4' => ['diag' => false, 'just' => true],
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => '*'],
         ];
 
         $saved = FeeLineJustification::apply($lines, $types);
@@ -65,8 +65,8 @@ final class FeeLineJustificationTest extends TestCase
             ['code_type' => 'CPT4', 'code' => '93000', 'justify' => 'ICD10|E11.9'],
         ];
         $types = [
-            'ICD10' => ['diag' => true, 'just' => false],
-            'CPT4' => ['diag' => false, 'just' => true],
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => '*'],
         ];
 
         $saved = FeeLineJustification::apply($lines, $types);
@@ -82,8 +82,8 @@ final class FeeLineJustificationTest extends TestCase
             ['code_type' => 'CASH', 'code' => 'X', 'justify' => ''],
         ];
         $types = [
-            'ICD10' => ['diag' => true, 'just' => false],
-            'CASH' => ['diag' => false, 'just' => false],
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CASH' => ['diag' => false, 'just' => ''],
         ];
 
         $saved = FeeLineJustification::apply($lines, $types);
@@ -98,7 +98,7 @@ final class FeeLineJustificationTest extends TestCase
             2 => ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''],
         ];
         $types = [
-            'CPT4' => ['diag' => false, 'just' => true],
+            'CPT4' => ['diag' => false, 'just' => '*'],
         ];
 
         $saved = FeeLineJustification::apply($lines, $types);
@@ -116,8 +116,8 @@ final class FeeLineJustificationTest extends TestCase
             ['code_type' => 'CPT4', 'code' => '93010', 'justify' => ''],
         ];
         $types = [
-            'ICD10' => ['diag' => true, 'just' => false],
-            'CPT4' => ['diag' => false, 'just' => true],
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => '*'],
         ];
 
         $saved = FeeLineJustification::apply($lines, $types);
@@ -138,8 +138,8 @@ final class FeeLineJustificationTest extends TestCase
         }
         $lines[] = ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''];
         $types = [
-            'ICD10' => ['diag' => true, 'just' => false],
-            'CPT4' => ['diag' => false, 'just' => true],
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => '*'],
         ];
 
         $saved = FeeLineJustification::apply($lines, $types);
@@ -228,8 +228,8 @@ final class FeeLineJustificationTest extends TestCase
             ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''],
         ];
         $types = [
-            'ICD10' => ['diag' => true, 'just' => false],
-            'CPT4' => ['diag' => false, 'just' => true],
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => '*'],
         ];
 
         $saved = FeeLineJustification::apply($lines, $types);
@@ -248,8 +248,8 @@ final class FeeLineJustificationTest extends TestCase
             ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''],
         ];
         $types = [
-            'ICD10' => ['diag' => true, 'just' => false],
-            'CPT4' => ['diag' => false, 'just' => true],
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => '*'],
         ];
 
         $saved = FeeLineJustification::apply($lines, $types);
@@ -267,8 +267,8 @@ final class FeeLineJustificationTest extends TestCase
             ['code_type' => 'CPT4', 'code' => '93000:1', 'justify' => ''],
         ];
         $types = [
-            'ICD10' => ['diag' => true, 'just' => false],
-            'CPT4' => ['diag' => false, 'just' => true],
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => '*'],
         ];
 
         $saved = FeeLineJustification::apply($lines, $types);
@@ -285,8 +285,8 @@ final class FeeLineJustificationTest extends TestCase
             ['code_type' => 'CPT4', 'code' => '93000', 'justify' => 'ICD10|I10'],
         ];
         $types = [
-            'ICD10' => ['diag' => true, 'just' => false],
-            'CPT4' => ['diag' => false, 'just' => true],
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => '*'],
         ];
 
         FeeLineJustification::apply($lines, $types);
@@ -303,8 +303,8 @@ final class FeeLineJustificationTest extends TestCase
             ['code_type' => 'CPT4', 'code' => '93010', 'justify' => ''],
         ];
         $types = [
-            'ICD10' => ['diag' => true, 'just' => false],
-            'CPT4' => ['diag' => false, 'just' => true],
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => '*'],
         ];
 
         $saved = FeeLineJustification::apply($lines, $types);
@@ -322,8 +322,8 @@ final class FeeLineJustificationTest extends TestCase
             ['code_type' => 'CPT4', 'code' => '', 'justify' => ''],
         ];
         $types = [
-            'ICD10' => ['diag' => true, 'just' => false],
-            'CPT4' => ['diag' => false, 'just' => true],
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => '*'],
         ];
 
         $saved = FeeLineJustification::apply($lines, $types);
@@ -331,5 +331,69 @@ final class FeeLineJustificationTest extends TestCase
         $this->assertIsArray($saved[1]);
         $this->assertSame('', $saved[1]['justify']);
         $this->assertSame(0, FeeLineJustification::omittedCount());
+    }
+
+    public function testASeparatorInAnUnusedDiagnosisTypeIsNotRejected(): void
+    {
+        $lines = [
+            ['code_type' => 'ICD10', 'code' => 'I10', 'justify' => ''],
+            ['code_type' => 'SNOMED', 'code' => 'a,b', 'justify' => ''],
+            ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'SNOMED' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => 'ICD10'],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[2]);
+        $this->assertSame('ICD10|I10', $saved[2]['justify']);
+        $this->assertSame(0, FeeLineJustification::rejectedCount());
+    }
+
+    public function testAStarLineStillRejectsASeparator(): void
+    {
+        $lines = [
+            ['code_type' => 'SNOMED', 'code' => 'a,b', 'justify' => ''],
+            ['code_type' => 'ICD10', 'code' => 'I10', 'justify' => ''],
+            ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'SNOMED' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => '*'],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[2]);
+        $this->assertSame('ICD10|I10', $saved[2]['justify']);
+        $this->assertSame(1, FeeLineJustification::rejectedCount());
+    }
+
+    public function testOneOversizedDiagnosisIsOmittedOnce(): void
+    {
+        $long = str_repeat('A', 250);
+        $lines = [
+            ['code_type' => 'ICD10', 'code' => 'I10', 'justify' => ''],
+            ['code_type' => 'ICD10', 'code' => $long, 'justify' => ''],
+            ['code_type' => 'CPT4', 'code' => '93000', 'justify' => ''],
+            ['code_type' => 'HCPCS', 'code' => 'G0438', 'justify' => ''],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => 'ICD10'],
+            'HCPCS' => ['diag' => false, 'just' => '*'],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[2]);
+        $this->assertIsArray($saved[3]);
+        $this->assertSame('ICD10|I10', $saved[2]['justify']);
+        $this->assertSame('ICD10|I10', $saved[3]['justify']);
+        $this->assertSame(1, FeeLineJustification::omittedCount());
     }
 }

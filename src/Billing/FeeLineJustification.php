@@ -58,6 +58,7 @@ final class FeeLineJustification
         if (!self::needsJustify($lines, $codeTypes)) {
             return $lines;
         }
+        $wanted = self::wantedTokens($lines, $codeTypes);
         /** @var array<string, string> $all */
         $all = [];
         /** @var array<string, array<string, string>> $byType */
@@ -72,6 +73,9 @@ final class FeeLineJustification
                 continue;
             }
             if (($codeTypes[$codeType]['diag'] ?? false) !== true) {
+                continue;
+            }
+            if (!isset($wanted['*']) && !isset($wanted[$codeType])) {
                 continue;
             }
             if (self::breaksJustify($codeType) || self::breaksJustify($code)) {
@@ -90,33 +94,23 @@ final class FeeLineJustification
 
         /** @var array<string, string> $joinedFor */
         $joinedFor = [];
+        /** @var array<string, true> $omittedPairs */
+        $omittedPairs = [];
         $updated = [];
         foreach ($lines as $key => $line) {
-            if (!is_array($line)) {
-                $updated[$key] = $line;
-                continue;
-            }
-            $codeType = trim(self::text($line['code_type'] ?? null));
-            $code = trim(self::text($line['code'] ?? null));
-            $justify = trim(self::text($line['justify'] ?? null));
-            $token = self::justifierToken($codeTypes[$codeType]['just'] ?? null);
-            if (
-                $codeType !== ''
-                && $code !== ''
-                && $token !== ''
-                && !self::marked($line['del'] ?? null)
-                && !self::marked($line['billed'] ?? null)
-                && $justify === ''
-            ) {
+            $token = self::eligibleToken($line, $codeTypes);
+            if (is_array($line) && $token !== null) {
                 if (!array_key_exists($token, $joinedFor)) {
                     $source = $token === '*' ? $all : ($byType[$token] ?? []);
-                    $joinedFor[$token] = self::withinColumn($source);
+                    $joinedFor[$token] = self::withinColumn($source, $omittedPairs);
                 }
                 $line['justify'] = $joinedFor[$token];
             }
             $updated[$key] = $line;
         }
 
+        self::$omitted = count($omittedPairs);
+        self::logOmitted();
         self::logRejected();
 
         return $updated;
@@ -130,25 +124,59 @@ final class FeeLineJustification
     private static function needsJustify(array $lines, array $codeTypes): bool
     {
         foreach ($lines as $line) {
-            if (!is_array($line)) {
-                continue;
-            }
-            $codeType = trim(self::text($line['code_type'] ?? null));
-            $code = trim(self::text($line['code'] ?? null));
-            $justify = trim(self::text($line['justify'] ?? null));
-            if (
-                $codeType !== ''
-                && $code !== ''
-                && self::justifierToken($codeTypes[$codeType]['just'] ?? null) !== ''
-                && !self::marked($line['del'] ?? null)
-                && !self::marked($line['billed'] ?? null)
-                && $justify === ''
-            ) {
+            if (self::eligibleToken($line, $codeTypes) !== null) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Justification types named by a line that still needs a value.
+     * A rejection or an omission counts only for one of these types.
+     *
+     * @param array<int|string, mixed> $lines
+     * @param array<string, array{diag: bool, just: string}> $codeTypes
+     * @return array<string, true>
+     */
+    private static function wantedTokens(array $lines, array $codeTypes): array
+    {
+        $wanted = [];
+        foreach ($lines as $line) {
+            $token = self::eligibleToken($line, $codeTypes);
+            if ($token !== null) {
+                $wanted[$token] = true;
+            }
+        }
+
+        return $wanted;
+    }
+
+    /**
+     * @param array<string, array{diag: bool, just: string}> $codeTypes
+     */
+    private static function eligibleToken(mixed $line, array $codeTypes): ?string
+    {
+        if (!is_array($line)) {
+            return null;
+        }
+        $codeType = trim(self::text($line['code_type'] ?? null));
+        $code = trim(self::text($line['code'] ?? null));
+        $justify = trim(self::text($line['justify'] ?? null));
+        $token = self::justifierToken($codeTypes[$codeType]['just'] ?? null);
+        if (
+            $codeType === ''
+            || $code === ''
+            || $token === ''
+            || self::marked($line['del'] ?? null)
+            || self::marked($line['billed'] ?? null)
+            || $justify !== ''
+        ) {
+            return null;
+        }
+
+        return $token;
     }
 
     /**
@@ -170,6 +198,17 @@ final class FeeLineJustification
         ServiceContainer::getLogger()->warning(
             'Fee justification left off a diagnosis whose code contained a comma, colon, or bar',
             ['count' => self::$rejected],
+        );
+    }
+
+    private static function logOmitted(): void
+    {
+        if (self::$omitted === 0) {
+            return;
+        }
+        ServiceContainer::getLogger()->warning(
+            'Fee justification stopped at the column limit',
+            ['count' => self::$omitted],
         );
     }
 
@@ -195,25 +234,20 @@ final class FeeLineJustification
 
     /**
      * @param array<string, string> $diagnoses
+     * @param array<string, true> $omittedPairs
      */
-    private static function withinColumn(array $diagnoses): string
+    private static function withinColumn(array $diagnoses, array &$omittedPairs): string
     {
         $kept = [];
         $length = 0;
         foreach ($diagnoses as $pair) {
             $add = ($kept === [] ? 0 : 1) + mb_strlen($pair, 'UTF-8');
             if ($length + $add + 1 > 255) {
-                self::$omitted++;
+                $omittedPairs[$pair] = true;
                 continue;
             }
             $kept[] = $pair;
             $length += $add;
-        }
-        if (self::$omitted > 0) {
-            ServiceContainer::getLogger()->warning(
-                'Fee justification stopped at the column limit',
-                ['count' => self::$omitted],
-            );
         }
 
         return implode(',', $kept);
