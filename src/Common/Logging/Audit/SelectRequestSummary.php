@@ -70,6 +70,11 @@ final class SelectRequestSummary
         return $this->patientId;
     }
 
+    public function group(): string
+    {
+        return $this->group;
+    }
+
     public function add(
         string $table,
         string $category,

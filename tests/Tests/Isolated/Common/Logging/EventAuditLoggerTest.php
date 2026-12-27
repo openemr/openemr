@@ -1000,6 +1000,37 @@ final class EventAuditLoggerTest extends TestCase
         self::assertStringContainsString('insurance_data', $comments);
     }
 
+    public function testAChangedGroupStartsANewSelectSummary(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->exactly(2))
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $provider = 'default';
+        $this->session->method('get')
+            ->willReturnCallback(function (string $key) use (&$provider): ?string {
+                return match ($key) {
+                    'authUser' => 'drwho',
+                    'authProvider' => $provider,
+                    'pid' => '4',
+                    default => null,
+                };
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent('SELECT id FROM patient_data WHERE pid = 4', true);
+        $provider = 'physicians';
+        $logger->auditSQLEvent('SELECT id FROM patient_data WHERE pid = 4', true);
+        $logger->flushPendingQuerySummary();
+
+        self::assertCount(2, $captured);
+        self::assertSame('default', $captured[0]->group);
+        self::assertSame('physicians', $captured[1]->group);
+    }
+
     public function testRecordLogItemWritesTheSelectSummaryFirst(): void
     {
         $events = [];
