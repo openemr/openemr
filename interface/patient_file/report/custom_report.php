@@ -491,6 +491,7 @@ function getContent()
                     if ($key == "documents") {
                         echo "<hr />";
                         echo "<div class='text documents'>";
+                        $documentPid = is_numeric($pid) ? (string) $pid : '';
                         foreach ($val as $valvalue) {
                             $document_id = $valvalue;
                             if (!is_numeric($document_id)) {
@@ -561,7 +562,7 @@ function getContent()
                                     echo " /><br /><br />";
                                 } else {
                                     echo "<img src='" . OEGlobalsBag::getInstance()->getWebRoot() .
-                                        "/controller.php?document&retrieve&patient_id=&document_id=" .
+                                        "/controller.php?document&retrieve&patient_id=" . attr_url($documentPid) . "&document_id=" .
                                         attr_url($document_id) . "&as_file=false&original_file=true&disable_exit=false&show_original=true'><br /><br />";
                                 }
                             } else {
@@ -631,7 +632,7 @@ function getContent()
                                         if ($extension === '.pdf' || $extension === '.zip') {
                                             echo "<strong>" . xlt('Available Document') . ":</strong><em> " . text($fname) . "</em><br />";
                                         } else {
-                                            echo "<img src='" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&patient_id=&document_id=" . attr_url($document_id) . "&as_file=false&original_file=false'><br /><br />";
+                                            echo "<img src='" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&patient_id=" . attr_url($documentPid) . "&document_id=" . attr_url($document_id) . "&as_file=false&original_file=false'><br /><br />";
                                         }
                                     }
                                 }

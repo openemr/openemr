@@ -63,11 +63,11 @@ if ($action === 'save' || $action === 'fetch') {
         AccessDeniedHelper::deny("Invalid document id for DICOM image state");
     }
     $doc = new Document($doc_id);
-    $docForeignId = $doc->get_foreign_id();
+    // A document uploaded before its patient is known belongs to patient 0; one that does not exist
+    // has no patient ID at all.
     if (
         !is_numeric($doc->get_id())
-        || !is_numeric($docForeignId)
-        || (int) $docForeignId <= 0
+        || !is_numeric($doc->get_foreign_id())
         || !$doc->can_access()
     ) {
         AccessDeniedHelper::deny("Unauthorized attempt to access document $doc_id via DICOM image state");
