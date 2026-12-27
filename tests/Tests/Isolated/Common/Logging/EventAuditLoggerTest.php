@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Logging;
 
+use Doctrine\DBAL\Exception\InvalidArgumentException;
 use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Common\Database\Middleware\QueryAuditor;
 use OpenEMR\Common\Logging\Audit\Event;
@@ -455,6 +456,75 @@ final class EventAuditLoggerTest extends TestCase
      *
      * @param list<Event> $events
      */
+    public function testAnOpenWriteContinuesWhenTheAuditInsertFails(): void
+    {
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->method('record')->willThrowException(new InvalidArgumentException('down'));
+        $logged = $this->createMock(LoggerInterface::class);
+        $logged->expects($this->once())->method('error')->with(
+            'Audit record was not fully saved',
+            $this->callback(static function (mixed $context): bool {
+                return is_array($context)
+                    && ($context['event'] ?? null) === 'patient-record-update'
+                    && ($context['exceptionClass'] ?? null) === InvalidArgumentException::class
+                    && !in_array('down', $context, true);
+            })
+        );
+        $this->session->method('get')->willReturnCallback(
+            static fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                default => null,
+            }
+        );
+        $logger = $this->openWriteLogger($sink, $logged);
+        $logger->auditSQLEvent('UPDATE patient_data SET fname = ? WHERE pid = ?', true, ['A', 4]);
+    }
+
+    public function testAnOpenReadStillThrowsWhenTheAuditInsertFails(): void
+    {
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->method('record')->willThrowException(new InvalidArgumentException('down'));
+        $this->session->method('get')->willReturnCallback(
+            static fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                default => null,
+            }
+        );
+        $logger = $this->openWriteLogger($sink, $this->createMock(LoggerInterface::class));
+        $this->expectException(InvalidArgumentException::class);
+        $logger->auditSQLEvent('SELECT id FROM patient_data WHERE pid = ?', true, [4]);
+    }
+
+    public function testADirectEventStillThrowsWhenWritesAreOpen(): void
+    {
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->method('record')->willThrowException(new InvalidArgumentException('down'));
+        $logger = $this->openWriteLogger($sink, $this->createMock(LoggerInterface::class));
+        $this->expectException(InvalidArgumentException::class);
+        $logger->newEvent('login', 'drwho', 'default', 1, 'OIDC session refreshed');
+    }
+
+    private function openWriteLogger(SinkInterface&MockObject $sink, LoggerInterface $logged): EventAuditLogger
+    {
+        return new EventAuditLogger(
+            sink: $sink,
+            session: $this->session,
+            config: new AuditConfig(
+                enabled: true,
+                forceBreakglass: false,
+                queryEvents: true,
+                httpRequestEvents: false,
+                enabledEventTypes: [EventCategory::PatientRecord],
+            ),
+            breakglassChecker: $this->breakglassChecker,
+            clock: $this->clock,
+            sqlWriteFailOpen: true,
+            failureLogger: $logged,
+        );
+    }
+
     private function patientRecordLogger(array &$events, mixed $sessionPid): EventAuditLogger
     {
         $this->session->method('get')->willReturnCallback(

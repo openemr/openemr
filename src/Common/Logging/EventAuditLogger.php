@@ -765,6 +765,19 @@ class EventAuditLogger implements AuditLoggerInterface
 
         $group = $this->session->get('authProvider') ?? "";
         $success = (int)($outcome !== false);
+        if ($this->sqlWriteFailOpen && $querytype !== 'select') {
+            try {
+                $this->recordLogItem($success, $event, $user, $group, $comments, $pid, $category);
+            } catch (\Doctrine\DBAL\Exception $exception) {
+                $this->failureLogger?->error('Audit record was not fully saved', [
+                    'event' => $event,
+                    'category' => $category,
+                    'patientId' => $pid,
+                    'exceptionClass' => $exception::class,
+                ]);
+            }
+            return;
+        }
         $this->recordLogItem($success, $event, $user, $group, $comments, $pid, $category);
     }
 
