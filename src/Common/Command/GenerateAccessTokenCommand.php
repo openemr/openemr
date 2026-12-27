@@ -173,6 +173,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
                 $token->setIdentifier($this->generateUniqueIdentifier());
                 try {
                     $accessTokenRepository->persistNewAccessToken($token);
+                    break;
                 } catch (UniqueTokenIdentifierConstraintViolationException $e) {
                     if ($maxGenerationAttempts === 0) {
                         throw $e;
