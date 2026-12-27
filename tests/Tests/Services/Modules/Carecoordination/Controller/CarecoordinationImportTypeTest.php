@@ -522,6 +522,20 @@ final class CarecoordinationImportTypeTest extends TestCase
         $this->assertSame($before, $this->countStaged());
     }
 
+    /** Documents can load a document before an import stages it, and give it to a patient after. */
+    #[Test]
+    public function staysImportedWhenGivenToAPatientFromAnOlderCopy(): void
+    {
+        $id = $this->storeCcdaInRoot();
+        $olderCopy = new Document($id);
+        $this->assertTrue($this->import($id));
+
+        $this->assertTrue($olderCopy->change_patient(990653));
+
+        $this->assertSame(['category' => 'CCDA', 'imported' => 1, 'staged' => 1], $this->documentState($id));
+        $this->assertEquals(990653, QueryUtils::fetchSingleValue('SELECT foreign_id FROM documents WHERE id = ?', 'foreign_id', [$id]));
+    }
+
     /** The document must not stay claimed, or the import screen would never offer it again. */
     #[Test]
     public function leavesTheDocumentWaitingWhenStagingFails(): void

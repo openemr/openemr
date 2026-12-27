@@ -19,6 +19,7 @@ use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoGenException;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
@@ -932,15 +933,16 @@ class Document extends ORDataObject
         return $this->uuid;
     }
 
-    // Function added by Rod to change the patient associated with a document.
-    // This just moves some code that used to be in C_Document.class.php,
-    // changing it as little as possible since I'm not set up to test it.
-    //
+    /**
+     * Gives the document to another patient, and saves only that. The rest of the row can have changed since this
+     * object loaded it: saving it all would undo an import that finished in between.
+     *
+     * @param int|string $new_patient_id
+     */
     public function change_patient($new_patient_id): bool
     {
-        // Set the new patient.
         $this->set_foreign_id($new_patient_id);
-        $this->persist();
+        QueryUtils::sqlStatementThrowException('UPDATE documents SET foreign_id = ? WHERE id = ?', [$new_patient_id, $this->id]);
 
         // Return true for success.
         return true;
