@@ -75,10 +75,7 @@ class FHIRFamilyHistoryStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'FamilyHistoryStatus';
+    private string $_fhirElementName = 'FamilyHistoryStatus';
 
     /**
      * @return string

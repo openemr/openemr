@@ -75,10 +75,7 @@ class FHIRBiologicallyDerivedProductStatus extends FHIRElement implements \JsonS
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'BiologicallyDerivedProductStatus';
+    private string $_fhirElementName = 'BiologicallyDerivedProductStatus';
 
     /**
      * @return string

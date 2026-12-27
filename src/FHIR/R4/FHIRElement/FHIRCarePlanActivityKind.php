@@ -75,10 +75,7 @@ class FHIRCarePlanActivityKind extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CarePlanActivityKind';
+    private string $_fhirElementName = 'CarePlanActivityKind';
 
     /**
      * @return string

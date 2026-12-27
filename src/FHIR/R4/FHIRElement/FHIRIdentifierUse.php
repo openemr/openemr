@@ -75,10 +75,7 @@ class FHIRIdentifierUse extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'IdentifierUse';
+    private string $_fhirElementName = 'IdentifierUse';
 
     /**
      * @return string

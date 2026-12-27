@@ -75,10 +75,7 @@ class FHIREligibilityResponsePurpose extends FHIRElement implements \JsonSeriali
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EligibilityResponsePurpose';
+    private string $_fhirElementName = 'EligibilityResponsePurpose';
 
     /**
      * @return string

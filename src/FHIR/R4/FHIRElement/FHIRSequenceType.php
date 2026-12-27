@@ -75,10 +75,7 @@ class FHIRSequenceType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'sequenceType';
+    private string $_fhirElementName = 'sequenceType';
 
     /**
      * @return string

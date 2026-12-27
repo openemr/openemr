@@ -75,10 +75,7 @@ class FHIRTestScriptRequestMethodCode extends FHIRElement implements \JsonSerial
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestScriptRequestMethodCode';
+    private string $_fhirElementName = 'TestScriptRequestMethodCode';
 
     /**
      * @return string

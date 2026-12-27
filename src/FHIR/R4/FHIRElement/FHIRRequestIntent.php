@@ -75,10 +75,7 @@ class FHIRRequestIntent extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RequestIntent';
+    private string $_fhirElementName = 'RequestIntent';
 
     /**
      * @return string

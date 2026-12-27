@@ -75,10 +75,7 @@ class FHIRFHIRVersion extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'FHIRVersion';
+    private string $_fhirElementName = 'FHIRVersion';
 
     /**
      * @return string

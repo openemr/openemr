@@ -75,10 +75,7 @@ class FHIRListMode extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ListMode';
+    private string $_fhirElementName = 'ListMode';
 
     /**
      * @return string

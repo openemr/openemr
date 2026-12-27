@@ -75,10 +75,7 @@ class FHIRFilterOperator extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'FilterOperator';
+    private string $_fhirElementName = 'FilterOperator';
 
     /**
      * @return string

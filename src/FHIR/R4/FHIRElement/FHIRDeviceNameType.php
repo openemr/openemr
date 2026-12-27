@@ -75,10 +75,7 @@ class FHIRDeviceNameType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceNameType';
+    private string $_fhirElementName = 'DeviceNameType';
 
     /**
      * @return string

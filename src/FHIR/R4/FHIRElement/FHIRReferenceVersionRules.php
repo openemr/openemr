@@ -75,10 +75,7 @@ class FHIRReferenceVersionRules extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ReferenceVersionRules';
+    private string $_fhirElementName = 'ReferenceVersionRules';
 
     /**
      * @return string

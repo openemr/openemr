@@ -76,10 +76,7 @@ class FHIRUri extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'uri';
+    private string $_fhirElementName = 'uri';
 
     /**
      * @return string

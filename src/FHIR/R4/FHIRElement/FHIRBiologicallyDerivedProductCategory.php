@@ -75,10 +75,7 @@ class FHIRBiologicallyDerivedProductCategory extends FHIRElement implements \Jso
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'BiologicallyDerivedProductCategory';
+    private string $_fhirElementName = 'BiologicallyDerivedProductCategory';
 
     /**
      * @return string

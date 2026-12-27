@@ -75,10 +75,7 @@ class FHIRAddressUse extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AddressUse';
+    private string $_fhirElementName = 'AddressUse';
 
     /**
      * @return string

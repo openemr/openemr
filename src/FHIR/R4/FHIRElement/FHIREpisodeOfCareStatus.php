@@ -75,10 +75,7 @@ class FHIREpisodeOfCareStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EpisodeOfCareStatus';
+    private string $_fhirElementName = 'EpisodeOfCareStatus';
 
     /**
      * @return string

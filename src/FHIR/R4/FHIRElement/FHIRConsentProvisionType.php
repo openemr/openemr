@@ -75,10 +75,7 @@ class FHIRConsentProvisionType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ConsentProvisionType';
+    private string $_fhirElementName = 'ConsentProvisionType';
 
     /**
      * @return string

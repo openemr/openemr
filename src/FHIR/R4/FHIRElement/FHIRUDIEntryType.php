@@ -75,10 +75,7 @@ class FHIRUDIEntryType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'UDIEntryType';
+    private string $_fhirElementName = 'UDIEntryType';
 
     /**
      * @return string

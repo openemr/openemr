@@ -75,10 +75,7 @@ class FHIRResearchStudyStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ResearchStudyStatus';
+    private string $_fhirElementName = 'ResearchStudyStatus';
 
     /**
      * @return string

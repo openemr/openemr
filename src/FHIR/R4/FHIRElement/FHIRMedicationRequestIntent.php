@@ -75,10 +75,7 @@ class FHIRMedicationRequestIntent extends FHIRElement implements \JsonSerializab
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'medicationRequestIntent';
+    private string $_fhirElementName = 'medicationRequestIntent';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIRSupplyRequestStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SupplyRequestStatus';
+    private string $_fhirElementName = 'SupplyRequestStatus';
 
     /**
      * @return string

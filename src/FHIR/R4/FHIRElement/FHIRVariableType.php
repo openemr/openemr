@@ -75,10 +75,7 @@ class FHIRVariableType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'VariableType';
+    private string $_fhirElementName = 'VariableType';
 
     /**
      * @return string

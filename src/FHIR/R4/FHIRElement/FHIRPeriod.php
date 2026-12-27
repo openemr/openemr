@@ -82,10 +82,7 @@ class FHIRPeriod extends FHIRElement implements \JsonSerializable
      */
     public $end;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Period';
+    private string $_fhirElementName = 'Period';
 
     /**
      * The start of the period. The boundary is inclusive.

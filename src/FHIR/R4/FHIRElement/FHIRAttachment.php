@@ -118,10 +118,7 @@ class FHIRAttachment extends FHIRElement implements \JsonSerializable
      */
     public $creation;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Attachment';
+    private string $_fhirElementName = 'Attachment';
 
     /**
      * Identifies the type of the data in the attachment and allows a method to be chosen to interpret or render the data. Includes mime type parameters such as charset where appropriate.

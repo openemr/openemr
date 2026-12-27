@@ -75,10 +75,7 @@ class FHIRXPathUsageType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'XPathUsageType';
+    private string $_fhirElementName = 'XPathUsageType';
 
     /**
      * @return string

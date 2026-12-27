@@ -75,10 +75,7 @@ class FHIRCapabilityStatementKind extends FHIRElement implements \JsonSerializab
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CapabilityStatementKind';
+    private string $_fhirElementName = 'CapabilityStatementKind';
 
     /**
      * @return string

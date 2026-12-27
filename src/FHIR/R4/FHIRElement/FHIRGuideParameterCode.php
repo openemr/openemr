@@ -75,10 +75,7 @@ class FHIRGuideParameterCode extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'GuideParameterCode';
+    private string $_fhirElementName = 'GuideParameterCode';
 
     /**
      * @return string

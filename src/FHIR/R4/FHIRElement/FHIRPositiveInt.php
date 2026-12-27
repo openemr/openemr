@@ -75,10 +75,7 @@ class FHIRPositiveInt extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'positiveInt';
+    private string $_fhirElementName = 'positiveInt';
 
     /**
      * @return string

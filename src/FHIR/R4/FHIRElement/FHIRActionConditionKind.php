@@ -75,10 +75,7 @@ class FHIRActionConditionKind extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ActionConditionKind';
+    private string $_fhirElementName = 'ActionConditionKind';
 
     /**
      * @return string

@@ -76,10 +76,7 @@ class FHIRCanonical extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'canonical';
+    private string $_fhirElementName = 'canonical';
 
     /**
      * @return string

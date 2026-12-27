@@ -75,10 +75,7 @@ class FHIRDaysOfWeek extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DaysOfWeek';
+    private string $_fhirElementName = 'DaysOfWeek';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIROrientationType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'orientationType';
+    private string $_fhirElementName = 'orientationType';
 
     /**
      * @return string

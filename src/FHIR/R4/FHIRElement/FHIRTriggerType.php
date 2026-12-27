@@ -75,10 +75,7 @@ class FHIRTriggerType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TriggerType';
+    private string $_fhirElementName = 'TriggerType';
 
     /**
      * @return string

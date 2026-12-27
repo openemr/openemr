@@ -75,10 +75,7 @@ class FHIRStructureMapContextType extends FHIRElement implements \JsonSerializab
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureMapContextType';
+    private string $_fhirElementName = 'StructureMapContextType';
 
     /**
      * @return string

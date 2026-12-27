@@ -75,10 +75,7 @@ class FHIRDetectedIssueSeverity extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DetectedIssueSeverity';
+    private string $_fhirElementName = 'DetectedIssueSeverity';
 
     /**
      * @return string

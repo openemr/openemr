@@ -75,10 +75,7 @@ class FHIRNamingSystemType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'NamingSystemType';
+    private string $_fhirElementName = 'NamingSystemType';
 
     /**
      * @return string

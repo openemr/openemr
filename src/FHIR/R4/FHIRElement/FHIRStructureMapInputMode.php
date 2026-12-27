@@ -75,10 +75,7 @@ class FHIRStructureMapInputMode extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureMapInputMode';
+    private string $_fhirElementName = 'StructureMapInputMode';
 
     /**
      * @return string

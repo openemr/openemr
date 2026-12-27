@@ -75,10 +75,7 @@ class FHIREndpointStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EndpointStatus';
+    private string $_fhirElementName = 'EndpointStatus';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIRActionPrecheckBehavior extends FHIRElement implements \JsonSerializabl
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ActionPrecheckBehavior';
+    private string $_fhirElementName = 'ActionPrecheckBehavior';
 
     /**
      * @return string

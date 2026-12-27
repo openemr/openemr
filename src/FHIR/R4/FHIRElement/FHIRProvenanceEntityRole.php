@@ -75,10 +75,7 @@ class FHIRProvenanceEntityRole extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ProvenanceEntityRole';
+    private string $_fhirElementName = 'ProvenanceEntityRole';
 
     /**
      * @return string

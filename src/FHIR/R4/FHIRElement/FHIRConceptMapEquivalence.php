@@ -75,10 +75,7 @@ class FHIRConceptMapEquivalence extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ConceptMapEquivalence';
+    private string $_fhirElementName = 'ConceptMapEquivalence';
 
     /**
      * @return string

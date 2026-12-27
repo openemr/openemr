@@ -75,10 +75,7 @@ class FHIRDocumentReferenceStatus extends FHIRElement implements \JsonSerializab
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DocumentReferenceStatus';
+    private string $_fhirElementName = 'DocumentReferenceStatus';
 
     /**
      * @return string

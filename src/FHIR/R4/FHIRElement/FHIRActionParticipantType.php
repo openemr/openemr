@@ -75,10 +75,7 @@ class FHIRActionParticipantType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ActionParticipantType';
+    private string $_fhirElementName = 'ActionParticipantType';
 
     /**
      * @return string

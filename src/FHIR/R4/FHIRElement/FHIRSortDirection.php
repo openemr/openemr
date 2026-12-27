@@ -75,10 +75,7 @@ class FHIRSortDirection extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SortDirection';
+    private string $_fhirElementName = 'SortDirection';
 
     /**
      * @return string

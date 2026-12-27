@@ -82,10 +82,7 @@ class FHIRCodeableConcept extends FHIRElement implements \JsonSerializable
      */
     public $text;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CodeableConcept';
+    private string $_fhirElementName = 'CodeableConcept';
 
     /**
      * A reference to a code defined by a terminology system.

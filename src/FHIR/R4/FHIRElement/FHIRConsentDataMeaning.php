@@ -75,10 +75,7 @@ class FHIRConsentDataMeaning extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ConsentDataMeaning';
+    private string $_fhirElementName = 'ConsentDataMeaning';
 
     /**
      * @return string

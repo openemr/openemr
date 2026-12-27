@@ -100,10 +100,7 @@ class FHIRQuantity extends FHIRElement implements \JsonSerializable
      */
     public $code;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Quantity';
+    private string $_fhirElementName = 'Quantity';
 
     /**
      * The value of the measured amount. The value includes an implicit precision in the presentation of the value.

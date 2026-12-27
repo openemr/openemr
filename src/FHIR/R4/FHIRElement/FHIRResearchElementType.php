@@ -75,10 +75,7 @@ class FHIRResearchElementType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ResearchElementType';
+    private string $_fhirElementName = 'ResearchElementType';
 
     /**
      * @return string

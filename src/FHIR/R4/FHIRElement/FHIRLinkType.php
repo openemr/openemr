@@ -75,10 +75,7 @@ class FHIRLinkType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'LinkType';
+    private string $_fhirElementName = 'LinkType';
 
     /**
      * @return string

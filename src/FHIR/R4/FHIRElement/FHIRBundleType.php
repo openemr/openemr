@@ -75,10 +75,7 @@ class FHIRBundleType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'BundleType';
+    private string $_fhirElementName = 'BundleType';
 
     /**
      * @return string

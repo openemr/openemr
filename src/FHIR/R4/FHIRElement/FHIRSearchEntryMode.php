@@ -75,10 +75,7 @@ class FHIRSearchEntryMode extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SearchEntryMode';
+    private string $_fhirElementName = 'SearchEntryMode';
 
     /**
      * @return string

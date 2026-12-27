@@ -75,10 +75,7 @@ class FHIRTestReportResult extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestReportResult';
+    private string $_fhirElementName = 'TestReportResult';
 
     /**
      * @return string

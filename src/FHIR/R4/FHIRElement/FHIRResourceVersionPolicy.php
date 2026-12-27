@@ -75,10 +75,7 @@ class FHIRResourceVersionPolicy extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ResourceVersionPolicy';
+    private string $_fhirElementName = 'ResourceVersionPolicy';
 
     /**
      * @return string

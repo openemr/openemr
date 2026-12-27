@@ -75,10 +75,7 @@ class FHIRLocationMode extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'LocationMode';
+    private string $_fhirElementName = 'LocationMode';
 
     /**
      * @return string

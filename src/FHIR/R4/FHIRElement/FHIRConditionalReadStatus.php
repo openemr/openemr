@@ -75,10 +75,7 @@ class FHIRConditionalReadStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ConditionalReadStatus';
+    private string $_fhirElementName = 'ConditionalReadStatus';
 
     /**
      * @return string

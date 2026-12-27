@@ -75,10 +75,7 @@ class FHIRActionGroupingBehavior extends FHIRElement implements \JsonSerializabl
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ActionGroupingBehavior';
+    private string $_fhirElementName = 'ActionGroupingBehavior';
 
     /**
      * @return string

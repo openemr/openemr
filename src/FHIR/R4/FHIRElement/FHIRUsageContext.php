@@ -96,10 +96,7 @@ class FHIRUsageContext extends FHIRElement implements \JsonSerializable
      */
     public $valueReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'UsageContext';
+    private string $_fhirElementName = 'UsageContext';
 
     /**
      * A code that identifies the type of context being specified by this usage context.

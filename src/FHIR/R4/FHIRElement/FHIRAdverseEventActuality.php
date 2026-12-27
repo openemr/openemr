@@ -75,10 +75,7 @@ class FHIRAdverseEventActuality extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AdverseEventActuality';
+    private string $_fhirElementName = 'AdverseEventActuality';
 
     /**
      * @return string

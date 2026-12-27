@@ -75,10 +75,7 @@ class FHIRCodeSearchSupport extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CodeSearchSupport';
+    private string $_fhirElementName = 'CodeSearchSupport';
 
     /**
      * @return string

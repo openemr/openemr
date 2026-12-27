@@ -75,10 +75,7 @@ class FHIROperationKind extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'OperationKind';
+    private string $_fhirElementName = 'OperationKind';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIRCodeSystemContentMode extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CodeSystemContentMode';
+    private string $_fhirElementName = 'CodeSystemContentMode';
 
     /**
      * @return string

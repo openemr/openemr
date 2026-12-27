@@ -75,10 +75,7 @@ class FHIRLinkageType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'LinkageType';
+    private string $_fhirElementName = 'LinkageType';
 
     /**
      * @return string

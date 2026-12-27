@@ -75,10 +75,7 @@ class FHIRTypeDerivationRule extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TypeDerivationRule';
+    private string $_fhirElementName = 'TypeDerivationRule';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIRExampleScenarioActorType extends FHIRElement implements \JsonSerializa
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExampleScenarioActorType';
+    private string $_fhirElementName = 'ExampleScenarioActorType';
 
     /**
      * @return string

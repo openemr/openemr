@@ -75,10 +75,7 @@ class FHIRCode extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'code';
+    private string $_fhirElementName = 'code';
 
     /**
      * @return string

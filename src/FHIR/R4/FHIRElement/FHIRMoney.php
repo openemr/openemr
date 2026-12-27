@@ -82,10 +82,7 @@ class FHIRMoney extends FHIRElement implements \JsonSerializable
      */
     public $currency;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Money';
+    private string $_fhirElementName = 'Money';
 
     /**
      * Numerical value (with implicit precision).

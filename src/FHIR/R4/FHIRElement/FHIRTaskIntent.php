@@ -75,10 +75,7 @@ class FHIRTaskIntent extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TaskIntent';
+    private string $_fhirElementName = 'TaskIntent';
 
     /**
      * @return string

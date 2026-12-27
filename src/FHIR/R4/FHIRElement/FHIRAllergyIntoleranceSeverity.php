@@ -75,10 +75,7 @@ class FHIRAllergyIntoleranceSeverity extends FHIRElement implements \JsonSeriali
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AllergyIntoleranceSeverity';
+    private string $_fhirElementName = 'AllergyIntoleranceSeverity';
 
     /**
      * @return string

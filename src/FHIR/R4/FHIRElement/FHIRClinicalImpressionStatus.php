@@ -75,10 +75,7 @@ class FHIRClinicalImpressionStatus extends FHIRElement implements \JsonSerializa
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ClinicalImpressionStatus';
+    private string $_fhirElementName = 'ClinicalImpressionStatus';
 
     /**
      * @return string

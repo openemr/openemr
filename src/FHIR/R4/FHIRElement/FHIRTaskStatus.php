@@ -75,10 +75,7 @@ class FHIRTaskStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TaskStatus';
+    private string $_fhirElementName = 'TaskStatus';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIRActionSelectionBehavior extends FHIRElement implements \JsonSerializab
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ActionSelectionBehavior';
+    private string $_fhirElementName = 'ActionSelectionBehavior';
 
     /**
      * @return string

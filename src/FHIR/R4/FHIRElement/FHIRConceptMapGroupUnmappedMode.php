@@ -75,10 +75,7 @@ class FHIRConceptMapGroupUnmappedMode extends FHIRElement implements \JsonSerial
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ConceptMapGroupUnmappedMode';
+    private string $_fhirElementName = 'ConceptMapGroupUnmappedMode';
 
     /**
      * @return string

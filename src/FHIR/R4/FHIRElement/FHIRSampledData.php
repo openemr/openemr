@@ -112,10 +112,7 @@ class FHIRSampledData extends FHIRElement implements \JsonSerializable
      */
     public $data;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SampledData';
+    private string $_fhirElementName = 'SampledData';
 
     /**
      * The base quantity that a measured value of zero represents. In addition, this provides the units of the entire measurement series.

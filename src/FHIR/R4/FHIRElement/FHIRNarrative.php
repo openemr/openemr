@@ -83,10 +83,7 @@ class FHIRNarrative extends FHIRElement implements \JsonSerializable
      */
     public $div;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Narrative';
+    private string $_fhirElementName = 'Narrative';
 
     /**
      * The status of the narrative - whether it's entirely generated (from just the defined data or the extensions too), or whether a human authored it and it may contain additional data.

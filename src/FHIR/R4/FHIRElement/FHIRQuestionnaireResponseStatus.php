@@ -75,10 +75,7 @@ class FHIRQuestionnaireResponseStatus extends FHIRElement implements \JsonSerial
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'QuestionnaireResponseStatus';
+    private string $_fhirElementName = 'QuestionnaireResponseStatus';
 
     /**
      * @return string

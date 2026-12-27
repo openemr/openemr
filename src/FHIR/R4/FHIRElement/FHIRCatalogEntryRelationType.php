@@ -75,10 +75,7 @@ class FHIRCatalogEntryRelationType extends FHIRElement implements \JsonSerializa
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CatalogEntryRelationType';
+    private string $_fhirElementName = 'CatalogEntryRelationType';
 
     /**
      * @return string

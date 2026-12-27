@@ -75,10 +75,7 @@ class FHIRIdentityAssuranceLevel extends FHIRElement implements \JsonSerializabl
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'IdentityAssuranceLevel';
+    private string $_fhirElementName = 'IdentityAssuranceLevel';
 
     /**
      * @return string

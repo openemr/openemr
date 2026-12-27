@@ -75,10 +75,7 @@ class FHIRResponseType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ResponseType';
+    private string $_fhirElementName = 'ResponseType';
 
     /**
      * @return string

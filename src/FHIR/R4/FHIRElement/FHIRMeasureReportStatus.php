@@ -75,10 +75,7 @@ class FHIRMeasureReportStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MeasureReportStatus';
+    private string $_fhirElementName = 'MeasureReportStatus';
 
     /**
      * @return string

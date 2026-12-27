@@ -75,10 +75,7 @@ class FHIRUnitsOfTime extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'UnitsOfTime';
+    private string $_fhirElementName = 'UnitsOfTime';
 
     /**
      * @return string

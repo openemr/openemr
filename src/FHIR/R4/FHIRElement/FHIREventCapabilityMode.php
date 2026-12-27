@@ -75,10 +75,7 @@ class FHIREventCapabilityMode extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EventCapabilityMode';
+    private string $_fhirElementName = 'EventCapabilityMode';
 
     /**
      * @return string

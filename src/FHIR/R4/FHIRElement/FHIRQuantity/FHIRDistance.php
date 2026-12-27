@@ -70,10 +70,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity;
  */
 class FHIRDistance extends FHIRQuantity implements \JsonSerializable
 {
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Distance';
+    private string $_fhirElementName = 'Distance';
 
     /**
      * @return string

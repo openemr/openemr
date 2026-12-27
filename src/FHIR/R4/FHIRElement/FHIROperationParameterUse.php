@@ -75,10 +75,7 @@ class FHIROperationParameterUse extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'OperationParameterUse';
+    private string $_fhirElementName = 'OperationParameterUse';
 
     /**
      * @return string

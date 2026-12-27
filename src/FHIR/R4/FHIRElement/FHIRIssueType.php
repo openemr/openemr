@@ -75,10 +75,7 @@ class FHIRIssueType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'IssueType';
+    private string $_fhirElementName = 'IssueType';
 
     /**
      * @return string

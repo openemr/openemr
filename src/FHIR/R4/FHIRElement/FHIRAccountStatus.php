@@ -75,10 +75,7 @@ class FHIRAccountStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AccountStatus';
+    private string $_fhirElementName = 'AccountStatus';
 
     /**
      * @return string

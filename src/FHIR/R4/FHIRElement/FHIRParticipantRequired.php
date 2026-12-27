@@ -75,10 +75,7 @@ class FHIRParticipantRequired extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ParticipantRequired';
+    private string $_fhirElementName = 'ParticipantRequired';
 
     /**
      * @return string

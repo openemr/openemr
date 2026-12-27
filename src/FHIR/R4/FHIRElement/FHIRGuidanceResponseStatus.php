@@ -75,10 +75,7 @@ class FHIRGuidanceResponseStatus extends FHIRElement implements \JsonSerializabl
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'GuidanceResponseStatus';
+    private string $_fhirElementName = 'GuidanceResponseStatus';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIRSubscriptionStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubscriptionStatus';
+    private string $_fhirElementName = 'SubscriptionStatus';
 
     /**
      * @return string

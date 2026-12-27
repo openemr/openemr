@@ -75,10 +75,7 @@ class FHIRBoolean extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'boolean';
+    private string $_fhirElementName = 'boolean';
 
     /**
      * @return string

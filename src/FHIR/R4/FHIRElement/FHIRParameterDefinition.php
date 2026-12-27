@@ -112,10 +112,7 @@ class FHIRParameterDefinition extends FHIRElement implements \JsonSerializable
      */
     public $profile;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ParameterDefinition';
+    private string $_fhirElementName = 'ParameterDefinition';
 
     /**
      * The name of the parameter used to allow access to the value of the parameter in evaluation contexts.

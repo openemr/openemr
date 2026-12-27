@@ -75,10 +75,7 @@ class FHIRDeviceMetricCategory extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceMetricCategory';
+    private string $_fhirElementName = 'DeviceMetricCategory';
 
     /**
      * @return string

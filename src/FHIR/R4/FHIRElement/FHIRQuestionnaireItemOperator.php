@@ -75,10 +75,7 @@ class FHIRQuestionnaireItemOperator extends FHIRElement implements \JsonSerializ
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'QuestionnaireItemOperator';
+    private string $_fhirElementName = 'QuestionnaireItemOperator';
 
     /**
      * @return string

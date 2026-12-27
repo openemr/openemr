@@ -114,10 +114,7 @@ class FHIRTriggerDefinition extends FHIRElement implements \JsonSerializable
      */
     public $condition;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TriggerDefinition';
+    private string $_fhirElementName = 'TriggerDefinition';
 
     /**
      * The type of triggering event.

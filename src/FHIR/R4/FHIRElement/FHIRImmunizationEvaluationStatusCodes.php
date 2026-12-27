@@ -75,10 +75,7 @@ class FHIRImmunizationEvaluationStatusCodes extends FHIRElement implements \Json
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImmunizationEvaluationStatusCodes';
+    private string $_fhirElementName = 'ImmunizationEvaluationStatusCodes';
 
     /**
      * @return string

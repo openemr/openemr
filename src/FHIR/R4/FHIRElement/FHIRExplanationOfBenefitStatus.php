@@ -75,10 +75,7 @@ class FHIRExplanationOfBenefitStatus extends FHIRElement implements \JsonSeriali
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefitStatus';
+    private string $_fhirElementName = 'ExplanationOfBenefitStatus';
 
     /**
      * @return string

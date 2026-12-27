@@ -75,10 +75,7 @@ class FHIRParticipationStatus extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ParticipationStatus';
+    private string $_fhirElementName = 'ParticipationStatus';
 
     /**
      * @return string

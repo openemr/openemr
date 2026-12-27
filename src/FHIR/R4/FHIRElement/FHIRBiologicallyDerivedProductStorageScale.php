@@ -75,10 +75,7 @@ class FHIRBiologicallyDerivedProductStorageScale extends FHIRElement implements 
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'BiologicallyDerivedProductStorageScale';
+    private string $_fhirElementName = 'BiologicallyDerivedProductStorageScale';
 
     /**
      * @return string

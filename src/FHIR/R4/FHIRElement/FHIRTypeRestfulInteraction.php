@@ -75,10 +75,7 @@ class FHIRTypeRestfulInteraction extends FHIRElement implements \JsonSerializabl
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TypeRestfulInteraction';
+    private string $_fhirElementName = 'TypeRestfulInteraction';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIRNoteType extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'NoteType';
+    private string $_fhirElementName = 'NoteType';
 
     /**
      * @return string

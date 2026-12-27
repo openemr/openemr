@@ -106,10 +106,7 @@ class FHIRMeta extends FHIRElement implements \JsonSerializable
      */
     public $tag = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Meta';
+    private string $_fhirElementName = 'Meta';
 
     /**
      * The version specific identifier, as it appears in the version portion of the URL. This value changes when the resource is created, updated, or deleted.

@@ -75,10 +75,7 @@ class FHIRExposureState extends FHIRElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExposureState';
+    private string $_fhirElementName = 'ExposureState';
 
     /**
      * @return string

@@ -75,10 +75,7 @@ class FHIREligibilityRequestPurpose extends FHIRElement implements \JsonSerializ
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EligibilityRequestPurpose';
+    private string $_fhirElementName = 'EligibilityRequestPurpose';
 
     /**
      * @return string

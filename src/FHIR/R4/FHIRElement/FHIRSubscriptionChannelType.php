@@ -75,10 +75,7 @@ class FHIRSubscriptionChannelType extends FHIRElement implements \JsonSerializab
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubscriptionChannelType';
+    private string $_fhirElementName = 'SubscriptionChannelType';
 
     /**
      * @return string

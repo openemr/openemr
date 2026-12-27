@@ -75,10 +75,7 @@ class FHIRMedicationrequestStatus extends FHIRElement implements \JsonSerializab
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'medicationrequestStatus';
+    private string $_fhirElementName = 'medicationrequestStatus';
 
     /**
      * @return string
