@@ -14,8 +14,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\LBF\Controller;
 
-use OpenEMR\Common\Csrf\CsrfInvalidException;
-use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\LBF\BandLockException;
 use OpenEMR\Services\LBF\BandOverlapException;
@@ -95,15 +93,7 @@ class AdminController
         }
         $edit = null;
 
-        if ($request->isMethod('POST')) {
-            try {
-                CsrfUtils::checkCsrfInput(INPUT_POST);
-                $csrfOk = true;
-            } catch (CsrfInvalidException) {
-                $csrfOk = false;
-                $error = xl('Invalid CSRF token');
-            }
-            if ($csrfOk && $error === '') {
+        if ($request->isMethod('POST') && $error === '') {
                 $action = $this->stringParam($request, 'action');
                 if ($action === 'paragraph' && $formId !== '') {
                     try {
@@ -205,7 +195,6 @@ class AdminController
                         $edit['id'] = Values::asInt($this->stringParam($request, 'rule_id'));
                     }
                 }
-            }
         }
 
         if ($request->isMethod('POST') && $notice !== '' && $error === '') {
