@@ -185,22 +185,7 @@ class EventAuditLogger implements AuditLoggerInterface
             );
         }
 
-        $enabledEventCategories = array_filter([
-            $bag->getBoolean('audit_events_patient-record') ? EventCategory::PatientRecord : null,
-            $bag->getBoolean('audit_events_scheduling') ? EventCategory::Scheduling : null,
-            $bag->getBoolean('audit_events_order') ? EventCategory::Order : null,
-            $bag->getBoolean('audit_events_lab-order') ? EventCategory::LabOrder : null,
-            $bag->getBoolean('audit_events_lab-results') ? EventCategory::LabResult : null,
-            $bag->getBoolean('audit_events_security-administration') ? EventCategory::SecurityAdministration : null,
-            $bag->getBoolean('audit_events_other') ? EventCategory::Other : null,
-        ]);
-        $auditConfig = new AuditConfig(
-            enabled: $bag->getBoolean('enable_auditlog'),
-            forceBreakglass: $bag->getBoolean('gbl_force_log_breakglass'),
-            queryEvents: $bag->getBoolean('audit_events_query'),
-            httpRequestEvents: $bag->getBoolean('audit_events_http-request'),
-            enabledEventTypes: array_values($enabledEventCategories),
-        );
+        $auditConfig = self::auditConfig($bag);
 
         return new self(
             sink: $logTablesSink,
@@ -626,7 +611,7 @@ class EventAuditLogger implements AuditLoggerInterface
 
         $statement = trim((string) $statement);
 
-        if (preg_match(self::TRANSACTION_CONTROL_PATTERN, $statement) === 1) {
+        if (Preg::isMatch(self::TRANSACTION_CONTROL_PATTERN, $statement)) {
             return;
         }
 
@@ -973,31 +958,70 @@ class EventAuditLogger implements AuditLoggerInterface
     /**
      * The page still runs. This request's audit rows are only in the error log.
      */
+
+    /**
+     * The site directory, or an empty string when this process has none.
+     * A console command that did not load globals still has the usual
+     * sites directory next to this source tree.
+     */
+    private static function siteDirectory(OEGlobalsBag $bag): string
+    {
+        $site = $bag->has('OE_SITE_DIR') ? $bag->getString('OE_SITE_DIR') : '';
+        if ($site !== '' && $site !== '.' && $site !== '/') {
+            return $site;
+        }
+        $siteId = getenv('OPENEMR_SITE');
+        if (!is_string($siteId) || $siteId === '' || Preg::isMatch('/[^A-Za-z0-9_-]/', $siteId)) {
+            $siteId = 'default';
+        }
+        $candidate = dirname(__DIR__, 3) . '/sites/' . $siteId;
+        if (is_file($candidate . '/sqlconf.php')) {
+            return $candidate;
+        }
+
+        return '';
+    }
+
+    private static function auditConfig(OEGlobalsBag $bag): AuditConfig
+    {
+        $enabledEventCategories = array_filter([
+            self::flag($bag, 'audit_events_patient-record') ? EventCategory::PatientRecord : null,
+            self::flag($bag, 'audit_events_scheduling') ? EventCategory::Scheduling : null,
+            self::flag($bag, 'audit_events_order') ? EventCategory::Order : null,
+            self::flag($bag, 'audit_events_lab-order') ? EventCategory::LabOrder : null,
+            self::flag($bag, 'audit_events_lab-results') ? EventCategory::LabResult : null,
+            self::flag($bag, 'audit_events_security-administration') ? EventCategory::SecurityAdministration : null,
+            self::flag($bag, 'audit_events_other') ? EventCategory::Other : null,
+        ]);
+
+        return new AuditConfig(
+            enabled: self::flag($bag, 'enable_auditlog'),
+            forceBreakglass: self::flag($bag, 'gbl_force_log_breakglass'),
+            queryEvents: self::flag($bag, 'audit_events_query'),
+            httpRequestEvents: self::flag($bag, 'audit_events_http-request'),
+            enabledEventTypes: array_values($enabledEventCategories),
+        );
+    }
+
+    private static function flag(OEGlobalsBag $bag, string $key): bool
+    {
+        if (!$bag->has($key)) {
+            return false;
+        }
+
+        return $bag->getBoolean($key);
+    }
+
     private static function loggerWithoutAuditDatabase(): self
     {
         return new self(
             sink: new Audit\UnavailableAuditSink(),
             session: SessionWrapperFactory::getInstance()->getActiveSession(),
-            config: new AuditConfig(
-                enabled: false,
-                forceBreakglass: false,
-                queryEvents: false,
-                httpRequestEvents: false,
-                enabledEventTypes: [],
-            ),
+            config: self::auditConfig(OEGlobalsBag::getInstance()),
             breakglassChecker: new Audit\NeverBreakglass(),
             clock: ServiceContainer::getClock(),
         );
     }
-
-    /**
-     * Whether this read is about the patient already open in the session.
-     */
-    private function selectHasSessionPatient(EventCategory $category): bool
-    {
-        return $category === EventCategory::PatientRecord;
-    }
-
 
     /**
      * May-29-2014: Ensoftek: For Auditable events and tamper-resistance (MU2)
