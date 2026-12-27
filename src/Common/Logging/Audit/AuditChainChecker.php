@@ -20,6 +20,8 @@ final class AuditChainChecker
 
     private int $omitted = 0;
 
+    private bool $truncated = false;
+
     /** @var list<AuditChainFailureItem> */
     private array $failures = [];
 
@@ -55,7 +57,7 @@ final class AuditChainChecker
      */
     public function unfinished(): void
     {
-        $this->note(AuditChainFailure::Truncated, '');
+        $this->truncated = true;
     }
 
     /**
@@ -97,6 +99,9 @@ final class AuditChainChecker
     public function failures(): array
     {
         $items = $this->failures;
+        if ($this->truncated) {
+            $items[] = new AuditChainFailureItem(AuditChainFailure::Truncated);
+        }
         if ($this->omitted > 0) {
             $items[] = new AuditChainFailureItem(AuditChainFailure::Omitted);
         }

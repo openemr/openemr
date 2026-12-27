@@ -395,6 +395,7 @@ $check_sum = isset($_GET['check_sum']);
             AuditChainFailure::Key,
             AuditChainFailure::Upgrade,
             AuditChainFailure::Read,
+            AuditChainFailure::Truncated,
         ], true)) {
             $chainWarnings++;
         } else {

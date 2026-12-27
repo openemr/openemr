@@ -127,6 +127,20 @@ class AuditChainCheckerTest extends TestCase
         self::assertSame('', $failures[0]->id);
     }
 
+    public function testUnfinishedWalkStaysVisibleAfterTheMessageCap(): void
+    {
+        $checker = new AuditChainChecker('genesis', 'key');
+        for ($i = 0; $i < 20; $i++) {
+            $checker->add((string) $i, 'sum', null);
+        }
+        $checker->unfinished();
+        $kinds = [];
+        foreach ($checker->failures() as $failure) {
+            $kinds[] = $failure->kind;
+        }
+        self::assertContains(AuditChainFailure::Truncated, $kinds);
+    }
+
     /**
      * @param array<int|string, string> $checksums
      * @return list<array{id: string, checksum: string, chain: string}>

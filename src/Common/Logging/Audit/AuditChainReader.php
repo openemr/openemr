@@ -223,18 +223,19 @@ final class AuditChainReader
                 $checker = new AuditChainChecker($earlierChain, $key);
             }
 
-            self::walkWindow($rows, $checker, $minId, $maxId);
-            $next = $rows->one(
-                'SELECT ' . self::ROW_COLUMNS
-                . ' FROM log_comment_encrypt c'
-                . ' INNER JOIN log l ON l.id = c.log_id'
-                . ' LEFT JOIN api_log a ON a.log_id = c.log_id'
-                . " WHERE c.chain IS NOT NULL AND c.chain != '' AND c.log_id > ?"
-                . ' ORDER BY c.log_id ASC LIMIT 1',
-                [$maxId],
-            );
-            if (is_array($next)) {
-                self::addRow($checker, $next);
+            if (self::walkWindow($rows, $checker, $minId, $maxId)) {
+                $next = $rows->one(
+                    'SELECT ' . self::ROW_COLUMNS
+                    . ' FROM log_comment_encrypt c'
+                    . ' INNER JOIN log l ON l.id = c.log_id'
+                    . ' LEFT JOIN api_log a ON a.log_id = c.log_id'
+                    . " WHERE c.chain IS NOT NULL AND c.chain != '' AND c.log_id > ?"
+                    . ' ORDER BY c.log_id ASC LIMIT 1',
+                    [$maxId],
+                );
+                if (is_array($next)) {
+                    self::addRow($checker, $next);
+                }
             }
         } else {
             $checker = self::linkAcrossEmptyWindow($rows, $start, $end, $key);
@@ -302,7 +303,7 @@ final class AuditChainReader
      * the next. A source that ignores the limit stops once the cursor
      * does not move.
      */
-    private static function walkWindow(AuditChainRows $rows, AuditChainChecker $checker, string $minId, string $maxId): void
+    private static function walkWindow(AuditChainRows $rows, AuditChainChecker $checker, string $minId, string $maxId): bool
     {
         $cursor = $minId;
         $first = true;
@@ -321,7 +322,7 @@ final class AuditChainReader
                 [$cursor, $maxId],
             );
             if ($batch === []) {
-                return;
+                return true;
             }
             $last = $cursor;
             foreach ($batch as $row) {
@@ -332,13 +333,15 @@ final class AuditChainReader
                 }
             }
             $first = false;
-            if (count($batch) < self::BATCH || $last === $cursor) {
-                return;
+            if (count($batch) < self::BATCH || $last === $cursor || $last === $maxId) {
+                return true;
             }
             $cursor = $last;
         }
 
         $checker->unfinished();
+
+        return false;
     }
 
     /**
