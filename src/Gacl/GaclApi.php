@@ -46,9 +46,9 @@ class GaclApi extends Gacl
      *
      * @param array $arg Array to count
      */
-    public function count_all($arg = NULL)
+    public function count_all($arg = null)
     {
-        switch (TRUE) {
+        switch (true) {
             case is_scalar($arg):
             case is_object($arg):
                 // single object
@@ -61,7 +61,7 @@ class GaclApi extends Gacl
                 }
                 return $count;
         }
-        return FALSE;
+        return false;
     }
 
     /**
@@ -146,7 +146,7 @@ class GaclApi extends Gacl
         }
 
         // See if a current ACL exists with the current objects, excluding return value
-        $current_acl_ids = $this->search_acl($aco_section_value, $aco_value, $aro_section_value, $aro_value, FALSE, FALSE, FALSE, FALSE, FALSE);
+        $current_acl_ids = $this->search_acl($aco_section_value, $aco_value, $aro_section_value, $aro_value, false, false, false, false, false);
         // showarray($current_acl_ids);
 
         if (is_array($current_acl_ids)) {
@@ -199,7 +199,7 @@ class GaclApi extends Gacl
         unset($acl_ids_count);
 
         // At this point there should be no conflicting ACLs, searching for an existing ACL with the new values.
-        $new_acl_ids = $this->search_acl($aco_section_value, $aco_value, FALSE, FALSE, NULL, NULL, NULL, NULL, $return_value);
+        $new_acl_ids = $this->search_acl($aco_section_value, $aco_value, false, false, null, null, null, null, $return_value);
         // showarray($new_acl_ids);
 
         if (is_array($new_acl_ids)) {
@@ -245,13 +245,13 @@ class GaclApi extends Gacl
                 !$this->add_acl(
                     [ $aco_section_value => [$aco_value] ],
                     [ $aro_section_value => [$aro_value] ],
-                    NULL,
-                    NULL,
-                    NULL,
-                    TRUE,
-                    TRUE,
+                    null,
+                    null,
+                    null,
+                    true,
+                    true,
                     $return_value,
-                    NULL
+                    null
                 )
             ) {
                 $this->debug_text("add_consolidated_acl(): Error adding new ACL for ACO Section: $aco_section_value ACO Value: $aco_value Return Value: $return_value");
@@ -284,7 +284,7 @@ class GaclApi extends Gacl
      * @param string|false|null $axo_group_name AXO Group Name
      * @param string|false|null $return_value Return Value
      */
-    public function search_acl($aco_section_value = NULL, $aco_value = NULL, $aro_section_value = NULL, $aro_value = NULL, $aro_group_name = NULL, $axo_section_value = NULL, $axo_value = NULL, $axo_group_name = NULL, $return_value = NULL)
+    public function search_acl($aco_section_value = null, $aco_value = null, $aro_section_value = null, $aro_value = null, $aro_group_name = null, $axo_section_value = null, $axo_value = null, $axo_group_name = null, $return_value = null)
     {
         $this->debug_text("search_acl(): aco_section_value: $aco_section_value aco_value: $aco_value, aro_section_value: $aro_section_value, aro_value: $aro_value, aro_group_name: $aro_group_name, axo_section_value: $axo_section_value, axo_value: $axo_value, axo_group_name: $axo_group_name, return_value: $return_value");
 
@@ -295,11 +295,11 @@ class GaclApi extends Gacl
         $where_query = [];
 
         // ACO
-        if ($aco_section_value !== FALSE and $aco_value !== FALSE) {
+        if ($aco_section_value !== false and $aco_value !== false) {
             $query .= '
 				LEFT JOIN	'. $this->_db_table_prefix .'aco_map ac ON a.id=ac.acl_id';
 
-            if ($aco_section_value == NULL and $aco_value == NULL) {
+            if ($aco_section_value == null and $aco_value == null) {
                 $where_query[] = '(ac.section_value IS NULL AND ac.value IS NULL)';
             } else {
                 $where_query[] = '(ac.section_value='. $this->db->Quote($aco_section_value) .' AND ac.value='. $this->db->Quote($aco_value) .')';
@@ -307,11 +307,11 @@ class GaclApi extends Gacl
         }
 
         // ARO
-        if ($aro_section_value !== FALSE and $aro_value !== FALSE) {
+        if ($aro_section_value !== false and $aro_value !== false) {
             $query .= '
 				LEFT JOIN	'. $this->_db_table_prefix .'aro_map ar ON a.id=ar.acl_id';
 
-            if ($aro_section_value == NULL and $aro_value == NULL) {
+            if ($aro_section_value == null and $aro_value == null) {
                 $where_query[] = '(ar.section_value IS NULL AND ar.value IS NULL)';
             } else {
                 $where_query[] = '(ar.section_value='. $this->db->Quote($aro_section_value) .' AND ar.value='. $this->db->Quote($aro_value) .')';
@@ -319,11 +319,11 @@ class GaclApi extends Gacl
         }
 
         // AXO
-        if ($axo_section_value !== FALSE and $axo_value !== FALSE) {
+        if ($axo_section_value !== false and $axo_value !== false) {
             $query .= '
 				LEFT JOIN	'. $this->_db_table_prefix .'axo_map ax ON a.id=ax.acl_id';
 
-            if ($axo_section_value == NULL and $axo_value == NULL) {
+            if ($axo_section_value == null and $axo_value == null) {
                 $where_query[] = '(ax.section_value IS NULL AND ax.value IS NULL)';
             } else {
                 $where_query[] = '(ax.section_value='. $this->db->Quote($axo_section_value) .' AND ax.value='. $this->db->Quote($axo_value) .')';
@@ -331,24 +331,24 @@ class GaclApi extends Gacl
         }
 
         // ARO Group
-        if ($aro_group_name !== FALSE) {
+        if ($aro_group_name !== false) {
             $query .= '
 				LEFT JOIN	'. $this->_db_table_prefix .'aro_groups_map arg ON a.id=arg.acl_id
 				LEFT JOIN	'. $this->_db_table_prefix .'aro_groups rg ON arg.group_id=rg.id';
 
-            $where_query[] = $aro_group_name == NULL ? '(rg.name IS NULL)' : '(rg.name='. $this->db->Quote($aro_group_name) .')';
+            $where_query[] = $aro_group_name == null ? '(rg.name IS NULL)' : '(rg.name='. $this->db->Quote($aro_group_name) .')';
         }
 
         // AXO Group
-        if ($axo_group_name !== FALSE) {
+        if ($axo_group_name !== false) {
             $query .= '
 				LEFT JOIN	'. $this->_db_table_prefix .'axo_groups_map axg ON a.id=axg.acl_id
 				LEFT JOIN	'. $this->_db_table_prefix .'axo_groups xg ON axg.group_id=xg.id';
 
-            $where_query[] = $axo_group_name == NULL ? '(xg.name IS NULL)' : '(xg.name='. $this->db->Quote($axo_group_name) .')';
+            $where_query[] = $axo_group_name == null ? '(xg.name IS NULL)' : '(xg.name='. $this->db->Quote($axo_group_name) .')';
         }
-        if ($return_value != FALSE) {
-            if ($return_value == NULL) {
+        if ($return_value != false) {
+            if ($return_value == null) {
                 $where_query[] = '(a.return_value IS NULL)';
             } else {
                 $where_query[] = '(a.return_value='. $this->db->Quote($return_value) .')';
@@ -375,7 +375,7 @@ class GaclApi extends Gacl
      * @param array $axo_group_ids Array of Group IDs
      * @param array $aco_array Associative array, item={Section Value}, key={Array of Object Values} i.e. ["<Section Value>" => ["<Value 1>", "<Value 2>", "<Value 3>"], ...]
      */
-    public function append_acl($acl_id, $aro_array = NULL, $aro_group_ids = NULL, $axo_array = NULL, $axo_group_ids = NULL, $aco_array = NULL): bool
+    public function append_acl($acl_id, $aro_array = null, $aro_group_ids = null, $axo_array = null, $axo_group_ids = null, $aco_array = null): bool
     {
         $this->debug_text("append_acl(): ACL_ID: $acl_id");
 
@@ -498,7 +498,7 @@ class GaclApi extends Gacl
      * @param array $axo_group_ids Array of Group IDs
      * @param array $aco_array Associative array, item={Section Value}, key={Array of Object Values} i.e. ["<Section Value>" => ["<Value 1>", "<Value 2>", "<Value 3>"], ...]
      */
-    public function shift_acl($acl_id, $aro_array = NULL, $aro_group_ids = NULL, $axo_array = NULL, $axo_group_ids = NULL, $aco_array = NULL): bool
+    public function shift_acl($acl_id, $aro_array = null, $aro_group_ids = null, $axo_array = null, $axo_group_ids = null, $aco_array = null): bool
     {
         $this->debug_text("shift_acl(): ACL_ID: $acl_id");
 
@@ -530,7 +530,7 @@ class GaclApi extends Gacl
                     if (count($acl_array['aro'][$aro_section_value]) != 0) {
                         $aro_key = array_search($aro_value, $acl_array['aro'][$aro_section_value]);
 
-                        if ($aro_key !== FALSE) {
+                        if ($aro_key !== false) {
                             $this->debug_text("shift_acl(): Removing ARO. ($aro_key)");
                             unset($acl_array['aro'][$aro_section_value][$aro_key]);
                             $update = 1;
@@ -549,7 +549,7 @@ class GaclApi extends Gacl
                 $this->debug_text("shift_acl(): ARO Group ID: $aro_group_id");
                 $aro_group_key = array_search($aro_group_id, $acl_array['aro_groups']);
 
-                if ($aro_group_key !== FALSE) {
+                if ($aro_group_key !== false) {
                     $this->debug_text("shift_acl(): Removing ARO Group. ($aro_group_key)");
                     unset($acl_array['aro_groups'][$aro_group_key]);
                     $update = 1;
@@ -567,7 +567,7 @@ class GaclApi extends Gacl
                     $this->debug_text("shift_acl(): AXO Section Value: $axo_section_value AXO VALUE: $axo_value");
                     $axo_key = array_search($axo_value, $acl_array['axo'][$axo_section_value]);
 
-                    if ($axo_key !== FALSE) {
+                    if ($axo_key !== false) {
                         $this->debug_text("shift_acl(): Removing AXO. ($axo_key)");
                         unset($acl_array['axo'][$axo_section_value][$axo_key]);
                         $update = 1;
@@ -585,7 +585,7 @@ class GaclApi extends Gacl
                 $this->debug_text("shift_acl(): AXO Group ID: $axo_group_id");
                 $axo_group_key = array_search($axo_group_id, $acl_array['axo_groups']);
 
-                if ($axo_group_key !== FALSE) {
+                if ($axo_group_key !== false) {
                     $this->debug_text("shift_acl(): Removing AXO Group. ($axo_group_key)");
                     unset($acl_array['axo_groups'][$axo_group_key]);
                     $update = 1;
@@ -603,7 +603,7 @@ class GaclApi extends Gacl
                     $this->debug_text("shift_acl(): ACO Section Value: $aco_section_value ACO VALUE: $aco_value");
                     $aco_key = array_search($aco_value, ($acl_array['aco'][$aco_section_value] ?? []));
 
-                    if ($aco_key !== FALSE) {
+                    if ($aco_key !== false) {
                         $this->debug_text("shift_acl(): Removing ACO. ($aco_key)");
                         unset($acl_array['aco'][$aco_section_value][$aco_key]);
                         $update = 1;
@@ -622,9 +622,9 @@ class GaclApi extends Gacl
             if (
                 $this->count_all($acl_array['aco']) == 0
                     or ( $this->count_all($acl_array['aro']) == 0
-                        and ( $this->count_all($acl_array['axo']) == 0 or $acl_array['axo'] == FALSE)
-                        and (count($acl_array['aro_groups']) == 0 or $acl_array['aro_groups'] == FALSE)
-                        and (count($acl_array['axo_groups']) == 0 or $acl_array['axo_groups'] == FALSE)
+                        and ( $this->count_all($acl_array['axo']) == 0 or $acl_array['axo'] == false)
+                        and (count($acl_array['aro_groups']) == 0 or $acl_array['aro_groups'] == false)
+                        and (count($acl_array['axo_groups']) == 0 or $acl_array['axo_groups'] == false)
                         )
             ) {
                 $this->debug_text("shift_acl(): No ACOs or ( AROs AND AXOs AND ARO Groups AND AXO Groups) left assigned to this ACL (ID: $acl_id), deleting ACL.");
@@ -754,19 +754,19 @@ class GaclApi extends Gacl
      * @param array $axo_group_ids Array of Group IDs
      * @param array $ignore_acl_ids Array of ACL IDs to ignore from the result set.
      */
-    public function is_conflicting_acl($aco_array, $aro_array, $aro_group_ids = NULL, $axo_array = NULL, $axo_group_ids = NULL, $ignore_acl_ids = NULL): bool
+    public function is_conflicting_acl($aco_array, $aro_array, $aro_group_ids = null, $axo_array = null, $axo_group_ids = null, $ignore_acl_ids = null): bool
     {
         // Check for potential conflicts. Ignore groups, as groups will almost always have "conflicting" ACLs.
         // That's part of inheritance.
 
         if (!is_array($aco_array)) {
             $this->debug_text('is_conflicting_acl(): Invalid ACO Array.');
-            return FALSE;
+            return false;
         }
 
         if (!is_array($aro_array)) {
             $this->debug_text('is_conflicting_acl(): Invalid ARO Array.');
-            return FALSE;
+            return false;
         }
 
         $query  = '
@@ -842,7 +842,7 @@ class GaclApi extends Gacl
                             if (count($conflict_result) > 0) {
                                 $conflicting_acls_str = implode(',', $conflict_result);
                                 $this->debug_text("is_conflicting_acl(): Conflict FOUND!!! ACL_IDS: ($conflicting_acls_str)");
-                                return TRUE;
+                                return true;
                             }
                         }
                     }
@@ -864,7 +864,7 @@ class GaclApi extends Gacl
                         if (count($conflict_result) > 0) {
                             $conflicting_acls_str = implode(',', $conflict_result);
                             $this->debug_text("is_conflicting_acl(): Conflict FOUND!!! ACL_IDS: ($conflicting_acls_str)");
-                            return TRUE;
+                            return true;
                         }
                     }
                 }
@@ -872,7 +872,7 @@ class GaclApi extends Gacl
         }
 
         $this->debug_text('is_conflicting_acl(): No conflicting ACL found.');
-        return FALSE;
+        return false;
     }
 
     /**
@@ -892,7 +892,7 @@ class GaclApi extends Gacl
      * @param string $section_value ACL Section Value
      * @param int $acl_id ACL ID # Specific Request
      */
-    public function add_acl($aco_array, $aro_array, $aro_group_ids = NULL, $axo_array = NULL, $axo_group_ids = NULL, $allow = 1, $enabled = 1, $return_value = NULL, $note = NULL, $section_value = NULL, $acl_id = FALSE)
+    public function add_acl($aco_array, $aro_array, $aro_group_ids = null, $axo_array = null, $axo_group_ids = null, $allow = 1, $enabled = 1, $return_value = null, $note = null, $section_value = null, $acl_id = false)
     {
 
         $this->debug_text("add_acl():");
@@ -917,7 +917,7 @@ class GaclApi extends Gacl
 
         if (
             !empty($section_value)
-            and !$this->get_object_section_section_id(NULL, $section_value, 'ACL')
+            and !$this->get_object_section_section_id(null, $section_value, 'ACL')
         ) {
             $this->debug_text("add_acl(): Section Value: $section_value DOES NOT exist in the database.");
             return false;
@@ -938,10 +938,10 @@ class GaclApi extends Gacl
         }
 
         // Edit ACL if acl_id is set. This is simply if we're being called by edit_acl().
-        if ($this->get_acl($acl_id) == FALSE) {
+        if ($this->get_acl($acl_id) == false) {
             if (empty($section_value)) {
                 $section_value='system';
-                if (!$this->get_object_section_section_id(NULL, $section_value, 'ACL')) {
+                if (!$this->get_object_section_section_id(null, $section_value, 'ACL')) {
                     // Use the acl section with the lowest order value.
                     $acl_sections_table = $this->_db_table_prefix .'acl_sections';
                     $acl_section_order_value = $this->db->GetOne("SELECT min(order_value) from $acl_sections_table");
@@ -1009,7 +1009,7 @@ class GaclApi extends Gacl
                     if (!is_object($rs)) {
                         $this->debug_db('add_acl');
                         $this->db->RollbackTrans();
-                        return FALSE;
+                        return false;
                     }
                 }
             }
@@ -1117,7 +1117,7 @@ class GaclApi extends Gacl
      * @param string $note Note
      * @param string $section_value ACL Section Value
      */
-    public function edit_acl($acl_id, $aco_array, $aro_array, $aro_group_ids = NULL, $axo_array = NULL, $axo_group_ids = NULL, $allow = 1, $enabled = 1, $return_value = NULL, $note = NULL, $section_value = NULL): bool
+    public function edit_acl($acl_id, $aco_array, $aro_array, $aro_group_ids = null, $axo_array = null, $axo_group_ids = null, $allow = 1, $enabled = 1, $return_value = null, $note = null, $section_value = null): bool
     {
 
         $this->debug_text("edit_acl():");
@@ -1198,7 +1198,7 @@ class GaclApi extends Gacl
         $this->debug_text("del_acl(): deleted ACL ID: $acl_id");
         $this->db->CommitTrans();
 
-        return TRUE;
+        return true;
     }
 
 
@@ -1260,10 +1260,10 @@ class GaclApi extends Gacl
      * @param int    $level              Current level of depth
      * @param mixed  $formatted_groups   Pass the current formatted groups object for appending via recursion.
      */
-    public function format_groups($sorted_groups, $type = 'TEXT', $root_id = 0, $level = 0, $formatted_groups = NULL)
+    public function format_groups($sorted_groups, $type = 'TEXT', $root_id = 0, $level = 0, $formatted_groups = null)
     {
         if (!is_array($sorted_groups)) {
-            return FALSE;
+            return false;
         }
 
         if (!is_array($formatted_groups)) {
@@ -1318,7 +1318,7 @@ class GaclApi extends Gacl
                         $text = $name;
                         break;
                     default:
-                        return FALSE;
+                        return false;
                 }
 
                 $formatted_groups[$id] = $text;
@@ -1352,7 +1352,7 @@ class GaclApi extends Gacl
      * @param string $name Group Name
      * @param string $group_type Group Type, either 'ARO' or 'AXO'
      */
-    public function get_group_id($value = NULL, $name = NULL, $group_type = 'ARO')
+    public function get_group_id($value = null, $name = null, $group_type = 'ARO')
     {
 
         $this->debug_text("get_group_id(): Value: $value, Name: $name, Type: $group_type");
@@ -1426,7 +1426,7 @@ class GaclApi extends Gacl
 
         if (empty($group_id)) {
             $this->debug_text("get_group_children(): ID ($group_id) is empty, this is required");
-            return FALSE;
+            return false;
         }
 
         $query  = '
@@ -1566,7 +1566,7 @@ class GaclApi extends Gacl
                 break;
             default:
                 $this->debug_text('get_root_group_id(): Invalid Group Type: '. $group_type);
-                return FALSE;
+                return false;
         }
 
         $query = 'SELECT id FROM '. $table .' WHERE parent_id=0';
@@ -1574,7 +1574,7 @@ class GaclApi extends Gacl
 
         if (!is_object($rs)) {
             $this->debug_db('get_root_group_id');
-            return FALSE;
+            return false;
         }
 
         $row_count = $rs->recordCount();
@@ -1586,11 +1586,11 @@ class GaclApi extends Gacl
                 return $row[0];
             case 0:
                 $this->debug_text('get_root_group_id(): Returned 0 rows, you do not have a root group defined yet.');
-                return FALSE;
+                return false;
         }
 
         $this->debug_text('get_root_group_id(): Returned '. $row_count .' rows, can only return one. Your tree is very broken.');
-        return FALSE;
+        return false;
     }
 
     /*======================================================================*\
@@ -1674,13 +1674,13 @@ class GaclApi extends Gacl
             if (!is_object($rs)) {
                 $this->debug_db('add_group');
                 $this->db->RollbackTrans();
-                return FALSE;
+                return false;
             }
 
             if ($rs->rowCount() > 0) {
                 $this->debug_text('add_group (): A root group already exists.');
                 $this->db->RollbackTrans();
-                return FALSE;
+                return false;
             }
 
             $parent_lft = 0;
@@ -1689,7 +1689,7 @@ class GaclApi extends Gacl
             if (empty($parent_id)) {
                 $this->debug_text("add_group (): parent id ($parent_id) is empty, this is required");
                 $this->db->RollbackTrans();
-                return FALSE;
+                return false;
             }
 
             // grab parent details from database
@@ -1699,13 +1699,13 @@ class GaclApi extends Gacl
             if (!is_array($row)) {
                 $this->debug_db('add_group');
                 $this->db->RollbackTrans();
-                return FALSE;
+                return false;
             }
 
             if (empty($row)) {
                 $this->debug_text('add_group (): Parent ID: '. $parent_id .' not found.');
                 $this->db->RollbackTrans();
-                return FALSE;
+                return false;
             }
 
             $parent_lft = &$row[1];
@@ -1718,7 +1718,7 @@ class GaclApi extends Gacl
             if (!is_object($rs)) {
                 $this->debug_db('add_group');
                 $this->db->RollbackTrans();
-                return FALSE;
+                return false;
             }
 
             $query  = 'UPDATE '. $table .' SET lft=lft+2 WHERE lft>'. $this->db->Quote($parent_rgt);
@@ -1727,7 +1727,7 @@ class GaclApi extends Gacl
             if (!is_object($rs)) {
                 $this->debug_db('add_group');
                 $this->db->RollbackTrans();
-                return FALSE;
+                return false;
             }
         }
 
@@ -1737,7 +1737,7 @@ class GaclApi extends Gacl
         if (!is_object($rs)) {
             $this->debug_db('add_group');
             $this->db->RollbackTrans();
-            return FALSE;
+            return false;
         }
 
         $this->db->CommitTrans();
@@ -1871,26 +1871,26 @@ class GaclApi extends Gacl
 
         if (!is_object($rs)) {
             $this->debug_db('add_group_object');
-            return FALSE;
+            return false;
         }
 
         if ($rs->recordCount() != 1) {
             $this->debug_text('add_group_object(): Value ('. $object_value .') OR Section value ('. $object_section_value .') is invalid. Does this object exist?');
-            return FALSE;
+            return false;
         }
 
         $row = $rs->FetchRow();
 
         if ($row[1] != $group_id) {
             $this->debug_text('add_group_object(): Group ID ('. $group_id .') is invalid. Does this group exist?');
-            return FALSE;
+            return false;
         }
 
         // Group_ID == Member
         if ($row[1] == $row[2]) {
             $this->debug_text('add_group_object(): Object: ('. $object_section_value .' -> '. $object_value .') is already a member of Group: ('. $group_id .')');
             // Object is already assigned to group. Return true.
-            return TRUE;
+            return true;
         }
 
         $object_id = $row[0];
@@ -1900,12 +1900,12 @@ class GaclApi extends Gacl
 
         if (!is_object($rs)) {
             $this->debug_db('add_group_object');
-            return FALSE;
+            return false;
         }
 
         $this->debug_text('add_group_object(): Added Object: '. $object_id .' to Group ID: '. $group_id);
 
-        return TRUE;
+        return true;
     }
 
     /**
@@ -1944,7 +1944,7 @@ class GaclApi extends Gacl
 
         if (!$object_id = $this->get_object_id($object_section_value, $object_value, $group_type)) {
             $this->debug_text("del_group_object (): Group ID ($group_id) OR Value ($object_value) OR Section value ($object_section_value) is invalid. Does this object exist?");
-            return FALSE;
+            return false;
         }
 
         $query = 'DELETE FROM '. $table .' WHERE group_id='. $this->db->Quote($group_id) .' AND '. $group_type .'_id='. $this->db->Quote($object_id);
@@ -1971,7 +1971,7 @@ class GaclApi extends Gacl
      * @param int $parent_id Parent ID #
      * @param string $group_type Group Type, either 'ARO' or 'AXO'
      */
-    public function edit_group($group_id, $value = NULL, $name = NULL, $parent_id = NULL, $group_type = 'ARO'): bool
+    public function edit_group($group_id, $value = null, $name = null, $parent_id = null, $group_type = 'ARO'): bool
     {
         $this->debug_text("edit_group(): ID: $group_id Name: $name Value: $value Parent ID: $parent_id Group Type: $group_type");
 
@@ -1988,12 +1988,12 @@ class GaclApi extends Gacl
 
         if (empty($group_id)) {
             $this->debug_text('edit_group(): Group ID ('. $group_id .') is empty, this is required');
-            return FALSE;
+            return false;
         }
 
         if (!is_array($curr = $this->get_group_data($group_id, $group_type))) {
             $this->debug_text('edit_group(): Invalid Group ID: '. $group_id);
-            return FALSE;
+            return false;
         }
 
         $name = trim((string) $name);
@@ -2011,7 +2011,7 @@ class GaclApi extends Gacl
         if (!empty($parent_id)) {
             if ($group_id == $parent_id) {
                 $this->debug_text("edit_group(): Groups can't be a parent to themselves. Incest is bad. ;)");
-                return FALSE;
+                return false;
             }
 
             // Make sure we don't re-parent to our own children.
@@ -2020,7 +2020,7 @@ class GaclApi extends Gacl
             if (is_array($children_ids)) {
                 if (@in_array($parent_id, $children_ids)) {
                     $this->debug_text("edit_group(): Groups can't be re-parented to their own children, this would be incestuous!");
-                    return FALSE;
+                    return false;
                 }
             }
             unset($children_ids);
@@ -2028,7 +2028,7 @@ class GaclApi extends Gacl
             // make sure parent exists
             if (!$this->get_group_data($parent_id, $group_type)) {
                 $this->debug_text('edit_group(): Parent Group ('. $parent_id .") doesn't exist");
-                return FALSE;
+                return false;
             }
         }
 
@@ -2051,7 +2051,7 @@ class GaclApi extends Gacl
 
         if (empty($set)) {
             $this->debug_text('edit_group(): Nothing to update.');
-            return FALSE;
+            return false;
         }
 
         $this->db->BeginTrans();
@@ -2062,7 +2062,7 @@ class GaclApi extends Gacl
         if (!is_object($rs)) {
             $this->debug_db('edit_group');
             $this->db->RollbackTrans();
-            return FALSE;
+            return false;
         }
 
         $this->debug_text('edit_group(): Modified group ID: '. $group_id);
@@ -2071,13 +2071,13 @@ class GaclApi extends Gacl
         if (!empty($parent_id)) {
             if (!$this->_rebuild_tree($table, $this->get_root_group_id($group_type))) {
                 $this->db->RollbackTrans();
-                return FALSE;
+                return false;
             }
         }
 
         $this->db->CommitTrans();
 
-        return TRUE;
+        return true;
     }
 
     /**
@@ -2089,7 +2089,7 @@ class GaclApi extends Gacl
      * @param int $group_id Group ID #
      * @param int $left Left value of Group
      */
-    public function rebuild_tree($group_type = 'ARO', $group_id = NULL, $left = 1): bool
+    public function rebuild_tree($group_type = 'ARO', $group_id = null, $left = 1): bool
     {
         $this->debug_text("rebuild_tree(): Group Type: $group_type Group ID: $group_id Left: $left");
 
@@ -2110,22 +2110,22 @@ class GaclApi extends Gacl
                 $this->debug_text('rebuild_tree(): No Group ID Specified, using Root Group ID: '. $group_id);
             } else {
                 $this->debug_text('rebuild_tree(): A Root group could not be found, are there any groups defined?');
-                return FALSE;
+                return false;
             }
         }
 
         $this->db->BeginTrans();
         $rebuilt = $this->_rebuild_tree($table, $group_id, $left);
 
-        if ($rebuilt === FALSE) {
+        if ($rebuilt === false) {
             $this->debug_text('rebuild_tree(): Error rebuilding tree!');
             $this->db->RollbackTrans();
-            return FALSE;
+            return false;
         }
 
         $this->db->CommitTrans();
         $this->debug_text('rebuild_tree(): Tree rebuilt.');
-        return TRUE;
+        return true;
     }
     /**
      * Utility recursive function called by rebuild_tree()
@@ -2146,7 +2146,7 @@ class GaclApi extends Gacl
 
         if (!is_object($rs)) {
             $this->debug_db('_rebuild_tree');
-            return FALSE;
+            return false;
         }
 
         // the right value of this node is the left value + 1
@@ -2159,8 +2159,8 @@ class GaclApi extends Gacl
             // incremented by the rebuild_tree function
             $right = $this->_rebuild_tree($table, $row[0], $right);
 
-            if ($right === FALSE) {
-                return FALSE;
+            if ($right === false) {
+                return false;
             }
         }
 
@@ -2171,7 +2171,7 @@ class GaclApi extends Gacl
 
         if (!is_object($rs)) {
             $this->debug_db('_rebuild_tree');
-            return FALSE;
+            return false;
         }
 
         // return the right value of this node + 1
@@ -2187,7 +2187,7 @@ class GaclApi extends Gacl
      * @param bool $reparent_children If TRUE, child groups of this group will be reparented to the current group's parent.
      * @param string $group_type Group Type, either 'ARO' or 'AXO'
      */
-    public function del_group($group_id, $reparent_children = TRUE, $group_type = 'ARO'): bool
+    public function del_group($group_id, $reparent_children = true, $group_type = 'ARO'): bool
     {
 
         switch (strtolower(trim((string) $group_type))) {
@@ -2239,16 +2239,16 @@ class GaclApi extends Gacl
             if (($child_count > 1) and $reparent_children) {
                 $this->debug_text('del_group (): You cannot delete the root group and reparent children, this would create multiple root groups.');
                 $this->db->RollbackTrans();
-                return FALSE;
+                return false;
             }
         }
 
-        $success = FALSE;
+        $success = false;
 
         /*
          * Handle children here.
          */
-        switch (TRUE) {
+        switch (true) {
             // there are no child groups, just delete group
             case !is_array($children_ids):
             case count($children_ids) == 0:
@@ -2291,9 +2291,9 @@ class GaclApi extends Gacl
                     break;
                 }
 
-                $success = TRUE;
+                $success = true;
                 break;
-            case $reparent_children == TRUE:
+            case $reparent_children == true:
                 // remove acl maps
                 $query = 'DELETE FROM '. $groups_map_table .' WHERE group_id='. $this->db->Quote($group_id);
                 $rs = $this->db->Execute($query);
@@ -2349,7 +2349,7 @@ class GaclApi extends Gacl
                     break;
                 }
 
-                $success = TRUE;
+                $success = true;
                 break;
             default:
                 // make list of group and all children
@@ -2395,7 +2395,7 @@ class GaclApi extends Gacl
                     break;
                 }
 
-                $success = TRUE;
+                $success = true;
         }
 
         // if the delete failed, rollback the trans and return false
@@ -2427,7 +2427,7 @@ class GaclApi extends Gacl
      * @param int $return_hidden Returns hidden objects if 1, leaves them out otherwise.
      * @param string $object_type Object Type, either 'ACO', 'ARO', 'AXO', or 'ACL'
      */
-    public function get_object($section_value = null, $return_hidden = 1, $object_type = NULL)
+    public function get_object($section_value = null, $return_hidden = 1, $object_type = null)
     {
 
         switch (strtolower(trim((string) $object_type))) {
@@ -2449,7 +2449,7 @@ class GaclApi extends Gacl
                 break;
             default:
                 $this->debug_text('get_object(): Invalid Object Type: '. $object_type);
-                return FALSE;
+                return false;
         }
 
         $this->debug_text("get_object(): Section Value: $section_value Object Type: $object_type");
@@ -2493,7 +2493,7 @@ class GaclApi extends Gacl
      * @param string $object_type Object Type, either 'ARO' or 'AXO' (groupable types)
      */
 
-    public function get_ungrouped_objects($return_hidden = 1, $object_type = NULL)
+    public function get_ungrouped_objects($return_hidden = 1, $object_type = null)
     {
 
         switch (strtolower(trim((string) $object_type))) {
@@ -2507,7 +2507,7 @@ class GaclApi extends Gacl
                 break;
             default:
                 $this->debug_text('get_ungrouped_objects(): Invalid Object Type: '. $object_type);
-                return FALSE;
+                return false;
         }
 
            $this->debug_text("get_ungrouped_objects(): Object Type: $object_type");
@@ -2551,7 +2551,7 @@ class GaclApi extends Gacl
      * @param int $return_hidden Returns hidden objects if 1, does not if 0
      * @param string $object_type Object Type, either 'ACO', 'ARO', 'AXO'
      */
-    public function get_objects($section_value = NULL, $return_hidden = 1, $object_type = NULL)
+    public function get_objects($section_value = null, $return_hidden = 1, $object_type = null)
     {
         switch (strtolower(trim((string) $object_type))) {
             case 'aco':
@@ -2568,7 +2568,7 @@ class GaclApi extends Gacl
                 break;
             default:
                 $this->debug_text('get_objects(): Invalid Object Type: '. $object_type);
-                return FALSE;
+                return false;
         }
 
         $this->debug_text("get_objects(): Section Value: $section_value Object Type: $object_type");
@@ -2593,7 +2593,7 @@ class GaclApi extends Gacl
 
         if (!is_object($rs)) {
             $this->debug_db('get_objects');
-            return FALSE;
+            return false;
         }
 
         $retarr = [];
@@ -2614,7 +2614,7 @@ class GaclApi extends Gacl
      * @param int $object_id Object ID #
      * @param string $object_type Object Type, either 'ACO', 'ARO', 'AXO'
      */
-    public function get_object_data($object_id, $object_type = NULL)
+    public function get_object_data($object_id, $object_type = null)
     {
 
         switch (strtolower(trim((string) $object_type))) {
@@ -2632,7 +2632,7 @@ class GaclApi extends Gacl
                 break;
             default:
                 $this->debug_text('get_object_data(): Invalid Object Type: '. $object_type);
-                return FALSE;
+                return false;
         }
 
         $this->debug_text("get_object_data(): Object ID: $object_id Object Type: $object_type");
@@ -2652,7 +2652,7 @@ class GaclApi extends Gacl
 
         if ($rs->recordCount() < 1) {
             $this->debug_text('get_object_data(): Returned  '. $row_count .' rows');
-            return FALSE;
+            return false;
         }
 
         // Return all objects
@@ -2668,7 +2668,7 @@ class GaclApi extends Gacl
      * @param string $value Object Value
      * @param string $object_type Object Type, either 'ACO', 'ARO', 'AXO'
      */
-    public function get_object_id($section_value, $value, $object_type = NULL)
+    public function get_object_id($section_value, $value, $object_type = null)
     {
 
         switch (strtolower(trim((string) $object_type))) {
@@ -2686,7 +2686,7 @@ class GaclApi extends Gacl
                 break;
             default:
                 $this->debug_text('get_object_id(): Invalid Object Type: '. $object_type);
-                return FALSE;
+                return false;
         }
 
         $this->debug_text("get_object_id(): Section Value: $section_value Value: $value Object Type: $object_type");
@@ -2738,7 +2738,7 @@ class GaclApi extends Gacl
      * @param int $object_id Object ID #
      * @param string $object_type Object Type, either 'ACO', 'ARO', or 'AXO'
      */
-    public function get_object_section_value($object_id, $object_type = NULL)
+    public function get_object_section_value($object_id, $object_type = null)
     {
 
         switch (strtolower(trim((string) $object_type))) {
@@ -2756,7 +2756,7 @@ class GaclApi extends Gacl
                 break;
             default:
                 $this->debug_text('get_object_section_value(): Invalid Object Type: '. $object_type);
-                return FALSE;
+                return false;
         }
 
         $this->debug_text("get_object_section_value(): Object ID: $object_id Object Type: $object_type");
@@ -2826,12 +2826,12 @@ class GaclApi extends Gacl
                 break;
             default:
                 $this->debug_text('get_object_groups(): Invalid Object Type: '. $object_type);
-                return FALSE;
+                return false;
         }
 
         if (empty($object_id)) {
             $this->debug_text('get_object_groups(): Object ID: ('. $object_id .') is empty, this is required');
-            return FALSE;
+            return false;
         }
 
         if (strtoupper((string) $option) === 'RECURSE') {
@@ -2852,7 +2852,7 @@ class GaclApi extends Gacl
 
         if (!is_object($rs)) {
             $this->debug_db('get_object_groups');
-            return FALSE;
+            return false;
         }
 
         $retarr = [];
@@ -2876,7 +2876,7 @@ class GaclApi extends Gacl
      * @param int $hidden Hidden Flag, either 1 to hide, or 0 to show.
      * @param string $object_type Object Type, either 'ACO', 'ARO', or 'AXO'
      */
-    public function add_object($section_value, $name, $value = 0, $order = 0, $hidden = 0, $object_type = NULL)
+    public function add_object($section_value, $name, $value = 0, $order = 0, $hidden = 0, $object_type = null)
     {
 
         switch (strtolower(trim((string) $object_type))) {
@@ -2897,7 +2897,7 @@ class GaclApi extends Gacl
                 break;
             default:
                 $this->debug_text('add_object(): Invalid Object Type: '. $object_type);
-                return FALSE;
+                return false;
         }
 
         $this->debug_text("add_object(): Section Value: $section_value Value: $value Order: $order Name: $name Object Type: $object_type");
@@ -2908,7 +2908,7 @@ class GaclApi extends Gacl
         $order = trim((string) $order);
         $hidden = intval($hidden);
 
-        if ($order == NULL or $order == '') {
+        if ($order == null or $order == '') {
             $order = 0;
         }
 
@@ -2937,7 +2937,7 @@ class GaclApi extends Gacl
 
         if (!is_object($rs)) {
             $this->debug_db('add_object');
-            return FALSE;
+            return false;
         }
 
         if ($rs->recordCount() != 1) {
@@ -2979,7 +2979,7 @@ class GaclApi extends Gacl
      * @param int $hidden Hidden Flag, either 1 to hide, or 0 to show
      * @param string $object_type Object Type, either 'ACO', 'ARO', or 'AXO'
      */
-    public function edit_object($object_id, $section_value, $name, $value = 0, $order = 0, $hidden = 0, $object_type = NULL): bool
+    public function edit_object($object_id, $section_value, $name, $value = 0, $order = 0, $hidden = 0, $object_type = null): bool
     {
 
         switch (strtolower(trim((string) $object_type))) {
@@ -3061,7 +3061,7 @@ class GaclApi extends Gacl
             if (!is_object($rs)) {
                 $this->debug_db('edit_object');
                 $this->db->RollbackTrans();
-                return FALSE;
+                return false;
             }
 
             $this->debug_text('edit_object(): Modified Map Value: '. $value .' Section Value: '. $section_value);
@@ -3069,7 +3069,7 @@ class GaclApi extends Gacl
 
         $this->db->CommitTrans();
 
-        return TRUE;
+        return true;
     }
 
     /**
@@ -3083,7 +3083,7 @@ class GaclApi extends Gacl
      * @param string $object_type Object Type, either 'ACO', 'ARO', or 'AXO'
      * @param bool $erase Erases all referencing objects if TRUE, leaves them alone otherwise.
      */
-    public function del_object($object_id, $object_type = NULL, $erase = FALSE): bool
+    public function del_object($object_id, $object_type = null, $erase = false): bool
     {
 
         switch (strtolower(trim((string) $object_type))) {
@@ -3108,7 +3108,7 @@ class GaclApi extends Gacl
                 break;
             default:
                 $this->debug_text('del_object(): Invalid Object Type: '. $object_type);
-                return FALSE;
+                return false;
         }
 
         $this->debug_text("del_object(): ID: $object_id Object Type: $object_type, Erase all referencing objects: $erase");
@@ -3132,7 +3132,7 @@ class GaclApi extends Gacl
         if (empty($object)) {
             $this->debug_text('del_object(): The specified object ('. strtoupper($object_type) .' ID: '. $object_id .') could not be found.');
             $this->db->RollbackTrans();
-            return FALSE;
+            return false;
         }
 
         $section_value = $object[0];
@@ -3234,7 +3234,7 @@ class GaclApi extends Gacl
             return true;
         } // End of "if ($erase)"
 
-        $groups_ids = FALSE;
+        $groups_ids = false;
 
         if ($object_type === 'axo' or $object_type === 'aro') {
             // If the object is "groupable" (may become unnecessary,
@@ -3291,7 +3291,7 @@ class GaclApi extends Gacl
      * @param string $value Object Value
      * @param string $object_type Object Type, either 'ACO', 'ARO', 'AXO', or 'ACL'
      */
-    public function get_object_section_section_id($name = NULL, $value = NULL, $object_type = NULL)
+    public function get_object_section_section_id($name = null, $value = null, $object_type = null)
     {
         $this->debug_text("get_object_section_section_id(): Value: $value Name: $name Object Type: $object_type");
 
@@ -3306,7 +3306,7 @@ class GaclApi extends Gacl
                 break;
             default:
                 $this->debug_text('get_object_section_section_id(): Invalid Object Type ('. $object_type . ')');
-                return FALSE;
+                return false;
         }
 
         $name = trim($name ?? '');
@@ -3314,7 +3314,7 @@ class GaclApi extends Gacl
 
         if (empty($name) and empty($value)) {
             $this->debug_text('get_object_section_section_id(): Both Name ('. $name .') and Value ('. $value .') are empty, you must specify at least one.');
-            return FALSE;
+            return false;
         }
 
         $query = 'SELECT id FROM '. $object_sections_table;
@@ -3335,7 +3335,7 @@ class GaclApi extends Gacl
 
         if (!is_object($rs)) {
             $this->debug_db('get_object_section_section_id');
-            return FALSE;
+            return false;
         }
 
         $row_count = $rs->recordCount();
@@ -3351,12 +3351,12 @@ class GaclApi extends Gacl
         // should only ever occur when using name as values are unique.
         if ($row_count > 1) {
             $this->debug_text('get_object_section_section_id(): Returned '. $row_count .' rows, can only return one. Please search by value not name, or make your names unique.');
-            return FALSE;
+            return false;
         }
 
         // No rows returned, no matching section found
         $this->debug_text('get_object_section_section_id(): Returned '. $row_count .' rows, no matching section found.');
-        return FALSE;
+        return false;
     }
 
     /**
@@ -3370,7 +3370,7 @@ class GaclApi extends Gacl
      * @param int $hidden Hidden flag, hides section if 1, shows section if 0
      * @param string $object_type Object Type, either 'ACO', 'ARO', 'AXO', or 'ACL'
      */
-    public function add_object_section($name, $value = 0, $order = 0, $hidden = 0, $object_type = NULL)
+    public function add_object_section($name, $value = 0, $order = 0, $hidden = 0, $object_type = null)
     {
 
         switch (strtolower(trim((string) $object_type))) {
@@ -3399,7 +3399,7 @@ class GaclApi extends Gacl
         $order = trim((string) $order);
         $hidden = intval($hidden);
 
-        if ($order == NULL or $order == '') {
+        if ($order == null or $order == '') {
             $order = 0;
         }
 
@@ -3438,7 +3438,7 @@ class GaclApi extends Gacl
      * @param int $hidden Hidden Flag, hide object section if 1, show if 0
      * @param string $object_type Object Type, either 'ACO', 'ARO', 'AXO', or 'ACL'
      */
-    public function edit_object_section($object_section_id, $name, $value = 0, $order = 0, $hidden = 0, $object_type = NULL): bool
+    public function edit_object_section($object_section_id, $name, $value = 0, $order = 0, $hidden = 0, $object_type = null): bool
     {
 
         switch (strtolower(trim((string) $object_type))) {
@@ -3467,7 +3467,7 @@ class GaclApi extends Gacl
                 break;
             default:
                 $this->debug_text('edit_object_section(): Invalid Object Type: '. $object_type);
-                return FALSE;
+                return false;
         }
 
         $this->debug_text("edit_object_section(): ID: $object_section_id Value: $value Order: $order Name: $name Object Type: $object_type");
@@ -3574,7 +3574,7 @@ class GaclApi extends Gacl
      * @param string $object_type Object Type, either 'ACO', 'ARO', 'AXO', or 'ACL'
      * @param bool $erase Erases all section objects assigned to the section
      */
-    public function del_object_section($object_section_id, $object_type = NULL, $erase = FALSE): bool
+    public function del_object_section($object_section_id, $object_type = null, $erase = false): bool
     {
 
         switch (strtolower(trim((string) $object_type))) {
@@ -3624,7 +3624,7 @@ class GaclApi extends Gacl
                     if ($object_type === 'acl') {
                         $this->del_acl($id);
                     } else {
-                        $this->del_object($id, $object_type, TRUE);
+                        $this->del_object($id, $object_type, true);
                     }
                 }
             }
@@ -3668,7 +3668,7 @@ class GaclApi extends Gacl
      * @param string $section_value Section Value
      * @param string $object_type Object Type, either 'ACO', 'ARO', or 'AXO'
      */
-    public function get_section_data($section_value, $object_type = NULL)
+    public function get_section_data($section_value, $object_type = null)
     {
 
         switch (strtolower(trim((string) $object_type))) {
@@ -3686,7 +3686,7 @@ class GaclApi extends Gacl
                 break;
             default:
                 $this->debug_text('get_section_data(): Invalid Object Type: '. $object_type);
-                return FALSE;
+                return false;
         }
 
         $this->debug_text("get_section_data(): Section Value: $section_value Object Type: $object_type");
@@ -3753,6 +3753,6 @@ class GaclApi extends Gacl
                     $result = $this->db->Execute($value);
             }
 
-            return TRUE;
+            return true;
     }
 }
