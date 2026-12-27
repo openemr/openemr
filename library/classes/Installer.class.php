@@ -1653,6 +1653,7 @@ $config = ' . $configMarker . '; /////////////
         // failure in Kubernetes CI.
         $this->installAuditChainKey();
         if (!$this->openLedgerHasChainKey()) {
+            $this->error_message = 'The audit chain key was not stored.';
             return false;
         }
 
