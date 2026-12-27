@@ -31,14 +31,17 @@ class FPDF
     protected $CurPageSize;        // current page size
     protected $CurRotation;        // current page rotation
     protected $PageInfo;           // page-related data
-    protected $wPt, $hPt;          // dimensions of current page in points
-    public $w, $h;              // dimensions of current page in user unit
+    protected $wPt;                // width of current page in points
+    protected $hPt;                // height of current page in points
+    public $w;                     // width of current page in user unit
+    public $h;                     // height of current page in user unit
     protected $lMargin;            // left margin
     protected $tMargin;            // top margin
     protected $rMargin;            // right margin
     protected $bMargin;            // page break margin
     protected $cMargin;            // cell margin
-    protected $x, $y;              // current position in user unit
+    protected $x;                  // current x position in user unit
+    protected $y;                  // current y position in user unit
     protected $lasth;              // height of last printed cell
     protected $LineWidth;          // line width in user unit
     protected $fontpath;           // path containing fonts
