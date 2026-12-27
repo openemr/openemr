@@ -23,12 +23,22 @@ final class MenuRoleAuditTest extends TestCase
     {
         $comment = MenuRoleAudit::comment('Main menu role', 'clerk', 'standard', 'answering');
 
-        $this->assertSame('Main menu role for clerk changed from standard to answering', $comment);
+        $this->assertSame('Main menu role for clerk changed from "standard" to "answering"', $comment);
     }
 
     public function testTheSameRoleWritesNothing(): void
     {
         $this->assertNull(MenuRoleAudit::comment('Main menu role', 'clerk', 'standard', 'standard'));
+    }
+
+    public function testARoleThatContainsToStaysDistinct(): void
+    {
+        $left = MenuRoleAudit::comment('Main menu role', 'clerk', 'a to b', 'c');
+        $right = MenuRoleAudit::comment('Main menu role', 'clerk', 'a', 'b to c');
+
+        $this->assertNotSame($left, $right);
+        $this->assertSame('Main menu role for clerk changed from "a to b" to "c"', $left);
+        $this->assertSame('Main menu role for clerk changed from "a" to "b to c"', $right);
     }
 
     public function testAValuePastTheColumnIsTheStoredRole(): void
@@ -38,7 +48,7 @@ final class MenuRoleAuditTest extends TestCase
         $this->assertSame($stored, MenuRoleAudit::stored($long));
         $this->assertNull(MenuRoleAudit::comment('Main menu role', 'clerk', $stored, $long));
         $this->assertSame(
-            'Main menu role for clerk changed from standard to ' . $stored,
+            'Main menu role for clerk changed from "standard" to "' . $stored . '"',
             MenuRoleAudit::comment('Main menu role', 'clerk', 'standard', $long)
         );
     }

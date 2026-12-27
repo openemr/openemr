@@ -364,6 +364,10 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                     $main = $roleRow['main_menu_role'] ?? null;
                     $patient = $roleRow['patient_menu_role'] ?? null;
                     $roleUser = is_string($username) ? $username : '';
+                    if (is_int($roleUserId) || (is_string($roleUserId) && ctype_digit($roleUserId))) {
+                        $roleId = (string) $roleUserId;
+                        $roleUser = $roleUser === '' ? $roleId : $roleUser . ' (' . $roleId . ')';
+                    }
                     $oldMain = is_string($main) ? $main : '';
                     $oldPatient = is_string($patient) ? $patient : '';
                     $pending = [];
@@ -423,10 +427,18 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                 ]);
             };
             $recordRole = false;
-            try {
-                $recordRole = $roleLogger->recordsSecurityAdministration($actorName);
-            } catch (\Doctrine\DBAL\Exception $roleAuditFailure) {
-                $logRoleAuditFailure($roleAuditFailure, null);
+            if ($roleEvents !== []) {
+                try {
+                    $recordRole = $roleLogger->recordsSecurityAdministration($actorName);
+                } catch (\Doctrine\DBAL\Exception $roleAuditFailure) {
+                    $saved = [];
+                    foreach ($roleEvents as $roleComment) {
+                        if (is_string($roleComment)) {
+                            $saved[] = $roleComment;
+                        }
+                    }
+                    $logRoleAuditFailure($roleAuditFailure, implode("\n", $saved));
+                }
             }
             if ($recordRole) {
                 foreach ($roleEvents as $roleComment) {

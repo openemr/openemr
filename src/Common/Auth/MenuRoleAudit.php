@@ -42,6 +42,16 @@ final class MenuRoleAudit
             return null;
         }
 
-        return $label . ' for ' . $username . ' changed from ' . $from . ' to ' . $to;
+        return $label . ' for ' . $username
+            . ' changed from "' . self::shown($from) . '" to "' . self::shown($to) . '"';
+    }
+
+    /**
+     * A quote inside a role stays inside its own pair, so two roles that
+     * both contain the word "to" cannot form the same sentence.
+     */
+    private static function shown(string $role): string
+    {
+        return str_replace(['\\', '"'], ['\\\\', '\\"'], $role);
     }
 }
