@@ -423,8 +423,9 @@ class FPDF
         $cw = &$this->CurrentFont['cw'];
         $w = 0;
         $l = strlen($s);
-        for ($i=0; $i<$l; $i++)
-        $w += $cw[$s[$i]];
+        for ($i=0; $i<$l; $i++) {
+            $w += $cw[$s[$i]];
+        }
         return $w*$this->FontSize/1000;
     }
 
@@ -1551,16 +1552,19 @@ class FPDF
     protected function _putpages()
     {
         $nb = $this->page;
-        for ($n=1; $n<=$nb; $n++)
-        $this->PageInfo[$n]['n'] = $this->n+1+2*($n-1);
-        for ($n=1; $n<=$nb; $n++)
-        $this->_putpage($n);
+        for ($n=1; $n<=$nb; $n++) {
+            $this->PageInfo[$n]['n'] = $this->n+1+2*($n-1);
+        }
+        for ($n=1; $n<=$nb; $n++) {
+            $this->_putpage($n);
+        }
     // Pages root
         $this->_newobj(1);
         $this->_put('<</Type /Pages');
         $kids = '/Kids [';
-        for ($n=1; $n<=$nb; $n++)
-        $kids .= $this->PageInfo[$n]['n'].' 0 R ';
+        for ($n=1; $n<=$nb; $n++) {
+            $kids .= $this->PageInfo[$n]['n'].' 0 R ';
+        }
         $this->_put($kids.']');
         $this->_put('/Count '.$nb);
         if ($this->DefOrientation=='P') {
@@ -1664,15 +1668,17 @@ class FPDF
                 $this->_newobj();
                 $cw = &$font['cw'];
                 $s = '[';
-                for ($i=32; $i<=255; $i++)
-                $s .= $cw[chr($i)].' ';
+                for ($i=32; $i<=255; $i++) {
+                    $s .= $cw[chr($i)].' ';
+                }
                 $this->_put($s.']');
                 $this->_put('endobj');
                 // Descriptor
                 $this->_newobj();
                 $s = '<</Type /FontDescriptor /FontName /'.$name;
-                foreach ($font['desc'] as $k => $v)
-                $s .= ' /'.$k.' '.$v;
+                foreach ($font['desc'] as $k => $v) {
+                    $s .= ' /'.$k.' '.$v;
+                }
                 if (!empty($font['file'])) {
                     $s .= ' /FontFile'.($type=='Type1' ? '' : '2').' '.$this->FontFiles[$font['file']]['n'].' 0 R';
                 }
@@ -1768,8 +1774,9 @@ class FPDF
         }
         if (isset($info['trns']) && is_array($info['trns'])) {
             $trns = '';
-            for ($i=0; $i<count($info['trns']); $i++)
-            $trns .= $info['trns'][$i].' '.$info['trns'][$i].' ';
+            for ($i=0; $i<count($info['trns']); $i++) {
+                $trns .= $info['trns'][$i].' '.$info['trns'][$i].' ';
+            }
             $this->_put('/Mask ['.$trns.']');
         }
         if (isset($info['smask'])) {
@@ -1792,16 +1799,18 @@ class FPDF
 
     protected function _putxobjectdict()
     {
-        foreach ($this->images as $image)
-        $this->_put('/I'.$image['i'].' '.$image['n'].' 0 R');
+        foreach ($this->images as $image) {
+            $this->_put('/I'.$image['i'].' '.$image['n'].' 0 R');
+        }
     }
 
     protected function _putresourcedict()
     {
         $this->_put('/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]');
         $this->_put('/Font <<');
-        foreach ($this->fonts as $font)
-        $this->_put('/F'.$font['i'].' '.$font['n'].' 0 R');
+        foreach ($this->fonts as $font) {
+            $this->_put('/F'.$font['i'].' '.$font['n'].' 0 R');
+        }
         $this->_put('>>');
         $this->_put('/XObject <<');
         $this->_putxobjectdict();
@@ -1824,8 +1833,9 @@ class FPDF
     {
         $this->metadata['Producer'] = 'FPDF '.FPDF_VERSION;
         $this->metadata['CreationDate'] = 'D:'.@date('YmdHis');
-        foreach ($this->metadata as $key => $value)
-        $this->_put('/'.$key.' '.$this->_textstring($value));
+        foreach ($this->metadata as $key => $value) {
+            $this->_put('/'.$key.' '.$this->_textstring($value));
+        }
     }
 
     protected function _putcatalog()
@@ -1885,8 +1895,9 @@ class FPDF
         $this->_put('xref');
         $this->_put('0 '.($this->n+1));
         $this->_put('0000000000 65535 f ');
-        for ($i=1; $i<=$this->n; $i++)
-        $this->_put(sprintf('%010d 00000 n ', $this->offsets[$i]));
+        for ($i=1; $i<=$this->n; $i++) {
+            $this->_put(sprintf('%010d 00000 n ', $this->offsets[$i]));
+        }
     // Trailer
         $this->_put('trailer');
         $this->_put('<<');

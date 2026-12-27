@@ -361,11 +361,13 @@ class smtp_class
                 function_exists($getmxrr)
                 && $getmxrr($domain, $hosts, $weights)
             ) {
-                for ($host=0; $host<count($hosts); $host++)
+                for ($host=0; $host<count($hosts); $host++) {
                     $mxhosts[$weights[$host]]=$hosts[$host];
+                }
                 KSort($mxhosts);
-                for (Reset($mxhosts),$host=0; $host<count($mxhosts); Next($mxhosts),$host++)
+                for (Reset($mxhosts),$host=0; $host<count($mxhosts); Next($mxhosts),$host++) {
                     $hosts[$host]=$mxhosts[Key($mxhosts)];
+                }
             } else {
                 if (strcmp(@gethostbyname($domain), (string) $domain)!=0) {
                     $hosts[]=$domain;
@@ -502,8 +504,9 @@ class smtp_class
                         $mechanisms=[$this->authentication_mechanism];
                     } else {
                         $mechanisms=[];
-                        for ($authentication=$this->Tokenize($this->esmtp_extensions["AUTH"], " "); strlen((string) $authentication); $authentication=$this->Tokenize(" "))
+                        for ($authentication=$this->Tokenize($this->esmtp_extensions["AUTH"], " "); strlen((string) $authentication); $authentication=$this->Tokenize(" ")) {
                             $mechanisms[]=$authentication;
+                        }
                     }
                     $credentials=[
                         "user"=>$this->user,
@@ -797,8 +800,9 @@ class smtp_class
                     $success
                     && ($success=$this->StartData())
                 ) {
-                    for ($header_data="",$header=0; $header<count($headers); $header++)
+                    for ($header_data="",$header=0; $header<count($headers); $header++) {
                         $header_data.=$headers[$header]."\r\n";
+                    }
                     if (($success=$this->SendData($header_data."\r\n"))) {
                         $this->PrepareData($body, $body_data);
                         $success=$this->SendData($body_data);
