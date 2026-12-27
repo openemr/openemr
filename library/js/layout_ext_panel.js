@@ -22,9 +22,19 @@ function oeLayoutExtPlace(panel, anchor, viewportWidth, topOf) {
     var y = topOf(anchor) + anchor.offsetHeight;
     var viewH = window.innerHeight || document.body.clientHeight;
     var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var bar = document.querySelector('nav.fixed-top, .navbar.fixed-top');
+    var clearance = 8;
+    if (bar) {
+        clearance = Math.max(8, Math.round(bar.getBoundingClientRect().bottom) + 8);
+    }
+    var available = Math.max(120, viewH - clearance - 8);
+    panel.style.maxHeight = available + 'px';
     var panelH = panel.offsetHeight || 200;
-    if (y + panelH > scrollY + viewH) {
-        y = Math.max(scrollY + 8, scrollY + viewH - Math.min(panelH, viewH - 16));
+    if (y + panelH > scrollY + viewH - 8) {
+        y = Math.max(scrollY + clearance, scrollY + viewH - 8 - panelH);
+    }
+    if (y < scrollY + clearance) {
+        y = scrollY + clearance;
     }
     return { x: x, y: y };
 }

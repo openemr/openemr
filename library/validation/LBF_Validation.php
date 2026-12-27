@@ -51,9 +51,10 @@ class LbfValidation
                     if (is_array($validation_arr)) {
                         $format = $validation_arr['format'] ?? null;
                         if (is_array($format) && isset($format['pattern']) && is_string($format['pattern'])) {
-                            $validation_arr['format']['pattern'] = \OpenEMR\Common\Forms\LayoutFieldConstraint::repairPattern(
+                            $format['pattern'] = \OpenEMR\Common\Forms\LayoutFieldConstraint::repairPattern(
                                 $format['pattern']
                             );
+                            $validation_arr['format'] = $format;
                         }
                     }
                 } else {

@@ -324,7 +324,7 @@ if (
         $fieldKey = is_string($field_id) ? $field_id : '';
         $layoutRule = $fieldKey !== '' ? ($layoutRules['form_' . $fieldKey] ?? null) : null;
         if (($data_type === 4 || $data_type === '4') && is_array($layoutRule)) {
-            $postedDate = $_POST['form_' . $fieldKey] ?? null;
+            $postedDate = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_' . $fieldKey] ?? null;
             $typedFormat = $layoutRule['format'] ?? null;
             if (
                 is_string($postedDate)
@@ -429,22 +429,22 @@ if (
     if (!empty($newPatientData)) {
         if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
             $employerService = new EmployerService();
-            $employerFields = [];
+            $touchedEmployer = false;
             foreach (['occupation', 'industry'] as $employerName) {
                 if (array_key_exists($employerName, $newPatientData)) {
-                    $employerFields[$employerName] = $newPatientData[$employerName];
+                    $touchedEmployer = true;
                 }
             }
-            if ($employerFields !== []) {
+            if ($touchedEmployer) {
                 $previousEmployer = $employerService->getMostRecentEmployerData($pid);
-                if (is_array($previousEmployer)) {
-                    foreach (['occupation', 'industry'] as $employerName) {
-                        if (!array_key_exists($employerName, $employerFields) && array_key_exists($employerName, $previousEmployer)) {
-                            $employerFields[$employerName] = $previousEmployer[$employerName];
-                        }
+                $employerRow = is_array($previousEmployer) ? $previousEmployer : [];
+                unset($employerRow['id'], $employerRow['date'], $employerRow['uuid']);
+                foreach (['occupation', 'industry'] as $employerName) {
+                    if (array_key_exists($employerName, $newPatientData)) {
+                        $employerRow[$employerName] = $newPatientData[$employerName];
                     }
                 }
-                $employerService->updateEmployerData($pid, $employerFields);
+                $employerService->updateEmployerData($pid, $employerRow);
             }
         }
         if (array_key_exists('industry', $newPatientData)) {

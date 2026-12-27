@@ -372,7 +372,7 @@ function lbfUrl(value) {
         return true;
     }
     var port = Number(match[2]);
-    return port >= 1 && port <= 65535 && String(port) === String(Number(match[2]));
+    return port >= 1 && port <= 65535 && match[2] === String(port);
 }
 function lbfConstraintDay(text, allowTime, dateFormat) {
     text = lbfTrim(text);
@@ -579,7 +579,7 @@ JS;
         } catch (PcreException) {
             return false;
         }
-        if ($matched !== true) {
+        if (!$matched) {
             return false;
         }
         $port = $match['port'] ?? null;
