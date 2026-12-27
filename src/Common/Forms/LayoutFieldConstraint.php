@@ -25,7 +25,7 @@ final class LayoutFieldConstraint
      * A consecutive dot is not an address, and a trailing newline is not the end of it.
      * The server uses Unicode whitespace, matching the browser.
      */
-    private const EMAIL_BODY = '^(?:[^\\s@.]+(?:\\.[^\\s@.]+)*)@(?:[^\\s@.]+\\.)+[^\\s@.]+$';
+    private const EMAIL_BODY = '^(?:[^\\s@.]+(?:\\.[^\\s@.]+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,}$';
 
     /**
      * The names rule was stored with a class that includes the characters
@@ -102,6 +102,22 @@ final class LayoutFieldConstraint
                 return 'range';
             }
             if ((is_int($max) || is_float($max)) && $numeric > $max) {
+                return 'range';
+            }
+            $greater = $number['greaterThan'] ?? null;
+            $less = $number['lessThan'] ?? null;
+            $equal = $number['equalTo'] ?? null;
+            $step = $number['divisibleBy'] ?? null;
+            if ((is_int($greater) || is_float($greater)) && $numeric <= $greater) {
+                return 'range';
+            }
+            if ((is_int($less) || is_float($less)) && $numeric >= $less) {
+                return 'range';
+            }
+            if ((is_int($equal) || is_float($equal)) && $numeric != $equal) {
+                return 'range';
+            }
+            if ((is_int($step) || is_float($step)) && (float) $step != 0.0 && fmod($numeric, (float) $step) != 0.0) {
                 return 'range';
             }
         }
@@ -244,7 +260,7 @@ function lbfApplyLayoutConstraints(f) {
         if (!el || el.disabled) {
             continue;
         }
-        var v = String(el.value == null ? '' : el.value).replace(/^\s+|\s+$/g, '');
+        var v = lbfTrim(el.value == null ? '' : el.value);
         if (v.length === 0) {
             continue;
         }
@@ -260,10 +276,10 @@ function lbfApplyLayoutConstraints(f) {
 }
 function lbfConstraintBad(v, rule, dateFormat) {
     var bad = false;
-    if (rule.email && !/^(?:[^\s@.]+(?:\.[^\s@.]+)*)@(?:[^\s@.]+\.)+[^\s@.]+$/.test(v)) {
+    if (rule.email && !/^(?:[^\s@.]+(?:\.[^\s@.]+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(v)) {
         bad = true;
     }
-    if (rule.url && !/^https?:\/\/\S+$/i.test(v)) {
+    if (rule.url && !lbfUrl(v)) {
         bad = true;
     }
     var format = rule.format;
@@ -306,6 +322,18 @@ function lbfConstraintBad(v, rule, dateFormat) {
         if (typeof number.lessThanOrEqualTo === 'number' && Number(v) > number.lessThanOrEqualTo) {
             bad = true;
         }
+        if (typeof number.greaterThan === 'number' && Number(v) <= number.greaterThan) {
+            bad = true;
+        }
+        if (typeof number.lessThan === 'number' && Number(v) >= number.lessThan) {
+            bad = true;
+        }
+        if (typeof number.equalTo === 'number' && Number(v) !== number.equalTo) {
+            bad = true;
+        }
+        if (typeof number.divisibleBy === 'number' && number.divisibleBy !== 0 && (Number(v) % number.divisibleBy) !== 0) {
+            bad = true;
+        }
     }
     var allowTime = !(rule.date && rule.date.dateOnly === true);
     if (rule.pastDate || rule.futureDate || rule.date) {
@@ -332,8 +360,22 @@ function lbfConstraintBad(v, rule, dateFormat) {
     }
     return bad;
 }
+function lbfTrim(text) {
+    return String(text).replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, '');
+}
+function lbfUrl(value) {
+    var match = /^https?:\/\/(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?)(?::(\d{1,5}))?(?:[\/?#]\S*)?$/i.exec(value);
+    if (!match) {
+        return false;
+    }
+    if (match[2] == null) {
+        return true;
+    }
+    var port = Number(match[2]);
+    return port >= 1 && port <= 65535 && String(port) === String(Number(match[2]));
+}
 function lbfConstraintDay(text, allowTime, dateFormat) {
-    text = String(text).trim();
+    text = lbfTrim(text);
     var time = allowTime ? '(?:[ T](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?)?' : '';
     var iso = text.match(new RegExp('^(\\d{4})-(\\d{2})-(\\d{2})' + time + '$'));
     var year = 0;
@@ -529,10 +571,27 @@ JS;
     private static function isUrl(string $value): bool
     {
         try {
-            return Preg::isMatch('/(*UCP)\Ahttps?:\/\/\S+\z/iu', $value);
+            $matched = Preg::isMatch(
+                '/(*UCP)\Ahttps?:\/\/(?:\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?)(?::(?<port>\d{1,5}))?(?:[\/?#]\S*)?\z/iu',
+                $value,
+                $match
+            );
         } catch (PcreException) {
             return false;
         }
+        if ($matched !== true) {
+            return false;
+        }
+        $port = $match['port'] ?? null;
+        if (!is_string($port) || $port === '') {
+            return true;
+        }
+        if (!ctype_digit($port)) {
+            return false;
+        }
+        $number = (int) $port;
+
+        return $number >= 1 && $number <= 65535 && (string) $number === $port;
     }
 
     private static function isEmail(string $value): bool

@@ -189,6 +189,9 @@ assets:
     basePath: '%webroot%/library/'
     script: dialog.js
     autoload: true
+  layout-ext-panel:
+    basePath: '%webroot%/library/js/'
+    script: layout_ext_panel.js
   select2:
     basePath: '%assets_static_relative%/select2/dist/'
     script: js/select2.full.min.js

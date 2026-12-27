@@ -48,10 +48,13 @@ class LbfValidation
             if ($frow['validation_json']) {
                 if (json_decode((string) $frow['validation_json'])) {
                     $validation_arr = json_decode((string) $frow['validation_json'], true);
-                    if (isset($validation_arr['format']['pattern']) && is_string($validation_arr['format']['pattern'])) {
-                        $validation_arr['format']['pattern'] = \OpenEMR\Common\Forms\LayoutFieldConstraint::repairPattern(
-                            $validation_arr['format']['pattern']
-                        );
+                    if (is_array($validation_arr)) {
+                        $format = $validation_arr['format'] ?? null;
+                        if (is_array($format) && isset($format['pattern']) && is_string($format['pattern'])) {
+                            $validation_arr['format']['pattern'] = \OpenEMR\Common\Forms\LayoutFieldConstraint::repairPattern(
+                                $format['pattern']
+                            );
+                        }
                     }
                 } else {
                     trigger_error($frow['validation_json'] . " is not a valid json ", E_USER_WARNING);

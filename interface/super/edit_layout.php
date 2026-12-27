@@ -1186,7 +1186,7 @@ function genLayoutOptions($title = '?', $default = ''): string
 <!DOCTYPE HTML>
 <html>
 <head>
-  <?php Header::setupHeader(['select2']); ?>
+  <?php Header::setupHeader(['select2', 'layout-ext-panel']); ?>
   <title><?php echo xlt('Layout Editor'); ?></title>
   <style>
       .sticky-top {
@@ -1339,21 +1339,9 @@ function extShow(lino, show) {
  if (show && thisdiv != extdiv) {
   extdiv = thisdiv;
   var dw = window.innerWidth ? window.innerWidth - 20 : document.body.clientWidth;
-  if (dw < 240) dw = 240;
-  extdiv.style.width = Math.min(750, dw) + 'px';
-  extdiv.style.maxWidth = dw + 'px';
-  extdiv.style.boxSizing = 'border-box';
-  extdiv.style.overflow = 'auto';
-  var scrollX = window.pageXOffset || document.documentElement.scrollLeft || 0;
-  var x = scrollX + dw - extdiv.offsetWidth;
-  if (x < scrollX) x = scrollX;
-  var y = extGetY(show) + show.offsetHeight;
-  var viewH = window.innerHeight || document.body.clientHeight;
-  var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
-  var panelH = extdiv.offsetHeight || 200;
-  if (y + panelH > scrollY + viewH) {
-    y = Math.max(scrollY + 8, scrollY + viewH - Math.min(panelH, viewH - 16));
-  }
+  var placed = oeLayoutExtPlace(extdiv, show, dw, extGetY);
+  x = placed.x;
+  var y = placed.y;
   extdiv.style.left = x + 'px';
   extdiv.style.top  = y + 'px';
   extdiv.style.visibility = 'visible';

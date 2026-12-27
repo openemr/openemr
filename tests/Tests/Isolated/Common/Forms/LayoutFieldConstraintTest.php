@@ -50,6 +50,7 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertSame('email', LayoutFieldConstraint::rejects("a\u{00A0}b@example.com", ['email' => true]));
         $this->assertSame('email', LayoutFieldConstraint::rejects("\xFF@example.com", ['email' => true]));
         $this->assertSame('email', LayoutFieldConstraint::rejects('"a b"@example.com', ['email' => true]));
+        $this->assertSame('email', LayoutFieldConstraint::rejects('ada@exam/ple.com', ['email' => true]));
     }
 
     public function testEncounterScriptContainsTheEmailCheck(): void
@@ -60,7 +61,7 @@ final class LayoutFieldConstraintTest extends TestCase
         );
 
         $this->assertStringContainsString('form_note', $script);
-        $this->assertStringContainsString('(?:[^\\s@.]+\\.)+', $script);
+        $this->assertStringContainsString('[A-Za-z]{2,}', $script);
         $this->assertStringContainsString('The value does not match the rule for this field', $script);
         $this->assertStringContainsString('return false', $script);
     }
@@ -102,6 +103,21 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertSame('url', LayoutFieldConstraint::rejects("https://example.com/\u{00A0}a", ['url' => true]));
         $this->assertNull(LayoutFieldConstraint::rejects('https://example.com/a', ['url' => true]));
         $this->assertNull(LayoutFieldConstraint::rejects('https://example.com/chart', ['url' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('HTTPS://example.com/a', ['url' => true]));
+        $this->assertSame('url', LayoutFieldConstraint::rejects('https://?', ['url' => true]));
+        $this->assertSame('url', LayoutFieldConstraint::rejects('http://host:abc', ['url' => true]));
+        $this->assertSame('url', LayoutFieldConstraint::rejects('https://example.com:99999', ['url' => true]));
+    }
+
+    public function testNumericalityHonorsTheFourOperators(): void
+    {
+        $this->assertSame('range', LayoutFieldConstraint::rejects('-1', ['numericality' => ['greaterThan' => 0]]));
+        $this->assertNull(LayoutFieldConstraint::rejects('1', ['numericality' => ['greaterThan' => 0]]));
+        $this->assertSame('range', LayoutFieldConstraint::rejects('5', ['numericality' => ['lessThan' => 5]]));
+        $this->assertSame('range', LayoutFieldConstraint::rejects('4', ['numericality' => ['equalTo' => 5]]));
+        $this->assertSame('range', LayoutFieldConstraint::rejects('5', ['numericality' => ['divisibleBy' => 2]]));
+        $this->assertNull(LayoutFieldConstraint::rejects('4', ['numericality' => ['divisibleBy' => 2]]));
+        $this->assertNull(LayoutFieldConstraint::rejects('5', ['numericality' => ['divisibleBy' => 0]]));
     }
 
     public function testAPatternMayContainASlash(): void

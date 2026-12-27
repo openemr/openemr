@@ -321,9 +321,26 @@ if (
         if ($data_type == 31) {
             continue; // skip static text fields
         }
-        $value = get_layout_form_value($frow);
         $fieldKey = is_string($field_id) ? $field_id : '';
         $layoutRule = $fieldKey !== '' ? ($layoutRules['form_' . $fieldKey] ?? null) : null;
+        if (($data_type === 4 || $data_type === '4') && is_array($layoutRule)) {
+            $postedDate = $_POST['form_' . $fieldKey] ?? null;
+            $typedFormat = $layoutRule['format'] ?? null;
+            if (
+                is_string($postedDate)
+                && is_array($typedFormat)
+                && \OpenEMR\Common\Forms\LayoutFieldConstraint::rejects(trim($postedDate), ['format' => $typedFormat]) !== null
+            ) {
+                $skippedRule = xl('A value was not saved because it does not match the rule for this field.');
+                if ($alertmsg === '') {
+                    $alertmsg = $skippedRule;
+                } elseif (!str_contains($alertmsg, $skippedRule)) {
+                    $alertmsg .= ' ' . $skippedRule;
+                }
+                continue;
+            }
+        }
+        $value = get_layout_form_value($frow);
         if (is_array($layoutRule) && is_scalar($value)) {
             $storedRule = $layoutRule;
             // A date field is already YYYY-MM-DD here. The display pattern describes the typed text.
@@ -407,11 +424,28 @@ if (
     if (!empty($newhistorydata)) {
         updateHistoryData($pid, $newhistorydata);
     }
-    // Occupation and industry on the patient form are mirrored onto employer_data.
-    // Any other patient field must not blank those columns.
-    if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
-        if (array_key_exists('occupation', $newPatientData)) {
-            $newEmployerData['occupation'] = $newPatientData['occupation'];
+    // until more testing can be done to understand impact of sequential field saving (which demographics_save and new_comprehensive_save don't do),
+    // we will handle the employer_data saving this way for now.
+    if (!empty($newPatientData)) {
+        if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
+            $employerService = new EmployerService();
+            $employerFields = [];
+            foreach (['occupation', 'industry'] as $employerName) {
+                if (array_key_exists($employerName, $newPatientData)) {
+                    $employerFields[$employerName] = $newPatientData[$employerName];
+                }
+            }
+            if ($employerFields !== []) {
+                $previousEmployer = $employerService->getMostRecentEmployerData($pid);
+                if (is_array($previousEmployer)) {
+                    foreach (['occupation', 'industry'] as $employerName) {
+                        if (!array_key_exists($employerName, $employerFields) && array_key_exists($employerName, $previousEmployer)) {
+                            $employerFields[$employerName] = $previousEmployer[$employerName];
+                        }
+                    }
+                }
+                $employerService->updateEmployerData($pid, $employerFields);
+            }
         }
         if (array_key_exists('industry', $newPatientData)) {
             $newEmployerData['industry'] = $newPatientData['industry'];
