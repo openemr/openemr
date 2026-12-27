@@ -589,17 +589,14 @@ class EventAuditLogger implements AuditLoggerInterface
                 $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
                 $matchedTable = $table;
                 break;
-            } elseif (str_contains($truncated_sql, "form_")) {
-                $eventCategory = EventCategory::PatientRecord;
-                $matchedTable = $table;
-                if (Preg::match('/\b(form_[a-z0-9_]+)/i', $truncated_sql, $formMatch) === 1) {
-                    $formTable = $formMatch[1] ?? null;
-                    if (is_string($formTable)) {
-                        $matchedTable = strtolower($formTable);
-                    }
+            } elseif (Preg::match('/\b(form_[a-z0-9_]+)/i', $truncated_sql, $formMatch) === 1) {
+                $formTable = $formMatch[1] ?? null;
+                if (is_string($formTable)) {
+                    $eventCategory = EventCategory::PatientRecord;
+                    $matchedTable = strtolower($formTable);
+                    $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
+                    break;
                 }
-                $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
-                break;
             }
         }
 
@@ -716,7 +713,6 @@ class EventAuditLogger implements AuditLoggerInterface
                 $summary->patientId,
                 $summary->category,
             );
-            $this->pendingSelects->discard();
         } catch (DbalException $exception) {
             $this->failureLogger?->error('The query summary could not be written', [
                 'event' => $summary->event,
@@ -727,6 +723,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 'exception' => $exception,
             ]);
         } finally {
+            $this->pendingSelects->discard();
             $this->writingSummary = false;
         }
     }

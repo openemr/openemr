@@ -751,6 +751,61 @@ final class EventAuditLoggerTest extends TestCase
         self::assertStringContainsString('data=Encounter Form', $comments);
     }
 
+    public function testAFormColumnThatIsNotATableIsNotBilling(): void
+    {
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->never())->method('record');
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            "SELECT grp_form_id, grp_seq, grp_title FROM layout_group_properties WHERE grp_form_id = 'DEM'",
+            true
+        );
+        $logger->flushPendingQuerySummary();
+    }
+
+    public function testAFailedSummaryDoesNotJoinTheNextRead(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->exactly(2))
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                if ($captured === []) {
+                    $captured[] = $event;
+                    throw new class ('The audit database is down') extends \RuntimeException implements
+                        \Doctrine\DBAL\Exception {
+                    };
+                }
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent('SELECT id FROM patient_data WHERE pid = 4', true);
+        $logger->flushPendingQuerySummary();
+        $logger->auditSQLEvent('SELECT id FROM forms WHERE pid = 4', true);
+        $logger->flushPendingQuerySummary();
+
+        self::assertCount(2, $captured);
+        $comments = Base64::decode($captured[1]->comments, true);
+        self::assertStringContainsString('tables=forms', $comments);
+        self::assertStringNotContainsString('patient_data', $comments);
+    }
+
     /**
      * A form table after FROM stays a patient record when users is joined.
      */
