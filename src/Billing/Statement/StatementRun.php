@@ -77,7 +77,18 @@ final readonly class StatementRun
                 if (!$this->steps->isPortalAuthorized($pid)) {
                     return $this->result($output, $written, $skipped, $belowMinimum, $emailFailures, $skippedAddress, StatementRunResult::PORTAL_NOT_AUTHORIZED, $invoices);
                 }
-                $statement = $this->steps->buildStatement($stmt);
+                $stmt['screen_copy'] = true;
+                try {
+                    $statement = $this->steps->buildStatement($stmt);
+                } catch (StatementAddressException) {
+                    $skippedAddress[] = $patient;
+                    $this->logger->warning('Statement not sent: the address does not fit the envelope window', [
+                        'pid' => $pid,
+                        'encounters' => array_map(static fn(StatementVisit $visit): int => $visit->encounter, $visits),
+                        'delivery' => $delivery->name,
+                    ]);
+                    continue;
+                }
                 $invoiceId = $pid . '-' . self::string($stmt, 'encounter');
                 if (!$this->steps->notifyPortal($pid, $snapshots, $statement, $invoiceId)) {
                     return $this->result($output, $written, $skipped, $belowMinimum, $emailFailures, $skippedAddress, StatementRunResult::PORTAL_FAILED, $invoices);
