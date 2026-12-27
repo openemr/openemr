@@ -16,8 +16,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR RelatedPerson Service CRUD Tests
- *
  * RelatedPerson writes touch multiple tables atomically: person, contact (for the
  * related person AND the patient owner if missing), contact_telecom, contact_address,
  * addresses, and contact_relation. Cleanup in tearDown walks the same set.

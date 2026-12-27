@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListOrder
- *
  * Works out a Visit List's Order # numbers: 1 to n with no gaps or duplicates, in list order.
  * A patient being saved with Order # N goes to place N; whoever held it and everyone after
  * move down one. Without a place, or with one past the end, the patient goes last.

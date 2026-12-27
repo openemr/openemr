@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Services\PatientReview;
 
 use DateTimeImmutable;
+use OpenEMR\Common\Utils\Json;
 
 final readonly class ReviewRequest
 {
@@ -52,6 +53,6 @@ final readonly class ReviewRequest
      */
     public function revision(): string
     {
-        return hash('sha256', json_encode($this->payload, JSON_THROW_ON_ERROR));
+        return hash('sha256', Json::encode($this->payload));
     }
 }

@@ -107,7 +107,7 @@ class ForbiddenRequestGlobalsRule implements Rule
         return [
             RuleErrorBuilder::message(
                 sprintf(
-                    'Direct access to %s is forbidden. Use Symfony\'s Request object instead.',
+                    "Direct access to %s is forbidden. Use Symfony's Request object instead.",
                     $superglobal,
                 ),
             )

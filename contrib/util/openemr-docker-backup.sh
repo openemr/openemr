@@ -72,6 +72,7 @@
 # Restore instructions are at the bottom of this file.
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 # Backup artifacts contain PHI: make every file we create private to the
 # invoking user (root) regardless of the host's default umask.
@@ -194,8 +195,10 @@ command -v docker >/dev/null 2>&1 || fail "docker not found in PATH"
 cd "${COMPOSE_DIR}"
 
 # Verify the services exist and are running before we do anything.
+# A failed listing leaves it empty, so every service then reads as not running.
+running_services="$(${COMPOSE} ps --status running --services 2>/dev/null)" || running_services=""
 for svc in "${DB_SERVICE}" "${APP_SERVICE}"; do
-    if ! ${COMPOSE} ps --status running --services 2>/dev/null | grep -qx "${svc}"; then
+    if ! grep -qx "${svc}" <<< "${running_services}"; then
         fail "compose service '${svc}' is not running in ${COMPOSE_DIR}"
     fi
 done

@@ -77,14 +77,14 @@ class EhiExportJob
         $this->ehi_export_job_id = $id;
     }
 
-    public function getId()
+    public function getId(): ?int
     {
         return $this->ehi_export_job_id;
     }
 
     public function isCompleted(): bool
     {
-        return $this->status == 'completed';
+        return $this->status === 'completed';
     }
 
     public function setStatus(string $status)

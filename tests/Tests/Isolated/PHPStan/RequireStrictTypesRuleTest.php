@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\PHPStan;
 
 use OpenEMR\PHPStan\Rules\RequireStrictTypesRule;
-use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 
 /**
@@ -29,7 +28,7 @@ final class RequireStrictTypesRuleTest extends RuleTestCase
 
     private const EXPECTED_TIP = 'Add declare(strict_types=1); after the file header docblock. Do not add it to an existing file as part of an unrelated change: it changes how every call in the file coerces scalars.';
 
-    protected function getRule(): Rule
+    protected function getRule(): RequireStrictTypesRule
     {
         return new RequireStrictTypesRule();
     }

@@ -100,6 +100,23 @@ final class BackgroundServiceRegistryTest extends TestCase
         $this->assertTrue($fetched->active);
     }
 
+    public function testRegistrationWithoutOverrideKeepsTheIntervalAtWriteTime(): void
+    {
+        $original = $this->makeDefinition('preserve_interval');
+        $this->registry->register($original);
+        $changed = new BackgroundServiceDefinition(
+            name: $original->name,
+            title: $original->title,
+            function: $original->function,
+            executeInterval: 120,
+        );
+        $this->registry->register($changed);
+
+        // A registration prepared before the schedule change must not undo it.
+        $this->registry->register($original, preservePositiveInterval: true);
+        self::assertSame(120, $this->registry->get($original->name)?->executeInterval);
+    }
+
     public function testRegisterRespectsActiveOnFirstInsertWhenTrue(): void
     {
         // First install wins: a definition shipping active=true is honored

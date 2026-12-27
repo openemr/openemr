@@ -36,6 +36,7 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
 
     /**
      * Instance of the Cezpdf object for writing
+     *
      * @Cezpdf
      */
     protected $pdf;

@@ -378,6 +378,20 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(0, $events[0]->patientId);
     }
 
+    public function testSqlEventCommentQuotesEachBind(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, '7');
+
+        $logger->auditSQLEvent('UPDATE users SET active = ? WHERE id = ? AND note = ?', true, [1, null, ['x']]);
+
+        self::assertCount(1, $events);
+        self::assertSame(
+            base64_encode("UPDATE users SET active = ? WHERE id = ? AND note = ? ('1','','array')"),
+            $events[0]->comments,
+        );
+    }
+
     #[DataProvider('unusableSessionPidProvider')]
     public function testPatientRecordEventRecordsZeroWithoutUsableSessionPatient(mixed $sessionPid): void
     {

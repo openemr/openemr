@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\RestControllers\FHIR;
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementSoftware;
 use OpenEMR\RestControllers\FHIR\FhirMetaDataRestController;
@@ -57,14 +58,14 @@ final class FhirMetaDataRestControllerTest extends TestCase
     {
         $software = $this->softwareForVersion('', 0);
 
-        self::assertJsonStringEqualsJsonString('{"name":"OpenEMR","version":"8.1.2"}', json_encode($software, JSON_THROW_ON_ERROR));
+        self::assertJsonStringEqualsJsonString('{"name":"OpenEMR","version":"8.1.2"}', Json::encode($software));
     }
 
     public function testIncludesTheTagAndRealPatchInJsonAndXml(): void
     {
         $software = $this->softwareForVersion('-dev', 3);
 
-        self::assertJsonStringEqualsJsonString('{"name":"OpenEMR","version":"8.1.2-dev.3"}', json_encode($software, JSON_THROW_ON_ERROR));
+        self::assertJsonStringEqualsJsonString('{"name":"OpenEMR","version":"8.1.2-dev.3"}', Json::encode($software));
         $xml = $software->xmlSerialize();
         self::assertIsString($xml);
         self::assertStringContainsString('<version value="8.1.2-dev.3"', $xml);

@@ -19,6 +19,7 @@ final class oeHttpResponseTest extends TestCase
 {
     /**
      * Build a mock PSR-7-like response object for testing
+     *
      * @param array<string, list<string>> $headers
      */
     private function makeMockResponse(

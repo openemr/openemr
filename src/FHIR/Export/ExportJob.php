@@ -2,6 +2,7 @@
 
 /**
  * ExportJob.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -11,6 +12,7 @@
 
 /**
  * ExportJob represents a FHIR export job as part of the bulk on fhir specification.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -70,12 +72,14 @@ class ExportJob
     /**
      * Resources will be included in the export if their state has changed after the supplied time
      * (e.g. if Resource.meta.lastUpdated is later than the supplied
+     *
      * @var \DateTime
      */
     private $resourceIncludeTime;
 
     /**
      * The format to send the resources out in
+     *
      * @var string
      */
     private $outputFormat;

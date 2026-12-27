@@ -71,10 +71,10 @@ if ($pid) {
 // $statii = array('married','single','divorced','widowed','separated','domestic partner');
 // $provideri = getProviderInfo();
 $insurancei = OEGlobalsBag::getInstance()->get('insurance_information') != '0' ? getInsuranceProvidersExtra() : getInsuranceProviders();
-//Check to see if only one insurance is allowed
+// Check to see if only one insurance is allowed
 $insurance_array = OEGlobalsBag::getInstance()->getBoolean('insurance_only_one') ? ['primary'] : ['primary', 'secondary', 'tertiary'];
 
-//Check to see if only one insurance is allowed
+// Check to see if only one insurance is allowed
 if (OEGlobalsBag::getInstance()->getBoolean('insurance_only_one')) {
     $insurance_headings = [xl("Primary Insurance Provider")];
 } else {
@@ -82,9 +82,9 @@ if (OEGlobalsBag::getInstance()->getBoolean('insurance_only_one')) {
 }
 
 $twig = ServiceContainer::getTwig();
-//$insurance_info[0]['active'] = true;
-//$insuranceTypes = array_map(function($item) { return $item['type'];}, $insurance_info);
-//$insrender(uranceTypes = array_unique($insuranceTypes);
+// $insurance_info[0]['active'] = true;
+// $insuranceTypes = array_map(function($item) { return $item['type'];}, $insurance_info);
+// $insrender(uranceTypes = array_unique($insuranceTypes);
 // we DO NOT want to allow users to add states/localities in this form per Business Rules
 // so if we have a state add button we are removing it here.
 $state_data_type = OEGlobalsBag::getInstance()->get('state_data_type') === '26' ? '1' : OEGlobalsBag::getInstance()->get('state_data_type');
@@ -98,7 +98,7 @@ echo $twig->render(
         'puuid' => UuidRegistry::uuidToString($result['uuid'])
         ,'insuranceProviderList' => $insurancei
         ,'enableSwapSecondaryInsurance' => OEGlobalsBag::getInstance()->getBoolean('enable_swap_secondary_insurance')
-        ,'include_employers' => !OEGlobalsBag::getInstance()->getBoolean('omit_employers') === true
+        ,'include_employers' => !OEGlobalsBag::getInstance()->getBoolean('omit_employers')
         ,'useStateTerminology' => OEGlobalsBag::getInstance()->getInt('phone_country_code') === 1
         ,'state_list' => OEGlobalsBag::getInstance()->getString('state_list')
         ,'state_data_type' => $state_data_type

@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\FHIR\Observation;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\FHIR\Observation\FhirObservationSocialHistoryService;
@@ -93,8 +94,8 @@ final class FhirObservationSocialHistoryServiceTest extends TestCase
         $this->assertIsArray($observations);
         $this->assertNotEmpty($observations);
         foreach ($observations as $observation) {
-            $json = json_encode($observation, JSON_THROW_ON_ERROR);
-            $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+            $json = Json::encode($observation);
+            $decoded = Json::decode($json);
             $this->assertIsArray($decoded);
             $performers = $decoded['performer'] ?? null;
             $this->assertIsArray($performers);

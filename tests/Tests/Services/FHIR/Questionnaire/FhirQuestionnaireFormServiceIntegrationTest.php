@@ -64,7 +64,7 @@ final class FhirQuestionnaireFormServiceIntegrationTest extends TestCase
 
         // test that an inserted questionnaire form will retrieve the questionnaire via the service
         $service = new FhirQuestionnaireFormService();
-        $service->setSystemLogger($this->createMock(LoggerInterface::class));
+        $service->setLogger($this->createMock(LoggerInterface::class));
         $processingResult = $service->getOne($uuid);
 
         $this->assertTrue($processingResult->isValid(), "Processing Result was valid for retrieval");

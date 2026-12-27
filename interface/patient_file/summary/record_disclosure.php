@@ -30,7 +30,7 @@ if (!$authWrite && !$authAddonly) {
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-//if the edit button for editing disclosure is set.
+// if the edit button for editing disclosure is set.
 if (isset($_GET['editlid'])) {
     if (!$authWrite) {
         echo xlt('Not Authorized');
@@ -142,10 +142,10 @@ $(function () {
                         <label><?php echo xlt('Type of Disclosure'); ?>:</label>
                         <?php
                         if (!empty($editlid)) {
-                            //To incorporate the disclosure types  into the list_options listings
+                            // To incorporate the disclosure types  into the list_options listings
                             generate_form_field(['data_type' => 1,'field_id' => 'disclosure_type','list_id' => 'disclosure_type','fld_length' => '10','max_length' => '63','empty_title' => 'SKIP'], $app_event);
                         } else {
-                            //To incorporate the disclosure types  into the list_options listings
+                            // To incorporate the disclosure types  into the list_options listings
                             generate_form_field(['data_type' => 1,'field_id' => 'disclosure_type','list_id' => 'disclosure_type','fld_length' => '10','max_length' => '63','empty_title' => 'SKIP'], ($title ?? ''));
                         } ?>
                     </div>

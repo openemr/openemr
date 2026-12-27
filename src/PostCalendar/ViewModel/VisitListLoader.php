@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListLoader
- *
  * Reads what the calendar views need to show Visit Lists: the Visit Lists of the providers
  * shown on the dates shown, and the appointment statuses their rows are colored and labeled by.
  *

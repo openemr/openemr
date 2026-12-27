@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListBlock
- *
  * One occurrence of a Visit List provider block: the provider, and the time window on one
  * date that patients on the list belong to. A repeating block yields one of these for each
  * date it falls on, all sharing the series' pc_eid.

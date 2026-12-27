@@ -3,6 +3,7 @@
 /**
  * SqlQueryException is thrown when a sql statement error has occurred and allows the system to catch and handle the
  * problem.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

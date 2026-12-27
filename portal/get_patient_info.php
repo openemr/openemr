@@ -70,8 +70,8 @@ require_once(__DIR__ . '/lib/appsql.class.php');
 $logit = new ApplicationTable();
 
 // PortalAuditLogger adapter that delegates to ApplicationTable::portalLog.
-$auditLogger = new class ($logit) implements PortalAuditLogger {
-    public function __construct(private readonly ApplicationTable $delegate)
+$auditLogger = new readonly class ($logit) implements PortalAuditLogger {
+    public function __construct(private ApplicationTable $delegate)
     {
     }
 

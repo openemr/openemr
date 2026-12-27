@@ -120,7 +120,7 @@ final class PatientMergePatientFlagsTest extends TestCase
         self::assertSame(['A' => 2, 'B' => 3, 'C' => 5], $this->answers($targetPid));
         self::assertSame([], $this->answers($sourcePid), 'no source flags are left behind');
         $historyRows = QueryUtils::fetchSingleValue('SELECT COUNT(*) AS `n` FROM `patient_flag_history` WHERE `pid` = ?', 'n', [$targetPid]);
-        self::assertEquals(2, $historyRows, 'both charts\' history ends up on the target');
+        self::assertEquals(2, $historyRows, "both charts' history ends up on the target");
     }
 
     #[Test]

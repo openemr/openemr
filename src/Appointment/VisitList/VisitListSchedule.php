@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListSchedule
- *
  * The Visit Lists found for some providers and dates, and any Visit List patients that no
  * block claims (for example after their block was deleted or moved to another day).
  *

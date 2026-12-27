@@ -648,7 +648,7 @@ final class OAuth2AttackScenarioTest extends TestCase
         $this->assertSame(
             200,
             $resp['status'],
-            'Introspection probing another client\'s token must still return 200 per RFC 7662 shape. Body: ' . $resp['body']
+            "Introspection probing another client's token must still return 200 per RFC 7662 shape. Body: " . $resp['body']
         );
         $body = json_decode($resp['body'], true);
         $this->assertIsArray($body);
@@ -735,7 +735,7 @@ final class OAuth2AttackScenarioTest extends TestCase
         $this->assertArrayHasKey(
             'access-control-allow-origin',
             $headers,
-            'Legitimate bearer-auth response from the token-owning client\'s registered origin must emit Allow-Origin'
+            "Legitimate bearer-auth response from the token-owning client's registered origin must emit Allow-Origin"
         );
         $this->assertContains(
             $smartAppOrigin,

@@ -64,9 +64,9 @@ $getDefaultValue = function ($items) {
     $selectedItem = array_filter($items, fn($val): mixed => $val['selected']);
     if (empty($selectedItem)) {
         return ''; // default to an empty value if there is no default option
-    } else {
-        return array_pop($selectedItem)['value'] ?? '';
     }
+
+    return array_pop($selectedItem)['value'] ?? '';
 };
 $defaultType = $getDefaultValue($clinical_notes_type);
 $defaultCategory = $getDefaultValue($clinical_notes_category);
@@ -117,10 +117,10 @@ $viewArgs = [
         'heading_title' => xl('Clinical Notes Form'),
         'include_patient_name' => false,
         'expandable' => true,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link and back
+        'action_href' => "",// only for actions - reset, link and back
         'show_help_icon' => false, // there could be a help icon at some point here but we don't use it for now
         'help_file_name' => ''
     ]

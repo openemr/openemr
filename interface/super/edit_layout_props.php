@@ -508,7 +508,7 @@ for ($cols = 2; $cols <= 12; ++$cols) {
     <?php echo xlt('Show Services Section'); ?>
   </td>
   <td>
-   <input type='text' class='form-control' size='40' name='form_services_codes' onclick='sel_related(this, "MA")' value='<?php echo ($servicesValue != '*') ? attr($servicesValue) : ""; ?>' />
+   <input type='text' class='form-control' size='40' name='form_services_codes' onclick='sel_related(this, "MA")' value='<?php echo ($servicesValue !== '*') ? attr($servicesValue) : ""; ?>' />
   </td>
  </tr>
 
@@ -518,7 +518,7 @@ for ($cols = 2; $cols <= 12; ++$cols) {
     <?php echo xlt('Show Products Section'); ?>
   </td>
   <td>
-   <input type='text' class='form-control' size='40' name='form_products_codes' onclick='sel_related(this, "PROD")' value='<?php echo ($productsValue != '*') ? attr($productsValue) : ""; ?>' />
+   <input type='text' class='form-control' size='40' name='form_products_codes' onclick='sel_related(this, "PROD")' value='<?php echo ($productsValue !== '*') ? attr($productsValue) : ""; ?>' />
   </td>
  </tr>
 
@@ -528,7 +528,7 @@ for ($cols = 2; $cols <= 12; ++$cols) {
     <?php echo xlt('Show Diagnoses Section'); ?>
   </td>
   <td>
-   <input type='text' class='form-control' size='40' name='form_diags_codes' onclick='sel_related(this, "ICD10")' value='<?php echo ($diagnosesValue != '*') ? attr($diagnosesValue) : ""; ?>' />
+   <input type='text' class='form-control' size='40' name='form_diags_codes' onclick='sel_related(this, "ICD10")' value='<?php echo ($diagnosesValue !== '*') ? attr($diagnosesValue) : ""; ?>' />
   </td>
  </tr>
 

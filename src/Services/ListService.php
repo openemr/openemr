@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ListService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -24,9 +22,6 @@ use Particle\Validator\Validator;
 // TODO: @adunsulag should we rename this to be ListOptions service since that is the table it corresponds to?  The lists table is a patient issues table so this could confuse new developers
 class ListService
 {
-  /**
-   * Default constructor.
-   */
     public function __construct()
     {
     }
@@ -77,8 +72,7 @@ class ListService
     {
         $sql = "SELECT * FROM list_options WHERE list_id IN (" . str_repeat('?,', count($lists) - 1) . "?) "
             . " ORDER BY list_id, seq";
-        $records = QueryUtils::fetchRecords($sql, $lists, false);
-        return $records;
+        return QueryUtils::fetchRecords($sql, $lists, false);
     }
 
     /**
@@ -155,6 +149,7 @@ class ListService
 
     /**
      * Returns the list option record that was found
+     *
      * @param array $search
      * @return array Record
      */
@@ -169,6 +164,7 @@ class ListService
 
     /**
      * Retrieves a list option for a given list by the code value
+     *
      * @param string $code The exact code(s) to match.  This must match the string precisely and fuzzy matching is not currently supported.
      * @return array|null
      */

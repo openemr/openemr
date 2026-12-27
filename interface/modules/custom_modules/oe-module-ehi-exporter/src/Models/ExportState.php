@@ -154,7 +154,7 @@ class ExportState
         if ($elements !== false) {
             foreach ($elements as $element) {
                 $localColumnName = (string)($element->attributes()['name'] ?? null);
-                if (isset($localColumnName) && $element->count() > 0) {
+                if ($element->count() > 0) {
                     foreach ($element->children() as $child) {
                         $foreignTableName = (string)($child->attributes()['table'] ?? null);
                         $foreignColumnName = (string)($child->attributes()['column'] ?? null);
@@ -167,9 +167,9 @@ class ExportState
                                     // we are skipping any tables that don't exist due to the fact that they may not be installed
                                     // such as an optional form.
                                     continue;
-                                } else {
-                                    $foreignTableDefinition = $this->createTableDefinition($foreignTableName);
                                 }
+
+                                $foreignTableDefinition = $this->createTableDefinition($foreignTableName);
                             } else {
                                 $foreignTableDefinition = $this->tableDefinitionsMap[$foreignTableName];
                             }

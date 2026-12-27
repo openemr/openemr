@@ -13,11 +13,11 @@
 <head>
     <title>{{ "Electronic Health Information Export"|xlt }}</title>
     {{ setupHeader() }}
-{#    <script src="{{ assetPath }}js/{{ "ehi-exporter.js"|addCacheParam()}}"></script>#}
-    <script src="{{ assetPath }}js/{{ "ehi-exporter.js"}}"></script>
+{#    <script src="{{ (assetPath ~ "js/" ~ "ehi-exporter.js"|addCacheParam())|safe_href }}"></script>#}
+    <script src="{{ (assetPath ~ "js/ehi-exporter.js")|safe_href }}"></script>
 </head>
     <body class="p-3">
-    <h1>{{ "Electronic Health Information Export"|xlt }} <a href="{{postAction|attr}}" class="btn btn-secondary float-right">{{ "Go Back"|xlt }}</a></h1>
+    <h1>{{ "Electronic Health Information Export"|xlt }} <a href="{{ postUrl|safe_href }}" class="btn btn-secondary float-right">{{ "Go Back"|xlt }}</a></h1>
     <hr />
     <div class="template template-task-failed d-none">
         <div class="card-header bg-dark text-light">

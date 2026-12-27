@@ -12,6 +12,8 @@ For larger changes — new features, architectural changes, or anything that wou
 - **Issues** — Create a well-scoped issue describing the problem and proposed approach.
 - **Conference call** — Join the [weekly conference call](https://www.open-emr.org/wiki/index.php/OpenEMR_Once_Weekly_Conference_Call_Details) (Tuesdays at 11 AM PT) to discuss with maintainers. Look for the current admin meeting notes thread on the forum to post agenda items ahead of time.
 
+Each author can have three open pull requests at a time, drafts included. A fourth gets a red **PR limit** check and a comment, and can't merge until one of your others is merged or closed; the check then turns green on its own within about half an hour. Members, collaborators, bots and authors with more than five pull requests merged in the past year have no limit, and pull requests opened before 2026-12-18 don't count. Finishing one pull request before opening the next keeps the review queue moving for everyone. The rule is in `.github/workflows/pr-limit.yml`.
+
 ## Which Repository?
 
 OpenEMR is split across multiple repositories. Make sure your contribution targets the right one:
@@ -394,7 +396,7 @@ The OpenEMR development docker environment has a very rich advanced feature set.
       ```
 4. <a name="api"></a>API development and testing.
     - Swagger is including in OpenEMR to ease API documentation, development, and testing.
-    - The following command will update the API documentation (derive documentation from [_rest_routes.inc.php](_rest_routes.inc.php) to [swagger/openemr-api.yaml](swagger/openemr-api.yaml)):
+    - The following command will update the API documentation (derive documentation from the route tables in [apis/routes/](apis/routes/) and the controllers in [src/RestControllers/](src/RestControllers/) to [swagger/openemr-api.yaml](swagger/openemr-api.yaml)):
       ```sh
       openemr-cmd build-api-docs
       ```
@@ -763,6 +765,7 @@ Reference configurations:
 |--------------------|-------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|----------------------------------------|---------------------------------------------------------------|
 | LXC appliance      | Jailed LXC container, NAT networking, own Docker daemon                             | Worktree stacks (`openemr-cmd`)                                                  | Linux host with LXC                    | [Setup guide](Documentation/contributors/claude-appliance-setup.md)    |
 | Incus VM appliance | KVM guest with its own kernel (hypervisor boundary), NAT networking, own Docker daemon | Worktree stacks + Kubernetes dev-stack (`openemr-devops/kubernetes/` via `kind`) | Linux host with Incus + KVM (`/dev/kvm`) | [Setup guide](Documentation/contributors/claude-appliance-vm-setup.md) |
+| Docker Sandboxes (`sbx`) | microVM per agent, own kernel and own Docker daemon | Worktree stacks (`openemr-cmd`) | Ubuntu 24.04+, KVM, a Docker account | [Setup guide](Documentation/contributors/docker-sandboxes-setup.md) |
 
 Other approaches — devcontainers, full VMs, and remote development hosts — work
 too. These guides are starting points, not requirements.

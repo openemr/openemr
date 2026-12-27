@@ -255,9 +255,9 @@ class DocumentTemplateService extends QuestionnaireService
                     return $future_date;
                 }
                 return 1;
-            } else {
-                return 0;
             }
+
+            return 0;
         }
         if (!empty($template['recurring'])) {
             if ($future_date > $currentDate) {
@@ -369,7 +369,7 @@ class DocumentTemplateService extends QuestionnaireService
 
     public function updateGroupsInPatients($patients): bool
     {
-        return QueryUtils::inTransaction(function () use ($patients) {
+        return QueryUtils::inTransaction(function () use ($patients): bool {
             $rtn = false;
             try {
                 $rtn = sqlQuery('UPDATE `patient_data` SET `patient_groups` = ? WHERE `pid` > ?', [null, 0]);
@@ -600,7 +600,7 @@ class DocumentTemplateService extends QuestionnaireService
 
     public function sendProfileWithGroups($profiles): int
     {
-        return QueryUtils::inTransaction(function () use ($profiles) {
+        return QueryUtils::inTransaction(function () use ($profiles): int {
             $result = 0;
             $results = [];
             try {
@@ -621,7 +621,7 @@ class DocumentTemplateService extends QuestionnaireService
                                 $row['mime'],
                                 $profile
                             );
-                            //$results[$row['pid']][$row['profile']][$tid] = $row;
+                            // $results[$row['pid']][$row['profile']][$tid] = $row;
                         }
                     }
                 }
@@ -638,7 +638,7 @@ class DocumentTemplateService extends QuestionnaireService
      */
     public function sendTemplate($pids, $templates, $category = null): int
     {
-        return QueryUtils::inTransaction(function () use ($pids, $templates, $category) {
+        return QueryUtils::inTransaction(function () use ($pids, $templates, $category): int {
             $result = 0;
             try {
                 foreach ($templates as $id => $profile) {

@@ -72,7 +72,7 @@ class X12RemoteTracker extends BaseService
         $x12_remotes = $remoteTracker->fetchByStatus(self::STATUS_WAITING);
         $cryptoGen = ServiceContainer::getCrypto();
         $sendLock = new X12RemoteSendLock();
-        foreach ($x12_remotes as $x12_remote) {
+        foreach ($x12_remotes ?? [] as $x12_remote) {
             if (!is_array($x12_remote)) {
                 continue;
             }
@@ -312,12 +312,10 @@ class X12RemoteTracker extends BaseService
         $sql = " INSERT INTO x12_remote_tracker SET ";
         $sql .= $setQueryPart['set'];
 
-        $results = sqlInsert(
+        return sqlInsert(
             $sql,
             $setQueryPart['bind']
         );
-
-        return $results;
     }
 
     /**
@@ -334,8 +332,7 @@ class X12RemoteTracker extends BaseService
         $sql .= $query['set'];
         $sql .= "WHERE id = ?";
         array_push($query['bind'], $fields['id']);
-        $results = sqlStatement($sql, $query['bind']);
-        return $results;
+        return sqlStatement($sql, $query['bind']);
     }
 
     /**
@@ -367,25 +364,24 @@ class X12RemoteTracker extends BaseService
      * @param string $status
      * @return array
      */
-    public function fetchByStatus($status = self::STATUS_WAITING)
+    public function fetchByStatus($status = self::STATUS_WAITING): ?array
     {
-        $waiting = self::selectHelper(self::SELECT, [
+        return self::selectHelper(self::SELECT, [
             'join' => "JOIN x12_partners P ON P.id = R.x12_partner_id",
             'where' => "WHERE `status` = ?",
             'order' => 'ORDER BY R.created_at DESC',
             'data' => [$status]
         ]);
-
-        return $waiting;
     }
 
-    public function fetchAll()
+    /**
+     * @return array<mixed>|null
+     */
+    public function fetchAll(): ?array
     {
-        $all = self::selectHelper(self::SELECT, [
+        return self::selectHelper(self::SELECT, [
             'join' => "JOIN x12_partners P ON P.id = R.x12_partner_id",
             'order' => 'ORDER BY R.updated_at DESC'
         ]);
-
-        return $all;
     }
 }

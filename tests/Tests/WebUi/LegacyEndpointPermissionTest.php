@@ -254,6 +254,9 @@ final class LegacyEndpointPermissionTest extends TestCase
             'calendar popup' => $http->post($this->baseUrl . '/interface/main/calendar/find_patient_popup.php', ['form_params' => [
                 'searchby' => 'Last', 'searchparm' => self::$lastName,
             ]]),
+            'live patient search' => $http->post($this->baseUrl . '/interface/main/calendar/find_patient_popup.php', ['form_params' => [
+                'csrf_token_form' => $token, 'patient_lookup' => '1', 'term' => self::$lastName,
+            ]]),
             'multiple patient finder' => $http->get($this->baseUrl . '/interface/main/finder/multi_patients_finder.php', ['query' => [
                 'csrf_token_form' => $token, 'patients' => self::$pid . ';',
             ]]),

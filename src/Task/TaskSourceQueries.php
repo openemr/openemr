@@ -27,11 +27,13 @@ interface TaskSourceQueries
 
     /**
      * Stores a source's setup. Turning it on starts from what is newest now, so only what arrives
-     * after gets a task.
+     * after gets a task. For patient flags, $flagAnswers (patient_flag_option ids), when given, are
+     * made the answers that open a task, saved with the setup so neither is kept without the other.
      *
-     * @throws \DomainException when the queue isn't an active queue
+     * @param ?list<int> $flagAnswers
+     * @throws \DomainException when the queue isn't an active queue, or days ahead are out of range
      */
-    public function saveSourceSetup(TaskSourceSetup $setup): void;
+    public function saveSourceSetup(TaskSourceSetup $setup, ?array $flagAnswers = null): void;
 
     /**
      * What has arrived for a source after the row it last looked at, oldest first, that still
@@ -60,6 +62,13 @@ interface TaskSourceQueries
     public function resolvedSourceTasks(TaskSourceKind $kind, int $limit): array;
 
     /**
+     * One patient's open flag tasks whose flag has changed since, and how each ends.
+     *
+     * @return list<array{uuid: string, status: TaskStatus, reason: TaskAutoReason}>
+     */
+    public function resolvedFlagTasksFor(int $patientId): array;
+
+    /**
      * Open routine result tasks whose result now has an abnormal value: a lab's rows arrive one by
      * one, so the task may have been opened before the abnormal one was saved.
      *
@@ -69,4 +78,41 @@ interface TaskSourceQueries
 
     /** The active queue's id as Lists has it now (Providers renamed providers, say), or null when it's retired. */
     public function activeQueue(string $queue): ?string;
+
+    /**
+     * The new task for a patient's flag as it was just changed, when its answer is one ticked to
+     * open a task and no open task already asks for it; null otherwise. Told of the change by
+     * PatientFlagChangedEvent, so the task opens with the change rather than at the next sweep.
+     */
+    public function flagAnswerRecord(int $patientId, int $flagDefinitionId): ?TaskSourceRecord;
+
+    /**
+     * Patients' flag answers that lapse within $leadDays days, or lapsed in the last 30, with no task
+     * to renew them yet: one task for each answer and the date it lapses.
+     *
+     * @return list<TaskSourceRecord>
+     */
+    public function flagRenewals(int $leadDays, int $limit): array;
+
+    /**
+     * Every answer of the flags tasks may name (active, and not limited to some users), and whether
+     * it opens a task.
+     *
+     * @return list<TaskFlagAnswerChoice>
+     */
+    public function flagAnswerChoices(): array;
+
+    /**
+     * The patient flag a flag task is about, as it stands now, with the flag's ACO for the caller
+     * to check: null for a task that isn't a flag's, or whose flag answer is gone.
+     */
+    public function flagForTask(string $source): ?TaskFlagDetails;
+
+    /**
+     * How a task resolvedSourceTasks() found dealt with ends now, read again just before it is
+     * closed: null when it no longer is.
+     *
+     * @return ?array{status: TaskStatus, reason: TaskAutoReason}
+     */
+    public function currentEnding(TaskSourceKind $kind, string $uuid): ?array;
 }

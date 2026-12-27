@@ -8,10 +8,10 @@
  * @author    Terry Hill <terry@lilysystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (C) 2007 Bo Huynh
- * @copyright Copyright (C) 2016 Terry Hill <terry@lillysystems.com>
- * @copyright Copyright (C) 2018 Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (C) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2007 Bo Huynh
+ * @copyright Copyright (c) 2016 Terry Hill <terry@lillysystems.com>
+ * @copyright Copyright (c) 2018 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -26,6 +26,7 @@ use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -137,7 +138,7 @@ if (empty($id)) {
         ]
     );
 
-    addForm($encounter, "Misc Billing Options", $newid, "misc_billing_options", $pid, $userauthorized);
+    (new FormService())->addForm($encounter, "Misc Billing Options", $newid, "misc_billing_options", $pid, $userauthorized);
 } else {
     sqlStatement(
         "UPDATE form_misc_billing_options SET $sets WHERE id = ?",

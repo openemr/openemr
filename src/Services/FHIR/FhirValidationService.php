@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirValidationService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -87,7 +85,7 @@ class FhirValidationService
             operationOutcomeResourceService('fatal', 'invalid', 'resourceType Not Found');
         }
         $diff = array_diff_key($data, (array) $patientResource);
-        if ($diff) {
+        if ($diff !== []) {
             return $this->operationOutcomeResourceService(
                 'error',
                 'invalid',

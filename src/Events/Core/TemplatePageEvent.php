@@ -28,6 +28,7 @@ class TemplatePageEvent extends Event
     const RENDER_EVENT = "events.core.page";
     /**
      * Context variables used for filtering the event
+     *
      * @var array
      */
     private $context;
@@ -79,6 +80,7 @@ class TemplatePageEvent extends Event
 
     /**
      * Sets the context argument
+     *
      * @param $key string
      */
     public function setContextArgument(string $key, $value)

@@ -20,7 +20,6 @@ use Symfony\Contracts\EventDispatcher\Event;
  *
  * @package OpenEMR\Events
  * @subpackage Appointments
- *
  */
 class AppointmentSetEvent extends Event
 {

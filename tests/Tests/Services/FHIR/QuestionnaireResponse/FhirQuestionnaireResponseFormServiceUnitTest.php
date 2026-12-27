@@ -30,7 +30,7 @@ final class FhirQuestionnaireResponseFormServiceUnitTest extends TestCase
     {
         parent::setUp();
         $this->service = new FhirQuestionnaireResponseFormService();
-        $this->service->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->service->setLogger($this->createMock(LoggerInterface::class));
     }
 
     /**

@@ -21,10 +21,10 @@ use PHPUnit\Framework\TestCase;
 final class MeasureResultsTest extends TestCase
 {
     /** @var array<string, string> measure name => measure directory */
-    protected array $measureOptions = [];
-    protected $measure_result_map = [];
+    private array $measureOptions = [];
+    private $measure_result_map = [];
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
 

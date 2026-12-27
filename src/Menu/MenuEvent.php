@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Menu;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -23,7 +25,6 @@ class MenuEvent extends Event
      *
      * This event allows you to change the controller that will handle the
      * request.
-     *
      */
     const MENU_UPDATE = 'menu.update';
 

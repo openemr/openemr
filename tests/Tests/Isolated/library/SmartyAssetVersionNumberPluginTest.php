@@ -1,8 +1,6 @@
 <?php
 
 /**
- * SmartyAssetVersionNumberPluginTest
- *
  * Tests the Smarty {assetVersionNumber} function plugin, which supplies the
  * cache-busting query value for script and style asset includes.
  *

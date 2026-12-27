@@ -1,7 +1,9 @@
-# sqruff configuration for the .sql files in this directory. It checks only the
-# conventions these files already share: keyword, function and literal case,
-# lowercase column types, and commas at the end of a line. Indentation and
-# spacing vary from file to file, so the layout rules that check them are off.
+# sqruff configuration for the .sql files in this directory and for the form
+# and module SQL under interface/forms/ and interface/modules/. It checks only
+# the conventions the files in this directory already share: keyword, function
+# and literal case, lowercase column types, and commas at the end of a line.
+# Indentation and spacing vary from file to file, so the layout rules that check
+# them are off.
 #
 # Run it with: php bin/console --skip-globals openemr:sql-file-lint <files>
 # It fails only on the lines a change touches, so older lines in another style

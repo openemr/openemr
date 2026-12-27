@@ -6,8 +6,6 @@ use OpenEMR\Common\Forms\FormLocator;
 use PHPUnit\Framework\TestCase;
 
 /**
- * FormLocator Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    GitHub Copilot <copilot@github.com>

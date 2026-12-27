@@ -66,7 +66,7 @@ class DemographicsRelatedPersonsService
         }
 
         // Fallback if INFORMATION_SCHEMA isn't available or the table is empty
-        if (!$cols) {
+        if ($cols === []) {
             for ($i = 1; $i <= $this->maxPeople; $i++) {
                 foreach ($this->fieldBases as $b) {
                     $cols[] = "{$b}{$i}";
@@ -167,7 +167,7 @@ class DemographicsRelatedPersonsService
         // Keep only known columns
         $allowed = array_flip($this->getColumnNames());
         $values = array_intersect_key($values, $allowed);
-        if (!$values) {
+        if ($values === []) {
             return;
         }
 

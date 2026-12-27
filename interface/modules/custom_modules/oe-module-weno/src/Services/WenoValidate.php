@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Verifies and resets the Weno encryption key
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2024 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Modules\WenoModule\Services;
 
 use GuzzleHttp\Client;
@@ -46,7 +56,6 @@ class WenoValidate extends ModuleService
     }
 
     /**
-     * @param $key
      * @return void
      */
     public function setNewEncryptionKey($key): void
@@ -115,8 +124,6 @@ class WenoValidate extends ModuleService
     }
 
     /**
-     * @param        $code
-     * @param string $desc
      * @return void
      */
     private function handleValidationFailure($code, string $desc = 'invalid'): void
@@ -127,7 +134,6 @@ class WenoValidate extends ModuleService
     }
 
     /**
-     * @param $response
      * @return string|bool
      */
     private function extractValidationResult($response): string|bool
@@ -208,7 +214,6 @@ class WenoValidate extends ModuleService
     }
 
     /**
-     * @param $payload
      * @return array|false
      */
     private function sendRequest($payload): false|array|string
@@ -242,7 +247,6 @@ class WenoValidate extends ModuleService
     }
 
     /**
-     * @param $resetOnInvalid
      * @return bool
      */
     public function validateAdminCredentials($resetOnInvalid = false, $where = "Sync Report"): bool
