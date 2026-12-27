@@ -612,12 +612,12 @@ header('Content-type: text/html; charset=utf-8');
                         // A site without language_default never ran the upgrade insert.
                         // Store the setting off before the defaults pass stores the
                         // new-install value.
-                        $npiRow = sqlQuery(
+                        $npiRow = QueryUtils::querySingleRow(
                             "SELECT gl_name FROM globals WHERE gl_name = ?",
                             ['addrbook_require_npi']
                         );
                         if ($npiRow === false) {
-                            sqlStatement(
+                            QueryUtils::sqlStatementThrowException(
                                 "INSERT INTO globals (gl_name, gl_index, gl_value) VALUES (?, '0', '0')",
                                 ['addrbook_require_npi']
                             );
