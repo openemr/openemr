@@ -30,6 +30,9 @@ final class NginxDocumentLocation
 
     public static function orderingNote(): string
     {
-        return 'nginx keeps the first matching regex location. Put this documents location before any other regex location, including static files and PHP.';
+        return 'nginx keeps the first matching regex location. '
+            . 'Put this documents location before any other regex location, including static files and PHP. '
+            . 'An exact match or a ^~ prefix is chosen before every regex, '
+            . 'so neither may match a documents, edi, or era URL.';
     }
 }

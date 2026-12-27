@@ -33,5 +33,27 @@ class NginxDocumentLocationTest extends TestCase
 
         $this->assertStringContainsString('first matching regex location', $note);
         $this->assertStringContainsString('before any other regex location', $note);
+        $this->assertStringContainsString('^~', $note);
+        $this->assertStringContainsString('exact match', $note);
+    }
+
+    public function testTheShippedConfigsDenyBeforeStaticFilesAndPhp(): void
+    {
+        $root = dirname(__DIR__, 5);
+        $paths = [
+            $root . '/ci/nginx/nginx.conf',
+            $root . '/docker/library/dockers/dev-nginx/nginx.conf',
+        ];
+        foreach ($paths as $path) {
+            $text = (new \Symfony\Component\Filesystem\Filesystem())->readFile($path);
+            $deny = strpos($text, 'location ~* ^/sites/[^/]+/(documents|edi|era)/');
+            $static = strpos($text, 'location ~* \.(js|css|png|jpg|jpeg|gif|ico)$');
+            $php = strpos($text, 'location ~* \.php$');
+            $this->assertNotFalse($deny);
+            $this->assertNotFalse($static);
+            $this->assertNotFalse($php);
+            $this->assertLessThan($static, $deny);
+            $this->assertLessThan($php, $deny);
+        }
     }
 }
