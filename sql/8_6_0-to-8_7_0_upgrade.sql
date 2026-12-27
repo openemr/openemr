@@ -625,6 +625,7 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'When 1, an administrator requires this user to choose a new password at next sign-in';
 #EndIf
 
+
 -- v_database 609: revoking all of an API client's tokens stops token requests already in flight.
 #IfMissingColumn oauth_clients token_version
 ALTER TABLE `oauth_clients` ADD `token_version` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Raised when all of this client''s tokens are revoked, so a token request already in flight can''t save new ones';
@@ -680,9 +681,12 @@ CREATE TABLE `module_lbf_statement_forms` (
   `paragraph_field_id` varchar(31) NOT NULL,
   PRIMARY KEY (`form_id`)
 ) ENGINE=InnoDB;
+#EndIf
+
 #IfNotTable module_lbf_statement_rules
 CREATE TABLE `module_lbf_statement_rules` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
+  `form_id` varchar(31) NOT NULL,
   `source_field_id` varchar(31) NOT NULL,
   `source_field_id_2` varchar(31) DEFAULT NULL,
   `op` varchar(32) NOT NULL,
@@ -696,13 +700,19 @@ CREATE TABLE `module_lbf_statement_rules` (
   `enabled` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   KEY `form_id` (`form_id`)
+) ENGINE=InnoDB;
+#EndIf
+
 #IfNotTable module_lbf_statement_runs
 CREATE TABLE `module_lbf_statement_runs` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `form_id` varchar(31) NOT NULL,
   `pid` bigint(20) NOT NULL,
   `instance_form_id` int(11) NOT NULL,
   `user` varchar(255) DEFAULT NULL,
   `mode` varchar(16) NOT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
   KEY `pid_instance` (`pid`,`instance_form_id`)
 ) ENGINE=InnoDB;
 #EndIf
