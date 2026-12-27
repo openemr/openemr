@@ -323,6 +323,10 @@ class LayoutCatalog
     {
         $this->assertActiveLbfForm($formId);
         Identifiers::assertLayoutId($formId);
+        $configured = $this->configuredParagraphField($formId);
+        if ($configured !== '') {
+            return $configured;
+        }
         $exists = Values::assocRow($this->sql->querySingleRow(
             "SELECT field_id FROM layout_options WHERE form_id = ? AND field_id = 'stmt_paragraph'",
             [$formId]
@@ -351,6 +355,7 @@ class LayoutCatalog
             );
         }
         $this->writeParagraphField($formId, 'stmt_paragraph');
+
         return 'stmt_paragraph';
     }
 }

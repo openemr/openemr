@@ -95,106 +95,106 @@ class AdminController
 
         if ($request->isMethod('POST') && $error === '') {
                 $action = $this->stringParam($request, 'action');
-                if ($action === 'paragraph' && $formId !== '') {
-                    try {
-                        $catalog->saveParagraphField($formId, $this->stringParam($request, 'paragraph_field_id'));
-                        $message = xl('Paragraph field saved.');
-                        $notice = 'paragraph';
-                    } catch (\InvalidArgumentException) {
-                        $error = xl('Choose a textarea on this layout.');
-                    } catch (\RuntimeException $failure) {
-                        if ($failure->getMessage() !== 'The layout could not be locked.') {
-                            throw $failure;
-                        }
-                        $error = xl('The layout could not be saved. Try again.');
+            if ($action === 'paragraph' && $formId !== '') {
+                try {
+                    $catalog->saveParagraphField($formId, $this->stringParam($request, 'paragraph_field_id'));
+                    $message = xl('Paragraph field saved.');
+                    $notice = 'paragraph';
+                } catch (\InvalidArgumentException) {
+                    $error = xl('Choose a textarea on this layout.');
+                } catch (\RuntimeException $failure) {
+                    if ($failure->getMessage() !== 'The layout could not be locked.') {
+                        throw $failure;
                     }
-                } elseif ($action === 'ensure_paragraph' && $formId !== '') {
-                    try {
-                        $catalog->ensureParagraphField($formId);
-                        $message = xl('Paragraph field added.');
-                        $notice = 'added';
-                    } catch (\InvalidArgumentException) {
-                        $error = xl('This layout already has a paragraph field that is not a textarea.');
-                    } catch (\RuntimeException $failure) {
-                        if ($failure->getMessage() !== 'The layout could not be locked.') {
-                            throw $failure;
-                        }
-                        $error = xl('The layout could not be saved. Try again.');
-                    }
-                } elseif ($action === 'toggle' && $formId !== '') {
-                    $rid = Values::asInt($this->stringParam($request, 'rule_id'));
-                    $enabled = Values::asInt($this->stringParam($request, 'enabled')) === 1;
-                    try {
-                        $repo->setEnabled($rid, $enabled);
-                        $message = $enabled ? xl('Rule enabled.') : xl('Rule disabled.');
-                        $notice = $enabled ? 'enabled' : 'disabled';
-                    } catch (InvertedBoundsException) {
-                        $error = xl('Minimum must be less than or equal to maximum.');
-                    } catch (BandOverlapException) {
-                        $error = xl('This numeric range overlaps another band on the same field.');
-                    } catch (BandLockException) {
-                        $error = xl('Could not save the rule. Another save is in progress.');
-                    } catch (RuleNotFoundException) {
-                        $error = xl('That rule was deleted.');
-                    } catch (\InvalidArgumentException $exception) {
-                        $error = match ($exception->getMessage()) {
-                            'Source field is not stored on this layout.',
-                            'Second source field is not stored on this layout.' => xl('Choose a field that is stored on this layout.'),
-                            'Source field is not on this layout.',
-                            'Second source field is not on this layout.',
-                            'Form is not an active LBF layout.' => xl('That field is no longer on this layout.'),
-                            default => xl('Could not save the rule.'),
-                        };
-                    }
-                } elseif ($action === 'save' && $formId !== '') {
-                    $data = [
-                        'form_id' => $formId,
-                        'source_field_id' => $this->stringParam($request, 'source_field_id'),
-                        'source_field_id_2' => $this->stringParam($request, 'source_field_id_2'),
-                        'op' => $this->stringParam($request, 'op') !== ''
-                            ? $this->stringParam($request, 'op')
-                            : 'band',
-                        'min_value' => $this->stringParam($request, 'min_value'),
-                        'max_value' => $this->stringParam($request, 'max_value'),
-                        'min_inclusive' => $request->request->has('min_inclusive') ? 1 : 0,
-                        'max_inclusive' => $request->request->has('max_inclusive') ? 1 : 0,
-                        'match_token' => $this->stringParam($request, 'match_token'),
-                        'statement_text' => $this->stringParam($request, 'statement_text'),
-                        'seq' => Values::asInt($this->stringParam($request, 'seq')),
-                        'enabled' => $request->request->has('enabled') ? 1 : 0,
-                    ];
-                    try {
-                        $id = Values::asInt($this->stringParam($request, 'rule_id'));
-                        $repo->saveRule($data, $id > 0 ? $id : null);
-                        $message = xl('Rule saved.');
-                        $notice = 'rule';
-                    } catch (InvertedBoundsException) {
-                        $error = xl('Minimum must be less than or equal to maximum.');
-                        $edit = $data;
-                        $edit['id'] = Values::asInt($this->stringParam($request, 'rule_id'));
-                    } catch (BandOverlapException) {
-                        $error = xl('This numeric range overlaps another band on the same field.');
-                        $edit = $data;
-                        $edit['id'] = Values::asInt($this->stringParam($request, 'rule_id'));
-                    } catch (BandLockException) {
-                        $error = xl('Could not save the rule. Another save is in progress.');
-                        $edit = $data;
-                        $edit['id'] = Values::asInt($this->stringParam($request, 'rule_id'));
-                    } catch (RuleNotFoundException) {
-                        $error = xl('That rule was deleted.');
-                    } catch (\InvalidArgumentException $exception) {
-                        $error = match ($exception->getMessage()) {
-                            'A ratio rule needs a second field.' => xl('A ratio rule needs a second field.'),
-                            'A bound must be a number.' => xl('Enter a number, or leave the bound empty.'),
-                            'Match token must be 255 characters or fewer.' => xl('Tokens must be 255 characters or fewer.'),
-                            'Source field is not stored on this layout.',
-                            'Second source field is not stored on this layout.' => xl('Choose a field that is stored on this layout.'),
-                            default => xl('Could not save the rule.'),
-                        };
-                        $edit = $data;
-                        $edit['id'] = Values::asInt($this->stringParam($request, 'rule_id'));
-                    }
+                    $error = xl('The layout could not be saved. Try again.');
                 }
+            } elseif ($action === 'ensure_paragraph' && $formId !== '') {
+                try {
+                    $catalog->ensureParagraphField($formId);
+                    $message = xl('Paragraph field added.');
+                    $notice = 'added';
+                } catch (\InvalidArgumentException) {
+                    $error = xl('This layout already has a paragraph field that is not a textarea.');
+                } catch (\RuntimeException $failure) {
+                    if ($failure->getMessage() !== 'The layout could not be locked.') {
+                        throw $failure;
+                    }
+                    $error = xl('The layout could not be saved. Try again.');
+                }
+            } elseif ($action === 'toggle' && $formId !== '') {
+                $rid = Values::asInt($this->stringParam($request, 'rule_id'));
+                $enabled = Values::asInt($this->stringParam($request, 'enabled')) === 1;
+                try {
+                    $repo->setEnabled($rid, $enabled);
+                    $message = $enabled ? xl('Rule enabled.') : xl('Rule disabled.');
+                    $notice = $enabled ? 'enabled' : 'disabled';
+                } catch (InvertedBoundsException) {
+                    $error = xl('Minimum must be less than or equal to maximum.');
+                } catch (BandOverlapException) {
+                    $error = xl('This numeric range overlaps another band on the same field.');
+                } catch (BandLockException) {
+                    $error = xl('Could not save the rule. Another save is in progress.');
+                } catch (RuleNotFoundException) {
+                    $error = xl('That rule was deleted.');
+                } catch (\InvalidArgumentException $exception) {
+                    $error = match ($exception->getMessage()) {
+                        'Source field is not stored on this layout.',
+                        'Second source field is not stored on this layout.' => xl('Choose a field that is stored on this layout.'),
+                        'Source field is not on this layout.',
+                        'Second source field is not on this layout.',
+                        'Form is not an active LBF layout.' => xl('That field is no longer on this layout.'),
+                        default => xl('Could not save the rule.'),
+                    };
+                }
+            } elseif ($action === 'save' && $formId !== '') {
+                $data = [
+                    'form_id' => $formId,
+                    'source_field_id' => $this->stringParam($request, 'source_field_id'),
+                    'source_field_id_2' => $this->stringParam($request, 'source_field_id_2'),
+                    'op' => $this->stringParam($request, 'op') !== ''
+                        ? $this->stringParam($request, 'op')
+                        : 'band',
+                    'min_value' => $this->stringParam($request, 'min_value'),
+                    'max_value' => $this->stringParam($request, 'max_value'),
+                    'min_inclusive' => $request->request->has('min_inclusive') ? 1 : 0,
+                    'max_inclusive' => $request->request->has('max_inclusive') ? 1 : 0,
+                    'match_token' => $this->stringParam($request, 'match_token'),
+                    'statement_text' => $this->stringParam($request, 'statement_text'),
+                    'seq' => Values::asInt($this->stringParam($request, 'seq')),
+                    'enabled' => $request->request->has('enabled') ? 1 : 0,
+                ];
+                try {
+                    $id = Values::asInt($this->stringParam($request, 'rule_id'));
+                    $repo->saveRule($data, $id > 0 ? $id : null);
+                    $message = xl('Rule saved.');
+                    $notice = 'rule';
+                } catch (InvertedBoundsException) {
+                    $error = xl('Minimum must be less than or equal to maximum.');
+                    $edit = $data;
+                    $edit['id'] = Values::asInt($this->stringParam($request, 'rule_id'));
+                } catch (BandOverlapException) {
+                    $error = xl('This numeric range overlaps another band on the same field.');
+                    $edit = $data;
+                    $edit['id'] = Values::asInt($this->stringParam($request, 'rule_id'));
+                } catch (BandLockException) {
+                    $error = xl('Could not save the rule. Another save is in progress.');
+                    $edit = $data;
+                    $edit['id'] = Values::asInt($this->stringParam($request, 'rule_id'));
+                } catch (RuleNotFoundException) {
+                    $error = xl('That rule was deleted.');
+                } catch (\InvalidArgumentException $exception) {
+                    $error = match ($exception->getMessage()) {
+                        'A ratio rule needs a second field.' => xl('A ratio rule needs a second field.'),
+                        'A bound must be a number.' => xl('Enter a number, or leave the bound empty.'),
+                        'Match token must be 255 characters or fewer.' => xl('Tokens must be 255 characters or fewer.'),
+                        'Source field is not stored on this layout.',
+                        'Second source field is not stored on this layout.' => xl('Choose a field that is stored on this layout.'),
+                        default => xl('Could not save the rule.'),
+                    };
+                        $edit = $data;
+                        $edit['id'] = Values::asInt($this->stringParam($request, 'rule_id'));
+                }
+            }
         }
 
         if ($request->isMethod('POST') && $notice !== '' && $error === '') {
@@ -223,6 +223,9 @@ class AdminController
 
         if ($request->isMethod('GET') && $request->query->has('edit')) {
             $edit = $repo->getRule(Values::asInt($this->stringParam($request, 'edit')));
+            if ($edit !== null && Values::rowString($edit, 'form_id') !== $formId) {
+                $edit = null;
+            }
         }
 
         $rules = $formId !== '' ? $repo->rulesForForm($formId, false) : [];

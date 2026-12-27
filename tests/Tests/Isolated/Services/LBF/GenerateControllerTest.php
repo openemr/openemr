@@ -277,6 +277,9 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             $first = GenerateController::measurementBaseline(['ef' => '55']);
             $this->assertTrue(GenerateController::measurementsAreCurrent($first, ['ef' => '55']));
             $this->assertFalse(GenerateController::measurementsAreCurrent($first, ['ef' => '40']));
+            $joined = GenerateController::measurementBaseline(['a' => "note\nb\n15"]);
+            $split = GenerateController::measurementBaseline(['a' => 'note', 'b' => '15']);
+            $this->assertNotSame($joined, $split);
         }
 
         /**

@@ -369,10 +369,10 @@ class GenerateController
                             if (!$layoutLocked) {
                                 $lockedForm = false;
                             } else {
-                            $lockedForm = SignatureWriteLock::acquire('forms', $formsId);
-                            if ($lockedForm) {
-                                $lockedEncounter = SignatureWriteLock::acquire('form_encounter', $encounterId);
-                            }
+                                $lockedForm = SignatureWriteLock::acquire('forms', $formsId);
+                                if ($lockedForm) {
+                                    $lockedEncounter = SignatureWriteLock::acquire('form_encounter', $encounterId);
+                                }
                             }
                             if (!$lockedForm || !$lockedEncounter) {
                                 $error = xl('The form could not be saved. Try again.');
@@ -382,24 +382,24 @@ class GenerateController
                                 try {
                                     $sql = new Queries();
                                     $sql->inTransaction(function () use (
-                                $reader,
-                                $writer,
-                                $repo,
-                                $catalog,
-                                $engine,
-                                $instanceId,
-                                $paragraphField,
-                                $baseline,
-                                $measurementBaseline,
-                                $proposalBaseline,
-                                $newValues,
-                                $actionsToWrite,
-                                $formId,
-                                $pid,
-                                $authUser,
-                                $formsId,
-                                $encounterId
-                            ): void {
+                                        $reader,
+                                        $writer,
+                                        $repo,
+                                        $catalog,
+                                        $engine,
+                                        $instanceId,
+                                        $paragraphField,
+                                        $baseline,
+                                        $measurementBaseline,
+                                        $proposalBaseline,
+                                        $newValues,
+                                        $actionsToWrite,
+                                        $formId,
+                                        $pid,
+                                        $authUser,
+                                        $formsId,
+                                        $encounterId
+                                    ): void {
                                         $reader->lockFormRow($instanceId, $formId);
                                         if ($this->writeIsLocked($reader, $formsId, $encounterId)) {
                                             throw new FormLockedException('This form is locked.');
@@ -612,7 +612,6 @@ class GenerateController
 
         $printUrl = '';
         $formUrl = '';
-        $patientSetUrl = '';
         $csrfTokenValue = '';
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         try {
@@ -629,11 +628,6 @@ class GenerateController
                 . '&csrf_token_form=' . rawurlencode($csrfTokenValue);
             $formUrl = Bootstrap::pageUrl('open') . '&' . $openQuery . '&dest=form';
             $printUrl = Bootstrap::pageUrl('open') . '&' . $openQuery . '&dest=print';
-            if ($encounter > 0) {
-                $patientSetUrl = OEGlobalsBag::getInstance()->getWebRoot()
-                    . '/interface/patient_file/summary/demographics.php?set_pid=' . $pid
-                    . '&set_encounterid=' . $encounter;
-            }
         }
 
         $this->sendPage($twig->render('generate.html.twig', [
@@ -661,7 +655,6 @@ class GenerateController
             'error' => $error,
             'printUrl' => $printUrl,
             'formUrl' => $formUrl,
-            'patientSetUrl' => $patientSetUrl,
             'csrfTokenValue' => $csrfTokenValue,
             'canSave' => $encounter > 0
                 && self::maySaveParagraph(
@@ -1178,7 +1171,7 @@ class GenerateController
         ksort($values);
         $parts = [];
         foreach ($values as $id => $value) {
-            $parts[] = $id . "\n" . $value;
+            $parts[] = strlen($id) . ':' . $id . "\n" . strlen($value) . ':' . $value;
         }
 
         return hash('sha256', implode("\n", $parts));

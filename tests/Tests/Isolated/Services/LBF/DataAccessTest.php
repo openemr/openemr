@@ -320,8 +320,10 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         public function testEnsureParagraphFieldInsertsWhenMissing(): void
         {
             $catalog = new LayoutCatalog($this->sql);
-            // A leading null is the inactive-layout answer. The missing
-            // paragraph is an empty field id, then the group the insert uses.
+            // A leading null is the inactive-layout answer. No paragraph
+            // destination is configured. The missing paragraph is an empty
+            // field id, then the group the insert uses.
+            $this->sql->queue[] = ['paragraph_field_id' => ''];
             $this->sql->queue[] = ['field_id' => ''];
             $this->sql->queue[] = ['grp_group_id' => '2'];
             $this->sql->queue[] = [
@@ -513,6 +515,57 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         /**
          * Reject a band whose minimum is above its maximum.
          */
+        public function testRepositoryRejectsABoundThatDoesNotFitTheColumn(): void
+        {
+            $repo = new StatementRepository($this->sql);
+            $this->expectException(\InvalidArgumentException::class);
+            $repo->saveRule([
+                'form_id' => 'LBFecho',
+                'source_field_id' => 'n',
+                'op' => 'band',
+                'min_value' => 1,
+                'max_value' => 100000000,
+                'min_inclusive' => 1,
+                'max_inclusive' => 1,
+                'enabled' => 1,
+                'statement_text' => 'X',
+            ]);
+        }
+
+        public function testRepositoryRejectsANegativeBoundThatDoesNotFitTheColumn(): void
+        {
+            $repo = new StatementRepository($this->sql);
+            $this->expectException(\InvalidArgumentException::class);
+            $repo->saveRule([
+                'form_id' => 'LBFecho',
+                'source_field_id' => 'n',
+                'op' => 'band',
+                'min_value' => -100000000,
+                'max_value' => -1,
+                'min_inclusive' => 1,
+                'max_inclusive' => 1,
+                'enabled' => 1,
+                'statement_text' => 'X',
+            ]);
+        }
+
+        public function testRepositoryRejectsBoundsThatRoundIntoAPoint(): void
+        {
+            $repo = new StatementRepository($this->sql);
+            $this->expectException(InvertedBoundsException::class);
+            $repo->saveRule([
+                'form_id' => 'LBFecho',
+                'source_field_id' => 'n',
+                'op' => 'band',
+                'min_value' => 1.00004,
+                'max_value' => 1,
+                'min_inclusive' => 1,
+                'max_inclusive' => 1,
+                'enabled' => 1,
+                'statement_text' => 'X',
+            ]);
+        }
+
         public function testRepositoryRejectsInvertedBounds(): void
         {
             $repo = new StatementRepository($this->sql);
@@ -662,6 +715,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                 'form_id' => 'LBFecho',
                 'source_field_id' => 'n',
                 'op' => 'parse_severity',
+                'source_field_id_2' => 'other',
                 'min_value' => 'not-a-number',
                 'max_value' => '9',
                 'match_token' => 'mild',
@@ -677,6 +731,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             $this->assertIsArray($update);
             $binds = $update['binds'];
             $this->assertIsArray($binds);
+            $this->assertNull($binds[2]);
             $this->assertNull($binds[4]);
             $this->assertNull($binds[5]);
         }

@@ -106,6 +106,13 @@
         if (source2) {
             source2.classList.toggle('d-none', isToken);
         }
+        const source2Field = document.getElementById('source_field_id_2');
+        if (source2Field) {
+            source2Field.disabled = isToken;
+            if (isToken) {
+                source2Field.value = '';
+            }
+        }
         if (helpBand) {
             helpBand.classList.toggle('d-none', !isBand);
         }
@@ -247,6 +254,8 @@
             source_field_id: document.getElementById('source_field_id').value,
             source_field_id_2: document.getElementById('source_field_id_2').value,
             op: document.getElementById('op').value,
+            rawMin: numOrNull(document.getElementById('min_value').value),
+            rawMax: numOrNull(document.getElementById('max_value').value),
             min: storedBound(numOrNull(document.getElementById('min_value').value)),
             max: storedBound(numOrNull(document.getElementById('max_value').value)),
             minInc: document.getElementById('min_inclusive').checked,
@@ -262,11 +271,12 @@
      */
     function draftOverlaps() {
         const draft = readDraft();
+        if ((draft.op === 'band' || draft.op === 'ratio_gt')
+            && draft.rawMin != null && draft.rawMax != null && draft.rawMin > draft.rawMax) {
+            return overlapMsg.inverted;
+        }
         if (draft.op !== 'band' || !draft.enabled) {
             return '';
-        }
-        if (draft.min != null && draft.max != null && draft.min > draft.max) {
-            return overlapMsg.inverted;
         }
         const selfId = String(draft.id || '');
         for (let i = 0; i < bandRules.length; i++) {

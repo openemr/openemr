@@ -119,6 +119,10 @@ class StatementRepository
         if (!in_array($op, ['band', 'ratio_lt', 'ratio_gt', 'parse_severity'], true)) {
             throw new \InvalidArgumentException('Invalid op');
         }
+        if ($op === 'parse_severity') {
+            $source2 = '';
+            $data['source_field_id_2'] = '';
+        }
         if (in_array($op, ['ratio_lt', 'ratio_gt'], true) && $source2 === '') {
             throw new \InvalidArgumentException('A ratio rule needs a second field.');
         }
@@ -130,6 +134,13 @@ class StatementRepository
             throw new \InvalidArgumentException('Match token must be 255 characters or fewer.');
         }
         if (in_array($op, ['band', 'ratio_lt', 'ratio_gt'], true)) {
+            if (BandOverlap::intervalIsInverted([
+                'op' => $op,
+                'min_value' => $data['min_value'] ?? null,
+                'max_value' => $data['max_value'] ?? null,
+            ])) {
+                throw new InvertedBoundsException('Minimum must be less than or equal to maximum.');
+            }
             $data['min_value'] = self::storedBound($data['min_value'] ?? null);
             $data['max_value'] = self::storedBound($data['max_value'] ?? null);
         } else {
