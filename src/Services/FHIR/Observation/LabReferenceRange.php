@@ -22,7 +22,8 @@ use Composer\Pcre\Preg;
 
 final readonly class LabReferenceRange
 {
-    private const NUMBER = '[+-]?(?:\d+(?:\.\d+)?|\.\d+)';
+    // Not \d: with /u it also matches digits of other scripts, which a float cast reads as 0.
+    private const NUMBER = '[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)';
 
     private function __construct(
         public ?float $low = null,

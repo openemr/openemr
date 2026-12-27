@@ -43,6 +43,9 @@ final class LabReferenceRangeTest extends TestCase
             'words' => ['Negative', ['text' => 'Negative']],
             'bounds with a unit' => ['3.5-5.1 mmol/L', ['text' => '3.5-5.1 mmol/L']],
             'more than two numbers' => ['3-5-7', ['text' => '3-5-7']],
+            // PHP reads digits of other scripts as 0, so they stay as text.
+            'two bounds in Arabic digits' => ['٣-٥', ['text' => '٣-٥']],
+            'at least, in Arabic digits' => ['>=٦٠', ['text' => '>=٦٠']],
             'bounds the wrong way round' => ['5.1-3.5', ['text' => '5.1-3.5']],
         ];
     }
