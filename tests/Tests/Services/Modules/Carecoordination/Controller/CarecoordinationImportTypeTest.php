@@ -522,18 +522,44 @@ final class CarecoordinationImportTypeTest extends TestCase
         $this->assertSame($before, $this->countStaged());
     }
 
-    /** Documents can load a document before an import stages it, and give it to a patient after. */
+    /**
+     * Documents can load a document before an import stages it, and save a change to it after.
+     *
+     * @param \Closure(Document): mixed $change
+     * @param array<string, int|string> $saved
+     */
     #[Test]
-    public function staysImportedWhenGivenToAPatientFromAnOlderCopy(): void
+    #[DataProvider('olderCopyProvider')]
+    public function staysImportedWhenChangedFromAnOlderCopy(\Closure $change, array $saved): void
     {
         $id = $this->storeCcdaInRoot();
         $olderCopy = new Document($id);
         $this->assertTrue($this->import($id));
 
-        $this->assertTrue($olderCopy->change_patient(990653));
+        $change($olderCopy);
 
         $this->assertSame(['category' => 'CCDA', 'imported' => 1, 'staged' => 1], $this->documentState($id));
-        $this->assertEquals(990653, QueryUtils::fetchSingleValue('SELECT foreign_id FROM documents WHERE id = ?', 'foreign_id', [$id]));
+        $row = QueryUtils::querySingleRow('SELECT foreign_id, name, encounter_id, encounter_check, hash FROM documents WHERE id = ?', [$id]);
+        $this->assertIsArray($row);
+        $this->assertEquals($saved, array_intersect_key($row, $saved));
+    }
+
+    /**
+     * @return array<string, array{\Closure(Document): mixed, array<string, int|string>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function olderCopyProvider(): array
+    {
+        return [
+            'given to a patient' => [static fn(Document $d): bool => $d->change_patient(990653), ['foreign_id' => 990653]],
+            'renamed' => [static fn(Document $d) => $d->rename('renamed.xml'), ['name' => 'renamed.xml']],
+            'tagged to an encounter' => [
+                static fn(Document $d) => $d->tagToEncounter(990654, true),
+                ['encounter_id' => 990654, 'encounter_check' => 1],
+            ],
+            'given a hash' => [static fn(Document $d) => $d->saveHash('abc123'), ['hash' => 'abc123']],
+        ];
     }
 
     /** The document must not stay claimed, or the import screen would never offer it again. */

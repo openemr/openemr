@@ -949,6 +949,40 @@ class Document extends ORDataObject
     }
 
     /**
+     * Renames the document, and saves only that, for the reason change_patient() gives.
+     */
+    public function rename(string $name): void
+    {
+        $this->set_name($name);
+        QueryUtils::sqlStatementThrowException('UPDATE documents SET name = ? WHERE id = ?', [$name, $this->id]);
+    }
+
+    /**
+     * Tags the document to an encounter, and saves only that, for the reason change_patient() gives.
+     *
+     * @param int|string $encounterId 0 for no encounter
+     * @param bool $encounterCreated whether the encounter was created to tag this document
+     */
+    public function tagToEncounter(int|string $encounterId, bool $encounterCreated): void
+    {
+        $this->set_encounter_id($encounterId);
+        $this->set_encounter_check($encounterCreated ? 1 : 0);
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE documents SET encounter_id = ?, encounter_check = ? WHERE id = ?',
+            [$encounterId, $encounterCreated ? 1 : 0, $this->id]
+        );
+    }
+
+    /**
+     * Saves the hash of the document's content, and only that, for the reason change_patient() gives.
+     */
+    public function saveHash(string $hash): void
+    {
+        $this->set_hash($hash);
+        QueryUtils::sqlStatementThrowException('UPDATE documents SET hash = ? WHERE id = ?', [$hash, $this->id]);
+    }
+
+    /**
      * Create a new document and store its data.
      * This is a mix of new code and code moved from C_Document.class.php.
      *
