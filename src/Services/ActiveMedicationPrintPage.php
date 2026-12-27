@@ -107,7 +107,7 @@ final class ActiveMedicationPrintPage
     {
         return "<script>\n"
             . $captured
-            . "\nwindow.printlog_pid = " . (string) $pid . ";\n"
+            . "\nwindow.printlog_pid = " . $pid . ";\n"
             . "printLogPrint(window);\n"
             . "</script>\n";
     }

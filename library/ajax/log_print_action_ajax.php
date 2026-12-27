@@ -27,7 +27,8 @@ use OpenEMR\Events\PatientDemographics\ViewEvent;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-$postedPid = CurrentRequest::get()->request->getInt('patient_id');
+$postedRaw = CurrentRequest::get()->request->all()['patient_id'] ?? null;
+$postedPid = PrintAuditPatient::postedId($postedRaw);
 $rawPid = $session->get('pid', 0);
 $sessionPid = 0;
 if (is_int($rawPid) && $rawPid > 0) {

@@ -39,4 +39,14 @@ class PrintAuditPatientTest extends TestCase
         $this->assertNull(PrintAuditPatient::accept(0, 8, false));
         $this->assertNull(PrintAuditPatient::accept(0, 0, true));
     }
+
+    public function testAnEmptyPostedPatientIsZero(): void
+    {
+        $this->assertSame(0, PrintAuditPatient::postedId(''));
+        $this->assertSame(0, PrintAuditPatient::postedId(null));
+        $this->assertSame(0, PrintAuditPatient::postedId('0'));
+        $this->assertSame(0, PrintAuditPatient::postedId([]));
+        $this->assertSame(12, PrintAuditPatient::postedId('12'));
+        $this->assertSame(12, PrintAuditPatient::postedId(12));
+    }
 }
