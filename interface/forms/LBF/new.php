@@ -490,7 +490,7 @@ if ($saveRequested && !$statementLookupFailed) {
         }
     }
 
-    if (!$alertmsg && !empty($_POST['bn_save_close'])) {
+    if (!$alertmsg && !$statementKept && !empty($_POST['bn_save_close'])) {
         $alertmsg = FeeSheet::closeVisit($pid, $visitid);
     }
 
