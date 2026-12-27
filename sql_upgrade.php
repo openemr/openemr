@@ -609,6 +609,19 @@ header('Content-type: text/html; charset=utf-8');
                         echo "<p class='text-success'>" . xlt("Updating global configuration defaults") . "..." . "</p><br />\n";
                         $skipGlobalEvent = true; // use in globals.inc.php script to skip event stuff
                         require_once("library/globals.inc.php");
+                        // A site without language_default never ran the upgrade insert.
+                        // Store the setting off before the defaults pass stores the
+                        // new-install value.
+                        $npiRow = sqlQuery(
+                            "SELECT gl_name FROM globals WHERE gl_name = ?",
+                            ['addrbook_require_npi']
+                        );
+                        if ($npiRow === false) {
+                            sqlStatement(
+                                "INSERT INTO globals (gl_name, gl_index, gl_value) VALUES (?, '0', '0')",
+                                ['addrbook_require_npi']
+                            );
+                        }
                         foreach ($GLOBALS_METADATA as $grparr) {
                             foreach ($grparr as $fldid => $fldarr) {
                                 [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
