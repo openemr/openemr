@@ -300,7 +300,7 @@ class AuditChainReaderTest extends TestCase
         $this->assertSame([AuditChainFailure::Missing], $this->readerKinds($rows));
     }
 
-    public function testAVersionSixRowIsMissingWhenNoLinkExists(): void
+    public function testAVersionSixRowWithNoLinkIsNotAGap(): void
     {
         $rows = new ScriptedChainRows(
             [
@@ -312,7 +312,7 @@ class AuditChainReaderTest extends TestCase
             ],
         );
 
-        $this->assertSame([AuditChainFailure::Missing], $this->readerKinds($rows));
+        $this->assertSame([], $this->readerKinds($rows));
     }
 
     public function testTheGapReadStopsAfterTheMessageBudget(): void

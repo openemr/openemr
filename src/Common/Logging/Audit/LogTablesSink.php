@@ -122,7 +122,6 @@ readonly class LogTablesSink implements BatchSink
             $commitStarted = true;
             $this->conn->commit();
             $this->buffer->drain();
-            $this->releaseAuditConnection();
         } catch (\Throwable $failure) {
             if ($failure instanceof LockWaitTimeoutException || $failure instanceof DeadlockException) {
                 $this->rollBackQuietly();
@@ -138,7 +137,6 @@ readonly class LogTablesSink implements BatchSink
                         $this->logUnclearCommit($failure);
                     }
                     $this->buffer->drain();
-                    $this->releaseAuditConnection();
 
                     return;
                 }
@@ -149,12 +147,10 @@ readonly class LogTablesSink implements BatchSink
                     $this->logUnclearCommit($failure);
                 }
                 $this->buffer->drain();
-                $this->releaseAuditConnection();
 
                 return;
             }
             $this->rollBackQuietly();
-            $this->releaseAuditConnection();
             if (!$failure instanceof DbalException) {
                 throw $failure;
             }
@@ -168,6 +164,8 @@ readonly class LogTablesSink implements BatchSink
             $this->flush();
         } catch (\RuntimeException $failure) {
             $this->logUnwrittenCommitted($failure);
+        } finally {
+            $this->releaseAuditConnection();
         }
     }
 
@@ -247,7 +245,6 @@ readonly class LogTablesSink implements BatchSink
             } else {
                 $this->logBusyChain(count($events));
             }
-            $this->releaseAuditConnection();
 
             return true;
         } catch (DbalException $failure) {
@@ -259,7 +256,6 @@ readonly class LogTablesSink implements BatchSink
                         $this->logUnclearCommit($failure);
                     }
                     $this->buffer->drain();
-                    $this->releaseAuditConnection();
 
                     return true;
                 }

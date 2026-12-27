@@ -401,7 +401,8 @@ final class AuditChainReader
 
     /**
      * A log row at or after the first chained id, with no chain of its own,
-     * is a row the chain walk would not see.
+     * is a row the chain walk would not see. Version 6 is a checksum stored
+     * with no chain link, so that row is not one of these.
      */
     private static function noteUnchainedRows(AuditChainRows $rows, AuditChainChecker $checker, string $start, string $end): void
     {
@@ -424,7 +425,7 @@ final class AuditChainReader
             'SELECT l.id AS log_id FROM log l'
             . ' LEFT JOIN log_comment_encrypt c ON c.log_id = l.id'
             . ' WHERE ((l.date >= ? AND l.date <= ?) OR l.date IS NULL)'
-            . " AND (c.version = 6 OR (c.version = 5 AND (c.chain IS NULL OR c.chain = '')) OR (" . $afterFirstLink . "))"
+            . " AND ((c.version = 5 AND (c.chain IS NULL OR c.chain = '')) OR (" . $afterFirstLink . "))"
             . ' ORDER BY l.id ASC LIMIT ' . (string) $limit,
             $params,
         );
