@@ -2154,11 +2154,11 @@ final class InstallerTest extends TestCase
         $GLOBALS['OE_SITE_DIR'] = '/path/to/new/site';
         $GLOBALS['OE_SITES_BASE'] = '/path/to/sites';
 
-        // Directory does not exist
-        $mockInstaller->expects($this->once())
+        // The site directory is missing. The copied chain key is a second check.
+        $chainKey = '/path/to/new/site/documents/logs_and_misc/audit-chain.key';
+        $mockInstaller->expects($this->exactly(2))
             ->method('fileExists')
-            ->with('/path/to/new/site')
-            ->willReturn(false);
+            ->willReturnCallback(static fn (string $path): bool => $path === $chainKey);
 
         // Copy succeeds
         $mockInstaller->expects($this->once())
@@ -2166,12 +2166,17 @@ final class InstallerTest extends TestCase
             ->with('/path/to/sites/source_site', '/path/to/new/site')
             ->willReturn(true);
 
-        // Cloning database, so files should NOT be deleted
+        // Cloning keeps the key and restricts it to the owner.
         $mockInstaller->expects($this->never())
             ->method('globPattern');
 
         $mockInstaller->expects($this->never())
             ->method('unlinkFile');
+
+        $mockInstaller->expects($this->once())
+            ->method('chmodFile')
+            ->with($chainKey, 0600)
+            ->willReturn(true);
 
         $result = $mockInstaller->create_site_directory();
 
