@@ -40,7 +40,7 @@ class login_sasl_client_class
         if ($status==SASL_CONTINUE) {
             $this->state=SASL_LOGIN_STATE_IDENTIFY_USER;
         }
-        Unset($message);
+        unset($message);
         return($status);
     }
 

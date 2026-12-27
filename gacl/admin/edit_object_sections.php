@@ -25,7 +25,7 @@ require_once("gacl_admin.inc.php");
 /** @var \Smarty $smarty */
 
 //GET takes precedence.
-if (isset($_GET['object_type']) AND $_GET['object_type'] != '') {
+if (isset($_GET['object_type']) and $_GET['object_type'] != '') {
     $object_type = $_GET['object_type'];
 } else {
     $object_type = $_POST['object_type'];
@@ -84,7 +84,7 @@ switch ($postAction) {
         foreach ($_POST['new_sections'] as $row) {
             [$value, $order, $name] = $row;
 
-            if (!empty($value) AND !empty($order) AND !empty($name)) {
+            if (!empty($value) and !empty($order) and !empty($name)) {
                 $object_section_id = $gacl_api->add_object_section($name, $value, $order, 0, $object_type);
                 $gacl_api->debug_text("Section ID: $object_section_id");
             }

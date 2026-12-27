@@ -270,14 +270,14 @@ class Gacl
              */
             $aro_group_ids = $this->acl_get_groups($aro_section_value, $aro_value, $root_aro_group, 'ARO');
 
-        if (is_array($aro_group_ids) AND !empty($aro_group_ids)) {
+        if (is_array($aro_group_ids) and !empty($aro_group_ids)) {
             $sql_aro_group_ids = implode(',', $aro_group_ids);
         }
 
-        if ($axo_section_value != '' AND $axo_value != '') {
+        if ($axo_section_value != '' and $axo_value != '') {
             $axo_group_ids = $this->acl_get_groups($axo_section_value, $axo_value, $root_axo_group, 'AXO');
 
-            if (is_array($axo_group_ids) AND !empty($axo_group_ids)) {
+            if (is_array($axo_group_ids) and !empty($axo_group_ids)) {
                 $sql_axo_group_ids = implode(',', $axo_group_ids);
             }
         }
@@ -380,7 +380,7 @@ class Gacl
             $query .= '
 						AND		(';
 
-            if ($axo_section_value == '' AND $axo_value == '') {
+            if ($axo_section_value == '' and $axo_value == '') {
                 $query .= '(ax.section_value IS NULL AND ax.value IS NULL)';
             } else {
                 $query .= '(ax.section_value='. $this->db->Quote($axo_section_value) .' AND ax.value='. $this->db->Quote($axo_value) .')';
@@ -436,7 +436,7 @@ class Gacl
             if ($return_all) {
                 foreach ($row as $single_row) {
                     $allow = FALSE;
-                    if (isset($single_row[1]) AND $single_row[1] == 1) {
+                    if (isset($single_row[1]) and $single_row[1] == 1) {
                         $allow = TRUE;
                     }
                     if ($retarr === false) {
@@ -449,7 +449,7 @@ class Gacl
                 }
             } else {
                 $allow = FALSE;
-                if (isset($row[1]) AND $row[1] == 1) {
+                if (isset($row[1]) and $row[1] == 1) {
                     $allow = TRUE;
                 }
                     $retarr = ['acl_id' => &$row[0], 'return_value' => &$row[2], 'allow' => $allow];

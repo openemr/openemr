@@ -54,10 +54,10 @@ class smtp_class
         }
         for ($character=0; $character<strlen((string) $separator); $character++) {
             if (GetType($position=strpos((string) $string, (string) $separator[$character])) === "integer") {
-                $found=(IsSet($found) ? min($found, $position) : $position);
+                $found=(isset($found) ? min($found, $position) : $position);
             }
         }
-        if (IsSet($found)) {
+        if (isset($found)) {
             $this->next_token=substr((string) $string, $found+1);
             return(substr((string) $string, 0, $found));
         } else {
@@ -150,7 +150,7 @@ class smtp_class
         $responses=[];
         $this->result_code = null;
         while (strlen((string) $line=$this->GetLine())) {
-            if (IsSet($this->result_code)) {
+            if (isset($this->result_code)) {
                 if (strcmp((string) $this->Tokenize($line, " -"), $this->result_code)) {
                     $this->error=$line;
                     return(0);
@@ -255,13 +255,13 @@ class smtp_class
         $sasl=new sasl_client_class();
         $sasl->SetCredential("user", $credentials["user"]);
         $sasl->SetCredential("password", $credentials["password"]);
-        if (IsSet($credentials["realm"])) {
+        if (isset($credentials["realm"])) {
             $sasl->SetCredential("realm", $credentials["realm"]);
         }
-        if (IsSet($credentials["workstation"])) {
+        if (isset($credentials["workstation"])) {
             $sasl->SetCredential("workstation", $credentials["workstation"]);
         }
-        if (IsSet($credentials["mode"])) {
+        if (isset($credentials["mode"])) {
             $sasl->SetCredential("mode", $credentials["mode"]);
         }
         do {
@@ -281,7 +281,7 @@ class smtp_class
                 return(0);
         }
         if (strlen((string) $mechanism=$sasl->mechanism)) {
-            if ($this->PutLine("AUTH ".$sasl->mechanism.(IsSet($message) ? " ".base64_encode($message) : ""))==0) {
+            if ($this->PutLine("AUTH ".$sasl->mechanism.(isset($message) ? " ".base64_encode($message) : ""))==0) {
                 $this->error="Could not send the AUTH command";
                 return(0);
             }
@@ -494,7 +494,7 @@ class smtp_class
                 && strlen((string) $this->user)
                 && strlen((string) $this->pop3_auth_host)==0
             ) {
-                if (!IsSet($this->esmtp_extensions["AUTH"])) {
+                if (!isset($this->esmtp_extensions["AUTH"])) {
                     $this->error="server does not require authentication";
                     $success=0;
                 } else {
@@ -598,13 +598,13 @@ class smtp_class
             return(0);
         }
         if (
-            !IsSet($this->esmtp_extensions["PIPELINING"])
+            !isset($this->esmtp_extensions["PIPELINING"])
             && $this->VerifyResultLines("250", $responses)<=0
         ) {
             return(0);
         }
         $this->state="SenderSet";
-        if (IsSet($this->esmtp_extensions["PIPELINING"])) {
+        if (isset($this->esmtp_extensions["PIPELINING"])) {
             $this->pending_sender=1;
         }
         $this->pending_recipients=0;
@@ -655,7 +655,7 @@ class smtp_class
         if (!$this->PutLine("RCPT TO:<$recipient>")) {
             return(0);
         }
-        if (IsSet($this->esmtp_extensions["PIPELINING"])) {
+        if (isset($this->esmtp_extensions["PIPELINING"])) {
             $this->pending_recipients++;
             if ($this->pending_recipients>=$this->maximum_piped_recipients) {
                 if (!$this->FlushRecipients()) {

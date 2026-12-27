@@ -218,8 +218,8 @@ class sasl_client_class
         Reset($credentials);
         $end=(GetType($key=Key($credentials)) !== "string");
         for (; !$end;) {
-            if (!IsSet($this->credentials[$key])) {
-                if (IsSet($defaults[$key])) {
+            if (!isset($this->credentials[$key])) {
+                if (isset($defaults[$key])) {
                     $credentials[$key]=$defaults[$key];
                 } else {
                     $this->error="the requested credential ".$key." is not defined";
@@ -300,13 +300,13 @@ class sasl_client_class
         if (strlen((string) $this->error)) {
             return(SASL_FAIL);
         }
-        if (IsSet($this->driver)) {
+        if (isset($this->driver)) {
             return($this->driver->Start($this, $message, $interactions));
         }
         $no_mechanism_error="";
         for ($m=0; $m<count($mechanisms); $m++) {
             $mechanism=$mechanisms[$m];
-            if (IsSet($this->drivers[$mechanism])) {
+            if (isset($this->drivers[$mechanism])) {
                 if (!class_exists($this->drivers[$mechanism][0])) {
                     require(__DIR__."/".$this->drivers[$mechanism][1]);
                 }

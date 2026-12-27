@@ -39,7 +39,7 @@ switch ($_GET['action']) {
         $exploded_value_search_str = explode("\n", $value_search_str);
         $exploded_name_search_str = explode("\n", $name_search_str);
 
-        if (count($exploded_value_search_str) > 1 OR count($exploded_name_search_str) > 1) {
+        if (count($exploded_value_search_str) > 1 or count($exploded_name_search_str) > 1) {
             //Given a list, lets try to match all lines in it.
             array_walk($exploded_value_search_str, array_walk_trim(...));
             array_walk($exploded_name_search_str, array_walk_trim(...));

@@ -71,7 +71,7 @@ switch ($postAction) {
         $parent_id = empty($_POST['parent_id']) ? 0 : $_POST['parent_id'];
 
         //Make sure we're not reparenting to ourself.
-        if (!empty($_POST['group_id']) AND $parent_id == $_POST['group_id']) {
+        if (!empty($_POST['group_id']) and $parent_id == $_POST['group_id']) {
             echo "Sorry, can't reparent to self!<br />\n";
             exit;
         }

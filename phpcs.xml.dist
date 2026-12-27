@@ -28,7 +28,6 @@
     <exclude name="Generic.Formatting.DisallowMultipleStatements.SameLine"/>
     <exclude name="Generic.NamingConventions.UpperCaseConstantName.ClassConstantNotUpperCase"/>
     <exclude name="Generic.PHP.LowerCaseConstant.Found"/>
-    <exclude name="Generic.PHP.LowerCaseKeyword.Found"/>
     <exclude name="PSR1.Classes.ClassDeclaration.MissingNamespace"/>
     <exclude name="PSR1.Classes.ClassDeclaration.MultipleClasses"/>
     <exclude name="PSR1.Methods.CamelCapsMethodName.NotCamelCaps"/>

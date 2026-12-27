@@ -181,7 +181,7 @@ class GaclApi extends Gacl
 
         // If acl_id's turns up more then one ACL, lets remove the ARO from all of them in hopes to
         // eliminate any conflicts.
-        if (is_array($acl_ids) AND $acl_ids_count > 0) {
+        if (is_array($acl_ids) and $acl_ids_count > 0) {
             $this->debug_text("add_consolidated_acl(): Removing specified ARO from existing ACL.");
 
             foreach ($acl_ids as $acl_id) {
@@ -223,7 +223,7 @@ class GaclApi extends Gacl
         // showarray($acl_ids);
         $acl_ids_count = count($acl_ids);
 
-        if (is_array($acl_ids) AND $acl_ids_count === 1) {
+        if (is_array($acl_ids) and $acl_ids_count === 1) {
             $this->debug_text("add_consolidated_acl(): Appending specified ARO to existing ACL.");
 
             $acl_id=$acl_ids[0];
@@ -295,11 +295,11 @@ class GaclApi extends Gacl
         $where_query = [];
 
         // ACO
-        if ($aco_section_value !== FALSE AND $aco_value !== FALSE) {
+        if ($aco_section_value !== FALSE and $aco_value !== FALSE) {
             $query .= '
 				LEFT JOIN	'. $this->_db_table_prefix .'aco_map ac ON a.id=ac.acl_id';
 
-            if ($aco_section_value == NULL AND $aco_value == NULL) {
+            if ($aco_section_value == NULL and $aco_value == NULL) {
                 $where_query[] = '(ac.section_value IS NULL AND ac.value IS NULL)';
             } else {
                 $where_query[] = '(ac.section_value='. $this->db->Quote($aco_section_value) .' AND ac.value='. $this->db->Quote($aco_value) .')';
@@ -307,11 +307,11 @@ class GaclApi extends Gacl
         }
 
         // ARO
-        if ($aro_section_value !== FALSE AND $aro_value !== FALSE) {
+        if ($aro_section_value !== FALSE and $aro_value !== FALSE) {
             $query .= '
 				LEFT JOIN	'. $this->_db_table_prefix .'aro_map ar ON a.id=ar.acl_id';
 
-            if ($aro_section_value == NULL AND $aro_value == NULL) {
+            if ($aro_section_value == NULL and $aro_value == NULL) {
                 $where_query[] = '(ar.section_value IS NULL AND ar.value IS NULL)';
             } else {
                 $where_query[] = '(ar.section_value='. $this->db->Quote($aro_section_value) .' AND ar.value='. $this->db->Quote($aro_value) .')';
@@ -319,11 +319,11 @@ class GaclApi extends Gacl
         }
 
         // AXO
-        if ($axo_section_value !== FALSE AND $axo_value !== FALSE) {
+        if ($axo_section_value !== FALSE and $axo_value !== FALSE) {
             $query .= '
 				LEFT JOIN	'. $this->_db_table_prefix .'axo_map ax ON a.id=ax.acl_id';
 
-            if ($axo_section_value == NULL AND $axo_value == NULL) {
+            if ($axo_section_value == NULL and $axo_value == NULL) {
                 $where_query[] = '(ax.section_value IS NULL AND ax.value IS NULL)';
             } else {
                 $where_query[] = '(ax.section_value='. $this->db->Quote($axo_section_value) .' AND ax.value='. $this->db->Quote($axo_value) .')';
@@ -395,7 +395,7 @@ class GaclApi extends Gacl
         $acl_array = &$get_acl;
 
         // Append each object type separately.
-        if (is_array($aro_array) AND count($aro_array) > 0) {
+        if (is_array($aro_array) and count($aro_array) > 0) {
             $this->debug_text("append_acl(): Appending ARO's");
 
             foreach ($aro_array as $aro_section_value => $aro_value_array) {
@@ -416,11 +416,11 @@ class GaclApi extends Gacl
             }
         }
 
-        if (is_array($aro_group_ids) AND count($aro_group_ids) > 0) {
+        if (is_array($aro_group_ids) and count($aro_group_ids) > 0) {
             $this->debug_text("append_acl(): Appending ARO_GROUP_ID's");
 
             foreach ($aro_group_ids as $aro_group_id) {
-                if (!is_array($acl_array['aro_groups']) OR !in_array($aro_group_id, $acl_array['aro_groups'])) {
+                if (!is_array($acl_array['aro_groups']) or !in_array($aro_group_id, $acl_array['aro_groups'])) {
                     $this->debug_text("append_acl(): ARO Group ID: $aro_group_id");
                     $acl_array['aro_groups'][] = $aro_group_id;
                     $update = 1;
@@ -430,7 +430,7 @@ class GaclApi extends Gacl
             }
         }
 
-        if (is_array($axo_array) AND count($axo_array) > 0) {
+        if (is_array($axo_array) and count($axo_array) > 0) {
             $this->debug_text("append_acl(): Appending AXO's");
 
             foreach ($axo_array as $axo_section_value => $axo_value_array) {
@@ -446,10 +446,10 @@ class GaclApi extends Gacl
             }
         }
 
-        if (is_array($axo_group_ids) AND count($axo_group_ids) > 0) {
+        if (is_array($axo_group_ids) and count($axo_group_ids) > 0) {
             $this->debug_text("append_acl(): Appending AXO_GROUP_ID's");
             foreach ($axo_group_ids as $axo_group_id) {
-                if (!is_array($acl_array['axo_groups']) OR !in_array($axo_group_id, $acl_array['axo_groups'])) {
+                if (!is_array($acl_array['axo_groups']) or !in_array($axo_group_id, $acl_array['axo_groups'])) {
                     $this->debug_text("append_acl(): AXO Group ID: $axo_group_id");
                     $acl_array['axo_groups'][] = $axo_group_id;
                     $update = 1;
@@ -459,7 +459,7 @@ class GaclApi extends Gacl
             }
         }
 
-        if (is_array($aco_array) AND count($aco_array) > 0) {
+        if (is_array($aco_array) and count($aco_array) > 0) {
             $this->debug_text("append_acl(): Appending ACO's");
 
             foreach ($aco_array as $aco_section_value => $aco_value_array) {
@@ -519,7 +519,7 @@ class GaclApi extends Gacl
 
         // showarray($acl_array);
         // Remove each object type separately.
-        if (is_array($aro_array) AND count($aro_array) > 0) {
+        if (is_array($aro_array) and count($aro_array) > 0) {
             $this->debug_text("shift_acl(): Removing ARO's");
 
             foreach ($aro_array as $aro_section_value => $aro_value_array) {
@@ -542,7 +542,7 @@ class GaclApi extends Gacl
             }
         }
 
-        if (is_array($aro_group_ids) AND count($aro_group_ids) > 0) {
+        if (is_array($aro_group_ids) and count($aro_group_ids) > 0) {
             $this->debug_text("shift_acl(): Removing ARO_GROUP_ID's");
 
             foreach ($aro_group_ids as $aro_group_id) {
@@ -559,7 +559,7 @@ class GaclApi extends Gacl
             }
         }
 
-        if (is_array($axo_array) AND count($axo_array) > 0) {
+        if (is_array($axo_array) and count($axo_array) > 0) {
             $this->debug_text("shift_acl(): Removing AXO's");
 
             foreach ($axo_array as $axo_section_value => $axo_value_array) {
@@ -578,7 +578,7 @@ class GaclApi extends Gacl
             }
         }
 
-        if (is_array($axo_group_ids) AND count($axo_group_ids) > 0) {
+        if (is_array($axo_group_ids) and count($axo_group_ids) > 0) {
             $this->debug_text("shift_acl(): Removing AXO_GROUP_ID's");
 
             foreach ($axo_group_ids as $axo_group_id) {
@@ -595,7 +595,7 @@ class GaclApi extends Gacl
             }
         }
 
-        if (is_array($aco_array) AND count($aco_array) > 0) {
+        if (is_array($aco_array) and count($aco_array) > 0) {
             $this->debug_text("shift_acl(): Removing ACO's");
 
             foreach ($aco_array as $aco_section_value => $aco_value_array) {
@@ -621,10 +621,10 @@ class GaclApi extends Gacl
 
             if (
                 $this->count_all($acl_array['aco']) == 0
-                    OR ( $this->count_all($acl_array['aro']) == 0
-                        AND ( $this->count_all($acl_array['axo']) == 0 OR $acl_array['axo'] == FALSE)
-                        AND (count($acl_array['aro_groups']) == 0 OR $acl_array['aro_groups'] == FALSE)
-                        AND (count($acl_array['axo_groups']) == 0 OR $acl_array['axo_groups'] == FALSE)
+                    or ( $this->count_all($acl_array['aro']) == 0
+                        and ( $this->count_all($acl_array['axo']) == 0 or $acl_array['axo'] == FALSE)
+                        and (count($acl_array['aro_groups']) == 0 or $acl_array['aro_groups'] == FALSE)
+                        and (count($acl_array['axo_groups']) == 0 or $acl_array['axo_groups'] == FALSE)
                         )
             ) {
                 $this->debug_text("shift_acl(): No ACOs or ( AROs AND AXOs AND ARO Groups AND AXO Groups) left assigned to this ACL (ID: $acl_id), deleting ACL.");
@@ -812,7 +812,7 @@ class GaclApi extends Gacl
 
                 $where_query['ar2'] = '(ar.section_value=' . $this->db->Quote($aro_section_value) . ' AND ar.value IN (' . implode("','", array_map(add_escape_custom(...), $aro_value_array)) . "'))";
 
-                if (is_array($axo_array) AND count($axo_array) > 0) {
+                if (is_array($axo_array) and count($axo_array) > 0) {
                     foreach ($axo_array as $axo_section_value => $axo_value_array) {
                         $this->debug_text("is_conflicting_acl(): AXO Section Value: $axo_section_value AXO VALUE: $axo_value_array");
 
@@ -832,7 +832,7 @@ class GaclApi extends Gacl
 
                         $conflict_result = $this->db->GetCol($query . $where);
 
-                        if (is_array($conflict_result) AND !empty($conflict_result)) {
+                        if (is_array($conflict_result) and !empty($conflict_result)) {
                             // showarray($conflict_result);
 
                             if (is_array($ignore_acl_ids)) {
@@ -854,7 +854,7 @@ class GaclApi extends Gacl
 
                     $conflict_result = $this->db->GetCol($query . $where);
 
-                    if (is_array($conflict_result) AND !empty($conflict_result)) {
+                    if (is_array($conflict_result) and !empty($conflict_result)) {
                         // showarray($conflict_result);
 
                         if (is_array($ignore_acl_ids)) {
@@ -902,7 +902,7 @@ class GaclApi extends Gacl
             return false;
         }
 
-        if ((empty($aro_array) || count($aro_array) == 0) AND (empty($aro_group_ids) || count($aro_group_ids) == 0)) {
+        if ((empty($aro_array) || count($aro_array) == 0) and (empty($aro_group_ids) || count($aro_group_ids) == 0)) {
             $this->debug_text("Must select at least one Access Request Object or Group");
             return false;
         }
@@ -917,7 +917,7 @@ class GaclApi extends Gacl
 
         if (
             !empty($section_value)
-            AND !$this->get_object_section_section_id(NULL, $section_value, 'ACL')
+            and !$this->get_object_section_section_id(NULL, $section_value, 'ACL')
         ) {
             $this->debug_text("add_acl(): Section Value: $section_value DOES NOT exist in the database.");
             return false;
@@ -1131,7 +1131,7 @@ class GaclApi extends Gacl
             return false;
         }
 
-        if (count($aro_array) == 0 AND count($aro_group_ids) == 0) {
+        if (count($aro_array) == 0 and count($aro_group_ids) == 0) {
             $this->debug_text("edit_acl(): Must select at least one Access Request Object or Group");
             return false;
         }
@@ -1365,7 +1365,7 @@ class GaclApi extends Gacl
         $name = trim((string) $name);
         $value = trim((string) $value);
 
-        if (empty($name) AND empty($value)) {
+        if (empty($name) and empty($value)) {
             $this->debug_text("get_group_id(): name and value, at least one is required");
             return false;
         }
@@ -1855,7 +1855,7 @@ class GaclApi extends Gacl
         $object_section_value = trim((string) $object_section_value);
         $object_value = trim((string) $object_value);
 
-        if (empty($group_id) OR empty($object_value) OR empty($object_section_value)) {
+        if (empty($group_id) or empty($object_value) or empty($object_section_value)) {
             $this->debug_text("add_group_object(): Group ID: ($group_id) OR Value ($object_value) OR Section value ($object_section_value) is empty, this is required");
             return false;
         }
@@ -1937,7 +1937,7 @@ class GaclApi extends Gacl
         $object_section_value = trim((string) $object_section_value);
         $object_value = trim((string) $object_value);
 
-        if (empty($group_id) OR empty($object_value) OR empty($object_section_value)) {
+        if (empty($group_id) or empty($object_value) or empty($object_section_value)) {
             $this->debug_text("del_group_object(): Group ID:  ($group_id) OR Section value: $object_section_value OR Value ($object_value) is empty, this is required");
             return false;
         }
@@ -2236,7 +2236,7 @@ class GaclApi extends Gacl
             $query = 'SELECT count(*) FROM '. $table .' WHERE parent_id='. $this->db->Quote($group_id);
             $child_count = $this->db->GetOne($query);
 
-            if (($child_count > 1) AND $reparent_children) {
+            if (($child_count > 1) and $reparent_children) {
                 $this->debug_text('del_group (): You cannot delete the root group and reparent children, this would create multiple root groups.');
                 $this->db->RollbackTrans();
                 return FALSE;
@@ -2462,7 +2462,7 @@ class GaclApi extends Gacl
             $where[] = 'section_value='. $this->db->Quote($section_value);
         }
 
-        if ($return_hidden==0 AND $object_type !== 'acl') {
+        if ($return_hidden==0 and $object_type !== 'acl') {
             $where[] = 'hidden=0';
         }
 
@@ -2694,7 +2694,7 @@ class GaclApi extends Gacl
         $section_value = trim((string) $section_value);
         $value = trim((string) $value);
 
-        if (empty($section_value) AND empty($value)) {
+        if (empty($section_value) and empty($value)) {
             $this->debug_text("get_object_id(): Section Value ($value) AND value ($value) is empty, this is required");
             return false;
         }
@@ -2908,16 +2908,16 @@ class GaclApi extends Gacl
         $order = trim((string) $order);
         $hidden = intval($hidden);
 
-        if ($order == NULL OR $order == '') {
+        if ($order == NULL or $order == '') {
             $order = 0;
         }
 
-        if (empty($name) OR empty($section_value)) {
+        if (empty($name) or empty($section_value)) {
             $this->debug_text("add_object(): name ($name) OR section value ($section_value) is empty, this is required");
             return false;
         }
 
-        if (strlen($name) >= 255 OR strlen($value) >= 230) {
+        if (strlen($name) >= 255 or strlen($value) >= 230) {
             $this->debug_text("add_object(): name ($name) OR value ($value) is too long.");
             return false;
         }
@@ -3008,7 +3008,7 @@ class GaclApi extends Gacl
         $order = trim((string) $order);
         $hidden = intval($hidden);
 
-        if (empty($object_id) OR empty($section_value)) {
+        if (empty($object_id) or empty($section_value)) {
             $this->debug_text("edit_object(): Object ID ($object_id) OR Section Value ($section_value) is empty, this is required");
             return false;
         }
@@ -3047,7 +3047,7 @@ class GaclApi extends Gacl
 
         $this->debug_text('edit_object(): Modified '. strtoupper((string) $object_type) .' ID: '. $object_id);
 
-        if ($old[0] != $value OR $old[1] != $section_value) {
+        if ($old[0] != $value or $old[1] != $section_value) {
             $this->debug_text("edit_object(): Value OR Section Value Changed, update other tables.");
 
             $query  = '
@@ -3147,7 +3147,7 @@ class GaclApi extends Gacl
 
             $this->debug_text("del_object(): Erase was set to TRUE, delete all referencing objects");
 
-            if ($object_type === "aro" OR $object_type === "axo") {
+            if ($object_type === "aro" or $object_type === "axo") {
                 // The object can be referenced in groups_X_map tables
                 // in the future this branching may become useless because
                 // ACO might me "groupable" too
@@ -3236,7 +3236,7 @@ class GaclApi extends Gacl
 
         $groups_ids = FALSE;
 
-        if ($object_type === 'axo' OR $object_type === 'aro') {
+        if ($object_type === 'axo' or $object_type === 'aro') {
             // If the object is "groupable" (may become unnecessary,
             // see above
 
@@ -3248,7 +3248,7 @@ class GaclApi extends Gacl
             $groups_ids = $this->db->GetCol($query);
         }
 
-        if (!empty($acl_ids) OR !empty($groups_ids)) {
+        if (!empty($acl_ids) or !empty($groups_ids)) {
             // The Object is referenced somewhere (group or acl), can't delete it
 
             $this->debug_text("del_object(): Can't delete the object as it is being referenced by GROUPs (" . implode('', (array)$groups_ids) . ") or ACLs (" . implode(",", (array)$acl_ids) . ")");
@@ -3312,7 +3312,7 @@ class GaclApi extends Gacl
         $name = trim($name ?? '');
         $value = trim((string) $value);
 
-        if (empty($name) AND empty($value)) {
+        if (empty($name) and empty($value)) {
             $this->debug_text('get_object_section_section_id(): Both Name ('. $name .') and Value ('. $value .') are empty, you must specify at least one.');
             return FALSE;
         }
@@ -3399,7 +3399,7 @@ class GaclApi extends Gacl
         $order = trim((string) $order);
         $hidden = intval($hidden);
 
-        if ($order == NULL OR $order == '') {
+        if ($order == NULL or $order == '') {
             $order = 0;
         }
 
@@ -3630,7 +3630,7 @@ class GaclApi extends Gacl
             }
         }
 
-        if ($object_ids AND !$erase) {
+        if ($object_ids and !$erase) {
             // There are objects in the section and we
             // were not asked to erase them: don't delete it
 

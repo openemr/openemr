@@ -58,7 +58,7 @@ switch ($_POST['action']) {
             exit;
         }
 
-        if (empty($selected_aro_array) AND empty($_POST['aro_groups'])) {
+        if (empty($selected_aro_array) and empty($_POST['aro_groups'])) {
             echo 'Must select at least one Access Request Object or Group<br />' . "\n";
             exit;
         }
@@ -88,7 +88,7 @@ switch ($_POST['action']) {
         break;
     default:
         //showarray($_GET);
-        if ($_GET['action'] == 'edit' AND !empty($_GET['acl_id'])) {
+        if ($_GET['action'] == 'edit' and !empty($_GET['acl_id'])) {
             $gacl_api->debug_text('EDITING ACL');
 
             CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
@@ -136,7 +136,7 @@ switch ($_POST['action']) {
                 //showarray($$type_array);
             }
 
-            $show_axo = (!empty($selected_axo_groups) OR !empty($options_selected_axo));
+            $show_axo = (!empty($selected_axo_groups) or !empty($options_selected_axo));
         } else {
             $gacl_api->debug_text('NOT EDITING ACL');
             $allow=1;
@@ -196,7 +196,7 @@ switch ($_POST['action']) {
 
                     //Prepare javascript code for dynamic select box.
                     //Init the javascript sub-array.
-                    if (!isset($tmp_section_value) OR $section_value != $tmp_section_value) {
+                    if (!isset($tmp_section_value) or $section_value != $tmp_section_value) {
                         $i = 0;
                         $js_array .= "options['". $type ."'][" . js_escape($section_value) . '] = new Array();' . "\n";
                         $tmp_section_value = $section_value;
