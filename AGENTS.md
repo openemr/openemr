@@ -41,6 +41,10 @@ Read the relevant `docs/architecture/` document first when your change touches a
   messaging, standard code systems/OIDs, or API app registration/approval (see
   [`docs/architecture/compliance.md`](docs/architecture/compliance.md)); a change that passes
   CI can still break ONC certification
+- **routing / the front controller** (`public/index.php`, `FallbackRouter`) — see
+  [`docs/architecture/front-controller.md`](docs/architecture/front-controller.md)
+- **multi-site / tenants** (`sites/<id>`, `sqlconf.php`, hub admin, site resolution) — see
+  [`docs/architecture/multi-site.md`](docs/architecture/multi-site.md)
 
 These documents own the structural "why"; this file owns the line-level mechanics below.
 

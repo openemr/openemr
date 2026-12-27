@@ -96,3 +96,15 @@ are the beginnings of a real HTTP kernel the UI routes through.
 > namespace. Treat this as a strong recommendation to build *toward*, and check the current
 > state of these files (and any follow-up to PR #9943) before assuming a given request
 > already flows through the front controller in a given deployment.
+>
+> **Multi-site.** The front controller is not inherently incompatible with multi-site:
+> `FallbackRouter` can still hand off to legacy scripts that bootstrap as today. The real
+> FC-era hazard is the **DI container** taking its site from process-wide `OPENEMR_SITE`
+> (default `default`) while the request selected another tenant — so new and legacy code
+> can disagree. Request-scoped (and CLI-scoped) tenant resolution bound into the container
+> is part of the proposed multi-site architecture — see [multi-site.md](multi-site.md).
+>
+> **Activation:** making `public/index.php` the unified web entry for **all sites** on an
+> install is staged (opt-in → resolver-on-FC → default FC → shrink fallback). Do not default
+> FC on multi-site hosts without the resolver bind step. Transition detail:
+> [multi-site.md §5.3.1](multi-site.md).
