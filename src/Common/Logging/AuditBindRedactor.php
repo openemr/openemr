@@ -44,6 +44,7 @@ final class AuditBindRedactor
 
         $write = self::isWrite($statement);
         $statement = self::hideLiterals($statement, $write, $crypto, $logger);
+        $statement = self::hideUnquoted($statement, $write, $crypto, $logger);
 
         return self::withBinds(
             $statement,
@@ -112,7 +113,8 @@ final class AuditBindRedactor
 
     private static function isWrite(string $statement): bool
     {
-        $verb = strtolower(strtok(ltrim($statement), " \t\n\r") ?: '');
+        $stripped = Preg::replace('/^\s*(?:\/\*.*?\*\/\s*)+/s', '', $statement);
+        $verb = strtolower(strtok(ltrim($stripped), " \t\n\r") ?: '');
 
         return in_array($verb, ['insert', 'replace', 'update', 'delete'], true);
     }
@@ -142,6 +144,41 @@ final class AuditBindRedactor
         );
     }
 
+    private static function hideUnquoted(
+        string $statement,
+        bool $write,
+        ?CryptoInterface $crypto,
+        ?LoggerInterface $logger,
+    ): string {
+        $parts = Preg::split("/('[^']*')/", $statement, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $out = '';
+        foreach ($parts as $part) {
+            if (str_starts_with($part, "'")) {
+                $out .= $part;
+                continue;
+            }
+            $out .= Preg::replaceCallbackStrictGroups(
+                '/\b(\d{3}[ .-]?\d{2}[ .-]?\d{4})\b/',
+                /**
+                 * @param array<int|string, string> $match
+                 */
+                static function (array $match) use ($write, $crypto, $logger): string {
+                    if (!self::isSsnShape($match[1])) {
+                        return $match[0];
+                    }
+                    if (!$write) {
+                        return "'[redacted]'";
+                    }
+
+                    return self::encrypt($match[1], $crypto, $logger);
+                },
+                $part
+            );
+        }
+
+        return $out;
+    }
+
     private static function encrypt(string $plain, ?CryptoInterface $crypto, ?LoggerInterface $logger): string
     {
         if ($crypto === null) {
@@ -169,7 +206,7 @@ final class AuditBindRedactor
     {
         $trimmed = trim($value);
 
-        return Preg::isMatch('/\A\d{3}[ -]?\d{2}[ -]?\d{4}\z/', $trimmed);
+        return Preg::isMatch('/\A\d{3}[ .-]?\d{2}[ .-]?\d{4}\z/', $trimmed);
     }
 
     private static function asText(mixed $value): ?string

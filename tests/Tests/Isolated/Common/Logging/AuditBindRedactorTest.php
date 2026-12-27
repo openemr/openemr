@@ -87,6 +87,62 @@ final class AuditBindRedactorTest extends TestCase
         $this->assertStringNotContainsString("'123-45-6789'", $written);
     }
 
+    public function testABacktickedInsuranceInsertEncryptsOnlyTheSubscriberNumber(): void
+    {
+        $written = AuditBindRedactor::comment(
+            "INSERT INTO `insurance_data` SET `subscriber_lname` = ?, `subscriber_ss` = ?, `pid` = ?",
+            ['Ada', '123-45-6789', 4],
+            $this->crypto()
+        );
+        $this->assertStringContainsString('{ssn}cipher:123-45-6789{/ssn}', $written);
+        $this->assertStringContainsString("'Ada'", $written);
+        $this->assertStringContainsString("'4'", $written);
+        $this->assertStringNotContainsString('123-45-6789', str_replace('{ssn}cipher:123-45-6789{/ssn}', '', $written));
+    }
+
+    public function testAnUnquotedNumberIsNotLeftInTheStatement(): void
+    {
+        $written = AuditBindRedactor::comment(
+            'UPDATE patient_data SET ss = 123456789 WHERE id = 4',
+            [],
+            $this->crypto()
+        );
+        $this->assertStringContainsString('{ssn}cipher:123456789{/ssn}', $written);
+        $this->assertStringNotContainsString('123456789', str_replace('{ssn}cipher:123456789{/ssn}', '', $written));
+    }
+
+    public function testADottedNumberIsTheSameShape(): void
+    {
+        $written = AuditBindRedactor::comment(
+            'UPDATE patient_data SET ssn = ? WHERE id = ?',
+            ['123.45.6789', 4],
+            $this->crypto()
+        );
+        $this->assertStringContainsString('{ssn}cipher:123.45.6789{/ssn}', $written);
+    }
+
+    public function testACommentBeforeTheVerbIsStillAWrite(): void
+    {
+        $written = AuditBindRedactor::comment(
+            '/* keep */ UPDATE patient_data SET ssn = ? WHERE id = ?',
+            ['123-45-6789', 4],
+            $this->crypto()
+        );
+        $this->assertStringContainsString('{ssn}cipher:123-45-6789{/ssn}', $written);
+        $this->assertStringNotContainsString('[redacted]', $written);
+    }
+
+    public function testAFloatBindStaysQuoted(): void
+    {
+        $written = AuditBindRedactor::comment(
+            'UPDATE patient_data SET ssn = ? WHERE id = ?',
+            [123456789.0, 4],
+            $this->crypto()
+        );
+        $this->assertStringContainsString("'123456789'", $written);
+        $this->assertStringNotContainsString('{ssn}', $written);
+    }
+
     public function testTheViewerShowsTheNumberOnlyWhenAllowed(): void
     {
         $crypto = $this->crypto();
