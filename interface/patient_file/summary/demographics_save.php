@@ -191,15 +191,22 @@ while ($frow = sqlFetchArray($fres)) {
 // Save patient and employer data
 try {
     updatePatientData($pid, $newdata['patient_data']);
-    if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
-        (new EmployerService())->updateEmployerData($pid, $newdata['employer_data'], false, $newdata['patient_data']);
-    }
 } catch (\Throwable $e) {
     $logger->error("Error updating patient/employer data", [
         'pid' => $pid,
         'error' => $e->getMessage()
     ]);
     die("Error updating patient data: " . $e->getMessage());
+}
+if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
+    try {
+        (new EmployerService())->updateEmployerData($pid, $newdata['employer_data'], false, $newdata['patient_data']);
+    } catch (\RuntimeException $failure) {
+        $logger->error('Employer data was not saved', [
+            'pid' => $pid,
+            'exception' => $failure,
+        ]);
+    }
 }
 
 // Handle address fields through ContactAddressService

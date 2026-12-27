@@ -385,8 +385,13 @@ if (
     if (!empty($newhistorydata)) {
         updateHistoryData($pid, $newhistorydata);
     }
+    $employerNotSaved = false;
     if ($newEmployerData !== []) {
-        (new EmployerService())->updateEmployerData($pid, $newEmployerData);
+        try {
+            (new EmployerService())->updateEmployerData($pid, $newEmployerData);
+        } catch (\RuntimeException) {
+            $employerNotSaved = true;
+        }
     }
     // Occupation and industry on the patient form are mirrored onto employer_data.
     // Any other patient field must not blank those columns.
@@ -399,7 +404,11 @@ if (
             $employerUpdate['industry'] = $newPatientData['industry'];
         }
         if ($employerUpdate !== []) {
-            (new EmployerService())->updateEmployerData($pid, $employerUpdate);
+            try {
+                (new EmployerService())->updateEmployerData($pid, $employerUpdate);
+            } catch (\RuntimeException) {
+                $employerNotSaved = true;
+            }
         }
         if (array_key_exists('industry', $newPatientData)) {
             $newEmployerData['industry'] = $newPatientData['industry'];
@@ -424,6 +433,10 @@ if (
 
     if (!$alertmsg && !empty($_POST['bn_save_close'])) {
         $alertmsg = FeeSheet::closeVisit($pid, $visitid);
+    }
+    if ($employerNotSaved) {
+        $held = xl('The employer record was not saved because another save is using it.');
+        $alertmsg = isset($alertmsg) && is_string($alertmsg) && $alertmsg !== '' ? $alertmsg . ' ' . $held : $held;
     }
 
     if (!$formid) {
