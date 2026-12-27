@@ -48,6 +48,7 @@ final class FhirAppointmentServiceEndIsolatedTest extends TestCase
         ];
     }
 
+    /** The start and end carry the offset of their own days. */
     #[DataProvider('endProvider')]
     public function testTheEndIsTheStartPlusTheLength(string $start, int|string|null $duration, string $storedEnd, string $expected): void
     {
@@ -64,7 +65,9 @@ final class FhirAppointmentServiceEndIsolatedTest extends TestCase
             'pc_duration' => $duration,
         ]);
 
-        $this->assertSame('2026-03-09T' . $start . date('P'), $appointment->getStart()->getValue());
-        $this->assertSame($expected . date('P'), $appointment->getEnd()->getValue());
+        // The offset on the day itself, which isn't always today's.
+        $offset = static fn(string $time): string => (new \DateTimeImmutable($time))->format('P');
+        $this->assertSame('2026-03-09T' . $start . $offset('2026-03-09T' . $start), $appointment->getStart()->getValue());
+        $this->assertSame($expected . $offset($expected), $appointment->getEnd()->getValue());
     }
 }
