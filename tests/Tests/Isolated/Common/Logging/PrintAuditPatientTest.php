@@ -26,12 +26,13 @@ class PrintAuditPatientTest extends TestCase
 
     public function testADifferentPatientIsNotSubstituted(): void
     {
-        $this->assertNull(PrintAuditPatient::accept(7, 8, true));
+        $this->assertSame(8, PrintAuditPatient::accept(7, 8, true));
+        $this->assertNull(PrintAuditPatient::accept(8, 7, false));
     }
 
     public function testAnAuthorizedChartIsNamedWhenTheSessionHasNone(): void
     {
-        $this->assertSame(8, PrintAuditPatient::accept(0, 8, true));
+        $this->assertNull(PrintAuditPatient::accept(0, 8, true));
     }
 
     public function testAnUnauthorizedChartIsLeftBlank(): void
@@ -48,5 +49,6 @@ class PrintAuditPatientTest extends TestCase
         $this->assertSame(0, PrintAuditPatient::postedId([]));
         $this->assertSame(12, PrintAuditPatient::postedId('12'));
         $this->assertSame(12, PrintAuditPatient::postedId(12));
+        $this->assertSame(0, PrintAuditPatient::postedId('999999999999999999999999'));
     }
 }

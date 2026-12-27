@@ -211,7 +211,7 @@ final class ActiveMedicationListServiceTest extends TestCase
         $this->assertSame(7, ActiveMedicationListService::printPatientId(null, '7'));
         $this->assertSame(0, ActiveMedicationListService::printPatientId('99', '7'));
         $this->assertSame(7, ActiveMedicationListService::printPatientId('7.5', '7'));
-        $this->assertSame(7, ActiveMedicationListService::printPatientId('7', '0'));
+        $this->assertSame(0, ActiveMedicationListService::printPatientId('7', '0'));
         $this->assertSame(0, ActiveMedicationListService::printPatientId(null, '0'));
         $this->assertSame(0, ActiveMedicationListService::printPatientId('7.5', '0'));
     }

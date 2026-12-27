@@ -437,7 +437,7 @@ function getContent()
 
                         echo "</div>\n"; // end of billing DIV
                     } elseif ($val == "medications") {
-                        if (AclMain::aclCheckCore('patients', 'med')) {
+                        if (AclMain::aclCheckCore('patients', 'med') && AclMain::aclCheckIssue('medication')) {
                             $medListService = new ActiveMedicationListService();
                             $includePrescriptions = !OEGlobalsBag::getInstance()->getBoolean('disable_prescriptions')
                                 && AclMain::aclCheckCore('patients', 'rx');
@@ -710,6 +710,9 @@ function getContent()
                             "( SELECT id AS lists_medication_id, list_id, drug_dosage_instructions " .
                             "FROM lists_medication ) medications ON medications.list_id = id " .
                             "WHERE id = ?", [$rowid]);
+                        if (($irow['type'] ?? '') === 'medication' && !AclMain::aclCheckIssue('medication')) {
+                            continue;
+                        }
                         $diagnosis = $irow['diagnosis'];
                         if ($prevIssueType != $irow['type']) {
                             // output a header for each Issue Type we encounter

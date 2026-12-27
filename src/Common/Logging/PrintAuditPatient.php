@@ -15,19 +15,19 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Logging;
 
 /**
- * A posted patient is recorded only when it is the session patient,
- * or when no session patient is set and this request may view that chart.
- * The session patient is left as it was.
+ * A posted patient is recorded when it is the open chart, or when
+ * this request may view the chart the print page named. A request
+ * with no open chart does not take a patient id from the client.
  */
 final class PrintAuditPatient
 {
     public static function accept(int $sessionPid, int $postedPid, bool $mayViewChart): ?int
     {
-        if ($postedPid < 1) {
+        if ($postedPid < 1 || $sessionPid < 1) {
             return null;
         }
-        if ($sessionPid > 0) {
-            return $sessionPid === $postedPid ? $postedPid : null;
+        if ($sessionPid === $postedPid) {
+            return $postedPid;
         }
         if (!$mayViewChart) {
             return null;
@@ -46,8 +46,17 @@ final class PrintAuditPatient
             return $value > 0 ? $value : 0;
         }
         if (is_string($value) && ctype_digit($value)) {
-            $number = (int) $value;
-            return $number > 0 ? $number : 0;
+            $canonical = ltrim($value, '0');
+            $limit = (string) PHP_INT_MAX;
+            if (
+                $canonical === ''
+                || strlen($canonical) > strlen($limit)
+                || (strlen($canonical) === strlen($limit) && strcmp($canonical, $limit) > 0)
+            ) {
+                return 0;
+            }
+
+            return (int) $canonical;
         }
 
         return 0;

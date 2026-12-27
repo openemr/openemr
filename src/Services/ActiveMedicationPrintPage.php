@@ -29,10 +29,29 @@ use Symfony\Component\HttpFoundation\Response;
 final class ActiveMedicationPrintPage
 {
     /**
-     * Write the print page for the requested patient and stop.
+     * Same permission as the dashboard Print button: demographics,
+     * medications, the medication issue, and the print feature visible.
+     */
+    public static function mayOpen(): bool
+    {
+        if (OEGlobalsBag::getInstance()->getInt('gbl_print_log_option') === 1) {
+            return false;
+        }
+        if (!AclMain::aclCheckCore('patients', 'demo') || !AclMain::aclCheckCore('patients', 'med')) {
+            return false;
+        }
+
+        return AclMain::aclCheckIssue('medication');
+    }
+
+    /**
+     * Write the print page for the open chart and stop.
      */
     public static function emit(): never
     {
+        if (!self::mayOpen()) {
+            AccessDeniedHelper::deny('Unauthorized access to medication list');
+        }
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $pid = ActiveMedicationListService::printPatientId(
             CurrentRequest::get()->query->get('pid'),
@@ -47,9 +66,6 @@ final class ActiveMedicationPrintPage
             ViewEvent::EVENT_HANDLE
         );
         if ($viewEvent->authorized() !== true) {
-            AccessDeniedHelper::deny('Unauthorized access to medication list');
-        }
-        if (!AclMain::aclCheckCore('patients', 'med')) {
             AccessDeniedHelper::deny('Unauthorized access to medication list');
         }
 

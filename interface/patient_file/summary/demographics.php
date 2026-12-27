@@ -1221,7 +1221,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         'btnLabel' => 'Edit',
                         'btnLink' => "return load_location('" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/stats_full.php?active=all&category=medication')",
                         'printPid' => $carePlanCardPid,
-                        'showPrint' => OEGlobalsBag::getInstance()->getInt('gbl_print_log_option') !== 1,
+                        'showPrint' => \OpenEMR\Services\ActiveMedicationPrintPage::mayOpen(),
                         'prescriptionsHidden' => !$includePrescriptions,
                     ];
                     echo "<div class=\"$col\">";

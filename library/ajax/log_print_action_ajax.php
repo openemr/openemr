@@ -37,7 +37,7 @@ if (is_int($rawPid) && $rawPid > 0) {
     $sessionPid = (int) $rawPid;
 }
 $mayViewChart = false;
-if ($postedPid > 0 && $sessionPid < 1 && AclMain::aclCheckCore('patients', 'med')) {
+if ($postedPid > 0 && $sessionPid > 0 && $postedPid !== $sessionPid && AclMain::aclCheckCore('patients', 'med')) {
     $viewEvent = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(
         new ViewEvent($postedPid),
         ViewEvent::EVENT_HANDLE

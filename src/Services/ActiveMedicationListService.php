@@ -537,17 +537,17 @@ SQL,
     /**
      * Patient id for the print page.
      *
-     * When a session chart exists, a query pid is only a consistency check.
-     * When the session has no patient, a validated query pid is used so a
-     * demographics card that loaded via GET pid can still print.
+     * The print page uses the open chart. A query pid is only a
+     * consistency check, and a request with no open chart does not
+     * take a patient id from the address bar.
      */
     public static function printPatientId(mixed $queryPid, mixed $sessionPid): int
     {
         $session = self::requestedPatientId(null, $sessionPid);
-        $query = self::requestedPatientId($queryPid, 0);
         if ($session < 1) {
-            return $query;
+            return 0;
         }
+        $query = self::requestedPatientId($queryPid, 0);
         if ($query > 0 && $query !== $session) {
             return 0;
         }
