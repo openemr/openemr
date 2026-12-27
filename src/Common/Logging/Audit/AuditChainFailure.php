@@ -24,4 +24,5 @@ enum AuditChainFailure: string
     case Key = 'key';
     case Omitted = 'omitted';
     case Read = 'read';
+    case Truncated = 'truncated';
 }

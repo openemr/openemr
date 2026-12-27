@@ -51,6 +51,14 @@ final class AuditChainChecker
     }
 
     /**
+     * The walk stopped before the last chained row in the window.
+     */
+    public function unfinished(): void
+    {
+        $this->note(AuditChainFailure::Truncated, '');
+    }
+
+    /**
      * The anchor names the newest chained row. A missing or different row
      * means that newest record was removed or rewritten.
      */

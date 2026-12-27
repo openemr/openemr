@@ -117,6 +117,16 @@ class AuditChainCheckerTest extends TestCase
         }
     }
 
+    public function testUnfinishedWalkIsReported(): void
+    {
+        $checker = new AuditChainChecker('genesis', 'key');
+        $checker->unfinished();
+        $failures = $checker->failures();
+        self::assertCount(1, $failures);
+        self::assertSame(AuditChainFailure::Truncated, $failures[0]->kind);
+        self::assertSame('', $failures[0]->id);
+    }
+
     /**
      * @param array<int|string, string> $checksums
      * @return list<array{id: string, checksum: string, chain: string}>
@@ -134,4 +144,5 @@ class AuditChainCheckerTest extends TestCase
 
         return $rows;
     }
+
 }

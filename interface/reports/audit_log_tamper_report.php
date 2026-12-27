@@ -389,6 +389,7 @@ $check_sum = isset($_GET['check_sum']);
             AuditChainFailure::Key => xl('The audit chain key is not available, so chained rows were not checked.'),
             AuditChainFailure::Omitted => xl('Further chain breaks were omitted.'),
             AuditChainFailure::Read => xl('The audit chain could not be read.'),
+            AuditChainFailure::Truncated => xl('The audit chain report stopped before the end of this date range.'),
         };
         if (in_array($chainFailure->kind, [
             AuditChainFailure::Key,

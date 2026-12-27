@@ -337,6 +337,8 @@ final class AuditChainReader
             }
             $cursor = $last;
         }
+
+        $checker->unfinished();
     }
 
     /**
