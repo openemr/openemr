@@ -256,10 +256,7 @@ class FHIRTask extends FHIRDomainResource implements \JsonSerializable
      */
     public $output = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Task';
+    private string $_fhirElementName = 'Task';
 
     /**
      * The business identifier for this task.

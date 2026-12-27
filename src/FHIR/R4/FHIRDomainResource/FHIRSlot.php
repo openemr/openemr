@@ -136,10 +136,7 @@ class FHIRSlot extends FHIRDomainResource implements \JsonSerializable
      */
     public $comment;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Slot';
+    private string $_fhirElementName = 'Slot';
 
     /**
      * External Ids for this item.

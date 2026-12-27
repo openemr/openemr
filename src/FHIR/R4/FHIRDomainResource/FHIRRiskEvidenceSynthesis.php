@@ -256,10 +256,7 @@ class FHIRRiskEvidenceSynthesis extends FHIRDomainResource implements \JsonSeria
      */
     public $certainty = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RiskEvidenceSynthesis';
+    private string $_fhirElementName = 'RiskEvidenceSynthesis';
 
     /**
      * An absolute URI that is used to identify this risk evidence synthesis when it is referenced in a specification, model, design or an instance; also called its canonical identifier. This SHOULD be globally unique and SHOULD be a literal address at which at which an authoritative instance of this risk evidence synthesis is (or will be) published. This URL can be the target of a canonical reference. It SHALL remain the same when the risk evidence synthesis is stored on different servers.

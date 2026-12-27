@@ -98,10 +98,7 @@ class FHIRBiologicallyDerivedProductProcessing extends FHIRBackboneElement imple
      */
     public $timePeriod;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'BiologicallyDerivedProduct.Processing';
+    private string $_fhirElementName = 'BiologicallyDerivedProduct.Processing';
 
     /**
      * Description of of processing.

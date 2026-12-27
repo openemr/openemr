@@ -242,10 +242,7 @@ class FHIRImmunization extends FHIRDomainResource implements \JsonSerializable
      */
     public $protocolApplied = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Immunization';
+    private string $_fhirElementName = 'Immunization';
 
     /**
      * A unique identifier assigned to this immunization record.

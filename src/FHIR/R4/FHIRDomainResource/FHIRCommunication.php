@@ -208,10 +208,7 @@ class FHIRCommunication extends FHIRDomainResource implements \JsonSerializable
      */
     public $note = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Communication';
+    private string $_fhirElementName = 'Communication';
 
     /**
      * Business identifiers assigned to this communication by the performer or other systems which remain constant as the resource is updated and propagates from server to server.

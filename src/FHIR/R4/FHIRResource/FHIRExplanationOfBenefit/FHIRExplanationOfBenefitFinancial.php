@@ -100,10 +100,7 @@ class FHIRExplanationOfBenefitFinancial extends FHIRBackboneElement implements \
      */
     public $usedMoney;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.Financial';
+    private string $_fhirElementName = 'ExplanationOfBenefit.Financial';
 
     /**
      * Classification of benefit being provided.

@@ -105,10 +105,7 @@ class FHIRContractContentDefinition extends FHIRBackboneElement implements \Json
      */
     public $copyright;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Contract.ContentDefinition';
+    private string $_fhirElementName = 'Contract.ContentDefinition';
 
     /**
      * Precusory content structure and use, i.e., a boilerplate, template, application for a contract such as an insurance policy or benefits under a program, e.g., workers compensation.

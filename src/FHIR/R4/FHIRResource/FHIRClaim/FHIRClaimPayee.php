@@ -81,10 +81,7 @@ class FHIRClaimPayee extends FHIRBackboneElement implements \JsonSerializable
      */
     public $party;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Claim.Payee';
+    private string $_fhirElementName = 'Claim.Payee';
 
     /**
      * Type of Party to be reimbursed: subscriber, provider, other.

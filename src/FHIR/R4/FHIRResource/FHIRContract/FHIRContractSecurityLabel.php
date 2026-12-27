@@ -93,10 +93,7 @@ class FHIRContractSecurityLabel extends FHIRBackboneElement implements \JsonSeri
      */
     public $control = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Contract.SecurityLabel';
+    private string $_fhirElementName = 'Contract.SecurityLabel';
 
     /**
      * Number used to link this term or term element to the applicable Security Label.

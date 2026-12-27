@@ -87,10 +87,7 @@ class FHIRCodeSystemDesignation extends FHIRBackboneElement implements \JsonSeri
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CodeSystem.Designation';
+    private string $_fhirElementName = 'CodeSystem.Designation';
 
     /**
      * The language this designation is defined for.

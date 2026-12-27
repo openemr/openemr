@@ -131,10 +131,7 @@ Work addresses are not typically entered in this property as they are usually ro
      */
     public $communication = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Practitioner';
+    private string $_fhirElementName = 'Practitioner';
 
     /**
      * An identifier that applies to this person in this role.

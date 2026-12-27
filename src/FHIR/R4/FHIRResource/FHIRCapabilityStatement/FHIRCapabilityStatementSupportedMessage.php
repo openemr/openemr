@@ -81,10 +81,7 @@ class FHIRCapabilityStatementSupportedMessage extends FHIRBackboneElement implem
      */
     public $definition;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CapabilityStatement.SupportedMessage';
+    private string $_fhirElementName = 'CapabilityStatement.SupportedMessage';
 
     /**
      * The mode of this event declaration - whether application is sender or receiver.

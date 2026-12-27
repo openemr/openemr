@@ -93,10 +93,7 @@ class FHIRExampleScenarioActor extends FHIRBackboneElement implements \JsonSeria
      */
     public $description;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExampleScenario.Actor';
+    private string $_fhirElementName = 'ExampleScenario.Actor';
 
     /**
      * ID or acronym of actor.

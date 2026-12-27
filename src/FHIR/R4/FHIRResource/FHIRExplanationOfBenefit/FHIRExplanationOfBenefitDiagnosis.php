@@ -103,10 +103,7 @@ class FHIRExplanationOfBenefitDiagnosis extends FHIRBackboneElement implements \
      */
     public $packageCode;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.Diagnosis';
+    private string $_fhirElementName = 'ExplanationOfBenefit.Diagnosis';
 
     /**
      * A number to uniquely identify diagnosis entries.

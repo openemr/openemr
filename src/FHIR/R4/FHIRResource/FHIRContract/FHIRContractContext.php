@@ -87,10 +87,7 @@ class FHIRContractContext extends FHIRBackboneElement implements \JsonSerializab
      */
     public $text;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Contract.Context';
+    private string $_fhirElementName = 'Contract.Context';
 
     /**
      * Asset context reference may include the creator, custodian, or owning Person or Organization (e.g., bank, repository),  location held, e.g., building,  jurisdiction.

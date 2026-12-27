@@ -75,10 +75,7 @@ class FHIRCoverageEligibilityResponseError extends FHIRBackboneElement implement
      */
     public $code;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CoverageEligibilityResponse.Error';
+    private string $_fhirElementName = 'CoverageEligibilityResponse.Error';
 
     /**
      * An error code,from a specified code system, which details why the eligibility check could not be performed.

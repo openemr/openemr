@@ -173,10 +173,7 @@ class FHIRSupplyRequest extends FHIRDomainResource implements \JsonSerializable
      */
     public $deliverTo;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SupplyRequest';
+    private string $_fhirElementName = 'SupplyRequest';
 
     /**
      * Business identifiers assigned to this SupplyRequest by the author and/or other systems. These identifiers remain constant as the resource is updated and propagates from server to server.

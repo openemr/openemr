@@ -87,10 +87,7 @@ class FHIRClinicalImpressionFinding extends FHIRBackboneElement implements \Json
      */
     public $basis;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ClinicalImpression.Finding';
+    private string $_fhirElementName = 'ClinicalImpression.Finding';
 
     /**
      * Specific text or code for finding or diagnosis, which may include ruled-out or resolved conditions.

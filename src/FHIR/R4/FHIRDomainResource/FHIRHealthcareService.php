@@ -214,10 +214,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      */
     public $endpoint = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'HealthcareService';
+    private string $_fhirElementName = 'HealthcareService';
 
     /**
      * External identifiers for this item.

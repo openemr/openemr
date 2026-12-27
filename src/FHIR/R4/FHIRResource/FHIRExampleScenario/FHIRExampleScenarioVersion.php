@@ -81,10 +81,7 @@ class FHIRExampleScenarioVersion extends FHIRBackboneElement implements \JsonSer
      */
     public $description;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExampleScenario.Version';
+    private string $_fhirElementName = 'ExampleScenario.Version';
 
     /**
      * The identifier of a specific version of a resource.

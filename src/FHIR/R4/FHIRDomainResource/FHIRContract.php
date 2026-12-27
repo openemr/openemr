@@ -276,10 +276,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      */
     public $legallyBindingReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Contract';
+    private string $_fhirElementName = 'Contract';
 
     /**
      * Unique identifier for this Contract or a derivative that references a Source Contract.

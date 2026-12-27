@@ -87,10 +87,7 @@ class FHIRDeviceVersion extends FHIRBackboneElement implements \JsonSerializable
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Device.Version';
+    private string $_fhirElementName = 'Device.Version';
 
     /**
      * The type of the device version.

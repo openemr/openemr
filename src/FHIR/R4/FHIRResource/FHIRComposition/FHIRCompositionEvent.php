@@ -87,10 +87,7 @@ class FHIRCompositionEvent extends FHIRBackboneElement implements \JsonSerializa
      */
     public $detail = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Composition.Event';
+    private string $_fhirElementName = 'Composition.Event';
 
     /**
      * This list of codes represents the main clinical acts, such as a colonoscopy or an appendectomy, being documented. In some cases, the event is inherent in the typeCode, such as a "History and Physical Report" in which the procedure being documented is necessarily a "History and Physical" act.

@@ -226,10 +226,7 @@ class FHIRCapabilityStatement extends FHIRDomainResource implements \JsonSeriali
      */
     public $document = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CapabilityStatement';
+    private string $_fhirElementName = 'CapabilityStatement';
 
     /**
      * An absolute URI that is used to identify this capability statement when it is referenced in a specification, model, design or an instance; also called its canonical identifier. This SHOULD be globally unique and SHOULD be a literal address at which at which an authoritative instance of this capability statement is (or will be) published. This URL can be the target of a canonical reference. It SHALL remain the same when the capability statement is stored on different servers.

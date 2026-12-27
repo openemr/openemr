@@ -140,10 +140,7 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
      */
     public $definition;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MessageHeader';
+    private string $_fhirElementName = 'MessageHeader';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding

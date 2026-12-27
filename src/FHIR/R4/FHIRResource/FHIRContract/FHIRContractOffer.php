@@ -129,10 +129,7 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      */
     public $securityLabelNumber = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Contract.Offer';
+    private string $_fhirElementName = 'Contract.Offer';
 
     /**
      * Unique identifier for this particular Contract Provision.

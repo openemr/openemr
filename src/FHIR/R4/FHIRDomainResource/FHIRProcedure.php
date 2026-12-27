@@ -257,10 +257,7 @@ class FHIRProcedure extends FHIRDomainResource implements \JsonSerializable
      */
     public $usedCode = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Procedure';
+    private string $_fhirElementName = 'Procedure';
 
     /**
      * Business identifiers assigned to this procedure by the performer or other systems which remain constant as the resource is updated and is propagated from server to server.

@@ -81,10 +81,7 @@ class FHIRCapabilityStatementEndpoint extends FHIRBackboneElement implements \Js
      */
     public $address;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CapabilityStatement.Endpoint';
+    private string $_fhirElementName = 'CapabilityStatement.Endpoint';
 
     /**
      * A list of the messaging transport protocol(s) identifiers, supported by this endpoint.

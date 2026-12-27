@@ -81,10 +81,7 @@ class FHIRBundleSearch extends FHIRBackboneElement implements \JsonSerializable
      */
     public $score;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Bundle.Search';
+    private string $_fhirElementName = 'Bundle.Search';
 
     /**
      * Why this entry is in the result set - whether it's included as a match or because of an _include requirement, or to convey information or warning information about the search process.

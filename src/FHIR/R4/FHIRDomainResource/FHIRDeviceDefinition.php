@@ -206,10 +206,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      */
     public $material = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceDefinition';
+    private string $_fhirElementName = 'DeviceDefinition';
 
     /**
      * Unique instance identifiers assigned to a device by the software, manufacturers, other organizations or owners. For example: handle ID.

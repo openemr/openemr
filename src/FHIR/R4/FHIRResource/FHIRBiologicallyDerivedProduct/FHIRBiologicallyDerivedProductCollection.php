@@ -92,10 +92,7 @@ class FHIRBiologicallyDerivedProductCollection extends FHIRBackboneElement imple
      */
     public $collectedPeriod;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'BiologicallyDerivedProduct.Collection';
+    private string $_fhirElementName = 'BiologicallyDerivedProduct.Collection';
 
     /**
      * Healthcare professional who is performing the collection.

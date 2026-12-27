@@ -142,10 +142,7 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      */
     public $teardown;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestReport';
+    private string $_fhirElementName = 'TestReport';
 
     /**
      * Identifier for the TestScript assigned for external purposes outside the context of FHIR.

@@ -232,10 +232,7 @@ class FHIRClaim extends FHIRDomainResource implements \JsonSerializable
      */
     public $total;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Claim';
+    private string $_fhirElementName = 'Claim';
 
     /**
      * A unique identifier assigned to this claim.

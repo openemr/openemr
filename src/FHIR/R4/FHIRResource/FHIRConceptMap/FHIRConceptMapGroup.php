@@ -105,10 +105,7 @@ class FHIRConceptMapGroup extends FHIRBackboneElement implements \JsonSerializab
      */
     public $unmapped;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ConceptMap.Group';
+    private string $_fhirElementName = 'ConceptMap.Group';
 
     /**
      * An absolute URI that identifies the source system where the concepts to be mapped are defined.

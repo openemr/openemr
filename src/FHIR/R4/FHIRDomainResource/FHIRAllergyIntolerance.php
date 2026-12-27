@@ -185,10 +185,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      */
     public $reaction = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AllergyIntolerance';
+    private string $_fhirElementName = 'AllergyIntolerance';
 
     /**
      * Business identifiers assigned to this AllergyIntolerance by the performer or other systems which remain constant as the resource is updated and propagates from server to server.

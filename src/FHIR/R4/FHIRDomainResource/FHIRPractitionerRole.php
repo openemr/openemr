@@ -154,10 +154,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      */
     public $endpoint = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'PractitionerRole';
+    private string $_fhirElementName = 'PractitionerRole';
 
     /**
      * Business Identifiers that are specific to a role/location.

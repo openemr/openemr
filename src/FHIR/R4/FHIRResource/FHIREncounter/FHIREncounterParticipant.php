@@ -87,10 +87,7 @@ class FHIREncounterParticipant extends FHIRBackboneElement implements \JsonSeria
      */
     public $individual;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Encounter.Participant';
+    private string $_fhirElementName = 'Encounter.Participant';
 
     /**
      * Role of participant in encounter.

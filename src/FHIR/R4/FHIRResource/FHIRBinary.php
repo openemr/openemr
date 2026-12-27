@@ -88,10 +88,7 @@ class FHIRBinary extends FHIRResource implements \JsonSerializable
      */
     public $data;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Binary';
+    private string $_fhirElementName = 'Binary';
 
     /**
      * MimeType of the binary content represented as a standard MimeType (BCP 13).

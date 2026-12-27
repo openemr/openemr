@@ -153,10 +153,7 @@ class FHIRExplanationOfBenefitDetail extends FHIRBackboneElement implements \Jso
      */
     public $subDetail = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.Detail';
+    private string $_fhirElementName = 'ExplanationOfBenefit.Detail';
 
     /**
      * A claim detail line. Either a simple (a product or service) or a 'group' of sub-details which are simple items.

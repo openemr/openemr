@@ -83,10 +83,7 @@ A coverage may only be responsible for specific types of charges, and the sequen
      */
     public $priority;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Account.Coverage';
+    private string $_fhirElementName = 'Account.Coverage';
 
     /**
      * The party(s) that contribute to payment (or part of) of the charges applied to this account (including self-pay).

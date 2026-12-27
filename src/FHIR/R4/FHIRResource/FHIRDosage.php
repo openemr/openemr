@@ -152,10 +152,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      */
     public $maxDosePerLifetime;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Dosage';
+    private string $_fhirElementName = 'Dosage';
 
     /**
      * Indicates the order in which the dosage instructions should be applied or interpreted.

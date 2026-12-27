@@ -112,10 +112,7 @@ class FHIRElementDefinitionConstraint extends FHIRBackboneElement implements \Js
      */
     public $source;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ElementDefinition.Constraint';
+    private string $_fhirElementName = 'ElementDefinition.Constraint';
 
     /**
      * Allows identification of which elements have their cardinalities impacted by the constraint.  Will not be referenced for constraints that do not affect cardinality.

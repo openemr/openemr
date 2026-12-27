@@ -93,10 +93,7 @@ class FHIREffectEvidenceSynthesisResultsByExposure extends FHIRBackboneElement i
      */
     public $riskEvidenceSynthesis;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EffectEvidenceSynthesis.ResultsByExposure';
+    private string $_fhirElementName = 'EffectEvidenceSynthesis.ResultsByExposure';
 
     /**
      * Human-readable summary of results by exposure state.

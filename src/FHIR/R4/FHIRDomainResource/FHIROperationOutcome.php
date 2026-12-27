@@ -76,10 +76,7 @@ class FHIROperationOutcome extends FHIRDomainResource implements \JsonSerializab
      */
     public $issue = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'OperationOutcome';
+    private string $_fhirElementName = 'OperationOutcome';
 
     /**
      * An error, warning, or information message that results from a system action.

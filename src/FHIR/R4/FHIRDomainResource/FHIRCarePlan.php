@@ -215,10 +215,7 @@ class FHIRCarePlan extends FHIRDomainResource implements \JsonSerializable
      */
     public $reasonCode = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CarePlan';
+    private string $_fhirElementName = 'CarePlan';
 
     /**
      * Business identifiers assigned to this care plan by the performer or other systems which remain constant as the resource is updated and propagates from server to server.

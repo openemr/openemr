@@ -85,10 +85,7 @@ class FHIRAuditEventDetail extends FHIRBackboneElement implements \JsonSerializa
      */
     public $valueBase64Binary;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AuditEvent.Detail';
+    private string $_fhirElementName = 'AuditEvent.Detail';
 
     /**
      * The type of extra detail provided in the value.

@@ -112,10 +112,7 @@ class FHIRBundle extends FHIRResource implements \JsonSerializable
      */
     public $signature;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Bundle';
+    private string $_fhirElementName = 'Bundle';
 
     /**
      * A persistent identifier for the bundle that won't change as a bundle is copied from server to server.

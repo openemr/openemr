@@ -111,10 +111,7 @@ class FHIRDocumentReferenceContext extends FHIRBackboneElement implements \JsonS
      */
     public $related = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DocumentReference.Context';
+    private string $_fhirElementName = 'DocumentReference.Context';
 
     /**
      * Describes the clinical encounter or type of care that the document content is associated with.

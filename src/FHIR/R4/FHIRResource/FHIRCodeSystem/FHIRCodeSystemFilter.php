@@ -93,10 +93,7 @@ class FHIRCodeSystemFilter extends FHIRBackboneElement implements \JsonSerializa
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CodeSystem.Filter';
+    private string $_fhirElementName = 'CodeSystem.Filter';
 
     /**
      * The code that identifies this filter when it is used as a filter in [[[ValueSet]]].compose.include.filter.

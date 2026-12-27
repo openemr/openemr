@@ -152,10 +152,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      */
     public $provision;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Consent';
+    private string $_fhirElementName = 'Consent';
 
     /**
      * Unique identifier for this copy of the Consent Statement.

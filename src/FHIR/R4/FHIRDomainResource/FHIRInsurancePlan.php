@@ -154,10 +154,7 @@ class FHIRInsurancePlan extends FHIRDomainResource implements \JsonSerializable
      */
     public $plan = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'InsurancePlan';
+    private string $_fhirElementName = 'InsurancePlan';
 
     /**
      * Business identifiers assigned to this health insurance product which remain constant as the resource is updated and propagates from server to server.

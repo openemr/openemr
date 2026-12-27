@@ -100,10 +100,7 @@ class FHIRSubstanceNucleicAcid extends FHIRDomainResource implements \JsonSerial
      */
     public $subunit = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceNucleicAcid';
+    private string $_fhirElementName = 'SubstanceNucleicAcid';
 
     /**
      * The type of the sequence shall be specified based on a controlled vocabulary.

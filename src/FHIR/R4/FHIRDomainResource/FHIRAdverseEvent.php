@@ -190,10 +190,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      */
     public $study = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AdverseEvent';
+    private string $_fhirElementName = 'AdverseEvent';
 
     /**
      * Business identifiers assigned to this adverse event by the performer or other systems which remain constant as the resource is updated and propagates from server to server.

@@ -148,10 +148,7 @@ class FHIRCareTeam extends FHIRDomainResource implements \JsonSerializable
      */
     public $note = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CareTeam';
+    private string $_fhirElementName = 'CareTeam';
 
     /**
      * Business identifiers assigned to this care team by the performer or other systems which remain constant as the resource is updated and propagates from server to server.

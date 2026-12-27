@@ -128,10 +128,7 @@ class FHIRClaimSupportingInfo extends FHIRBackboneElement implements \JsonSerial
      */
     public $reason;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Claim.SupportingInfo';
+    private string $_fhirElementName = 'Claim.SupportingInfo';
 
     /**
      * A number to uniquely identify supporting information entries.

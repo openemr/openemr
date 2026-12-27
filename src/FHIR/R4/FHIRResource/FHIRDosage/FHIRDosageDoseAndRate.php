@@ -101,10 +101,7 @@ class FHIRDosageDoseAndRate extends FHIRBackboneElement implements \JsonSerializ
      */
     public $rateQuantity;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Dosage.DoseAndRate';
+    private string $_fhirElementName = 'Dosage.DoseAndRate';
 
     /**
      * The kind of dose or rate specified, for example, ordered or calculated.

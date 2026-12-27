@@ -290,10 +290,7 @@ class FHIRServiceRequest extends FHIRDomainResource implements \JsonSerializable
      */
     public $relevantHistory = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ServiceRequest';
+    private string $_fhirElementName = 'ServiceRequest';
 
     /**
      * Identifiers assigned to this order instance by the orderer and/or the receiver and/or order fulfiller.

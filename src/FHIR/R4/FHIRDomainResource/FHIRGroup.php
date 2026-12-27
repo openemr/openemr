@@ -130,10 +130,7 @@ class FHIRGroup extends FHIRDomainResource implements \JsonSerializable
      */
     public $member = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Group';
+    private string $_fhirElementName = 'Group';
 
     /**
      * A unique business identifier for this group.

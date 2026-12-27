@@ -123,10 +123,7 @@ class FHIREncounterHospitalization extends FHIRBackboneElement implements \JsonS
      */
     public $dischargeDisposition;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Encounter.Hospitalization';
+    private string $_fhirElementName = 'Encounter.Hospitalization';
 
     /**
      * Pre-admission identifier.

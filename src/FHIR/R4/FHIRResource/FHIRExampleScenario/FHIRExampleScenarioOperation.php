@@ -129,10 +129,7 @@ class FHIRExampleScenarioOperation extends FHIRBackboneElement implements \JsonS
      */
     public $response;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExampleScenario.Operation';
+    private string $_fhirElementName = 'ExampleScenario.Operation';
 
     /**
      * The sequential number of the interaction, e.g. 1.2.5.

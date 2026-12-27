@@ -160,10 +160,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      */
     public $processNote = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'PaymentReconciliation';
+    private string $_fhirElementName = 'PaymentReconciliation';
 
     /**
      * A unique identifier assigned to this payment reconciliation.

@@ -87,10 +87,7 @@ class FHIRCoverageEligibilityRequestInsurance extends FHIRBackboneElement implem
      */
     public $businessArrangement;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CoverageEligibilityRequest.Insurance';
+    private string $_fhirElementName = 'CoverageEligibilityRequest.Insurance';
 
     /**
      * A flag to indicate that this Coverage is to be used for evaluation of this request when set to true.

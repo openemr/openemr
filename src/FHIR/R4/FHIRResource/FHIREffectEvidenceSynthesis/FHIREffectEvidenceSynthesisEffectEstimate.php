@@ -105,10 +105,7 @@ class FHIREffectEvidenceSynthesisEffectEstimate extends FHIRBackboneElement impl
      */
     public $precisionEstimate = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'EffectEvidenceSynthesis.EffectEstimate';
+    private string $_fhirElementName = 'EffectEvidenceSynthesis.EffectEstimate';
 
     /**
      * Human-readable summary of effect estimate.

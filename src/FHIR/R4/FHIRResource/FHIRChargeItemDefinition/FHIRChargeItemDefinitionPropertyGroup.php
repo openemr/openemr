@@ -81,10 +81,7 @@ class FHIRChargeItemDefinitionPropertyGroup extends FHIRBackboneElement implemen
      */
     public $priceComponent = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ChargeItemDefinition.PropertyGroup';
+    private string $_fhirElementName = 'ChargeItemDefinition.PropertyGroup';
 
     /**
      * Expressions that describe applicability criteria for the priceComponent.

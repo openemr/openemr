@@ -176,10 +176,7 @@ class FHIRRiskAssessment extends FHIRDomainResource implements \JsonSerializable
      */
     public $note = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RiskAssessment';
+    private string $_fhirElementName = 'RiskAssessment';
 
     /**
      * Business identifier assigned to the risk assessment.

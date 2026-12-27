@@ -179,10 +179,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      */
     public $link = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Patient';
+    private string $_fhirElementName = 'Patient';
 
     /**
      * An identifier for this patient.

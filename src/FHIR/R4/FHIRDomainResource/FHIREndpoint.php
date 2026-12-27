@@ -136,10 +136,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      */
     public $header = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Endpoint';
+    private string $_fhirElementName = 'Endpoint';
 
     /**
      * Identifier for the organization that is used to identify the endpoint across multiple disparate systems.

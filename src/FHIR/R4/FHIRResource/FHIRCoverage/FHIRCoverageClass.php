@@ -87,10 +87,7 @@ class FHIRCoverageClass extends FHIRBackboneElement implements \JsonSerializable
      */
     public $name;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Coverage.Class';
+    private string $_fhirElementName = 'Coverage.Class';
 
     /**
      * The type of classification for which an insurer-specific class label or number and optional name is provided, for example may be used to identify a class of coverage or employer group, Policy, Plan.

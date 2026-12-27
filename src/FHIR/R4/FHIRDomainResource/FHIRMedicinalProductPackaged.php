@@ -124,10 +124,7 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      */
     public $packageItem = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductPackaged';
+    private string $_fhirElementName = 'MedicinalProductPackaged';
 
     /**
      * Unique identifier.

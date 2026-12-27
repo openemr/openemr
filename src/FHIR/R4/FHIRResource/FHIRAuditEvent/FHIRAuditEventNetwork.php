@@ -81,10 +81,7 @@ class FHIRAuditEventNetwork extends FHIRBackboneElement implements \JsonSerializ
      */
     public $type;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AuditEvent.Network';
+    private string $_fhirElementName = 'AuditEvent.Network';
 
     /**
      * An identifier for the network access point of the user device for the audit event.

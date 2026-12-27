@@ -111,10 +111,7 @@ class FHIRAllergyIntoleranceReaction extends FHIRBackboneElement implements \Jso
      */
     public $note = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AllergyIntolerance.Reaction';
+    private string $_fhirElementName = 'AllergyIntolerance.Reaction';
 
     /**
      * Identification of the specific substance (or pharmaceutical product) considered to be responsible for the Adverse Reaction event. Note: the substance for a specific reaction may be different from the substance identified as the cause of the risk, but it must be consistent with it. For instance, it may be a more specific substance (e.g. a brand medication) or a composite product that includes the identified substance. It must be clinically safe to only process the 'code' and ignore the 'reaction.substance'.  If a receiving system is unable to confirm that AllergyIntolerance.reaction.substance falls within the semantic scope of AllergyIntolerance.code, then the receiving system should ignore AllergyIntolerance.reaction.substance.

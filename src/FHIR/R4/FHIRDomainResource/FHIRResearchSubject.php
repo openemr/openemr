@@ -118,10 +118,7 @@ class FHIRResearchSubject extends FHIRDomainResource implements \JsonSerializabl
      */
     public $consent;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ResearchSubject';
+    private string $_fhirElementName = 'ResearchSubject';
 
     /**
      * Identifiers assigned to this research subject for a study.

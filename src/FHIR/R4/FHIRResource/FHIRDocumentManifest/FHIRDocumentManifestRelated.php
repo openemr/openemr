@@ -81,10 +81,7 @@ class FHIRDocumentManifestRelated extends FHIRBackboneElement implements \JsonSe
      */
     public $ref;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DocumentManifest.Related';
+    private string $_fhirElementName = 'DocumentManifest.Related';
 
     /**
      * Related identifier to this DocumentManifest.  For example, Order numbers, accession numbers, XDW workflow numbers.

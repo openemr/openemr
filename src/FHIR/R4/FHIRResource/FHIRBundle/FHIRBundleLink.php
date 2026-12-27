@@ -81,10 +81,7 @@ class FHIRBundleLink extends FHIRBackboneElement implements \JsonSerializable
      */
     public $url;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Bundle.Link';
+    private string $_fhirElementName = 'Bundle.Link';
 
     /**
      * A name which details the functional use for this link - see [http://www.iana.org/assignments/link-relations/link-relations.xhtml#link-relations-1](http://www.iana.org/assignments/link-relations/link-relations.xhtml#link-relations-1).

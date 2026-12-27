@@ -81,10 +81,7 @@ class FHIRChargeItemPerformer extends FHIRBackboneElement implements \JsonSerial
      */
     public $actor;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ChargeItem.Performer';
+    private string $_fhirElementName = 'ChargeItem.Performer';
 
     /**
      * Describes the type of performance or participation(e.g. primary surgeon, anesthesiologiest, etc.).

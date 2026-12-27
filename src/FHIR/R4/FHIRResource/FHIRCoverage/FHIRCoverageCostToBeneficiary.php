@@ -91,10 +91,7 @@ class FHIRCoverageCostToBeneficiary extends FHIRBackboneElement implements \Json
      */
     public $exception = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Coverage.CostToBeneficiary';
+    private string $_fhirElementName = 'Coverage.CostToBeneficiary';
 
     /**
      * The category of patient centric costs associated with treatment.

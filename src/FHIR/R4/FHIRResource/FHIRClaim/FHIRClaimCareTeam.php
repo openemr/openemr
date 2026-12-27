@@ -99,10 +99,7 @@ class FHIRClaimCareTeam extends FHIRBackboneElement implements \JsonSerializable
      */
     public $qualification;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Claim.CareTeam';
+    private string $_fhirElementName = 'Claim.CareTeam';
 
     /**
      * A number to uniquely identify care team entries.

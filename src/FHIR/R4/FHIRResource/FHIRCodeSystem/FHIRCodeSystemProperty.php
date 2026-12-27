@@ -93,10 +93,7 @@ class FHIRCodeSystemProperty extends FHIRBackboneElement implements \JsonSeriali
      */
     public $type;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CodeSystem.Property';
+    private string $_fhirElementName = 'CodeSystem.Property';
 
     /**
      * A code that is used to identify the property. The code is used internally (in CodeSystem.concept.property.code) and also externally, such as in property filters.

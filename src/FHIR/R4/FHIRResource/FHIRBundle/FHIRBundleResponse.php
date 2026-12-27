@@ -99,10 +99,7 @@ class FHIRBundleResponse extends FHIRBackboneElement implements \JsonSerializabl
      */
     public $outcome;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Bundle.Response';
+    private string $_fhirElementName = 'Bundle.Response';
 
     /**
      * The status code returned by processing this entry. The status SHALL start with a 3 digit HTTP code (e.g. 404) and may contain the standard HTTP description associated with the status code.

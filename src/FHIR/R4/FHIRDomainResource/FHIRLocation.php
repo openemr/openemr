@@ -172,10 +172,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      */
     public $endpoint = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Location';
+    private string $_fhirElementName = 'Location';
 
     /**
      * Unique code or number identifying the location to its users.

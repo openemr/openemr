@@ -190,10 +190,7 @@ class FHIRImagingStudy extends FHIRDomainResource implements \JsonSerializable
      */
     public $series = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImagingStudy';
+    private string $_fhirElementName = 'ImagingStudy';
 
     /**
      * Identifiers for the ImagingStudy such as DICOM Study Instance UID, and Accession Number.

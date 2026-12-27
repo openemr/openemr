@@ -93,10 +93,7 @@ class FHIRClaimResponseError extends FHIRBackboneElement implements \JsonSeriali
      */
     public $code;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ClaimResponse.Error';
+    private string $_fhirElementName = 'ClaimResponse.Error';
 
     /**
      * The sequence number of the line item submitted which contains the error. This value is omitted when the error occurs outside of the item structure.

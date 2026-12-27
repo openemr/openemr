@@ -88,10 +88,7 @@ class FHIRElementDefinitionBase extends FHIRBackboneElement implements \JsonSeri
      */
     public $max;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ElementDefinition.Base';
+    private string $_fhirElementName = 'ElementDefinition.Base';
 
     /**
      * The Path that identifies the base element - this matches the ElementDefinition.path for that element. Across FHIR, there is only one base definition of any element - that is, an element definition on a [[[StructureDefinition]]] without a StructureDefinition.base.

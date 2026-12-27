@@ -87,10 +87,7 @@ class FHIRContractSigner extends FHIRBackboneElement implements \JsonSerializabl
      */
     public $signature = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Contract.Signer';
+    private string $_fhirElementName = 'Contract.Signer';
 
     /**
      * Role of this Contract signer, e.g. notary, grantee.

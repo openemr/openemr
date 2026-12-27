@@ -103,10 +103,7 @@ class FHIRClaimDiagnosis extends FHIRBackboneElement implements \JsonSerializabl
      */
     public $packageCode;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Claim.Diagnosis';
+    private string $_fhirElementName = 'Claim.Diagnosis';
 
     /**
      * A number to uniquely identify diagnosis entries.

@@ -100,10 +100,7 @@ class FHIRMedicinalProductUndesirableEffect extends FHIRDomainResource implement
      */
     public $population = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductUndesirableEffect';
+    private string $_fhirElementName = 'MedicinalProductUndesirableEffect';
 
     /**
      * The medication for which this is an indication.

@@ -81,10 +81,7 @@ class FHIRExampleScenarioContainedInstance extends FHIRBackboneElement implement
      */
     public $versionId;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExampleScenario.ContainedInstance';
+    private string $_fhirElementName = 'ExampleScenario.ContainedInstance';
 
     /**
      * Each resource contained in the instance.

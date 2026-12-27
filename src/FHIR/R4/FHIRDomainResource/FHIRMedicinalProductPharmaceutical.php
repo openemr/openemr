@@ -112,10 +112,7 @@ class FHIRMedicinalProductPharmaceutical extends FHIRDomainResource implements \
      */
     public $routeOfAdministration = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductPharmaceutical';
+    private string $_fhirElementName = 'MedicinalProductPharmaceutical';
 
     /**
      * An identifier for the pharmaceutical medicinal product.

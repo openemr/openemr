@@ -97,10 +97,7 @@ class FHIRDataRequirementDateFilter extends FHIRElement implements \JsonSerializ
      */
     public $valueDuration;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DataRequirement.DateFilter';
+    private string $_fhirElementName = 'DataRequirement.DateFilter';
 
     /**
      * The date-valued attribute of the filter. The specified path SHALL be a FHIRPath resolveable on the specified type of the DataRequirement, and SHALL consist only of identifiers, constant indexers, and .resolve(). The path is allowed to contain qualifiers (.) to traverse sub-elements, as well as indexers ([x]) to traverse multiple-cardinality sub-elements (see the [Simple FHIRPath Profile](fhirpath.html#simple) for full details). Note that the index must be an integer constant. The path must resolve to an element of type date, dateTime, Period, Schedule, or Timing.

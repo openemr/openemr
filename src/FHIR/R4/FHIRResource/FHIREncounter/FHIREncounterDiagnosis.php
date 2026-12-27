@@ -87,10 +87,7 @@ class FHIREncounterDiagnosis extends FHIRBackboneElement implements \JsonSeriali
      */
     public $rank;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Encounter.Diagnosis';
+    private string $_fhirElementName = 'Encounter.Diagnosis';
 
     /**
      * Reason the encounter takes place, as specified using information from another resource. For admissions, this is the admission diagnosis. The indication will typically be a Condition (with other resources referenced in the evidence.detail), or a Procedure.

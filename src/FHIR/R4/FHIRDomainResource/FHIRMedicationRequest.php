@@ -270,10 +270,7 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
      */
     public $eventHistory = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationRequest';
+    private string $_fhirElementName = 'MedicationRequest';
 
     /**
      * Identifiers associated with this medication request that are defined by business processes and/or used to refer to it when a direct URL reference to the resource itself is not appropriate. They are business identifiers assigned to this resource by the performer or other systems and remain constant as the resource is updated and propagates from server to server.

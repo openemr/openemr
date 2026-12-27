@@ -81,10 +81,7 @@ class FHIRAdverseEventSuspectEntity extends FHIRBackboneElement implements \Json
      */
     public $causality = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AdverseEvent.SuspectEntity';
+    private string $_fhirElementName = 'AdverseEvent.SuspectEntity';
 
     /**
      * Identifies the actual instance of what caused the adverse event.  May be a substance, medication, medication administration, medication statement or a device.

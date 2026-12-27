@@ -328,10 +328,7 @@ class FHIRExplanationOfBenefit extends FHIRDomainResource implements \JsonSerial
      */
     public $benefitBalance = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit';
+    private string $_fhirElementName = 'ExplanationOfBenefit';
 
     /**
      * A unique identifier assigned to this explanation of benefit.

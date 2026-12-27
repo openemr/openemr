@@ -100,10 +100,7 @@ class FHIRBasic extends FHIRDomainResource implements \JsonSerializable
      */
     public $author;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Basic';
+    private string $_fhirElementName = 'Basic';
 
     /**
      * Identifier assigned to the resource for business purposes, outside the context of FHIR.

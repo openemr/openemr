@@ -130,10 +130,7 @@ class FHIROrganization extends FHIRDomainResource implements \JsonSerializable
      */
     public $endpoint = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Organization';
+    private string $_fhirElementName = 'Organization';
 
     /**
      * Identifier for the organization that is used to identify the organization across multiple disparate systems.

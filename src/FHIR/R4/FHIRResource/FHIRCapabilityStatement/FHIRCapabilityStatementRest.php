@@ -117,10 +117,7 @@ class FHIRCapabilityStatementRest extends FHIRBackboneElement implements \JsonSe
      */
     public $compartment = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CapabilityStatement.Rest';
+    private string $_fhirElementName = 'CapabilityStatement.Rest';
 
     /**
      * Identifies whether this portion of the statement is describing the ability to initiate or receive restful operations.

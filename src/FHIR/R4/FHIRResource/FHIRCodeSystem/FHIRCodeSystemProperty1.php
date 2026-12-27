@@ -110,10 +110,7 @@ class FHIRCodeSystemProperty1 extends FHIRBackboneElement implements \JsonSerial
      */
     public $valueDecimal;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CodeSystem.Property1';
+    private string $_fhirElementName = 'CodeSystem.Property1';
 
     /**
      * A code that is a reference to CodeSystem.property.code.

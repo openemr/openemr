@@ -178,10 +178,7 @@ class FHIRRequestGroup extends FHIRDomainResource implements \JsonSerializable
      */
     public $action = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RequestGroup';
+    private string $_fhirElementName = 'RequestGroup';
 
     /**
      * Allows a service to provide a unique, business identifier for the request.

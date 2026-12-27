@@ -145,10 +145,7 @@ class FHIRSupplyDelivery extends FHIRDomainResource implements \JsonSerializable
      */
     public $receiver = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SupplyDelivery';
+    private string $_fhirElementName = 'SupplyDelivery';
 
     /**
      * Identifier for the supply delivery event that is used to identify it across multiple disparate systems.

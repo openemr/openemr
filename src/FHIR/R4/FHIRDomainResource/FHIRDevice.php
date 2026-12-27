@@ -226,10 +226,7 @@ class FHIRDevice extends FHIRDomainResource implements \JsonSerializable
      */
     public $parent;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Device';
+    private string $_fhirElementName = 'Device';
 
     /**
      * Unique instance identifiers assigned to a device by manufacturers other organizations or owners.

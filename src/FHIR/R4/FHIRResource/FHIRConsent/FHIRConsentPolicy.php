@@ -81,10 +81,7 @@ class FHIRConsentPolicy extends FHIRBackboneElement implements \JsonSerializable
      */
     public $uri;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Consent.Policy';
+    private string $_fhirElementName = 'Consent.Policy';
 
     /**
      * Entity or Organization having regulatory jurisdiction or accountability for  enforcing policies pertaining to Consent Directives.

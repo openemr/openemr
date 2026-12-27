@@ -118,10 +118,7 @@ class FHIRAppointmentResponse extends FHIRDomainResource implements \JsonSeriali
      */
     public $comment;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AppointmentResponse';
+    private string $_fhirElementName = 'AppointmentResponse';
 
     /**
      * This records identifiers associated with this appointment response concern that are defined by business processes and/ or used to refer to it when a direct URL reference to the resource itself is not appropriate.

@@ -136,10 +136,7 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      */
     public $partOf;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Account';
+    private string $_fhirElementName = 'Account';
 
     /**
      * Unique identifier used to reference the account.  Might or might not be intended for human use (e.g. credit card number).

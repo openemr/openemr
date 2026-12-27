@@ -134,10 +134,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      */
     public $signature = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Provenance';
+    private string $_fhirElementName = 'Provenance';
 
     /**
      * The Reference(s) that were generated or updated by  the activity described in this resource. A provenance can point to more than one target if multiple resources were created/updated by the same activity.

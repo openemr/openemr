@@ -153,10 +153,7 @@ class FHIRCoverageEligibilityResponseItem extends FHIRBackboneElement implements
      */
     public $authorizationUrl;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CoverageEligibilityResponse.Item';
+    private string $_fhirElementName = 'CoverageEligibilityResponse.Item';
 
     /**
      * Code to identify the general type of benefits under which products and services are provided.

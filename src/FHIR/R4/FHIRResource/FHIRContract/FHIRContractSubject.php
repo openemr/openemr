@@ -81,10 +81,7 @@ class FHIRContractSubject extends FHIRBackboneElement implements \JsonSerializab
      */
     public $role;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Contract.Subject';
+    private string $_fhirElementName = 'Contract.Subject';
 
     /**
      * The entity the action is performed or not performed on or for.

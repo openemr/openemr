@@ -145,10 +145,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      */
     public $group = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Contract.Term';
+    private string $_fhirElementName = 'Contract.Term';
 
     /**
      * Unique identifier for this particular Contract Provision.

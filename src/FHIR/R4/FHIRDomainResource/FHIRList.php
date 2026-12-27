@@ -148,10 +148,7 @@ class FHIRList extends FHIRDomainResource implements \JsonSerializable
      */
     public $emptyReason;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'List';
+    private string $_fhirElementName = 'List';
 
     /**
      * Identifier for the List assigned for business purposes outside the context of FHIR.

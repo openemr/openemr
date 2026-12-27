@@ -106,10 +106,7 @@ class FHIRSpecimenDefinition extends FHIRDomainResource implements \JsonSerializ
      */
     public $typeTested = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SpecimenDefinition';
+    private string $_fhirElementName = 'SpecimenDefinition';
 
     /**
      * A business identifier associated with the kind of specimen.

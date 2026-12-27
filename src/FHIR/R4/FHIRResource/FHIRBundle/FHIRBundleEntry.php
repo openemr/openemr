@@ -107,10 +107,7 @@ class FHIRBundleEntry extends FHIRBackboneElement implements \JsonSerializable
      */
     public $response;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Bundle.Entry';
+    private string $_fhirElementName = 'Bundle.Entry';
 
     /**
      * A series of links that provide context to this entry.

@@ -136,10 +136,7 @@ class FHIRMeasureReport extends FHIRDomainResource implements \JsonSerializable
      */
     public $evaluatedResource = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MeasureReport';
+    private string $_fhirElementName = 'MeasureReport';
 
     /**
      * A formal identifier that is used to identify this MeasureReport when it is represented in other formats or referenced in a specification, model, design or an instance.

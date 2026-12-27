@@ -135,10 +135,7 @@ class FHIRAuditEventAgent extends FHIRBackboneElement implements \JsonSerializab
      */
     public $purposeOfUse = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'AuditEvent.Agent';
+    private string $_fhirElementName = 'AuditEvent.Agent';
 
     /**
      * Specification of the participation type the user plays when performing the event.

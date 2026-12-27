@@ -87,10 +87,7 @@ class FHIRCapabilityStatementSoftware extends FHIRBackboneElement implements \Js
      */
     public $releaseDate;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CapabilityStatement.Software';
+    private string $_fhirElementName = 'CapabilityStatement.Software';
 
     /**
      * Name the software is known by.

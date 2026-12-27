@@ -142,10 +142,7 @@ class FHIRPaymentNotice extends FHIRDomainResource implements \JsonSerializable
      */
     public $paymentStatus;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'PaymentNotice';
+    private string $_fhirElementName = 'PaymentNotice';
 
     /**
      * A unique identifier assigned to this payment notice.

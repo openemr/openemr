@@ -94,10 +94,7 @@ class FHIRElementDefinitionMapping extends FHIRBackboneElement implements \JsonS
      */
     public $comment;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ElementDefinition.Mapping';
+    private string $_fhirElementName = 'ElementDefinition.Mapping';
 
     /**
      * An internal reference to the definition of a mapping.

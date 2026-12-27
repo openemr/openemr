@@ -94,10 +94,7 @@ class FHIRBiologicallyDerivedProductStorage extends FHIRBackboneElement implemen
      */
     public $duration;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'BiologicallyDerivedProduct.Storage';
+    private string $_fhirElementName = 'BiologicallyDerivedProduct.Storage';
 
     /**
      * Description of storage.

@@ -277,10 +277,7 @@ class FHIRObservation extends FHIRDomainResource implements \JsonSerializable
      */
     public $component = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Observation';
+    private string $_fhirElementName = 'Observation';
 
     /**
      * A unique identifier assigned to this observation.

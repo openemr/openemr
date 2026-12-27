@@ -166,10 +166,7 @@ class FHIRDocumentReference extends FHIRDomainResource implements \JsonSerializa
      */
     public $context;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DocumentReference';
+    private string $_fhirElementName = 'DocumentReference';
 
     /**
      * Document identifier as assigned by the source of the document. This identifier is specific to this version of the document. This unique identifier may be used elsewhere to identify this version of the document.

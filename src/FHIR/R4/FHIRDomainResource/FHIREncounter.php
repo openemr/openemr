@@ -208,10 +208,7 @@ class FHIREncounter extends FHIRDomainResource implements \JsonSerializable
      */
     public $partOf;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Encounter';
+    private string $_fhirElementName = 'Encounter';
 
     /**
      * Identifier(s) by which this encounter is known.

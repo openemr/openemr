@@ -87,10 +87,7 @@ class FHIRDeviceDefinitionMaterial extends FHIRBackboneElement implements \JsonS
      */
     public $allergenicIndicator;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceDefinition.Material';
+    private string $_fhirElementName = 'DeviceDefinition.Material';
 
     /**
      * The substance.

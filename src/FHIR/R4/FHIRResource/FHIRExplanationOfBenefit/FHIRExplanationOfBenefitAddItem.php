@@ -190,10 +190,7 @@ class FHIRExplanationOfBenefitAddItem extends FHIRBackboneElement implements \Js
      */
     public $detail = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.AddItem';
+    private string $_fhirElementName = 'ExplanationOfBenefit.AddItem';
 
     /**
      * Claim items which this service line is intended to replace.

@@ -81,10 +81,7 @@ class FHIRDeviceSpecialization extends FHIRBackboneElement implements \JsonSeria
      */
     public $version;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Device.Specialization';
+    private string $_fhirElementName = 'Device.Specialization';
 
     /**
      * The standard that is used to operate and communicate.

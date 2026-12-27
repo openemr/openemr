@@ -158,10 +158,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      */
     public $item = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CoverageEligibilityRequest';
+    private string $_fhirElementName = 'CoverageEligibilityRequest';
 
     /**
      * A unique identifier assigned to this coverage eligiblity request.

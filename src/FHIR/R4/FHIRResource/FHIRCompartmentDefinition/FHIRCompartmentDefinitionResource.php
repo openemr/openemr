@@ -87,10 +87,7 @@ class FHIRCompartmentDefinitionResource extends FHIRBackboneElement implements \
      */
     public $documentation;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CompartmentDefinition.Resource';
+    private string $_fhirElementName = 'CompartmentDefinition.Resource';
 
     /**
      * The name of a resource supported by the server.

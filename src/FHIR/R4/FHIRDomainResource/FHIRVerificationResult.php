@@ -154,10 +154,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      */
     public $validator = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'VerificationResult';
+    private string $_fhirElementName = 'VerificationResult';
 
     /**
      * A resource that was validated.

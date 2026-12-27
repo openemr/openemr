@@ -100,10 +100,7 @@ class FHIRImmunizationRecommendation extends FHIRDomainResource implements \Json
      */
     public $recommendation = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImmunizationRecommendation';
+    private string $_fhirElementName = 'ImmunizationRecommendation';
 
     /**
      * A unique identifier assigned to this particular recommendation record.

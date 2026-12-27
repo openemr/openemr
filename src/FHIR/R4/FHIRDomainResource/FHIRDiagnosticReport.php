@@ -182,10 +182,7 @@ class FHIRDiagnosticReport extends FHIRDomainResource implements \JsonSerializab
      */
     public $presentedForm = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DiagnosticReport';
+    private string $_fhirElementName = 'DiagnosticReport';
 
     /**
      * Identifiers assigned to this report by the performer or other systems.

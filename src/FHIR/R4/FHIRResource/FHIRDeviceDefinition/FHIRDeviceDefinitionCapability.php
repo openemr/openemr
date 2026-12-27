@@ -81,10 +81,7 @@ class FHIRDeviceDefinitionCapability extends FHIRBackboneElement implements \Jso
      */
     public $description = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DeviceDefinition.Capability';
+    private string $_fhirElementName = 'DeviceDefinition.Capability';
 
     /**
      * Type of capability.

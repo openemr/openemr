@@ -88,10 +88,7 @@ class FHIRElementDefinitionBinding extends FHIRBackboneElement implements \JsonS
      */
     public $valueSet;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ElementDefinition.Binding';
+    private string $_fhirElementName = 'ElementDefinition.Binding';
 
     /**
      * Indicates the degree of conformance expectations associated with this binding - that is, the degree to which the provided value set must be adhered to in the instances.

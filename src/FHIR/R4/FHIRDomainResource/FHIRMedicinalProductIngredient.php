@@ -106,10 +106,7 @@ class FHIRMedicinalProductIngredient extends FHIRDomainResource implements \Json
      */
     public $substance;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductIngredient';
+    private string $_fhirElementName = 'MedicinalProductIngredient';
 
     /**
      * The identifier(s) of this Ingredient that are assigned by business processes and/or used to refer to it when a direct URL reference to the resource itself is not appropriate.

@@ -129,10 +129,7 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
      */
     public $detail = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CoverageEligibilityRequest.Item';
+    private string $_fhirElementName = 'CoverageEligibilityRequest.Item';
 
     /**
      * Exceptions, special conditions and supporting information applicable for this service or product line.

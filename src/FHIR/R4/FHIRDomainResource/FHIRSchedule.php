@@ -118,10 +118,7 @@ class FHIRSchedule extends FHIRDomainResource implements \JsonSerializable
      */
     public $comment;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Schedule';
+    private string $_fhirElementName = 'Schedule';
 
     /**
      * External Ids for this item.

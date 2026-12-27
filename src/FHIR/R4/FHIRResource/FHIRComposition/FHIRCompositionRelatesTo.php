@@ -85,10 +85,7 @@ class FHIRCompositionRelatesTo extends FHIRBackboneElement implements \JsonSeria
      */
     public $targetReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Composition.RelatesTo';
+    private string $_fhirElementName = 'Composition.RelatesTo';
 
     /**
      * The type of relationship that this composition has with anther composition or document.

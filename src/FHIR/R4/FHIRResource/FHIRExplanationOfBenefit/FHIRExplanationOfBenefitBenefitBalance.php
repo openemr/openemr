@@ -117,10 +117,7 @@ class FHIRExplanationOfBenefitBenefitBalance extends FHIRBackboneElement impleme
      */
     public $financial = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.BenefitBalance';
+    private string $_fhirElementName = 'ExplanationOfBenefit.BenefitBalance';
 
     /**
      * Code to identify the general type of benefits under which products and services are provided.

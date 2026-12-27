@@ -99,10 +99,7 @@ class FHIRExplanationOfBenefitCareTeam extends FHIRBackboneElement implements \J
      */
     public $qualification;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.CareTeam';
+    private string $_fhirElementName = 'ExplanationOfBenefit.CareTeam';
 
     /**
      * A number to uniquely identify care team entries.

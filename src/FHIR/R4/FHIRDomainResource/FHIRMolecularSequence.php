@@ -166,10 +166,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      */
     public $structureVariant = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MolecularSequence';
+    private string $_fhirElementName = 'MolecularSequence';
 
     /**
      * A unique identifier for this particular sequence instance. This is a FHIR-defined id.

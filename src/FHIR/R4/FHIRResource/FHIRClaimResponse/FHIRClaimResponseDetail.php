@@ -93,10 +93,7 @@ class FHIRClaimResponseDetail extends FHIRBackboneElement implements \JsonSerial
      */
     public $subDetail = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ClaimResponse.Detail';
+    private string $_fhirElementName = 'ClaimResponse.Detail';
 
     /**
      * A number to uniquely reference the claim detail entry.

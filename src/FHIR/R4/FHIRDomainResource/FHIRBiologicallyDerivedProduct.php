@@ -137,10 +137,7 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      */
     public $storage = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'BiologicallyDerivedProduct';
+    private string $_fhirElementName = 'BiologicallyDerivedProduct';
 
     /**
      * This records identifiers associated with this biologically derived product instance that are defined by business processes and/or used to refer to it when a direct URL reference to the resource itself is not appropriate (e.g. in CDA documents, or in written / printed documentation).

@@ -81,10 +81,7 @@ class FHIRDetectedIssueEvidence extends FHIRBackboneElement implements \JsonSeri
      */
     public $detail = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'DetectedIssue.Evidence';
+    private string $_fhirElementName = 'DetectedIssue.Evidence';
 
     /**
      * A manifestation that led to the recording of this detected issue.

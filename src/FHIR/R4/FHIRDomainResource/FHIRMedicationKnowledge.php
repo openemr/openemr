@@ -202,10 +202,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      */
     public $kinetics = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge';
+    private string $_fhirElementName = 'MedicationKnowledge';
 
     /**
      * A code that specifies this medication, or a textual description if no code is available. Usage note: This could be a standard medication code such as a code from RxNorm, SNOMED CT, IDMP etc. It could also be a national or local formulary code, optionally with translations to other code systems.

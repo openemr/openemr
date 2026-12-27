@@ -93,10 +93,7 @@ class FHIRCoverageEligibilityResponseInsurance extends FHIRBackboneElement imple
      */
     public $item = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'CoverageEligibilityResponse.Insurance';
+    private string $_fhirElementName = 'CoverageEligibilityResponse.Insurance';
 
     /**
      * Reference to the insurance card level information contained in the Coverage resource. The coverage issuing insurer will use these details to locate the patient's actual coverage within the insurer's information system.
