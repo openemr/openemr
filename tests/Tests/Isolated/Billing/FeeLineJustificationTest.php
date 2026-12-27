@@ -417,4 +417,22 @@ final class FeeLineJustificationTest extends TestCase
         $this->assertSame('ICD10|I10', $saved[1]['justify']);
         $this->assertArrayNotHasKey('justify', $saved[2]);
     }
+
+    public function testALockedLineIsNotFilled(): void
+    {
+        $lines = [
+            ['code_type' => 'ICD10', 'code' => 'I10', 'justify' => ''],
+            ['code_type' => 'CPT4', 'code' => '93000', 'justify_locked' => true],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => '*'],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[1]);
+        $this->assertArrayNotHasKey('justify', $saved[1]);
+        $this->assertSame(0, FeeLineJustification::omittedCount());
+    }
 }

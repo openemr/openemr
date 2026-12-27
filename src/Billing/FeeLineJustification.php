@@ -174,6 +174,7 @@ final class FeeLineJustification
             || $token === ''
             || self::marked($line['del'] ?? null)
             || self::marked($line['billed'] ?? null)
+            || ($line['justify_locked'] ?? false) === true
             || $justify !== ''
         ) {
             return null;

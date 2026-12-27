@@ -409,13 +409,22 @@ if (
                         $activeLines[$lineKey] = $line;
                         continue;
                     }
+                    if (($line['code_type'] ?? null) === 'COPAY') {
+                        $activeLines[$lineKey] = $line;
+                        continue;
+                    }
                     $lineId = $line['id'] ?? null;
                     if ($lineId === null || $lineId === '' || $lineId === 0 || $lineId === '0') {
                         $activeLines[$lineKey] = $line;
                         continue;
                     }
-                    if ($billingLines->editable($lineId, $pid, $visitid) === null) {
+                    $editable = $billingLines->editable($lineId, $pid, $visitid);
+                    if ($editable === null) {
                         continue;
+                    }
+                    $storedJustify = $editable['justify'] ?? null;
+                    if (is_string($storedJustify) && trim($storedJustify) !== '') {
+                        $line['justify_locked'] = true;
                     }
                     $activeLines[$lineKey] = $line;
                 }

@@ -1020,8 +1020,9 @@ class FeeSheet
                             }
 
                             if (isset($iter['justify'  ])) {
-                                $storedJustify = trim((string) ($tmp['justify'] ?? ''));
-                                $autoFilled = !empty($iter['justify_filled']);
+                                $rawJustify = $tmp['justify'] ?? null;
+                                $storedJustify = is_string($rawJustify) ? trim($rawJustify) : '';
+                                $autoFilled = ($iter['justify_filled'] ?? false) === true;
                                 if (!$autoFilled || $storedJustify === '') {
                                     $tmparr['justify'] = $justify;
                                 }
