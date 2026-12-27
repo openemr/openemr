@@ -431,13 +431,7 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
                 try {
                     $recordRole = $roleLogger->recordsSecurityAdministration($actorName);
                 } catch (\Doctrine\DBAL\Exception $roleAuditFailure) {
-                    $saved = [];
-                    foreach ($roleEvents as $roleComment) {
-                        if (is_string($roleComment)) {
-                            $saved[] = $roleComment;
-                        }
-                    }
-                    $logRoleAuditFailure($roleAuditFailure, implode("\n", $saved));
+                    $logRoleAuditFailure($roleAuditFailure, implode("\n", $roleEvents));
                 }
             }
             if ($recordRole) {
