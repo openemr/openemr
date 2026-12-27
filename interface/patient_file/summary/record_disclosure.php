@@ -33,6 +33,10 @@ if (!$authWrite && !$authAddonly) {
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+$openChart = $session->get('pid', 0);
+$openChartId = is_int($openChart)
+    ? $openChart
+    : (is_string($openChart) && ctype_digit($openChart) ? (int) $openChart : 0);
 $editlid = '';
 $description = '';
 $app_event = '';
@@ -149,6 +153,9 @@ $(function () {
                     </div>
 
                     <input type='hidden' name='mode' value="disclosure" />
+                    <?php if (empty($editlid)) { ?>
+                    <input type="hidden" name="chart_pid" value="<?php echo attr((string) $openChartId); ?>" />
+                    <?php } ?>
 
                     <div class="form-group mt-3">
                         <label><?php echo xlt('Date'); ?>:</label>

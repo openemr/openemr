@@ -836,17 +836,18 @@ final class EventAuditLoggerTest extends TestCase
 
     public function testRecordDisclosure(): void
     {
-        // Test passes if no exceptions are thrown
-        $this->eventAuditLogger->recordDisclosure(
-            '2025-01-01 12:00:00',
-            'disclosure',
-            123,
-            'External Provider',
-            'Medical records disclosed for treatment',
-            'testuser'
-        );
-
-        $this->addToAssertionCount(1);
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('A disclosure needs an open chart');
+        $this->captureDisclosureSql(0, function (): void {
+            $this->eventAuditLogger->recordDisclosure(
+                '2025-01-01 12:00:00',
+                'disclosure',
+                123,
+                'External Provider',
+                'Medical records disclosed for treatment',
+                'testuser'
+            );
+        });
     }
 
     public function testUpdateRecordedDisclosure(): void
@@ -1647,14 +1648,17 @@ final class EventAuditLoggerTest extends TestCase
         $deleted = false;
         $seen = $this->captureDisclosureSql(1, function () use (&$updated, &$deleted): void {
             $currentDate = date('Y-m-d H:i:s');
-            $this->eventAuditLogger->recordDisclosure(
-                $currentDate,
-                'disclosure',
-                123,
-                'test recipient',
-                'Test disclosure description',
-                'testuser'
-            );
+            try {
+                $this->eventAuditLogger->recordDisclosure(
+                    $currentDate,
+                    'disclosure',
+                    123,
+                    'test recipient',
+                    'Test disclosure description',
+                    'testuser'
+                );
+            } catch (\InvalidArgumentException) {
+            }
             $updated = $this->eventAuditLogger->updateRecordedDisclosure(
                 $currentDate,
                 'disclosure-update',

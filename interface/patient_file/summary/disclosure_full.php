@@ -74,12 +74,34 @@ if (isset($_POST["mode"]) && $_POST["mode"] == "disclosure") {
         $openPatient = is_int($patientId)
             ? $patientId > 0
             : (is_string($patientId) && ctype_digit($patientId) && (int) $patientId > 0 && (string) (int) $patientId === ltrim($patientId, '0'));
+        $postedChart = CurrentRequest::get()->request->get('chart_pid');
+        $chartBound = is_int($postedChart)
+            ? $postedChart
+            : (is_string($postedChart) && ctype_digit($postedChart) ? (int) $postedChart : 0);
+        $sessionChart = is_int($patientId)
+            ? $patientId
+            : (is_string($patientId) && ctype_digit($patientId) ? (int) $patientId : 0);
         if (!$openPatient) {
             $disclosureNotice = xl('Open a patient chart before recording a disclosure.');
+        } elseif ($chartBound < 1 || $chartBound !== $sessionChart) {
+            $disclosureNotice = xl('This disclosure was opened on a different chart. Close it and record it again.');
         } elseif (mb_strlen($recipient_name, 'UTF-8') > PhiAccessDisclosureService::MAX_RECIPIENT_LENGTH) {
             $disclosureNotice = xl('Recipient name must be 255 characters or fewer.');
         } else {
-            EventAuditLogger::getInstance()->recordDisclosure($dates, $event, $pid, $recipient_name, $disclosure_desc, $uname);
+            try {
+                EventAuditLogger::getInstance()->recordDisclosure(
+                    $dates,
+                    $event,
+                    $pid,
+                    $recipient_name,
+                    $disclosure_desc,
+                    $uname
+                );
+            } catch (\InvalidArgumentException) {
+                $disclosureNotice = xl(
+                    'That chart is no longer open. Close this form and record the disclosure again.'
+                );
+            }
         }
     }
     // added ajax submit to record_disclosure thus an exit() 12/19/17

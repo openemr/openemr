@@ -36,6 +36,9 @@ final class PhiAccessDisclosureService
             throw new \InvalidArgumentException('A disclosure needs a patient');
         }
         $recipientValue = self::recipient($recipient);
+        if (!self::chartRowExists($patientValue)) {
+            throw new \InvalidArgumentException('A disclosure needs an open chart');
+        }
         $this->write(
             'INSERT INTO extended_log (date, event, user, recipient, patient_id, description) VALUES (?, ?, ?, ?, ?, ?)',
             [
@@ -47,6 +50,29 @@ final class PhiAccessDisclosureService
                 self::text($description),
             ],
         );
+    }
+
+    /**
+     * True when patient_data still has this chart. A merged source pid does not.
+     */
+    private static function chartRowExists(int $patientId): bool
+    {
+        $row = QueryUtils::querySingleRow(
+            <<<'SQL'
+            SELECT pid
+            FROM patient_data
+            WHERE pid = ?
+            SQL,
+            [$patientId],
+            log: false,
+        );
+        if (!is_array($row)) {
+            return false;
+        }
+        $pid = $row['pid'] ?? null;
+
+        return $pid === $patientId
+            || (is_string($pid) && ctype_digit($pid) && (int) $pid === $patientId);
     }
 
     /**
