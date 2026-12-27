@@ -51,14 +51,14 @@ switch ($postAction) {
             foreach ($_POST['delete_group'] as $group_id) {
                 $gacl_api->debug_text('Deleting group_id: '. $group_id);
 
-                $result = $gacl_api->del_group($group_id, TRUE, $group_type);
-                if ($result == FALSE) {
+                $result = $gacl_api->del_group($group_id, true, $group_type);
+                if ($result == false) {
                     $retry[] = $group_id;
                 }
             }
 
             foreach ($retry as $group_id) {
-                $gacl_api->del_group($group_id, TRUE, $group_type);
+                $gacl_api->del_group($group_id, true, $group_type);
             }
         }
 

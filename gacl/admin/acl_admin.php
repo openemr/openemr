@@ -25,9 +25,9 @@ require_once('gacl_admin.inc.php');
 /** @var \ADOConnection $db Database connection reference from $gacl_api->db, defined in gacl_admin.inc.php line 57 */
 /** @var \Smarty $smarty Smarty template engine, defined in gacl_admin.inc.php line 59 */
 
-$_POST['action'] ??= FALSE;
+$_POST['action'] ??= false;
 
-$_GET['action'] ??= FALSE;
+$_GET['action'] ??= false;
 
 switch ($_POST['action']) {
     case 'Delete':
@@ -72,13 +72,13 @@ switch ($_POST['action']) {
         if (!empty($_POST['acl_id'])) {
             //Update existing ACL
             $acl_id = $_POST['acl_id'];
-            if ($gacl_api->edit_acl($acl_id, $selected_aco_array, $selected_aro_array, $_POST['aro_groups'], $selected_axo_array, ($_POST['axo_groups'] ?? null), $_POST['allow'], $enabled, $_POST['return_value'], $_POST['note'], $_POST['acl_section']) == FALSE) {
+            if ($gacl_api->edit_acl($acl_id, $selected_aco_array, $selected_aro_array, $_POST['aro_groups'], $selected_axo_array, ($_POST['axo_groups'] ?? null), $_POST['allow'], $enabled, $_POST['return_value'], $_POST['note'], $_POST['acl_section']) == false) {
                 echo 'ERROR editing ACL, possible conflict or error found...<br />' . "\n";
                 exit;
             }
         } else {
             //Insert new ACL.
-            if ($gacl_api->add_acl($selected_aco_array, $selected_aro_array, $_POST['aro_groups'], $selected_axo_array, ($_POST['axo_groups'] ?? null), $_POST['allow'], $enabled, $_POST['return_value'], $_POST['note'], $_POST['acl_section']) == FALSE) {
+            if ($gacl_api->add_acl($selected_aco_array, $selected_aro_array, $_POST['aro_groups'], $selected_axo_array, ($_POST['axo_groups'] ?? null), $_POST['allow'], $enabled, $_POST['return_value'], $_POST['note'], $_POST['acl_section']) == false) {
                 echo 'ERROR adding ACL, possible conflict or error found...<br />' . "\n";
                 exit;
             }

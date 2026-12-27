@@ -54,7 +54,7 @@ switch ($postAction) {
     case 'Delete':
         if (count($_POST['delete_object']) > 0) {
             foreach ($_POST['delete_object'] as $id) {
-                $gacl_api->del_object($id, $object_type, TRUE);
+                $gacl_api->del_object($id, $object_type, true);
             }
         }
 
@@ -123,10 +123,10 @@ switch ($postAction) {
         for ($i=0; $i < 5; $i++) {
                 $new_objects[] = [
                                                 'id' => $i,
-                                                'section_value' => NULL,
-                                                'value' => NULL,
-                                                'order' => NULL,
-                                                'name' => NULL
+                                                'section_value' => null,
+                                                'value' => null,
+                                                'order' => null,
+                                                'name' => null
                                             ];
         }
 

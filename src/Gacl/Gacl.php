@@ -41,7 +41,7 @@ class Gacl
     --- Private properties ---
     */
     /** Enables Debug output if true */
-    private bool $_debug = FALSE;
+    private bool $_debug = false;
 
     /*
     --- Database configuration. ---
@@ -70,7 +70,7 @@ class Gacl
     /**
      * @param array<string, mixed>|null $options An array of options to override the class defaults
      */
-    public function __construct($options = NULL)
+    public function __construct($options = null)
     {
         $available_options = ['db','debug','items_per_page','max_select_box_items','max_search_return_items','db_table_prefix'];
 
@@ -178,7 +178,7 @@ class Gacl
      * @param int $root_axo_group The group id of the AXO (optional)
      * @return bool true if the check succeeds, false if not.
      */
-    public function acl_check($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = NULL, $axo_value = NULL, $root_aro_group = NULL, $root_axo_group = NULL)
+    public function acl_check($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = null, $axo_value = null, $root_aro_group = null, $root_axo_group = null)
     {
         $acl_result = $this->acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value, $axo_value, $root_aro_group, $root_axo_group);
 
@@ -200,7 +200,7 @@ class Gacl
      * @param int $root_axo_group The group id of the AXO (optional)
      * @return string The return value of the ACL
      */
-    public function acl_return_value($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = NULL, $axo_value = NULL, $root_aro_group = NULL, $root_axo_group = NULL)
+    public function acl_return_value($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = null, $axo_value = null, $root_aro_group = null, $root_axo_group = null)
     {
         $acl_result = $this->acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value, $axo_value, $root_aro_group, $root_axo_group);
 
@@ -260,10 +260,10 @@ class Gacl
      * @param bool $return_all Option to return all applicable ACL's rather than just one. (optional) (Added by OpenEMR)
      * @return array Returns as much information as possible about the ACL so other functions can trim it down and omit unwanted data.
      */
-    public function acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = NULL, $axo_value = NULL, $root_aro_group = NULL, $root_axo_group = NULL, $debug = NULL, $return_all = FALSE)
+    public function acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = null, $axo_value = null, $root_aro_group = null, $root_axo_group = null, $debug = null, $return_all = false)
     {
 
-        $retarr = FALSE;
+        $retarr = false;
 
             /*
              * Grab all groups mapped to this ARO/AXO
@@ -342,7 +342,7 @@ class Gacl
             // if acl_get_groups did not return an array
             if (!isset($sql_aro_group_ids)) {
                 $this->debug_text('acl_query(): Invalid ARO Group: '. $aro_value);
-                return FALSE;
+                return false;
             }
 
             $query .= '
@@ -369,7 +369,7 @@ class Gacl
             // if acl_get_groups did not return an array
             if (!isset($sql_axo_group_ids)) {
                 $this->debug_text('acl_query(): Invalid AXO Group: '. $axo_value);
-                return FALSE;
+                return false;
             }
 
             $query .= '
@@ -417,7 +417,7 @@ class Gacl
 
         if (!is_object($rs)) {
             $this->debug_db('acl_query');
-            return FALSE;
+            return false;
         }
 
         if ($return_all) {
@@ -435,9 +435,9 @@ class Gacl
         if (isset($row) && is_array($row)) {
             if ($return_all) {
                 foreach ($row as $single_row) {
-                    $allow = FALSE;
+                    $allow = false;
                     if (isset($single_row[1]) and $single_row[1] == 1) {
-                        $allow = TRUE;
+                        $allow = true;
                     }
                     if ($retarr === false) {
                         // PHP 8.1 deprecates Autovivification on false and it will break in PHP 9.0, so need to set the
@@ -448,26 +448,26 @@ class Gacl
                     }
                 }
             } else {
-                $allow = FALSE;
+                $allow = false;
                 if (isset($row[1]) and $row[1] == 1) {
-                    $allow = TRUE;
+                    $allow = true;
                 }
                     $retarr = ['acl_id' => &$row[0], 'return_value' => &$row[2], 'allow' => $allow];
             }
         } else {
             if ($return_all) {
                         // Permission denied.
-                        $retarr = [['acl_id' => NULL, 'return_value' => NULL, 'allow' => FALSE]];
+                        $retarr = [['acl_id' => null, 'return_value' => null, 'allow' => false]];
             } else {
                     // Permission denied.
-                    $retarr = ['acl_id' => NULL, 'return_value' => NULL, 'allow' => FALSE];
+                    $retarr = ['acl_id' => null, 'return_value' => null, 'allow' => false];
             }
         }
 
             /*
              * Return the query that we ran if in debug mode.
              */
-        if ($debug == TRUE) {
+        if ($debug == true) {
             $retarr['query'] = &$query;
         }
 
@@ -488,7 +488,7 @@ class Gacl
      * @param int $root_group The group id of the group to start at (optional)
      * @param string $group_type The type of group, either ARO or AXO (optional)
      */
-    public function acl_get_groups($section_value, $value, $root_group = NULL, $group_type = 'ARO')
+    public function acl_get_groups($section_value, $value, $root_group = null, $group_type = 'ARO')
     {
 
         switch (strtolower(is_scalar($group_type) ? (string) $group_type : '')) {
@@ -554,7 +554,7 @@ class Gacl
 
         if (!is_object($rs)) {
             $this->debug_db('acl_get_groups');
-            return FALSE;
+            return false;
         }
 
             $retarr = [];
