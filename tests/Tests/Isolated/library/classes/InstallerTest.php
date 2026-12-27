@@ -3800,7 +3800,7 @@ final class InstallerTest extends TestCase
         // Five calls total: SET autocommit=0, START TRANSACTION, the assembled
         // UPDATE statement, COMMIT, SET autocommit=1.
         $executedSql = [];
-        $mockInstaller->expects($this->exactly(2))
+        $mockInstaller->expects($this->exactly(5))
             ->method('execute_sql')
             ->willReturnCallback(function ($sql) use (&$executedSql): bool {
                 $executedSql[] = $sql;
@@ -3879,7 +3879,7 @@ final class InstallerTest extends TestCase
             );
 
         $executedSql = [];
-        $mockInstaller->expects($this->exactly(2))
+        $mockInstaller->expects($this->exactly(5))
             ->method('execute_sql')
             ->willReturnCallback(function ($sql) use (&$executedSql): bool {
                 $executedSql[] = $sql;
