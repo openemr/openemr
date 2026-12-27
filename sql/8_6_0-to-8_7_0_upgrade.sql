@@ -527,8 +527,7 @@ UPDATE `icd10_pcs_order_code` SET
 -- The flag stays off. A site that already has a value keeps it.
 #IfNotRow globals gl_name addrbook_require_npi
 INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`)
-SELECT 'addrbook_require_npi', 0, '0' FROM DUAL
-WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
+SELECT 'addrbook_require_npi', 0, '0' FROM DUAL;
 #EndIf
 
 -- Custom ICD-10 entries in `codes` (fee, active flag) saved from that list carry "I10."

@@ -354,8 +354,10 @@ function addrbook_invalue(string $name): string
         const mailing = result.addresses?.find(a => a.address_purpose === 'MAILING');
         const taxonomy = result.taxonomies?.[0];
 
-        // Fill Type
-        $('#form_abook_type').val('external_provider');
+        // A person lookup is an external provider. An organization keeps its type.
+        if (!isOrg) {
+            $('#form_abook_type').val('external_provider');
+        }
 
         // Fill NPI
         $('#form_npi').val(result.number);
