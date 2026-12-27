@@ -103,7 +103,7 @@ class AdminController
                 $csrfOk = false;
                 $error = xl('Invalid CSRF token');
             }
-            if ($csrfOk) {
+            if ($csrfOk && $error === '') {
                 $action = $this->stringParam($request, 'action');
                 if ($action === 'paragraph' && $formId !== '') {
                     try {
@@ -131,7 +131,7 @@ class AdminController
                         }
                         $error = xl('The layout could not be saved. Try again.');
                     }
-                } elseif ($action === 'toggle') {
+                } elseif ($action === 'toggle' && $formId !== '') {
                     $rid = Values::asInt($this->stringParam($request, 'rule_id'));
                     $enabled = Values::asInt($this->stringParam($request, 'enabled')) === 1;
                     try {
@@ -156,7 +156,7 @@ class AdminController
                             default => xl('Could not save the rule.'),
                         };
                     }
-                } elseif ($action === 'save') {
+                } elseif ($action === 'save' && $formId !== '') {
                     $data = [
                         'form_id' => $formId,
                         'source_field_id' => $this->stringParam($request, 'source_field_id'),
