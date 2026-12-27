@@ -23,6 +23,9 @@ final class MeasureFileName
     /**
      * Returns the measure id, or null unless it has only letters, digits, `_`, `-` and `.`, with no leading `.`.
      *
+     * This rule also protects saved reports. The QRDA I export puts the id in a `glob()` pattern and deletes every
+     * file that matches, so never allow a path separator or a wildcard (`*`, `?`, `[`, `]`, `{`, `}`) here.
+     *
      * @param mixed $measure a measure id, or a measure row with a `measure_id` key
      */
     public static function fromMeasure(mixed $measure): ?string
