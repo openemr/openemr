@@ -91,9 +91,6 @@ class SinglePatient700APITest extends TestCase
         }
     }
 
-    /**
-     * @param $results
-     */
     private function assertFhirTestResultResponse($results): void
     {
         // useful for debugging the unit test...
