@@ -508,6 +508,9 @@ if ($saveRequested && !$statementLookupFailed) {
 
     if ($statementKept) {
         $kept = xl('The statement paragraph changed after this form was opened, so that field was not saved.');
+        if ($rejectedStatementText !== '') {
+            $kept .= ' ' . $rejectedStatementText;
+        }
         $alertmsg = is_string($alertmsg) && $alertmsg !== '' ? $alertmsg . ' ' . $kept : $kept;
     }
 
@@ -1242,19 +1245,16 @@ if ($saveRequested && !$statementLookupFailed) {
                     } else {
                         if ($renderedStatementLoaded && $field_id === $renderedStatementField) {
                             $currvalue = $renderedStatementText;
-                            if ($statementKept && $rejectedStatementText !== '') {
-                                echo "<div class='alert alert-warning'>"
-                                    . text(xl('The paragraph already stored on this form was kept.'))
-                                    . " "
-                                    . text($rejectedStatementText)
-                                    . "</div>\n";
-                            }
                         } else {
                             $currvalue = lbf_current_value($frow, $formid, (!empty($is_lbf)) ? 0 : $encounter);
                         }
 
-                        if ($statementLookupFailed && is_string($field_id) && isset($_POST['form_' . $field_id])) {
-                            $currvalue = get_layout_form_value($frow);
+                        if ($statementLookupFailed && is_string($field_id)) {
+                            $posted = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
+                            $omittedWhenEmpty = in_array((string) $data_type, ['21', '33', '36', '44', '45'], true);
+                            if ($omittedWhenEmpty || array_key_exists('form_' . $field_id, $posted)) {
+                                $currvalue = get_layout_form_value($frow);
+                            }
                         }
 
                         if ($currvalue === false) {
