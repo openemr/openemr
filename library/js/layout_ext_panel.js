@@ -22,7 +22,7 @@ function oeLayoutExtPlace(panel, anchor, viewportWidth, topOf) {
     var y = topOf(anchor) + anchor.offsetHeight;
     var viewH = window.innerHeight || document.body.clientHeight;
     var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
-    var bar = document.querySelector('nav.fixed-top, .navbar.fixed-top');
+    var bar = document.querySelector('.fixed-top');
     var clearance = 8;
     if (bar) {
         clearance = Math.max(8, Math.round(bar.getBoundingClientRect().bottom) + 8);

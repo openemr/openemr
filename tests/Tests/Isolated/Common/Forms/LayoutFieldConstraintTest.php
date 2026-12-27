@@ -109,6 +109,10 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertSame('url', LayoutFieldConstraint::rejects('https://example.com:99999', ['url' => true]));
         $this->assertSame('url', LayoutFieldConstraint::rejects('https://example.com:080/a', ['url' => true]));
         $this->assertNull(LayoutFieldConstraint::rejects('https://example.com:80/a', ['url' => true]));
+        $this->assertSame('url', LayoutFieldConstraint::rejects('https://example..com', ['url' => true]));
+        $this->assertSame('url', LayoutFieldConstraint::rejects('https://a-.b', ['url' => true]));
+        $this->assertSame('url', LayoutFieldConstraint::rejects('https://[:::]', ['url' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('https://[::1]/a', ['url' => true]));
         $this->assertStringContainsString('match[2] === String(port)', LayoutFieldConstraint::checkerSource());
     }
 

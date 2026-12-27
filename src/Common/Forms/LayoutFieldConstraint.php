@@ -364,7 +364,13 @@ function lbfTrim(text) {
     return String(text).replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, '');
 }
 function lbfUrl(value) {
-    var match = /^https?:\/\/(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?)(?::(\d{1,5}))?(?:[\/?#]\S*)?$/i.exec(value);
+    var host = '(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)*'
+        + '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?';
+    var ipv6 = '\\[[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*\\]';
+    var match = new RegExp(
+        '^https?:\\/\\/(' + ipv6 + '|' + host + ')(?::(\\d{1,5}))?(?:[\\/?#]\\S*)?$',
+        'i'
+    ).exec(value);
     if (!match) {
         return false;
     }
@@ -572,7 +578,11 @@ JS;
     {
         try {
             $matched = Preg::isMatch(
-                '/(*UCP)\Ahttps?:\/\/(?:\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?)(?::(?<port>\d{1,5}))?(?:[\/?#]\S*)?\z/iu',
+                '/(*UCP)\Ahttps?:\/\/(?:'
+                . '\[[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*\]'
+                . '|(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*'
+                . '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
+                . ')(?::(?<port>\d{1,5}))?(?:[\/?#]\S*)?\z/iu',
                 $value,
                 $match
             );
