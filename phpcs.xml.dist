@@ -24,7 +24,6 @@
       the order are tracked in https://github.com/openemr/openemr/issues/16816.
   -->
   <rule ref="PSR12">
-    <exclude name="Generic.ControlStructures.InlineControlStructure.NotAllowed"/>
     <exclude name="Generic.Formatting.DisallowMultipleStatements.SameLine"/>
     <exclude name="Generic.NamingConventions.UpperCaseConstantName.ClassConstantNotUpperCase"/>
     <exclude name="Generic.PHP.LowerCaseConstant.Found"/>
