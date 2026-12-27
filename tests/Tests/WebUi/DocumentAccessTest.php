@@ -33,6 +33,9 @@ final class DocumentAccessTest extends TestCase
     private const CONTROLLER = '/controller.php';
     private const UPLOAD = '/library/ajax/upload.php';
     private const REPORT = '/interface/patient_file/report/custom_report.php';
+    private const IMPORT = '/interface/modules/zend_modules/public/carecoordination/import';
+
+    private const CLINICAL_DOCUMENT = __DIR__ . '/../data/Services/Modules/CareCoordination/Model/CcdaServiceDocumentRequestor/ccda-example-response1.xml';
 
     private const DOCUMENTS = 'Documents (write,addonly optional)';
     private const DEMOGRAPHICS = 'Demographics (write,addonly optional)';
@@ -386,6 +389,34 @@ final class DocumentAccessTest extends TestCase
     public function anotherKindOfDocumentWithoutAPatientHasNoViewerSettings(): void
     {
         $document = $this->upload('00', self::MEDICAL_RECORD, self::letters() . '.txt', 'Contents');
+
+        foreach (['save', 'fetch'] as $action) {
+            $response = $this->viewerSettings($this->admin, $this->adminToken, $action, $document, 'Settings');
+            $this->assertSame(403, $response->getStatusCode(), $action);
+        }
+    }
+
+    /**
+     * The server takes any file with the DICOM marker after the first 128 bytes for a DICOM image,
+     * and a C-CDA can have it there in a comment. Once imported, its validation report is where the
+     * settings are saved.
+     */
+    #[Test]
+    public function anImportedClinicalDocumentHasNoViewerSettings(): void
+    {
+        $sample = file_get_contents(self::CLINICAL_DOCUMENT);
+        $this->assertIsString($sample);
+        $declaration = '<?xml version="1.0" encoding="UTF-8"?>';
+        $this->assertStringStartsWith($declaration, $sample);
+        $contents = str_pad($declaration . '<!--', 128) . 'DICM-->' . substr($sample, strlen($declaration));
+        $document = $this->upload('00', self::MEDICAL_RECORD, self::letters() . '.xml', $contents);
+        $before = $this->viewerSettings($this->admin, $this->adminToken, 'fetch', $document);
+        $this->assertSame(200, $before->getStatusCode(), 'stored as a DICOM image');
+
+        $import = $this->admin->get($this->baseUrl . self::IMPORT, ['query' => [
+            'document_id' => $document, 'csrf_token_form' => $this->adminToken,
+        ]]);
+        $this->assertSame('{"imported":true}', trim((string)$import->getBody()), 'the import');
 
         foreach (['save', 'fetch'] as $action) {
             $response = $this->viewerSettings($this->admin, $this->adminToken, $action, $document, 'Settings');

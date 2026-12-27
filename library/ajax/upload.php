@@ -65,7 +65,7 @@ if ($action === 'save' || $action === 'fetch') {
     }
     $doc = new Document($doc_id);
     if (
-        !DicomViewerDocument::canHaveSettings($doc->get_id(), $doc->get_foreign_id(), $doc->get_mimetype())
+        !DicomViewerDocument::canHaveSettings($doc->get_id(), $doc->get_foreign_id(), $doc->get_mimetype(), $doc->get_imported())
         || !$doc->can_access()
     ) {
         AccessDeniedHelper::deny("Unauthorized attempt to access document $doc_id via DICOM image state");
