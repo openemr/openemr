@@ -38,20 +38,36 @@ final readonly class UnavailableAuditSink implements BatchSink
 
     public function reportUnwrittenCommitted(\Throwable $failure): void
     {
-        $pending = [];
+        $committed = [];
+        $ordinary = [];
         foreach ($this->buffer->pending() as $event) {
-            if (!$event->committedWrite) {
+            if ($event->committedWrite) {
+                $committed[] = $event->committedContext();
                 continue;
             }
-            $pending[] = $event->committedContext();
+            $ordinary[] = [
+                'current_datetime' => $event->current_datetime,
+                'event' => $event->event,
+                'category' => $event->category,
+                'patientId' => $event->patientId,
+                'success' => $event->success,
+            ];
         }
-        if ($pending === []) {
+        if ($committed === [] && $ordinary === []) {
             return;
         }
         $logger = $this->logger ?? ServiceContainer::getLogger();
-        $logger->error('Committed audit events were not written', [
-            'events' => $pending,
-            'exception' => $failure,
-        ]);
+        if ($committed !== []) {
+            $logger->error('Committed audit events were not written', [
+                'events' => $committed,
+                'exception' => $failure,
+            ]);
+        }
+        if ($ordinary !== []) {
+            $logger->error('Audit events were not written', [
+                'events' => $ordinary,
+                'exception' => $failure,
+            ]);
+        }
     }
 }

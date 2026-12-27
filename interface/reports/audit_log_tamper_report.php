@@ -390,12 +390,14 @@ $check_sum = isset($_GET['check_sum']);
             AuditChainFailure::Omitted => xl('Further chain breaks were omitted.'),
             AuditChainFailure::Read => xl('The audit chain could not be read.'),
             AuditChainFailure::Truncated => xl('The audit chain report stopped before the end of this date range.'),
+            AuditChainFailure::Checksum => xl('Audit log') . ' ' . $chainId . ' ' . xl('was stored with a checksum and no chain link.'),
         };
         if (in_array($chainFailure->kind, [
             AuditChainFailure::Key,
             AuditChainFailure::Upgrade,
             AuditChainFailure::Read,
             AuditChainFailure::Truncated,
+            AuditChainFailure::Checksum,
         ], true)) {
             $chainWarnings++;
         } else {

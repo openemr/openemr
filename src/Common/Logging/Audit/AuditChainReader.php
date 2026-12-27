@@ -209,6 +209,7 @@ final class AuditChainReader
         $minId = self::scalar(is_array($span) ? ($span['min_id'] ?? null) : null);
         $maxId = self::scalar(is_array($span) ? ($span['max_id'] ?? null) : null);
         $checker = new AuditChainChecker($previous, $key);
+        $walkFinished = true;
         if ($minId !== '' && $maxId !== '') {
             $earlier = $rows->one(
                 'SELECT c.chain FROM log_comment_encrypt c'
@@ -223,7 +224,8 @@ final class AuditChainReader
                 $checker = new AuditChainChecker($earlierChain, $key);
             }
 
-            if (self::walkWindow($rows, $checker, $minId, $maxId)) {
+            $walkFinished = self::walkWindow($rows, $checker, $minId, $maxId);
+            if ($walkFinished) {
                 $next = $rows->one(
                     'SELECT ' . self::ROW_COLUMNS
                     . ' FROM log_comment_encrypt c'
@@ -238,12 +240,27 @@ final class AuditChainReader
                 }
             }
         } else {
-            $checker = self::linkAcrossEmptyWindow($rows, $start, $end, $key);
+            [$checker, $walkFinished] = self::linkAcrossEmptyWindow($rows, $start, $end, $key);
         }
 
         self::noteUnchainedRows($rows, $checker, $start, $end);
 
         $failures = $checker->failures();
+        foreach (
+            $rows->many(
+                'SELECT l.id AS log_id FROM log l'
+                . ' INNER JOIN log_comment_encrypt c ON c.log_id = l.id'
+                . " WHERE c.version = 6 AND (c.chain IS NULL OR c.chain = '')"
+                . ' AND ((l.date >= ? AND l.date <= ?) OR l.date IS NULL)'
+                . ' ORDER BY l.id ASC LIMIT 1',
+                [$start, $end],
+            ) as $checksum
+        ) {
+            $failures[] = new AuditChainFailureItem(
+                AuditChainFailure::Checksum,
+                self::scalar($checksum['log_id'] ?? null),
+            );
+        }
         $anchor = $rows->one(
             'SELECT log_id, chain FROM log_chain_anchor WHERE id = 1',
             [],
@@ -294,14 +311,14 @@ final class AuditChainReader
             $failures[] = new AuditChainFailureItem(AuditChainFailure::Anchor);
         }
 
-        return ['failures' => $failures, 'anchored' => !$anchorDeleted && !$hasNewer];
+        return ['failures' => $failures, 'anchored' => $walkFinished && !$anchorDeleted && !$hasNewer];
     }
 
     /**
      * The window is read in pages so a long range does not load every
      * API body at once. The checker carries the link from one page to
      * the next. A source that ignores the limit stops once the cursor
-     * does not move.
+     * does not move, and that stop is an unfinished walk.
      */
     private static function walkWindow(AuditChainRows $rows, AuditChainChecker $checker, string $minId, string $maxId): bool
     {
@@ -333,8 +350,12 @@ final class AuditChainReader
                 }
             }
             $first = false;
-            if (count($batch) < self::BATCH || $last === $cursor || $last === $maxId) {
+            if ($last === $maxId || count($batch) < self::BATCH) {
                 return true;
+            }
+            if ($last === $cursor) {
+                $checker->unfinished();
+                return false;
             }
             $cursor = $last;
         }
@@ -348,8 +369,10 @@ final class AuditChainReader
      * A date window with no chained row still has to connect the link
      * before it to the link after it. Deleting that day otherwise reports
      * a clean chain.
+     *
+     * @return array{AuditChainChecker, bool}
      */
-    private static function linkAcrossEmptyWindow(AuditChainRows $rows, string $start, string $end, string $key): AuditChainChecker
+    private static function linkAcrossEmptyWindow(AuditChainRows $rows, string $start, string $end, string $key): array
     {
         $before = $rows->one(
             'SELECT ' . self::ROW_COLUMNS
@@ -379,9 +402,8 @@ final class AuditChainReader
                 $high = $beforeId;
             }
             $checker = new AuditChainChecker(self::chainBefore($rows, $low), $key);
-            self::walkWindow($rows, $checker, $low, $high);
 
-            return $checker;
+            return [$checker, self::walkWindow($rows, $checker, $low, $high)];
         }
 
         $boundId = $beforeId !== '' ? $beforeId : $afterId;
@@ -396,7 +418,7 @@ final class AuditChainReader
             self::addRow($checker, $after);
         }
 
-        return $checker;
+        return [$checker, true];
     }
 
     /**

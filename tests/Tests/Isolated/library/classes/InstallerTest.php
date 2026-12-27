@@ -2271,7 +2271,7 @@ final class InstallerTest extends TestCase
         $GLOBALS['OE_SITE_DIR'] = '/path/to/new/site';
         $GLOBALS['OE_SITES_BASE'] = '/path/to/sites';
 
-        $mockInstaller->expects($this->exactly(2))
+        $mockInstaller->expects($this->exactly(1))
             ->method('fileExists')
             ->willReturnCallback(static fn (string $path): bool => false);
 
@@ -2292,7 +2292,10 @@ final class InstallerTest extends TestCase
 
         $result = $mockInstaller->create_site_directory();
 
-        $this->assertTrue($result);
+        $this->assertFalse($result);
+        $message = $mockInstaller->error_message;
+        $this->assertIsString($message);
+        $this->assertStringContainsString('unable to list copied encryption methods', $message);
     }
 
     public function testCreateSiteDirectoryUsesCorrectPaths(): void
@@ -2391,6 +2394,84 @@ final class InstallerTest extends TestCase
             ->method('unlinkFile');
 
         $this->assertTrue($mockInstaller->create_site_directory());
+    }
+
+    public function testACloneRestrictsTheChainKeyBeforeTheSiteIsPublished(): void
+    {
+        $root = sys_get_temp_dir() . '/oe-chain-key-' . bin2hex(random_bytes(4));
+        $source = $root . '/source';
+        $dest = $root . '/dest';
+        mkdir($source . '/documents/logs_and_misc', 0777, true);
+        $key = $source . '/documents/logs_and_misc/audit-chain.key';
+        file_put_contents($key, 'chain-key');
+        chmod($key, 0644);
+        $installer = new class (['clone_database' => '1', 'source_site_id' => 'source', 'site' => 'unused'], new NullLogger()) extends Installer {
+            public bool $publishedDuringStaging = true;
+            public int $stagedMode = 0;
+            public string $siteDir = '';
+
+            protected function releaseCopiedSecrets(string $directory): bool
+            {
+                $ok = parent::releaseCopiedSecrets($directory);
+                if (str_contains($directory, '/.site-copy-')) {
+                    $this->publishedDuringStaging = is_dir($this->siteDir);
+                    $stagedKey = $directory . '/documents/logs_and_misc/audit-chain.key';
+                    $mode = fileperms($stagedKey);
+                    $this->stagedMode = is_int($mode) ? ($mode & 0777) : 0;
+                }
+
+                return $ok;
+            }
+        };
+        $installer->siteDir = $dest;
+        $GLOBALS['OE_SITES_BASE'] = $root;
+        $GLOBALS['OE_SITE_DIR'] = $dest;
+        try {
+            $this->assertTrue($installer->create_site_directory());
+            $this->assertFalse($installer->publishedDuringStaging);
+            $this->assertSame(0600, $installer->stagedMode);
+            $this->assertSame(0600, fileperms($dest . '/documents/logs_and_misc/audit-chain.key') & 0777);
+        } finally {
+            (new Filesystem())->remove($root);
+        }
+    }
+
+    public function testAnIndependentCopyDropsTheChainKeyBeforePublish(): void
+    {
+        $root = sys_get_temp_dir() . '/oe-chain-key-' . bin2hex(random_bytes(4));
+        $source = $root . '/source';
+        $dest = $root . '/dest';
+        mkdir($source . '/documents/logs_and_misc/methods', 0777, true);
+        file_put_contents($source . '/documents/logs_and_misc/audit-chain.key', 'chain-key');
+        file_put_contents($source . '/documents/logs_and_misc/methods/a.key', 'method');
+        $installer = new class (['clone_database' => '', 'source_site_id' => 'source', 'site' => 'unused'], new NullLogger()) extends Installer {
+            public bool $publishedDuringStaging = true;
+            public bool $keyRemained = true;
+            public string $siteDir = '';
+
+            protected function releaseCopiedSecrets(string $directory): bool
+            {
+                $ok = parent::releaseCopiedSecrets($directory);
+                if (str_contains($directory, '/.site-copy-')) {
+                    $this->publishedDuringStaging = is_dir($this->siteDir);
+                    $this->keyRemained = is_file($directory . '/documents/logs_and_misc/audit-chain.key');
+                }
+
+                return $ok;
+            }
+        };
+        $installer->siteDir = $dest;
+        $GLOBALS['OE_SITES_BASE'] = $root;
+        $GLOBALS['OE_SITE_DIR'] = $dest;
+        try {
+            $this->assertTrue($installer->create_site_directory());
+            $this->assertFalse($installer->publishedDuringStaging);
+            $this->assertFalse($installer->keyRemained);
+            $this->assertFileDoesNotExist($dest . '/documents/logs_and_misc/audit-chain.key');
+            $this->assertFileDoesNotExist($dest . '/documents/logs_and_misc/methods/a.key');
+        } finally {
+            (new Filesystem())->remove($root);
+        }
     }
 
     public function testWriteConfigurationFileSuccess(): void

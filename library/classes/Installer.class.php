@@ -721,25 +721,19 @@ class Installer implements InstallerInterface
             }
             $source_directory      = $GLOBALS['OE_SITES_BASE'] . "/" . $this->source_site_id;
             $destination_directory = $GLOBALS['OE_SITE_DIR'];
+            if (!is_string($destination_directory) || $destination_directory === '') {
+                $this->error_message = 'The site directory is not set.';
+                return false;
+            }
             if (! $this->recurse_copy($source_directory, $destination_directory)) {
                 $this->error_message = "unable to copy directory: '$source_directory' to '$destination_directory'. " . $this->error_message;
                 return false;
             }
-            // An independent site must not keep the source site's secrets.
-            if (!$this->clone_database) {
-                $files = $this->globPattern($destination_directory . "/documents/logs_and_misc/methods/*");
-                if ($files !== false) {
-                    array_map($this->unlinkFile(...), $files);
-                }
-                $chainKey = $destination_directory . "/documents/logs_and_misc/audit-chain.key";
-                if ($this->fileExists($chainKey)) {
-                    $this->unlinkFile($chainKey);
-                }
-            } else {
-                $chainKey = $destination_directory . "/documents/logs_and_misc/audit-chain.key";
-                if ($this->fileExists($chainKey)) {
-                    $this->chmodFile($chainKey, 0600);
-                }
+            // The copy publishes only after the staging tree is restricted.
+            // Repeat the check on the published path so a mocked copy still
+            // has to drop or lock the same files.
+            if (!$this->releaseCopiedSecrets($destination_directory)) {
+                return false;
             }
         }
 
@@ -1862,6 +1856,44 @@ $config = ' . $configMarker . '; /////////////
     }
 
     /**
+     * Drop or lock copied secrets before the staging directory is renamed
+     * into place. The published tree must not appear world-readable first.
+     */
+    protected function releaseCopiedSecrets(string $directory): bool
+    {
+        $chainKey = $directory . '/documents/logs_and_misc/audit-chain.key';
+        if (!$this->clone_database) {
+            $files = $this->globPattern($directory . '/documents/logs_and_misc/methods/*');
+            if ($files === false) {
+                $this->error_message = "unable to list copied encryption methods in '$directory'";
+                return false;
+            }
+            foreach ($files as $file) {
+                if (!is_string($file)) {
+                    $this->error_message = "unable to remove a copied secret in '$directory'";
+                    return false;
+                }
+                if (!$this->unlinkFile($file)) {
+                    $this->error_message = "unable to remove copied secret: '$file'";
+                    return false;
+                }
+            }
+            if ($this->fileExists($chainKey) && !$this->unlinkFile($chainKey)) {
+                $this->error_message = "unable to remove copied chain key: '$chainKey'";
+                return false;
+            }
+
+            return true;
+        }
+        if ($this->fileExists($chainKey) && !$this->chmodFile($chainKey, 0600)) {
+            $this->error_message = "unable to restrict copied chain key: '$chainKey'";
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Publish only complete sites. A retry treats an existing destination as ready.
      */
     protected function recurse_copy(string $src, string $dst): bool
@@ -1875,6 +1907,9 @@ $config = ' . $configMarker . '; /////////////
         $published = false;
         try {
             if (!$this->copySiteContents($src, $staging)) {
+                return false;
+            }
+            if (!$this->releaseCopiedSecrets($staging)) {
                 return false;
             }
             if (file_exists($dst) || !@rename($staging, $dst)) {

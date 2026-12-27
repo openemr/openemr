@@ -300,7 +300,7 @@ class AuditChainReaderTest extends TestCase
         $this->assertSame([AuditChainFailure::Missing], $this->readerKinds($rows));
     }
 
-    public function testAVersionSixRowWithNoLinkIsNotAGap(): void
+    public function testAVersionSixRowWithNoLinkIsAWarning(): void
     {
         $rows = new ScriptedChainRows(
             [
@@ -312,7 +312,35 @@ class AuditChainReaderTest extends TestCase
             ],
         );
 
-        $this->assertSame([], $this->readerKinds($rows));
+        $this->assertSame([AuditChainFailure::Checksum], $this->readerKinds($rows));
+    }
+
+    public function testAWalkThatDoesNotAdvanceIsNotAnchored(): void
+    {
+        $chain = AuditChain::link(AuditChain::genesis(), '10', '', self::KEY);
+        $page = [];
+        for ($i = 0; $i < 500; $i++) {
+            $page[] = ['log_id' => '10', 'checksum' => '', 'chain' => $chain];
+        }
+        $rows = new ScriptedChainRows(
+            [
+                'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '99'],
+                'MIN(log_id)' => ['min_id' => '10'],
+                'log_chain_anchor' => ['log_id' => '10', 'chain' => $chain],
+                'WHERE log_id = ?' => ['chain' => $chain],
+            ],
+            [
+                'c.log_id >= ?' => $page,
+            ],
+        );
+
+        $report = AuditChainReader::reportFrom($rows, '2026-01-01', '2026-01-02', self::KEY);
+        $kinds = array_map(
+            static fn (AuditChainFailureItem $item): AuditChainFailure => $item->kind,
+            $report['failures'],
+        );
+        $this->assertContains(AuditChainFailure::Truncated, $kinds);
+        $this->assertFalse($report['anchored']);
     }
 
     public function testTheGapReadStopsAfterTheMessageBudget(): void
