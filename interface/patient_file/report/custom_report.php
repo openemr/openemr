@@ -35,6 +35,7 @@ use OpenEMR\Common\Forms\PatientReportFormTitles;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\ReportImageUrl;
 use OpenEMR\MedicalDevice\MedicalDevice;
 use OpenEMR\Pdf\Config_Mpdf;
 use OpenEMR\Services\EmployerService;
@@ -491,7 +492,6 @@ function getContent()
                     if ($key == "documents") {
                         echo "<hr />";
                         echo "<div class='text documents'>";
-                        $documentPid = is_numeric($pid) ? (string) $pid : '';
                         foreach ($val as $valvalue) {
                             $document_id = $valvalue;
                             if (!is_numeric($document_id)) {
@@ -561,9 +561,8 @@ function getContent()
                                     $tmp_files_remove[] = $from_file_tmp_web_name;
                                     echo " /><br /><br />";
                                 } else {
-                                    echo "<img src='" . OEGlobalsBag::getInstance()->getWebRoot() .
-                                        "/controller.php?document&retrieve&patient_id=" . attr_url($documentPid) . "&document_id=" .
-                                        attr_url($document_id) . "&as_file=false&original_file=true&disable_exit=false&show_original=true'><br /><br />";
+                                    $imageUrl = ReportImageUrl::original(OEGlobalsBag::getInstance()->getWebRoot(), $pid, (string) $document_id);
+                                    echo "<img src='" . attr($imageUrl) . "'><br /><br />";
                                 }
                             } else {
                                 // Most clinic documents are expected to be PDFs, and in that happy case
@@ -632,7 +631,8 @@ function getContent()
                                         if ($extension === '.pdf' || $extension === '.zip') {
                                             echo "<strong>" . xlt('Available Document') . ":</strong><em> " . text($fname) . "</em><br />";
                                         } else {
-                                            echo "<img src='" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&patient_id=" . attr_url($documentPid) . "&document_id=" . attr_url($document_id) . "&as_file=false&original_file=false'><br /><br />";
+                                            $imageUrl = ReportImageUrl::converted(OEGlobalsBag::getInstance()->getWebRoot(), $pid, (string) $document_id);
+                                            echo "<img src='" . attr($imageUrl) . "'><br /><br />";
                                         }
                                     }
                                 }

@@ -21,6 +21,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\DocumentOwner;
 use OpenEMR\Services\MessageService;
 
 // Auth if core or portal.
@@ -63,13 +64,7 @@ if ($action === 'save' || $action === 'fetch') {
         AccessDeniedHelper::deny("Invalid document id for DICOM image state");
     }
     $doc = new Document($doc_id);
-    // A document uploaded before its patient is known belongs to patient 0; one that does not exist
-    // has no patient ID at all.
-    if (
-        !is_numeric($doc->get_id())
-        || !is_numeric($doc->get_foreign_id())
-        || !$doc->can_access()
-    ) {
+    if (!DocumentOwner::isValid($doc->get_id(), $doc->get_foreign_id()) || !$doc->can_access()) {
         AccessDeniedHelper::deny("Unauthorized attempt to access document $doc_id via DICOM image state");
     }
 

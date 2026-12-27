@@ -377,21 +377,24 @@ final class DocumentAccessTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string}>
+     * The report picks the link by the file's extension. The stock list of upload types has no BMP
+     * or TIFF, so both cases upload a PNG, and the second one comes back as a JPEG.
+     *
+     * @return array<string, array{string, string}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function reportImages(): array
     {
         return [
-            'an image' => ['.png'],
-            'a file the server converts to an image' => ['.bmp'],
+            'an image' => ['.png', 'image/png'],
+            'a file the server converts to an image' => ['.bmp', 'image/jpeg'],
         ];
     }
 
     #[Test]
     #[DataProvider('reportImages')]
-    public function thePatientReportsImagesOpen(string $extension): void
+    public function thePatientReportsImagesOpen(string $extension, string $type): void
     {
         $pid = $this->addPatient($this->admin, $this->adminToken);
         $image = (string)$this->admin->get($this->baseUrl . '/public/images/patient-picture-default.png')->getBody();
@@ -413,6 +416,9 @@ final class DocumentAccessTest extends TestCase
         $this->assertCount(1, $images, 'the report shows the document');
         $opened = $http->get($this->baseUrl . $images->attr('src'));
         $this->assertSame(200, $opened->getStatusCode(), 'the image opens');
-        $this->assertStringStartsWith('image/', $opened->getHeaderLine('Content-Type'), 'the image opens');
+        $this->assertStringContainsString($type, $opened->getHeaderLine('Content-Type'), 'the type the server names');
+        $size = getimagesizefromstring((string)$opened->getBody());
+        $this->assertIsArray($size, 'the body is an image');
+        $this->assertSame($type, $size['mime'], 'the type of the image');
     }
 }
