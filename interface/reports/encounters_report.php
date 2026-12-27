@@ -414,10 +414,10 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
   <th>
         <?php echo xlt('Coding'); ?>
   </th>
-<?php } else { ?>
+    <?php } else { ?>
   <th><?php echo xlt('Provider'); ?></td>
   <th><?php echo xlt('Encounters'); ?></td>
-<?php } ?>
+    <?php } ?>
 </thead>
 <tbody>
     <?php

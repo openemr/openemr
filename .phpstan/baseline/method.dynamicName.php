@@ -37,7 +37,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/fpdf/fpdf.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable method call on BaseController\\.$#',
+    'message' => '#^Variable method call on OpenEMR\\\\ClinicalDecisionRules\\\\Interface\\\\BaseController\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/ActionRouter.php',
 ];

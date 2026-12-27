@@ -1423,7 +1423,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
                         <?php }
                         if ($globalsBag->get('payment_gateway') === 'Stripe') { ?>
                             <button id="stripeSubmit" class="btn btn-primary"><?php echo xlt('Pay Now'); ?></button>
-                                                <?php } ?>
+                        <?php } ?>
                     </div>
                 </div>
             </div>
@@ -1509,4 +1509,4 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
     ?>
 
     </body>
-    <?php } // end else display ?>
+<?php } // end else display ?>

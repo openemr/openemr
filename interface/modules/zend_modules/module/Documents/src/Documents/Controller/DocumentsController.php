@@ -15,21 +15,22 @@
 namespace Documents\Controller;
 
 use Application\Listener\Listener;
-use Document;
 use Documents\Model\DocumentsTable;
 use Documents\Plugin\Documents;
 use DOMDocument;
 use Laminas\Mvc\Controller\AbstractActionController;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
+use OpenEMR\Common\Documents\UploadedDocumentStore;
+use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use XSLTProcessor;
 
 class DocumentsController extends AbstractActionController
 {
-    /** @var list<int> */
-    private array $uploadedDocumentIds = [];
+    /** Where uploadAction() stores the files of this request. */
+    public readonly UploadedDocumentStore $uploadStore;
 
     protected $documentsTable;
     protected $listenerObject;
@@ -38,6 +39,7 @@ class DocumentsController extends AbstractActionController
     {
         $this->listenerObject = new Listener();
         $this->documentsTable = $table;
+        $this->uploadStore = new UploadedDocumentStore();
     }
 
     public function getDocumentsTable()
@@ -67,16 +69,6 @@ class DocumentsController extends AbstractActionController
         return false;
     }
 
-    /**
-     * The documents that uploadAction() saved in this request.
-     *
-     * @return list<int>
-     */
-    public function getUploadedDocumentIds(): array
-    {
-        return $this->uploadedDocumentIds;
-    }
-
     /*
     * Upload document
     */
@@ -103,7 +95,9 @@ class DocumentsController extends AbstractActionController
                 $file_name = $dateStamp . "_" . basename((string) $file["name"]);
                 $file["name"] = $file_name;
 
-                if ($file['type'] != 'text/xml' && $file['type'] != 'application/xml') {
+                $mimeType = $file['type'];
+                if (!in_array($mimeType, ['text/xml', 'application/xml'], true)) {
+                    $this->uploadStore->reject('not an XML file, or the upload did not finish');
                     continue;
                 }
                 $documents[$i] = [
@@ -138,12 +132,7 @@ class DocumentsController extends AbstractActionController
                     $file['size'] = filesize($file['tmp_name']);
                 }
 
-                $ob = new Document();
-                $ret = $ob->createDocument($pid, $category_id, $file_name, $file['type'], $filetext, '', 1, 0);
-                $savedId = $ob->get_id();
-                if (is_numeric($savedId)) {
-                    $this->uploadedDocumentIds[] = (int) $savedId;
-                }
+                $this->uploadStore->store(is_string($pid) ? $pid : '', ValidationUtils::validateInt($category_id) ?: 0, $file_name, $mimeType, (string) $filetext);
             }
         }
     }

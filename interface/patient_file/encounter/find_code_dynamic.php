@@ -301,7 +301,7 @@ $singleCodeSelection = $_GET['singleCodeSelection'] ?? null;
                 return false;
             };
 
-        <?php } ?>
+            <?php } ?>
 
     </script>
 

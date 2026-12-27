@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Template helpers that render form controls for the Clinical Decision Rules editor
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2024 Stephen Nielson <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 // TODO: @adunsulag at some point this could become a twig extension
 
 namespace OpenEMR\ClinicalDecisionRules\Interface;
@@ -73,7 +83,7 @@ class RuleTemplateExtension
             <?php echo self::timeunit_select([ "context" => "rule_target_intervals", "target" => "fld_target_interval_", "name" => "fld_target_interval_type", "value" => $criteria->intervalType ]); ?>
         </span>
         </p>
-    <?php } ?>
+        <?php } ?>
     <?php }
 
     public static function timeunit_select($args): string

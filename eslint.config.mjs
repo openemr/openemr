@@ -30,7 +30,6 @@ export default [{
         "interface/modules/custom_modules/oe-module-comlink-telehealth/public/assets/js/dist",
         "interface/modules/custom_modules/oe-module-comlink-telehealth/public/assets/js/src/cvb.min.js",
         "interface/modules/zend_modules/public/js/lib/**/*.js",
-        "interface/super/rules/www/js/cdr-multiselect",
         "interface/super/rules/www/js/jQuery.autocomplete.js",
         "interface/super/rules/www/js/jQuery.fn.sortElements.js",
         "library/ESign/js/jquery.esign.js",

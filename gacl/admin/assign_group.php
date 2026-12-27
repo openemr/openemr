@@ -139,7 +139,7 @@ switch ($postAction) {
 
                 //Prepare javascript code for dynamic select box.
                 //Init the javascript sub-array.
-                if (!isset($tmp_section_value) OR $section_value != $tmp_section_value) {
+                if (!isset($tmp_section_value) or $section_value != $tmp_section_value) {
                     $i = 0;
                     $js_array .= $js_array_name . '[' . js_escape($section_value) . '] = new Array();' . "\n";
                 }
@@ -212,4 +212,3 @@ $smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version());
 $smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken(session: $session));
 
 $smarty->display('phpgacl/assign_group.tpl');
-?>

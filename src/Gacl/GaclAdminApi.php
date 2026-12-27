@@ -65,4 +65,3 @@ class GaclAdminApi extends GaclApi
                         ];
     }
 }
-?>

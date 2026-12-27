@@ -780,6 +780,9 @@ class TeleconferenceRoomController
      */
     public function getTeleHealthFrontendSettingsAction($queryVars)
     {
+        // Pages load this with a script tag, and browsers refuse to run a script
+        // served as HTML when the response says X-Content-Type-Options: nosniff.
+        (new Response(headers: ['Content-Type' => 'text/javascript; charset=utf-8']))->sendHeaders();
         echo $this->settingsController->renderFrontendSettings($this->isPatient);
     }
 

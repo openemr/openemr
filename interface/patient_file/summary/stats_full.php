@@ -438,7 +438,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                 </div>
                             </div>
                         </div>
-                            <?php endwhile; ?>
+                        <?php endwhile; ?>
                     </div>
                 <?php endforeach; ?>
             </form>

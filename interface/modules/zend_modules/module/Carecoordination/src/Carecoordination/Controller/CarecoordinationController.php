@@ -29,6 +29,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Utils\XmlParseException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cda\CdaValidateDocuments;
@@ -39,6 +40,7 @@ use OpenEMR\Services\Cda\UnimportedClinicalDocumentService;
  * @method \Application\Plugin\CommonPlugin CommonPlugin()
  * @method \Documents\Plugin\Documents Documents()
  * @method \Laminas\Http\Request getRequest()
+ * @method \Laminas\Http\Response getResponse()
  */
 class CarecoordinationController extends AbstractActionController
 {
@@ -165,9 +167,13 @@ class CarecoordinationController extends AbstractActionController
                 $this->importZipUpload($request);
             } else {
                 $obj_doc->uploadAction($request);
-                foreach ($obj_doc->getUploadedDocumentIds() as $documentId) {
+                foreach ($obj_doc->uploadStore->storedIds() as $documentId) {
                     $this->importInBatch($documentId);
                 }
+            }
+            if ($obj_doc->uploadStore->hasFailure()) {
+                // The page sends each file in the background and sees only the status.
+                $this->getResponse()->setStatusCode(500);
             }
         } else {
             foreach ($this->Documents()->fetchXmlDocuments() as $row) {
@@ -1145,17 +1151,6 @@ class CarecoordinationController extends AbstractActionController
         $z->close();
     }
 
-    private function printZipContents($zipLocation): void
-    {
-        $z = new \ZipArchive();
-        $z->open($zipLocation);
-        for ($i = 0; $i < $z->numFiles; $i++) {
-            $stat = $z->statIndex($i);
-            ServiceContainer::getLogger()->error("File in zip is " . $stat['name']);
-        }
-        $z->close();
-    }
-
     private function importZipUpload($request): void
     {
         // our file structure is
@@ -1170,21 +1165,18 @@ class CarecoordinationController extends AbstractActionController
         $z = new \ZipArchive();
         $tmpFile = reset($_FILES);
         $tmpFileName = $tmpFile['tmp_name'];
-        $this->printZipContents($tmpFileName);
 
         // make sure we only have our documents folder and our ccda file
         $this->sanitizeZip($tmpFileName);
         $z->open($tmpFileName);
         if (!\OpenEMR\Common\Zip\ZipExtractionGuard::isSafe($z)) {
             $z->close();
-            ServiceContainer::getLogger()->warning('CCDA import archive exceeds extraction limits', [
-                'archive' => $tmpFileName,
-            ]);
+            $this->documentsController->uploadStore->reject('the CCDA import archive exceeds the extraction limits');
             return;
         }
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCDA');
-        $catId = $category_details[0]['id'] ?? null;
-        if (empty($catId)) {
+        $catId = ValidationUtils::validateInt($category_details[0]['id'] ?? null, min: 1);
+        if ($catId === false) {
             throw new \RuntimeException("Could not find document category id for category of CCDA");
         }
         for ($i = 0; $i < $z->numFiles; $i++) {
@@ -1200,7 +1192,6 @@ class CarecoordinationController extends AbstractActionController
                 $file_name = basename($stat['name']);
 
                 $pid = '00';
-                $ob = new Document();
                 $contents = $z->getFromIndex($i);
                 if (stripos($file_name, '.xml') !== false) {
                     $documentType = ClinicalDocumentType::tryFromContent((string) $contents);
@@ -1209,26 +1200,23 @@ class CarecoordinationController extends AbstractActionController
                     $saveCategoryId = $isOlderType && ClinicalDocumentType::isValidXml((string) $contents)
                         ? $this->unimportedDocuments->categoryIdFor($documentType)
                         : $catId;
-                    $ret = $ob->createDocument($pid, $saveCategoryId, $file_name, 'text/xml', $contents);
-                    if (!empty($ret)) {
-                        throw new \RuntimeException("Failed to create document from zip file " . $file_name . " error returned was " . $ret);
-                    }
-
-                    $documentId = $ob->get_id();
-                    if (!is_numeric($documentId)) {
-                        throw new \RuntimeException('A document saved from the zip file has no id');
+                    $documentId = $this->documentsController->uploadStore->store($pid, $saveCategoryId, $file_name, 'text/xml', (string) $contents);
+                    if ($documentId === null) {
+                        // Not stored, or stored remotely. The rest of the zip still imports.
+                        continue;
                     }
                     if ($isOlderType) {
                         // Already in its category. This logs it, and lists it on this visit too.
-                        $this->unimportedDocuments->setAside((int) $documentId, $documentType, (string) $contents);
+                        $this->unimportedDocuments->setAside($documentId, $documentType, (string) $contents);
                         continue;
                     }
 
                     try {
-                        $this->getCarecoordinationTable()->import((int) $documentId);
+                        $this->getCarecoordinationTable()->import($documentId);
                     } catch (XmlParseException $e) {
                         // The rest of the zip still imports.
-                        $this->unimportedDocuments->reportUnreadable((int) $documentId, $e);
+                        $this->unimportedDocuments->reportUnreadable($documentId, $e);
+                        continue;
                     }
                 }
             }

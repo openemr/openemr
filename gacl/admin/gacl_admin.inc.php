@@ -69,4 +69,3 @@ $author_email = 'ipso@snappymail.ca';
  */
 //commented out below to instead have php decide which errors to show.
 //error_reporting (E_ALL ^ E_NOTICE);
-?>

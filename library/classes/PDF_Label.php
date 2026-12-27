@@ -191,4 +191,3 @@ class PDF_Label extends FPDF
         $this->_out('/ViewerPreferences <</PrintScaling /None>>');
     }
 }
-?>

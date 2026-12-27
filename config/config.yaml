@@ -169,6 +169,12 @@ assets:
     script:
     - src: tab-scroll-init.js
       type: module
+  eye-exam:
+    basePath: '%webroot%/public/'
+    script:
+    - src: js/eye-exam/exam-form.js
+      type: module
+    link: css/eye-exam.css
   topdialog:
     basePath: '%webroot%/library/'
     script: topdialog.js

@@ -139,7 +139,7 @@ function getContent()
 <html>
 <head>
     <?php Header::setupHeader(['esign-theme-only', 'search-highlight']); ?>
-    <?php } ?>
+<?php } ?>
 
     <?php // do not show stuff from report.php in forms that is encapsulated
     // by div of navigateLink class. Specifically used for CAMOS, but
@@ -171,7 +171,7 @@ function getContent()
         <?php } ?>
 
 </head>
-<?php } ?>
+    <?php } ?>
 
 <body>
     <div class="container">
@@ -863,8 +863,8 @@ function getContent()
             const searchBarHeight = document.querySelectorAll('.report_search_bar')[0].clientHeight;
             document.getElementById('backLink').style.marginTop = `${searchBarHeight}px`;
         </script>
-    <?php } ?>
+        <?php } ?>
 
 </body>
 </html>
-<?php } ?>
+    <?php } ?>
