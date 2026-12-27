@@ -94,7 +94,7 @@ class AdminController
         $edit = null;
 
         if ($request->isMethod('POST') && $error === '') {
-                $action = $this->stringParam($request, 'action');
+            $action = $this->stringParam($request, 'action');
             if ($action === 'paragraph' && $formId !== '') {
                 try {
                     $catalog->saveParagraphField($formId, $this->stringParam($request, 'paragraph_field_id'));
@@ -191,8 +191,8 @@ class AdminController
                         'Second source field is not stored on this layout.' => xl('Choose a field that is stored on this layout.'),
                         default => xl('Could not save the rule.'),
                     };
-                        $edit = $data;
-                        $edit['id'] = Values::asInt($this->stringParam($request, 'rule_id'));
+                    $edit = $data;
+                    $edit['id'] = Values::asInt($this->stringParam($request, 'rule_id'));
                 }
             }
         }

@@ -1251,8 +1251,13 @@ if ($saveRequested && !$statementLookupFailed) {
 
                         if ($statementLookupFailed && is_string($field_id)) {
                             $posted = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
-                            $omittedWhenEmpty = in_array((string) $data_type, ['21', '33', '36', '44', '45'], true);
-                            if ($omittedWhenEmpty || array_key_exists('form_' . $field_id, $posted)) {
+                            $omittedWhenEmpty = in_array(
+                                (string) $data_type,
+                                ['21', '33', '36', '44', '45', '52'],
+                                true
+                            );
+                            $readOnly = LayoutsUtils::isOption($edit_options, '0');
+                            if (($omittedWhenEmpty && !$readOnly) || array_key_exists('form_' . $field_id, $posted)) {
                                 $currvalue = get_layout_form_value($frow);
                             }
                         }
