@@ -175,4 +175,50 @@ final class AuditBindRedactorTest extends TestCase
 
         return $crypto;
     }
+
+    public function testAnEscapedQuoteDoesNotHideTheNumberAfterIt(): void
+    {
+        $written = AuditBindRedactor::comment(
+            "UPDATE patient_data SET note = 'O\\'Brien', ss = 123456789 WHERE id = 4",
+            [],
+            $this->crypto()
+        );
+        $this->assertStringContainsString('{ssn}cipher:123456789{/ssn}', $written);
+        $this->assertStringNotContainsString(
+            '123456789',
+            str_replace('{ssn}cipher:123456789{/ssn}', '', $written)
+        );
+    }
+
+    public function testADashCommentBeforeTheVerbIsStillAWrite(): void
+    {
+        $written = AuditBindRedactor::comment(
+            "-- import\nUPDATE patient_data SET ssn = ? WHERE id = ?",
+            ['123-45-6789', 4],
+            $this->crypto()
+        );
+        $this->assertStringContainsString('{ssn}cipher:123-45-6789{/ssn}', $written);
+        $this->assertStringNotContainsString('[redacted]', $written);
+    }
+
+    public function testAWithUpdateIsStillAWrite(): void
+    {
+        $written = AuditBindRedactor::comment(
+            'WITH cte AS (SELECT 1) UPDATE patient_data SET ss = 123456789 WHERE id = 4',
+            [],
+            $this->crypto()
+        );
+        $this->assertStringContainsString('{ssn}cipher:123456789{/ssn}', $written);
+        $this->assertStringNotContainsString('[redacted]', $written);
+    }
+
+    public function testAMarkedNumberIsStillEncrypted(): void
+    {
+        $written = AuditBindRedactor::comment(
+            'UPDATE patient_data SET ss = ? WHERE id = ?',
+            ['{ssn}123-45-6789{/ssn}', 4],
+            $this->crypto()
+        );
+        $this->assertStringContainsString('{ssn}cipher:123-45-6789{/ssn}', $written);
+    }
 }

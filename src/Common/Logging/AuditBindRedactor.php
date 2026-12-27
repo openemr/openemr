@@ -29,6 +29,10 @@ final class AuditBindRedactor
     private const START = '{ssn}';
     private const END = '{/ssn}';
 
+    /** A single-quoted SQL literal, including a backslash-escaped quote. */
+    private const QUOTED_BODY = "/'((?:\\\\.|[^'\\\\])*)'/";
+    private const QUOTED_TOKEN = "/('(?:\\\\.|[^'\\\\])*')/";
+
     /**
      * @param array<int|string, mixed> $binds
      */
@@ -113,8 +117,15 @@ final class AuditBindRedactor
 
     private static function isWrite(string $statement): bool
     {
-        $stripped = Preg::replace('/^\s*(?:\/\*.*?\*\/\s*)+/s', '', $statement);
+        $stripped = Preg::replace(
+            '/^\s*(?:\/\*.*?\*\/\s*|--[^\n]*\n\s*|#[^\n]*\n\s*)+/s',
+            '',
+            $statement
+        );
         $verb = strtolower(strtok(ltrim($stripped), " \t\n\r") ?: '');
+        if ($verb === 'with') {
+            return Preg::isMatch('/\b(?:insert|replace|update|delete)\b/i', $stripped);
+        }
 
         return in_array($verb, ['insert', 'replace', 'update', 'delete'], true);
     }
@@ -126,7 +137,7 @@ final class AuditBindRedactor
         ?LoggerInterface $logger,
     ): string {
         return Preg::replaceCallbackStrictGroups(
-            "/'([^']*)'/",
+            self::QUOTED_BODY,
             /**
              * @param array<int|string, string> $match
              */
@@ -150,7 +161,7 @@ final class AuditBindRedactor
         ?CryptoInterface $crypto,
         ?LoggerInterface $logger,
     ): string {
-        $parts = Preg::split("/('[^']*')/", $statement, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $parts = Preg::split(self::QUOTED_TOKEN, $statement, -1, PREG_SPLIT_DELIM_CAPTURE);
         $out = '';
         foreach ($parts as $part) {
             if (str_starts_with($part, "'")) {
@@ -181,6 +192,7 @@ final class AuditBindRedactor
 
     private static function encrypt(string $plain, ?CryptoInterface $crypto, ?LoggerInterface $logger): string
     {
+        $plain = self::ssnText($plain);
         if ($crypto === null) {
             return "'[redacted]'";
         }
@@ -204,9 +216,18 @@ final class AuditBindRedactor
 
     private static function isSsnShape(string $value): bool
     {
-        $trimmed = trim($value);
+        return Preg::isMatch('/\A\d{3}[ .-]?\d{2}[ .-]?\d{4}\z/', self::ssnText($value));
+    }
 
-        return Preg::isMatch('/\A\d{3}[ .-]?\d{2}[ .-]?\d{4}\z/', $trimmed);
+    /** The digits inside one pair of markers, or the text itself. */
+    private static function ssnText(string $value): string
+    {
+        $trimmed = trim($value);
+        if (str_starts_with($trimmed, self::START) && str_ends_with($trimmed, self::END)) {
+            return trim(substr($trimmed, strlen(self::START), -strlen(self::END)));
+        }
+
+        return $trimmed;
     }
 
     private static function asText(mixed $value): ?string
