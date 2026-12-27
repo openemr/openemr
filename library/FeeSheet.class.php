@@ -488,9 +488,6 @@ class FeeSheet
         $li['hidden']['billed'] = $billed;
         $li['hidden']['id'] = $id;
         $li['hidden']['codes_id'] = $codes_id;
-        // The layout form posts this back. An omitted justify looks empty and replaces the stored one.
-        $li['hidden']['justify'] = $justify;
-
         // This logic is only used for family planning clinics, and then only when
         // the option is chosen to use or auto-generate Contraception forms.
         // It adds contraceptive method and effectiveness to relevant lines.
@@ -1023,7 +1020,11 @@ class FeeSheet
                             }
 
                             if (isset($iter['justify'  ])) {
-                                $tmparr['justify'    ] = $justify;
+                                $storedJustify = trim((string) ($tmp['justify'] ?? ''));
+                                $autoFilled = !empty($iter['justify_filled']);
+                                if (!$autoFilled || $storedJustify === '') {
+                                    $tmparr['justify'] = $justify;
+                                }
                             }
 
                             if (isset($iter['notecodes'])) {

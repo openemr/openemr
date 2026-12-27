@@ -104,7 +104,10 @@ final class FeeLineJustification
                     $source = $token === '*' ? $all : ($byType[$token] ?? []);
                     $joinedFor[$token] = self::withinColumn($source, $omittedPairs);
                 }
-                $line['justify'] = $joinedFor[$token];
+                if ($joinedFor[$token] !== '') {
+                    $line['justify'] = $joinedFor[$token];
+                    $line['justify_filled'] = true;
+                }
             }
             $updated[$key] = $line;
         }

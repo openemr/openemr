@@ -396,4 +396,25 @@ final class FeeLineJustificationTest extends TestCase
         $this->assertSame('ICD10|I10', $saved[3]['justify']);
         $this->assertSame(1, FeeLineJustification::omittedCount());
     }
+
+    public function testAnUnusedDiagnosisTypeDoesNotAddAnEmptyJustify(): void
+    {
+        $lines = [
+            ['code_type' => 'ICD10', 'code' => 'I10'],
+            ['id' => 50, 'code_type' => 'CPT4', 'code' => '93000'],
+            ['id' => 60, 'code_type' => 'HCPCS', 'code' => 'G0438'],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => 'ICD10'],
+            'HCPCS' => ['diag' => false, 'just' => 'ICD9'],
+        ];
+
+        $saved = FeeLineJustification::apply($lines, $types);
+
+        $this->assertIsArray($saved[1]);
+        $this->assertIsArray($saved[2]);
+        $this->assertSame('ICD10|I10', $saved[1]['justify']);
+        $this->assertArrayNotHasKey('justify', $saved[2]);
+    }
 }

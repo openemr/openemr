@@ -402,6 +402,24 @@ if (
             $omitted = 0;
             $rejected = 0;
             if (is_array($bill)) {
+                $activeLines = [];
+                $billingLines = new \OpenEMR\Billing\FeeSheetBillingLine();
+                foreach ($bill as $lineKey => $line) {
+                    if (!is_array($line)) {
+                        $activeLines[$lineKey] = $line;
+                        continue;
+                    }
+                    $lineId = $line['id'] ?? null;
+                    if ($lineId === null || $lineId === '' || $lineId === 0 || $lineId === '0') {
+                        $activeLines[$lineKey] = $line;
+                        continue;
+                    }
+                    if ($billingLines->editable($lineId, $pid, $visitid) === null) {
+                        continue;
+                    }
+                    $activeLines[$lineKey] = $line;
+                }
+                $bill = $activeLines;
                 $bill = \OpenEMR\Billing\FeeLineJustification::apply(
                     $bill,
                     \OpenEMR\Billing\FeeLineJustification::flagsFrom($codeTypeTable)
