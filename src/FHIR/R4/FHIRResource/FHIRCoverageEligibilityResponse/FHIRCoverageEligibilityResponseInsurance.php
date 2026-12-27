@@ -112,7 +112,7 @@ class FHIRCoverageEligibilityResponseInsurance extends FHIRBackboneElement imple
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $coverage
      * @return $this
      */
-    public function setCoverage($coverage)
+    public function setCoverage($coverage): static
     {
         $this->coverage = $coverage;
         return $this;
@@ -132,7 +132,7 @@ class FHIRCoverageEligibilityResponseInsurance extends FHIRBackboneElement imple
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $inforce
      * @return $this
      */
-    public function setInforce($inforce)
+    public function setInforce($inforce): static
     {
         $this->inforce = $inforce;
         return $this;
@@ -152,7 +152,7 @@ class FHIRCoverageEligibilityResponseInsurance extends FHIRBackboneElement imple
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $benefitPeriod
      * @return $this
      */
-    public function setBenefitPeriod($benefitPeriod)
+    public function setBenefitPeriod($benefitPeriod): static
     {
         $this->benefitPeriod = $benefitPeriod;
         return $this;
@@ -172,7 +172,7 @@ class FHIRCoverageEligibilityResponseInsurance extends FHIRBackboneElement imple
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCoverageEligibilityResponse\FHIRCoverageEligibilityResponseItem $item
      * @return $this
      */
-    public function addItem($item)
+    public function addItem($item): static
     {
         $this->item[] = $item;
         return $this;

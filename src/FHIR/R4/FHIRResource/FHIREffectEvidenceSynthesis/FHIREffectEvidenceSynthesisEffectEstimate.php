@@ -124,7 +124,7 @@ class FHIREffectEvidenceSynthesisEffectEstimate extends FHIRBackboneElement impl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -144,7 +144,7 @@ class FHIREffectEvidenceSynthesisEffectEstimate extends FHIRBackboneElement impl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -164,7 +164,7 @@ class FHIREffectEvidenceSynthesisEffectEstimate extends FHIRBackboneElement impl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $variantState
      * @return $this
      */
-    public function setVariantState($variantState)
+    public function setVariantState($variantState): static
     {
         $this->variantState = $variantState;
         return $this;
@@ -184,7 +184,7 @@ class FHIREffectEvidenceSynthesisEffectEstimate extends FHIRBackboneElement impl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;
@@ -204,7 +204,7 @@ class FHIREffectEvidenceSynthesisEffectEstimate extends FHIRBackboneElement impl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $unitOfMeasure
      * @return $this
      */
-    public function setUnitOfMeasure($unitOfMeasure)
+    public function setUnitOfMeasure($unitOfMeasure): static
     {
         $this->unitOfMeasure = $unitOfMeasure;
         return $this;
@@ -224,7 +224,7 @@ class FHIREffectEvidenceSynthesisEffectEstimate extends FHIRBackboneElement impl
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIREffectEvidenceSynthesis\FHIREffectEvidenceSynthesisPrecisionEstimate $precisionEstimate
      * @return $this
      */
-    public function addPrecisionEstimate($precisionEstimate)
+    public function addPrecisionEstimate($precisionEstimate): static
     {
         $this->precisionEstimate[] = $precisionEstimate;
         return $this;

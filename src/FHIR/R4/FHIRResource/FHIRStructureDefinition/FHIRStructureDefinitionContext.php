@@ -100,7 +100,7 @@ class FHIRStructureDefinitionContext extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRExtensionContextType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -120,7 +120,7 @@ class FHIRStructureDefinitionContext extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $expression
      * @return $this
      */
-    public function setExpression($expression)
+    public function setExpression($expression): static
     {
         $this->expression = $expression;
         return $this;

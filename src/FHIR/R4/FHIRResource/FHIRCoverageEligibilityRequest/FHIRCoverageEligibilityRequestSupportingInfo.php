@@ -106,7 +106,7 @@ class FHIRCoverageEligibilityRequestSupportingInfo extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $sequence
      * @return $this
      */
-    public function setSequence($sequence)
+    public function setSequence($sequence): static
     {
         $this->sequence = $sequence;
         return $this;
@@ -126,7 +126,7 @@ class FHIRCoverageEligibilityRequestSupportingInfo extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $information
      * @return $this
      */
-    public function setInformation($information)
+    public function setInformation($information): static
     {
         $this->information = $information;
         return $this;
@@ -146,7 +146,7 @@ class FHIRCoverageEligibilityRequestSupportingInfo extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $appliesToAll
      * @return $this
      */
-    public function setAppliesToAll($appliesToAll)
+    public function setAppliesToAll($appliesToAll): static
     {
         $this->appliesToAll = $appliesToAll;
         return $this;

@@ -101,7 +101,7 @@ class FHIRCodeableConcept extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $coding
      * @return $this
      */
-    public function addCoding($coding)
+    public function addCoding($coding): static
     {
         $this->coding[] = $coding;
         return $this;
@@ -121,7 +121,7 @@ class FHIRCodeableConcept extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $text
      * @return $this
      */
-    public function setText($text)
+    public function setText($text): static
     {
         $this->text = $text;
         return $this;

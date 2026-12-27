@@ -128,7 +128,7 @@ class FHIRSpecimenContainer extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -148,7 +148,7 @@ class FHIRSpecimenContainer extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -168,7 +168,7 @@ class FHIRSpecimenContainer extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -188,7 +188,7 @@ class FHIRSpecimenContainer extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $capacity
      * @return $this
      */
-    public function setCapacity($capacity)
+    public function setCapacity($capacity): static
     {
         $this->capacity = $capacity;
         return $this;
@@ -208,7 +208,7 @@ class FHIRSpecimenContainer extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $specimenQuantity
      * @return $this
      */
-    public function setSpecimenQuantity($specimenQuantity)
+    public function setSpecimenQuantity($specimenQuantity): static
     {
         $this->specimenQuantity = $specimenQuantity;
         return $this;
@@ -226,7 +226,7 @@ class FHIRSpecimenContainer extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $additiveCodeableConcept
      * @return $this
      */
-    public function setAdditiveCodeableConcept($additiveCodeableConcept)
+    public function setAdditiveCodeableConcept($additiveCodeableConcept): static
     {
         $this->additiveCodeableConcept = $additiveCodeableConcept;
         return $this;
@@ -244,7 +244,7 @@ class FHIRSpecimenContainer extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $additiveReference
      * @return $this
      */
-    public function setAdditiveReference($additiveReference)
+    public function setAdditiveReference($additiveReference): static
     {
         $this->additiveReference = $additiveReference;
         return $this;

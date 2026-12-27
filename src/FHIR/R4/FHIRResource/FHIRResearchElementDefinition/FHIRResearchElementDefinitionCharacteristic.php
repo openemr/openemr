@@ -200,7 +200,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $definitionCodeableConcept
      * @return $this
      */
-    public function setDefinitionCodeableConcept($definitionCodeableConcept)
+    public function setDefinitionCodeableConcept($definitionCodeableConcept): static
     {
         $this->definitionCodeableConcept = $definitionCodeableConcept;
         return $this;
@@ -218,7 +218,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $definitionCanonical
      * @return $this
      */
-    public function setDefinitionCanonical($definitionCanonical)
+    public function setDefinitionCanonical($definitionCanonical): static
     {
         $this->definitionCanonical = $definitionCanonical;
         return $this;
@@ -236,7 +236,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression $definitionExpression
      * @return $this
      */
-    public function setDefinitionExpression($definitionExpression)
+    public function setDefinitionExpression($definitionExpression): static
     {
         $this->definitionExpression = $definitionExpression;
         return $this;
@@ -254,7 +254,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDataRequirement $definitionDataRequirement
      * @return $this
      */
-    public function setDefinitionDataRequirement($definitionDataRequirement)
+    public function setDefinitionDataRequirement($definitionDataRequirement): static
     {
         $this->definitionDataRequirement = $definitionDataRequirement;
         return $this;
@@ -274,7 +274,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUsageContext $usageContext
      * @return $this
      */
-    public function addUsageContext($usageContext)
+    public function addUsageContext($usageContext): static
     {
         $this->usageContext[] = $usageContext;
         return $this;
@@ -294,7 +294,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $exclude
      * @return $this
      */
-    public function setExclude($exclude)
+    public function setExclude($exclude): static
     {
         $this->exclude = $exclude;
         return $this;
@@ -314,7 +314,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $unitOfMeasure
      * @return $this
      */
-    public function setUnitOfMeasure($unitOfMeasure)
+    public function setUnitOfMeasure($unitOfMeasure): static
     {
         $this->unitOfMeasure = $unitOfMeasure;
         return $this;
@@ -334,7 +334,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $studyEffectiveDescription
      * @return $this
      */
-    public function setStudyEffectiveDescription($studyEffectiveDescription)
+    public function setStudyEffectiveDescription($studyEffectiveDescription): static
     {
         $this->studyEffectiveDescription = $studyEffectiveDescription;
         return $this;
@@ -352,7 +352,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $studyEffectiveDateTime
      * @return $this
      */
-    public function setStudyEffectiveDateTime($studyEffectiveDateTime)
+    public function setStudyEffectiveDateTime($studyEffectiveDateTime): static
     {
         $this->studyEffectiveDateTime = $studyEffectiveDateTime;
         return $this;
@@ -370,7 +370,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $studyEffectivePeriod
      * @return $this
      */
-    public function setStudyEffectivePeriod($studyEffectivePeriod)
+    public function setStudyEffectivePeriod($studyEffectivePeriod): static
     {
         $this->studyEffectivePeriod = $studyEffectivePeriod;
         return $this;
@@ -388,7 +388,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $studyEffectiveDuration
      * @return $this
      */
-    public function setStudyEffectiveDuration($studyEffectiveDuration)
+    public function setStudyEffectiveDuration($studyEffectiveDuration): static
     {
         $this->studyEffectiveDuration = $studyEffectiveDuration;
         return $this;
@@ -406,7 +406,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming $studyEffectiveTiming
      * @return $this
      */
-    public function setStudyEffectiveTiming($studyEffectiveTiming)
+    public function setStudyEffectiveTiming($studyEffectiveTiming): static
     {
         $this->studyEffectiveTiming = $studyEffectiveTiming;
         return $this;
@@ -426,7 +426,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $studyEffectiveTimeFromStart
      * @return $this
      */
-    public function setStudyEffectiveTimeFromStart($studyEffectiveTimeFromStart)
+    public function setStudyEffectiveTimeFromStart($studyEffectiveTimeFromStart): static
     {
         $this->studyEffectiveTimeFromStart = $studyEffectiveTimeFromStart;
         return $this;
@@ -446,7 +446,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRGroupMeasure $studyEffectiveGroupMeasure
      * @return $this
      */
-    public function setStudyEffectiveGroupMeasure($studyEffectiveGroupMeasure)
+    public function setStudyEffectiveGroupMeasure($studyEffectiveGroupMeasure): static
     {
         $this->studyEffectiveGroupMeasure = $studyEffectiveGroupMeasure;
         return $this;
@@ -466,7 +466,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $participantEffectiveDescription
      * @return $this
      */
-    public function setParticipantEffectiveDescription($participantEffectiveDescription)
+    public function setParticipantEffectiveDescription($participantEffectiveDescription): static
     {
         $this->participantEffectiveDescription = $participantEffectiveDescription;
         return $this;
@@ -484,7 +484,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $participantEffectiveDateTime
      * @return $this
      */
-    public function setParticipantEffectiveDateTime($participantEffectiveDateTime)
+    public function setParticipantEffectiveDateTime($participantEffectiveDateTime): static
     {
         $this->participantEffectiveDateTime = $participantEffectiveDateTime;
         return $this;
@@ -502,7 +502,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $participantEffectivePeriod
      * @return $this
      */
-    public function setParticipantEffectivePeriod($participantEffectivePeriod)
+    public function setParticipantEffectivePeriod($participantEffectivePeriod): static
     {
         $this->participantEffectivePeriod = $participantEffectivePeriod;
         return $this;
@@ -520,7 +520,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $participantEffectiveDuration
      * @return $this
      */
-    public function setParticipantEffectiveDuration($participantEffectiveDuration)
+    public function setParticipantEffectiveDuration($participantEffectiveDuration): static
     {
         $this->participantEffectiveDuration = $participantEffectiveDuration;
         return $this;
@@ -538,7 +538,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming $participantEffectiveTiming
      * @return $this
      */
-    public function setParticipantEffectiveTiming($participantEffectiveTiming)
+    public function setParticipantEffectiveTiming($participantEffectiveTiming): static
     {
         $this->participantEffectiveTiming = $participantEffectiveTiming;
         return $this;
@@ -558,7 +558,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $participantEffectiveTimeFromStart
      * @return $this
      */
-    public function setParticipantEffectiveTimeFromStart($participantEffectiveTimeFromStart)
+    public function setParticipantEffectiveTimeFromStart($participantEffectiveTimeFromStart): static
     {
         $this->participantEffectiveTimeFromStart = $participantEffectiveTimeFromStart;
         return $this;
@@ -578,7 +578,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRGroupMeasure $participantEffectiveGroupMeasure
      * @return $this
      */
-    public function setParticipantEffectiveGroupMeasure($participantEffectiveGroupMeasure)
+    public function setParticipantEffectiveGroupMeasure($participantEffectiveGroupMeasure): static
     {
         $this->participantEffectiveGroupMeasure = $participantEffectiveGroupMeasure;
         return $this;

@@ -100,7 +100,7 @@ class FHIRMedicationBatch extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $lotNumber
      * @return $this
      */
-    public function setLotNumber($lotNumber)
+    public function setLotNumber($lotNumber): static
     {
         $this->lotNumber = $lotNumber;
         return $this;
@@ -120,7 +120,7 @@ class FHIRMedicationBatch extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $expirationDate
      * @return $this
      */
-    public function setExpirationDate($expirationDate)
+    public function setExpirationDate($expirationDate): static
     {
         $this->expirationDate = $expirationDate;
         return $this;

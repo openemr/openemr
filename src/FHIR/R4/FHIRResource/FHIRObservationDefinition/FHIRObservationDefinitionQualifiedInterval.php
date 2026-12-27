@@ -136,7 +136,7 @@ class FHIRObservationDefinitionQualifiedInterval extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRObservationRangeCategory $category
      * @return $this
      */
-    public function setCategory($category)
+    public function setCategory($category): static
     {
         $this->category = $category;
         return $this;
@@ -156,7 +156,7 @@ class FHIRObservationDefinitionQualifiedInterval extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $range
      * @return $this
      */
-    public function setRange($range)
+    public function setRange($range): static
     {
         $this->range = $range;
         return $this;
@@ -176,7 +176,7 @@ class FHIRObservationDefinitionQualifiedInterval extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $context
      * @return $this
      */
-    public function setContext($context)
+    public function setContext($context): static
     {
         $this->context = $context;
         return $this;
@@ -196,7 +196,7 @@ class FHIRObservationDefinitionQualifiedInterval extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $appliesTo
      * @return $this
      */
-    public function addAppliesTo($appliesTo)
+    public function addAppliesTo($appliesTo): static
     {
         $this->appliesTo[] = $appliesTo;
         return $this;
@@ -216,7 +216,7 @@ class FHIRObservationDefinitionQualifiedInterval extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAdministrativeGender $gender
      * @return $this
      */
-    public function setGender($gender)
+    public function setGender($gender): static
     {
         $this->gender = $gender;
         return $this;
@@ -236,7 +236,7 @@ class FHIRObservationDefinitionQualifiedInterval extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $age
      * @return $this
      */
-    public function setAge($age)
+    public function setAge($age): static
     {
         $this->age = $age;
         return $this;
@@ -256,7 +256,7 @@ class FHIRObservationDefinitionQualifiedInterval extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $gestationalAge
      * @return $this
      */
-    public function setGestationalAge($gestationalAge)
+    public function setGestationalAge($gestationalAge): static
     {
         $this->gestationalAge = $gestationalAge;
         return $this;
@@ -276,7 +276,7 @@ class FHIRObservationDefinitionQualifiedInterval extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $condition
      * @return $this
      */
-    public function setCondition($condition)
+    public function setCondition($condition): static
     {
         $this->condition = $condition;
         return $this;

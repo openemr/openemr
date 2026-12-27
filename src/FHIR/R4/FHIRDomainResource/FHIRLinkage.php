@@ -107,7 +107,7 @@ class FHIRLinkage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $active
      * @return $this
      */
-    public function setActive($active)
+    public function setActive($active): static
     {
         $this->active = $active;
         return $this;
@@ -127,7 +127,7 @@ class FHIRLinkage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $author
      * @return $this
      */
-    public function setAuthor($author)
+    public function setAuthor($author): static
     {
         $this->author = $author;
         return $this;
@@ -147,7 +147,7 @@ class FHIRLinkage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRLinkage\FHIRLinkageItem $item
      * @return $this
      */
-    public function addItem($item)
+    public function addItem($item): static
     {
         $this->item[] = $item;
         return $this;

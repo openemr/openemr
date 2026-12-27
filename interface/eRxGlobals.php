@@ -40,7 +40,7 @@ class ERxGlobals implements ErxGlobalsInterface
      *
      * @param array &$configuration Array of configurations to use
      */
-    public function setGlobals(&$configuration)
+    public function setGlobals(&$configuration): static
     {
         $this->configuration =& $configuration;
 

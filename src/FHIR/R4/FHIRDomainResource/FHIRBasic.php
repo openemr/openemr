@@ -119,7 +119,7 @@ class FHIRBasic extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -139,7 +139,7 @@ class FHIRBasic extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -159,7 +159,7 @@ class FHIRBasic extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function setSubject($subject)
+    public function setSubject($subject): static
     {
         $this->subject = $subject;
         return $this;
@@ -179,7 +179,7 @@ class FHIRBasic extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $created
      * @return $this
      */
-    public function setCreated($created)
+    public function setCreated($created): static
     {
         $this->created = $created;
         return $this;
@@ -199,7 +199,7 @@ class FHIRBasic extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $author
      * @return $this
      */
-    public function setAuthor($author)
+    public function setAuthor($author): static
     {
         $this->author = $author;
         return $this;

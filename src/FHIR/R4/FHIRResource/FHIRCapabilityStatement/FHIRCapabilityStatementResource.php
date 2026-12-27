@@ -190,7 +190,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -210,7 +210,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $profile
      * @return $this
      */
-    public function setProfile($profile)
+    public function setProfile($profile): static
     {
         $this->profile = $profile;
         return $this;
@@ -230,7 +230,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $supportedProfile
      * @return $this
      */
-    public function addSupportedProfile($supportedProfile)
+    public function addSupportedProfile($supportedProfile): static
     {
         $this->supportedProfile[] = $supportedProfile;
         return $this;
@@ -250,7 +250,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $documentation
      * @return $this
      */
-    public function setDocumentation($documentation)
+    public function setDocumentation($documentation): static
     {
         $this->documentation = $documentation;
         return $this;
@@ -270,7 +270,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementInteraction $interaction
      * @return $this
      */
-    public function addInteraction($interaction)
+    public function addInteraction($interaction): static
     {
         $this->interaction[] = $interaction;
         return $this;
@@ -290,7 +290,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRResourceVersionPolicy $versioning
      * @return $this
      */
-    public function setVersioning($versioning)
+    public function setVersioning($versioning): static
     {
         $this->versioning = $versioning;
         return $this;
@@ -310,7 +310,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $readHistory
      * @return $this
      */
-    public function setReadHistory($readHistory)
+    public function setReadHistory($readHistory): static
     {
         $this->readHistory = $readHistory;
         return $this;
@@ -330,7 +330,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $updateCreate
      * @return $this
      */
-    public function setUpdateCreate($updateCreate)
+    public function setUpdateCreate($updateCreate): static
     {
         $this->updateCreate = $updateCreate;
         return $this;
@@ -350,7 +350,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $conditionalCreate
      * @return $this
      */
-    public function setConditionalCreate($conditionalCreate)
+    public function setConditionalCreate($conditionalCreate): static
     {
         $this->conditionalCreate = $conditionalCreate;
         return $this;
@@ -370,7 +370,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRConditionalReadStatus $conditionalRead
      * @return $this
      */
-    public function setConditionalRead($conditionalRead)
+    public function setConditionalRead($conditionalRead): static
     {
         $this->conditionalRead = $conditionalRead;
         return $this;
@@ -390,7 +390,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $conditionalUpdate
      * @return $this
      */
-    public function setConditionalUpdate($conditionalUpdate)
+    public function setConditionalUpdate($conditionalUpdate): static
     {
         $this->conditionalUpdate = $conditionalUpdate;
         return $this;
@@ -410,7 +410,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRConditionalDeleteStatus $conditionalDelete
      * @return $this
      */
-    public function setConditionalDelete($conditionalDelete)
+    public function setConditionalDelete($conditionalDelete): static
     {
         $this->conditionalDelete = $conditionalDelete;
         return $this;
@@ -430,7 +430,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReferenceHandlingPolicy $referencePolicy
      * @return $this
      */
-    public function addReferencePolicy($referencePolicy)
+    public function addReferencePolicy($referencePolicy): static
     {
         $this->referencePolicy[] = $referencePolicy;
         return $this;
@@ -450,7 +450,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $searchInclude
      * @return $this
      */
-    public function addSearchInclude($searchInclude)
+    public function addSearchInclude($searchInclude): static
     {
         $this->searchInclude[] = $searchInclude;
         return $this;
@@ -470,7 +470,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $searchRevInclude
      * @return $this
      */
-    public function addSearchRevInclude($searchRevInclude)
+    public function addSearchRevInclude($searchRevInclude): static
     {
         $this->searchRevInclude[] = $searchRevInclude;
         return $this;
@@ -490,7 +490,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementSearchParam $searchParam
      * @return $this
      */
-    public function addSearchParam($searchParam)
+    public function addSearchParam($searchParam): static
     {
         $this->searchParam[] = $searchParam;
         return $this;
@@ -510,7 +510,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementOperation $operation
      * @return $this
      */
-    public function addOperation($operation)
+    public function addOperation($operation): static
     {
         $this->operation[] = $operation;
         return $this;

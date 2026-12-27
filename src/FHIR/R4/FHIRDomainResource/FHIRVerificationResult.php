@@ -173,7 +173,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $target
      * @return $this
      */
-    public function addTarget($target)
+    public function addTarget($target): static
     {
         $this->target[] = $target;
         return $this;
@@ -193,7 +193,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $targetLocation
      * @return $this
      */
-    public function addTargetLocation($targetLocation)
+    public function addTargetLocation($targetLocation): static
     {
         $this->targetLocation[] = $targetLocation;
         return $this;
@@ -213,7 +213,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $need
      * @return $this
      */
-    public function setNeed($need)
+    public function setNeed($need): static
     {
         $this->need = $need;
         return $this;
@@ -233,7 +233,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -253,7 +253,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $statusDate
      * @return $this
      */
-    public function setStatusDate($statusDate)
+    public function setStatusDate($statusDate): static
     {
         $this->statusDate = $statusDate;
         return $this;
@@ -273,7 +273,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $validationType
      * @return $this
      */
-    public function setValidationType($validationType)
+    public function setValidationType($validationType): static
     {
         $this->validationType = $validationType;
         return $this;
@@ -293,7 +293,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $validationProcess
      * @return $this
      */
-    public function addValidationProcess($validationProcess)
+    public function addValidationProcess($validationProcess): static
     {
         $this->validationProcess[] = $validationProcess;
         return $this;
@@ -313,7 +313,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming $frequency
      * @return $this
      */
-    public function setFrequency($frequency)
+    public function setFrequency($frequency): static
     {
         $this->frequency = $frequency;
         return $this;
@@ -333,7 +333,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $lastPerformed
      * @return $this
      */
-    public function setLastPerformed($lastPerformed)
+    public function setLastPerformed($lastPerformed): static
     {
         $this->lastPerformed = $lastPerformed;
         return $this;
@@ -353,7 +353,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $nextScheduled
      * @return $this
      */
-    public function setNextScheduled($nextScheduled)
+    public function setNextScheduled($nextScheduled): static
     {
         $this->nextScheduled = $nextScheduled;
         return $this;
@@ -373,7 +373,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $failureAction
      * @return $this
      */
-    public function setFailureAction($failureAction)
+    public function setFailureAction($failureAction): static
     {
         $this->failureAction = $failureAction;
         return $this;
@@ -393,7 +393,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRVerificationResult\FHIRVerificationResultPrimarySource $primarySource
      * @return $this
      */
-    public function addPrimarySource($primarySource)
+    public function addPrimarySource($primarySource): static
     {
         $this->primarySource[] = $primarySource;
         return $this;
@@ -413,7 +413,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRVerificationResult\FHIRVerificationResultAttestation $attestation
      * @return $this
      */
-    public function setAttestation($attestation)
+    public function setAttestation($attestation): static
     {
         $this->attestation = $attestation;
         return $this;
@@ -433,7 +433,7 @@ class FHIRVerificationResult extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRVerificationResult\FHIRVerificationResultValidator $validator
      * @return $this
      */
-    public function addValidator($validator)
+    public function addValidator($validator): static
     {
         $this->validator[] = $validator;
         return $this;

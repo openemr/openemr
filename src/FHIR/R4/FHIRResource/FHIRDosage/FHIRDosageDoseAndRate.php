@@ -120,7 +120,7 @@ class FHIRDosageDoseAndRate extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -138,7 +138,7 @@ class FHIRDosageDoseAndRate extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $doseRange
      * @return $this
      */
-    public function setDoseRange($doseRange)
+    public function setDoseRange($doseRange): static
     {
         $this->doseRange = $doseRange;
         return $this;
@@ -156,7 +156,7 @@ class FHIRDosageDoseAndRate extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $doseQuantity
      * @return $this
      */
-    public function setDoseQuantity($doseQuantity)
+    public function setDoseQuantity($doseQuantity): static
     {
         $this->doseQuantity = $doseQuantity;
         return $this;
@@ -174,7 +174,7 @@ class FHIRDosageDoseAndRate extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $rateRatio
      * @return $this
      */
-    public function setRateRatio($rateRatio)
+    public function setRateRatio($rateRatio): static
     {
         $this->rateRatio = $rateRatio;
         return $this;
@@ -192,7 +192,7 @@ class FHIRDosageDoseAndRate extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $rateRange
      * @return $this
      */
-    public function setRateRange($rateRange)
+    public function setRateRange($rateRange): static
     {
         $this->rateRange = $rateRange;
         return $this;
@@ -210,7 +210,7 @@ class FHIRDosageDoseAndRate extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $rateQuantity
      * @return $this
      */
-    public function setRateQuantity($rateQuantity)
+    public function setRateQuantity($rateQuantity): static
     {
         $this->rateQuantity = $rateQuantity;
         return $this;

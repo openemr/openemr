@@ -201,7 +201,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -221,7 +221,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $basedOn
      * @return $this
      */
-    public function addBasedOn($basedOn)
+    public function addBasedOn($basedOn): static
     {
         $this->basedOn[] = $basedOn;
         return $this;
@@ -241,7 +241,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $partOf
      * @return $this
      */
-    public function addPartOf($partOf)
+    public function addPartOf($partOf): static
     {
         $this->partOf[] = $partOf;
         return $this;
@@ -261,7 +261,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMedicationStatusCodes $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -281,7 +281,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $statusReason
      * @return $this
      */
-    public function addStatusReason($statusReason)
+    public function addStatusReason($statusReason): static
     {
         $this->statusReason[] = $statusReason;
         return $this;
@@ -301,7 +301,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function setCategory($category)
+    public function setCategory($category): static
     {
         $this->category = $category;
         return $this;
@@ -319,7 +319,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $medicationCodeableConcept
      * @return $this
      */
-    public function setMedicationCodeableConcept($medicationCodeableConcept)
+    public function setMedicationCodeableConcept($medicationCodeableConcept): static
     {
         $this->medicationCodeableConcept = $medicationCodeableConcept;
         return $this;
@@ -337,7 +337,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $medicationReference
      * @return $this
      */
-    public function setMedicationReference($medicationReference)
+    public function setMedicationReference($medicationReference): static
     {
         $this->medicationReference = $medicationReference;
         return $this;
@@ -357,7 +357,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function setSubject($subject)
+    public function setSubject($subject): static
     {
         $this->subject = $subject;
         return $this;
@@ -377,7 +377,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $context
      * @return $this
      */
-    public function setContext($context)
+    public function setContext($context): static
     {
         $this->context = $context;
         return $this;
@@ -395,7 +395,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $effectiveDateTime
      * @return $this
      */
-    public function setEffectiveDateTime($effectiveDateTime)
+    public function setEffectiveDateTime($effectiveDateTime): static
     {
         $this->effectiveDateTime = $effectiveDateTime;
         return $this;
@@ -413,7 +413,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $effectivePeriod
      * @return $this
      */
-    public function setEffectivePeriod($effectivePeriod)
+    public function setEffectivePeriod($effectivePeriod): static
     {
         $this->effectivePeriod = $effectivePeriod;
         return $this;
@@ -433,7 +433,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $dateAsserted
      * @return $this
      */
-    public function setDateAsserted($dateAsserted)
+    public function setDateAsserted($dateAsserted): static
     {
         $this->dateAsserted = $dateAsserted;
         return $this;
@@ -453,7 +453,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $informationSource
      * @return $this
      */
-    public function setInformationSource($informationSource)
+    public function setInformationSource($informationSource): static
     {
         $this->informationSource = $informationSource;
         return $this;
@@ -473,7 +473,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $derivedFrom
      * @return $this
      */
-    public function addDerivedFrom($derivedFrom)
+    public function addDerivedFrom($derivedFrom): static
     {
         $this->derivedFrom[] = $derivedFrom;
         return $this;
@@ -493,7 +493,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $reasonCode
      * @return $this
      */
-    public function addReasonCode($reasonCode)
+    public function addReasonCode($reasonCode): static
     {
         $this->reasonCode[] = $reasonCode;
         return $this;
@@ -513,7 +513,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $reasonReference
      * @return $this
      */
-    public function addReasonReference($reasonReference)
+    public function addReasonReference($reasonReference): static
     {
         $this->reasonReference[] = $reasonReference;
         return $this;
@@ -533,7 +533,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $note
      * @return $this
      */
-    public function addNote($note)
+    public function addNote($note): static
     {
         $this->note[] = $note;
         return $this;
@@ -553,7 +553,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDosage $dosage
      * @return $this
      */
-    public function addDosage($dosage)
+    public function addDosage($dosage): static
     {
         $this->dosage[] = $dosage;
         return $this;

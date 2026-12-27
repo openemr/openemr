@@ -227,7 +227,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $url
      * @return $this
      */
-    public function setUrl($url)
+    public function setUrl($url): static
     {
         $this->url = $url;
         return $this;
@@ -247,7 +247,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -267,7 +267,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $version
      * @return $this
      */
-    public function setVersion($version)
+    public function setVersion($version): static
     {
         $this->version = $version;
         return $this;
@@ -287,7 +287,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $title
      * @return $this
      */
-    public function setTitle($title)
+    public function setTitle($title): static
     {
         $this->title = $title;
         return $this;
@@ -307,7 +307,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $derivedFromUri
      * @return $this
      */
-    public function addDerivedFromUri($derivedFromUri)
+    public function addDerivedFromUri($derivedFromUri): static
     {
         $this->derivedFromUri[] = $derivedFromUri;
         return $this;
@@ -327,7 +327,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $partOf
      * @return $this
      */
-    public function addPartOf($partOf)
+    public function addPartOf($partOf): static
     {
         $this->partOf[] = $partOf;
         return $this;
@@ -347,7 +347,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $replaces
      * @return $this
      */
-    public function addReplaces($replaces)
+    public function addReplaces($replaces): static
     {
         $this->replaces[] = $replaces;
         return $this;
@@ -367,7 +367,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -387,7 +387,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $experimental
      * @return $this
      */
-    public function setExperimental($experimental)
+    public function setExperimental($experimental): static
     {
         $this->experimental = $experimental;
         return $this;
@@ -407,7 +407,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -427,7 +427,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $publisher
      * @return $this
      */
-    public function setPublisher($publisher)
+    public function setPublisher($publisher): static
     {
         $this->publisher = $publisher;
         return $this;
@@ -447,7 +447,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactDetail $contact
      * @return $this
      */
-    public function addContact($contact)
+    public function addContact($contact): static
     {
         $this->contact[] = $contact;
         return $this;
@@ -467,7 +467,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -487,7 +487,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUsageContext $useContext
      * @return $this
      */
-    public function addUseContext($useContext)
+    public function addUseContext($useContext): static
     {
         $this->useContext[] = $useContext;
         return $this;
@@ -507,7 +507,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $jurisdiction
      * @return $this
      */
-    public function addJurisdiction($jurisdiction)
+    public function addJurisdiction($jurisdiction): static
     {
         $this->jurisdiction[] = $jurisdiction;
         return $this;
@@ -527,7 +527,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $copyright
      * @return $this
      */
-    public function setCopyright($copyright)
+    public function setCopyright($copyright): static
     {
         $this->copyright = $copyright;
         return $this;
@@ -547,7 +547,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $approvalDate
      * @return $this
      */
-    public function setApprovalDate($approvalDate)
+    public function setApprovalDate($approvalDate): static
     {
         $this->approvalDate = $approvalDate;
         return $this;
@@ -567,7 +567,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $lastReviewDate
      * @return $this
      */
-    public function setLastReviewDate($lastReviewDate)
+    public function setLastReviewDate($lastReviewDate): static
     {
         $this->lastReviewDate = $lastReviewDate;
         return $this;
@@ -587,7 +587,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $effectivePeriod
      * @return $this
      */
-    public function setEffectivePeriod($effectivePeriod)
+    public function setEffectivePeriod($effectivePeriod): static
     {
         $this->effectivePeriod = $effectivePeriod;
         return $this;
@@ -607,7 +607,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -627,7 +627,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $instance
      * @return $this
      */
-    public function addInstance($instance)
+    public function addInstance($instance): static
     {
         $this->instance[] = $instance;
         return $this;
@@ -647,7 +647,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRChargeItemDefinition\FHIRChargeItemDefinitionApplicability $applicability
      * @return $this
      */
-    public function addApplicability($applicability)
+    public function addApplicability($applicability): static
     {
         $this->applicability[] = $applicability;
         return $this;
@@ -667,7 +667,7 @@ class FHIRChargeItemDefinition extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRChargeItemDefinition\FHIRChargeItemDefinitionPropertyGroup $propertyGroup
      * @return $this
      */
-    public function addPropertyGroup($propertyGroup)
+    public function addPropertyGroup($propertyGroup): static
     {
         $this->propertyGroup[] = $propertyGroup;
         return $this;

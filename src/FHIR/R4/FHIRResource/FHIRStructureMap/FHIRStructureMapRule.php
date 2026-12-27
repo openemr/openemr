@@ -124,7 +124,7 @@ class FHIRStructureMapRule extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -144,7 +144,7 @@ class FHIRStructureMapRule extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRStructureMap\FHIRStructureMapSource $source
      * @return $this
      */
-    public function addSource($source)
+    public function addSource($source): static
     {
         $this->source[] = $source;
         return $this;
@@ -164,7 +164,7 @@ class FHIRStructureMapRule extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRStructureMap\FHIRStructureMapTarget $target
      * @return $this
      */
-    public function addTarget($target)
+    public function addTarget($target): static
     {
         $this->target[] = $target;
         return $this;
@@ -184,7 +184,7 @@ class FHIRStructureMapRule extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRStructureMap\FHIRStructureMapRule $rule
      * @return $this
      */
-    public function addRule($rule)
+    public function addRule($rule): static
     {
         $this->rule[] = $rule;
         return $this;
@@ -204,7 +204,7 @@ class FHIRStructureMapRule extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRStructureMap\FHIRStructureMapDependent $dependent
      * @return $this
      */
-    public function addDependent($dependent)
+    public function addDependent($dependent): static
     {
         $this->dependent[] = $dependent;
         return $this;
@@ -224,7 +224,7 @@ class FHIRStructureMapRule extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $documentation
      * @return $this
      */
-    public function setDocumentation($documentation)
+    public function setDocumentation($documentation): static
     {
         $this->documentation = $documentation;
         return $this;

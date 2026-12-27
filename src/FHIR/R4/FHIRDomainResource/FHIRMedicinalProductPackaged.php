@@ -143,7 +143,7 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -163,7 +163,7 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function addSubject($subject)
+    public function addSubject($subject): static
     {
         $this->subject[] = $subject;
         return $this;
@@ -183,7 +183,7 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -203,7 +203,7 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $legalStatusOfSupply
      * @return $this
      */
-    public function setLegalStatusOfSupply($legalStatusOfSupply)
+    public function setLegalStatusOfSupply($legalStatusOfSupply): static
     {
         $this->legalStatusOfSupply = $legalStatusOfSupply;
         return $this;
@@ -223,7 +223,7 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMarketingStatus $marketingStatus
      * @return $this
      */
-    public function addMarketingStatus($marketingStatus)
+    public function addMarketingStatus($marketingStatus): static
     {
         $this->marketingStatus[] = $marketingStatus;
         return $this;
@@ -243,7 +243,7 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $marketingAuthorization
      * @return $this
      */
-    public function setMarketingAuthorization($marketingAuthorization)
+    public function setMarketingAuthorization($marketingAuthorization): static
     {
         $this->marketingAuthorization = $marketingAuthorization;
         return $this;
@@ -263,7 +263,7 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $manufacturer
      * @return $this
      */
-    public function addManufacturer($manufacturer)
+    public function addManufacturer($manufacturer): static
     {
         $this->manufacturer[] = $manufacturer;
         return $this;
@@ -283,7 +283,7 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductPackaged\FHIRMedicinalProductPackagedBatchIdentifier $batchIdentifier
      * @return $this
      */
-    public function addBatchIdentifier($batchIdentifier)
+    public function addBatchIdentifier($batchIdentifier): static
     {
         $this->batchIdentifier[] = $batchIdentifier;
         return $this;
@@ -303,7 +303,7 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductPackaged\FHIRMedicinalProductPackagedPackageItem $packageItem
      * @return $this
      */
-    public function addPackageItem($packageItem)
+    public function addPackageItem($packageItem): static
     {
         $this->packageItem[] = $packageItem;
         return $this;

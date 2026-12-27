@@ -106,7 +106,7 @@ class FHIRCapabilityStatementDocument extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDocumentMode $mode
      * @return $this
      */
-    public function setMode($mode)
+    public function setMode($mode): static
     {
         $this->mode = $mode;
         return $this;
@@ -126,7 +126,7 @@ class FHIRCapabilityStatementDocument extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $documentation
      * @return $this
      */
-    public function setDocumentation($documentation)
+    public function setDocumentation($documentation): static
     {
         $this->documentation = $documentation;
         return $this;
@@ -146,7 +146,7 @@ class FHIRCapabilityStatementDocument extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $profile
      * @return $this
      */
-    public function setProfile($profile)
+    public function setProfile($profile): static
     {
         $this->profile = $profile;
         return $this;

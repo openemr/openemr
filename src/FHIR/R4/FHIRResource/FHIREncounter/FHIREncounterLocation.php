@@ -112,7 +112,7 @@ class FHIREncounterLocation extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $location
      * @return $this
      */
-    public function setLocation($location)
+    public function setLocation($location): static
     {
         $this->location = $location;
         return $this;
@@ -132,7 +132,7 @@ class FHIREncounterLocation extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIREncounterLocationStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -152,7 +152,7 @@ class FHIREncounterLocation extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $physicalType
      * @return $this
      */
-    public function setPhysicalType($physicalType)
+    public function setPhysicalType($physicalType): static
     {
         $this->physicalType = $physicalType;
         return $this;
@@ -172,7 +172,7 @@ class FHIREncounterLocation extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;

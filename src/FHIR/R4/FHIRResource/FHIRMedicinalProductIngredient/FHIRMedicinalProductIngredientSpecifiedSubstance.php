@@ -112,7 +112,7 @@ class FHIRMedicinalProductIngredientSpecifiedSubstance extends FHIRBackboneEleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -132,7 +132,7 @@ class FHIRMedicinalProductIngredientSpecifiedSubstance extends FHIRBackboneEleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $group
      * @return $this
      */
-    public function setGroup($group)
+    public function setGroup($group): static
     {
         $this->group = $group;
         return $this;
@@ -152,7 +152,7 @@ class FHIRMedicinalProductIngredientSpecifiedSubstance extends FHIRBackboneEleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $confidentiality
      * @return $this
      */
-    public function setConfidentiality($confidentiality)
+    public function setConfidentiality($confidentiality): static
     {
         $this->confidentiality = $confidentiality;
         return $this;
@@ -172,7 +172,7 @@ class FHIRMedicinalProductIngredientSpecifiedSubstance extends FHIRBackboneEleme
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductIngredient\FHIRMedicinalProductIngredientStrength $strength
      * @return $this
      */
-    public function addStrength($strength)
+    public function addStrength($strength): static
     {
         $this->strength[] = $strength;
         return $this;

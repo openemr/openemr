@@ -112,7 +112,7 @@ class FHIRClaimResponseItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $itemSequence
      * @return $this
      */
-    public function setItemSequence($itemSequence)
+    public function setItemSequence($itemSequence): static
     {
         $this->itemSequence = $itemSequence;
         return $this;
@@ -132,7 +132,7 @@ class FHIRClaimResponseItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $noteNumber
      * @return $this
      */
-    public function addNoteNumber($noteNumber)
+    public function addNoteNumber($noteNumber): static
     {
         $this->noteNumber[] = $noteNumber;
         return $this;
@@ -152,7 +152,7 @@ class FHIRClaimResponseItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRClaimResponse\FHIRClaimResponseAdjudication $adjudication
      * @return $this
      */
-    public function addAdjudication($adjudication)
+    public function addAdjudication($adjudication): static
     {
         $this->adjudication[] = $adjudication;
         return $this;
@@ -172,7 +172,7 @@ class FHIRClaimResponseItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRClaimResponse\FHIRClaimResponseDetail $detail
      * @return $this
      */
-    public function addDetail($detail)
+    public function addDetail($detail): static
     {
         $this->detail[] = $detail;
         return $this;

@@ -221,7 +221,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -241,7 +241,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -261,7 +261,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $manufacturer
      * @return $this
      */
-    public function setManufacturer($manufacturer)
+    public function setManufacturer($manufacturer): static
     {
         $this->manufacturer = $manufacturer;
         return $this;
@@ -281,7 +281,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $doseForm
      * @return $this
      */
-    public function setDoseForm($doseForm)
+    public function setDoseForm($doseForm): static
     {
         $this->doseForm = $doseForm;
         return $this;
@@ -301,7 +301,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $amount
      * @return $this
      */
-    public function setAmount($amount)
+    public function setAmount($amount): static
     {
         $this->amount = $amount;
         return $this;
@@ -321,7 +321,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $synonym
      * @return $this
      */
-    public function addSynonym($synonym)
+    public function addSynonym($synonym): static
     {
         $this->synonym[] = $synonym;
         return $this;
@@ -341,7 +341,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeRelatedMedicationKnowledge $relatedMedicationKnowledge
      * @return $this
      */
-    public function addRelatedMedicationKnowledge($relatedMedicationKnowledge)
+    public function addRelatedMedicationKnowledge($relatedMedicationKnowledge): static
     {
         $this->relatedMedicationKnowledge[] = $relatedMedicationKnowledge;
         return $this;
@@ -361,7 +361,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $associatedMedication
      * @return $this
      */
-    public function addAssociatedMedication($associatedMedication)
+    public function addAssociatedMedication($associatedMedication): static
     {
         $this->associatedMedication[] = $associatedMedication;
         return $this;
@@ -381,7 +381,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $productType
      * @return $this
      */
-    public function addProductType($productType)
+    public function addProductType($productType): static
     {
         $this->productType[] = $productType;
         return $this;
@@ -401,7 +401,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeMonograph $monograph
      * @return $this
      */
-    public function addMonograph($monograph)
+    public function addMonograph($monograph): static
     {
         $this->monograph[] = $monograph;
         return $this;
@@ -421,7 +421,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeIngredient $ingredient
      * @return $this
      */
-    public function addIngredient($ingredient)
+    public function addIngredient($ingredient): static
     {
         $this->ingredient[] = $ingredient;
         return $this;
@@ -441,7 +441,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $preparationInstruction
      * @return $this
      */
-    public function setPreparationInstruction($preparationInstruction)
+    public function setPreparationInstruction($preparationInstruction): static
     {
         $this->preparationInstruction = $preparationInstruction;
         return $this;
@@ -461,7 +461,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $intendedRoute
      * @return $this
      */
-    public function addIntendedRoute($intendedRoute)
+    public function addIntendedRoute($intendedRoute): static
     {
         $this->intendedRoute[] = $intendedRoute;
         return $this;
@@ -481,7 +481,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeCost $cost
      * @return $this
      */
-    public function addCost($cost)
+    public function addCost($cost): static
     {
         $this->cost[] = $cost;
         return $this;
@@ -501,7 +501,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeMonitoringProgram $monitoringProgram
      * @return $this
      */
-    public function addMonitoringProgram($monitoringProgram)
+    public function addMonitoringProgram($monitoringProgram): static
     {
         $this->monitoringProgram[] = $monitoringProgram;
         return $this;
@@ -521,7 +521,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeAdministrationGuidelines $administrationGuidelines
      * @return $this
      */
-    public function addAdministrationGuidelines($administrationGuidelines)
+    public function addAdministrationGuidelines($administrationGuidelines): static
     {
         $this->administrationGuidelines[] = $administrationGuidelines;
         return $this;
@@ -541,7 +541,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeMedicineClassification $medicineClassification
      * @return $this
      */
-    public function addMedicineClassification($medicineClassification)
+    public function addMedicineClassification($medicineClassification): static
     {
         $this->medicineClassification[] = $medicineClassification;
         return $this;
@@ -561,7 +561,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgePackaging $packaging
      * @return $this
      */
-    public function setPackaging($packaging)
+    public function setPackaging($packaging): static
     {
         $this->packaging = $packaging;
         return $this;
@@ -581,7 +581,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeDrugCharacteristic $drugCharacteristic
      * @return $this
      */
-    public function addDrugCharacteristic($drugCharacteristic)
+    public function addDrugCharacteristic($drugCharacteristic): static
     {
         $this->drugCharacteristic[] = $drugCharacteristic;
         return $this;
@@ -601,7 +601,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $contraindication
      * @return $this
      */
-    public function addContraindication($contraindication)
+    public function addContraindication($contraindication): static
     {
         $this->contraindication[] = $contraindication;
         return $this;
@@ -621,7 +621,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeRegulatory $regulatory
      * @return $this
      */
-    public function addRegulatory($regulatory)
+    public function addRegulatory($regulatory): static
     {
         $this->regulatory[] = $regulatory;
         return $this;
@@ -641,7 +641,7 @@ class FHIRMedicationKnowledge extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeKinetics $kinetics
      * @return $this
      */
-    public function addKinetics($kinetics)
+    public function addKinetics($kinetics): static
     {
         $this->kinetics[] = $kinetics;
         return $this;

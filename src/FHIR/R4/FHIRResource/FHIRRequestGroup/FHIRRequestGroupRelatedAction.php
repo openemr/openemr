@@ -110,7 +110,7 @@ class FHIRRequestGroupRelatedAction extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $actionId
      * @return $this
      */
-    public function setActionId($actionId)
+    public function setActionId($actionId): static
     {
         $this->actionId = $actionId;
         return $this;
@@ -130,7 +130,7 @@ class FHIRRequestGroupRelatedAction extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRActionRelationshipType $relationship
      * @return $this
      */
-    public function setRelationship($relationship)
+    public function setRelationship($relationship): static
     {
         $this->relationship = $relationship;
         return $this;
@@ -148,7 +148,7 @@ class FHIRRequestGroupRelatedAction extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $offsetDuration
      * @return $this
      */
-    public function setOffsetDuration($offsetDuration)
+    public function setOffsetDuration($offsetDuration): static
     {
         $this->offsetDuration = $offsetDuration;
         return $this;
@@ -166,7 +166,7 @@ class FHIRRequestGroupRelatedAction extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $offsetRange
      * @return $this
      */
-    public function setOffsetRange($offsetRange)
+    public function setOffsetRange($offsetRange): static
     {
         $this->offsetRange = $offsetRange;
         return $this;

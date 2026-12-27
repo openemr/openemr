@@ -118,7 +118,7 @@ class FHIRImplementationGuideManifest extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl $rendering
      * @return $this
      */
-    public function setRendering($rendering)
+    public function setRendering($rendering): static
     {
         $this->rendering = $rendering;
         return $this;
@@ -138,7 +138,7 @@ class FHIRImplementationGuideManifest extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRImplementationGuide\FHIRImplementationGuideResource1 $resource
      * @return $this
      */
-    public function addResource($resource)
+    public function addResource($resource): static
     {
         $this->resource[] = $resource;
         return $this;
@@ -158,7 +158,7 @@ class FHIRImplementationGuideManifest extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRImplementationGuide\FHIRImplementationGuidePage1 $page
      * @return $this
      */
-    public function addPage($page)
+    public function addPage($page): static
     {
         $this->page[] = $page;
         return $this;
@@ -178,7 +178,7 @@ class FHIRImplementationGuideManifest extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $image
      * @return $this
      */
-    public function addImage($image)
+    public function addImage($image): static
     {
         $this->image[] = $image;
         return $this;
@@ -198,7 +198,7 @@ class FHIRImplementationGuideManifest extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $other
      * @return $this
      */
-    public function addOther($other)
+    public function addOther($other): static
     {
         $this->other[] = $other;
         return $this;

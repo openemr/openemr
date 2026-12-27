@@ -134,7 +134,7 @@ The dosage instructions should reflect the dosage of the medication that was adm
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $text
      * @return $this
      */
-    public function setText($text)
+    public function setText($text): static
     {
         $this->text = $text;
         return $this;
@@ -154,7 +154,7 @@ The dosage instructions should reflect the dosage of the medication that was adm
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $site
      * @return $this
      */
-    public function setSite($site)
+    public function setSite($site): static
     {
         $this->site = $site;
         return $this;
@@ -174,7 +174,7 @@ The dosage instructions should reflect the dosage of the medication that was adm
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $route
      * @return $this
      */
-    public function setRoute($route)
+    public function setRoute($route): static
     {
         $this->route = $route;
         return $this;
@@ -194,7 +194,7 @@ The dosage instructions should reflect the dosage of the medication that was adm
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $method
      * @return $this
      */
-    public function setMethod($method)
+    public function setMethod($method): static
     {
         $this->method = $method;
         return $this;
@@ -214,7 +214,7 @@ The dosage instructions should reflect the dosage of the medication that was adm
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $dose
      * @return $this
      */
-    public function setDose($dose)
+    public function setDose($dose): static
     {
         $this->dose = $dose;
         return $this;
@@ -232,7 +232,7 @@ The dosage instructions should reflect the dosage of the medication that was adm
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $rateRatio
      * @return $this
      */
-    public function setRateRatio($rateRatio)
+    public function setRateRatio($rateRatio): static
     {
         $this->rateRatio = $rateRatio;
         return $this;
@@ -250,7 +250,7 @@ The dosage instructions should reflect the dosage of the medication that was adm
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $rateQuantity
      * @return $this
      */
-    public function setRateQuantity($rateQuantity)
+    public function setRateQuantity($rateQuantity): static
     {
         $this->rateQuantity = $rateQuantity;
         return $this;

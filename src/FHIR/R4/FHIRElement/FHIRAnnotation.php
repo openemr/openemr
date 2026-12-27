@@ -109,7 +109,7 @@ class FHIRAnnotation extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $authorReference
      * @return $this
      */
-    public function setAuthorReference($authorReference)
+    public function setAuthorReference($authorReference): static
     {
         $this->authorReference = $authorReference;
         return $this;
@@ -127,7 +127,7 @@ class FHIRAnnotation extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $authorString
      * @return $this
      */
-    public function setAuthorString($authorString)
+    public function setAuthorString($authorString): static
     {
         $this->authorString = $authorString;
         return $this;
@@ -147,7 +147,7 @@ class FHIRAnnotation extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $time
      * @return $this
      */
-    public function setTime($time)
+    public function setTime($time): static
     {
         $this->time = $time;
         return $this;
@@ -167,7 +167,7 @@ class FHIRAnnotation extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $text
      * @return $this
      */
-    public function setText($text)
+    public function setText($text): static
     {
         $this->text = $text;
         return $this;

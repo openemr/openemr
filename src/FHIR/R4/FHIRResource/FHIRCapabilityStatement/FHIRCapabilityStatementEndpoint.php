@@ -100,7 +100,7 @@ class FHIRCapabilityStatementEndpoint extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $protocol
      * @return $this
      */
-    public function setProtocol($protocol)
+    public function setProtocol($protocol): static
     {
         $this->protocol = $protocol;
         return $this;
@@ -120,7 +120,7 @@ class FHIRCapabilityStatementEndpoint extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl $address
      * @return $this
      */
-    public function setAddress($address)
+    public function setAddress($address): static
     {
         $this->address = $address;
         return $this;

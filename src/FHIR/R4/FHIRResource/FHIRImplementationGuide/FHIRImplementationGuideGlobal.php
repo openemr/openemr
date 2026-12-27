@@ -100,7 +100,7 @@ class FHIRImplementationGuideGlobal extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -120,7 +120,7 @@ class FHIRImplementationGuideGlobal extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $profile
      * @return $this
      */
-    public function setProfile($profile)
+    public function setProfile($profile): static
     {
         $this->profile = $profile;
         return $this;

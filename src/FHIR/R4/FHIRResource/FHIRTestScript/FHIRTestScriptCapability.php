@@ -130,7 +130,7 @@ class FHIRTestScriptCapability extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $required
      * @return $this
      */
-    public function setRequired($required)
+    public function setRequired($required): static
     {
         $this->required = $required;
         return $this;
@@ -150,7 +150,7 @@ class FHIRTestScriptCapability extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $validated
      * @return $this
      */
-    public function setValidated($validated)
+    public function setValidated($validated): static
     {
         $this->validated = $validated;
         return $this;
@@ -170,7 +170,7 @@ class FHIRTestScriptCapability extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -190,7 +190,7 @@ class FHIRTestScriptCapability extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $origin
      * @return $this
      */
-    public function addOrigin($origin)
+    public function addOrigin($origin): static
     {
         $this->origin[] = $origin;
         return $this;
@@ -210,7 +210,7 @@ class FHIRTestScriptCapability extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $destination
      * @return $this
      */
-    public function setDestination($destination)
+    public function setDestination($destination): static
     {
         $this->destination = $destination;
         return $this;
@@ -230,7 +230,7 @@ class FHIRTestScriptCapability extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $link
      * @return $this
      */
-    public function addLink($link)
+    public function addLink($link): static
     {
         $this->link[] = $link;
         return $this;
@@ -250,7 +250,7 @@ class FHIRTestScriptCapability extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $capabilities
      * @return $this
      */
-    public function setCapabilities($capabilities)
+    public function setCapabilities($capabilities): static
     {
         $this->capabilities = $capabilities;
         return $this;

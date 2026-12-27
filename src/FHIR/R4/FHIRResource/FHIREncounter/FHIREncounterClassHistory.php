@@ -100,7 +100,7 @@ class FHIREncounterClassHistory extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $class
      * @return $this
      */
-    public function setClass($class)
+    public function setClass($class): static
     {
         $this->class = $class;
         return $this;
@@ -120,7 +120,7 @@ class FHIREncounterClassHistory extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;

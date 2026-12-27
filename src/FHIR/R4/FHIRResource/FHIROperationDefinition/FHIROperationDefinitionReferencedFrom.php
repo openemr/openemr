@@ -100,7 +100,7 @@ class FHIROperationDefinitionReferencedFrom extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $source
      * @return $this
      */
-    public function setSource($source)
+    public function setSource($source): static
     {
         $this->source = $source;
         return $this;
@@ -120,7 +120,7 @@ class FHIROperationDefinitionReferencedFrom extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $sourceId
      * @return $this
      */
-    public function setSourceId($sourceId)
+    public function setSourceId($sourceId): static
     {
         $this->sourceId = $sourceId;
         return $this;

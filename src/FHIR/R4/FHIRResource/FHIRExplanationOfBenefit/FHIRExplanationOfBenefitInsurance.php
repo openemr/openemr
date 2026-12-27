@@ -106,7 +106,7 @@ class FHIRExplanationOfBenefitInsurance extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $focal
      * @return $this
      */
-    public function setFocal($focal)
+    public function setFocal($focal): static
     {
         $this->focal = $focal;
         return $this;
@@ -126,7 +126,7 @@ class FHIRExplanationOfBenefitInsurance extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $coverage
      * @return $this
      */
-    public function setCoverage($coverage)
+    public function setCoverage($coverage): static
     {
         $this->coverage = $coverage;
         return $this;
@@ -146,7 +146,7 @@ class FHIRExplanationOfBenefitInsurance extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $preAuthRef
      * @return $this
      */
-    public function addPreAuthRef($preAuthRef)
+    public function addPreAuthRef($preAuthRef): static
     {
         $this->preAuthRef[] = $preAuthRef;
         return $this;

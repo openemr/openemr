@@ -101,7 +101,7 @@ class FHIRCommunicationRequestPayload extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $contentString
      * @return $this
      */
-    public function setContentString($contentString)
+    public function setContentString($contentString): static
     {
         $this->contentString = $contentString;
         return $this;
@@ -119,7 +119,7 @@ class FHIRCommunicationRequestPayload extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $contentAttachment
      * @return $this
      */
-    public function setContentAttachment($contentAttachment)
+    public function setContentAttachment($contentAttachment): static
     {
         $this->contentAttachment = $contentAttachment;
         return $this;
@@ -137,7 +137,7 @@ class FHIRCommunicationRequestPayload extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $contentReference
      * @return $this
      */
-    public function setContentReference($contentReference)
+    public function setContentReference($contentReference): static
     {
         $this->contentReference = $contentReference;
         return $this;

@@ -100,7 +100,7 @@ class FHIRLinkageItem extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRLinkageType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -120,7 +120,7 @@ class FHIRLinkageItem extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $resource
      * @return $this
      */
-    public function setResource($resource)
+    public function setResource($resource): static
     {
         $this->resource = $resource;
         return $this;

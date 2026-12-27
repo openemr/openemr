@@ -154,7 +154,7 @@ class FHIROperationDefinitionParameter extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -174,7 +174,7 @@ class FHIROperationDefinitionParameter extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIROperationParameterUse $use
      * @return $this
      */
-    public function setUse($use)
+    public function setUse($use): static
     {
         $this->use = $use;
         return $this;
@@ -194,7 +194,7 @@ class FHIROperationDefinitionParameter extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $min
      * @return $this
      */
-    public function setMin($min)
+    public function setMin($min): static
     {
         $this->min = $min;
         return $this;
@@ -214,7 +214,7 @@ class FHIROperationDefinitionParameter extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $max
      * @return $this
      */
-    public function setMax($max)
+    public function setMax($max): static
     {
         $this->max = $max;
         return $this;
@@ -234,7 +234,7 @@ class FHIROperationDefinitionParameter extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $documentation
      * @return $this
      */
-    public function setDocumentation($documentation)
+    public function setDocumentation($documentation): static
     {
         $this->documentation = $documentation;
         return $this;
@@ -254,7 +254,7 @@ class FHIROperationDefinitionParameter extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -274,7 +274,7 @@ class FHIROperationDefinitionParameter extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $targetProfile
      * @return $this
      */
-    public function addTargetProfile($targetProfile)
+    public function addTargetProfile($targetProfile): static
     {
         $this->targetProfile[] = $targetProfile;
         return $this;
@@ -294,7 +294,7 @@ class FHIROperationDefinitionParameter extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSearchParamType $searchType
      * @return $this
      */
-    public function setSearchType($searchType)
+    public function setSearchType($searchType): static
     {
         $this->searchType = $searchType;
         return $this;
@@ -314,7 +314,7 @@ class FHIROperationDefinitionParameter extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIROperationDefinition\FHIROperationDefinitionBinding $binding
      * @return $this
      */
-    public function setBinding($binding)
+    public function setBinding($binding): static
     {
         $this->binding = $binding;
         return $this;
@@ -334,7 +334,7 @@ class FHIROperationDefinitionParameter extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIROperationDefinition\FHIROperationDefinitionReferencedFrom $referencedFrom
      * @return $this
      */
-    public function addReferencedFrom($referencedFrom)
+    public function addReferencedFrom($referencedFrom): static
     {
         $this->referencedFrom[] = $referencedFrom;
         return $this;
@@ -354,7 +354,7 @@ class FHIROperationDefinitionParameter extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIROperationDefinition\FHIROperationDefinitionParameter $part
      * @return $this
      */
-    public function addPart($part)
+    public function addPart($part): static
     {
         $this->part[] = $part;
         return $this;

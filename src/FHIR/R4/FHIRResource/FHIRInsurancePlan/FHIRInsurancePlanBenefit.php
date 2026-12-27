@@ -106,7 +106,7 @@ class FHIRInsurancePlanBenefit extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -126,7 +126,7 @@ class FHIRInsurancePlanBenefit extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $requirement
      * @return $this
      */
-    public function setRequirement($requirement)
+    public function setRequirement($requirement): static
     {
         $this->requirement = $requirement;
         return $this;
@@ -146,7 +146,7 @@ class FHIRInsurancePlanBenefit extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRInsurancePlan\FHIRInsurancePlanLimit $limit
      * @return $this
      */
-    public function addLimit($limit)
+    public function addLimit($limit): static
     {
         $this->limit[] = $limit;
         return $this;

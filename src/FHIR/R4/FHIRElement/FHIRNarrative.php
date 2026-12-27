@@ -102,7 +102,7 @@ class FHIRNarrative extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRNarrativeStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -122,7 +122,7 @@ class FHIRNarrative extends FHIRElement implements \JsonSerializable
      * @param string $div
      * @return $this
      */
-    public function setDiv($div)
+    public function setDiv($div): static
     {
         $this->div = $div;
         return $this;

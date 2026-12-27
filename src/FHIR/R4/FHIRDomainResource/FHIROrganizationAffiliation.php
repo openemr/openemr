@@ -161,7 +161,7 @@ class FHIROrganizationAffiliation extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -181,7 +181,7 @@ class FHIROrganizationAffiliation extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $active
      * @return $this
      */
-    public function setActive($active)
+    public function setActive($active): static
     {
         $this->active = $active;
         return $this;
@@ -201,7 +201,7 @@ class FHIROrganizationAffiliation extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -221,7 +221,7 @@ class FHIROrganizationAffiliation extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $organization
      * @return $this
      */
-    public function setOrganization($organization)
+    public function setOrganization($organization): static
     {
         $this->organization = $organization;
         return $this;
@@ -241,7 +241,7 @@ class FHIROrganizationAffiliation extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $participatingOrganization
      * @return $this
      */
-    public function setParticipatingOrganization($participatingOrganization)
+    public function setParticipatingOrganization($participatingOrganization): static
     {
         $this->participatingOrganization = $participatingOrganization;
         return $this;
@@ -261,7 +261,7 @@ class FHIROrganizationAffiliation extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $network
      * @return $this
      */
-    public function addNetwork($network)
+    public function addNetwork($network): static
     {
         $this->network[] = $network;
         return $this;
@@ -281,7 +281,7 @@ class FHIROrganizationAffiliation extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function addCode($code)
+    public function addCode($code): static
     {
         $this->code[] = $code;
         return $this;
@@ -301,7 +301,7 @@ class FHIROrganizationAffiliation extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $specialty
      * @return $this
      */
-    public function addSpecialty($specialty)
+    public function addSpecialty($specialty): static
     {
         $this->specialty[] = $specialty;
         return $this;
@@ -321,7 +321,7 @@ class FHIROrganizationAffiliation extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $location
      * @return $this
      */
-    public function addLocation($location)
+    public function addLocation($location): static
     {
         $this->location[] = $location;
         return $this;
@@ -341,7 +341,7 @@ class FHIROrganizationAffiliation extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $healthcareService
      * @return $this
      */
-    public function addHealthcareService($healthcareService)
+    public function addHealthcareService($healthcareService): static
     {
         $this->healthcareService[] = $healthcareService;
         return $this;
@@ -361,7 +361,7 @@ class FHIROrganizationAffiliation extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint $telecom
      * @return $this
      */
-    public function addTelecom($telecom)
+    public function addTelecom($telecom): static
     {
         $this->telecom[] = $telecom;
         return $this;
@@ -381,7 +381,7 @@ class FHIROrganizationAffiliation extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $endpoint
      * @return $this
      */
-    public function addEndpoint($endpoint)
+    public function addEndpoint($endpoint): static
     {
         $this->endpoint[] = $endpoint;
         return $this;

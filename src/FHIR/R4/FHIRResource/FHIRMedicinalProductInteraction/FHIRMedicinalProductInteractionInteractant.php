@@ -96,7 +96,7 @@ class FHIRMedicinalProductInteractionInteractant extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $itemReference
      * @return $this
      */
-    public function setItemReference($itemReference)
+    public function setItemReference($itemReference): static
     {
         $this->itemReference = $itemReference;
         return $this;
@@ -114,7 +114,7 @@ class FHIRMedicinalProductInteractionInteractant extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $itemCodeableConcept
      * @return $this
      */
-    public function setItemCodeableConcept($itemCodeableConcept)
+    public function setItemCodeableConcept($itemCodeableConcept): static
     {
         $this->itemCodeableConcept = $itemCodeableConcept;
         return $this;

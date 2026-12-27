@@ -100,7 +100,7 @@ class FHIRSubstancePolymerDegreeOfPolymerisation extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $degree
      * @return $this
      */
-    public function setDegree($degree)
+    public function setDegree($degree): static
     {
         $this->degree = $degree;
         return $this;
@@ -120,7 +120,7 @@ class FHIRSubstancePolymerDegreeOfPolymerisation extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceAmount $amount
      * @return $this
      */
-    public function setAmount($amount)
+    public function setAmount($amount): static
     {
         $this->amount = $amount;
         return $this;

@@ -100,7 +100,7 @@ class FHIRConsentData extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRConsentDataMeaning $meaning
      * @return $this
      */
-    public function setMeaning($meaning)
+    public function setMeaning($meaning): static
     {
         $this->meaning = $meaning;
         return $this;
@@ -120,7 +120,7 @@ class FHIRConsentData extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $reference
      * @return $this
      */
-    public function setReference($reference)
+    public function setReference($reference): static
     {
         $this->reference = $reference;
         return $this;

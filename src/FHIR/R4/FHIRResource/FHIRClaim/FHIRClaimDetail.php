@@ -160,7 +160,7 @@ class FHIRClaimDetail extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $sequence
      * @return $this
      */
-    public function setSequence($sequence)
+    public function setSequence($sequence): static
     {
         $this->sequence = $sequence;
         return $this;
@@ -180,7 +180,7 @@ class FHIRClaimDetail extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $revenue
      * @return $this
      */
-    public function setRevenue($revenue)
+    public function setRevenue($revenue): static
     {
         $this->revenue = $revenue;
         return $this;
@@ -200,7 +200,7 @@ class FHIRClaimDetail extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function setCategory($category)
+    public function setCategory($category): static
     {
         $this->category = $category;
         return $this;
@@ -220,7 +220,7 @@ class FHIRClaimDetail extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $productOrService
      * @return $this
      */
-    public function setProductOrService($productOrService)
+    public function setProductOrService($productOrService): static
     {
         $this->productOrService = $productOrService;
         return $this;
@@ -240,7 +240,7 @@ class FHIRClaimDetail extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $modifier
      * @return $this
      */
-    public function addModifier($modifier)
+    public function addModifier($modifier): static
     {
         $this->modifier[] = $modifier;
         return $this;
@@ -260,7 +260,7 @@ class FHIRClaimDetail extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $programCode
      * @return $this
      */
-    public function addProgramCode($programCode)
+    public function addProgramCode($programCode): static
     {
         $this->programCode[] = $programCode;
         return $this;
@@ -280,7 +280,7 @@ class FHIRClaimDetail extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -300,7 +300,7 @@ class FHIRClaimDetail extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $unitPrice
      * @return $this
      */
-    public function setUnitPrice($unitPrice)
+    public function setUnitPrice($unitPrice): static
     {
         $this->unitPrice = $unitPrice;
         return $this;
@@ -320,7 +320,7 @@ class FHIRClaimDetail extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $factor
      * @return $this
      */
-    public function setFactor($factor)
+    public function setFactor($factor): static
     {
         $this->factor = $factor;
         return $this;
@@ -340,7 +340,7 @@ class FHIRClaimDetail extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $net
      * @return $this
      */
-    public function setNet($net)
+    public function setNet($net): static
     {
         $this->net = $net;
         return $this;
@@ -360,7 +360,7 @@ class FHIRClaimDetail extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $udi
      * @return $this
      */
-    public function addUdi($udi)
+    public function addUdi($udi): static
     {
         $this->udi[] = $udi;
         return $this;
@@ -380,7 +380,7 @@ class FHIRClaimDetail extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRClaim\FHIRClaimSubDetail $subDetail
      * @return $this
      */
-    public function addSubDetail($subDetail)
+    public function addSubDetail($subDetail): static
     {
         $this->subDetail[] = $subDetail;
         return $this;

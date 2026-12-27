@@ -119,7 +119,7 @@ class FHIRSubstanceReferenceInformation extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $comment
      * @return $this
      */
-    public function setComment($comment)
+    public function setComment($comment): static
     {
         $this->comment = $comment;
         return $this;
@@ -139,7 +139,7 @@ class FHIRSubstanceReferenceInformation extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceReferenceInformation\FHIRSubstanceReferenceInformationGene $gene
      * @return $this
      */
-    public function addGene($gene)
+    public function addGene($gene): static
     {
         $this->gene[] = $gene;
         return $this;
@@ -159,7 +159,7 @@ class FHIRSubstanceReferenceInformation extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceReferenceInformation\FHIRSubstanceReferenceInformationGeneElement $geneElement
      * @return $this
      */
-    public function addGeneElement($geneElement)
+    public function addGeneElement($geneElement): static
     {
         $this->geneElement[] = $geneElement;
         return $this;
@@ -179,7 +179,7 @@ class FHIRSubstanceReferenceInformation extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceReferenceInformation\FHIRSubstanceReferenceInformationClassification $classification
      * @return $this
      */
-    public function addClassification($classification)
+    public function addClassification($classification): static
     {
         $this->classification[] = $classification;
         return $this;
@@ -199,7 +199,7 @@ class FHIRSubstanceReferenceInformation extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceReferenceInformation\FHIRSubstanceReferenceInformationTarget $target
      * @return $this
      */
-    public function addTarget($target)
+    public function addTarget($target): static
     {
         $this->target[] = $target;
         return $this;

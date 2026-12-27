@@ -100,7 +100,7 @@ class FHIROperationDefinitionBinding extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBindingStrength $strength
      * @return $this
      */
-    public function setStrength($strength)
+    public function setStrength($strength): static
     {
         $this->strength = $strength;
         return $this;
@@ -120,7 +120,7 @@ class FHIROperationDefinitionBinding extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $valueSet
      * @return $this
      */
-    public function setValueSet($valueSet)
+    public function setValueSet($valueSet): static
     {
         $this->valueSet = $valueSet;
         return $this;

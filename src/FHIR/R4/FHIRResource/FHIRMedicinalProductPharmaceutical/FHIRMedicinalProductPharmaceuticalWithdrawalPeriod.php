@@ -106,7 +106,7 @@ class FHIRMedicinalProductPharmaceuticalWithdrawalPeriod extends FHIRBackboneEle
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $tissue
      * @return $this
      */
-    public function setTissue($tissue)
+    public function setTissue($tissue): static
     {
         $this->tissue = $tissue;
         return $this;
@@ -126,7 +126,7 @@ class FHIRMedicinalProductPharmaceuticalWithdrawalPeriod extends FHIRBackboneEle
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;
@@ -146,7 +146,7 @@ class FHIRMedicinalProductPharmaceuticalWithdrawalPeriod extends FHIRBackboneEle
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $supportingInformation
      * @return $this
      */
-    public function setSupportingInformation($supportingInformation)
+    public function setSupportingInformation($supportingInformation): static
     {
         $this->supportingInformation = $supportingInformation;
         return $this;

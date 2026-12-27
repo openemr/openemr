@@ -186,7 +186,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $boundsDuration
      * @return $this
      */
-    public function setBoundsDuration($boundsDuration)
+    public function setBoundsDuration($boundsDuration): static
     {
         $this->boundsDuration = $boundsDuration;
         return $this;
@@ -204,7 +204,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $boundsRange
      * @return $this
      */
-    public function setBoundsRange($boundsRange)
+    public function setBoundsRange($boundsRange): static
     {
         $this->boundsRange = $boundsRange;
         return $this;
@@ -222,7 +222,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $boundsPeriod
      * @return $this
      */
-    public function setBoundsPeriod($boundsPeriod)
+    public function setBoundsPeriod($boundsPeriod): static
     {
         $this->boundsPeriod = $boundsPeriod;
         return $this;
@@ -242,7 +242,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $count
      * @return $this
      */
-    public function setCount($count)
+    public function setCount($count): static
     {
         $this->count = $count;
         return $this;
@@ -262,7 +262,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $countMax
      * @return $this
      */
-    public function setCountMax($countMax)
+    public function setCountMax($countMax): static
     {
         $this->countMax = $countMax;
         return $this;
@@ -282,7 +282,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $duration
      * @return $this
      */
-    public function setDuration($duration)
+    public function setDuration($duration): static
     {
         $this->duration = $duration;
         return $this;
@@ -302,7 +302,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $durationMax
      * @return $this
      */
-    public function setDurationMax($durationMax)
+    public function setDurationMax($durationMax): static
     {
         $this->durationMax = $durationMax;
         return $this;
@@ -322,7 +322,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnitsOfTime $durationUnit
      * @return $this
      */
-    public function setDurationUnit($durationUnit)
+    public function setDurationUnit($durationUnit): static
     {
         $this->durationUnit = $durationUnit;
         return $this;
@@ -342,7 +342,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $frequency
      * @return $this
      */
-    public function setFrequency($frequency)
+    public function setFrequency($frequency): static
     {
         $this->frequency = $frequency;
         return $this;
@@ -362,7 +362,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $frequencyMax
      * @return $this
      */
-    public function setFrequencyMax($frequencyMax)
+    public function setFrequencyMax($frequencyMax): static
     {
         $this->frequencyMax = $frequencyMax;
         return $this;
@@ -382,7 +382,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -402,7 +402,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $periodMax
      * @return $this
      */
-    public function setPeriodMax($periodMax)
+    public function setPeriodMax($periodMax): static
     {
         $this->periodMax = $periodMax;
         return $this;
@@ -422,7 +422,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnitsOfTime $periodUnit
      * @return $this
      */
-    public function setPeriodUnit($periodUnit)
+    public function setPeriodUnit($periodUnit): static
     {
         $this->periodUnit = $periodUnit;
         return $this;
@@ -442,7 +442,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $dayOfWeek
      * @return $this
      */
-    public function addDayOfWeek($dayOfWeek)
+    public function addDayOfWeek($dayOfWeek): static
     {
         $this->dayOfWeek[] = $dayOfWeek;
         return $this;
@@ -462,7 +462,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTime $timeOfDay
      * @return $this
      */
-    public function addTimeOfDay($timeOfDay)
+    public function addTimeOfDay($timeOfDay): static
     {
         $this->timeOfDay[] = $timeOfDay;
         return $this;
@@ -482,7 +482,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIREventTiming $when
      * @return $this
      */
-    public function addWhen($when)
+    public function addWhen($when): static
     {
         $this->when[] = $when;
         return $this;
@@ -502,7 +502,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $offset
      * @return $this
      */
-    public function setOffset($offset)
+    public function setOffset($offset): static
     {
         $this->offset = $offset;
         return $this;

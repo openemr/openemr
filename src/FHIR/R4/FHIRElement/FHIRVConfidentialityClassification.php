@@ -92,7 +92,7 @@ class FHIRVConfidentialityClassification extends FHIRElement implements \JsonSer
      * @param string $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;

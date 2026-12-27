@@ -100,7 +100,7 @@ class FHIRDocumentManifestRelated extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -120,7 +120,7 @@ class FHIRDocumentManifestRelated extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $ref
      * @return $this
      */
-    public function setRef($ref)
+    public function setRef($ref): static
     {
         $this->ref = $ref;
         return $this;

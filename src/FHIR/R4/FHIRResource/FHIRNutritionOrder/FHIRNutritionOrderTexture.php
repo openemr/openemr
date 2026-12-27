@@ -100,7 +100,7 @@ class FHIRNutritionOrderTexture extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $modifier
      * @return $this
      */
-    public function setModifier($modifier)
+    public function setModifier($modifier): static
     {
         $this->modifier = $modifier;
         return $this;
@@ -120,7 +120,7 @@ class FHIRNutritionOrderTexture extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $foodType
      * @return $this
      */
-    public function setFoodType($foodType)
+    public function setFoodType($foodType): static
     {
         $this->foodType = $foodType;
         return $this;

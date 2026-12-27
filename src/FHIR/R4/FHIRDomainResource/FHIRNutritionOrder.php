@@ -191,7 +191,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -211,7 +211,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $instantiatesCanonical
      * @return $this
      */
-    public function addInstantiatesCanonical($instantiatesCanonical)
+    public function addInstantiatesCanonical($instantiatesCanonical): static
     {
         $this->instantiatesCanonical[] = $instantiatesCanonical;
         return $this;
@@ -231,7 +231,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $instantiatesUri
      * @return $this
      */
-    public function addInstantiatesUri($instantiatesUri)
+    public function addInstantiatesUri($instantiatesUri): static
     {
         $this->instantiatesUri[] = $instantiatesUri;
         return $this;
@@ -251,7 +251,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $instantiates
      * @return $this
      */
-    public function addInstantiates($instantiates)
+    public function addInstantiates($instantiates): static
     {
         $this->instantiates[] = $instantiates;
         return $this;
@@ -271,7 +271,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -291,7 +291,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestIntent $intent
      * @return $this
      */
-    public function setIntent($intent)
+    public function setIntent($intent): static
     {
         $this->intent = $intent;
         return $this;
@@ -311,7 +311,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $patient
      * @return $this
      */
-    public function setPatient($patient)
+    public function setPatient($patient): static
     {
         $this->patient = $patient;
         return $this;
@@ -331,7 +331,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $encounter
      * @return $this
      */
-    public function setEncounter($encounter)
+    public function setEncounter($encounter): static
     {
         $this->encounter = $encounter;
         return $this;
@@ -351,7 +351,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $dateTime
      * @return $this
      */
-    public function setDateTime($dateTime)
+    public function setDateTime($dateTime): static
     {
         $this->dateTime = $dateTime;
         return $this;
@@ -371,7 +371,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $orderer
      * @return $this
      */
-    public function setOrderer($orderer)
+    public function setOrderer($orderer): static
     {
         $this->orderer = $orderer;
         return $this;
@@ -391,7 +391,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $allergyIntolerance
      * @return $this
      */
-    public function addAllergyIntolerance($allergyIntolerance)
+    public function addAllergyIntolerance($allergyIntolerance): static
     {
         $this->allergyIntolerance[] = $allergyIntolerance;
         return $this;
@@ -411,7 +411,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $foodPreferenceModifier
      * @return $this
      */
-    public function addFoodPreferenceModifier($foodPreferenceModifier)
+    public function addFoodPreferenceModifier($foodPreferenceModifier): static
     {
         $this->foodPreferenceModifier[] = $foodPreferenceModifier;
         return $this;
@@ -431,7 +431,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $excludeFoodModifier
      * @return $this
      */
-    public function addExcludeFoodModifier($excludeFoodModifier)
+    public function addExcludeFoodModifier($excludeFoodModifier): static
     {
         $this->excludeFoodModifier[] = $excludeFoodModifier;
         return $this;
@@ -451,7 +451,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRNutritionOrder\FHIRNutritionOrderOralDiet $oralDiet
      * @return $this
      */
-    public function setOralDiet($oralDiet)
+    public function setOralDiet($oralDiet): static
     {
         $this->oralDiet = $oralDiet;
         return $this;
@@ -471,7 +471,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRNutritionOrder\FHIRNutritionOrderSupplement $supplement
      * @return $this
      */
-    public function addSupplement($supplement)
+    public function addSupplement($supplement): static
     {
         $this->supplement[] = $supplement;
         return $this;
@@ -491,7 +491,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRNutritionOrder\FHIRNutritionOrderEnteralFormula $enteralFormula
      * @return $this
      */
-    public function setEnteralFormula($enteralFormula)
+    public function setEnteralFormula($enteralFormula): static
     {
         $this->enteralFormula = $enteralFormula;
         return $this;
@@ -511,7 +511,7 @@ class FHIRNutritionOrder extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $note
      * @return $this
      */
-    public function addNote($note)
+    public function addNote($note): static
     {
         $this->note[] = $note;
         return $this;

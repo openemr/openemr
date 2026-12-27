@@ -101,7 +101,7 @@ Modifier extensions SHALL NOT change the meaning of any elements on Resource or 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRExtension $modifierExtension
      * @return $this
      */
-    public function addModifierExtension($modifierExtension)
+    public function addModifierExtension($modifierExtension): static
     {
         $this->modifierExtension[] = $modifierExtension;
         return $this;

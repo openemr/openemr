@@ -188,7 +188,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $requestIdentifier
      * @return $this
      */
-    public function setRequestIdentifier($requestIdentifier)
+    public function setRequestIdentifier($requestIdentifier): static
     {
         $this->requestIdentifier = $requestIdentifier;
         return $this;
@@ -208,7 +208,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -226,7 +226,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $moduleUri
      * @return $this
      */
-    public function setModuleUri($moduleUri)
+    public function setModuleUri($moduleUri): static
     {
         $this->moduleUri = $moduleUri;
         return $this;
@@ -244,7 +244,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $moduleCanonical
      * @return $this
      */
-    public function setModuleCanonical($moduleCanonical)
+    public function setModuleCanonical($moduleCanonical): static
     {
         $this->moduleCanonical = $moduleCanonical;
         return $this;
@@ -262,7 +262,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $moduleCodeableConcept
      * @return $this
      */
-    public function setModuleCodeableConcept($moduleCodeableConcept)
+    public function setModuleCodeableConcept($moduleCodeableConcept): static
     {
         $this->moduleCodeableConcept = $moduleCodeableConcept;
         return $this;
@@ -282,7 +282,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRGuidanceResponseStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -302,7 +302,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function setSubject($subject)
+    public function setSubject($subject): static
     {
         $this->subject = $subject;
         return $this;
@@ -322,7 +322,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $encounter
      * @return $this
      */
-    public function setEncounter($encounter)
+    public function setEncounter($encounter): static
     {
         $this->encounter = $encounter;
         return $this;
@@ -342,7 +342,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $occurrenceDateTime
      * @return $this
      */
-    public function setOccurrenceDateTime($occurrenceDateTime)
+    public function setOccurrenceDateTime($occurrenceDateTime): static
     {
         $this->occurrenceDateTime = $occurrenceDateTime;
         return $this;
@@ -362,7 +362,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $performer
      * @return $this
      */
-    public function setPerformer($performer)
+    public function setPerformer($performer): static
     {
         $this->performer = $performer;
         return $this;
@@ -382,7 +382,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $reasonCode
      * @return $this
      */
-    public function addReasonCode($reasonCode)
+    public function addReasonCode($reasonCode): static
     {
         $this->reasonCode[] = $reasonCode;
         return $this;
@@ -402,7 +402,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $reasonReference
      * @return $this
      */
-    public function addReasonReference($reasonReference)
+    public function addReasonReference($reasonReference): static
     {
         $this->reasonReference[] = $reasonReference;
         return $this;
@@ -422,7 +422,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $note
      * @return $this
      */
-    public function addNote($note)
+    public function addNote($note): static
     {
         $this->note[] = $note;
         return $this;
@@ -442,7 +442,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $evaluationMessage
      * @return $this
      */
-    public function addEvaluationMessage($evaluationMessage)
+    public function addEvaluationMessage($evaluationMessage): static
     {
         $this->evaluationMessage[] = $evaluationMessage;
         return $this;
@@ -462,7 +462,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $outputParameters
      * @return $this
      */
-    public function setOutputParameters($outputParameters)
+    public function setOutputParameters($outputParameters): static
     {
         $this->outputParameters = $outputParameters;
         return $this;
@@ -482,7 +482,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $result
      * @return $this
      */
-    public function setResult($result)
+    public function setResult($result): static
     {
         $this->result = $result;
         return $this;
@@ -502,7 +502,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDataRequirement $dataRequirement
      * @return $this
      */
-    public function addDataRequirement($dataRequirement)
+    public function addDataRequirement($dataRequirement): static
     {
         $this->dataRequirement[] = $dataRequirement;
         return $this;

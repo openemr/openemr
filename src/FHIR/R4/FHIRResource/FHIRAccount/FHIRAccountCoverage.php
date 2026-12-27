@@ -106,7 +106,7 @@ A coverage may only be responsible for specific types of charges, and the sequen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $coverage
      * @return $this
      */
-    public function setCoverage($coverage)
+    public function setCoverage($coverage): static
     {
         $this->coverage = $coverage;
         return $this;
@@ -126,7 +126,7 @@ A coverage may only be responsible for specific types of charges, and the sequen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $priority
      * @return $this
      */
-    public function setPriority($priority)
+    public function setPriority($priority): static
     {
         $this->priority = $priority;
         return $this;

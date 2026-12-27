@@ -191,7 +191,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -211,7 +211,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRLocationStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -231,7 +231,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $operationalStatus
      * @return $this
      */
-    public function setOperationalStatus($operationalStatus)
+    public function setOperationalStatus($operationalStatus): static
     {
         $this->operationalStatus = $operationalStatus;
         return $this;
@@ -251,7 +251,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -271,7 +271,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $alias
      * @return $this
      */
-    public function addAlias($alias)
+    public function addAlias($alias): static
     {
         $this->alias[] = $alias;
         return $this;
@@ -291,7 +291,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -311,7 +311,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRLocationMode $mode
      * @return $this
      */
-    public function setMode($mode)
+    public function setMode($mode): static
     {
         $this->mode = $mode;
         return $this;
@@ -331,7 +331,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function addType($type)
+    public function addType($type): static
     {
         $this->type[] = $type;
         return $this;
@@ -351,7 +351,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint $telecom
      * @return $this
      */
-    public function addTelecom($telecom)
+    public function addTelecom($telecom): static
     {
         $this->telecom[] = $telecom;
         return $this;
@@ -371,7 +371,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress $address
      * @return $this
      */
-    public function setAddress($address)
+    public function setAddress($address): static
     {
         $this->address = $address;
         return $this;
@@ -391,7 +391,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $physicalType
      * @return $this
      */
-    public function setPhysicalType($physicalType)
+    public function setPhysicalType($physicalType): static
     {
         $this->physicalType = $physicalType;
         return $this;
@@ -411,7 +411,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRLocation\FHIRLocationPosition $position
      * @return $this
      */
-    public function setPosition($position)
+    public function setPosition($position): static
     {
         $this->position = $position;
         return $this;
@@ -431,7 +431,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $managingOrganization
      * @return $this
      */
-    public function setManagingOrganization($managingOrganization)
+    public function setManagingOrganization($managingOrganization): static
     {
         $this->managingOrganization = $managingOrganization;
         return $this;
@@ -451,7 +451,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $partOf
      * @return $this
      */
-    public function setPartOf($partOf)
+    public function setPartOf($partOf): static
     {
         $this->partOf = $partOf;
         return $this;
@@ -471,7 +471,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRLocation\FHIRLocationHoursOfOperation $hoursOfOperation
      * @return $this
      */
-    public function addHoursOfOperation($hoursOfOperation)
+    public function addHoursOfOperation($hoursOfOperation): static
     {
         $this->hoursOfOperation[] = $hoursOfOperation;
         return $this;
@@ -491,7 +491,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $availabilityExceptions
      * @return $this
      */
-    public function setAvailabilityExceptions($availabilityExceptions)
+    public function setAvailabilityExceptions($availabilityExceptions): static
     {
         $this->availabilityExceptions = $availabilityExceptions;
         return $this;
@@ -511,7 +511,7 @@ class FHIRLocation extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $endpoint
      * @return $this
      */
-    public function addEndpoint($endpoint)
+    public function addEndpoint($endpoint): static
     {
         $this->endpoint[] = $endpoint;
         return $this;

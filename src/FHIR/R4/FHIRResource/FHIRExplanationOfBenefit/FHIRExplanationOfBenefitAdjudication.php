@@ -112,7 +112,7 @@ class FHIRExplanationOfBenefitAdjudication extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function setCategory($category)
+    public function setCategory($category): static
     {
         $this->category = $category;
         return $this;
@@ -132,7 +132,7 @@ class FHIRExplanationOfBenefitAdjudication extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $reason
      * @return $this
      */
-    public function setReason($reason)
+    public function setReason($reason): static
     {
         $this->reason = $reason;
         return $this;
@@ -152,7 +152,7 @@ class FHIRExplanationOfBenefitAdjudication extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $amount
      * @return $this
      */
-    public function setAmount($amount)
+    public function setAmount($amount): static
     {
         $this->amount = $amount;
         return $this;
@@ -172,7 +172,7 @@ class FHIRExplanationOfBenefitAdjudication extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;

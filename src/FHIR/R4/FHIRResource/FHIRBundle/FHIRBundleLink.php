@@ -100,7 +100,7 @@ class FHIRBundleLink extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $relation
      * @return $this
      */
-    public function setRelation($relation)
+    public function setRelation($relation): static
     {
         $this->relation = $relation;
         return $this;
@@ -120,7 +120,7 @@ class FHIRBundleLink extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $url
      * @return $this
      */
-    public function setUrl($url)
+    public function setUrl($url): static
     {
         $this->url = $url;
         return $this;

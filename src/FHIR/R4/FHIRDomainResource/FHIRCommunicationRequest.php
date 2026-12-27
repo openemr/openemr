@@ -225,7 +225,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -245,7 +245,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $basedOn
      * @return $this
      */
-    public function addBasedOn($basedOn)
+    public function addBasedOn($basedOn): static
     {
         $this->basedOn[] = $basedOn;
         return $this;
@@ -265,7 +265,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $replaces
      * @return $this
      */
-    public function addReplaces($replaces)
+    public function addReplaces($replaces): static
     {
         $this->replaces[] = $replaces;
         return $this;
@@ -285,7 +285,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $groupIdentifier
      * @return $this
      */
-    public function setGroupIdentifier($groupIdentifier)
+    public function setGroupIdentifier($groupIdentifier): static
     {
         $this->groupIdentifier = $groupIdentifier;
         return $this;
@@ -305,7 +305,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -325,7 +325,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $statusReason
      * @return $this
      */
-    public function setStatusReason($statusReason)
+    public function setStatusReason($statusReason): static
     {
         $this->statusReason = $statusReason;
         return $this;
@@ -345,7 +345,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function addCategory($category)
+    public function addCategory($category): static
     {
         $this->category[] = $category;
         return $this;
@@ -365,7 +365,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority $priority
      * @return $this
      */
-    public function setPriority($priority)
+    public function setPriority($priority): static
     {
         $this->priority = $priority;
         return $this;
@@ -385,7 +385,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $doNotPerform
      * @return $this
      */
-    public function setDoNotPerform($doNotPerform)
+    public function setDoNotPerform($doNotPerform): static
     {
         $this->doNotPerform = $doNotPerform;
         return $this;
@@ -405,7 +405,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $medium
      * @return $this
      */
-    public function addMedium($medium)
+    public function addMedium($medium): static
     {
         $this->medium[] = $medium;
         return $this;
@@ -425,7 +425,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function setSubject($subject)
+    public function setSubject($subject): static
     {
         $this->subject = $subject;
         return $this;
@@ -445,7 +445,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $about
      * @return $this
      */
-    public function addAbout($about)
+    public function addAbout($about): static
     {
         $this->about[] = $about;
         return $this;
@@ -465,7 +465,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $encounter
      * @return $this
      */
-    public function setEncounter($encounter)
+    public function setEncounter($encounter): static
     {
         $this->encounter = $encounter;
         return $this;
@@ -485,7 +485,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCommunicationRequest\FHIRCommunicationRequestPayload $payload
      * @return $this
      */
-    public function addPayload($payload)
+    public function addPayload($payload): static
     {
         $this->payload[] = $payload;
         return $this;
@@ -503,7 +503,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $occurrenceDateTime
      * @return $this
      */
-    public function setOccurrenceDateTime($occurrenceDateTime)
+    public function setOccurrenceDateTime($occurrenceDateTime): static
     {
         $this->occurrenceDateTime = $occurrenceDateTime;
         return $this;
@@ -521,7 +521,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $occurrencePeriod
      * @return $this
      */
-    public function setOccurrencePeriod($occurrencePeriod)
+    public function setOccurrencePeriod($occurrencePeriod): static
     {
         $this->occurrencePeriod = $occurrencePeriod;
         return $this;
@@ -541,7 +541,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $authoredOn
      * @return $this
      */
-    public function setAuthoredOn($authoredOn)
+    public function setAuthoredOn($authoredOn): static
     {
         $this->authoredOn = $authoredOn;
         return $this;
@@ -561,7 +561,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $requester
      * @return $this
      */
-    public function setRequester($requester)
+    public function setRequester($requester): static
     {
         $this->requester = $requester;
         return $this;
@@ -581,7 +581,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $recipient
      * @return $this
      */
-    public function addRecipient($recipient)
+    public function addRecipient($recipient): static
     {
         $this->recipient[] = $recipient;
         return $this;
@@ -601,7 +601,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $sender
      * @return $this
      */
-    public function setSender($sender)
+    public function setSender($sender): static
     {
         $this->sender = $sender;
         return $this;
@@ -621,7 +621,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $reasonCode
      * @return $this
      */
-    public function addReasonCode($reasonCode)
+    public function addReasonCode($reasonCode): static
     {
         $this->reasonCode[] = $reasonCode;
         return $this;
@@ -641,7 +641,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $reasonReference
      * @return $this
      */
-    public function addReasonReference($reasonReference)
+    public function addReasonReference($reasonReference): static
     {
         $this->reasonReference[] = $reasonReference;
         return $this;
@@ -661,7 +661,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $note
      * @return $this
      */
-    public function addNote($note)
+    public function addNote($note): static
     {
         $this->note[] = $note;
         return $this;

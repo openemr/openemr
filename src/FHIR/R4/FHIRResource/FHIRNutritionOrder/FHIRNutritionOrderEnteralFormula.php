@@ -142,7 +142,7 @@ class FHIRNutritionOrderEnteralFormula extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $baseFormulaType
      * @return $this
      */
-    public function setBaseFormulaType($baseFormulaType)
+    public function setBaseFormulaType($baseFormulaType): static
     {
         $this->baseFormulaType = $baseFormulaType;
         return $this;
@@ -162,7 +162,7 @@ class FHIRNutritionOrderEnteralFormula extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $baseFormulaProductName
      * @return $this
      */
-    public function setBaseFormulaProductName($baseFormulaProductName)
+    public function setBaseFormulaProductName($baseFormulaProductName): static
     {
         $this->baseFormulaProductName = $baseFormulaProductName;
         return $this;
@@ -182,7 +182,7 @@ class FHIRNutritionOrderEnteralFormula extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $additiveType
      * @return $this
      */
-    public function setAdditiveType($additiveType)
+    public function setAdditiveType($additiveType): static
     {
         $this->additiveType = $additiveType;
         return $this;
@@ -202,7 +202,7 @@ class FHIRNutritionOrderEnteralFormula extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $additiveProductName
      * @return $this
      */
-    public function setAdditiveProductName($additiveProductName)
+    public function setAdditiveProductName($additiveProductName): static
     {
         $this->additiveProductName = $additiveProductName;
         return $this;
@@ -222,7 +222,7 @@ class FHIRNutritionOrderEnteralFormula extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $caloricDensity
      * @return $this
      */
-    public function setCaloricDensity($caloricDensity)
+    public function setCaloricDensity($caloricDensity): static
     {
         $this->caloricDensity = $caloricDensity;
         return $this;
@@ -242,7 +242,7 @@ class FHIRNutritionOrderEnteralFormula extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $routeofAdministration
      * @return $this
      */
-    public function setRouteofAdministration($routeofAdministration)
+    public function setRouteofAdministration($routeofAdministration): static
     {
         $this->routeofAdministration = $routeofAdministration;
         return $this;
@@ -262,7 +262,7 @@ class FHIRNutritionOrderEnteralFormula extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRNutritionOrder\FHIRNutritionOrderAdministration $administration
      * @return $this
      */
-    public function addAdministration($administration)
+    public function addAdministration($administration): static
     {
         $this->administration[] = $administration;
         return $this;
@@ -282,7 +282,7 @@ class FHIRNutritionOrderEnteralFormula extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $maxVolumeToDeliver
      * @return $this
      */
-    public function setMaxVolumeToDeliver($maxVolumeToDeliver)
+    public function setMaxVolumeToDeliver($maxVolumeToDeliver): static
     {
         $this->maxVolumeToDeliver = $maxVolumeToDeliver;
         return $this;
@@ -302,7 +302,7 @@ class FHIRNutritionOrderEnteralFormula extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $administrationInstruction
      * @return $this
      */
-    public function setAdministrationInstruction($administrationInstruction)
+    public function setAdministrationInstruction($administrationInstruction): static
     {
         $this->administrationInstruction = $administrationInstruction;
         return $this;

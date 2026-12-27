@@ -124,7 +124,7 @@ class FHIRBundleRequest extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRHTTPVerb $method
      * @return $this
      */
-    public function setMethod($method)
+    public function setMethod($method): static
     {
         $this->method = $method;
         return $this;
@@ -144,7 +144,7 @@ class FHIRBundleRequest extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $url
      * @return $this
      */
-    public function setUrl($url)
+    public function setUrl($url): static
     {
         $this->url = $url;
         return $this;
@@ -164,7 +164,7 @@ class FHIRBundleRequest extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $ifNoneMatch
      * @return $this
      */
-    public function setIfNoneMatch($ifNoneMatch)
+    public function setIfNoneMatch($ifNoneMatch): static
     {
         $this->ifNoneMatch = $ifNoneMatch;
         return $this;
@@ -184,7 +184,7 @@ class FHIRBundleRequest extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $ifModifiedSince
      * @return $this
      */
-    public function setIfModifiedSince($ifModifiedSince)
+    public function setIfModifiedSince($ifModifiedSince): static
     {
         $this->ifModifiedSince = $ifModifiedSince;
         return $this;
@@ -204,7 +204,7 @@ class FHIRBundleRequest extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $ifMatch
      * @return $this
      */
-    public function setIfMatch($ifMatch)
+    public function setIfMatch($ifMatch): static
     {
         $this->ifMatch = $ifMatch;
         return $this;
@@ -224,7 +224,7 @@ class FHIRBundleRequest extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $ifNoneExist
      * @return $this
      */
-    public function setIfNoneExist($ifNoneExist)
+    public function setIfNoneExist($ifNoneExist): static
     {
         $this->ifNoneExist = $ifNoneExist;
         return $this;

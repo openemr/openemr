@@ -126,7 +126,7 @@ class FHIRImmunizationProtocolApplied extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $series
      * @return $this
      */
-    public function setSeries($series)
+    public function setSeries($series): static
     {
         $this->series = $series;
         return $this;
@@ -146,7 +146,7 @@ class FHIRImmunizationProtocolApplied extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $authority
      * @return $this
      */
-    public function setAuthority($authority)
+    public function setAuthority($authority): static
     {
         $this->authority = $authority;
         return $this;
@@ -166,7 +166,7 @@ class FHIRImmunizationProtocolApplied extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $targetDisease
      * @return $this
      */
-    public function addTargetDisease($targetDisease)
+    public function addTargetDisease($targetDisease): static
     {
         $this->targetDisease[] = $targetDisease;
         return $this;
@@ -184,7 +184,7 @@ class FHIRImmunizationProtocolApplied extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $doseNumberPositiveInt
      * @return $this
      */
-    public function setDoseNumberPositiveInt($doseNumberPositiveInt)
+    public function setDoseNumberPositiveInt($doseNumberPositiveInt): static
     {
         $this->doseNumberPositiveInt = $doseNumberPositiveInt;
         return $this;
@@ -202,7 +202,7 @@ class FHIRImmunizationProtocolApplied extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $doseNumberString
      * @return $this
      */
-    public function setDoseNumberString($doseNumberString)
+    public function setDoseNumberString($doseNumberString): static
     {
         $this->doseNumberString = $doseNumberString;
         return $this;
@@ -220,7 +220,7 @@ class FHIRImmunizationProtocolApplied extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $seriesDosesPositiveInt
      * @return $this
      */
-    public function setSeriesDosesPositiveInt($seriesDosesPositiveInt)
+    public function setSeriesDosesPositiveInt($seriesDosesPositiveInt): static
     {
         $this->seriesDosesPositiveInt = $seriesDosesPositiveInt;
         return $this;
@@ -238,7 +238,7 @@ class FHIRImmunizationProtocolApplied extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $seriesDosesString
      * @return $this
      */
-    public function setSeriesDosesString($seriesDosesString)
+    public function setSeriesDosesString($seriesDosesString): static
     {
         $this->seriesDosesString = $seriesDosesString;
         return $this;

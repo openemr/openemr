@@ -106,7 +106,7 @@ class FHIRMeasurePopulation extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -126,7 +126,7 @@ class FHIRMeasurePopulation extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -146,7 +146,7 @@ class FHIRMeasurePopulation extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression $criteria
      * @return $this
      */
-    public function setCriteria($criteria)
+    public function setCriteria($criteria): static
     {
         $this->criteria = $criteria;
         return $this;

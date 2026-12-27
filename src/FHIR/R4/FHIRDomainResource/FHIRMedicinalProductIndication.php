@@ -143,7 +143,7 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function addSubject($subject)
+    public function addSubject($subject): static
     {
         $this->subject[] = $subject;
         return $this;
@@ -163,7 +163,7 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $diseaseSymptomProcedure
      * @return $this
      */
-    public function setDiseaseSymptomProcedure($diseaseSymptomProcedure)
+    public function setDiseaseSymptomProcedure($diseaseSymptomProcedure): static
     {
         $this->diseaseSymptomProcedure = $diseaseSymptomProcedure;
         return $this;
@@ -183,7 +183,7 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $diseaseStatus
      * @return $this
      */
-    public function setDiseaseStatus($diseaseStatus)
+    public function setDiseaseStatus($diseaseStatus): static
     {
         $this->diseaseStatus = $diseaseStatus;
         return $this;
@@ -203,7 +203,7 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $comorbidity
      * @return $this
      */
-    public function addComorbidity($comorbidity)
+    public function addComorbidity($comorbidity): static
     {
         $this->comorbidity[] = $comorbidity;
         return $this;
@@ -223,7 +223,7 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $intendedEffect
      * @return $this
      */
-    public function setIntendedEffect($intendedEffect)
+    public function setIntendedEffect($intendedEffect): static
     {
         $this->intendedEffect = $intendedEffect;
         return $this;
@@ -243,7 +243,7 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $duration
      * @return $this
      */
-    public function setDuration($duration)
+    public function setDuration($duration): static
     {
         $this->duration = $duration;
         return $this;
@@ -263,7 +263,7 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductIndication\FHIRMedicinalProductIndicationOtherTherapy $otherTherapy
      * @return $this
      */
-    public function addOtherTherapy($otherTherapy)
+    public function addOtherTherapy($otherTherapy): static
     {
         $this->otherTherapy[] = $otherTherapy;
         return $this;
@@ -283,7 +283,7 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $undesirableEffect
      * @return $this
      */
-    public function addUndesirableEffect($undesirableEffect)
+    public function addUndesirableEffect($undesirableEffect): static
     {
         $this->undesirableEffect[] = $undesirableEffect;
         return $this;
@@ -303,7 +303,7 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPopulation $population
      * @return $this
      */
-    public function addPopulation($population)
+    public function addPopulation($population): static
     {
         $this->population[] = $population;
         return $this;

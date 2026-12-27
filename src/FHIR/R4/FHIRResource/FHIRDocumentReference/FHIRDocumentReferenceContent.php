@@ -100,7 +100,7 @@ class FHIRDocumentReferenceContent extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $attachment
      * @return $this
      */
-    public function setAttachment($attachment)
+    public function setAttachment($attachment): static
     {
         $this->attachment = $attachment;
         return $this;
@@ -120,7 +120,7 @@ class FHIRDocumentReferenceContent extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $format
      * @return $this
      */
-    public function setFormat($format)
+    public function setFormat($format): static
     {
         $this->format = $format;
         return $this;

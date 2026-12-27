@@ -131,7 +131,7 @@ class FHIRSubscription extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSubscriptionStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -151,7 +151,7 @@ class FHIRSubscription extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint $contact
      * @return $this
      */
-    public function addContact($contact)
+    public function addContact($contact): static
     {
         $this->contact[] = $contact;
         return $this;
@@ -171,7 +171,7 @@ class FHIRSubscription extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $end
      * @return $this
      */
-    public function setEnd($end)
+    public function setEnd($end): static
     {
         $this->end = $end;
         return $this;
@@ -191,7 +191,7 @@ class FHIRSubscription extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $reason
      * @return $this
      */
-    public function setReason($reason)
+    public function setReason($reason): static
     {
         $this->reason = $reason;
         return $this;
@@ -211,7 +211,7 @@ class FHIRSubscription extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $criteria
      * @return $this
      */
-    public function setCriteria($criteria)
+    public function setCriteria($criteria): static
     {
         $this->criteria = $criteria;
         return $this;
@@ -231,7 +231,7 @@ class FHIRSubscription extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $error
      * @return $this
      */
-    public function setError($error)
+    public function setError($error): static
     {
         $this->error = $error;
         return $this;
@@ -251,7 +251,7 @@ class FHIRSubscription extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubscription\FHIRSubscriptionChannel $channel
      * @return $this
      */
-    public function setChannel($channel)
+    public function setChannel($channel): static
     {
         $this->channel = $channel;
         return $this;

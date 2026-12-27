@@ -225,7 +225,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -245,7 +245,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDeviceDefinition\FHIRDeviceDefinitionUdiDeviceIdentifier $udiDeviceIdentifier
      * @return $this
      */
-    public function addUdiDeviceIdentifier($udiDeviceIdentifier)
+    public function addUdiDeviceIdentifier($udiDeviceIdentifier): static
     {
         $this->udiDeviceIdentifier[] = $udiDeviceIdentifier;
         return $this;
@@ -263,7 +263,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $manufacturerString
      * @return $this
      */
-    public function setManufacturerString($manufacturerString)
+    public function setManufacturerString($manufacturerString): static
     {
         $this->manufacturerString = $manufacturerString;
         return $this;
@@ -281,7 +281,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $manufacturerReference
      * @return $this
      */
-    public function setManufacturerReference($manufacturerReference)
+    public function setManufacturerReference($manufacturerReference): static
     {
         $this->manufacturerReference = $manufacturerReference;
         return $this;
@@ -301,7 +301,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDeviceDefinition\FHIRDeviceDefinitionDeviceName $deviceName
      * @return $this
      */
-    public function addDeviceName($deviceName)
+    public function addDeviceName($deviceName): static
     {
         $this->deviceName[] = $deviceName;
         return $this;
@@ -321,7 +321,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $modelNumber
      * @return $this
      */
-    public function setModelNumber($modelNumber)
+    public function setModelNumber($modelNumber): static
     {
         $this->modelNumber = $modelNumber;
         return $this;
@@ -341,7 +341,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -361,7 +361,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDeviceDefinition\FHIRDeviceDefinitionSpecialization $specialization
      * @return $this
      */
-    public function addSpecialization($specialization)
+    public function addSpecialization($specialization): static
     {
         $this->specialization[] = $specialization;
         return $this;
@@ -381,7 +381,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $version
      * @return $this
      */
-    public function addVersion($version)
+    public function addVersion($version): static
     {
         $this->version[] = $version;
         return $this;
@@ -401,7 +401,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $safety
      * @return $this
      */
-    public function addSafety($safety)
+    public function addSafety($safety): static
     {
         $this->safety[] = $safety;
         return $this;
@@ -421,7 +421,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRProductShelfLife $shelfLifeStorage
      * @return $this
      */
-    public function addShelfLifeStorage($shelfLifeStorage)
+    public function addShelfLifeStorage($shelfLifeStorage): static
     {
         $this->shelfLifeStorage[] = $shelfLifeStorage;
         return $this;
@@ -441,7 +441,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRProdCharacteristic $physicalCharacteristics
      * @return $this
      */
-    public function setPhysicalCharacteristics($physicalCharacteristics)
+    public function setPhysicalCharacteristics($physicalCharacteristics): static
     {
         $this->physicalCharacteristics = $physicalCharacteristics;
         return $this;
@@ -461,7 +461,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $languageCode
      * @return $this
      */
-    public function addLanguageCode($languageCode)
+    public function addLanguageCode($languageCode): static
     {
         $this->languageCode[] = $languageCode;
         return $this;
@@ -481,7 +481,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDeviceDefinition\FHIRDeviceDefinitionCapability $capability
      * @return $this
      */
-    public function addCapability($capability)
+    public function addCapability($capability): static
     {
         $this->capability[] = $capability;
         return $this;
@@ -501,7 +501,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDeviceDefinition\FHIRDeviceDefinitionProperty $property
      * @return $this
      */
-    public function addProperty($property)
+    public function addProperty($property): static
     {
         $this->property[] = $property;
         return $this;
@@ -521,7 +521,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $owner
      * @return $this
      */
-    public function setOwner($owner)
+    public function setOwner($owner): static
     {
         $this->owner = $owner;
         return $this;
@@ -541,7 +541,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint $contact
      * @return $this
      */
-    public function addContact($contact)
+    public function addContact($contact): static
     {
         $this->contact[] = $contact;
         return $this;
@@ -561,7 +561,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $url
      * @return $this
      */
-    public function setUrl($url)
+    public function setUrl($url): static
     {
         $this->url = $url;
         return $this;
@@ -581,7 +581,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $onlineInformation
      * @return $this
      */
-    public function setOnlineInformation($onlineInformation)
+    public function setOnlineInformation($onlineInformation): static
     {
         $this->onlineInformation = $onlineInformation;
         return $this;
@@ -601,7 +601,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $note
      * @return $this
      */
-    public function addNote($note)
+    public function addNote($note): static
     {
         $this->note[] = $note;
         return $this;
@@ -621,7 +621,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -641,7 +641,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $parentDevice
      * @return $this
      */
-    public function setParentDevice($parentDevice)
+    public function setParentDevice($parentDevice): static
     {
         $this->parentDevice = $parentDevice;
         return $this;
@@ -661,7 +661,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDeviceDefinition\FHIRDeviceDefinitionMaterial $material
      * @return $this
      */
-    public function addMaterial($material)
+    public function addMaterial($material): static
     {
         $this->material[] = $material;
         return $this;

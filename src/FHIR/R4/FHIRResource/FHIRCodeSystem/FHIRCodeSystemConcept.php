@@ -124,7 +124,7 @@ class FHIRCodeSystemConcept extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -144,7 +144,7 @@ class FHIRCodeSystemConcept extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $display
      * @return $this
      */
-    public function setDisplay($display)
+    public function setDisplay($display): static
     {
         $this->display = $display;
         return $this;
@@ -164,7 +164,7 @@ class FHIRCodeSystemConcept extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $definition
      * @return $this
      */
-    public function setDefinition($definition)
+    public function setDefinition($definition): static
     {
         $this->definition = $definition;
         return $this;
@@ -184,7 +184,7 @@ class FHIRCodeSystemConcept extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCodeSystem\FHIRCodeSystemDesignation $designation
      * @return $this
      */
-    public function addDesignation($designation)
+    public function addDesignation($designation): static
     {
         $this->designation[] = $designation;
         return $this;
@@ -204,7 +204,7 @@ class FHIRCodeSystemConcept extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCodeSystem\FHIRCodeSystemProperty1 $property
      * @return $this
      */
-    public function addProperty($property)
+    public function addProperty($property): static
     {
         $this->property[] = $property;
         return $this;
@@ -224,7 +224,7 @@ class FHIRCodeSystemConcept extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCodeSystem\FHIRCodeSystemConcept $concept
      * @return $this
      */
-    public function addConcept($concept)
+    public function addConcept($concept): static
     {
         $this->concept[] = $concept;
         return $this;

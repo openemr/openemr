@@ -100,7 +100,7 @@ class FHIRBundleSearch extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSearchEntryMode $mode
      * @return $this
      */
-    public function setMode($mode)
+    public function setMode($mode): static
     {
         $this->mode = $mode;
         return $this;
@@ -120,7 +120,7 @@ class FHIRBundleSearch extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $score
      * @return $this
      */
-    public function setScore($score)
+    public function setScore($score): static
     {
         $this->score = $score;
         return $this;

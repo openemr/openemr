@@ -100,7 +100,7 @@ class FHIRMedicinalProductPharmaceuticalCharacteristics extends FHIRBackboneElem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -120,7 +120,7 @@ class FHIRMedicinalProductPharmaceuticalCharacteristics extends FHIRBackboneElem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;

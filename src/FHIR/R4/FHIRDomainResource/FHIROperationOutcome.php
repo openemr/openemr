@@ -95,7 +95,7 @@ class FHIROperationOutcome extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIROperationOutcome\FHIROperationOutcomeIssue $issue
      * @return $this
      */
-    public function addIssue($issue)
+    public function addIssue($issue): static
     {
         $this->issue[] = $issue;
         return $this;

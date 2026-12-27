@@ -100,7 +100,7 @@ class FHIRMeasureReportStratifier extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function addCode($code)
+    public function addCode($code): static
     {
         $this->code[] = $code;
         return $this;
@@ -120,7 +120,7 @@ class FHIRMeasureReportStratifier extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMeasureReport\FHIRMeasureReportStratum $stratum
      * @return $this
      */
-    public function addStratum($stratum)
+    public function addStratum($stratum): static
     {
         $this->stratum[] = $stratum;
         return $this;

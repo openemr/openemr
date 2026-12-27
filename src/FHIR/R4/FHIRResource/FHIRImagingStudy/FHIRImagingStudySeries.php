@@ -160,7 +160,7 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $uid
      * @return $this
      */
-    public function setUid($uid)
+    public function setUid($uid): static
     {
         $this->uid = $uid;
         return $this;
@@ -180,7 +180,7 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $number
      * @return $this
      */
-    public function setNumber($number)
+    public function setNumber($number): static
     {
         $this->number = $number;
         return $this;
@@ -200,7 +200,7 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $modality
      * @return $this
      */
-    public function setModality($modality)
+    public function setModality($modality): static
     {
         $this->modality = $modality;
         return $this;
@@ -220,7 +220,7 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -240,7 +240,7 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $numberOfInstances
      * @return $this
      */
-    public function setNumberOfInstances($numberOfInstances)
+    public function setNumberOfInstances($numberOfInstances): static
     {
         $this->numberOfInstances = $numberOfInstances;
         return $this;
@@ -260,7 +260,7 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $endpoint
      * @return $this
      */
-    public function addEndpoint($endpoint)
+    public function addEndpoint($endpoint): static
     {
         $this->endpoint[] = $endpoint;
         return $this;
@@ -280,7 +280,7 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $bodySite
      * @return $this
      */
-    public function setBodySite($bodySite)
+    public function setBodySite($bodySite): static
     {
         $this->bodySite = $bodySite;
         return $this;
@@ -300,7 +300,7 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $laterality
      * @return $this
      */
-    public function setLaterality($laterality)
+    public function setLaterality($laterality): static
     {
         $this->laterality = $laterality;
         return $this;
@@ -320,7 +320,7 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $specimen
      * @return $this
      */
-    public function addSpecimen($specimen)
+    public function addSpecimen($specimen): static
     {
         $this->specimen[] = $specimen;
         return $this;
@@ -340,7 +340,7 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $started
      * @return $this
      */
-    public function setStarted($started)
+    public function setStarted($started): static
     {
         $this->started = $started;
         return $this;
@@ -360,7 +360,7 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRImagingStudy\FHIRImagingStudyPerformer $performer
      * @return $this
      */
-    public function addPerformer($performer)
+    public function addPerformer($performer): static
     {
         $this->performer[] = $performer;
         return $this;
@@ -380,7 +380,7 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRImagingStudy\FHIRImagingStudyInstance $instance
      * @return $this
      */
-    public function addInstance($instance)
+    public function addInstance($instance): static
     {
         $this->instance[] = $instance;
         return $this;

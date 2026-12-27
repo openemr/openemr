@@ -100,7 +100,7 @@ class FHIRAdverseEventSuspectEntity extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $instance
      * @return $this
      */
-    public function setInstance($instance)
+    public function setInstance($instance): static
     {
         $this->instance = $instance;
         return $this;
@@ -120,7 +120,7 @@ class FHIRAdverseEventSuspectEntity extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRAdverseEvent\FHIRAdverseEventCausality $causality
      * @return $this
      */
-    public function addCausality($causality)
+    public function addCausality($causality): static
     {
         $this->causality[] = $causality;
         return $this;

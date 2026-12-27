@@ -114,7 +114,7 @@ class FHIRDeviceRequestParameter extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -132,7 +132,7 @@ class FHIRDeviceRequestParameter extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $valueCodeableConcept
      * @return $this
      */
-    public function setValueCodeableConcept($valueCodeableConcept)
+    public function setValueCodeableConcept($valueCodeableConcept): static
     {
         $this->valueCodeableConcept = $valueCodeableConcept;
         return $this;
@@ -150,7 +150,7 @@ class FHIRDeviceRequestParameter extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $valueQuantity
      * @return $this
      */
-    public function setValueQuantity($valueQuantity)
+    public function setValueQuantity($valueQuantity): static
     {
         $this->valueQuantity = $valueQuantity;
         return $this;
@@ -168,7 +168,7 @@ class FHIRDeviceRequestParameter extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $valueRange
      * @return $this
      */
-    public function setValueRange($valueRange)
+    public function setValueRange($valueRange): static
     {
         $this->valueRange = $valueRange;
         return $this;
@@ -186,7 +186,7 @@ class FHIRDeviceRequestParameter extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $valueBoolean
      * @return $this
      */
-    public function setValueBoolean($valueBoolean)
+    public function setValueBoolean($valueBoolean): static
     {
         $this->valueBoolean = $valueBoolean;
         return $this;

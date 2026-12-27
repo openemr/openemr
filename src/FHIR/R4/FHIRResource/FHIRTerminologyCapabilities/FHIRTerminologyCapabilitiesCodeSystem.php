@@ -106,7 +106,7 @@ class FHIRTerminologyCapabilitiesCodeSystem extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $uri
      * @return $this
      */
-    public function setUri($uri)
+    public function setUri($uri): static
     {
         $this->uri = $uri;
         return $this;
@@ -126,7 +126,7 @@ class FHIRTerminologyCapabilitiesCodeSystem extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTerminologyCapabilities\FHIRTerminologyCapabilitiesVersion $version
      * @return $this
      */
-    public function addVersion($version)
+    public function addVersion($version): static
     {
         $this->version[] = $version;
         return $this;
@@ -146,7 +146,7 @@ class FHIRTerminologyCapabilitiesCodeSystem extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $subsumption
      * @return $this
      */
-    public function setSubsumption($subsumption)
+    public function setSubsumption($subsumption): static
     {
         $this->subsumption = $subsumption;
         return $this;

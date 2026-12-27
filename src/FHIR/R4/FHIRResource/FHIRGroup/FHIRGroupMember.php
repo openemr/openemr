@@ -106,7 +106,7 @@ class FHIRGroupMember extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $entity
      * @return $this
      */
-    public function setEntity($entity)
+    public function setEntity($entity): static
     {
         $this->entity = $entity;
         return $this;
@@ -126,7 +126,7 @@ class FHIRGroupMember extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -146,7 +146,7 @@ class FHIRGroupMember extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $inactive
      * @return $this
      */
-    public function setInactive($inactive)
+    public function setInactive($inactive): static
     {
         $this->inactive = $inactive;
         return $this;

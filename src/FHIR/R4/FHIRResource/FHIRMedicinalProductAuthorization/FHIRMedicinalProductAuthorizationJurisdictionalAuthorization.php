@@ -118,7 +118,7 @@ class FHIRMedicinalProductAuthorizationJurisdictionalAuthorization extends FHIRB
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -138,7 +138,7 @@ class FHIRMedicinalProductAuthorizationJurisdictionalAuthorization extends FHIRB
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $country
      * @return $this
      */
-    public function setCountry($country)
+    public function setCountry($country): static
     {
         $this->country = $country;
         return $this;
@@ -158,7 +158,7 @@ class FHIRMedicinalProductAuthorizationJurisdictionalAuthorization extends FHIRB
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $jurisdiction
      * @return $this
      */
-    public function addJurisdiction($jurisdiction)
+    public function addJurisdiction($jurisdiction): static
     {
         $this->jurisdiction[] = $jurisdiction;
         return $this;
@@ -178,7 +178,7 @@ class FHIRMedicinalProductAuthorizationJurisdictionalAuthorization extends FHIRB
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $legalStatusOfSupply
      * @return $this
      */
-    public function setLegalStatusOfSupply($legalStatusOfSupply)
+    public function setLegalStatusOfSupply($legalStatusOfSupply): static
     {
         $this->legalStatusOfSupply = $legalStatusOfSupply;
         return $this;
@@ -198,7 +198,7 @@ class FHIRMedicinalProductAuthorizationJurisdictionalAuthorization extends FHIRB
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $validityPeriod
      * @return $this
      */
-    public function setValidityPeriod($validityPeriod)
+    public function setValidityPeriod($validityPeriod): static
     {
         $this->validityPeriod = $validityPeriod;
         return $this;

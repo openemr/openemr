@@ -96,7 +96,7 @@ class FHIRSpecimenDefinitionAdditive extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $additiveCodeableConcept
      * @return $this
      */
-    public function setAdditiveCodeableConcept($additiveCodeableConcept)
+    public function setAdditiveCodeableConcept($additiveCodeableConcept): static
     {
         $this->additiveCodeableConcept = $additiveCodeableConcept;
         return $this;
@@ -114,7 +114,7 @@ class FHIRSpecimenDefinitionAdditive extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $additiveReference
      * @return $this
      */
-    public function setAdditiveReference($additiveReference)
+    public function setAdditiveReference($additiveReference): static
     {
         $this->additiveReference = $additiveReference;
         return $this;

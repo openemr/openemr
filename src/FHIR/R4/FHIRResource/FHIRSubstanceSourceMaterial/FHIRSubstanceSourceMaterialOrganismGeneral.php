@@ -112,7 +112,7 @@ class FHIRSubstanceSourceMaterialOrganismGeneral extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $kingdom
      * @return $this
      */
-    public function setKingdom($kingdom)
+    public function setKingdom($kingdom): static
     {
         $this->kingdom = $kingdom;
         return $this;
@@ -132,7 +132,7 @@ class FHIRSubstanceSourceMaterialOrganismGeneral extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $phylum
      * @return $this
      */
-    public function setPhylum($phylum)
+    public function setPhylum($phylum): static
     {
         $this->phylum = $phylum;
         return $this;
@@ -152,7 +152,7 @@ class FHIRSubstanceSourceMaterialOrganismGeneral extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $class
      * @return $this
      */
-    public function setClass($class)
+    public function setClass($class): static
     {
         $this->class = $class;
         return $this;
@@ -172,7 +172,7 @@ class FHIRSubstanceSourceMaterialOrganismGeneral extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $order
      * @return $this
      */
-    public function setOrder($order)
+    public function setOrder($order): static
     {
         $this->order = $order;
         return $this;

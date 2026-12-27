@@ -112,7 +112,7 @@ class FHIRListEntry extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $flag
      * @return $this
      */
-    public function setFlag($flag)
+    public function setFlag($flag): static
     {
         $this->flag = $flag;
         return $this;
@@ -132,7 +132,7 @@ class FHIRListEntry extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $deleted
      * @return $this
      */
-    public function setDeleted($deleted)
+    public function setDeleted($deleted): static
     {
         $this->deleted = $deleted;
         return $this;
@@ -152,7 +152,7 @@ class FHIRListEntry extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -172,7 +172,7 @@ class FHIRListEntry extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $item
      * @return $this
      */
-    public function setItem($item)
+    public function setItem($item): static
     {
         $this->item = $item;
         return $this;

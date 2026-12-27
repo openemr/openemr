@@ -100,7 +100,7 @@ class FHIRSubstanceSourceMaterialPartDescription extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $part
      * @return $this
      */
-    public function setPart($part)
+    public function setPart($part): static
     {
         $this->part = $part;
         return $this;
@@ -120,7 +120,7 @@ class FHIRSubstanceSourceMaterialPartDescription extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $partLocation
      * @return $this
      */
-    public function setPartLocation($partLocation)
+    public function setPartLocation($partLocation): static
     {
         $this->partLocation = $partLocation;
         return $this;

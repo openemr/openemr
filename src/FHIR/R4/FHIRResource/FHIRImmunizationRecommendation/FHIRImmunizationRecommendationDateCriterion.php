@@ -100,7 +100,7 @@ class FHIRImmunizationRecommendationDateCriterion extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -120,7 +120,7 @@ class FHIRImmunizationRecommendationDateCriterion extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;

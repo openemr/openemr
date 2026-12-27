@@ -148,7 +148,7 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $supportingInfoSequence
      * @return $this
      */
-    public function addSupportingInfoSequence($supportingInfoSequence)
+    public function addSupportingInfoSequence($supportingInfoSequence): static
     {
         $this->supportingInfoSequence[] = $supportingInfoSequence;
         return $this;
@@ -168,7 +168,7 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function setCategory($category)
+    public function setCategory($category): static
     {
         $this->category = $category;
         return $this;
@@ -188,7 +188,7 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $productOrService
      * @return $this
      */
-    public function setProductOrService($productOrService)
+    public function setProductOrService($productOrService): static
     {
         $this->productOrService = $productOrService;
         return $this;
@@ -208,7 +208,7 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $modifier
      * @return $this
      */
-    public function addModifier($modifier)
+    public function addModifier($modifier): static
     {
         $this->modifier[] = $modifier;
         return $this;
@@ -228,7 +228,7 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $provider
      * @return $this
      */
-    public function setProvider($provider)
+    public function setProvider($provider): static
     {
         $this->provider = $provider;
         return $this;
@@ -248,7 +248,7 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -268,7 +268,7 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $unitPrice
      * @return $this
      */
-    public function setUnitPrice($unitPrice)
+    public function setUnitPrice($unitPrice): static
     {
         $this->unitPrice = $unitPrice;
         return $this;
@@ -288,7 +288,7 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $facility
      * @return $this
      */
-    public function setFacility($facility)
+    public function setFacility($facility): static
     {
         $this->facility = $facility;
         return $this;
@@ -308,7 +308,7 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCoverageEligibilityRequest\FHIRCoverageEligibilityRequestDiagnosis $diagnosis
      * @return $this
      */
-    public function addDiagnosis($diagnosis)
+    public function addDiagnosis($diagnosis): static
     {
         $this->diagnosis[] = $diagnosis;
         return $this;
@@ -328,7 +328,7 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $detail
      * @return $this
      */
-    public function addDetail($detail)
+    public function addDetail($detail): static
     {
         $this->detail[] = $detail;
         return $this;

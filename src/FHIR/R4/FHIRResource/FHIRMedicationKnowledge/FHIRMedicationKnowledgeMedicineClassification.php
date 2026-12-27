@@ -100,7 +100,7 @@ class FHIRMedicationKnowledgeMedicineClassification extends FHIRBackboneElement 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -120,7 +120,7 @@ class FHIRMedicationKnowledgeMedicineClassification extends FHIRBackboneElement 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $classification
      * @return $this
      */
-    public function addClassification($classification)
+    public function addClassification($classification): static
     {
         $this->classification[] = $classification;
         return $this;

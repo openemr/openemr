@@ -133,9 +133,9 @@ class PatientDocumentCreateCCDAEvent extends Event
 
     /**
      * @param string $format
-     * @return PatientDocumentCreateCCDAEvent
+     * @return $this
      */
-    public function setFormat($format)
+    public function setFormat($format): static
     {
         $this->format = $format;
         return $this;
@@ -248,9 +248,9 @@ class PatientDocumentCreateCCDAEvent extends Event
 
     /**
      * @param string $documentType The c-cda document type to generate options are "ccd", "careplan", "toc", "referral"
-     * @return PatientDocumentCreateCCDAEvent
+     * @return $this
      */
-    public function setDocumentType($documentType)
+    public function setDocumentType($documentType): static
     {
         $this->documentType = $documentType;
         return $this;

@@ -106,7 +106,7 @@ class FHIRTestReportTest extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -126,7 +126,7 @@ class FHIRTestReportTest extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -146,7 +146,7 @@ class FHIRTestReportTest extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestReport\FHIRTestReportAction1 $action
      * @return $this
      */
-    public function addAction($action)
+    public function addAction($action): static
     {
         $this->action[] = $action;
         return $this;

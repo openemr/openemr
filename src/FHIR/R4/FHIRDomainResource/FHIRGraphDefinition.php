@@ -179,7 +179,7 @@ class FHIRGraphDefinition extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $url
      * @return $this
      */
-    public function setUrl($url)
+    public function setUrl($url): static
     {
         $this->url = $url;
         return $this;
@@ -199,7 +199,7 @@ class FHIRGraphDefinition extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $version
      * @return $this
      */
-    public function setVersion($version)
+    public function setVersion($version): static
     {
         $this->version = $version;
         return $this;
@@ -219,7 +219,7 @@ class FHIRGraphDefinition extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -239,7 +239,7 @@ class FHIRGraphDefinition extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -259,7 +259,7 @@ class FHIRGraphDefinition extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $experimental
      * @return $this
      */
-    public function setExperimental($experimental)
+    public function setExperimental($experimental): static
     {
         $this->experimental = $experimental;
         return $this;
@@ -279,7 +279,7 @@ class FHIRGraphDefinition extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -299,7 +299,7 @@ class FHIRGraphDefinition extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $publisher
      * @return $this
      */
-    public function setPublisher($publisher)
+    public function setPublisher($publisher): static
     {
         $this->publisher = $publisher;
         return $this;
@@ -319,7 +319,7 @@ class FHIRGraphDefinition extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactDetail $contact
      * @return $this
      */
-    public function addContact($contact)
+    public function addContact($contact): static
     {
         $this->contact[] = $contact;
         return $this;
@@ -339,7 +339,7 @@ class FHIRGraphDefinition extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -359,7 +359,7 @@ class FHIRGraphDefinition extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUsageContext $useContext
      * @return $this
      */
-    public function addUseContext($useContext)
+    public function addUseContext($useContext): static
     {
         $this->useContext[] = $useContext;
         return $this;
@@ -379,7 +379,7 @@ class FHIRGraphDefinition extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $jurisdiction
      * @return $this
      */
-    public function addJurisdiction($jurisdiction)
+    public function addJurisdiction($jurisdiction): static
     {
         $this->jurisdiction[] = $jurisdiction;
         return $this;
@@ -399,7 +399,7 @@ class FHIRGraphDefinition extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $purpose
      * @return $this
      */
-    public function setPurpose($purpose)
+    public function setPurpose($purpose): static
     {
         $this->purpose = $purpose;
         return $this;
@@ -419,7 +419,7 @@ class FHIRGraphDefinition extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $start
      * @return $this
      */
-    public function setStart($start)
+    public function setStart($start): static
     {
         $this->start = $start;
         return $this;
@@ -439,7 +439,7 @@ class FHIRGraphDefinition extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $profile
      * @return $this
      */
-    public function setProfile($profile)
+    public function setProfile($profile): static
     {
         $this->profile = $profile;
         return $this;
@@ -459,7 +459,7 @@ class FHIRGraphDefinition extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRGraphDefinition\FHIRGraphDefinitionLink $link
      * @return $this
      */
-    public function addLink($link)
+    public function addLink($link): static
     {
         $this->link[] = $link;
         return $this;

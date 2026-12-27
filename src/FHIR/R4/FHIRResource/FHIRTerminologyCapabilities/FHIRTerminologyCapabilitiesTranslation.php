@@ -94,7 +94,7 @@ class FHIRTerminologyCapabilitiesTranslation extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $needsMap
      * @return $this
      */
-    public function setNeedsMap($needsMap)
+    public function setNeedsMap($needsMap): static
     {
         $this->needsMap = $needsMap;
         return $this;

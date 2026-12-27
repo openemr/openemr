@@ -112,7 +112,7 @@ class FHIRPractitionerQualification extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -132,7 +132,7 @@ class FHIRPractitionerQualification extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -152,7 +152,7 @@ class FHIRPractitionerQualification extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -172,7 +172,7 @@ class FHIRPractitionerQualification extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $issuer
      * @return $this
      */
-    public function setIssuer($issuer)
+    public function setIssuer($issuer): static
     {
         $this->issuer = $issuer;
         return $this;

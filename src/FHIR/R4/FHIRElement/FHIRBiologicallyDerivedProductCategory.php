@@ -92,7 +92,7 @@ class FHIRBiologicallyDerivedProductCategory extends FHIRElement implements \Jso
      * @param string $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;

@@ -100,7 +100,7 @@ class FHIRDocumentReferenceRelatesTo extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDocumentRelationshipType $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -120,7 +120,7 @@ class FHIRDocumentReferenceRelatesTo extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $target
      * @return $this
      */
-    public function setTarget($target)
+    public function setTarget($target): static
     {
         $this->target = $target;
         return $this;

@@ -393,7 +393,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $context
      * @return $this
      */
-    public function setContext($context)
+    public function setContext($context): static
     {
         $this->context = $context;
         return $this;
@@ -413,7 +413,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $min
      * @return $this
      */
-    public function setMin($min)
+    public function setMin($min): static
     {
         $this->min = $min;
         return $this;
@@ -433,7 +433,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $max
      * @return $this
      */
-    public function setMax($max)
+    public function setMax($max): static
     {
         $this->max = $max;
         return $this;
@@ -453,7 +453,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -471,7 +471,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary $defaultValueBase64Binary
      * @return $this
      */
-    public function setDefaultValueBase64Binary($defaultValueBase64Binary)
+    public function setDefaultValueBase64Binary($defaultValueBase64Binary): static
     {
         $this->defaultValueBase64Binary = $defaultValueBase64Binary;
         return $this;
@@ -489,7 +489,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $defaultValueBoolean
      * @return $this
      */
-    public function setDefaultValueBoolean($defaultValueBoolean)
+    public function setDefaultValueBoolean($defaultValueBoolean): static
     {
         $this->defaultValueBoolean = $defaultValueBoolean;
         return $this;
@@ -507,7 +507,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $defaultValueCanonical
      * @return $this
      */
-    public function setDefaultValueCanonical($defaultValueCanonical)
+    public function setDefaultValueCanonical($defaultValueCanonical): static
     {
         $this->defaultValueCanonical = $defaultValueCanonical;
         return $this;
@@ -525,7 +525,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $defaultValueCode
      * @return $this
      */
-    public function setDefaultValueCode($defaultValueCode)
+    public function setDefaultValueCode($defaultValueCode): static
     {
         $this->defaultValueCode = $defaultValueCode;
         return $this;
@@ -543,7 +543,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $defaultValueDate
      * @return $this
      */
-    public function setDefaultValueDate($defaultValueDate)
+    public function setDefaultValueDate($defaultValueDate): static
     {
         $this->defaultValueDate = $defaultValueDate;
         return $this;
@@ -561,7 +561,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $defaultValueDateTime
      * @return $this
      */
-    public function setDefaultValueDateTime($defaultValueDateTime)
+    public function setDefaultValueDateTime($defaultValueDateTime): static
     {
         $this->defaultValueDateTime = $defaultValueDateTime;
         return $this;
@@ -579,7 +579,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $defaultValueDecimal
      * @return $this
      */
-    public function setDefaultValueDecimal($defaultValueDecimal)
+    public function setDefaultValueDecimal($defaultValueDecimal): static
     {
         $this->defaultValueDecimal = $defaultValueDecimal;
         return $this;
@@ -597,7 +597,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $defaultValueId
      * @return $this
      */
-    public function setDefaultValueId($defaultValueId)
+    public function setDefaultValueId($defaultValueId): static
     {
         $this->defaultValueId = $defaultValueId;
         return $this;
@@ -615,7 +615,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $defaultValueInstant
      * @return $this
      */
-    public function setDefaultValueInstant($defaultValueInstant)
+    public function setDefaultValueInstant($defaultValueInstant): static
     {
         $this->defaultValueInstant = $defaultValueInstant;
         return $this;
@@ -633,7 +633,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $defaultValueInteger
      * @return $this
      */
-    public function setDefaultValueInteger($defaultValueInteger)
+    public function setDefaultValueInteger($defaultValueInteger): static
     {
         $this->defaultValueInteger = $defaultValueInteger;
         return $this;
@@ -651,7 +651,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $defaultValueMarkdown
      * @return $this
      */
-    public function setDefaultValueMarkdown($defaultValueMarkdown)
+    public function setDefaultValueMarkdown($defaultValueMarkdown): static
     {
         $this->defaultValueMarkdown = $defaultValueMarkdown;
         return $this;
@@ -669,7 +669,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIROid $defaultValueOid
      * @return $this
      */
-    public function setDefaultValueOid($defaultValueOid)
+    public function setDefaultValueOid($defaultValueOid): static
     {
         $this->defaultValueOid = $defaultValueOid;
         return $this;
@@ -687,7 +687,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $defaultValuePositiveInt
      * @return $this
      */
-    public function setDefaultValuePositiveInt($defaultValuePositiveInt)
+    public function setDefaultValuePositiveInt($defaultValuePositiveInt): static
     {
         $this->defaultValuePositiveInt = $defaultValuePositiveInt;
         return $this;
@@ -705,7 +705,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $defaultValueString
      * @return $this
      */
-    public function setDefaultValueString($defaultValueString)
+    public function setDefaultValueString($defaultValueString): static
     {
         $this->defaultValueString = $defaultValueString;
         return $this;
@@ -723,7 +723,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTime $defaultValueTime
      * @return $this
      */
-    public function setDefaultValueTime($defaultValueTime)
+    public function setDefaultValueTime($defaultValueTime): static
     {
         $this->defaultValueTime = $defaultValueTime;
         return $this;
@@ -741,7 +741,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $defaultValueUnsignedInt
      * @return $this
      */
-    public function setDefaultValueUnsignedInt($defaultValueUnsignedInt)
+    public function setDefaultValueUnsignedInt($defaultValueUnsignedInt): static
     {
         $this->defaultValueUnsignedInt = $defaultValueUnsignedInt;
         return $this;
@@ -759,7 +759,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $defaultValueUri
      * @return $this
      */
-    public function setDefaultValueUri($defaultValueUri)
+    public function setDefaultValueUri($defaultValueUri): static
     {
         $this->defaultValueUri = $defaultValueUri;
         return $this;
@@ -777,7 +777,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl $defaultValueUrl
      * @return $this
      */
-    public function setDefaultValueUrl($defaultValueUrl)
+    public function setDefaultValueUrl($defaultValueUrl): static
     {
         $this->defaultValueUrl = $defaultValueUrl;
         return $this;
@@ -795,7 +795,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUuid $defaultValueUuid
      * @return $this
      */
-    public function setDefaultValueUuid($defaultValueUuid)
+    public function setDefaultValueUuid($defaultValueUuid): static
     {
         $this->defaultValueUuid = $defaultValueUuid;
         return $this;
@@ -813,7 +813,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress $defaultValueAddress
      * @return $this
      */
-    public function setDefaultValueAddress($defaultValueAddress)
+    public function setDefaultValueAddress($defaultValueAddress): static
     {
         $this->defaultValueAddress = $defaultValueAddress;
         return $this;
@@ -831,7 +831,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge $defaultValueAge
      * @return $this
      */
-    public function setDefaultValueAge($defaultValueAge)
+    public function setDefaultValueAge($defaultValueAge): static
     {
         $this->defaultValueAge = $defaultValueAge;
         return $this;
@@ -849,7 +849,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $defaultValueAnnotation
      * @return $this
      */
-    public function setDefaultValueAnnotation($defaultValueAnnotation)
+    public function setDefaultValueAnnotation($defaultValueAnnotation): static
     {
         $this->defaultValueAnnotation = $defaultValueAnnotation;
         return $this;
@@ -867,7 +867,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $defaultValueAttachment
      * @return $this
      */
-    public function setDefaultValueAttachment($defaultValueAttachment)
+    public function setDefaultValueAttachment($defaultValueAttachment): static
     {
         $this->defaultValueAttachment = $defaultValueAttachment;
         return $this;
@@ -885,7 +885,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $defaultValueCodeableConcept
      * @return $this
      */
-    public function setDefaultValueCodeableConcept($defaultValueCodeableConcept)
+    public function setDefaultValueCodeableConcept($defaultValueCodeableConcept): static
     {
         $this->defaultValueCodeableConcept = $defaultValueCodeableConcept;
         return $this;
@@ -903,7 +903,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $defaultValueCoding
      * @return $this
      */
-    public function setDefaultValueCoding($defaultValueCoding)
+    public function setDefaultValueCoding($defaultValueCoding): static
     {
         $this->defaultValueCoding = $defaultValueCoding;
         return $this;
@@ -921,7 +921,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint $defaultValueContactPoint
      * @return $this
      */
-    public function setDefaultValueContactPoint($defaultValueContactPoint)
+    public function setDefaultValueContactPoint($defaultValueContactPoint): static
     {
         $this->defaultValueContactPoint = $defaultValueContactPoint;
         return $this;
@@ -939,7 +939,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRCount $defaultValueCount
      * @return $this
      */
-    public function setDefaultValueCount($defaultValueCount)
+    public function setDefaultValueCount($defaultValueCount): static
     {
         $this->defaultValueCount = $defaultValueCount;
         return $this;
@@ -957,7 +957,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDistance $defaultValueDistance
      * @return $this
      */
-    public function setDefaultValueDistance($defaultValueDistance)
+    public function setDefaultValueDistance($defaultValueDistance): static
     {
         $this->defaultValueDistance = $defaultValueDistance;
         return $this;
@@ -975,7 +975,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $defaultValueDuration
      * @return $this
      */
-    public function setDefaultValueDuration($defaultValueDuration)
+    public function setDefaultValueDuration($defaultValueDuration): static
     {
         $this->defaultValueDuration = $defaultValueDuration;
         return $this;
@@ -993,7 +993,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRHumanName $defaultValueHumanName
      * @return $this
      */
-    public function setDefaultValueHumanName($defaultValueHumanName)
+    public function setDefaultValueHumanName($defaultValueHumanName): static
     {
         $this->defaultValueHumanName = $defaultValueHumanName;
         return $this;
@@ -1011,7 +1011,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $defaultValueIdentifier
      * @return $this
      */
-    public function setDefaultValueIdentifier($defaultValueIdentifier)
+    public function setDefaultValueIdentifier($defaultValueIdentifier): static
     {
         $this->defaultValueIdentifier = $defaultValueIdentifier;
         return $this;
@@ -1029,7 +1029,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $defaultValueMoney
      * @return $this
      */
-    public function setDefaultValueMoney($defaultValueMoney)
+    public function setDefaultValueMoney($defaultValueMoney): static
     {
         $this->defaultValueMoney = $defaultValueMoney;
         return $this;
@@ -1047,7 +1047,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $defaultValuePeriod
      * @return $this
      */
-    public function setDefaultValuePeriod($defaultValuePeriod)
+    public function setDefaultValuePeriod($defaultValuePeriod): static
     {
         $this->defaultValuePeriod = $defaultValuePeriod;
         return $this;
@@ -1065,7 +1065,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $defaultValueQuantity
      * @return $this
      */
-    public function setDefaultValueQuantity($defaultValueQuantity)
+    public function setDefaultValueQuantity($defaultValueQuantity): static
     {
         $this->defaultValueQuantity = $defaultValueQuantity;
         return $this;
@@ -1083,7 +1083,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $defaultValueRange
      * @return $this
      */
-    public function setDefaultValueRange($defaultValueRange)
+    public function setDefaultValueRange($defaultValueRange): static
     {
         $this->defaultValueRange = $defaultValueRange;
         return $this;
@@ -1101,7 +1101,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $defaultValueRatio
      * @return $this
      */
-    public function setDefaultValueRatio($defaultValueRatio)
+    public function setDefaultValueRatio($defaultValueRatio): static
     {
         $this->defaultValueRatio = $defaultValueRatio;
         return $this;
@@ -1119,7 +1119,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $defaultValueReference
      * @return $this
      */
-    public function setDefaultValueReference($defaultValueReference)
+    public function setDefaultValueReference($defaultValueReference): static
     {
         $this->defaultValueReference = $defaultValueReference;
         return $this;
@@ -1137,7 +1137,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSampledData $defaultValueSampledData
      * @return $this
      */
-    public function setDefaultValueSampledData($defaultValueSampledData)
+    public function setDefaultValueSampledData($defaultValueSampledData): static
     {
         $this->defaultValueSampledData = $defaultValueSampledData;
         return $this;
@@ -1155,7 +1155,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSignature $defaultValueSignature
      * @return $this
      */
-    public function setDefaultValueSignature($defaultValueSignature)
+    public function setDefaultValueSignature($defaultValueSignature): static
     {
         $this->defaultValueSignature = $defaultValueSignature;
         return $this;
@@ -1173,7 +1173,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming $defaultValueTiming
      * @return $this
      */
-    public function setDefaultValueTiming($defaultValueTiming)
+    public function setDefaultValueTiming($defaultValueTiming): static
     {
         $this->defaultValueTiming = $defaultValueTiming;
         return $this;
@@ -1191,7 +1191,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactDetail $defaultValueContactDetail
      * @return $this
      */
-    public function setDefaultValueContactDetail($defaultValueContactDetail)
+    public function setDefaultValueContactDetail($defaultValueContactDetail): static
     {
         $this->defaultValueContactDetail = $defaultValueContactDetail;
         return $this;
@@ -1209,7 +1209,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContributor $defaultValueContributor
      * @return $this
      */
-    public function setDefaultValueContributor($defaultValueContributor)
+    public function setDefaultValueContributor($defaultValueContributor): static
     {
         $this->defaultValueContributor = $defaultValueContributor;
         return $this;
@@ -1227,7 +1227,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDataRequirement $defaultValueDataRequirement
      * @return $this
      */
-    public function setDefaultValueDataRequirement($defaultValueDataRequirement)
+    public function setDefaultValueDataRequirement($defaultValueDataRequirement): static
     {
         $this->defaultValueDataRequirement = $defaultValueDataRequirement;
         return $this;
@@ -1245,7 +1245,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression $defaultValueExpression
      * @return $this
      */
-    public function setDefaultValueExpression($defaultValueExpression)
+    public function setDefaultValueExpression($defaultValueExpression): static
     {
         $this->defaultValueExpression = $defaultValueExpression;
         return $this;
@@ -1263,7 +1263,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRParameterDefinition $defaultValueParameterDefinition
      * @return $this
      */
-    public function setDefaultValueParameterDefinition($defaultValueParameterDefinition)
+    public function setDefaultValueParameterDefinition($defaultValueParameterDefinition): static
     {
         $this->defaultValueParameterDefinition = $defaultValueParameterDefinition;
         return $this;
@@ -1281,7 +1281,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRelatedArtifact $defaultValueRelatedArtifact
      * @return $this
      */
-    public function setDefaultValueRelatedArtifact($defaultValueRelatedArtifact)
+    public function setDefaultValueRelatedArtifact($defaultValueRelatedArtifact): static
     {
         $this->defaultValueRelatedArtifact = $defaultValueRelatedArtifact;
         return $this;
@@ -1299,7 +1299,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTriggerDefinition $defaultValueTriggerDefinition
      * @return $this
      */
-    public function setDefaultValueTriggerDefinition($defaultValueTriggerDefinition)
+    public function setDefaultValueTriggerDefinition($defaultValueTriggerDefinition): static
     {
         $this->defaultValueTriggerDefinition = $defaultValueTriggerDefinition;
         return $this;
@@ -1317,7 +1317,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUsageContext $defaultValueUsageContext
      * @return $this
      */
-    public function setDefaultValueUsageContext($defaultValueUsageContext)
+    public function setDefaultValueUsageContext($defaultValueUsageContext): static
     {
         $this->defaultValueUsageContext = $defaultValueUsageContext;
         return $this;
@@ -1335,7 +1335,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDosage $defaultValueDosage
      * @return $this
      */
-    public function setDefaultValueDosage($defaultValueDosage)
+    public function setDefaultValueDosage($defaultValueDosage): static
     {
         $this->defaultValueDosage = $defaultValueDosage;
         return $this;
@@ -1355,7 +1355,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $element
      * @return $this
      */
-    public function setElement($element)
+    public function setElement($element): static
     {
         $this->element = $element;
         return $this;
@@ -1375,7 +1375,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRStructureMapSourceListMode $listMode
      * @return $this
      */
-    public function setListMode($listMode)
+    public function setListMode($listMode): static
     {
         $this->listMode = $listMode;
         return $this;
@@ -1395,7 +1395,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $variable
      * @return $this
      */
-    public function setVariable($variable)
+    public function setVariable($variable): static
     {
         $this->variable = $variable;
         return $this;
@@ -1415,7 +1415,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $condition
      * @return $this
      */
-    public function setCondition($condition)
+    public function setCondition($condition): static
     {
         $this->condition = $condition;
         return $this;
@@ -1435,7 +1435,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $check
      * @return $this
      */
-    public function setCheck($check)
+    public function setCheck($check): static
     {
         $this->check = $check;
         return $this;
@@ -1455,7 +1455,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $logMessage
      * @return $this
      */
-    public function setLogMessage($logMessage)
+    public function setLogMessage($logMessage): static
     {
         $this->logMessage = $logMessage;
         return $this;

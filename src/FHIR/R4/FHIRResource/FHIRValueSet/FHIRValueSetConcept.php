@@ -106,7 +106,7 @@ class FHIRValueSetConcept extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -126,7 +126,7 @@ class FHIRValueSetConcept extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $display
      * @return $this
      */
-    public function setDisplay($display)
+    public function setDisplay($display): static
     {
         $this->display = $display;
         return $this;
@@ -146,7 +146,7 @@ class FHIRValueSetConcept extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRValueSet\FHIRValueSetDesignation $designation
      * @return $this
      */
-    public function addDesignation($designation)
+    public function addDesignation($designation): static
     {
         $this->designation[] = $designation;
         return $this;

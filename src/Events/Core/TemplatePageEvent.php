@@ -103,9 +103,9 @@ class TemplatePageEvent extends Event
      * argument. use emptyTwigVariables() to completely remove all variables
      * from the stack.
      *
-     * @return void
+     * @return $this
      */
-    public function setTwigVariables(array $variables)
+    public function setTwigVariables(array $variables): static
     {
         $this->twigVariables = array_merge($this->getTwigVariables(), $variables);
         return $this;

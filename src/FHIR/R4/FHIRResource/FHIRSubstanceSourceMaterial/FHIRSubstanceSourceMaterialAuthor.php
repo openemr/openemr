@@ -100,7 +100,7 @@ class FHIRSubstanceSourceMaterialAuthor extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $authorType
      * @return $this
      */
-    public function setAuthorType($authorType)
+    public function setAuthorType($authorType): static
     {
         $this->authorType = $authorType;
         return $this;
@@ -120,7 +120,7 @@ class FHIRSubstanceSourceMaterialAuthor extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $authorDescription
      * @return $this
      */
-    public function setAuthorDescription($authorDescription)
+    public function setAuthorDescription($authorDescription): static
     {
         $this->authorDescription = $authorDescription;
         return $this;

@@ -112,7 +112,7 @@ class FHIRClaimResponseError extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $itemSequence
      * @return $this
      */
-    public function setItemSequence($itemSequence)
+    public function setItemSequence($itemSequence): static
     {
         $this->itemSequence = $itemSequence;
         return $this;
@@ -132,7 +132,7 @@ class FHIRClaimResponseError extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $detailSequence
      * @return $this
      */
-    public function setDetailSequence($detailSequence)
+    public function setDetailSequence($detailSequence): static
     {
         $this->detailSequence = $detailSequence;
         return $this;
@@ -152,7 +152,7 @@ class FHIRClaimResponseError extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $subDetailSequence
      * @return $this
      */
-    public function setSubDetailSequence($subDetailSequence)
+    public function setSubDetailSequence($subDetailSequence): static
     {
         $this->subDetailSequence = $subDetailSequence;
         return $this;
@@ -172,7 +172,7 @@ class FHIRClaimResponseError extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;

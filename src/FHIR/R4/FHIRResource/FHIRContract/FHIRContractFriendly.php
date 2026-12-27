@@ -96,7 +96,7 @@ class FHIRContractFriendly extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $contentAttachment
      * @return $this
      */
-    public function setContentAttachment($contentAttachment)
+    public function setContentAttachment($contentAttachment): static
     {
         $this->contentAttachment = $contentAttachment;
         return $this;
@@ -114,7 +114,7 @@ class FHIRContractFriendly extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $contentReference
      * @return $this
      */
-    public function setContentReference($contentReference)
+    public function setContentReference($contentReference): static
     {
         $this->contentReference = $contentReference;
         return $this;

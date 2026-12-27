@@ -112,7 +112,7 @@ class FHIROrganizationContact extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $purpose
      * @return $this
      */
-    public function setPurpose($purpose)
+    public function setPurpose($purpose): static
     {
         $this->purpose = $purpose;
         return $this;
@@ -132,7 +132,7 @@ class FHIROrganizationContact extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRHumanName $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -152,7 +152,7 @@ class FHIROrganizationContact extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint $telecom
      * @return $this
      */
-    public function addTelecom($telecom)
+    public function addTelecom($telecom): static
     {
         $this->telecom[] = $telecom;
         return $this;
@@ -172,7 +172,7 @@ class FHIROrganizationContact extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress $address
      * @return $this
      */
-    public function setAddress($address)
+    public function setAddress($address): static
     {
         $this->address = $address;
         return $this;

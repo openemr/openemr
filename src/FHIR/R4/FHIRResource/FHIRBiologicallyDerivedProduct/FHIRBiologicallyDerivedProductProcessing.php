@@ -117,7 +117,7 @@ class FHIRBiologicallyDerivedProductProcessing extends FHIRBackboneElement imple
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -137,7 +137,7 @@ class FHIRBiologicallyDerivedProductProcessing extends FHIRBackboneElement imple
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $procedure
      * @return $this
      */
-    public function setProcedure($procedure)
+    public function setProcedure($procedure): static
     {
         $this->procedure = $procedure;
         return $this;
@@ -157,7 +157,7 @@ class FHIRBiologicallyDerivedProductProcessing extends FHIRBackboneElement imple
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $additive
      * @return $this
      */
-    public function setAdditive($additive)
+    public function setAdditive($additive): static
     {
         $this->additive = $additive;
         return $this;
@@ -175,7 +175,7 @@ class FHIRBiologicallyDerivedProductProcessing extends FHIRBackboneElement imple
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $timeDateTime
      * @return $this
      */
-    public function setTimeDateTime($timeDateTime)
+    public function setTimeDateTime($timeDateTime): static
     {
         $this->timeDateTime = $timeDateTime;
         return $this;
@@ -193,7 +193,7 @@ class FHIRBiologicallyDerivedProductProcessing extends FHIRBackboneElement imple
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $timePeriod
      * @return $this
      */
-    public function setTimePeriod($timePeriod)
+    public function setTimePeriod($timePeriod): static
     {
         $this->timePeriod = $timePeriod;
         return $this;

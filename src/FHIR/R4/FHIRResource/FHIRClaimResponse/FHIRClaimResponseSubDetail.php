@@ -106,7 +106,7 @@ class FHIRClaimResponseSubDetail extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $subDetailSequence
      * @return $this
      */
-    public function setSubDetailSequence($subDetailSequence)
+    public function setSubDetailSequence($subDetailSequence): static
     {
         $this->subDetailSequence = $subDetailSequence;
         return $this;
@@ -126,7 +126,7 @@ class FHIRClaimResponseSubDetail extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $noteNumber
      * @return $this
      */
-    public function addNoteNumber($noteNumber)
+    public function addNoteNumber($noteNumber): static
     {
         $this->noteNumber[] = $noteNumber;
         return $this;
@@ -146,7 +146,7 @@ class FHIRClaimResponseSubDetail extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRClaimResponse\FHIRClaimResponseAdjudication $adjudication
      * @return $this
      */
-    public function addAdjudication($adjudication)
+    public function addAdjudication($adjudication): static
     {
         $this->adjudication[] = $adjudication;
         return $this;

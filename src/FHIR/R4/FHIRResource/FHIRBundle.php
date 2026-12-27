@@ -131,7 +131,7 @@ class FHIRBundle extends FHIRResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -151,7 +151,7 @@ class FHIRBundle extends FHIRResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBundleType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -171,7 +171,7 @@ class FHIRBundle extends FHIRResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $timestamp
      * @return $this
      */
-    public function setTimestamp($timestamp)
+    public function setTimestamp($timestamp): static
     {
         $this->timestamp = $timestamp;
         return $this;
@@ -191,7 +191,7 @@ class FHIRBundle extends FHIRResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $total
      * @return $this
      */
-    public function setTotal($total)
+    public function setTotal($total): static
     {
         $this->total = $total;
         return $this;
@@ -211,7 +211,7 @@ class FHIRBundle extends FHIRResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleLink $link
      * @return $this
      */
-    public function addLink($link)
+    public function addLink($link): static
     {
         $this->link[] = $link;
         return $this;
@@ -231,7 +231,7 @@ class FHIRBundle extends FHIRResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleEntry $entry
      * @return $this
      */
-    public function addEntry($entry)
+    public function addEntry($entry): static
     {
         $this->entry[] = $entry;
         return $this;
@@ -251,7 +251,7 @@ class FHIRBundle extends FHIRResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSignature $signature
      * @return $this
      */
-    public function setSignature($signature)
+    public function setSignature($signature): static
     {
         $this->signature = $signature;
         return $this;

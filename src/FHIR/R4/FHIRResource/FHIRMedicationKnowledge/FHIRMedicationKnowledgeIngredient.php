@@ -108,7 +108,7 @@ class FHIRMedicationKnowledgeIngredient extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $itemCodeableConcept
      * @return $this
      */
-    public function setItemCodeableConcept($itemCodeableConcept)
+    public function setItemCodeableConcept($itemCodeableConcept): static
     {
         $this->itemCodeableConcept = $itemCodeableConcept;
         return $this;
@@ -126,7 +126,7 @@ class FHIRMedicationKnowledgeIngredient extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $itemReference
      * @return $this
      */
-    public function setItemReference($itemReference)
+    public function setItemReference($itemReference): static
     {
         $this->itemReference = $itemReference;
         return $this;
@@ -146,7 +146,7 @@ class FHIRMedicationKnowledgeIngredient extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $isActive
      * @return $this
      */
-    public function setIsActive($isActive)
+    public function setIsActive($isActive): static
     {
         $this->isActive = $isActive;
         return $this;
@@ -166,7 +166,7 @@ class FHIRMedicationKnowledgeIngredient extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $strength
      * @return $this
      */
-    public function setStrength($strength)
+    public function setStrength($strength): static
     {
         $this->strength = $strength;
         return $this;

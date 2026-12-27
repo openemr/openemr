@@ -168,7 +168,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $vaccineCode
      * @return $this
      */
-    public function addVaccineCode($vaccineCode)
+    public function addVaccineCode($vaccineCode): static
     {
         $this->vaccineCode[] = $vaccineCode;
         return $this;
@@ -188,7 +188,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $targetDisease
      * @return $this
      */
-    public function setTargetDisease($targetDisease)
+    public function setTargetDisease($targetDisease): static
     {
         $this->targetDisease = $targetDisease;
         return $this;
@@ -208,7 +208,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $contraindicatedVaccineCode
      * @return $this
      */
-    public function addContraindicatedVaccineCode($contraindicatedVaccineCode)
+    public function addContraindicatedVaccineCode($contraindicatedVaccineCode): static
     {
         $this->contraindicatedVaccineCode[] = $contraindicatedVaccineCode;
         return $this;
@@ -228,7 +228,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $forecastStatus
      * @return $this
      */
-    public function setForecastStatus($forecastStatus)
+    public function setForecastStatus($forecastStatus): static
     {
         $this->forecastStatus = $forecastStatus;
         return $this;
@@ -248,7 +248,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $forecastReason
      * @return $this
      */
-    public function addForecastReason($forecastReason)
+    public function addForecastReason($forecastReason): static
     {
         $this->forecastReason[] = $forecastReason;
         return $this;
@@ -268,7 +268,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRImmunizationRecommendation\FHIRImmunizationRecommendationDateCriterion $dateCriterion
      * @return $this
      */
-    public function addDateCriterion($dateCriterion)
+    public function addDateCriterion($dateCriterion): static
     {
         $this->dateCriterion[] = $dateCriterion;
         return $this;
@@ -288,7 +288,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -308,7 +308,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $series
      * @return $this
      */
-    public function setSeries($series)
+    public function setSeries($series): static
     {
         $this->series = $series;
         return $this;
@@ -326,7 +326,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $doseNumberPositiveInt
      * @return $this
      */
-    public function setDoseNumberPositiveInt($doseNumberPositiveInt)
+    public function setDoseNumberPositiveInt($doseNumberPositiveInt): static
     {
         $this->doseNumberPositiveInt = $doseNumberPositiveInt;
         return $this;
@@ -344,7 +344,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $doseNumberString
      * @return $this
      */
-    public function setDoseNumberString($doseNumberString)
+    public function setDoseNumberString($doseNumberString): static
     {
         $this->doseNumberString = $doseNumberString;
         return $this;
@@ -362,7 +362,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $seriesDosesPositiveInt
      * @return $this
      */
-    public function setSeriesDosesPositiveInt($seriesDosesPositiveInt)
+    public function setSeriesDosesPositiveInt($seriesDosesPositiveInt): static
     {
         $this->seriesDosesPositiveInt = $seriesDosesPositiveInt;
         return $this;
@@ -380,7 +380,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $seriesDosesString
      * @return $this
      */
-    public function setSeriesDosesString($seriesDosesString)
+    public function setSeriesDosesString($seriesDosesString): static
     {
         $this->seriesDosesString = $seriesDosesString;
         return $this;
@@ -400,7 +400,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $supportingImmunization
      * @return $this
      */
-    public function addSupportingImmunization($supportingImmunization)
+    public function addSupportingImmunization($supportingImmunization): static
     {
         $this->supportingImmunization[] = $supportingImmunization;
         return $this;
@@ -420,7 +420,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $supportingPatientInformation
      * @return $this
      */
-    public function addSupportingPatientInformation($supportingPatientInformation)
+    public function addSupportingPatientInformation($supportingPatientInformation): static
     {
         $this->supportingPatientInformation[] = $supportingPatientInformation;
         return $this;

@@ -112,7 +112,7 @@ class FHIRMessageHeaderDestination extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -132,7 +132,7 @@ class FHIRMessageHeaderDestination extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $target
      * @return $this
      */
-    public function setTarget($target)
+    public function setTarget($target): static
     {
         $this->target = $target;
         return $this;
@@ -152,7 +152,7 @@ class FHIRMessageHeaderDestination extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl $endpoint
      * @return $this
      */
-    public function setEndpoint($endpoint)
+    public function setEndpoint($endpoint): static
     {
         $this->endpoint = $endpoint;
         return $this;
@@ -172,7 +172,7 @@ class FHIRMessageHeaderDestination extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $receiver
      * @return $this
      */
-    public function setReceiver($receiver)
+    public function setReceiver($receiver): static
     {
         $this->receiver = $receiver;
         return $this;

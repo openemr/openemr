@@ -106,7 +106,7 @@ class FHIRMedicinalProductCountryLanguage extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $country
      * @return $this
      */
-    public function setCountry($country)
+    public function setCountry($country): static
     {
         $this->country = $country;
         return $this;
@@ -126,7 +126,7 @@ class FHIRMedicinalProductCountryLanguage extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $jurisdiction
      * @return $this
      */
-    public function setJurisdiction($jurisdiction)
+    public function setJurisdiction($jurisdiction): static
     {
         $this->jurisdiction = $jurisdiction;
         return $this;
@@ -146,7 +146,7 @@ class FHIRMedicinalProductCountryLanguage extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $language
      * @return $this
      */
-    public function setLanguage($language)
+    public function setLanguage($language): static
     {
         $this->language = $language;
         return $this;

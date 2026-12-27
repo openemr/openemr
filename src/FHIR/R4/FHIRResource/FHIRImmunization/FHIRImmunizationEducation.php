@@ -112,7 +112,7 @@ class FHIRImmunizationEducation extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $documentType
      * @return $this
      */
-    public function setDocumentType($documentType)
+    public function setDocumentType($documentType): static
     {
         $this->documentType = $documentType;
         return $this;
@@ -132,7 +132,7 @@ class FHIRImmunizationEducation extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $reference
      * @return $this
      */
-    public function setReference($reference)
+    public function setReference($reference): static
     {
         $this->reference = $reference;
         return $this;
@@ -152,7 +152,7 @@ class FHIRImmunizationEducation extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $publicationDate
      * @return $this
      */
-    public function setPublicationDate($publicationDate)
+    public function setPublicationDate($publicationDate): static
     {
         $this->publicationDate = $publicationDate;
         return $this;
@@ -172,7 +172,7 @@ class FHIRImmunizationEducation extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $presentationDate
      * @return $this
      */
-    public function setPresentationDate($presentationDate)
+    public function setPresentationDate($presentationDate): static
     {
         $this->presentationDate = $presentationDate;
         return $this;

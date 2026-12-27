@@ -131,7 +131,7 @@ class FHIRMedicinalProductInteraction extends FHIRDomainResource implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function addSubject($subject)
+    public function addSubject($subject): static
     {
         $this->subject[] = $subject;
         return $this;
@@ -151,7 +151,7 @@ class FHIRMedicinalProductInteraction extends FHIRDomainResource implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -171,7 +171,7 @@ class FHIRMedicinalProductInteraction extends FHIRDomainResource implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductInteraction\FHIRMedicinalProductInteractionInteractant $interactant
      * @return $this
      */
-    public function addInteractant($interactant)
+    public function addInteractant($interactant): static
     {
         $this->interactant[] = $interactant;
         return $this;
@@ -191,7 +191,7 @@ class FHIRMedicinalProductInteraction extends FHIRDomainResource implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -211,7 +211,7 @@ class FHIRMedicinalProductInteraction extends FHIRDomainResource implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $effect
      * @return $this
      */
-    public function setEffect($effect)
+    public function setEffect($effect): static
     {
         $this->effect = $effect;
         return $this;
@@ -231,7 +231,7 @@ class FHIRMedicinalProductInteraction extends FHIRDomainResource implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $incidence
      * @return $this
      */
-    public function setIncidence($incidence)
+    public function setIncidence($incidence): static
     {
         $this->incidence = $incidence;
         return $this;
@@ -251,7 +251,7 @@ class FHIRMedicinalProductInteraction extends FHIRDomainResource implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $management
      * @return $this
      */
-    public function setManagement($management)
+    public function setManagement($management): static
     {
         $this->management = $management;
         return $this;

@@ -106,7 +106,7 @@ class FHIRCompositionEvent extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function addCode($code)
+    public function addCode($code): static
     {
         $this->code[] = $code;
         return $this;
@@ -126,7 +126,7 @@ class FHIRCompositionEvent extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -146,7 +146,7 @@ class FHIRCompositionEvent extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $detail
      * @return $this
      */
-    public function addDetail($detail)
+    public function addDetail($detail): static
     {
         $this->detail[] = $detail;
         return $this;

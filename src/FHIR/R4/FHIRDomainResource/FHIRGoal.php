@@ -189,7 +189,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -209,7 +209,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRGoalLifecycleStatus $lifecycleStatus
      * @return $this
      */
-    public function setLifecycleStatus($lifecycleStatus)
+    public function setLifecycleStatus($lifecycleStatus): static
     {
         $this->lifecycleStatus = $lifecycleStatus;
         return $this;
@@ -229,7 +229,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $achievementStatus
      * @return $this
      */
-    public function setAchievementStatus($achievementStatus)
+    public function setAchievementStatus($achievementStatus): static
     {
         $this->achievementStatus = $achievementStatus;
         return $this;
@@ -249,7 +249,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function addCategory($category)
+    public function addCategory($category): static
     {
         $this->category[] = $category;
         return $this;
@@ -269,7 +269,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $priority
      * @return $this
      */
-    public function setPriority($priority)
+    public function setPriority($priority): static
     {
         $this->priority = $priority;
         return $this;
@@ -289,7 +289,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -309,7 +309,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function setSubject($subject)
+    public function setSubject($subject): static
     {
         $this->subject = $subject;
         return $this;
@@ -327,7 +327,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $startDate
      * @return $this
      */
-    public function setStartDate($startDate)
+    public function setStartDate($startDate): static
     {
         $this->startDate = $startDate;
         return $this;
@@ -345,7 +345,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $startCodeableConcept
      * @return $this
      */
-    public function setStartCodeableConcept($startCodeableConcept)
+    public function setStartCodeableConcept($startCodeableConcept): static
     {
         $this->startCodeableConcept = $startCodeableConcept;
         return $this;
@@ -365,7 +365,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRGoal\FHIRGoalTarget $target
      * @return $this
      */
-    public function addTarget($target)
+    public function addTarget($target): static
     {
         $this->target[] = $target;
         return $this;
@@ -385,7 +385,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $statusDate
      * @return $this
      */
-    public function setStatusDate($statusDate)
+    public function setStatusDate($statusDate): static
     {
         $this->statusDate = $statusDate;
         return $this;
@@ -405,7 +405,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $statusReason
      * @return $this
      */
-    public function setStatusReason($statusReason)
+    public function setStatusReason($statusReason): static
     {
         $this->statusReason = $statusReason;
         return $this;
@@ -425,7 +425,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $expressedBy
      * @return $this
      */
-    public function setExpressedBy($expressedBy)
+    public function setExpressedBy($expressedBy): static
     {
         $this->expressedBy = $expressedBy;
         return $this;
@@ -445,7 +445,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $addresses
      * @return $this
      */
-    public function addAddresses($addresses)
+    public function addAddresses($addresses): static
     {
         $this->addresses[] = $addresses;
         return $this;
@@ -465,7 +465,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $note
      * @return $this
      */
-    public function addNote($note)
+    public function addNote($note): static
     {
         $this->note[] = $note;
         return $this;
@@ -485,7 +485,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $outcomeCode
      * @return $this
      */
-    public function addOutcomeCode($outcomeCode)
+    public function addOutcomeCode($outcomeCode): static
     {
         $this->outcomeCode[] = $outcomeCode;
         return $this;
@@ -505,7 +505,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $outcomeReference
      * @return $this
      */
-    public function addOutcomeReference($outcomeReference)
+    public function addOutcomeReference($outcomeReference): static
     {
         $this->outcomeReference[] = $outcomeReference;
         return $this;

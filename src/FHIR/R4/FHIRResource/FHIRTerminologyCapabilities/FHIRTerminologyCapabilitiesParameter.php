@@ -100,7 +100,7 @@ class FHIRTerminologyCapabilitiesParameter extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -120,7 +120,7 @@ class FHIRTerminologyCapabilitiesParameter extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $documentation
      * @return $this
      */
-    public function setDocumentation($documentation)
+    public function setDocumentation($documentation): static
     {
         $this->documentation = $documentation;
         return $this;

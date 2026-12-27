@@ -107,7 +107,7 @@ class FHIRTiming extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $event
      * @return $this
      */
-    public function addEvent($event)
+    public function addEvent($event): static
     {
         $this->event[] = $event;
         return $this;
@@ -127,7 +127,7 @@ class FHIRTiming extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming\FHIRTimingRepeat $repeat
      * @return $this
      */
-    public function setRepeat($repeat)
+    public function setRepeat($repeat): static
     {
         $this->repeat = $repeat;
         return $this;
@@ -147,7 +147,7 @@ class FHIRTiming extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;

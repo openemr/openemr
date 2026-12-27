@@ -152,7 +152,7 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $valueBoolean
      * @return $this
      */
-    public function setValueBoolean($valueBoolean)
+    public function setValueBoolean($valueBoolean): static
     {
         $this->valueBoolean = $valueBoolean;
         return $this;
@@ -170,7 +170,7 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $valueDecimal
      * @return $this
      */
-    public function setValueDecimal($valueDecimal)
+    public function setValueDecimal($valueDecimal): static
     {
         $this->valueDecimal = $valueDecimal;
         return $this;
@@ -188,7 +188,7 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $valueInteger
      * @return $this
      */
-    public function setValueInteger($valueInteger)
+    public function setValueInteger($valueInteger): static
     {
         $this->valueInteger = $valueInteger;
         return $this;
@@ -206,7 +206,7 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $valueDate
      * @return $this
      */
-    public function setValueDate($valueDate)
+    public function setValueDate($valueDate): static
     {
         $this->valueDate = $valueDate;
         return $this;
@@ -224,7 +224,7 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $valueDateTime
      * @return $this
      */
-    public function setValueDateTime($valueDateTime)
+    public function setValueDateTime($valueDateTime): static
     {
         $this->valueDateTime = $valueDateTime;
         return $this;
@@ -242,7 +242,7 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTime $valueTime
      * @return $this
      */
-    public function setValueTime($valueTime)
+    public function setValueTime($valueTime): static
     {
         $this->valueTime = $valueTime;
         return $this;
@@ -260,7 +260,7 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $valueString
      * @return $this
      */
-    public function setValueString($valueString)
+    public function setValueString($valueString): static
     {
         $this->valueString = $valueString;
         return $this;
@@ -278,7 +278,7 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $valueUri
      * @return $this
      */
-    public function setValueUri($valueUri)
+    public function setValueUri($valueUri): static
     {
         $this->valueUri = $valueUri;
         return $this;
@@ -296,7 +296,7 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $valueAttachment
      * @return $this
      */
-    public function setValueAttachment($valueAttachment)
+    public function setValueAttachment($valueAttachment): static
     {
         $this->valueAttachment = $valueAttachment;
         return $this;
@@ -314,7 +314,7 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $valueCoding
      * @return $this
      */
-    public function setValueCoding($valueCoding)
+    public function setValueCoding($valueCoding): static
     {
         $this->valueCoding = $valueCoding;
         return $this;
@@ -332,7 +332,7 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $valueQuantity
      * @return $this
      */
-    public function setValueQuantity($valueQuantity)
+    public function setValueQuantity($valueQuantity): static
     {
         $this->valueQuantity = $valueQuantity;
         return $this;
@@ -350,7 +350,7 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $valueReference
      * @return $this
      */
-    public function setValueReference($valueReference)
+    public function setValueReference($valueReference): static
     {
         $this->valueReference = $valueReference;
         return $this;
@@ -370,7 +370,7 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRQuestionnaireResponse\FHIRQuestionnaireResponseItem $item
      * @return $this
      */
-    public function addItem($item)
+    public function addItem($item): static
     {
         $this->item[] = $item;
         return $this;

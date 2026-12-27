@@ -118,7 +118,7 @@ class FHIRSubstanceSourceMaterialHybrid extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $maternalOrganismId
      * @return $this
      */
-    public function setMaternalOrganismId($maternalOrganismId)
+    public function setMaternalOrganismId($maternalOrganismId): static
     {
         $this->maternalOrganismId = $maternalOrganismId;
         return $this;
@@ -138,7 +138,7 @@ class FHIRSubstanceSourceMaterialHybrid extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $maternalOrganismName
      * @return $this
      */
-    public function setMaternalOrganismName($maternalOrganismName)
+    public function setMaternalOrganismName($maternalOrganismName): static
     {
         $this->maternalOrganismName = $maternalOrganismName;
         return $this;
@@ -158,7 +158,7 @@ class FHIRSubstanceSourceMaterialHybrid extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $paternalOrganismId
      * @return $this
      */
-    public function setPaternalOrganismId($paternalOrganismId)
+    public function setPaternalOrganismId($paternalOrganismId): static
     {
         $this->paternalOrganismId = $paternalOrganismId;
         return $this;
@@ -178,7 +178,7 @@ class FHIRSubstanceSourceMaterialHybrid extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $paternalOrganismName
      * @return $this
      */
-    public function setPaternalOrganismName($paternalOrganismName)
+    public function setPaternalOrganismName($paternalOrganismName): static
     {
         $this->paternalOrganismName = $paternalOrganismName;
         return $this;
@@ -198,7 +198,7 @@ class FHIRSubstanceSourceMaterialHybrid extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $hybridType
      * @return $this
      */
-    public function setHybridType($hybridType)
+    public function setHybridType($hybridType): static
     {
         $this->hybridType = $hybridType;
         return $this;

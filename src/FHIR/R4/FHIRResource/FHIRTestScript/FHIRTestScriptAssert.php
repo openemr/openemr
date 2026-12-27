@@ -220,7 +220,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $label
      * @return $this
      */
-    public function setLabel($label)
+    public function setLabel($label): static
     {
         $this->label = $label;
         return $this;
@@ -240,7 +240,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -260,7 +260,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAssertionDirectionType $direction
      * @return $this
      */
-    public function setDirection($direction)
+    public function setDirection($direction): static
     {
         $this->direction = $direction;
         return $this;
@@ -280,7 +280,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $compareToSourceId
      * @return $this
      */
-    public function setCompareToSourceId($compareToSourceId)
+    public function setCompareToSourceId($compareToSourceId): static
     {
         $this->compareToSourceId = $compareToSourceId;
         return $this;
@@ -300,7 +300,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $compareToSourceExpression
      * @return $this
      */
-    public function setCompareToSourceExpression($compareToSourceExpression)
+    public function setCompareToSourceExpression($compareToSourceExpression): static
     {
         $this->compareToSourceExpression = $compareToSourceExpression;
         return $this;
@@ -320,7 +320,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $compareToSourcePath
      * @return $this
      */
-    public function setCompareToSourcePath($compareToSourcePath)
+    public function setCompareToSourcePath($compareToSourcePath): static
     {
         $this->compareToSourcePath = $compareToSourcePath;
         return $this;
@@ -340,7 +340,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $contentType
      * @return $this
      */
-    public function setContentType($contentType)
+    public function setContentType($contentType): static
     {
         $this->contentType = $contentType;
         return $this;
@@ -360,7 +360,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $expression
      * @return $this
      */
-    public function setExpression($expression)
+    public function setExpression($expression): static
     {
         $this->expression = $expression;
         return $this;
@@ -380,7 +380,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $headerField
      * @return $this
      */
-    public function setHeaderField($headerField)
+    public function setHeaderField($headerField): static
     {
         $this->headerField = $headerField;
         return $this;
@@ -400,7 +400,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $minimumId
      * @return $this
      */
-    public function setMinimumId($minimumId)
+    public function setMinimumId($minimumId): static
     {
         $this->minimumId = $minimumId;
         return $this;
@@ -420,7 +420,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $navigationLinks
      * @return $this
      */
-    public function setNavigationLinks($navigationLinks)
+    public function setNavigationLinks($navigationLinks): static
     {
         $this->navigationLinks = $navigationLinks;
         return $this;
@@ -440,7 +440,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAssertionOperatorType $operator
      * @return $this
      */
-    public function setOperator($operator)
+    public function setOperator($operator): static
     {
         $this->operator = $operator;
         return $this;
@@ -460,7 +460,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $path
      * @return $this
      */
-    public function setPath($path)
+    public function setPath($path): static
     {
         $this->path = $path;
         return $this;
@@ -480,7 +480,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTestScriptRequestMethodCode $requestMethod
      * @return $this
      */
-    public function setRequestMethod($requestMethod)
+    public function setRequestMethod($requestMethod): static
     {
         $this->requestMethod = $requestMethod;
         return $this;
@@ -500,7 +500,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $requestURL
      * @return $this
      */
-    public function setRequestURL($requestURL)
+    public function setRequestURL($requestURL): static
     {
         $this->requestURL = $requestURL;
         return $this;
@@ -520,7 +520,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $resource
      * @return $this
      */
-    public function setResource($resource)
+    public function setResource($resource): static
     {
         $this->resource = $resource;
         return $this;
@@ -540,7 +540,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAssertionResponseTypes $response
      * @return $this
      */
-    public function setResponse($response)
+    public function setResponse($response): static
     {
         $this->response = $response;
         return $this;
@@ -560,7 +560,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $responseCode
      * @return $this
      */
-    public function setResponseCode($responseCode)
+    public function setResponseCode($responseCode): static
     {
         $this->responseCode = $responseCode;
         return $this;
@@ -580,7 +580,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $sourceId
      * @return $this
      */
-    public function setSourceId($sourceId)
+    public function setSourceId($sourceId): static
     {
         $this->sourceId = $sourceId;
         return $this;
@@ -600,7 +600,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $validateProfileId
      * @return $this
      */
-    public function setValidateProfileId($validateProfileId)
+    public function setValidateProfileId($validateProfileId): static
     {
         $this->validateProfileId = $validateProfileId;
         return $this;
@@ -620,7 +620,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;
@@ -640,7 +640,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $warningOnly
      * @return $this
      */
-    public function setWarningOnly($warningOnly)
+    public function setWarningOnly($warningOnly): static
     {
         $this->warningOnly = $warningOnly;
         return $this;

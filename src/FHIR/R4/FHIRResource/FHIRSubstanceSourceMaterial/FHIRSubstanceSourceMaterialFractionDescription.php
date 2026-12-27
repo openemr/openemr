@@ -100,7 +100,7 @@ class FHIRSubstanceSourceMaterialFractionDescription extends FHIRBackboneElement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $fraction
      * @return $this
      */
-    public function setFraction($fraction)
+    public function setFraction($fraction): static
     {
         $this->fraction = $fraction;
         return $this;
@@ -120,7 +120,7 @@ class FHIRSubstanceSourceMaterialFractionDescription extends FHIRBackboneElement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $materialType
      * @return $this
      */
-    public function setMaterialType($materialType)
+    public function setMaterialType($materialType): static
     {
         $this->materialType = $materialType;
         return $this;

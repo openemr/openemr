@@ -94,9 +94,9 @@ class PatientDocumentTreeViewFilterEvent extends Event
 
     /**
      * @param mixed $pid
-     * @return PatientDocumentTreeViewFilterEvent
+     * @return $this
      */
-    public function setPid($pid)
+    public function setPid($pid): static
     {
         $this->pid = $pid;
         return $this;
@@ -112,9 +112,9 @@ class PatientDocumentTreeViewFilterEvent extends Event
 
     /**
      * @param mixed $documentId
-     * @return PatientDocumentTreeViewFilterEvent
+     * @return $this
      */
-    public function setDocumentId($documentId)
+    public function setDocumentId($documentId): static
     {
         $this->documentId = $documentId;
         return $this;
@@ -130,9 +130,9 @@ class PatientDocumentTreeViewFilterEvent extends Event
 
     /**
      * @param mixed $documentName
-     * @return PatientDocumentTreeViewFilterEvent
+     * @return $this
      */
-    public function setDocumentName($documentName)
+    public function setDocumentName($documentName): static
     {
         $this->documentName = $documentName;
         return $this;
@@ -148,9 +148,9 @@ class PatientDocumentTreeViewFilterEvent extends Event
 
     /**
      * @param mixed $categoryId
-     * @return PatientDocumentTreeViewFilterEvent
+     * @return $this
      */
-    public function setCategoryId($categoryId)
+    public function setCategoryId($categoryId): static
     {
         $this->categoryId = $categoryId;
         return $this;

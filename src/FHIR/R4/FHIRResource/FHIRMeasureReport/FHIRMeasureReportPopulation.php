@@ -106,7 +106,7 @@ class FHIRMeasureReportPopulation extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -126,7 +126,7 @@ class FHIRMeasureReportPopulation extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $count
      * @return $this
      */
-    public function setCount($count)
+    public function setCount($count): static
     {
         $this->count = $count;
         return $this;
@@ -146,7 +146,7 @@ class FHIRMeasureReportPopulation extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subjectResults
      * @return $this
      */
-    public function setSubjectResults($subjectResults)
+    public function setSubjectResults($subjectResults): static
     {
         $this->subjectResults = $subjectResults;
         return $this;

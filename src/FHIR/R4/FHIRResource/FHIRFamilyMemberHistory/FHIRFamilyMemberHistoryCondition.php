@@ -132,7 +132,7 @@ class FHIRFamilyMemberHistoryCondition extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -152,7 +152,7 @@ class FHIRFamilyMemberHistoryCondition extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $outcome
      * @return $this
      */
-    public function setOutcome($outcome)
+    public function setOutcome($outcome): static
     {
         $this->outcome = $outcome;
         return $this;
@@ -172,7 +172,7 @@ class FHIRFamilyMemberHistoryCondition extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $contributedToDeath
      * @return $this
      */
-    public function setContributedToDeath($contributedToDeath)
+    public function setContributedToDeath($contributedToDeath): static
     {
         $this->contributedToDeath = $contributedToDeath;
         return $this;
@@ -190,7 +190,7 @@ class FHIRFamilyMemberHistoryCondition extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge $onsetAge
      * @return $this
      */
-    public function setOnsetAge($onsetAge)
+    public function setOnsetAge($onsetAge): static
     {
         $this->onsetAge = $onsetAge;
         return $this;
@@ -208,7 +208,7 @@ class FHIRFamilyMemberHistoryCondition extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $onsetRange
      * @return $this
      */
-    public function setOnsetRange($onsetRange)
+    public function setOnsetRange($onsetRange): static
     {
         $this->onsetRange = $onsetRange;
         return $this;
@@ -226,7 +226,7 @@ class FHIRFamilyMemberHistoryCondition extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $onsetPeriod
      * @return $this
      */
-    public function setOnsetPeriod($onsetPeriod)
+    public function setOnsetPeriod($onsetPeriod): static
     {
         $this->onsetPeriod = $onsetPeriod;
         return $this;
@@ -244,7 +244,7 @@ class FHIRFamilyMemberHistoryCondition extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $onsetString
      * @return $this
      */
-    public function setOnsetString($onsetString)
+    public function setOnsetString($onsetString): static
     {
         $this->onsetString = $onsetString;
         return $this;
@@ -264,7 +264,7 @@ class FHIRFamilyMemberHistoryCondition extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $note
      * @return $this
      */
-    public function addNote($note)
+    public function addNote($note): static
     {
         $this->note[] = $note;
         return $this;

@@ -94,7 +94,7 @@ class FHIRTestReportSetup extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestReport\FHIRTestReportAction $action
      * @return $this
      */
-    public function addAction($action)
+    public function addAction($action): static
     {
         $this->action[] = $action;
         return $this;

@@ -185,7 +185,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -205,7 +205,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInvoiceStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -225,7 +225,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $cancelledReason
      * @return $this
      */
-    public function setCancelledReason($cancelledReason)
+    public function setCancelledReason($cancelledReason): static
     {
         $this->cancelledReason = $cancelledReason;
         return $this;
@@ -245,7 +245,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -265,7 +265,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function setSubject($subject)
+    public function setSubject($subject): static
     {
         $this->subject = $subject;
         return $this;
@@ -285,7 +285,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $recipient
      * @return $this
      */
-    public function setRecipient($recipient)
+    public function setRecipient($recipient): static
     {
         $this->recipient = $recipient;
         return $this;
@@ -305,7 +305,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -325,7 +325,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRInvoice\FHIRInvoiceParticipant $participant
      * @return $this
      */
-    public function addParticipant($participant)
+    public function addParticipant($participant): static
     {
         $this->participant[] = $participant;
         return $this;
@@ -345,7 +345,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $issuer
      * @return $this
      */
-    public function setIssuer($issuer)
+    public function setIssuer($issuer): static
     {
         $this->issuer = $issuer;
         return $this;
@@ -365,7 +365,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $account
      * @return $this
      */
-    public function setAccount($account)
+    public function setAccount($account): static
     {
         $this->account = $account;
         return $this;
@@ -385,7 +385,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRInvoice\FHIRInvoiceLineItem $lineItem
      * @return $this
      */
-    public function addLineItem($lineItem)
+    public function addLineItem($lineItem): static
     {
         $this->lineItem[] = $lineItem;
         return $this;
@@ -405,7 +405,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRInvoice\FHIRInvoicePriceComponent $totalPriceComponent
      * @return $this
      */
-    public function addTotalPriceComponent($totalPriceComponent)
+    public function addTotalPriceComponent($totalPriceComponent): static
     {
         $this->totalPriceComponent[] = $totalPriceComponent;
         return $this;
@@ -425,7 +425,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $totalNet
      * @return $this
      */
-    public function setTotalNet($totalNet)
+    public function setTotalNet($totalNet): static
     {
         $this->totalNet = $totalNet;
         return $this;
@@ -445,7 +445,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $totalGross
      * @return $this
      */
-    public function setTotalGross($totalGross)
+    public function setTotalGross($totalGross): static
     {
         $this->totalGross = $totalGross;
         return $this;
@@ -465,7 +465,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $paymentTerms
      * @return $this
      */
-    public function setPaymentTerms($paymentTerms)
+    public function setPaymentTerms($paymentTerms): static
     {
         $this->paymentTerms = $paymentTerms;
         return $this;
@@ -485,7 +485,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $note
      * @return $this
      */
-    public function addNote($note)
+    public function addNote($note): static
     {
         $this->note[] = $note;
         return $this;

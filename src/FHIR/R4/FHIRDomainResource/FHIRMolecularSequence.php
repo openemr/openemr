@@ -185,7 +185,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -205,7 +205,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSequenceType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -225,7 +225,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $coordinateSystem
      * @return $this
      */
-    public function setCoordinateSystem($coordinateSystem)
+    public function setCoordinateSystem($coordinateSystem): static
     {
         $this->coordinateSystem = $coordinateSystem;
         return $this;
@@ -245,7 +245,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $patient
      * @return $this
      */
-    public function setPatient($patient)
+    public function setPatient($patient): static
     {
         $this->patient = $patient;
         return $this;
@@ -265,7 +265,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $specimen
      * @return $this
      */
-    public function setSpecimen($specimen)
+    public function setSpecimen($specimen): static
     {
         $this->specimen = $specimen;
         return $this;
@@ -285,7 +285,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $device
      * @return $this
      */
-    public function setDevice($device)
+    public function setDevice($device): static
     {
         $this->device = $device;
         return $this;
@@ -305,7 +305,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $performer
      * @return $this
      */
-    public function setPerformer($performer)
+    public function setPerformer($performer): static
     {
         $this->performer = $performer;
         return $this;
@@ -325,7 +325,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -345,7 +345,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMolecularSequence\FHIRMolecularSequenceReferenceSeq $referenceSeq
      * @return $this
      */
-    public function setReferenceSeq($referenceSeq)
+    public function setReferenceSeq($referenceSeq): static
     {
         $this->referenceSeq = $referenceSeq;
         return $this;
@@ -365,7 +365,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMolecularSequence\FHIRMolecularSequenceVariant $variant
      * @return $this
      */
-    public function addVariant($variant)
+    public function addVariant($variant): static
     {
         $this->variant[] = $variant;
         return $this;
@@ -385,7 +385,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $observedSeq
      * @return $this
      */
-    public function setObservedSeq($observedSeq)
+    public function setObservedSeq($observedSeq): static
     {
         $this->observedSeq = $observedSeq;
         return $this;
@@ -405,7 +405,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMolecularSequence\FHIRMolecularSequenceQuality $quality
      * @return $this
      */
-    public function addQuality($quality)
+    public function addQuality($quality): static
     {
         $this->quality[] = $quality;
         return $this;
@@ -425,7 +425,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $readCoverage
      * @return $this
      */
-    public function setReadCoverage($readCoverage)
+    public function setReadCoverage($readCoverage): static
     {
         $this->readCoverage = $readCoverage;
         return $this;
@@ -445,7 +445,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMolecularSequence\FHIRMolecularSequenceRepository $repository
      * @return $this
      */
-    public function addRepository($repository)
+    public function addRepository($repository): static
     {
         $this->repository[] = $repository;
         return $this;
@@ -465,7 +465,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $pointer
      * @return $this
      */
-    public function addPointer($pointer)
+    public function addPointer($pointer): static
     {
         $this->pointer[] = $pointer;
         return $this;
@@ -485,7 +485,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMolecularSequence\FHIRMolecularSequenceStructureVariant $structureVariant
      * @return $this
      */
-    public function addStructureVariant($structureVariant)
+    public function addStructureVariant($structureVariant): static
     {
         $this->structureVariant[] = $structureVariant;
         return $this;

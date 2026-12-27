@@ -112,7 +112,7 @@ class FHIRSubscriptionChannel extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSubscriptionChannelType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -132,7 +132,7 @@ class FHIRSubscriptionChannel extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl $endpoint
      * @return $this
      */
-    public function setEndpoint($endpoint)
+    public function setEndpoint($endpoint): static
     {
         $this->endpoint = $endpoint;
         return $this;
@@ -152,7 +152,7 @@ class FHIRSubscriptionChannel extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $payload
      * @return $this
      */
-    public function setPayload($payload)
+    public function setPayload($payload): static
     {
         $this->payload = $payload;
         return $this;
@@ -172,7 +172,7 @@ class FHIRSubscriptionChannel extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $header
      * @return $this
      */
-    public function addHeader($header)
+    public function addHeader($header): static
     {
         $this->header[] = $header;
         return $this;

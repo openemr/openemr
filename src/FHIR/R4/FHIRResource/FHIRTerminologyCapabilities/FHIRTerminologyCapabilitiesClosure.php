@@ -94,7 +94,7 @@ class FHIRTerminologyCapabilitiesClosure extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $translation
      * @return $this
      */
-    public function setTranslation($translation)
+    public function setTranslation($translation): static
     {
         $this->translation = $translation;
         return $this;

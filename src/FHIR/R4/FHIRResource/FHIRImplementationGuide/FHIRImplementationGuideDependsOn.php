@@ -106,7 +106,7 @@ class FHIRImplementationGuideDependsOn extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $uri
      * @return $this
      */
-    public function setUri($uri)
+    public function setUri($uri): static
     {
         $this->uri = $uri;
         return $this;
@@ -126,7 +126,7 @@ class FHIRImplementationGuideDependsOn extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $packageId
      * @return $this
      */
-    public function setPackageId($packageId)
+    public function setPackageId($packageId): static
     {
         $this->packageId = $packageId;
         return $this;
@@ -146,7 +146,7 @@ class FHIRImplementationGuideDependsOn extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $version
      * @return $this
      */
-    public function setVersion($version)
+    public function setVersion($version): static
     {
         $this->version = $version;
         return $this;

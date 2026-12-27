@@ -118,7 +118,7 @@ class FHIRClaimResponseInsurance extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $sequence
      * @return $this
      */
-    public function setSequence($sequence)
+    public function setSequence($sequence): static
     {
         $this->sequence = $sequence;
         return $this;
@@ -138,7 +138,7 @@ class FHIRClaimResponseInsurance extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $focal
      * @return $this
      */
-    public function setFocal($focal)
+    public function setFocal($focal): static
     {
         $this->focal = $focal;
         return $this;
@@ -158,7 +158,7 @@ class FHIRClaimResponseInsurance extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $coverage
      * @return $this
      */
-    public function setCoverage($coverage)
+    public function setCoverage($coverage): static
     {
         $this->coverage = $coverage;
         return $this;
@@ -178,7 +178,7 @@ class FHIRClaimResponseInsurance extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $businessArrangement
      * @return $this
      */
-    public function setBusinessArrangement($businessArrangement)
+    public function setBusinessArrangement($businessArrangement): static
     {
         $this->businessArrangement = $businessArrangement;
         return $this;
@@ -198,7 +198,7 @@ class FHIRClaimResponseInsurance extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $claimResponse
      * @return $this
      */
-    public function setClaimResponse($claimResponse)
+    public function setClaimResponse($claimResponse): static
     {
         $this->claimResponse = $claimResponse;
         return $this;

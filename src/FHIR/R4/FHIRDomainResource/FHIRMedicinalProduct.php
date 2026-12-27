@@ -209,7 +209,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -229,7 +229,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -249,7 +249,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $domain
      * @return $this
      */
-    public function setDomain($domain)
+    public function setDomain($domain): static
     {
         $this->domain = $domain;
         return $this;
@@ -269,7 +269,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $combinedPharmaceuticalDoseForm
      * @return $this
      */
-    public function setCombinedPharmaceuticalDoseForm($combinedPharmaceuticalDoseForm)
+    public function setCombinedPharmaceuticalDoseForm($combinedPharmaceuticalDoseForm): static
     {
         $this->combinedPharmaceuticalDoseForm = $combinedPharmaceuticalDoseForm;
         return $this;
@@ -289,7 +289,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $legalStatusOfSupply
      * @return $this
      */
-    public function setLegalStatusOfSupply($legalStatusOfSupply)
+    public function setLegalStatusOfSupply($legalStatusOfSupply): static
     {
         $this->legalStatusOfSupply = $legalStatusOfSupply;
         return $this;
@@ -309,7 +309,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $additionalMonitoringIndicator
      * @return $this
      */
-    public function setAdditionalMonitoringIndicator($additionalMonitoringIndicator)
+    public function setAdditionalMonitoringIndicator($additionalMonitoringIndicator): static
     {
         $this->additionalMonitoringIndicator = $additionalMonitoringIndicator;
         return $this;
@@ -329,7 +329,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $specialMeasures
      * @return $this
      */
-    public function addSpecialMeasures($specialMeasures)
+    public function addSpecialMeasures($specialMeasures): static
     {
         $this->specialMeasures[] = $specialMeasures;
         return $this;
@@ -349,7 +349,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $paediatricUseIndicator
      * @return $this
      */
-    public function setPaediatricUseIndicator($paediatricUseIndicator)
+    public function setPaediatricUseIndicator($paediatricUseIndicator): static
     {
         $this->paediatricUseIndicator = $paediatricUseIndicator;
         return $this;
@@ -369,7 +369,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $productClassification
      * @return $this
      */
-    public function addProductClassification($productClassification)
+    public function addProductClassification($productClassification): static
     {
         $this->productClassification[] = $productClassification;
         return $this;
@@ -389,7 +389,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMarketingStatus $marketingStatus
      * @return $this
      */
-    public function addMarketingStatus($marketingStatus)
+    public function addMarketingStatus($marketingStatus): static
     {
         $this->marketingStatus[] = $marketingStatus;
         return $this;
@@ -409,7 +409,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $pharmaceuticalProduct
      * @return $this
      */
-    public function addPharmaceuticalProduct($pharmaceuticalProduct)
+    public function addPharmaceuticalProduct($pharmaceuticalProduct): static
     {
         $this->pharmaceuticalProduct[] = $pharmaceuticalProduct;
         return $this;
@@ -429,7 +429,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $packagedMedicinalProduct
      * @return $this
      */
-    public function addPackagedMedicinalProduct($packagedMedicinalProduct)
+    public function addPackagedMedicinalProduct($packagedMedicinalProduct): static
     {
         $this->packagedMedicinalProduct[] = $packagedMedicinalProduct;
         return $this;
@@ -449,7 +449,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $attachedDocument
      * @return $this
      */
-    public function addAttachedDocument($attachedDocument)
+    public function addAttachedDocument($attachedDocument): static
     {
         $this->attachedDocument[] = $attachedDocument;
         return $this;
@@ -469,7 +469,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $masterFile
      * @return $this
      */
-    public function addMasterFile($masterFile)
+    public function addMasterFile($masterFile): static
     {
         $this->masterFile[] = $masterFile;
         return $this;
@@ -489,7 +489,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $contact
      * @return $this
      */
-    public function addContact($contact)
+    public function addContact($contact): static
     {
         $this->contact[] = $contact;
         return $this;
@@ -509,7 +509,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $clinicalTrial
      * @return $this
      */
-    public function addClinicalTrial($clinicalTrial)
+    public function addClinicalTrial($clinicalTrial): static
     {
         $this->clinicalTrial[] = $clinicalTrial;
         return $this;
@@ -529,7 +529,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProduct\FHIRMedicinalProductName $name
      * @return $this
      */
-    public function addName($name)
+    public function addName($name): static
     {
         $this->name[] = $name;
         return $this;
@@ -549,7 +549,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $crossReference
      * @return $this
      */
-    public function addCrossReference($crossReference)
+    public function addCrossReference($crossReference): static
     {
         $this->crossReference[] = $crossReference;
         return $this;
@@ -569,7 +569,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProduct\FHIRMedicinalProductManufacturingBusinessOperation $manufacturingBusinessOperation
      * @return $this
      */
-    public function addManufacturingBusinessOperation($manufacturingBusinessOperation)
+    public function addManufacturingBusinessOperation($manufacturingBusinessOperation): static
     {
         $this->manufacturingBusinessOperation[] = $manufacturingBusinessOperation;
         return $this;
@@ -589,7 +589,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProduct\FHIRMedicinalProductSpecialDesignation $specialDesignation
      * @return $this
      */
-    public function addSpecialDesignation($specialDesignation)
+    public function addSpecialDesignation($specialDesignation): static
     {
         $this->specialDesignation[] = $specialDesignation;
         return $this;

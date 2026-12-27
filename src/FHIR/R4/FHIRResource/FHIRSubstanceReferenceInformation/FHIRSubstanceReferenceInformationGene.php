@@ -106,7 +106,7 @@ class FHIRSubstanceReferenceInformationGene extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $geneSequenceOrigin
      * @return $this
      */
-    public function setGeneSequenceOrigin($geneSequenceOrigin)
+    public function setGeneSequenceOrigin($geneSequenceOrigin): static
     {
         $this->geneSequenceOrigin = $geneSequenceOrigin;
         return $this;
@@ -126,7 +126,7 @@ class FHIRSubstanceReferenceInformationGene extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $gene
      * @return $this
      */
-    public function setGene($gene)
+    public function setGene($gene): static
     {
         $this->gene = $gene;
         return $this;
@@ -146,7 +146,7 @@ class FHIRSubstanceReferenceInformationGene extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $source
      * @return $this
      */
-    public function addSource($source)
+    public function addSource($source): static
     {
         $this->source[] = $source;
         return $this;

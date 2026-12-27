@@ -104,7 +104,7 @@ class FHIRAuditEventDetail extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -122,7 +122,7 @@ class FHIRAuditEventDetail extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $valueString
      * @return $this
      */
-    public function setValueString($valueString)
+    public function setValueString($valueString): static
     {
         $this->valueString = $valueString;
         return $this;
@@ -140,7 +140,7 @@ class FHIRAuditEventDetail extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary $valueBase64Binary
      * @return $this
      */
-    public function setValueBase64Binary($valueBase64Binary)
+    public function setValueBase64Binary($valueBase64Binary): static
     {
         $this->valueBase64Binary = $valueBase64Binary;
         return $this;

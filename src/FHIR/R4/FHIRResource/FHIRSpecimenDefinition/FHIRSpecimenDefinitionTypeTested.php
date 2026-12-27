@@ -136,7 +136,7 @@ class FHIRSpecimenDefinitionTypeTested extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $isDerived
      * @return $this
      */
-    public function setIsDerived($isDerived)
+    public function setIsDerived($isDerived): static
     {
         $this->isDerived = $isDerived;
         return $this;
@@ -156,7 +156,7 @@ class FHIRSpecimenDefinitionTypeTested extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -176,7 +176,7 @@ class FHIRSpecimenDefinitionTypeTested extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSpecimenContainedPreference $preference
      * @return $this
      */
-    public function setPreference($preference)
+    public function setPreference($preference): static
     {
         $this->preference = $preference;
         return $this;
@@ -196,7 +196,7 @@ class FHIRSpecimenDefinitionTypeTested extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSpecimenDefinition\FHIRSpecimenDefinitionContainer $container
      * @return $this
      */
-    public function setContainer($container)
+    public function setContainer($container): static
     {
         $this->container = $container;
         return $this;
@@ -216,7 +216,7 @@ class FHIRSpecimenDefinitionTypeTested extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $requirement
      * @return $this
      */
-    public function setRequirement($requirement)
+    public function setRequirement($requirement): static
     {
         $this->requirement = $requirement;
         return $this;
@@ -236,7 +236,7 @@ class FHIRSpecimenDefinitionTypeTested extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $retentionTime
      * @return $this
      */
-    public function setRetentionTime($retentionTime)
+    public function setRetentionTime($retentionTime): static
     {
         $this->retentionTime = $retentionTime;
         return $this;
@@ -256,7 +256,7 @@ class FHIRSpecimenDefinitionTypeTested extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $rejectionCriterion
      * @return $this
      */
-    public function addRejectionCriterion($rejectionCriterion)
+    public function addRejectionCriterion($rejectionCriterion): static
     {
         $this->rejectionCriterion[] = $rejectionCriterion;
         return $this;
@@ -276,7 +276,7 @@ class FHIRSpecimenDefinitionTypeTested extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSpecimenDefinition\FHIRSpecimenDefinitionHandling $handling
      * @return $this
      */
-    public function addHandling($handling)
+    public function addHandling($handling): static
     {
         $this->handling[] = $handling;
         return $this;

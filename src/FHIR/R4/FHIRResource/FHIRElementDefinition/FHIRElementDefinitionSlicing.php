@@ -113,7 +113,7 @@ class FHIRElementDefinitionSlicing extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRElementDefinition\FHIRElementDefinitionDiscriminator $discriminator
      * @return $this
      */
-    public function addDiscriminator($discriminator)
+    public function addDiscriminator($discriminator): static
     {
         $this->discriminator[] = $discriminator;
         return $this;
@@ -133,7 +133,7 @@ class FHIRElementDefinitionSlicing extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -153,7 +153,7 @@ class FHIRElementDefinitionSlicing extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $ordered
      * @return $this
      */
-    public function setOrdered($ordered)
+    public function setOrdered($ordered): static
     {
         $this->ordered = $ordered;
         return $this;
@@ -173,7 +173,7 @@ class FHIRElementDefinitionSlicing extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSlicingRules $rules
      * @return $this
      */
-    public function setRules($rules)
+    public function setRules($rules): static
     {
         $this->rules = $rules;
         return $this;

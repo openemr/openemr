@@ -154,7 +154,7 @@ class FHIRAuditEventAgent extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -174,7 +174,7 @@ class FHIRAuditEventAgent extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $role
      * @return $this
      */
-    public function addRole($role)
+    public function addRole($role): static
     {
         $this->role[] = $role;
         return $this;
@@ -194,7 +194,7 @@ class FHIRAuditEventAgent extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $who
      * @return $this
      */
-    public function setWho($who)
+    public function setWho($who): static
     {
         $this->who = $who;
         return $this;
@@ -214,7 +214,7 @@ class FHIRAuditEventAgent extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $altId
      * @return $this
      */
-    public function setAltId($altId)
+    public function setAltId($altId): static
     {
         $this->altId = $altId;
         return $this;
@@ -234,7 +234,7 @@ class FHIRAuditEventAgent extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -254,7 +254,7 @@ class FHIRAuditEventAgent extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $requestor
      * @return $this
      */
-    public function setRequestor($requestor)
+    public function setRequestor($requestor): static
     {
         $this->requestor = $requestor;
         return $this;
@@ -274,7 +274,7 @@ class FHIRAuditEventAgent extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $location
      * @return $this
      */
-    public function setLocation($location)
+    public function setLocation($location): static
     {
         $this->location = $location;
         return $this;
@@ -294,7 +294,7 @@ class FHIRAuditEventAgent extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $policy
      * @return $this
      */
-    public function addPolicy($policy)
+    public function addPolicy($policy): static
     {
         $this->policy[] = $policy;
         return $this;
@@ -314,7 +314,7 @@ class FHIRAuditEventAgent extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $media
      * @return $this
      */
-    public function setMedia($media)
+    public function setMedia($media): static
     {
         $this->media = $media;
         return $this;
@@ -334,7 +334,7 @@ class FHIRAuditEventAgent extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRAuditEvent\FHIRAuditEventNetwork $network
      * @return $this
      */
-    public function setNetwork($network)
+    public function setNetwork($network): static
     {
         $this->network = $network;
         return $this;
@@ -354,7 +354,7 @@ class FHIRAuditEventAgent extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $purposeOfUse
      * @return $this
      */
-    public function addPurposeOfUse($purposeOfUse)
+    public function addPurposeOfUse($purposeOfUse): static
     {
         $this->purposeOfUse[] = $purposeOfUse;
         return $this;

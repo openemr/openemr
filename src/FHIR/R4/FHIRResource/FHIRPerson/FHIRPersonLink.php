@@ -100,7 +100,7 @@ class FHIRPersonLink extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $target
      * @return $this
      */
-    public function setTarget($target)
+    public function setTarget($target): static
     {
         $this->target = $target;
         return $this;
@@ -120,7 +120,7 @@ class FHIRPersonLink extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentityAssuranceLevel $assurance
      * @return $this
      */
-    public function setAssurance($assurance)
+    public function setAssurance($assurance): static
     {
         $this->assurance = $assurance;
         return $this;

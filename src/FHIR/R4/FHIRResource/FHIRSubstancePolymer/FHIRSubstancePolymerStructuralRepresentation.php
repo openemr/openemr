@@ -106,7 +106,7 @@ class FHIRSubstancePolymerStructuralRepresentation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -126,7 +126,7 @@ class FHIRSubstancePolymerStructuralRepresentation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $representation
      * @return $this
      */
-    public function setRepresentation($representation)
+    public function setRepresentation($representation): static
     {
         $this->representation = $representation;
         return $this;
@@ -146,7 +146,7 @@ class FHIRSubstancePolymerStructuralRepresentation extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $attachment
      * @return $this
      */
-    public function setAttachment($attachment)
+    public function setAttachment($attachment): static
     {
         $this->attachment = $attachment;
         return $this;

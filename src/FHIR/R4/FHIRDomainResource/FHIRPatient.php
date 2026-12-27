@@ -198,7 +198,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -228,7 +228,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $active
      * @return $this
      */
-    public function setActive($active)
+    public function setActive($active): static
     {
         $this->active = $active;
         return $this;
@@ -248,7 +248,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRHumanName $name
      * @return $this
      */
-    public function addName($name)
+    public function addName($name): static
     {
         $this->name[] = $name;
         return $this;
@@ -268,7 +268,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint $telecom
      * @return $this
      */
-    public function addTelecom($telecom)
+    public function addTelecom($telecom): static
     {
         $this->telecom[] = $telecom;
         return $this;
@@ -288,7 +288,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAdministrativeGender $gender
      * @return $this
      */
-    public function setGender($gender)
+    public function setGender($gender): static
     {
         $this->gender = $gender;
         return $this;
@@ -308,7 +308,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $birthDate
      * @return $this
      */
-    public function setBirthDate($birthDate)
+    public function setBirthDate($birthDate): static
     {
         $this->birthDate = $birthDate;
         return $this;
@@ -326,7 +326,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $deceasedBoolean
      * @return $this
      */
-    public function setDeceasedBoolean($deceasedBoolean)
+    public function setDeceasedBoolean($deceasedBoolean): static
     {
         $this->deceasedBoolean = $deceasedBoolean;
         return $this;
@@ -344,7 +344,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $deceasedDateTime
      * @return $this
      */
-    public function setDeceasedDateTime($deceasedDateTime)
+    public function setDeceasedDateTime($deceasedDateTime): static
     {
         $this->deceasedDateTime = $deceasedDateTime;
         return $this;
@@ -364,7 +364,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress $address
      * @return $this
      */
-    public function addAddress($address)
+    public function addAddress($address): static
     {
         $this->address[] = $address;
         return $this;
@@ -384,7 +384,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $maritalStatus
      * @return $this
      */
-    public function setMaritalStatus($maritalStatus)
+    public function setMaritalStatus($maritalStatus): static
     {
         $this->maritalStatus = $maritalStatus;
         return $this;
@@ -402,7 +402,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $multipleBirthBoolean
      * @return $this
      */
-    public function setMultipleBirthBoolean($multipleBirthBoolean)
+    public function setMultipleBirthBoolean($multipleBirthBoolean): static
     {
         $this->multipleBirthBoolean = $multipleBirthBoolean;
         return $this;
@@ -420,7 +420,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $multipleBirthInteger
      * @return $this
      */
-    public function setMultipleBirthInteger($multipleBirthInteger)
+    public function setMultipleBirthInteger($multipleBirthInteger): static
     {
         $this->multipleBirthInteger = $multipleBirthInteger;
         return $this;
@@ -440,7 +440,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $photo
      * @return $this
      */
-    public function addPhoto($photo)
+    public function addPhoto($photo): static
     {
         $this->photo[] = $photo;
         return $this;
@@ -460,7 +460,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPatient\FHIRPatientContact $contact
      * @return $this
      */
-    public function addContact($contact)
+    public function addContact($contact): static
     {
         $this->contact[] = $contact;
         return $this;
@@ -480,7 +480,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPatient\FHIRPatientCommunication $communication
      * @return $this
      */
-    public function addCommunication($communication)
+    public function addCommunication($communication): static
     {
         $this->communication[] = $communication;
         return $this;
@@ -500,7 +500,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $generalPractitioner
      * @return $this
      */
-    public function addGeneralPractitioner($generalPractitioner)
+    public function addGeneralPractitioner($generalPractitioner): static
     {
         $this->generalPractitioner[] = $generalPractitioner;
         return $this;
@@ -520,7 +520,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $managingOrganization
      * @return $this
      */
-    public function setManagingOrganization($managingOrganization)
+    public function setManagingOrganization($managingOrganization): static
     {
         $this->managingOrganization = $managingOrganization;
         return $this;
@@ -540,7 +540,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPatient\FHIRPatientLink $link
      * @return $this
      */
-    public function addLink($link)
+    public function addLink($link): static
     {
         $this->link[] = $link;
         return $this;

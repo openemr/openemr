@@ -153,7 +153,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $target
      * @return $this
      */
-    public function addTarget($target)
+    public function addTarget($target): static
     {
         $this->target[] = $target;
         return $this;
@@ -171,7 +171,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $occurredPeriod
      * @return $this
      */
-    public function setOccurredPeriod($occurredPeriod)
+    public function setOccurredPeriod($occurredPeriod): static
     {
         $this->occurredPeriod = $occurredPeriod;
         return $this;
@@ -189,7 +189,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $occurredDateTime
      * @return $this
      */
-    public function setOccurredDateTime($occurredDateTime)
+    public function setOccurredDateTime($occurredDateTime): static
     {
         $this->occurredDateTime = $occurredDateTime;
         return $this;
@@ -209,7 +209,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $recorded
      * @return $this
      */
-    public function setRecorded($recorded)
+    public function setRecorded($recorded): static
     {
         $this->recorded = $recorded;
         return $this;
@@ -229,7 +229,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $policy
      * @return $this
      */
-    public function addPolicy($policy)
+    public function addPolicy($policy): static
     {
         $this->policy[] = $policy;
         return $this;
@@ -249,7 +249,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $location
      * @return $this
      */
-    public function setLocation($location)
+    public function setLocation($location): static
     {
         $this->location = $location;
         return $this;
@@ -269,7 +269,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $reason
      * @return $this
      */
-    public function addReason($reason)
+    public function addReason($reason): static
     {
         $this->reason[] = $reason;
         return $this;
@@ -289,7 +289,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $activity
      * @return $this
      */
-    public function setActivity($activity)
+    public function setActivity($activity): static
     {
         $this->activity = $activity;
         return $this;
@@ -309,7 +309,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRProvenance\FHIRProvenanceAgent $agent
      * @return $this
      */
-    public function addAgent($agent)
+    public function addAgent($agent): static
     {
         $this->agent[] = $agent;
         return $this;
@@ -329,7 +329,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRProvenance\FHIRProvenanceEntity $entity
      * @return $this
      */
-    public function addEntity($entity)
+    public function addEntity($entity): static
     {
         $this->entity[] = $entity;
         return $this;
@@ -349,7 +349,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSignature $signature
      * @return $this
      */
-    public function addSignature($signature)
+    public function addSignature($signature): static
     {
         $this->signature[] = $signature;
         return $this;

@@ -111,7 +111,7 @@ class FHIRStructureMapParameter extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $valueId
      * @return $this
      */
-    public function setValueId($valueId)
+    public function setValueId($valueId): static
     {
         $this->valueId = $valueId;
         return $this;
@@ -129,7 +129,7 @@ class FHIRStructureMapParameter extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $valueString
      * @return $this
      */
-    public function setValueString($valueString)
+    public function setValueString($valueString): static
     {
         $this->valueString = $valueString;
         return $this;
@@ -147,7 +147,7 @@ class FHIRStructureMapParameter extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $valueBoolean
      * @return $this
      */
-    public function setValueBoolean($valueBoolean)
+    public function setValueBoolean($valueBoolean): static
     {
         $this->valueBoolean = $valueBoolean;
         return $this;
@@ -165,7 +165,7 @@ class FHIRStructureMapParameter extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $valueInteger
      * @return $this
      */
-    public function setValueInteger($valueInteger)
+    public function setValueInteger($valueInteger): static
     {
         $this->valueInteger = $valueInteger;
         return $this;
@@ -183,7 +183,7 @@ class FHIRStructureMapParameter extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $valueDecimal
      * @return $this
      */
-    public function setValueDecimal($valueDecimal)
+    public function setValueDecimal($valueDecimal): static
     {
         $this->valueDecimal = $valueDecimal;
         return $this;

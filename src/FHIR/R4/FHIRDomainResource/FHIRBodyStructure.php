@@ -137,7 +137,7 @@ class FHIRBodyStructure extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -157,7 +157,7 @@ class FHIRBodyStructure extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $active
      * @return $this
      */
-    public function setActive($active)
+    public function setActive($active): static
     {
         $this->active = $active;
         return $this;
@@ -177,7 +177,7 @@ class FHIRBodyStructure extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $morphology
      * @return $this
      */
-    public function setMorphology($morphology)
+    public function setMorphology($morphology): static
     {
         $this->morphology = $morphology;
         return $this;
@@ -197,7 +197,7 @@ class FHIRBodyStructure extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $location
      * @return $this
      */
-    public function setLocation($location)
+    public function setLocation($location): static
     {
         $this->location = $location;
         return $this;
@@ -217,7 +217,7 @@ class FHIRBodyStructure extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $locationQualifier
      * @return $this
      */
-    public function addLocationQualifier($locationQualifier)
+    public function addLocationQualifier($locationQualifier): static
     {
         $this->locationQualifier[] = $locationQualifier;
         return $this;
@@ -237,7 +237,7 @@ class FHIRBodyStructure extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -257,7 +257,7 @@ class FHIRBodyStructure extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $image
      * @return $this
      */
-    public function addImage($image)
+    public function addImage($image): static
     {
         $this->image[] = $image;
         return $this;
@@ -277,7 +277,7 @@ class FHIRBodyStructure extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $patient
      * @return $this
      */
-    public function setPatient($patient)
+    public function setPatient($patient): static
     {
         $this->patient = $patient;
         return $this;

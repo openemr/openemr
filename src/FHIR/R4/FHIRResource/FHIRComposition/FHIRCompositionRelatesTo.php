@@ -104,7 +104,7 @@ class FHIRCompositionRelatesTo extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDocumentRelationshipType $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -122,7 +122,7 @@ class FHIRCompositionRelatesTo extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $targetIdentifier
      * @return $this
      */
-    public function setTargetIdentifier($targetIdentifier)
+    public function setTargetIdentifier($targetIdentifier): static
     {
         $this->targetIdentifier = $targetIdentifier;
         return $this;
@@ -140,7 +140,7 @@ class FHIRCompositionRelatesTo extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $targetReference
      * @return $this
      */
-    public function setTargetReference($targetReference)
+    public function setTargetReference($targetReference): static
     {
         $this->targetReference = $targetReference;
         return $this;

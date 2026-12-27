@@ -124,7 +124,7 @@ class FHIRConceptMapGroup extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $source
      * @return $this
      */
-    public function setSource($source)
+    public function setSource($source): static
     {
         $this->source = $source;
         return $this;
@@ -144,7 +144,7 @@ class FHIRConceptMapGroup extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $sourceVersion
      * @return $this
      */
-    public function setSourceVersion($sourceVersion)
+    public function setSourceVersion($sourceVersion): static
     {
         $this->sourceVersion = $sourceVersion;
         return $this;
@@ -164,7 +164,7 @@ class FHIRConceptMapGroup extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $target
      * @return $this
      */
-    public function setTarget($target)
+    public function setTarget($target): static
     {
         $this->target = $target;
         return $this;
@@ -184,7 +184,7 @@ class FHIRConceptMapGroup extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $targetVersion
      * @return $this
      */
-    public function setTargetVersion($targetVersion)
+    public function setTargetVersion($targetVersion): static
     {
         $this->targetVersion = $targetVersion;
         return $this;
@@ -204,7 +204,7 @@ class FHIRConceptMapGroup extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRConceptMap\FHIRConceptMapElement $element
      * @return $this
      */
-    public function addElement($element)
+    public function addElement($element): static
     {
         $this->element[] = $element;
         return $this;
@@ -224,7 +224,7 @@ class FHIRConceptMapGroup extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRConceptMap\FHIRConceptMapUnmapped $unmapped
      * @return $this
      */
-    public function setUnmapped($unmapped)
+    public function setUnmapped($unmapped): static
     {
         $this->unmapped = $unmapped;
         return $this;

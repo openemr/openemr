@@ -291,7 +291,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $url
      * @return $this
      */
-    public function setUrl($url)
+    public function setUrl($url): static
     {
         $this->url = $url;
         return $this;
@@ -311,7 +311,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -331,7 +331,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $version
      * @return $this
      */
-    public function setVersion($version)
+    public function setVersion($version): static
     {
         $this->version = $version;
         return $this;
@@ -351,7 +351,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -371,7 +371,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $title
      * @return $this
      */
-    public function setTitle($title)
+    public function setTitle($title): static
     {
         $this->title = $title;
         return $this;
@@ -391,7 +391,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $shortTitle
      * @return $this
      */
-    public function setShortTitle($shortTitle)
+    public function setShortTitle($shortTitle): static
     {
         $this->shortTitle = $shortTitle;
         return $this;
@@ -411,7 +411,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $subtitle
      * @return $this
      */
-    public function setSubtitle($subtitle)
+    public function setSubtitle($subtitle): static
     {
         $this->subtitle = $subtitle;
         return $this;
@@ -431,7 +431,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -451,7 +451,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $experimental
      * @return $this
      */
-    public function setExperimental($experimental)
+    public function setExperimental($experimental): static
     {
         $this->experimental = $experimental;
         return $this;
@@ -469,7 +469,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $subjectCodeableConcept
      * @return $this
      */
-    public function setSubjectCodeableConcept($subjectCodeableConcept)
+    public function setSubjectCodeableConcept($subjectCodeableConcept): static
     {
         $this->subjectCodeableConcept = $subjectCodeableConcept;
         return $this;
@@ -487,7 +487,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subjectReference
      * @return $this
      */
-    public function setSubjectReference($subjectReference)
+    public function setSubjectReference($subjectReference): static
     {
         $this->subjectReference = $subjectReference;
         return $this;
@@ -507,7 +507,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -527,7 +527,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $publisher
      * @return $this
      */
-    public function setPublisher($publisher)
+    public function setPublisher($publisher): static
     {
         $this->publisher = $publisher;
         return $this;
@@ -547,7 +547,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactDetail $contact
      * @return $this
      */
-    public function addContact($contact)
+    public function addContact($contact): static
     {
         $this->contact[] = $contact;
         return $this;
@@ -567,7 +567,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -587,7 +587,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $comment
      * @return $this
      */
-    public function addComment($comment)
+    public function addComment($comment): static
     {
         $this->comment[] = $comment;
         return $this;
@@ -607,7 +607,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUsageContext $useContext
      * @return $this
      */
-    public function addUseContext($useContext)
+    public function addUseContext($useContext): static
     {
         $this->useContext[] = $useContext;
         return $this;
@@ -627,7 +627,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $jurisdiction
      * @return $this
      */
-    public function addJurisdiction($jurisdiction)
+    public function addJurisdiction($jurisdiction): static
     {
         $this->jurisdiction[] = $jurisdiction;
         return $this;
@@ -647,7 +647,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $purpose
      * @return $this
      */
-    public function setPurpose($purpose)
+    public function setPurpose($purpose): static
     {
         $this->purpose = $purpose;
         return $this;
@@ -667,7 +667,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $usage
      * @return $this
      */
-    public function setUsage($usage)
+    public function setUsage($usage): static
     {
         $this->usage = $usage;
         return $this;
@@ -687,7 +687,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $copyright
      * @return $this
      */
-    public function setCopyright($copyright)
+    public function setCopyright($copyright): static
     {
         $this->copyright = $copyright;
         return $this;
@@ -707,7 +707,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $approvalDate
      * @return $this
      */
-    public function setApprovalDate($approvalDate)
+    public function setApprovalDate($approvalDate): static
     {
         $this->approvalDate = $approvalDate;
         return $this;
@@ -727,7 +727,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $lastReviewDate
      * @return $this
      */
-    public function setLastReviewDate($lastReviewDate)
+    public function setLastReviewDate($lastReviewDate): static
     {
         $this->lastReviewDate = $lastReviewDate;
         return $this;
@@ -747,7 +747,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $effectivePeriod
      * @return $this
      */
-    public function setEffectivePeriod($effectivePeriod)
+    public function setEffectivePeriod($effectivePeriod): static
     {
         $this->effectivePeriod = $effectivePeriod;
         return $this;
@@ -767,7 +767,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $topic
      * @return $this
      */
-    public function addTopic($topic)
+    public function addTopic($topic): static
     {
         $this->topic[] = $topic;
         return $this;
@@ -787,7 +787,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactDetail $author
      * @return $this
      */
-    public function addAuthor($author)
+    public function addAuthor($author): static
     {
         $this->author[] = $author;
         return $this;
@@ -807,7 +807,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactDetail $editor
      * @return $this
      */
-    public function addEditor($editor)
+    public function addEditor($editor): static
     {
         $this->editor[] = $editor;
         return $this;
@@ -827,7 +827,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactDetail $reviewer
      * @return $this
      */
-    public function addReviewer($reviewer)
+    public function addReviewer($reviewer): static
     {
         $this->reviewer[] = $reviewer;
         return $this;
@@ -847,7 +847,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactDetail $endorser
      * @return $this
      */
-    public function addEndorser($endorser)
+    public function addEndorser($endorser): static
     {
         $this->endorser[] = $endorser;
         return $this;
@@ -867,7 +867,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRelatedArtifact $relatedArtifact
      * @return $this
      */
-    public function addRelatedArtifact($relatedArtifact)
+    public function addRelatedArtifact($relatedArtifact): static
     {
         $this->relatedArtifact[] = $relatedArtifact;
         return $this;
@@ -887,7 +887,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $library
      * @return $this
      */
-    public function addLibrary($library)
+    public function addLibrary($library): static
     {
         $this->library[] = $library;
         return $this;
@@ -907,7 +907,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRResearchElementType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -927,7 +927,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRVariableType $variableType
      * @return $this
      */
-    public function setVariableType($variableType)
+    public function setVariableType($variableType): static
     {
         $this->variableType = $variableType;
         return $this;
@@ -947,7 +947,7 @@ class FHIRResearchElementDefinition extends FHIRDomainResource implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRResearchElementDefinition\FHIRResearchElementDefinitionCharacteristic $characteristic
      * @return $this
      */
-    public function addCharacteristic($characteristic)
+    public function addCharacteristic($characteristic): static
     {
         $this->characteristic[] = $characteristic;
         return $this;

@@ -112,7 +112,7 @@ class FHIRInsurancePlanCost extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -132,7 +132,7 @@ class FHIRInsurancePlanCost extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $applicability
      * @return $this
      */
-    public function setApplicability($applicability)
+    public function setApplicability($applicability): static
     {
         $this->applicability = $applicability;
         return $this;
@@ -152,7 +152,7 @@ class FHIRInsurancePlanCost extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $qualifiers
      * @return $this
      */
-    public function addQualifiers($qualifiers)
+    public function addQualifiers($qualifiers): static
     {
         $this->qualifiers[] = $qualifiers;
         return $this;
@@ -172,7 +172,7 @@ class FHIRInsurancePlanCost extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;

@@ -155,7 +155,7 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -175,7 +175,7 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $basedOn
      * @return $this
      */
-    public function addBasedOn($basedOn)
+    public function addBasedOn($basedOn): static
     {
         $this->basedOn[] = $basedOn;
         return $this;
@@ -195,7 +195,7 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $partOf
      * @return $this
      */
-    public function addPartOf($partOf)
+    public function addPartOf($partOf): static
     {
         $this->partOf[] = $partOf;
         return $this;
@@ -215,7 +215,7 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $questionnaire
      * @return $this
      */
-    public function setQuestionnaire($questionnaire)
+    public function setQuestionnaire($questionnaire): static
     {
         $this->questionnaire = $questionnaire;
         return $this;
@@ -235,7 +235,7 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuestionnaireResponseStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -255,7 +255,7 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function setSubject($subject)
+    public function setSubject($subject): static
     {
         $this->subject = $subject;
         return $this;
@@ -275,7 +275,7 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $encounter
      * @return $this
      */
-    public function setEncounter($encounter)
+    public function setEncounter($encounter): static
     {
         $this->encounter = $encounter;
         return $this;
@@ -295,7 +295,7 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $authored
      * @return $this
      */
-    public function setAuthored($authored)
+    public function setAuthored($authored): static
     {
         $this->authored = $authored;
         return $this;
@@ -315,7 +315,7 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $author
      * @return $this
      */
-    public function setAuthor($author)
+    public function setAuthor($author): static
     {
         $this->author = $author;
         return $this;
@@ -335,7 +335,7 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $source
      * @return $this
      */
-    public function setSource($source)
+    public function setSource($source): static
     {
         $this->source = $source;
         return $this;
@@ -355,7 +355,7 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRQuestionnaireResponse\FHIRQuestionnaireResponseItem $item
      * @return $this
      */
-    public function addItem($item)
+    public function addItem($item): static
     {
         $this->item[] = $item;
         return $this;

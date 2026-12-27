@@ -118,7 +118,7 @@ class FHIRTerminologyCapabilitiesExpansion extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $hierarchical
      * @return $this
      */
-    public function setHierarchical($hierarchical)
+    public function setHierarchical($hierarchical): static
     {
         $this->hierarchical = $hierarchical;
         return $this;
@@ -138,7 +138,7 @@ class FHIRTerminologyCapabilitiesExpansion extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $paging
      * @return $this
      */
-    public function setPaging($paging)
+    public function setPaging($paging): static
     {
         $this->paging = $paging;
         return $this;
@@ -158,7 +158,7 @@ class FHIRTerminologyCapabilitiesExpansion extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $incomplete
      * @return $this
      */
-    public function setIncomplete($incomplete)
+    public function setIncomplete($incomplete): static
     {
         $this->incomplete = $incomplete;
         return $this;
@@ -178,7 +178,7 @@ class FHIRTerminologyCapabilitiesExpansion extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTerminologyCapabilities\FHIRTerminologyCapabilitiesParameter $parameter
      * @return $this
      */
-    public function addParameter($parameter)
+    public function addParameter($parameter): static
     {
         $this->parameter[] = $parameter;
         return $this;
@@ -198,7 +198,7 @@ class FHIRTerminologyCapabilitiesExpansion extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $textFilter
      * @return $this
      */
-    public function setTextFilter($textFilter)
+    public function setTextFilter($textFilter): static
     {
         $this->textFilter = $textFilter;
         return $this;

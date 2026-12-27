@@ -131,7 +131,7 @@ class FHIRMedicinalProductPharmaceutical extends FHIRDomainResource implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -151,7 +151,7 @@ class FHIRMedicinalProductPharmaceutical extends FHIRDomainResource implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $administrableDoseForm
      * @return $this
      */
-    public function setAdministrableDoseForm($administrableDoseForm)
+    public function setAdministrableDoseForm($administrableDoseForm): static
     {
         $this->administrableDoseForm = $administrableDoseForm;
         return $this;
@@ -171,7 +171,7 @@ class FHIRMedicinalProductPharmaceutical extends FHIRDomainResource implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $unitOfPresentation
      * @return $this
      */
-    public function setUnitOfPresentation($unitOfPresentation)
+    public function setUnitOfPresentation($unitOfPresentation): static
     {
         $this->unitOfPresentation = $unitOfPresentation;
         return $this;
@@ -191,7 +191,7 @@ class FHIRMedicinalProductPharmaceutical extends FHIRDomainResource implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $ingredient
      * @return $this
      */
-    public function addIngredient($ingredient)
+    public function addIngredient($ingredient): static
     {
         $this->ingredient[] = $ingredient;
         return $this;
@@ -211,7 +211,7 @@ class FHIRMedicinalProductPharmaceutical extends FHIRDomainResource implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $device
      * @return $this
      */
-    public function addDevice($device)
+    public function addDevice($device): static
     {
         $this->device[] = $device;
         return $this;
@@ -231,7 +231,7 @@ class FHIRMedicinalProductPharmaceutical extends FHIRDomainResource implements \
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductPharmaceutical\FHIRMedicinalProductPharmaceuticalCharacteristics $characteristics
      * @return $this
      */
-    public function addCharacteristics($characteristics)
+    public function addCharacteristics($characteristics): static
     {
         $this->characteristics[] = $characteristics;
         return $this;
@@ -251,7 +251,7 @@ class FHIRMedicinalProductPharmaceutical extends FHIRDomainResource implements \
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductPharmaceutical\FHIRMedicinalProductPharmaceuticalRouteOfAdministration $routeOfAdministration
      * @return $this
      */
-    public function addRouteOfAdministration($routeOfAdministration)
+    public function addRouteOfAdministration($routeOfAdministration): static
     {
         $this->routeOfAdministration[] = $routeOfAdministration;
         return $this;

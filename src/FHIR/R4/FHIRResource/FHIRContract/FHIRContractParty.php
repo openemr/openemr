@@ -100,7 +100,7 @@ class FHIRContractParty extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $reference
      * @return $this
      */
-    public function addReference($reference)
+    public function addReference($reference): static
     {
         $this->reference[] = $reference;
         return $this;
@@ -120,7 +120,7 @@ class FHIRContractParty extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $role
      * @return $this
      */
-    public function setRole($role)
+    public function setRole($role): static
     {
         $this->role = $role;
         return $this;

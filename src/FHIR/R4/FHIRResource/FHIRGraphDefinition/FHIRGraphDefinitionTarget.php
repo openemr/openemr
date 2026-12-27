@@ -118,7 +118,7 @@ class FHIRGraphDefinitionTarget extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -138,7 +138,7 @@ class FHIRGraphDefinitionTarget extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $params
      * @return $this
      */
-    public function setParams($params)
+    public function setParams($params): static
     {
         $this->params = $params;
         return $this;
@@ -158,7 +158,7 @@ class FHIRGraphDefinitionTarget extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $profile
      * @return $this
      */
-    public function setProfile($profile)
+    public function setProfile($profile): static
     {
         $this->profile = $profile;
         return $this;
@@ -178,7 +178,7 @@ class FHIRGraphDefinitionTarget extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRGraphDefinition\FHIRGraphDefinitionCompartment $compartment
      * @return $this
      */
-    public function addCompartment($compartment)
+    public function addCompartment($compartment): static
     {
         $this->compartment[] = $compartment;
         return $this;
@@ -198,7 +198,7 @@ class FHIRGraphDefinitionTarget extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRGraphDefinition\FHIRGraphDefinitionLink $link
      * @return $this
      */
-    public function addLink($link)
+    public function addLink($link): static
     {
         $this->link[] = $link;
         return $this;

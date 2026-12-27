@@ -119,7 +119,7 @@ class FHIRImmunizationRecommendation extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -139,7 +139,7 @@ class FHIRImmunizationRecommendation extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $patient
      * @return $this
      */
-    public function setPatient($patient)
+    public function setPatient($patient): static
     {
         $this->patient = $patient;
         return $this;
@@ -159,7 +159,7 @@ class FHIRImmunizationRecommendation extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -179,7 +179,7 @@ class FHIRImmunizationRecommendation extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $authority
      * @return $this
      */
-    public function setAuthority($authority)
+    public function setAuthority($authority): static
     {
         $this->authority = $authority;
         return $this;
@@ -199,7 +199,7 @@ class FHIRImmunizationRecommendation extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRImmunizationRecommendation\FHIRImmunizationRecommendationRecommendation $recommendation
      * @return $this
      */
-    public function addRecommendation($recommendation)
+    public function addRecommendation($recommendation): static
     {
         $this->recommendation[] = $recommendation;
         return $this;

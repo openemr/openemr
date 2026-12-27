@@ -136,7 +136,7 @@ class FHIRCapabilityStatementRest extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRestfulCapabilityMode $mode
      * @return $this
      */
-    public function setMode($mode)
+    public function setMode($mode): static
     {
         $this->mode = $mode;
         return $this;
@@ -156,7 +156,7 @@ class FHIRCapabilityStatementRest extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $documentation
      * @return $this
      */
-    public function setDocumentation($documentation)
+    public function setDocumentation($documentation): static
     {
         $this->documentation = $documentation;
         return $this;
@@ -176,7 +176,7 @@ class FHIRCapabilityStatementRest extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementSecurity $security
      * @return $this
      */
-    public function setSecurity($security)
+    public function setSecurity($security): static
     {
         $this->security = $security;
         return $this;
@@ -196,7 +196,7 @@ class FHIRCapabilityStatementRest extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementResource $resource
      * @return $this
      */
-    public function addResource($resource)
+    public function addResource($resource): static
     {
         $this->resource[] = $resource;
         return $this;
@@ -216,7 +216,7 @@ class FHIRCapabilityStatementRest extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementInteraction1 $interaction
      * @return $this
      */
-    public function addInteraction($interaction)
+    public function addInteraction($interaction): static
     {
         $this->interaction[] = $interaction;
         return $this;
@@ -236,7 +236,7 @@ class FHIRCapabilityStatementRest extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementSearchParam $searchParam
      * @return $this
      */
-    public function addSearchParam($searchParam)
+    public function addSearchParam($searchParam): static
     {
         $this->searchParam[] = $searchParam;
         return $this;
@@ -256,7 +256,7 @@ class FHIRCapabilityStatementRest extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementOperation $operation
      * @return $this
      */
-    public function addOperation($operation)
+    public function addOperation($operation): static
     {
         $this->operation[] = $operation;
         return $this;
@@ -276,7 +276,7 @@ class FHIRCapabilityStatementRest extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $compartment
      * @return $this
      */
-    public function addCompartment($compartment)
+    public function addCompartment($compartment): static
     {
         $this->compartment[] = $compartment;
         return $this;

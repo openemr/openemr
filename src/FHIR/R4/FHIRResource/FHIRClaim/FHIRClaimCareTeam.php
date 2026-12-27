@@ -118,7 +118,7 @@ class FHIRClaimCareTeam extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $sequence
      * @return $this
      */
-    public function setSequence($sequence)
+    public function setSequence($sequence): static
     {
         $this->sequence = $sequence;
         return $this;
@@ -138,7 +138,7 @@ class FHIRClaimCareTeam extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $provider
      * @return $this
      */
-    public function setProvider($provider)
+    public function setProvider($provider): static
     {
         $this->provider = $provider;
         return $this;
@@ -158,7 +158,7 @@ class FHIRClaimCareTeam extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $responsible
      * @return $this
      */
-    public function setResponsible($responsible)
+    public function setResponsible($responsible): static
     {
         $this->responsible = $responsible;
         return $this;
@@ -178,7 +178,7 @@ class FHIRClaimCareTeam extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $role
      * @return $this
      */
-    public function setRole($role)
+    public function setRole($role): static
     {
         $this->role = $role;
         return $this;
@@ -198,7 +198,7 @@ class FHIRClaimCareTeam extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $qualification
      * @return $this
      */
-    public function setQualification($qualification)
+    public function setQualification($qualification): static
     {
         $this->qualification = $qualification;
         return $this;

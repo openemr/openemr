@@ -136,7 +136,7 @@ class FHIRStructureMapTarget extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $context
      * @return $this
      */
-    public function setContext($context)
+    public function setContext($context): static
     {
         $this->context = $context;
         return $this;
@@ -156,7 +156,7 @@ class FHIRStructureMapTarget extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRStructureMapContextType $contextType
      * @return $this
      */
-    public function setContextType($contextType)
+    public function setContextType($contextType): static
     {
         $this->contextType = $contextType;
         return $this;
@@ -176,7 +176,7 @@ class FHIRStructureMapTarget extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $element
      * @return $this
      */
-    public function setElement($element)
+    public function setElement($element): static
     {
         $this->element = $element;
         return $this;
@@ -196,7 +196,7 @@ class FHIRStructureMapTarget extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $variable
      * @return $this
      */
-    public function setVariable($variable)
+    public function setVariable($variable): static
     {
         $this->variable = $variable;
         return $this;
@@ -216,7 +216,7 @@ class FHIRStructureMapTarget extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRStructureMapTargetListMode $listMode
      * @return $this
      */
-    public function addListMode($listMode)
+    public function addListMode($listMode): static
     {
         $this->listMode[] = $listMode;
         return $this;
@@ -236,7 +236,7 @@ class FHIRStructureMapTarget extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $listRuleId
      * @return $this
      */
-    public function setListRuleId($listRuleId)
+    public function setListRuleId($listRuleId): static
     {
         $this->listRuleId = $listRuleId;
         return $this;
@@ -256,7 +256,7 @@ class FHIRStructureMapTarget extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRStructureMapTransform $transform
      * @return $this
      */
-    public function setTransform($transform)
+    public function setTransform($transform): static
     {
         $this->transform = $transform;
         return $this;
@@ -276,7 +276,7 @@ class FHIRStructureMapTarget extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRStructureMap\FHIRStructureMapParameter $parameter
      * @return $this
      */
-    public function addParameter($parameter)
+    public function addParameter($parameter): static
     {
         $this->parameter[] = $parameter;
         return $this;

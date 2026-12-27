@@ -204,7 +204,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -224,7 +224,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $clinicalStatus
      * @return $this
      */
-    public function setClinicalStatus($clinicalStatus)
+    public function setClinicalStatus($clinicalStatus): static
     {
         $this->clinicalStatus = $clinicalStatus;
         return $this;
@@ -244,7 +244,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $verificationStatus
      * @return $this
      */
-    public function setVerificationStatus($verificationStatus)
+    public function setVerificationStatus($verificationStatus): static
     {
         $this->verificationStatus = $verificationStatus;
         return $this;
@@ -264,7 +264,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAllergyIntoleranceType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -284,7 +284,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAllergyIntoleranceCategory $category
      * @return $this
      */
-    public function addCategory($category)
+    public function addCategory($category): static
     {
         $this->category[] = $category;
         return $this;
@@ -304,7 +304,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAllergyIntoleranceCriticality $criticality
      * @return $this
      */
-    public function setCriticality($criticality)
+    public function setCriticality($criticality): static
     {
         $this->criticality = $criticality;
         return $this;
@@ -324,7 +324,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -344,7 +344,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $patient
      * @return $this
      */
-    public function setPatient($patient)
+    public function setPatient($patient): static
     {
         $this->patient = $patient;
         return $this;
@@ -364,7 +364,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $encounter
      * @return $this
      */
-    public function setEncounter($encounter)
+    public function setEncounter($encounter): static
     {
         $this->encounter = $encounter;
         return $this;
@@ -382,7 +382,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $onsetDateTime
      * @return $this
      */
-    public function setOnsetDateTime($onsetDateTime)
+    public function setOnsetDateTime($onsetDateTime): static
     {
         $this->onsetDateTime = $onsetDateTime;
         return $this;
@@ -400,7 +400,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge $onsetAge
      * @return $this
      */
-    public function setOnsetAge($onsetAge)
+    public function setOnsetAge($onsetAge): static
     {
         $this->onsetAge = $onsetAge;
         return $this;
@@ -418,7 +418,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $onsetPeriod
      * @return $this
      */
-    public function setOnsetPeriod($onsetPeriod)
+    public function setOnsetPeriod($onsetPeriod): static
     {
         $this->onsetPeriod = $onsetPeriod;
         return $this;
@@ -436,7 +436,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $onsetRange
      * @return $this
      */
-    public function setOnsetRange($onsetRange)
+    public function setOnsetRange($onsetRange): static
     {
         $this->onsetRange = $onsetRange;
         return $this;
@@ -454,7 +454,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $onsetString
      * @return $this
      */
-    public function setOnsetString($onsetString)
+    public function setOnsetString($onsetString): static
     {
         $this->onsetString = $onsetString;
         return $this;
@@ -474,7 +474,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $recordedDate
      * @return $this
      */
-    public function setRecordedDate($recordedDate)
+    public function setRecordedDate($recordedDate): static
     {
         $this->recordedDate = $recordedDate;
         return $this;
@@ -494,7 +494,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $recorder
      * @return $this
      */
-    public function setRecorder($recorder)
+    public function setRecorder($recorder): static
     {
         $this->recorder = $recorder;
         return $this;
@@ -514,7 +514,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $asserter
      * @return $this
      */
-    public function setAsserter($asserter)
+    public function setAsserter($asserter): static
     {
         $this->asserter = $asserter;
         return $this;
@@ -534,7 +534,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $lastOccurrence
      * @return $this
      */
-    public function setLastOccurrence($lastOccurrence)
+    public function setLastOccurrence($lastOccurrence): static
     {
         $this->lastOccurrence = $lastOccurrence;
         return $this;
@@ -554,7 +554,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $note
      * @return $this
      */
-    public function addNote($note)
+    public function addNote($note): static
     {
         $this->note[] = $note;
         return $this;
@@ -574,7 +574,7 @@ class FHIRAllergyIntolerance extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRAllergyIntolerance\FHIRAllergyIntoleranceReaction $reaction
      * @return $this
      */
-    public function addReaction($reaction)
+    public function addReaction($reaction): static
     {
         $this->reaction[] = $reaction;
         return $this;

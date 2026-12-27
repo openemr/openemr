@@ -98,7 +98,7 @@ class DateSearchField extends BasicSearchField
         $this->dateType = $dateType;
     }
 
-    public function setValues(array $values)
+    public function setValues(array $values): static
     {
         // need to parse for comparators
         $convertedFields = [];

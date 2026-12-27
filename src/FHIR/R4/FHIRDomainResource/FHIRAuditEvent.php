@@ -155,7 +155,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -175,7 +175,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $subtype
      * @return $this
      */
-    public function addSubtype($subtype)
+    public function addSubtype($subtype): static
     {
         $this->subtype[] = $subtype;
         return $this;
@@ -195,7 +195,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAuditEventAction $action
      * @return $this
      */
-    public function setAction($action)
+    public function setAction($action): static
     {
         $this->action = $action;
         return $this;
@@ -215,7 +215,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -235,7 +235,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $recorded
      * @return $this
      */
-    public function setRecorded($recorded)
+    public function setRecorded($recorded): static
     {
         $this->recorded = $recorded;
         return $this;
@@ -255,7 +255,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAuditEventOutcome $outcome
      * @return $this
      */
-    public function setOutcome($outcome)
+    public function setOutcome($outcome): static
     {
         $this->outcome = $outcome;
         return $this;
@@ -275,7 +275,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $outcomeDesc
      * @return $this
      */
-    public function setOutcomeDesc($outcomeDesc)
+    public function setOutcomeDesc($outcomeDesc): static
     {
         $this->outcomeDesc = $outcomeDesc;
         return $this;
@@ -295,7 +295,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $purposeOfEvent
      * @return $this
      */
-    public function addPurposeOfEvent($purposeOfEvent)
+    public function addPurposeOfEvent($purposeOfEvent): static
     {
         $this->purposeOfEvent[] = $purposeOfEvent;
         return $this;
@@ -315,7 +315,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRAuditEvent\FHIRAuditEventAgent $agent
      * @return $this
      */
-    public function addAgent($agent)
+    public function addAgent($agent): static
     {
         $this->agent[] = $agent;
         return $this;
@@ -335,7 +335,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRAuditEvent\FHIRAuditEventSource $source
      * @return $this
      */
-    public function setSource($source)
+    public function setSource($source): static
     {
         $this->source = $source;
         return $this;
@@ -355,7 +355,7 @@ class FHIRAuditEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRAuditEvent\FHIRAuditEventEntity $entity
      * @return $this
      */
-    public function addEntity($entity)
+    public function addEntity($entity): static
     {
         $this->entity[] = $entity;
         return $this;

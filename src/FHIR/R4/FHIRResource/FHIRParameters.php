@@ -95,7 +95,7 @@ class FHIRParameters extends FHIRResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRParameters\FHIRParametersParameter $parameter
      * @return $this
      */
-    public function addParameter($parameter)
+    public function addParameter($parameter): static
     {
         $this->parameter[] = $parameter;
         return $this;

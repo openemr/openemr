@@ -282,7 +282,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $prefix
      * @return $this
      */
-    public function setPrefix($prefix)
+    public function setPrefix($prefix): static
     {
         $this->prefix = $prefix;
         return $this;
@@ -302,7 +302,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $title
      * @return $this
      */
-    public function setTitle($title)
+    public function setTitle($title): static
     {
         $this->title = $title;
         return $this;
@@ -322,7 +322,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -342,7 +342,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $textEquivalent
      * @return $this
      */
-    public function setTextEquivalent($textEquivalent)
+    public function setTextEquivalent($textEquivalent): static
     {
         $this->textEquivalent = $textEquivalent;
         return $this;
@@ -362,7 +362,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority $priority
      * @return $this
      */
-    public function setPriority($priority)
+    public function setPriority($priority): static
     {
         $this->priority = $priority;
         return $this;
@@ -382,7 +382,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function addCode($code)
+    public function addCode($code): static
     {
         $this->code[] = $code;
         return $this;
@@ -402,7 +402,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $reason
      * @return $this
      */
-    public function addReason($reason)
+    public function addReason($reason): static
     {
         $this->reason[] = $reason;
         return $this;
@@ -422,7 +422,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRelatedArtifact $documentation
      * @return $this
      */
-    public function addDocumentation($documentation)
+    public function addDocumentation($documentation): static
     {
         $this->documentation[] = $documentation;
         return $this;
@@ -442,7 +442,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $goalId
      * @return $this
      */
-    public function addGoalId($goalId)
+    public function addGoalId($goalId): static
     {
         $this->goalId[] = $goalId;
         return $this;
@@ -460,7 +460,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $subjectCodeableConcept
      * @return $this
      */
-    public function setSubjectCodeableConcept($subjectCodeableConcept)
+    public function setSubjectCodeableConcept($subjectCodeableConcept): static
     {
         $this->subjectCodeableConcept = $subjectCodeableConcept;
         return $this;
@@ -478,7 +478,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subjectReference
      * @return $this
      */
-    public function setSubjectReference($subjectReference)
+    public function setSubjectReference($subjectReference): static
     {
         $this->subjectReference = $subjectReference;
         return $this;
@@ -498,7 +498,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTriggerDefinition $trigger
      * @return $this
      */
-    public function addTrigger($trigger)
+    public function addTrigger($trigger): static
     {
         $this->trigger[] = $trigger;
         return $this;
@@ -518,7 +518,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPlanDefinition\FHIRPlanDefinitionCondition $condition
      * @return $this
      */
-    public function addCondition($condition)
+    public function addCondition($condition): static
     {
         $this->condition[] = $condition;
         return $this;
@@ -538,7 +538,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDataRequirement $input
      * @return $this
      */
-    public function addInput($input)
+    public function addInput($input): static
     {
         $this->input[] = $input;
         return $this;
@@ -558,7 +558,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDataRequirement $output
      * @return $this
      */
-    public function addOutput($output)
+    public function addOutput($output): static
     {
         $this->output[] = $output;
         return $this;
@@ -578,7 +578,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPlanDefinition\FHIRPlanDefinitionRelatedAction $relatedAction
      * @return $this
      */
-    public function addRelatedAction($relatedAction)
+    public function addRelatedAction($relatedAction): static
     {
         $this->relatedAction[] = $relatedAction;
         return $this;
@@ -596,7 +596,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $timingDateTime
      * @return $this
      */
-    public function setTimingDateTime($timingDateTime)
+    public function setTimingDateTime($timingDateTime): static
     {
         $this->timingDateTime = $timingDateTime;
         return $this;
@@ -614,7 +614,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge $timingAge
      * @return $this
      */
-    public function setTimingAge($timingAge)
+    public function setTimingAge($timingAge): static
     {
         $this->timingAge = $timingAge;
         return $this;
@@ -632,7 +632,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $timingPeriod
      * @return $this
      */
-    public function setTimingPeriod($timingPeriod)
+    public function setTimingPeriod($timingPeriod): static
     {
         $this->timingPeriod = $timingPeriod;
         return $this;
@@ -650,7 +650,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $timingDuration
      * @return $this
      */
-    public function setTimingDuration($timingDuration)
+    public function setTimingDuration($timingDuration): static
     {
         $this->timingDuration = $timingDuration;
         return $this;
@@ -668,7 +668,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $timingRange
      * @return $this
      */
-    public function setTimingRange($timingRange)
+    public function setTimingRange($timingRange): static
     {
         $this->timingRange = $timingRange;
         return $this;
@@ -686,7 +686,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming $timingTiming
      * @return $this
      */
-    public function setTimingTiming($timingTiming)
+    public function setTimingTiming($timingTiming): static
     {
         $this->timingTiming = $timingTiming;
         return $this;
@@ -706,7 +706,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPlanDefinition\FHIRPlanDefinitionParticipant $participant
      * @return $this
      */
-    public function addParticipant($participant)
+    public function addParticipant($participant): static
     {
         $this->participant[] = $participant;
         return $this;
@@ -726,7 +726,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -746,7 +746,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRActionGroupingBehavior $groupingBehavior
      * @return $this
      */
-    public function setGroupingBehavior($groupingBehavior)
+    public function setGroupingBehavior($groupingBehavior): static
     {
         $this->groupingBehavior = $groupingBehavior;
         return $this;
@@ -766,7 +766,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRActionSelectionBehavior $selectionBehavior
      * @return $this
      */
-    public function setSelectionBehavior($selectionBehavior)
+    public function setSelectionBehavior($selectionBehavior): static
     {
         $this->selectionBehavior = $selectionBehavior;
         return $this;
@@ -786,7 +786,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRActionRequiredBehavior $requiredBehavior
      * @return $this
      */
-    public function setRequiredBehavior($requiredBehavior)
+    public function setRequiredBehavior($requiredBehavior): static
     {
         $this->requiredBehavior = $requiredBehavior;
         return $this;
@@ -806,7 +806,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRActionPrecheckBehavior $precheckBehavior
      * @return $this
      */
-    public function setPrecheckBehavior($precheckBehavior)
+    public function setPrecheckBehavior($precheckBehavior): static
     {
         $this->precheckBehavior = $precheckBehavior;
         return $this;
@@ -826,7 +826,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRActionCardinalityBehavior $cardinalityBehavior
      * @return $this
      */
-    public function setCardinalityBehavior($cardinalityBehavior)
+    public function setCardinalityBehavior($cardinalityBehavior): static
     {
         $this->cardinalityBehavior = $cardinalityBehavior;
         return $this;
@@ -844,7 +844,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $definitionCanonical
      * @return $this
      */
-    public function setDefinitionCanonical($definitionCanonical)
+    public function setDefinitionCanonical($definitionCanonical): static
     {
         $this->definitionCanonical = $definitionCanonical;
         return $this;
@@ -862,7 +862,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $definitionUri
      * @return $this
      */
-    public function setDefinitionUri($definitionUri)
+    public function setDefinitionUri($definitionUri): static
     {
         $this->definitionUri = $definitionUri;
         return $this;
@@ -882,7 +882,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $transform
      * @return $this
      */
-    public function setTransform($transform)
+    public function setTransform($transform): static
     {
         $this->transform = $transform;
         return $this;
@@ -902,7 +902,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPlanDefinition\FHIRPlanDefinitionDynamicValue $dynamicValue
      * @return $this
      */
-    public function addDynamicValue($dynamicValue)
+    public function addDynamicValue($dynamicValue): static
     {
         $this->dynamicValue[] = $dynamicValue;
         return $this;
@@ -922,7 +922,7 @@ class FHIRPlanDefinitionAction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPlanDefinition\FHIRPlanDefinitionAction $action
      * @return $this
      */
-    public function addAction($action)
+    public function addAction($action): static
     {
         $this->action[] = $action;
         return $this;

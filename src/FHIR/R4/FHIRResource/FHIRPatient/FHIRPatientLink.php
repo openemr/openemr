@@ -100,7 +100,7 @@ class FHIRPatientLink extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $other
      * @return $this
      */
-    public function setOther($other)
+    public function setOther($other): static
     {
         $this->other = $other;
         return $this;
@@ -120,7 +120,7 @@ class FHIRPatientLink extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRLinkType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;

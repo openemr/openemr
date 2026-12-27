@@ -115,7 +115,7 @@ class FHIRPopulation extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $ageRange
      * @return $this
      */
-    public function setAgeRange($ageRange)
+    public function setAgeRange($ageRange): static
     {
         $this->ageRange = $ageRange;
         return $this;
@@ -133,7 +133,7 @@ class FHIRPopulation extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $ageCodeableConcept
      * @return $this
      */
-    public function setAgeCodeableConcept($ageCodeableConcept)
+    public function setAgeCodeableConcept($ageCodeableConcept): static
     {
         $this->ageCodeableConcept = $ageCodeableConcept;
         return $this;
@@ -153,7 +153,7 @@ class FHIRPopulation extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $gender
      * @return $this
      */
-    public function setGender($gender)
+    public function setGender($gender): static
     {
         $this->gender = $gender;
         return $this;
@@ -173,7 +173,7 @@ class FHIRPopulation extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $race
      * @return $this
      */
-    public function setRace($race)
+    public function setRace($race): static
     {
         $this->race = $race;
         return $this;
@@ -193,7 +193,7 @@ class FHIRPopulation extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $physiologicalCondition
      * @return $this
      */
-    public function setPhysiologicalCondition($physiologicalCondition)
+    public function setPhysiologicalCondition($physiologicalCondition): static
     {
         $this->physiologicalCondition = $physiologicalCondition;
         return $this;

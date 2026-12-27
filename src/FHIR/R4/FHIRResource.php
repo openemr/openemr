@@ -110,7 +110,7 @@ class FHIRResource implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $id
      * @return $this
      */
-    public function setId($id)
+    public function setId($id): static
     {
         $this->id = $id;
         return $this;
@@ -130,7 +130,7 @@ class FHIRResource implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMeta $meta
      * @return $this
      */
-    public function setMeta($meta)
+    public function setMeta($meta): static
     {
         $this->meta = $meta;
         return $this;
@@ -150,7 +150,7 @@ class FHIRResource implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $implicitRules
      * @return $this
      */
-    public function setImplicitRules($implicitRules)
+    public function setImplicitRules($implicitRules): static
     {
         $this->implicitRules = $implicitRules;
         return $this;
@@ -170,7 +170,7 @@ class FHIRResource implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $language
      * @return $this
      */
-    public function setLanguage($language)
+    public function setLanguage($language): static
     {
         $this->language = $language;
         return $this;

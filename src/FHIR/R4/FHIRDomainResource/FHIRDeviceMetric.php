@@ -149,7 +149,7 @@ class FHIRDeviceMetric extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -169,7 +169,7 @@ class FHIRDeviceMetric extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -189,7 +189,7 @@ class FHIRDeviceMetric extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $unit
      * @return $this
      */
-    public function setUnit($unit)
+    public function setUnit($unit): static
     {
         $this->unit = $unit;
         return $this;
@@ -209,7 +209,7 @@ class FHIRDeviceMetric extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $source
      * @return $this
      */
-    public function setSource($source)
+    public function setSource($source): static
     {
         $this->source = $source;
         return $this;
@@ -229,7 +229,7 @@ class FHIRDeviceMetric extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $parent
      * @return $this
      */
-    public function setParent($parent)
+    public function setParent($parent): static
     {
         $this->parent = $parent;
         return $this;
@@ -249,7 +249,7 @@ class FHIRDeviceMetric extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDeviceMetricOperationalStatus $operationalStatus
      * @return $this
      */
-    public function setOperationalStatus($operationalStatus)
+    public function setOperationalStatus($operationalStatus): static
     {
         $this->operationalStatus = $operationalStatus;
         return $this;
@@ -269,7 +269,7 @@ class FHIRDeviceMetric extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDeviceMetricColor $color
      * @return $this
      */
-    public function setColor($color)
+    public function setColor($color): static
     {
         $this->color = $color;
         return $this;
@@ -289,7 +289,7 @@ class FHIRDeviceMetric extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDeviceMetricCategory $category
      * @return $this
      */
-    public function setCategory($category)
+    public function setCategory($category): static
     {
         $this->category = $category;
         return $this;
@@ -309,7 +309,7 @@ class FHIRDeviceMetric extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming $measurementPeriod
      * @return $this
      */
-    public function setMeasurementPeriod($measurementPeriod)
+    public function setMeasurementPeriod($measurementPeriod): static
     {
         $this->measurementPeriod = $measurementPeriod;
         return $this;
@@ -329,7 +329,7 @@ class FHIRDeviceMetric extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDeviceMetric\FHIRDeviceMetricCalibration $calibration
      * @return $this
      */
-    public function addCalibration($calibration)
+    public function addCalibration($calibration): static
     {
         $this->calibration[] = $calibration;
         return $this;

@@ -129,7 +129,7 @@ class FHIRValueSetParameter extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -147,7 +147,7 @@ class FHIRValueSetParameter extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $valueString
      * @return $this
      */
-    public function setValueString($valueString)
+    public function setValueString($valueString): static
     {
         $this->valueString = $valueString;
         return $this;
@@ -165,7 +165,7 @@ class FHIRValueSetParameter extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $valueBoolean
      * @return $this
      */
-    public function setValueBoolean($valueBoolean)
+    public function setValueBoolean($valueBoolean): static
     {
         $this->valueBoolean = $valueBoolean;
         return $this;
@@ -183,7 +183,7 @@ class FHIRValueSetParameter extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $valueInteger
      * @return $this
      */
-    public function setValueInteger($valueInteger)
+    public function setValueInteger($valueInteger): static
     {
         $this->valueInteger = $valueInteger;
         return $this;
@@ -201,7 +201,7 @@ class FHIRValueSetParameter extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $valueDecimal
      * @return $this
      */
-    public function setValueDecimal($valueDecimal)
+    public function setValueDecimal($valueDecimal): static
     {
         $this->valueDecimal = $valueDecimal;
         return $this;
@@ -219,7 +219,7 @@ class FHIRValueSetParameter extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $valueUri
      * @return $this
      */
-    public function setValueUri($valueUri)
+    public function setValueUri($valueUri): static
     {
         $this->valueUri = $valueUri;
         return $this;
@@ -237,7 +237,7 @@ class FHIRValueSetParameter extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $valueCode
      * @return $this
      */
-    public function setValueCode($valueCode)
+    public function setValueCode($valueCode): static
     {
         $this->valueCode = $valueCode;
         return $this;
@@ -255,7 +255,7 @@ class FHIRValueSetParameter extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $valueDateTime
      * @return $this
      */
-    public function setValueDateTime($valueDateTime)
+    public function setValueDateTime($valueDateTime): static
     {
         $this->valueDateTime = $valueDateTime;
         return $this;

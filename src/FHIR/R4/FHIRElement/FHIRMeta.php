@@ -125,7 +125,7 @@ class FHIRMeta extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $versionId
      * @return $this
      */
-    public function setVersionId($versionId)
+    public function setVersionId($versionId): static
     {
         $this->versionId = $versionId;
         return $this;
@@ -145,7 +145,7 @@ class FHIRMeta extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $lastUpdated
      * @return $this
      */
-    public function setLastUpdated($lastUpdated)
+    public function setLastUpdated($lastUpdated): static
     {
         $this->lastUpdated = $lastUpdated;
         return $this;
@@ -165,7 +165,7 @@ class FHIRMeta extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $source
      * @return $this
      */
-    public function setSource($source)
+    public function setSource($source): static
     {
         $this->source = $source;
         return $this;
@@ -185,7 +185,7 @@ class FHIRMeta extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $profile
      * @return $this
      */
-    public function addProfile($profile)
+    public function addProfile($profile): static
     {
         $this->profile[] = $profile;
         return $this;
@@ -205,7 +205,7 @@ class FHIRMeta extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $security
      * @return $this
      */
-    public function addSecurity($security)
+    public function addSecurity($security): static
     {
         $this->security[] = $security;
         return $this;
@@ -225,7 +225,7 @@ class FHIRMeta extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $tag
      * @return $this
      */
-    public function addTag($tag)
+    public function addTag($tag): static
     {
         $this->tag[] = $tag;
         return $this;

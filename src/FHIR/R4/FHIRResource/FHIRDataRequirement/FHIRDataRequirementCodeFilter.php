@@ -113,7 +113,7 @@ class FHIRDataRequirementCodeFilter extends FHIRElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $path
      * @return $this
      */
-    public function setPath($path)
+    public function setPath($path): static
     {
         $this->path = $path;
         return $this;
@@ -133,7 +133,7 @@ class FHIRDataRequirementCodeFilter extends FHIRElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $searchParam
      * @return $this
      */
-    public function setSearchParam($searchParam)
+    public function setSearchParam($searchParam): static
     {
         $this->searchParam = $searchParam;
         return $this;
@@ -153,7 +153,7 @@ class FHIRDataRequirementCodeFilter extends FHIRElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $valueSet
      * @return $this
      */
-    public function setValueSet($valueSet)
+    public function setValueSet($valueSet): static
     {
         $this->valueSet = $valueSet;
         return $this;
@@ -173,7 +173,7 @@ class FHIRDataRequirementCodeFilter extends FHIRElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $code
      * @return $this
      */
-    public function addCode($code)
+    public function addCode($code): static
     {
         $this->code[] = $code;
         return $this;

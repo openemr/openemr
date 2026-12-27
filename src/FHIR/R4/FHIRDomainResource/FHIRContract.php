@@ -295,7 +295,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -315,7 +315,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $url
      * @return $this
      */
-    public function setUrl($url)
+    public function setUrl($url): static
     {
         $this->url = $url;
         return $this;
@@ -335,7 +335,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $version
      * @return $this
      */
-    public function setVersion($version)
+    public function setVersion($version): static
     {
         $this->version = $version;
         return $this;
@@ -355,7 +355,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContractResourceStatusCodes $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -375,7 +375,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $legalState
      * @return $this
      */
-    public function setLegalState($legalState)
+    public function setLegalState($legalState): static
     {
         $this->legalState = $legalState;
         return $this;
@@ -395,7 +395,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $instantiatesCanonical
      * @return $this
      */
-    public function setInstantiatesCanonical($instantiatesCanonical)
+    public function setInstantiatesCanonical($instantiatesCanonical): static
     {
         $this->instantiatesCanonical = $instantiatesCanonical;
         return $this;
@@ -415,7 +415,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $instantiatesUri
      * @return $this
      */
-    public function setInstantiatesUri($instantiatesUri)
+    public function setInstantiatesUri($instantiatesUri): static
     {
         $this->instantiatesUri = $instantiatesUri;
         return $this;
@@ -435,7 +435,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $contentDerivative
      * @return $this
      */
-    public function setContentDerivative($contentDerivative)
+    public function setContentDerivative($contentDerivative): static
     {
         $this->contentDerivative = $contentDerivative;
         return $this;
@@ -455,7 +455,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $issued
      * @return $this
      */
-    public function setIssued($issued)
+    public function setIssued($issued): static
     {
         $this->issued = $issued;
         return $this;
@@ -475,7 +475,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $applies
      * @return $this
      */
-    public function setApplies($applies)
+    public function setApplies($applies): static
     {
         $this->applies = $applies;
         return $this;
@@ -495,7 +495,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $expirationType
      * @return $this
      */
-    public function setExpirationType($expirationType)
+    public function setExpirationType($expirationType): static
     {
         $this->expirationType = $expirationType;
         return $this;
@@ -515,7 +515,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function addSubject($subject)
+    public function addSubject($subject): static
     {
         $this->subject[] = $subject;
         return $this;
@@ -535,7 +535,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $authority
      * @return $this
      */
-    public function addAuthority($authority)
+    public function addAuthority($authority): static
     {
         $this->authority[] = $authority;
         return $this;
@@ -555,7 +555,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $domain
      * @return $this
      */
-    public function addDomain($domain)
+    public function addDomain($domain): static
     {
         $this->domain[] = $domain;
         return $this;
@@ -575,7 +575,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $site
      * @return $this
      */
-    public function addSite($site)
+    public function addSite($site): static
     {
         $this->site[] = $site;
         return $this;
@@ -595,7 +595,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -615,7 +615,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $title
      * @return $this
      */
-    public function setTitle($title)
+    public function setTitle($title): static
     {
         $this->title = $title;
         return $this;
@@ -635,7 +635,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $subtitle
      * @return $this
      */
-    public function setSubtitle($subtitle)
+    public function setSubtitle($subtitle): static
     {
         $this->subtitle = $subtitle;
         return $this;
@@ -655,7 +655,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $alias
      * @return $this
      */
-    public function addAlias($alias)
+    public function addAlias($alias): static
     {
         $this->alias[] = $alias;
         return $this;
@@ -675,7 +675,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $author
      * @return $this
      */
-    public function setAuthor($author)
+    public function setAuthor($author): static
     {
         $this->author = $author;
         return $this;
@@ -695,7 +695,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $scope
      * @return $this
      */
-    public function setScope($scope)
+    public function setScope($scope): static
     {
         $this->scope = $scope;
         return $this;
@@ -713,7 +713,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $topicCodeableConcept
      * @return $this
      */
-    public function setTopicCodeableConcept($topicCodeableConcept)
+    public function setTopicCodeableConcept($topicCodeableConcept): static
     {
         $this->topicCodeableConcept = $topicCodeableConcept;
         return $this;
@@ -731,7 +731,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $topicReference
      * @return $this
      */
-    public function setTopicReference($topicReference)
+    public function setTopicReference($topicReference): static
     {
         $this->topicReference = $topicReference;
         return $this;
@@ -751,7 +751,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -771,7 +771,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $subType
      * @return $this
      */
-    public function addSubType($subType)
+    public function addSubType($subType): static
     {
         $this->subType[] = $subType;
         return $this;
@@ -791,7 +791,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractContentDefinition $contentDefinition
      * @return $this
      */
-    public function setContentDefinition($contentDefinition)
+    public function setContentDefinition($contentDefinition): static
     {
         $this->contentDefinition = $contentDefinition;
         return $this;
@@ -811,7 +811,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractTerm $term
      * @return $this
      */
-    public function addTerm($term)
+    public function addTerm($term): static
     {
         $this->term[] = $term;
         return $this;
@@ -831,7 +831,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $supportingInfo
      * @return $this
      */
-    public function addSupportingInfo($supportingInfo)
+    public function addSupportingInfo($supportingInfo): static
     {
         $this->supportingInfo[] = $supportingInfo;
         return $this;
@@ -851,7 +851,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $relevantHistory
      * @return $this
      */
-    public function addRelevantHistory($relevantHistory)
+    public function addRelevantHistory($relevantHistory): static
     {
         $this->relevantHistory[] = $relevantHistory;
         return $this;
@@ -871,7 +871,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractSigner $signer
      * @return $this
      */
-    public function addSigner($signer)
+    public function addSigner($signer): static
     {
         $this->signer[] = $signer;
         return $this;
@@ -891,7 +891,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractFriendly $friendly
      * @return $this
      */
-    public function addFriendly($friendly)
+    public function addFriendly($friendly): static
     {
         $this->friendly[] = $friendly;
         return $this;
@@ -911,7 +911,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractLegal $legal
      * @return $this
      */
-    public function addLegal($legal)
+    public function addLegal($legal): static
     {
         $this->legal[] = $legal;
         return $this;
@@ -931,7 +931,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractRule $rule
      * @return $this
      */
-    public function addRule($rule)
+    public function addRule($rule): static
     {
         $this->rule[] = $rule;
         return $this;
@@ -949,7 +949,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $legallyBindingAttachment
      * @return $this
      */
-    public function setLegallyBindingAttachment($legallyBindingAttachment)
+    public function setLegallyBindingAttachment($legallyBindingAttachment): static
     {
         $this->legallyBindingAttachment = $legallyBindingAttachment;
         return $this;
@@ -967,7 +967,7 @@ class FHIRContract extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $legallyBindingReference
      * @return $this
      */
-    public function setLegallyBindingReference($legallyBindingReference)
+    public function setLegallyBindingReference($legallyBindingReference): static
     {
         $this->legallyBindingReference = $legallyBindingReference;
         return $this;

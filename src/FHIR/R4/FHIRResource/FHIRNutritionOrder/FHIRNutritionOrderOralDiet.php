@@ -124,7 +124,7 @@ class FHIRNutritionOrderOralDiet extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function addType($type)
+    public function addType($type): static
     {
         $this->type[] = $type;
         return $this;
@@ -144,7 +144,7 @@ class FHIRNutritionOrderOralDiet extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming $schedule
      * @return $this
      */
-    public function addSchedule($schedule)
+    public function addSchedule($schedule): static
     {
         $this->schedule[] = $schedule;
         return $this;
@@ -164,7 +164,7 @@ class FHIRNutritionOrderOralDiet extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRNutritionOrder\FHIRNutritionOrderNutrient $nutrient
      * @return $this
      */
-    public function addNutrient($nutrient)
+    public function addNutrient($nutrient): static
     {
         $this->nutrient[] = $nutrient;
         return $this;
@@ -184,7 +184,7 @@ class FHIRNutritionOrderOralDiet extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRNutritionOrder\FHIRNutritionOrderTexture $texture
      * @return $this
      */
-    public function addTexture($texture)
+    public function addTexture($texture): static
     {
         $this->texture[] = $texture;
         return $this;
@@ -204,7 +204,7 @@ class FHIRNutritionOrderOralDiet extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $fluidConsistencyType
      * @return $this
      */
-    public function addFluidConsistencyType($fluidConsistencyType)
+    public function addFluidConsistencyType($fluidConsistencyType): static
     {
         $this->fluidConsistencyType[] = $fluidConsistencyType;
         return $this;
@@ -224,7 +224,7 @@ class FHIRNutritionOrderOralDiet extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $instruction
      * @return $this
      */
-    public function setInstruction($instruction)
+    public function setInstruction($instruction): static
     {
         $this->instruction = $instruction;
         return $this;

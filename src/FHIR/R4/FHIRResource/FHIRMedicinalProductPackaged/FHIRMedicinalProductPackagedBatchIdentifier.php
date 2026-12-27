@@ -100,7 +100,7 @@ class FHIRMedicinalProductPackagedBatchIdentifier extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $outerPackaging
      * @return $this
      */
-    public function setOuterPackaging($outerPackaging)
+    public function setOuterPackaging($outerPackaging): static
     {
         $this->outerPackaging = $outerPackaging;
         return $this;
@@ -120,7 +120,7 @@ class FHIRMedicinalProductPackagedBatchIdentifier extends FHIRBackboneElement im
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $immediatePackaging
      * @return $this
      */
-    public function setImmediatePackaging($immediatePackaging)
+    public function setImmediatePackaging($immediatePackaging): static
     {
         $this->immediatePackaging = $immediatePackaging;
         return $this;

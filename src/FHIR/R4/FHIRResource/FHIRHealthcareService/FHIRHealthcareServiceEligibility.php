@@ -100,7 +100,7 @@ class FHIRHealthcareServiceEligibility extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -120,7 +120,7 @@ class FHIRHealthcareServiceEligibility extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $comment
      * @return $this
      */
-    public function setComment($comment)
+    public function setComment($comment): static
     {
         $this->comment = $comment;
         return $this;

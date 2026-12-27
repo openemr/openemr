@@ -100,7 +100,7 @@ class FHIRDeviceDefinitionCapability extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -120,7 +120,7 @@ class FHIRDeviceDefinitionCapability extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $description
      * @return $this
      */
-    public function addDescription($description)
+    public function addDescription($description): static
     {
         $this->description[] = $description;
         return $this;

@@ -106,7 +106,7 @@ class FHIRCompartmentDefinitionResource extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -126,7 +126,7 @@ class FHIRCompartmentDefinitionResource extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $param
      * @return $this
      */
-    public function addParam($param)
+    public function addParam($param): static
     {
         $this->param[] = $param;
         return $this;
@@ -146,7 +146,7 @@ class FHIRCompartmentDefinitionResource extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $documentation
      * @return $this
      */
-    public function setDocumentation($documentation)
+    public function setDocumentation($documentation): static
     {
         $this->documentation = $documentation;
         return $this;

@@ -115,7 +115,7 @@ Modifier extensions SHALL NOT change the meaning of any elements on Resource or 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRNarrative $text
      * @return $this
      */
-    public function setText($text)
+    public function setText($text): static
     {
         $this->text = $text;
         return $this;
@@ -144,7 +144,7 @@ Modifier extensions SHALL NOT change the meaning of any elements on Resource or 
      * @param \OpenEMR\FHIR\R4\FHIRResourceContainer $contained
      * @return $this
      */
-    public function addContained($contained)
+    public function addContained($contained): static
     {
         $this->contained[] = $contained;
         return $this;
@@ -164,7 +164,7 @@ Modifier extensions SHALL NOT change the meaning of any elements on Resource or 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRExtension $extension
      * @return $this
      */
-    public function addExtension($extension)
+    public function addExtension($extension): static
     {
         $this->extension[] = $extension;
         return $this;
@@ -188,7 +188,7 @@ Modifier extensions SHALL NOT change the meaning of any elements on Resource or 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRExtension $modifierExtension
      * @return $this
      */
-    public function addModifierExtension($modifierExtension)
+    public function addModifierExtension($modifierExtension): static
     {
         $this->modifierExtension[] = $modifierExtension;
         return $this;

@@ -113,7 +113,7 @@ class FHIRBiologicallyDerivedProductStorage extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -133,7 +133,7 @@ class FHIRBiologicallyDerivedProductStorage extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $temperature
      * @return $this
      */
-    public function setTemperature($temperature)
+    public function setTemperature($temperature): static
     {
         $this->temperature = $temperature;
         return $this;
@@ -153,7 +153,7 @@ class FHIRBiologicallyDerivedProductStorage extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBiologicallyDerivedProductStorageScale $scale
      * @return $this
      */
-    public function setScale($scale)
+    public function setScale($scale): static
     {
         $this->scale = $scale;
         return $this;
@@ -173,7 +173,7 @@ class FHIRBiologicallyDerivedProductStorage extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $duration
      * @return $this
      */
-    public function setDuration($duration)
+    public function setDuration($duration): static
     {
         $this->duration = $duration;
         return $this;

@@ -100,7 +100,7 @@ class FHIRTestReportAction1 extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestReport\FHIRTestReportOperation $operation
      * @return $this
      */
-    public function setOperation($operation)
+    public function setOperation($operation): static
     {
         $this->operation = $operation;
         return $this;
@@ -120,7 +120,7 @@ class FHIRTestReportAction1 extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestReport\FHIRTestReportAssert $assert
      * @return $this
      */
-    public function setAssert($assert)
+    public function setAssert($assert): static
     {
         $this->assert = $assert;
         return $this;

@@ -100,7 +100,7 @@ class FHIRSearchParameterComponent extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $definition
      * @return $this
      */
-    public function setDefinition($definition)
+    public function setDefinition($definition): static
     {
         $this->definition = $definition;
         return $this;
@@ -120,7 +120,7 @@ class FHIRSearchParameterComponent extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $expression
      * @return $this
      */
-    public function setExpression($expression)
+    public function setExpression($expression): static
     {
         $this->expression = $expression;
         return $this;

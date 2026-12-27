@@ -92,7 +92,7 @@ class FHIRBiologicallyDerivedProductStatus extends FHIRElement implements \JsonS
      * @param string $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;

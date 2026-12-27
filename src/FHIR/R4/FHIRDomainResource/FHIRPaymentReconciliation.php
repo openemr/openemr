@@ -179,7 +179,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -199,7 +199,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRFinancialResourceStatusCodes $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -219,7 +219,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -239,7 +239,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $created
      * @return $this
      */
-    public function setCreated($created)
+    public function setCreated($created): static
     {
         $this->created = $created;
         return $this;
@@ -259,7 +259,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $paymentIssuer
      * @return $this
      */
-    public function setPaymentIssuer($paymentIssuer)
+    public function setPaymentIssuer($paymentIssuer): static
     {
         $this->paymentIssuer = $paymentIssuer;
         return $this;
@@ -279,7 +279,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $request
      * @return $this
      */
-    public function setRequest($request)
+    public function setRequest($request): static
     {
         $this->request = $request;
         return $this;
@@ -299,7 +299,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $requestor
      * @return $this
      */
-    public function setRequestor($requestor)
+    public function setRequestor($requestor): static
     {
         $this->requestor = $requestor;
         return $this;
@@ -319,7 +319,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRemittanceOutcome $outcome
      * @return $this
      */
-    public function setOutcome($outcome)
+    public function setOutcome($outcome): static
     {
         $this->outcome = $outcome;
         return $this;
@@ -339,7 +339,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $disposition
      * @return $this
      */
-    public function setDisposition($disposition)
+    public function setDisposition($disposition): static
     {
         $this->disposition = $disposition;
         return $this;
@@ -359,7 +359,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $paymentDate
      * @return $this
      */
-    public function setPaymentDate($paymentDate)
+    public function setPaymentDate($paymentDate): static
     {
         $this->paymentDate = $paymentDate;
         return $this;
@@ -379,7 +379,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $paymentAmount
      * @return $this
      */
-    public function setPaymentAmount($paymentAmount)
+    public function setPaymentAmount($paymentAmount): static
     {
         $this->paymentAmount = $paymentAmount;
         return $this;
@@ -399,7 +399,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $paymentIdentifier
      * @return $this
      */
-    public function setPaymentIdentifier($paymentIdentifier)
+    public function setPaymentIdentifier($paymentIdentifier): static
     {
         $this->paymentIdentifier = $paymentIdentifier;
         return $this;
@@ -419,7 +419,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPaymentReconciliation\FHIRPaymentReconciliationDetail $detail
      * @return $this
      */
-    public function addDetail($detail)
+    public function addDetail($detail): static
     {
         $this->detail[] = $detail;
         return $this;
@@ -439,7 +439,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $formCode
      * @return $this
      */
-    public function setFormCode($formCode)
+    public function setFormCode($formCode): static
     {
         $this->formCode = $formCode;
         return $this;
@@ -459,7 +459,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPaymentReconciliation\FHIRPaymentReconciliationProcessNote $processNote
      * @return $this
      */
-    public function addProcessNote($processNote)
+    public function addProcessNote($processNote): static
     {
         $this->processNote[] = $processNote;
         return $this;

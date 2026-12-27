@@ -154,7 +154,7 @@ class FHIRSubstanceSpecificationName extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -174,7 +174,7 @@ class FHIRSubstanceSpecificationName extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -194,7 +194,7 @@ class FHIRSubstanceSpecificationName extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -214,7 +214,7 @@ class FHIRSubstanceSpecificationName extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $preferred
      * @return $this
      */
-    public function setPreferred($preferred)
+    public function setPreferred($preferred): static
     {
         $this->preferred = $preferred;
         return $this;
@@ -234,7 +234,7 @@ class FHIRSubstanceSpecificationName extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $language
      * @return $this
      */
-    public function addLanguage($language)
+    public function addLanguage($language): static
     {
         $this->language[] = $language;
         return $this;
@@ -254,7 +254,7 @@ class FHIRSubstanceSpecificationName extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $domain
      * @return $this
      */
-    public function addDomain($domain)
+    public function addDomain($domain): static
     {
         $this->domain[] = $domain;
         return $this;
@@ -274,7 +274,7 @@ class FHIRSubstanceSpecificationName extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $jurisdiction
      * @return $this
      */
-    public function addJurisdiction($jurisdiction)
+    public function addJurisdiction($jurisdiction): static
     {
         $this->jurisdiction[] = $jurisdiction;
         return $this;
@@ -294,7 +294,7 @@ class FHIRSubstanceSpecificationName extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationName $synonym
      * @return $this
      */
-    public function addSynonym($synonym)
+    public function addSynonym($synonym): static
     {
         $this->synonym[] = $synonym;
         return $this;
@@ -314,7 +314,7 @@ class FHIRSubstanceSpecificationName extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationName $translation
      * @return $this
      */
-    public function addTranslation($translation)
+    public function addTranslation($translation): static
     {
         $this->translation[] = $translation;
         return $this;
@@ -334,7 +334,7 @@ class FHIRSubstanceSpecificationName extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationOfficial $official
      * @return $this
      */
-    public function addOfficial($official)
+    public function addOfficial($official): static
     {
         $this->official[] = $official;
         return $this;
@@ -354,7 +354,7 @@ class FHIRSubstanceSpecificationName extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $source
      * @return $this
      */
-    public function addSource($source)
+    public function addSource($source): static
     {
         $this->source[] = $source;
         return $this;

@@ -124,7 +124,7 @@ class FHIRValueSetExpansion extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -144,7 +144,7 @@ class FHIRValueSetExpansion extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $timestamp
      * @return $this
      */
-    public function setTimestamp($timestamp)
+    public function setTimestamp($timestamp): static
     {
         $this->timestamp = $timestamp;
         return $this;
@@ -164,7 +164,7 @@ class FHIRValueSetExpansion extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $total
      * @return $this
      */
-    public function setTotal($total)
+    public function setTotal($total): static
     {
         $this->total = $total;
         return $this;
@@ -184,7 +184,7 @@ class FHIRValueSetExpansion extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $offset
      * @return $this
      */
-    public function setOffset($offset)
+    public function setOffset($offset): static
     {
         $this->offset = $offset;
         return $this;
@@ -204,7 +204,7 @@ class FHIRValueSetExpansion extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRValueSet\FHIRValueSetParameter $parameter
      * @return $this
      */
-    public function addParameter($parameter)
+    public function addParameter($parameter): static
     {
         $this->parameter[] = $parameter;
         return $this;
@@ -224,7 +224,7 @@ class FHIRValueSetExpansion extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRValueSet\FHIRValueSetContains $contains
      * @return $this
      */
-    public function addContains($contains)
+    public function addContains($contains): static
     {
         $this->contains[] = $contains;
         return $this;

@@ -112,7 +112,7 @@ class FHIRInsurancePlanGeneralCost extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -132,7 +132,7 @@ class FHIRInsurancePlanGeneralCost extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $groupSize
      * @return $this
      */
-    public function setGroupSize($groupSize)
+    public function setGroupSize($groupSize): static
     {
         $this->groupSize = $groupSize;
         return $this;
@@ -152,7 +152,7 @@ class FHIRInsurancePlanGeneralCost extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $cost
      * @return $this
      */
-    public function setCost($cost)
+    public function setCost($cost): static
     {
         $this->cost = $cost;
         return $this;
@@ -172,7 +172,7 @@ class FHIRInsurancePlanGeneralCost extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $comment
      * @return $this
      */
-    public function setComment($comment)
+    public function setComment($comment): static
     {
         $this->comment = $comment;
         return $this;

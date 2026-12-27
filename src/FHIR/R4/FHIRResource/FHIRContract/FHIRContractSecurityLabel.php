@@ -112,7 +112,7 @@ class FHIRContractSecurityLabel extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $number
      * @return $this
      */
-    public function addNumber($number)
+    public function addNumber($number): static
     {
         $this->number[] = $number;
         return $this;
@@ -132,7 +132,7 @@ class FHIRContractSecurityLabel extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $classification
      * @return $this
      */
-    public function setClassification($classification)
+    public function setClassification($classification): static
     {
         $this->classification = $classification;
         return $this;
@@ -152,7 +152,7 @@ class FHIRContractSecurityLabel extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $category
      * @return $this
      */
-    public function addCategory($category)
+    public function addCategory($category): static
     {
         $this->category[] = $category;
         return $this;
@@ -172,7 +172,7 @@ class FHIRContractSecurityLabel extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $control
      * @return $this
      */
-    public function addControl($control)
+    public function addControl($control): static
     {
         $this->control[] = $control;
         return $this;

@@ -131,7 +131,7 @@ class FHIRSignature extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $type
      * @return $this
      */
-    public function addType($type)
+    public function addType($type): static
     {
         $this->type[] = $type;
         return $this;
@@ -151,7 +151,7 @@ class FHIRSignature extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $when
      * @return $this
      */
-    public function setWhen($when)
+    public function setWhen($when): static
     {
         $this->when = $when;
         return $this;
@@ -171,7 +171,7 @@ class FHIRSignature extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $who
      * @return $this
      */
-    public function setWho($who)
+    public function setWho($who): static
     {
         $this->who = $who;
         return $this;
@@ -191,7 +191,7 @@ class FHIRSignature extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $onBehalfOf
      * @return $this
      */
-    public function setOnBehalfOf($onBehalfOf)
+    public function setOnBehalfOf($onBehalfOf): static
     {
         $this->onBehalfOf = $onBehalfOf;
         return $this;
@@ -211,7 +211,7 @@ class FHIRSignature extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $targetFormat
      * @return $this
      */
-    public function setTargetFormat($targetFormat)
+    public function setTargetFormat($targetFormat): static
     {
         $this->targetFormat = $targetFormat;
         return $this;
@@ -231,7 +231,7 @@ class FHIRSignature extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $sigFormat
      * @return $this
      */
-    public function setSigFormat($sigFormat)
+    public function setSigFormat($sigFormat): static
     {
         $this->sigFormat = $sigFormat;
         return $this;
@@ -251,7 +251,7 @@ class FHIRSignature extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary $data
      * @return $this
      */
-    public function setData($data)
+    public function setData($data): static
     {
         $this->data = $data;
         return $this;

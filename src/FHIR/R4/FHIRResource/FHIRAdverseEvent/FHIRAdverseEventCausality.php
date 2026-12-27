@@ -112,7 +112,7 @@ class FHIRAdverseEventCausality extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $assessment
      * @return $this
      */
-    public function setAssessment($assessment)
+    public function setAssessment($assessment): static
     {
         $this->assessment = $assessment;
         return $this;
@@ -132,7 +132,7 @@ class FHIRAdverseEventCausality extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $productRelatedness
      * @return $this
      */
-    public function setProductRelatedness($productRelatedness)
+    public function setProductRelatedness($productRelatedness): static
     {
         $this->productRelatedness = $productRelatedness;
         return $this;
@@ -152,7 +152,7 @@ class FHIRAdverseEventCausality extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $author
      * @return $this
      */
-    public function setAuthor($author)
+    public function setAuthor($author): static
     {
         $this->author = $author;
         return $this;
@@ -172,7 +172,7 @@ class FHIRAdverseEventCausality extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $method
      * @return $this
      */
-    public function setMethod($method)
+    public function setMethod($method): static
     {
         $this->method = $method;
         return $this;

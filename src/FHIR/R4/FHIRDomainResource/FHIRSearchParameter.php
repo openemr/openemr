@@ -245,7 +245,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $url
      * @return $this
      */
-    public function setUrl($url)
+    public function setUrl($url): static
     {
         $this->url = $url;
         return $this;
@@ -265,7 +265,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $version
      * @return $this
      */
-    public function setVersion($version)
+    public function setVersion($version): static
     {
         $this->version = $version;
         return $this;
@@ -285,7 +285,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -305,7 +305,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $derivedFrom
      * @return $this
      */
-    public function setDerivedFrom($derivedFrom)
+    public function setDerivedFrom($derivedFrom): static
     {
         $this->derivedFrom = $derivedFrom;
         return $this;
@@ -325,7 +325,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -345,7 +345,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $experimental
      * @return $this
      */
-    public function setExperimental($experimental)
+    public function setExperimental($experimental): static
     {
         $this->experimental = $experimental;
         return $this;
@@ -365,7 +365,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -385,7 +385,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $publisher
      * @return $this
      */
-    public function setPublisher($publisher)
+    public function setPublisher($publisher): static
     {
         $this->publisher = $publisher;
         return $this;
@@ -405,7 +405,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactDetail $contact
      * @return $this
      */
-    public function addContact($contact)
+    public function addContact($contact): static
     {
         $this->contact[] = $contact;
         return $this;
@@ -425,7 +425,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -445,7 +445,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUsageContext $useContext
      * @return $this
      */
-    public function addUseContext($useContext)
+    public function addUseContext($useContext): static
     {
         $this->useContext[] = $useContext;
         return $this;
@@ -465,7 +465,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $jurisdiction
      * @return $this
      */
-    public function addJurisdiction($jurisdiction)
+    public function addJurisdiction($jurisdiction): static
     {
         $this->jurisdiction[] = $jurisdiction;
         return $this;
@@ -485,7 +485,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $purpose
      * @return $this
      */
-    public function setPurpose($purpose)
+    public function setPurpose($purpose): static
     {
         $this->purpose = $purpose;
         return $this;
@@ -505,7 +505,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -525,7 +525,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $base
      * @return $this
      */
-    public function addBase($base)
+    public function addBase($base): static
     {
         $this->base[] = $base;
         return $this;
@@ -545,7 +545,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSearchParamType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -565,7 +565,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $expression
      * @return $this
      */
-    public function setExpression($expression)
+    public function setExpression($expression): static
     {
         $this->expression = $expression;
         return $this;
@@ -585,7 +585,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $xpath
      * @return $this
      */
-    public function setXpath($xpath)
+    public function setXpath($xpath): static
     {
         $this->xpath = $xpath;
         return $this;
@@ -605,7 +605,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRXPathUsageType $xpathUsage
      * @return $this
      */
-    public function setXpathUsage($xpathUsage)
+    public function setXpathUsage($xpathUsage): static
     {
         $this->xpathUsage = $xpathUsage;
         return $this;
@@ -625,7 +625,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $target
      * @return $this
      */
-    public function addTarget($target)
+    public function addTarget($target): static
     {
         $this->target[] = $target;
         return $this;
@@ -645,7 +645,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $multipleOr
      * @return $this
      */
-    public function setMultipleOr($multipleOr)
+    public function setMultipleOr($multipleOr): static
     {
         $this->multipleOr = $multipleOr;
         return $this;
@@ -665,7 +665,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $multipleAnd
      * @return $this
      */
-    public function setMultipleAnd($multipleAnd)
+    public function setMultipleAnd($multipleAnd): static
     {
         $this->multipleAnd = $multipleAnd;
         return $this;
@@ -685,7 +685,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSearchComparator $comparator
      * @return $this
      */
-    public function addComparator($comparator)
+    public function addComparator($comparator): static
     {
         $this->comparator[] = $comparator;
         return $this;
@@ -705,7 +705,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSearchModifierCode $modifier
      * @return $this
      */
-    public function addModifier($modifier)
+    public function addModifier($modifier): static
     {
         $this->modifier[] = $modifier;
         return $this;
@@ -725,7 +725,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $chain
      * @return $this
      */
-    public function addChain($chain)
+    public function addChain($chain): static
     {
         $this->chain[] = $chain;
         return $this;
@@ -745,7 +745,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSearchParameter\FHIRSearchParameterComponent $component
      * @return $this
      */
-    public function addComponent($component)
+    public function addComponent($component): static
     {
         $this->component[] = $component;
         return $this;

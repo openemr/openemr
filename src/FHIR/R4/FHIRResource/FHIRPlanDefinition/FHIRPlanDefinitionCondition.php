@@ -100,7 +100,7 @@ class FHIRPlanDefinitionCondition extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRActionConditionKind $kind
      * @return $this
      */
-    public function setKind($kind)
+    public function setKind($kind): static
     {
         $this->kind = $kind;
         return $this;
@@ -120,7 +120,7 @@ class FHIRPlanDefinitionCondition extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression $expression
      * @return $this
      */
-    public function setExpression($expression)
+    public function setExpression($expression): static
     {
         $this->expression = $expression;
         return $this;

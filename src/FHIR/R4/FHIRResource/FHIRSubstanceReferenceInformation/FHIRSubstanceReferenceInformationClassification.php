@@ -112,7 +112,7 @@ class FHIRSubstanceReferenceInformationClassification extends FHIRBackboneElemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $domain
      * @return $this
      */
-    public function setDomain($domain)
+    public function setDomain($domain): static
     {
         $this->domain = $domain;
         return $this;
@@ -132,7 +132,7 @@ class FHIRSubstanceReferenceInformationClassification extends FHIRBackboneElemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $classification
      * @return $this
      */
-    public function setClassification($classification)
+    public function setClassification($classification): static
     {
         $this->classification = $classification;
         return $this;
@@ -152,7 +152,7 @@ class FHIRSubstanceReferenceInformationClassification extends FHIRBackboneElemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $subtype
      * @return $this
      */
-    public function addSubtype($subtype)
+    public function addSubtype($subtype): static
     {
         $this->subtype[] = $subtype;
         return $this;
@@ -172,7 +172,7 @@ class FHIRSubstanceReferenceInformationClassification extends FHIRBackboneElemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $source
      * @return $this
      */
-    public function addSource($source)
+    public function addSource($source): static
     {
         $this->source[] = $source;
         return $this;

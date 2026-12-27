@@ -131,7 +131,7 @@ class FHIRRelatedArtifact extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRelatedArtifactType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -151,7 +151,7 @@ class FHIRRelatedArtifact extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $label
      * @return $this
      */
-    public function setLabel($label)
+    public function setLabel($label): static
     {
         $this->label = $label;
         return $this;
@@ -171,7 +171,7 @@ class FHIRRelatedArtifact extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $display
      * @return $this
      */
-    public function setDisplay($display)
+    public function setDisplay($display): static
     {
         $this->display = $display;
         return $this;
@@ -191,7 +191,7 @@ class FHIRRelatedArtifact extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $citation
      * @return $this
      */
-    public function setCitation($citation)
+    public function setCitation($citation): static
     {
         $this->citation = $citation;
         return $this;
@@ -211,7 +211,7 @@ class FHIRRelatedArtifact extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl $url
      * @return $this
      */
-    public function setUrl($url)
+    public function setUrl($url): static
     {
         $this->url = $url;
         return $this;
@@ -231,7 +231,7 @@ class FHIRRelatedArtifact extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $document
      * @return $this
      */
-    public function setDocument($document)
+    public function setDocument($document): static
     {
         $this->document = $document;
         return $this;
@@ -251,7 +251,7 @@ class FHIRRelatedArtifact extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $resource
      * @return $this
      */
-    public function setResource($resource)
+    public function setResource($resource): static
     {
         $this->resource = $resource;
         return $this;

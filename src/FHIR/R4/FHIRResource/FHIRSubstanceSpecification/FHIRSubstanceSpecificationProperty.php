@@ -126,7 +126,7 @@ class FHIRSubstanceSpecificationProperty extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function setCategory($category)
+    public function setCategory($category): static
     {
         $this->category = $category;
         return $this;
@@ -146,7 +146,7 @@ class FHIRSubstanceSpecificationProperty extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -166,7 +166,7 @@ class FHIRSubstanceSpecificationProperty extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $parameters
      * @return $this
      */
-    public function setParameters($parameters)
+    public function setParameters($parameters): static
     {
         $this->parameters = $parameters;
         return $this;
@@ -184,7 +184,7 @@ class FHIRSubstanceSpecificationProperty extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $definingSubstanceReference
      * @return $this
      */
-    public function setDefiningSubstanceReference($definingSubstanceReference)
+    public function setDefiningSubstanceReference($definingSubstanceReference): static
     {
         $this->definingSubstanceReference = $definingSubstanceReference;
         return $this;
@@ -202,7 +202,7 @@ class FHIRSubstanceSpecificationProperty extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $definingSubstanceCodeableConcept
      * @return $this
      */
-    public function setDefiningSubstanceCodeableConcept($definingSubstanceCodeableConcept)
+    public function setDefiningSubstanceCodeableConcept($definingSubstanceCodeableConcept): static
     {
         $this->definingSubstanceCodeableConcept = $definingSubstanceCodeableConcept;
         return $this;
@@ -220,7 +220,7 @@ class FHIRSubstanceSpecificationProperty extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $amountQuantity
      * @return $this
      */
-    public function setAmountQuantity($amountQuantity)
+    public function setAmountQuantity($amountQuantity): static
     {
         $this->amountQuantity = $amountQuantity;
         return $this;
@@ -238,7 +238,7 @@ class FHIRSubstanceSpecificationProperty extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $amountString
      * @return $this
      */
-    public function setAmountString($amountString)
+    public function setAmountString($amountString): static
     {
         $this->amountString = $amountString;
         return $this;

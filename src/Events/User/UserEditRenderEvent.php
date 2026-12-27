@@ -48,9 +48,9 @@ class UserEditRenderEvent extends TemplatePageEvent
 
     /**
      * @param int|null $userId
-     * @return UserEditRenderEvent
+     * @return $this
      */
-    public function setUserId($userId)
+    public function setUserId($userId): static
     {
         $this->userId = $userId;
         return $this;

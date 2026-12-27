@@ -142,7 +142,7 @@ class FHIRExplanationOfBenefitDetail1 extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $productOrService
      * @return $this
      */
-    public function setProductOrService($productOrService)
+    public function setProductOrService($productOrService): static
     {
         $this->productOrService = $productOrService;
         return $this;
@@ -162,7 +162,7 @@ class FHIRExplanationOfBenefitDetail1 extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $modifier
      * @return $this
      */
-    public function addModifier($modifier)
+    public function addModifier($modifier): static
     {
         $this->modifier[] = $modifier;
         return $this;
@@ -182,7 +182,7 @@ class FHIRExplanationOfBenefitDetail1 extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -202,7 +202,7 @@ class FHIRExplanationOfBenefitDetail1 extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $unitPrice
      * @return $this
      */
-    public function setUnitPrice($unitPrice)
+    public function setUnitPrice($unitPrice): static
     {
         $this->unitPrice = $unitPrice;
         return $this;
@@ -222,7 +222,7 @@ class FHIRExplanationOfBenefitDetail1 extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $factor
      * @return $this
      */
-    public function setFactor($factor)
+    public function setFactor($factor): static
     {
         $this->factor = $factor;
         return $this;
@@ -242,7 +242,7 @@ class FHIRExplanationOfBenefitDetail1 extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $net
      * @return $this
      */
-    public function setNet($net)
+    public function setNet($net): static
     {
         $this->net = $net;
         return $this;
@@ -262,7 +262,7 @@ class FHIRExplanationOfBenefitDetail1 extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $noteNumber
      * @return $this
      */
-    public function addNoteNumber($noteNumber)
+    public function addNoteNumber($noteNumber): static
     {
         $this->noteNumber[] = $noteNumber;
         return $this;
@@ -282,7 +282,7 @@ class FHIRExplanationOfBenefitDetail1 extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRExplanationOfBenefit\FHIRExplanationOfBenefitAdjudication $adjudication
      * @return $this
      */
-    public function addAdjudication($adjudication)
+    public function addAdjudication($adjudication): static
     {
         $this->adjudication[] = $adjudication;
         return $this;
@@ -302,7 +302,7 @@ class FHIRExplanationOfBenefitDetail1 extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRExplanationOfBenefit\FHIRExplanationOfBenefitSubDetail1 $subDetail
      * @return $this
      */
-    public function addSubDetail($subDetail)
+    public function addSubDetail($subDetail): static
     {
         $this->subDetail[] = $subDetail;
         return $this;

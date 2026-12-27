@@ -106,7 +106,7 @@ class FHIRDeviceDefinitionProperty extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -126,7 +126,7 @@ class FHIRDeviceDefinitionProperty extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $valueQuantity
      * @return $this
      */
-    public function addValueQuantity($valueQuantity)
+    public function addValueQuantity($valueQuantity): static
     {
         $this->valueQuantity[] = $valueQuantity;
         return $this;
@@ -146,7 +146,7 @@ class FHIRDeviceDefinitionProperty extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $valueCode
      * @return $this
      */
-    public function addValueCode($valueCode)
+    public function addValueCode($valueCode): static
     {
         $this->valueCode[] = $valueCode;
         return $this;

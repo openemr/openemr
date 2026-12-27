@@ -100,7 +100,7 @@ class FHIRInvoiceParticipant extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $role
      * @return $this
      */
-    public function setRole($role)
+    public function setRole($role): static
     {
         $this->role = $role;
         return $this;
@@ -120,7 +120,7 @@ class FHIRInvoiceParticipant extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $actor
      * @return $this
      */
-    public function setActor($actor)
+    public function setActor($actor): static
     {
         $this->actor = $actor;
         return $this;

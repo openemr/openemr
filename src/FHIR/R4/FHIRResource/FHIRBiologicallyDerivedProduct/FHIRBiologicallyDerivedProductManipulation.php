@@ -105,7 +105,7 @@ class FHIRBiologicallyDerivedProductManipulation extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -123,7 +123,7 @@ class FHIRBiologicallyDerivedProductManipulation extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $timeDateTime
      * @return $this
      */
-    public function setTimeDateTime($timeDateTime)
+    public function setTimeDateTime($timeDateTime): static
     {
         $this->timeDateTime = $timeDateTime;
         return $this;
@@ -141,7 +141,7 @@ class FHIRBiologicallyDerivedProductManipulation extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $timePeriod
      * @return $this
      */
-    public function setTimePeriod($timePeriod)
+    public function setTimePeriod($timePeriod): static
     {
         $this->timePeriod = $timePeriod;
         return $this;

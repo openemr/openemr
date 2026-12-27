@@ -154,7 +154,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRConsentProvisionType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -174,7 +174,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -194,7 +194,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRConsent\FHIRConsentActor $actor
      * @return $this
      */
-    public function addActor($actor)
+    public function addActor($actor): static
     {
         $this->actor[] = $actor;
         return $this;
@@ -214,7 +214,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $action
      * @return $this
      */
-    public function addAction($action)
+    public function addAction($action): static
     {
         $this->action[] = $action;
         return $this;
@@ -234,7 +234,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $securityLabel
      * @return $this
      */
-    public function addSecurityLabel($securityLabel)
+    public function addSecurityLabel($securityLabel): static
     {
         $this->securityLabel[] = $securityLabel;
         return $this;
@@ -254,7 +254,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $purpose
      * @return $this
      */
-    public function addPurpose($purpose)
+    public function addPurpose($purpose): static
     {
         $this->purpose[] = $purpose;
         return $this;
@@ -274,7 +274,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $class
      * @return $this
      */
-    public function addClass($class)
+    public function addClass($class): static
     {
         $this->class[] = $class;
         return $this;
@@ -294,7 +294,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function addCode($code)
+    public function addCode($code): static
     {
         $this->code[] = $code;
         return $this;
@@ -314,7 +314,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $dataPeriod
      * @return $this
      */
-    public function setDataPeriod($dataPeriod)
+    public function setDataPeriod($dataPeriod): static
     {
         $this->dataPeriod = $dataPeriod;
         return $this;
@@ -334,7 +334,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRConsent\FHIRConsentData $data
      * @return $this
      */
-    public function addData($data)
+    public function addData($data): static
     {
         $this->data[] = $data;
         return $this;
@@ -354,7 +354,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRConsent\FHIRConsentProvision $provision
      * @return $this
      */
-    public function addProvision($provision)
+    public function addProvision($provision): static
     {
         $this->provision[] = $provision;
         return $this;

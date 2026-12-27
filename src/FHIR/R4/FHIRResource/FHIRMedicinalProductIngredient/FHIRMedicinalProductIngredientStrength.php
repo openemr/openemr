@@ -130,7 +130,7 @@ class FHIRMedicinalProductIngredientStrength extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $presentation
      * @return $this
      */
-    public function setPresentation($presentation)
+    public function setPresentation($presentation): static
     {
         $this->presentation = $presentation;
         return $this;
@@ -150,7 +150,7 @@ class FHIRMedicinalProductIngredientStrength extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $presentationLowLimit
      * @return $this
      */
-    public function setPresentationLowLimit($presentationLowLimit)
+    public function setPresentationLowLimit($presentationLowLimit): static
     {
         $this->presentationLowLimit = $presentationLowLimit;
         return $this;
@@ -170,7 +170,7 @@ class FHIRMedicinalProductIngredientStrength extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $concentration
      * @return $this
      */
-    public function setConcentration($concentration)
+    public function setConcentration($concentration): static
     {
         $this->concentration = $concentration;
         return $this;
@@ -190,7 +190,7 @@ class FHIRMedicinalProductIngredientStrength extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $concentrationLowLimit
      * @return $this
      */
-    public function setConcentrationLowLimit($concentrationLowLimit)
+    public function setConcentrationLowLimit($concentrationLowLimit): static
     {
         $this->concentrationLowLimit = $concentrationLowLimit;
         return $this;
@@ -210,7 +210,7 @@ class FHIRMedicinalProductIngredientStrength extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $measurementPoint
      * @return $this
      */
-    public function setMeasurementPoint($measurementPoint)
+    public function setMeasurementPoint($measurementPoint): static
     {
         $this->measurementPoint = $measurementPoint;
         return $this;
@@ -230,7 +230,7 @@ class FHIRMedicinalProductIngredientStrength extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $country
      * @return $this
      */
-    public function addCountry($country)
+    public function addCountry($country): static
     {
         $this->country[] = $country;
         return $this;
@@ -250,7 +250,7 @@ class FHIRMedicinalProductIngredientStrength extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductIngredient\FHIRMedicinalProductIngredientReferenceStrength $referenceStrength
      * @return $this
      */
-    public function addReferenceStrength($referenceStrength)
+    public function addReferenceStrength($referenceStrength): static
     {
         $this->referenceStrength[] = $referenceStrength;
         return $this;

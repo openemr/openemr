@@ -100,7 +100,7 @@ class FHIRMedicinalProductPharmaceuticalTargetSpecies extends FHIRBackboneElemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -120,7 +120,7 @@ class FHIRMedicinalProductPharmaceuticalTargetSpecies extends FHIRBackboneElemen
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductPharmaceutical\FHIRMedicinalProductPharmaceuticalWithdrawalPeriod $withdrawalPeriod
      * @return $this
      */
-    public function addWithdrawalPeriod($withdrawalPeriod)
+    public function addWithdrawalPeriod($withdrawalPeriod): static
     {
         $this->withdrawalPeriod[] = $withdrawalPeriod;
         return $this;

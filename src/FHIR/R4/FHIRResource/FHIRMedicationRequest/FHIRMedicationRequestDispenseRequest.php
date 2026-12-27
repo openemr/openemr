@@ -130,7 +130,7 @@ class FHIRMedicationRequestDispenseRequest extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationRequest\FHIRMedicationRequestInitialFill $initialFill
      * @return $this
      */
-    public function setInitialFill($initialFill)
+    public function setInitialFill($initialFill): static
     {
         $this->initialFill = $initialFill;
         return $this;
@@ -150,7 +150,7 @@ class FHIRMedicationRequestDispenseRequest extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $dispenseInterval
      * @return $this
      */
-    public function setDispenseInterval($dispenseInterval)
+    public function setDispenseInterval($dispenseInterval): static
     {
         $this->dispenseInterval = $dispenseInterval;
         return $this;
@@ -170,7 +170,7 @@ class FHIRMedicationRequestDispenseRequest extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $validityPeriod
      * @return $this
      */
-    public function setValidityPeriod($validityPeriod)
+    public function setValidityPeriod($validityPeriod): static
     {
         $this->validityPeriod = $validityPeriod;
         return $this;
@@ -190,7 +190,7 @@ class FHIRMedicationRequestDispenseRequest extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $numberOfRepeatsAllowed
      * @return $this
      */
-    public function setNumberOfRepeatsAllowed($numberOfRepeatsAllowed)
+    public function setNumberOfRepeatsAllowed($numberOfRepeatsAllowed): static
     {
         $this->numberOfRepeatsAllowed = $numberOfRepeatsAllowed;
         return $this;
@@ -210,7 +210,7 @@ class FHIRMedicationRequestDispenseRequest extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -230,7 +230,7 @@ class FHIRMedicationRequestDispenseRequest extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $expectedSupplyDuration
      * @return $this
      */
-    public function setExpectedSupplyDuration($expectedSupplyDuration)
+    public function setExpectedSupplyDuration($expectedSupplyDuration): static
     {
         $this->expectedSupplyDuration = $expectedSupplyDuration;
         return $this;
@@ -250,7 +250,7 @@ class FHIRMedicationRequestDispenseRequest extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $performer
      * @return $this
      */
-    public function setPerformer($performer)
+    public function setPerformer($performer): static
     {
         $this->performer = $performer;
         return $this;

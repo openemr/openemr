@@ -100,7 +100,7 @@ class FHIRInsurancePlanBenefit1 extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -120,7 +120,7 @@ class FHIRInsurancePlanBenefit1 extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRInsurancePlan\FHIRInsurancePlanCost $cost
      * @return $this
      */
-    public function addCost($cost)
+    public function addCost($cost): static
     {
         $this->cost[] = $cost;
         return $this;

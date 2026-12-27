@@ -112,7 +112,7 @@ class FHIRProvenanceAgent extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -132,7 +132,7 @@ class FHIRProvenanceAgent extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $role
      * @return $this
      */
-    public function addRole($role)
+    public function addRole($role): static
     {
         $this->role[] = $role;
         return $this;
@@ -152,7 +152,7 @@ class FHIRProvenanceAgent extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $who
      * @return $this
      */
-    public function setWho($who)
+    public function setWho($who): static
     {
         $this->who = $who;
         return $this;
@@ -172,7 +172,7 @@ class FHIRProvenanceAgent extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $onBehalfOf
      * @return $this
      */
-    public function setOnBehalfOf($onBehalfOf)
+    public function setOnBehalfOf($onBehalfOf): static
     {
         $this->onBehalfOf = $onBehalfOf;
         return $this;

@@ -124,7 +124,7 @@ class FHIRTerminologyCapabilitiesVersion extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -144,7 +144,7 @@ class FHIRTerminologyCapabilitiesVersion extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $isDefault
      * @return $this
      */
-    public function setIsDefault($isDefault)
+    public function setIsDefault($isDefault): static
     {
         $this->isDefault = $isDefault;
         return $this;
@@ -164,7 +164,7 @@ class FHIRTerminologyCapabilitiesVersion extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $compositional
      * @return $this
      */
-    public function setCompositional($compositional)
+    public function setCompositional($compositional): static
     {
         $this->compositional = $compositional;
         return $this;
@@ -184,7 +184,7 @@ class FHIRTerminologyCapabilitiesVersion extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $language
      * @return $this
      */
-    public function addLanguage($language)
+    public function addLanguage($language): static
     {
         $this->language[] = $language;
         return $this;
@@ -204,7 +204,7 @@ class FHIRTerminologyCapabilitiesVersion extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTerminologyCapabilities\FHIRTerminologyCapabilitiesFilter $filter
      * @return $this
      */
-    public function addFilter($filter)
+    public function addFilter($filter): static
     {
         $this->filter[] = $filter;
         return $this;
@@ -224,7 +224,7 @@ class FHIRTerminologyCapabilitiesVersion extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $property
      * @return $this
      */
-    public function addProperty($property)
+    public function addProperty($property): static
     {
         $this->property[] = $property;
         return $this;

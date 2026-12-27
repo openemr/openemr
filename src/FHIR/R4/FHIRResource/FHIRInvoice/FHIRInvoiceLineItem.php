@@ -110,7 +110,7 @@ class FHIRInvoiceLineItem extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $sequence
      * @return $this
      */
-    public function setSequence($sequence)
+    public function setSequence($sequence): static
     {
         $this->sequence = $sequence;
         return $this;
@@ -128,7 +128,7 @@ class FHIRInvoiceLineItem extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $chargeItemReference
      * @return $this
      */
-    public function setChargeItemReference($chargeItemReference)
+    public function setChargeItemReference($chargeItemReference): static
     {
         $this->chargeItemReference = $chargeItemReference;
         return $this;
@@ -146,7 +146,7 @@ class FHIRInvoiceLineItem extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $chargeItemCodeableConcept
      * @return $this
      */
-    public function setChargeItemCodeableConcept($chargeItemCodeableConcept)
+    public function setChargeItemCodeableConcept($chargeItemCodeableConcept): static
     {
         $this->chargeItemCodeableConcept = $chargeItemCodeableConcept;
         return $this;
@@ -166,7 +166,7 @@ class FHIRInvoiceLineItem extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRInvoice\FHIRInvoicePriceComponent $priceComponent
      * @return $this
      */
-    public function addPriceComponent($priceComponent)
+    public function addPriceComponent($priceComponent): static
     {
         $this->priceComponent[] = $priceComponent;
         return $this;

@@ -128,7 +128,7 @@ class FHIRImplementationGuideResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $reference
      * @return $this
      */
-    public function setReference($reference)
+    public function setReference($reference): static
     {
         $this->reference = $reference;
         return $this;
@@ -148,7 +148,7 @@ class FHIRImplementationGuideResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRFHIRVersion $fhirVersion
      * @return $this
      */
-    public function addFhirVersion($fhirVersion)
+    public function addFhirVersion($fhirVersion): static
     {
         $this->fhirVersion[] = $fhirVersion;
         return $this;
@@ -168,7 +168,7 @@ class FHIRImplementationGuideResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -188,7 +188,7 @@ class FHIRImplementationGuideResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -206,7 +206,7 @@ class FHIRImplementationGuideResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $exampleBoolean
      * @return $this
      */
-    public function setExampleBoolean($exampleBoolean)
+    public function setExampleBoolean($exampleBoolean): static
     {
         $this->exampleBoolean = $exampleBoolean;
         return $this;
@@ -224,7 +224,7 @@ class FHIRImplementationGuideResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $exampleCanonical
      * @return $this
      */
-    public function setExampleCanonical($exampleCanonical)
+    public function setExampleCanonical($exampleCanonical): static
     {
         $this->exampleCanonical = $exampleCanonical;
         return $this;
@@ -244,7 +244,7 @@ class FHIRImplementationGuideResource extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $groupingId
      * @return $this
      */
-    public function setGroupingId($groupingId)
+    public function setGroupingId($groupingId): static
     {
         $this->groupingId = $groupingId;
         return $this;

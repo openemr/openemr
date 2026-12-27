@@ -100,7 +100,7 @@ class FHIRCatalogEntryRelatedEntry extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCatalogEntryRelationType $relationtype
      * @return $this
      */
-    public function setRelationtype($relationtype)
+    public function setRelationtype($relationtype): static
     {
         $this->relationtype = $relationtype;
         return $this;
@@ -120,7 +120,7 @@ class FHIRCatalogEntryRelatedEntry extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $item
      * @return $this
      */
-    public function setItem($item)
+    public function setItem($item): static
     {
         $this->item = $item;
         return $this;

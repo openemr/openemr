@@ -112,7 +112,7 @@ class FHIRConceptMapDependsOn extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $property
      * @return $this
      */
-    public function setProperty($property)
+    public function setProperty($property): static
     {
         $this->property = $property;
         return $this;
@@ -132,7 +132,7 @@ class FHIRConceptMapDependsOn extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $system
      * @return $this
      */
-    public function setSystem($system)
+    public function setSystem($system): static
     {
         $this->system = $system;
         return $this;
@@ -152,7 +152,7 @@ class FHIRConceptMapDependsOn extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;
@@ -172,7 +172,7 @@ class FHIRConceptMapDependsOn extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $display
      * @return $this
      */
-    public function setDisplay($display)
+    public function setDisplay($display): static
     {
         $this->display = $display;
         return $this;

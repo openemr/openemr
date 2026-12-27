@@ -209,7 +209,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -229,7 +229,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAdverseEventActuality $actuality
      * @return $this
      */
-    public function setActuality($actuality)
+    public function setActuality($actuality): static
     {
         $this->actuality = $actuality;
         return $this;
@@ -249,7 +249,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function addCategory($category)
+    public function addCategory($category): static
     {
         $this->category[] = $category;
         return $this;
@@ -269,7 +269,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $event
      * @return $this
      */
-    public function setEvent($event)
+    public function setEvent($event): static
     {
         $this->event = $event;
         return $this;
@@ -289,7 +289,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function setSubject($subject)
+    public function setSubject($subject): static
     {
         $this->subject = $subject;
         return $this;
@@ -309,7 +309,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $encounter
      * @return $this
      */
-    public function setEncounter($encounter)
+    public function setEncounter($encounter): static
     {
         $this->encounter = $encounter;
         return $this;
@@ -329,7 +329,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -349,7 +349,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $detected
      * @return $this
      */
-    public function setDetected($detected)
+    public function setDetected($detected): static
     {
         $this->detected = $detected;
         return $this;
@@ -369,7 +369,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $recordedDate
      * @return $this
      */
-    public function setRecordedDate($recordedDate)
+    public function setRecordedDate($recordedDate): static
     {
         $this->recordedDate = $recordedDate;
         return $this;
@@ -389,7 +389,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $resultingCondition
      * @return $this
      */
-    public function addResultingCondition($resultingCondition)
+    public function addResultingCondition($resultingCondition): static
     {
         $this->resultingCondition[] = $resultingCondition;
         return $this;
@@ -409,7 +409,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $location
      * @return $this
      */
-    public function setLocation($location)
+    public function setLocation($location): static
     {
         $this->location = $location;
         return $this;
@@ -429,7 +429,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $seriousness
      * @return $this
      */
-    public function setSeriousness($seriousness)
+    public function setSeriousness($seriousness): static
     {
         $this->seriousness = $seriousness;
         return $this;
@@ -449,7 +449,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $severity
      * @return $this
      */
-    public function setSeverity($severity)
+    public function setSeverity($severity): static
     {
         $this->severity = $severity;
         return $this;
@@ -469,7 +469,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $outcome
      * @return $this
      */
-    public function setOutcome($outcome)
+    public function setOutcome($outcome): static
     {
         $this->outcome = $outcome;
         return $this;
@@ -489,7 +489,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $recorder
      * @return $this
      */
-    public function setRecorder($recorder)
+    public function setRecorder($recorder): static
     {
         $this->recorder = $recorder;
         return $this;
@@ -509,7 +509,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $contributor
      * @return $this
      */
-    public function addContributor($contributor)
+    public function addContributor($contributor): static
     {
         $this->contributor[] = $contributor;
         return $this;
@@ -529,7 +529,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRAdverseEvent\FHIRAdverseEventSuspectEntity $suspectEntity
      * @return $this
      */
-    public function addSuspectEntity($suspectEntity)
+    public function addSuspectEntity($suspectEntity): static
     {
         $this->suspectEntity[] = $suspectEntity;
         return $this;
@@ -549,7 +549,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subjectMedicalHistory
      * @return $this
      */
-    public function addSubjectMedicalHistory($subjectMedicalHistory)
+    public function addSubjectMedicalHistory($subjectMedicalHistory): static
     {
         $this->subjectMedicalHistory[] = $subjectMedicalHistory;
         return $this;
@@ -569,7 +569,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $referenceDocument
      * @return $this
      */
-    public function addReferenceDocument($referenceDocument)
+    public function addReferenceDocument($referenceDocument): static
     {
         $this->referenceDocument[] = $referenceDocument;
         return $this;
@@ -589,7 +589,7 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $study
      * @return $this
      */
-    public function addStudy($study)
+    public function addStudy($study): static
     {
         $this->study[] = $study;
         return $this;

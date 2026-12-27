@@ -131,7 +131,7 @@ class FHIRMedicinalProductManufactured extends FHIRDomainResource implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $manufacturedDoseForm
      * @return $this
      */
-    public function setManufacturedDoseForm($manufacturedDoseForm)
+    public function setManufacturedDoseForm($manufacturedDoseForm): static
     {
         $this->manufacturedDoseForm = $manufacturedDoseForm;
         return $this;
@@ -151,7 +151,7 @@ class FHIRMedicinalProductManufactured extends FHIRDomainResource implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $unitOfPresentation
      * @return $this
      */
-    public function setUnitOfPresentation($unitOfPresentation)
+    public function setUnitOfPresentation($unitOfPresentation): static
     {
         $this->unitOfPresentation = $unitOfPresentation;
         return $this;
@@ -171,7 +171,7 @@ class FHIRMedicinalProductManufactured extends FHIRDomainResource implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -191,7 +191,7 @@ class FHIRMedicinalProductManufactured extends FHIRDomainResource implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $manufacturer
      * @return $this
      */
-    public function addManufacturer($manufacturer)
+    public function addManufacturer($manufacturer): static
     {
         $this->manufacturer[] = $manufacturer;
         return $this;
@@ -211,7 +211,7 @@ class FHIRMedicinalProductManufactured extends FHIRDomainResource implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $ingredient
      * @return $this
      */
-    public function addIngredient($ingredient)
+    public function addIngredient($ingredient): static
     {
         $this->ingredient[] = $ingredient;
         return $this;
@@ -231,7 +231,7 @@ class FHIRMedicinalProductManufactured extends FHIRDomainResource implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRProdCharacteristic $physicalCharacteristics
      * @return $this
      */
-    public function setPhysicalCharacteristics($physicalCharacteristics)
+    public function setPhysicalCharacteristics($physicalCharacteristics): static
     {
         $this->physicalCharacteristics = $physicalCharacteristics;
         return $this;
@@ -251,7 +251,7 @@ class FHIRMedicinalProductManufactured extends FHIRDomainResource implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $otherCharacteristics
      * @return $this
      */
-    public function addOtherCharacteristics($otherCharacteristics)
+    public function addOtherCharacteristics($otherCharacteristics): static
     {
         $this->otherCharacteristics[] = $otherCharacteristics;
         return $this;

@@ -118,7 +118,7 @@ class FHIRBundleResponse extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -138,7 +138,7 @@ class FHIRBundleResponse extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $location
      * @return $this
      */
-    public function setLocation($location)
+    public function setLocation($location): static
     {
         $this->location = $location;
         return $this;
@@ -158,7 +158,7 @@ class FHIRBundleResponse extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $etag
      * @return $this
      */
-    public function setEtag($etag)
+    public function setEtag($etag): static
     {
         $this->etag = $etag;
         return $this;
@@ -178,7 +178,7 @@ class FHIRBundleResponse extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $lastModified
      * @return $this
      */
-    public function setLastModified($lastModified)
+    public function setLastModified($lastModified): static
     {
         $this->lastModified = $lastModified;
         return $this;
@@ -198,7 +198,7 @@ class FHIRBundleResponse extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRResourceContainer $outcome
      * @return $this
      */
-    public function setOutcome($outcome)
+    public function setOutcome($outcome): static
     {
         $this->outcome = $outcome;
         return $this;

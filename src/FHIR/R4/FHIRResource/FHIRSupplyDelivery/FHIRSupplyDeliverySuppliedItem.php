@@ -104,7 +104,7 @@ class FHIRSupplyDeliverySuppliedItem extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -122,7 +122,7 @@ class FHIRSupplyDeliverySuppliedItem extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $itemCodeableConcept
      * @return $this
      */
-    public function setItemCodeableConcept($itemCodeableConcept)
+    public function setItemCodeableConcept($itemCodeableConcept): static
     {
         $this->itemCodeableConcept = $itemCodeableConcept;
         return $this;
@@ -140,7 +140,7 @@ class FHIRSupplyDeliverySuppliedItem extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $itemReference
      * @return $this
      */
-    public function setItemReference($itemReference)
+    public function setItemReference($itemReference): static
     {
         $this->itemReference = $itemReference;
         return $this;

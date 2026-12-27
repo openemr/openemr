@@ -130,7 +130,7 @@ class FHIRMolecularSequenceRoc extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $score
      * @return $this
      */
-    public function addScore($score)
+    public function addScore($score): static
     {
         $this->score[] = $score;
         return $this;
@@ -150,7 +150,7 @@ class FHIRMolecularSequenceRoc extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $numTP
      * @return $this
      */
-    public function addNumTP($numTP)
+    public function addNumTP($numTP): static
     {
         $this->numTP[] = $numTP;
         return $this;
@@ -170,7 +170,7 @@ class FHIRMolecularSequenceRoc extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $numFP
      * @return $this
      */
-    public function addNumFP($numFP)
+    public function addNumFP($numFP): static
     {
         $this->numFP[] = $numFP;
         return $this;
@@ -190,7 +190,7 @@ class FHIRMolecularSequenceRoc extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $numFN
      * @return $this
      */
-    public function addNumFN($numFN)
+    public function addNumFN($numFN): static
     {
         $this->numFN[] = $numFN;
         return $this;
@@ -210,7 +210,7 @@ class FHIRMolecularSequenceRoc extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $precision
      * @return $this
      */
-    public function addPrecision($precision)
+    public function addPrecision($precision): static
     {
         $this->precision[] = $precision;
         return $this;
@@ -230,7 +230,7 @@ class FHIRMolecularSequenceRoc extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $sensitivity
      * @return $this
      */
-    public function addSensitivity($sensitivity)
+    public function addSensitivity($sensitivity): static
     {
         $this->sensitivity[] = $sensitivity;
         return $this;
@@ -250,7 +250,7 @@ class FHIRMolecularSequenceRoc extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $fMeasure
      * @return $this
      */
-    public function addFMeasure($fMeasure)
+    public function addFMeasure($fMeasure): static
     {
         $this->fMeasure[] = $fMeasure;
         return $this;

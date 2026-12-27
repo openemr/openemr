@@ -107,7 +107,7 @@ class FHIRBinary extends FHIRResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $contentType
      * @return $this
      */
-    public function setContentType($contentType)
+    public function setContentType($contentType): static
     {
         $this->contentType = $contentType;
         return $this;
@@ -127,7 +127,7 @@ class FHIRBinary extends FHIRResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $securityContext
      * @return $this
      */
-    public function setSecurityContext($securityContext)
+    public function setSecurityContext($securityContext): static
     {
         $this->securityContext = $securityContext;
         return $this;
@@ -147,7 +147,7 @@ class FHIRBinary extends FHIRResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary $data
      * @return $this
      */
-    public function setData($data)
+    public function setData($data): static
     {
         $this->data = $data;
         return $this;

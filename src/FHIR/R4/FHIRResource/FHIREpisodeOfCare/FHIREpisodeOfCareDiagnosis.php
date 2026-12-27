@@ -106,7 +106,7 @@ class FHIREpisodeOfCareDiagnosis extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $condition
      * @return $this
      */
-    public function setCondition($condition)
+    public function setCondition($condition): static
     {
         $this->condition = $condition;
         return $this;
@@ -126,7 +126,7 @@ class FHIREpisodeOfCareDiagnosis extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $role
      * @return $this
      */
-    public function setRole($role)
+    public function setRole($role): static
     {
         $this->role = $role;
         return $this;
@@ -146,7 +146,7 @@ class FHIREpisodeOfCareDiagnosis extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $rank
      * @return $this
      */
-    public function setRank($rank)
+    public function setRank($rank): static
     {
         $this->rank = $rank;
         return $this;

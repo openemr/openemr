@@ -106,7 +106,7 @@ class FHIRProcedurePerformer extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $function
      * @return $this
      */
-    public function setFunction($function)
+    public function setFunction($function): static
     {
         $this->function = $function;
         return $this;
@@ -126,7 +126,7 @@ class FHIRProcedurePerformer extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $actor
      * @return $this
      */
-    public function setActor($actor)
+    public function setActor($actor): static
     {
         $this->actor = $actor;
         return $this;
@@ -146,7 +146,7 @@ class FHIRProcedurePerformer extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $onBehalfOf
      * @return $this
      */
-    public function setOnBehalfOf($onBehalfOf)
+    public function setOnBehalfOf($onBehalfOf): static
     {
         $this->onBehalfOf = $onBehalfOf;
         return $this;

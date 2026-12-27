@@ -122,7 +122,7 @@ class FHIRClaimDiagnosis extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $sequence
      * @return $this
      */
-    public function setSequence($sequence)
+    public function setSequence($sequence): static
     {
         $this->sequence = $sequence;
         return $this;
@@ -140,7 +140,7 @@ class FHIRClaimDiagnosis extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $diagnosisCodeableConcept
      * @return $this
      */
-    public function setDiagnosisCodeableConcept($diagnosisCodeableConcept)
+    public function setDiagnosisCodeableConcept($diagnosisCodeableConcept): static
     {
         $this->diagnosisCodeableConcept = $diagnosisCodeableConcept;
         return $this;
@@ -158,7 +158,7 @@ class FHIRClaimDiagnosis extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $diagnosisReference
      * @return $this
      */
-    public function setDiagnosisReference($diagnosisReference)
+    public function setDiagnosisReference($diagnosisReference): static
     {
         $this->diagnosisReference = $diagnosisReference;
         return $this;
@@ -178,7 +178,7 @@ class FHIRClaimDiagnosis extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function addType($type)
+    public function addType($type): static
     {
         $this->type[] = $type;
         return $this;
@@ -198,7 +198,7 @@ class FHIRClaimDiagnosis extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $onAdmission
      * @return $this
      */
-    public function setOnAdmission($onAdmission)
+    public function setOnAdmission($onAdmission): static
     {
         $this->onAdmission = $onAdmission;
         return $this;
@@ -218,7 +218,7 @@ class FHIRClaimDiagnosis extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $packageCode
      * @return $this
      */
-    public function setPackageCode($packageCode)
+    public function setPackageCode($packageCode): static
     {
         $this->packageCode = $packageCode;
         return $this;

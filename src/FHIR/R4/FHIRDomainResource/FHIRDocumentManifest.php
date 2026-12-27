@@ -161,7 +161,7 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $masterIdentifier
      * @return $this
      */
-    public function setMasterIdentifier($masterIdentifier)
+    public function setMasterIdentifier($masterIdentifier): static
     {
         $this->masterIdentifier = $masterIdentifier;
         return $this;
@@ -181,7 +181,7 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -201,7 +201,7 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDocumentReferenceStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -221,7 +221,7 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -241,7 +241,7 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function setSubject($subject)
+    public function setSubject($subject): static
     {
         $this->subject = $subject;
         return $this;
@@ -261,7 +261,7 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $created
      * @return $this
      */
-    public function setCreated($created)
+    public function setCreated($created): static
     {
         $this->created = $created;
         return $this;
@@ -281,7 +281,7 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $author
      * @return $this
      */
-    public function addAuthor($author)
+    public function addAuthor($author): static
     {
         $this->author[] = $author;
         return $this;
@@ -301,7 +301,7 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $recipient
      * @return $this
      */
-    public function addRecipient($recipient)
+    public function addRecipient($recipient): static
     {
         $this->recipient[] = $recipient;
         return $this;
@@ -321,7 +321,7 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $source
      * @return $this
      */
-    public function setSource($source)
+    public function setSource($source): static
     {
         $this->source = $source;
         return $this;
@@ -341,7 +341,7 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -361,7 +361,7 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $content
      * @return $this
      */
-    public function addContent($content)
+    public function addContent($content): static
     {
         $this->content[] = $content;
         return $this;
@@ -381,7 +381,7 @@ class FHIRDocumentManifest extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDocumentManifest\FHIRDocumentManifestRelated $related
      * @return $this
      */
-    public function addRelated($related)
+    public function addRelated($related): static
     {
         $this->related[] = $related;
         return $this;

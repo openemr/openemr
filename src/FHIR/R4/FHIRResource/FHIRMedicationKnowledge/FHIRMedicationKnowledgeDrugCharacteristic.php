@@ -114,7 +114,7 @@ class FHIRMedicationKnowledgeDrugCharacteristic extends FHIRBackboneElement impl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -132,7 +132,7 @@ class FHIRMedicationKnowledgeDrugCharacteristic extends FHIRBackboneElement impl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $valueCodeableConcept
      * @return $this
      */
-    public function setValueCodeableConcept($valueCodeableConcept)
+    public function setValueCodeableConcept($valueCodeableConcept): static
     {
         $this->valueCodeableConcept = $valueCodeableConcept;
         return $this;
@@ -150,7 +150,7 @@ class FHIRMedicationKnowledgeDrugCharacteristic extends FHIRBackboneElement impl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $valueString
      * @return $this
      */
-    public function setValueString($valueString)
+    public function setValueString($valueString): static
     {
         $this->valueString = $valueString;
         return $this;
@@ -168,7 +168,7 @@ class FHIRMedicationKnowledgeDrugCharacteristic extends FHIRBackboneElement impl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $valueQuantity
      * @return $this
      */
-    public function setValueQuantity($valueQuantity)
+    public function setValueQuantity($valueQuantity): static
     {
         $this->valueQuantity = $valueQuantity;
         return $this;
@@ -186,7 +186,7 @@ class FHIRMedicationKnowledgeDrugCharacteristic extends FHIRBackboneElement impl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary $valueBase64Binary
      * @return $this
      */
-    public function setValueBase64Binary($valueBase64Binary)
+    public function setValueBase64Binary($valueBase64Binary): static
     {
         $this->valueBase64Binary = $valueBase64Binary;
         return $this;

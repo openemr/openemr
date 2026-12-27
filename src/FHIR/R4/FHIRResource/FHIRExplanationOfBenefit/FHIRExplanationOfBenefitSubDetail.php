@@ -166,7 +166,7 @@ class FHIRExplanationOfBenefitSubDetail extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $sequence
      * @return $this
      */
-    public function setSequence($sequence)
+    public function setSequence($sequence): static
     {
         $this->sequence = $sequence;
         return $this;
@@ -186,7 +186,7 @@ class FHIRExplanationOfBenefitSubDetail extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $revenue
      * @return $this
      */
-    public function setRevenue($revenue)
+    public function setRevenue($revenue): static
     {
         $this->revenue = $revenue;
         return $this;
@@ -206,7 +206,7 @@ class FHIRExplanationOfBenefitSubDetail extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function setCategory($category)
+    public function setCategory($category): static
     {
         $this->category = $category;
         return $this;
@@ -226,7 +226,7 @@ class FHIRExplanationOfBenefitSubDetail extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $productOrService
      * @return $this
      */
-    public function setProductOrService($productOrService)
+    public function setProductOrService($productOrService): static
     {
         $this->productOrService = $productOrService;
         return $this;
@@ -246,7 +246,7 @@ class FHIRExplanationOfBenefitSubDetail extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $modifier
      * @return $this
      */
-    public function addModifier($modifier)
+    public function addModifier($modifier): static
     {
         $this->modifier[] = $modifier;
         return $this;
@@ -266,7 +266,7 @@ class FHIRExplanationOfBenefitSubDetail extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $programCode
      * @return $this
      */
-    public function addProgramCode($programCode)
+    public function addProgramCode($programCode): static
     {
         $this->programCode[] = $programCode;
         return $this;
@@ -286,7 +286,7 @@ class FHIRExplanationOfBenefitSubDetail extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -306,7 +306,7 @@ class FHIRExplanationOfBenefitSubDetail extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $unitPrice
      * @return $this
      */
-    public function setUnitPrice($unitPrice)
+    public function setUnitPrice($unitPrice): static
     {
         $this->unitPrice = $unitPrice;
         return $this;
@@ -326,7 +326,7 @@ class FHIRExplanationOfBenefitSubDetail extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $factor
      * @return $this
      */
-    public function setFactor($factor)
+    public function setFactor($factor): static
     {
         $this->factor = $factor;
         return $this;
@@ -346,7 +346,7 @@ class FHIRExplanationOfBenefitSubDetail extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $net
      * @return $this
      */
-    public function setNet($net)
+    public function setNet($net): static
     {
         $this->net = $net;
         return $this;
@@ -366,7 +366,7 @@ class FHIRExplanationOfBenefitSubDetail extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $udi
      * @return $this
      */
-    public function addUdi($udi)
+    public function addUdi($udi): static
     {
         $this->udi[] = $udi;
         return $this;
@@ -386,7 +386,7 @@ class FHIRExplanationOfBenefitSubDetail extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $noteNumber
      * @return $this
      */
-    public function addNoteNumber($noteNumber)
+    public function addNoteNumber($noteNumber): static
     {
         $this->noteNumber[] = $noteNumber;
         return $this;
@@ -406,7 +406,7 @@ class FHIRExplanationOfBenefitSubDetail extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRExplanationOfBenefit\FHIRExplanationOfBenefitAdjudication $adjudication
      * @return $this
      */
-    public function addAdjudication($adjudication)
+    public function addAdjudication($adjudication): static
     {
         $this->adjudication[] = $adjudication;
         return $this;

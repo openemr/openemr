@@ -167,7 +167,7 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -187,7 +187,7 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -207,7 +207,7 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRNamingSystemType $kind
      * @return $this
      */
-    public function setKind($kind)
+    public function setKind($kind): static
     {
         $this->kind = $kind;
         return $this;
@@ -227,7 +227,7 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -247,7 +247,7 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $publisher
      * @return $this
      */
-    public function setPublisher($publisher)
+    public function setPublisher($publisher): static
     {
         $this->publisher = $publisher;
         return $this;
@@ -267,7 +267,7 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactDetail $contact
      * @return $this
      */
-    public function addContact($contact)
+    public function addContact($contact): static
     {
         $this->contact[] = $contact;
         return $this;
@@ -287,7 +287,7 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $responsible
      * @return $this
      */
-    public function setResponsible($responsible)
+    public function setResponsible($responsible): static
     {
         $this->responsible = $responsible;
         return $this;
@@ -307,7 +307,7 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -327,7 +327,7 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -347,7 +347,7 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUsageContext $useContext
      * @return $this
      */
-    public function addUseContext($useContext)
+    public function addUseContext($useContext): static
     {
         $this->useContext[] = $useContext;
         return $this;
@@ -367,7 +367,7 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $jurisdiction
      * @return $this
      */
-    public function addJurisdiction($jurisdiction)
+    public function addJurisdiction($jurisdiction): static
     {
         $this->jurisdiction[] = $jurisdiction;
         return $this;
@@ -387,7 +387,7 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $usage
      * @return $this
      */
-    public function setUsage($usage)
+    public function setUsage($usage): static
     {
         $this->usage = $usage;
         return $this;
@@ -407,7 +407,7 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRNamingSystem\FHIRNamingSystemUniqueId $uniqueId
      * @return $this
      */
-    public function addUniqueId($uniqueId)
+    public function addUniqueId($uniqueId): static
     {
         $this->uniqueId[] = $uniqueId;
         return $this;

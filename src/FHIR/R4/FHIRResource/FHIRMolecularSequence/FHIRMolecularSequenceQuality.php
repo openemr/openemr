@@ -178,7 +178,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQualityType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -198,7 +198,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $standardSequence
      * @return $this
      */
-    public function setStandardSequence($standardSequence)
+    public function setStandardSequence($standardSequence): static
     {
         $this->standardSequence = $standardSequence;
         return $this;
@@ -218,7 +218,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $start
      * @return $this
      */
-    public function setStart($start)
+    public function setStart($start): static
     {
         $this->start = $start;
         return $this;
@@ -238,7 +238,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $end
      * @return $this
      */
-    public function setEnd($end)
+    public function setEnd($end): static
     {
         $this->end = $end;
         return $this;
@@ -258,7 +258,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $score
      * @return $this
      */
-    public function setScore($score)
+    public function setScore($score): static
     {
         $this->score = $score;
         return $this;
@@ -278,7 +278,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $method
      * @return $this
      */
-    public function setMethod($method)
+    public function setMethod($method): static
     {
         $this->method = $method;
         return $this;
@@ -298,7 +298,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $truthTP
      * @return $this
      */
-    public function setTruthTP($truthTP)
+    public function setTruthTP($truthTP): static
     {
         $this->truthTP = $truthTP;
         return $this;
@@ -318,7 +318,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $queryTP
      * @return $this
      */
-    public function setQueryTP($queryTP)
+    public function setQueryTP($queryTP): static
     {
         $this->queryTP = $queryTP;
         return $this;
@@ -338,7 +338,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $truthFN
      * @return $this
      */
-    public function setTruthFN($truthFN)
+    public function setTruthFN($truthFN): static
     {
         $this->truthFN = $truthFN;
         return $this;
@@ -358,7 +358,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $queryFP
      * @return $this
      */
-    public function setQueryFP($queryFP)
+    public function setQueryFP($queryFP): static
     {
         $this->queryFP = $queryFP;
         return $this;
@@ -378,7 +378,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $gtFP
      * @return $this
      */
-    public function setGtFP($gtFP)
+    public function setGtFP($gtFP): static
     {
         $this->gtFP = $gtFP;
         return $this;
@@ -398,7 +398,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $precision
      * @return $this
      */
-    public function setPrecision($precision)
+    public function setPrecision($precision): static
     {
         $this->precision = $precision;
         return $this;
@@ -418,7 +418,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $recall
      * @return $this
      */
-    public function setRecall($recall)
+    public function setRecall($recall): static
     {
         $this->recall = $recall;
         return $this;
@@ -438,7 +438,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $fScore
      * @return $this
      */
-    public function setFScore($fScore)
+    public function setFScore($fScore): static
     {
         $this->fScore = $fScore;
         return $this;
@@ -458,7 +458,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMolecularSequence\FHIRMolecularSequenceRoc $roc
      * @return $this
      */
-    public function setRoc($roc)
+    public function setRoc($roc): static
     {
         $this->roc = $roc;
         return $this;

@@ -143,7 +143,7 @@ The value of mustSupport SHALL be a FHIRPath resolveable on the type of the Data
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -163,7 +163,7 @@ The value of mustSupport SHALL be a FHIRPath resolveable on the type of the Data
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $profile
      * @return $this
      */
-    public function addProfile($profile)
+    public function addProfile($profile): static
     {
         $this->profile[] = $profile;
         return $this;
@@ -181,7 +181,7 @@ The value of mustSupport SHALL be a FHIRPath resolveable on the type of the Data
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $subjectCodeableConcept
      * @return $this
      */
-    public function setSubjectCodeableConcept($subjectCodeableConcept)
+    public function setSubjectCodeableConcept($subjectCodeableConcept): static
     {
         $this->subjectCodeableConcept = $subjectCodeableConcept;
         return $this;
@@ -199,7 +199,7 @@ The value of mustSupport SHALL be a FHIRPath resolveable on the type of the Data
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subjectReference
      * @return $this
      */
-    public function setSubjectReference($subjectReference)
+    public function setSubjectReference($subjectReference): static
     {
         $this->subjectReference = $subjectReference;
         return $this;
@@ -223,7 +223,7 @@ The value of mustSupport SHALL be a FHIRPath resolveable on the type of the Data
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $mustSupport
      * @return $this
      */
-    public function addMustSupport($mustSupport)
+    public function addMustSupport($mustSupport): static
     {
         $this->mustSupport[] = $mustSupport;
         return $this;
@@ -243,7 +243,7 @@ The value of mustSupport SHALL be a FHIRPath resolveable on the type of the Data
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDataRequirement\FHIRDataRequirementCodeFilter $codeFilter
      * @return $this
      */
-    public function addCodeFilter($codeFilter)
+    public function addCodeFilter($codeFilter): static
     {
         $this->codeFilter[] = $codeFilter;
         return $this;
@@ -263,7 +263,7 @@ The value of mustSupport SHALL be a FHIRPath resolveable on the type of the Data
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDataRequirement\FHIRDataRequirementDateFilter $dateFilter
      * @return $this
      */
-    public function addDateFilter($dateFilter)
+    public function addDateFilter($dateFilter): static
     {
         $this->dateFilter[] = $dateFilter;
         return $this;
@@ -283,7 +283,7 @@ The value of mustSupport SHALL be a FHIRPath resolveable on the type of the Data
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $limit
      * @return $this
      */
-    public function setLimit($limit)
+    public function setLimit($limit): static
     {
         $this->limit = $limit;
         return $this;
@@ -303,7 +303,7 @@ The value of mustSupport SHALL be a FHIRPath resolveable on the type of the Data
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDataRequirement\FHIRDataRequirementSort $sort
      * @return $this
      */
-    public function addSort($sort)
+    public function addSort($sort): static
     {
         $this->sort[] = $sort;
         return $this;

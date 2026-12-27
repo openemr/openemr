@@ -100,7 +100,7 @@ class FHIRTerminologyCapabilitiesFilter extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -120,7 +120,7 @@ class FHIRTerminologyCapabilitiesFilter extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $op
      * @return $this
      */
-    public function addOp($op)
+    public function addOp($op): static
     {
         $this->op[] = $op;
         return $this;

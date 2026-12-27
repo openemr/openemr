@@ -142,7 +142,7 @@ class FHIRAuditEventEntity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $what
      * @return $this
      */
-    public function setWhat($what)
+    public function setWhat($what): static
     {
         $this->what = $what;
         return $this;
@@ -162,7 +162,7 @@ class FHIRAuditEventEntity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -182,7 +182,7 @@ class FHIRAuditEventEntity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $role
      * @return $this
      */
-    public function setRole($role)
+    public function setRole($role): static
     {
         $this->role = $role;
         return $this;
@@ -202,7 +202,7 @@ class FHIRAuditEventEntity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $lifecycle
      * @return $this
      */
-    public function setLifecycle($lifecycle)
+    public function setLifecycle($lifecycle): static
     {
         $this->lifecycle = $lifecycle;
         return $this;
@@ -222,7 +222,7 @@ class FHIRAuditEventEntity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $securityLabel
      * @return $this
      */
-    public function addSecurityLabel($securityLabel)
+    public function addSecurityLabel($securityLabel): static
     {
         $this->securityLabel[] = $securityLabel;
         return $this;
@@ -242,7 +242,7 @@ class FHIRAuditEventEntity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -262,7 +262,7 @@ class FHIRAuditEventEntity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -282,7 +282,7 @@ class FHIRAuditEventEntity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary $query
      * @return $this
      */
-    public function setQuery($query)
+    public function setQuery($query): static
     {
         $this->query = $query;
         return $this;
@@ -302,7 +302,7 @@ class FHIRAuditEventEntity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRAuditEvent\FHIRAuditEventDetail $detail
      * @return $this
      */
-    public function addDetail($detail)
+    public function addDetail($detail): static
     {
         $this->detail[] = $detail;
         return $this;

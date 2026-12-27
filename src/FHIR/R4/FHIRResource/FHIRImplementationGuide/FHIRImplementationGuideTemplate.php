@@ -106,7 +106,7 @@ class FHIRImplementationGuideTemplate extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -126,7 +126,7 @@ class FHIRImplementationGuideTemplate extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $source
      * @return $this
      */
-    public function setSource($source)
+    public function setSource($source): static
     {
         $this->source = $source;
         return $this;
@@ -146,7 +146,7 @@ class FHIRImplementationGuideTemplate extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $scope
      * @return $this
      */
-    public function setScope($scope)
+    public function setScope($scope): static
     {
         $this->scope = $scope;
         return $this;

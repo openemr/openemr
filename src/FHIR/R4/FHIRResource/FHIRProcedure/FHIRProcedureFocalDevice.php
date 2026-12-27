@@ -100,7 +100,7 @@ class FHIRProcedureFocalDevice extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $action
      * @return $this
      */
-    public function setAction($action)
+    public function setAction($action): static
     {
         $this->action = $action;
         return $this;
@@ -120,7 +120,7 @@ class FHIRProcedureFocalDevice extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $manipulated
      * @return $this
      */
-    public function setManipulated($manipulated)
+    public function setManipulated($manipulated): static
     {
         $this->manipulated = $manipulated;
         return $this;

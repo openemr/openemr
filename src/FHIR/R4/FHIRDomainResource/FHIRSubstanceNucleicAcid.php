@@ -119,7 +119,7 @@ class FHIRSubstanceNucleicAcid extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $sequenceType
      * @return $this
      */
-    public function setSequenceType($sequenceType)
+    public function setSequenceType($sequenceType): static
     {
         $this->sequenceType = $sequenceType;
         return $this;
@@ -139,7 +139,7 @@ class FHIRSubstanceNucleicAcid extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $numberOfSubunits
      * @return $this
      */
-    public function setNumberOfSubunits($numberOfSubunits)
+    public function setNumberOfSubunits($numberOfSubunits): static
     {
         $this->numberOfSubunits = $numberOfSubunits;
         return $this;
@@ -159,7 +159,7 @@ class FHIRSubstanceNucleicAcid extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $areaOfHybridisation
      * @return $this
      */
-    public function setAreaOfHybridisation($areaOfHybridisation)
+    public function setAreaOfHybridisation($areaOfHybridisation): static
     {
         $this->areaOfHybridisation = $areaOfHybridisation;
         return $this;
@@ -179,7 +179,7 @@ class FHIRSubstanceNucleicAcid extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $oligoNucleotideType
      * @return $this
      */
-    public function setOligoNucleotideType($oligoNucleotideType)
+    public function setOligoNucleotideType($oligoNucleotideType): static
     {
         $this->oligoNucleotideType = $oligoNucleotideType;
         return $this;
@@ -199,7 +199,7 @@ class FHIRSubstanceNucleicAcid extends FHIRDomainResource implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceNucleicAcid\FHIRSubstanceNucleicAcidSubunit $subunit
      * @return $this
      */
-    public function addSubunit($subunit)
+    public function addSubunit($subunit): static
     {
         $this->subunit[] = $subunit;
         return $this;

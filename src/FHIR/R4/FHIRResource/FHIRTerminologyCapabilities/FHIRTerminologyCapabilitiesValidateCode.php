@@ -94,7 +94,7 @@ class FHIRTerminologyCapabilitiesValidateCode extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $translations
      * @return $this
      */
-    public function setTranslations($translations)
+    public function setTranslations($translations): static
     {
         $this->translations = $translations;
         return $this;

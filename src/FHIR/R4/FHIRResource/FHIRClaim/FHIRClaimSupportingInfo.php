@@ -147,7 +147,7 @@ class FHIRClaimSupportingInfo extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $sequence
      * @return $this
      */
-    public function setSequence($sequence)
+    public function setSequence($sequence): static
     {
         $this->sequence = $sequence;
         return $this;
@@ -167,7 +167,7 @@ class FHIRClaimSupportingInfo extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function setCategory($category)
+    public function setCategory($category): static
     {
         $this->category = $category;
         return $this;
@@ -187,7 +187,7 @@ class FHIRClaimSupportingInfo extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -205,7 +205,7 @@ class FHIRClaimSupportingInfo extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $timingDate
      * @return $this
      */
-    public function setTimingDate($timingDate)
+    public function setTimingDate($timingDate): static
     {
         $this->timingDate = $timingDate;
         return $this;
@@ -223,7 +223,7 @@ class FHIRClaimSupportingInfo extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $timingPeriod
      * @return $this
      */
-    public function setTimingPeriod($timingPeriod)
+    public function setTimingPeriod($timingPeriod): static
     {
         $this->timingPeriod = $timingPeriod;
         return $this;
@@ -241,7 +241,7 @@ class FHIRClaimSupportingInfo extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $valueBoolean
      * @return $this
      */
-    public function setValueBoolean($valueBoolean)
+    public function setValueBoolean($valueBoolean): static
     {
         $this->valueBoolean = $valueBoolean;
         return $this;
@@ -259,7 +259,7 @@ class FHIRClaimSupportingInfo extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $valueString
      * @return $this
      */
-    public function setValueString($valueString)
+    public function setValueString($valueString): static
     {
         $this->valueString = $valueString;
         return $this;
@@ -277,7 +277,7 @@ class FHIRClaimSupportingInfo extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $valueQuantity
      * @return $this
      */
-    public function setValueQuantity($valueQuantity)
+    public function setValueQuantity($valueQuantity): static
     {
         $this->valueQuantity = $valueQuantity;
         return $this;
@@ -295,7 +295,7 @@ class FHIRClaimSupportingInfo extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $valueAttachment
      * @return $this
      */
-    public function setValueAttachment($valueAttachment)
+    public function setValueAttachment($valueAttachment): static
     {
         $this->valueAttachment = $valueAttachment;
         return $this;
@@ -313,7 +313,7 @@ class FHIRClaimSupportingInfo extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $valueReference
      * @return $this
      */
-    public function setValueReference($valueReference)
+    public function setValueReference($valueReference): static
     {
         $this->valueReference = $valueReference;
         return $this;
@@ -333,7 +333,7 @@ class FHIRClaimSupportingInfo extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $reason
      * @return $this
      */
-    public function setReason($reason)
+    public function setReason($reason): static
     {
         $this->reason = $reason;
         return $this;

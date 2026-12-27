@@ -161,7 +161,7 @@ class FHIRPaymentNotice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -181,7 +181,7 @@ class FHIRPaymentNotice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRFinancialResourceStatusCodes $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -201,7 +201,7 @@ class FHIRPaymentNotice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $request
      * @return $this
      */
-    public function setRequest($request)
+    public function setRequest($request): static
     {
         $this->request = $request;
         return $this;
@@ -221,7 +221,7 @@ class FHIRPaymentNotice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $response
      * @return $this
      */
-    public function setResponse($response)
+    public function setResponse($response): static
     {
         $this->response = $response;
         return $this;
@@ -241,7 +241,7 @@ class FHIRPaymentNotice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $created
      * @return $this
      */
-    public function setCreated($created)
+    public function setCreated($created): static
     {
         $this->created = $created;
         return $this;
@@ -261,7 +261,7 @@ class FHIRPaymentNotice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $provider
      * @return $this
      */
-    public function setProvider($provider)
+    public function setProvider($provider): static
     {
         $this->provider = $provider;
         return $this;
@@ -281,7 +281,7 @@ class FHIRPaymentNotice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $payment
      * @return $this
      */
-    public function setPayment($payment)
+    public function setPayment($payment): static
     {
         $this->payment = $payment;
         return $this;
@@ -301,7 +301,7 @@ class FHIRPaymentNotice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $paymentDate
      * @return $this
      */
-    public function setPaymentDate($paymentDate)
+    public function setPaymentDate($paymentDate): static
     {
         $this->paymentDate = $paymentDate;
         return $this;
@@ -321,7 +321,7 @@ class FHIRPaymentNotice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $payee
      * @return $this
      */
-    public function setPayee($payee)
+    public function setPayee($payee): static
     {
         $this->payee = $payee;
         return $this;
@@ -341,7 +341,7 @@ class FHIRPaymentNotice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $recipient
      * @return $this
      */
-    public function setRecipient($recipient)
+    public function setRecipient($recipient): static
     {
         $this->recipient = $recipient;
         return $this;
@@ -361,7 +361,7 @@ class FHIRPaymentNotice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $amount
      * @return $this
      */
-    public function setAmount($amount)
+    public function setAmount($amount): static
     {
         $this->amount = $amount;
         return $this;
@@ -381,7 +381,7 @@ class FHIRPaymentNotice extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $paymentStatus
      * @return $this
      */
-    public function setPaymentStatus($paymentStatus)
+    public function setPaymentStatus($paymentStatus): static
     {
         $this->paymentStatus = $paymentStatus;
         return $this;

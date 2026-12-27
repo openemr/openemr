@@ -112,7 +112,7 @@ class FHIRSpecimenDefinitionHandling extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $temperatureQualifier
      * @return $this
      */
-    public function setTemperatureQualifier($temperatureQualifier)
+    public function setTemperatureQualifier($temperatureQualifier): static
     {
         $this->temperatureQualifier = $temperatureQualifier;
         return $this;
@@ -132,7 +132,7 @@ class FHIRSpecimenDefinitionHandling extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $temperatureRange
      * @return $this
      */
-    public function setTemperatureRange($temperatureRange)
+    public function setTemperatureRange($temperatureRange): static
     {
         $this->temperatureRange = $temperatureRange;
         return $this;
@@ -152,7 +152,7 @@ class FHIRSpecimenDefinitionHandling extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $maxDuration
      * @return $this
      */
-    public function setMaxDuration($maxDuration)
+    public function setMaxDuration($maxDuration): static
     {
         $this->maxDuration = $maxDuration;
         return $this;
@@ -172,7 +172,7 @@ class FHIRSpecimenDefinitionHandling extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $instruction
      * @return $this
      */
-    public function setInstruction($instruction)
+    public function setInstruction($instruction): static
     {
         $this->instruction = $instruction;
         return $this;

@@ -125,7 +125,7 @@ class FHIRSubstancePolymer extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $class
      * @return $this
      */
-    public function setClass($class)
+    public function setClass($class): static
     {
         $this->class = $class;
         return $this;
@@ -145,7 +145,7 @@ class FHIRSubstancePolymer extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $geometry
      * @return $this
      */
-    public function setGeometry($geometry)
+    public function setGeometry($geometry): static
     {
         $this->geometry = $geometry;
         return $this;
@@ -165,7 +165,7 @@ class FHIRSubstancePolymer extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $copolymerConnectivity
      * @return $this
      */
-    public function addCopolymerConnectivity($copolymerConnectivity)
+    public function addCopolymerConnectivity($copolymerConnectivity): static
     {
         $this->copolymerConnectivity[] = $copolymerConnectivity;
         return $this;
@@ -185,7 +185,7 @@ class FHIRSubstancePolymer extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $modification
      * @return $this
      */
-    public function addModification($modification)
+    public function addModification($modification): static
     {
         $this->modification[] = $modification;
         return $this;
@@ -205,7 +205,7 @@ class FHIRSubstancePolymer extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstancePolymer\FHIRSubstancePolymerMonomerSet $monomerSet
      * @return $this
      */
-    public function addMonomerSet($monomerSet)
+    public function addMonomerSet($monomerSet): static
     {
         $this->monomerSet[] = $monomerSet;
         return $this;
@@ -225,7 +225,7 @@ class FHIRSubstancePolymer extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstancePolymer\FHIRSubstancePolymerRepeat $repeat
      * @return $this
      */
-    public function addRepeat($repeat)
+    public function addRepeat($repeat): static
     {
         $this->repeat[] = $repeat;
         return $this;

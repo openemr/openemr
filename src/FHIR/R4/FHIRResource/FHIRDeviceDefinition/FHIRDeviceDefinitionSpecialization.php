@@ -100,7 +100,7 @@ class FHIRDeviceDefinitionSpecialization extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $systemType
      * @return $this
      */
-    public function setSystemType($systemType)
+    public function setSystemType($systemType): static
     {
         $this->systemType = $systemType;
         return $this;
@@ -120,7 +120,7 @@ class FHIRDeviceDefinitionSpecialization extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $version
      * @return $this
      */
-    public function setVersion($version)
+    public function setVersion($version): static
     {
         $this->version = $version;
         return $this;

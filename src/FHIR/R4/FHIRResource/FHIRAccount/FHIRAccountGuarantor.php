@@ -106,7 +106,7 @@ class FHIRAccountGuarantor extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $party
      * @return $this
      */
-    public function setParty($party)
+    public function setParty($party): static
     {
         $this->party = $party;
         return $this;
@@ -126,7 +126,7 @@ class FHIRAccountGuarantor extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $onHold
      * @return $this
      */
-    public function setOnHold($onHold)
+    public function setOnHold($onHold): static
     {
         $this->onHold = $onHold;
         return $this;
@@ -146,7 +146,7 @@ class FHIRAccountGuarantor extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;

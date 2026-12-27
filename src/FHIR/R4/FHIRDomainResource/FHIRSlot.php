@@ -155,7 +155,7 @@ class FHIRSlot extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -175,7 +175,7 @@ class FHIRSlot extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $serviceCategory
      * @return $this
      */
-    public function addServiceCategory($serviceCategory)
+    public function addServiceCategory($serviceCategory): static
     {
         $this->serviceCategory[] = $serviceCategory;
         return $this;
@@ -195,7 +195,7 @@ class FHIRSlot extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $serviceType
      * @return $this
      */
-    public function addServiceType($serviceType)
+    public function addServiceType($serviceType): static
     {
         $this->serviceType[] = $serviceType;
         return $this;
@@ -215,7 +215,7 @@ class FHIRSlot extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $specialty
      * @return $this
      */
-    public function addSpecialty($specialty)
+    public function addSpecialty($specialty): static
     {
         $this->specialty[] = $specialty;
         return $this;
@@ -235,7 +235,7 @@ class FHIRSlot extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $appointmentType
      * @return $this
      */
-    public function setAppointmentType($appointmentType)
+    public function setAppointmentType($appointmentType): static
     {
         $this->appointmentType = $appointmentType;
         return $this;
@@ -255,7 +255,7 @@ class FHIRSlot extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $schedule
      * @return $this
      */
-    public function setSchedule($schedule)
+    public function setSchedule($schedule): static
     {
         $this->schedule = $schedule;
         return $this;
@@ -275,7 +275,7 @@ class FHIRSlot extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSlotStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -295,7 +295,7 @@ class FHIRSlot extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $start
      * @return $this
      */
-    public function setStart($start)
+    public function setStart($start): static
     {
         $this->start = $start;
         return $this;
@@ -315,7 +315,7 @@ class FHIRSlot extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $end
      * @return $this
      */
-    public function setEnd($end)
+    public function setEnd($end): static
     {
         $this->end = $end;
         return $this;
@@ -335,7 +335,7 @@ class FHIRSlot extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $overbooked
      * @return $this
      */
-    public function setOverbooked($overbooked)
+    public function setOverbooked($overbooked): static
     {
         $this->overbooked = $overbooked;
         return $this;
@@ -355,7 +355,7 @@ class FHIRSlot extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $comment
      * @return $this
      */
-    public function setComment($comment)
+    public function setComment($comment): static
     {
         $this->comment = $comment;
         return $this;

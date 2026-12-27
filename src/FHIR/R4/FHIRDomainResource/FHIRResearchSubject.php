@@ -137,7 +137,7 @@ class FHIRResearchSubject extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -157,7 +157,7 @@ class FHIRResearchSubject extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRResearchSubjectStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -177,7 +177,7 @@ class FHIRResearchSubject extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -197,7 +197,7 @@ class FHIRResearchSubject extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $study
      * @return $this
      */
-    public function setStudy($study)
+    public function setStudy($study): static
     {
         $this->study = $study;
         return $this;
@@ -217,7 +217,7 @@ class FHIRResearchSubject extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $individual
      * @return $this
      */
-    public function setIndividual($individual)
+    public function setIndividual($individual): static
     {
         $this->individual = $individual;
         return $this;
@@ -237,7 +237,7 @@ class FHIRResearchSubject extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $assignedArm
      * @return $this
      */
-    public function setAssignedArm($assignedArm)
+    public function setAssignedArm($assignedArm): static
     {
         $this->assignedArm = $assignedArm;
         return $this;
@@ -257,7 +257,7 @@ class FHIRResearchSubject extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $actualArm
      * @return $this
      */
-    public function setActualArm($actualArm)
+    public function setActualArm($actualArm): static
     {
         $this->actualArm = $actualArm;
         return $this;
@@ -277,7 +277,7 @@ class FHIRResearchSubject extends FHIRDomainResource implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $consent
      * @return $this
      */
-    public function setConsent($consent)
+    public function setConsent($consent): static
     {
         $this->consent = $consent;
         return $this;

@@ -106,7 +106,7 @@ class FHIRMedicationKnowledgeCost extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -126,7 +126,7 @@ class FHIRMedicationKnowledgeCost extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $source
      * @return $this
      */
-    public function setSource($source)
+    public function setSource($source): static
     {
         $this->source = $source;
         return $this;
@@ -146,7 +146,7 @@ class FHIRMedicationKnowledgeCost extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $cost
      * @return $this
      */
-    public function setCost($cost)
+    public function setCost($cost): static
     {
         $this->cost = $cost;
         return $this;

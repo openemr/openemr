@@ -113,7 +113,7 @@ class FHIRProductShelfLife extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -133,7 +133,7 @@ class FHIRProductShelfLife extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -153,7 +153,7 @@ class FHIRProductShelfLife extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -173,7 +173,7 @@ class FHIRProductShelfLife extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $specialPrecautionsForStorage
      * @return $this
      */
-    public function addSpecialPrecautionsForStorage($specialPrecautionsForStorage)
+    public function addSpecialPrecautionsForStorage($specialPrecautionsForStorage): static
     {
         $this->specialPrecautionsForStorage[] = $specialPrecautionsForStorage;
         return $this;

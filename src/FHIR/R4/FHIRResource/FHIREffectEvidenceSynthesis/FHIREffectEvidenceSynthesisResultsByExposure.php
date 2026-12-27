@@ -112,7 +112,7 @@ class FHIREffectEvidenceSynthesisResultsByExposure extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -132,7 +132,7 @@ class FHIREffectEvidenceSynthesisResultsByExposure extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRExposureState $exposureState
      * @return $this
      */
-    public function setExposureState($exposureState)
+    public function setExposureState($exposureState): static
     {
         $this->exposureState = $exposureState;
         return $this;
@@ -152,7 +152,7 @@ class FHIREffectEvidenceSynthesisResultsByExposure extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $variantState
      * @return $this
      */
-    public function setVariantState($variantState)
+    public function setVariantState($variantState): static
     {
         $this->variantState = $variantState;
         return $this;
@@ -172,7 +172,7 @@ class FHIREffectEvidenceSynthesisResultsByExposure extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $riskEvidenceSynthesis
      * @return $this
      */
-    public function setRiskEvidenceSynthesis($riskEvidenceSynthesis)
+    public function setRiskEvidenceSynthesis($riskEvidenceSynthesis): static
     {
         $this->riskEvidenceSynthesis = $riskEvidenceSynthesis;
         return $this;

@@ -26,7 +26,7 @@ class ReferenceSearchField extends BasicSearchField
         parent::__construct($field, SearchFieldType::REFERENCE, $field, $values);
     }
 
-    public function setValues(array $values)
+    public function setValues(array $values): static
     {
         $convertedFields = [];
 

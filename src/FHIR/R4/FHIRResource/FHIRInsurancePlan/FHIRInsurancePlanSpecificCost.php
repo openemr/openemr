@@ -100,7 +100,7 @@ class FHIRInsurancePlanSpecificCost extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function setCategory($category)
+    public function setCategory($category): static
     {
         $this->category = $category;
         return $this;
@@ -120,7 +120,7 @@ class FHIRInsurancePlanSpecificCost extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRInsurancePlan\FHIRInsurancePlanBenefit1 $benefit
      * @return $this
      */
-    public function addBenefit($benefit)
+    public function addBenefit($benefit): static
     {
         $this->benefit[] = $benefit;
         return $this;

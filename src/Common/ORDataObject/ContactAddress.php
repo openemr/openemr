@@ -232,9 +232,9 @@ class ContactAddress extends ORDataObject implements \JsonSerializable
 
     /**
      * @param mixed $id
-     * @return ContactAddress
+     * @return $this
      */
-    public function set_id($id)
+    public function set_id($id): static
     {
         $this->id = $id;
         return $this;
@@ -310,9 +310,9 @@ class ContactAddress extends ORDataObject implements \JsonSerializable
 
     /**
      * @param string $status The status of the address
-     * @return ContactAddress
+     * @return $this
      */
-    public function set_status($status)
+    public function set_status($status): static
     {
         $this->status = $status == self::STATUS_ACTIVE ? self::STATUS_ACTIVE : self::STATUS_INACTIVE;
         $this->setIsObjectModified(true);

@@ -106,7 +106,7 @@ class FHIRProvenanceEntity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRProvenanceEntityRole $role
      * @return $this
      */
-    public function setRole($role)
+    public function setRole($role): static
     {
         $this->role = $role;
         return $this;
@@ -126,7 +126,7 @@ class FHIRProvenanceEntity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $what
      * @return $this
      */
-    public function setWhat($what)
+    public function setWhat($what): static
     {
         $this->what = $what;
         return $this;
@@ -146,7 +146,7 @@ class FHIRProvenanceEntity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRProvenance\FHIRProvenanceAgent $agent
      * @return $this
      */
-    public function addAgent($agent)
+    public function addAgent($agent): static
     {
         $this->agent[] = $agent;
         return $this;

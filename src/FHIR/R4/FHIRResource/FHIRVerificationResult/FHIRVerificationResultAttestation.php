@@ -136,7 +136,7 @@ class FHIRVerificationResultAttestation extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $who
      * @return $this
      */
-    public function setWho($who)
+    public function setWho($who): static
     {
         $this->who = $who;
         return $this;
@@ -156,7 +156,7 @@ class FHIRVerificationResultAttestation extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $onBehalfOf
      * @return $this
      */
-    public function setOnBehalfOf($onBehalfOf)
+    public function setOnBehalfOf($onBehalfOf): static
     {
         $this->onBehalfOf = $onBehalfOf;
         return $this;
@@ -176,7 +176,7 @@ class FHIRVerificationResultAttestation extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $communicationMethod
      * @return $this
      */
-    public function setCommunicationMethod($communicationMethod)
+    public function setCommunicationMethod($communicationMethod): static
     {
         $this->communicationMethod = $communicationMethod;
         return $this;
@@ -196,7 +196,7 @@ class FHIRVerificationResultAttestation extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -216,7 +216,7 @@ class FHIRVerificationResultAttestation extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $sourceIdentityCertificate
      * @return $this
      */
-    public function setSourceIdentityCertificate($sourceIdentityCertificate)
+    public function setSourceIdentityCertificate($sourceIdentityCertificate): static
     {
         $this->sourceIdentityCertificate = $sourceIdentityCertificate;
         return $this;
@@ -236,7 +236,7 @@ class FHIRVerificationResultAttestation extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $proxyIdentityCertificate
      * @return $this
      */
-    public function setProxyIdentityCertificate($proxyIdentityCertificate)
+    public function setProxyIdentityCertificate($proxyIdentityCertificate): static
     {
         $this->proxyIdentityCertificate = $proxyIdentityCertificate;
         return $this;
@@ -256,7 +256,7 @@ class FHIRVerificationResultAttestation extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSignature $proxySignature
      * @return $this
      */
-    public function setProxySignature($proxySignature)
+    public function setProxySignature($proxySignature): static
     {
         $this->proxySignature = $proxySignature;
         return $this;
@@ -276,7 +276,7 @@ class FHIRVerificationResultAttestation extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSignature $sourceSignature
      * @return $this
      */
-    public function setSourceSignature($sourceSignature)
+    public function setSourceSignature($sourceSignature): static
     {
         $this->sourceSignature = $sourceSignature;
         return $this;

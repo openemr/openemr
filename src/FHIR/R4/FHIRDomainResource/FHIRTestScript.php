@@ -233,7 +233,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $url
      * @return $this
      */
-    public function setUrl($url)
+    public function setUrl($url): static
     {
         $this->url = $url;
         return $this;
@@ -253,7 +253,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -273,7 +273,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $version
      * @return $this
      */
-    public function setVersion($version)
+    public function setVersion($version): static
     {
         $this->version = $version;
         return $this;
@@ -293,7 +293,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -313,7 +313,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $title
      * @return $this
      */
-    public function setTitle($title)
+    public function setTitle($title): static
     {
         $this->title = $title;
         return $this;
@@ -333,7 +333,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -353,7 +353,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $experimental
      * @return $this
      */
-    public function setExperimental($experimental)
+    public function setExperimental($experimental): static
     {
         $this->experimental = $experimental;
         return $this;
@@ -373,7 +373,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -393,7 +393,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $publisher
      * @return $this
      */
-    public function setPublisher($publisher)
+    public function setPublisher($publisher): static
     {
         $this->publisher = $publisher;
         return $this;
@@ -413,7 +413,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactDetail $contact
      * @return $this
      */
-    public function addContact($contact)
+    public function addContact($contact): static
     {
         $this->contact[] = $contact;
         return $this;
@@ -433,7 +433,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -453,7 +453,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUsageContext $useContext
      * @return $this
      */
-    public function addUseContext($useContext)
+    public function addUseContext($useContext): static
     {
         $this->useContext[] = $useContext;
         return $this;
@@ -473,7 +473,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $jurisdiction
      * @return $this
      */
-    public function addJurisdiction($jurisdiction)
+    public function addJurisdiction($jurisdiction): static
     {
         $this->jurisdiction[] = $jurisdiction;
         return $this;
@@ -493,7 +493,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $purpose
      * @return $this
      */
-    public function setPurpose($purpose)
+    public function setPurpose($purpose): static
     {
         $this->purpose = $purpose;
         return $this;
@@ -513,7 +513,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $copyright
      * @return $this
      */
-    public function setCopyright($copyright)
+    public function setCopyright($copyright): static
     {
         $this->copyright = $copyright;
         return $this;
@@ -533,7 +533,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestScript\FHIRTestScriptOrigin $origin
      * @return $this
      */
-    public function addOrigin($origin)
+    public function addOrigin($origin): static
     {
         $this->origin[] = $origin;
         return $this;
@@ -553,7 +553,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestScript\FHIRTestScriptDestination $destination
      * @return $this
      */
-    public function addDestination($destination)
+    public function addDestination($destination): static
     {
         $this->destination[] = $destination;
         return $this;
@@ -573,7 +573,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestScript\FHIRTestScriptMetadata $metadata
      * @return $this
      */
-    public function setMetadata($metadata)
+    public function setMetadata($metadata): static
     {
         $this->metadata = $metadata;
         return $this;
@@ -593,7 +593,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestScript\FHIRTestScriptFixture $fixture
      * @return $this
      */
-    public function addFixture($fixture)
+    public function addFixture($fixture): static
     {
         $this->fixture[] = $fixture;
         return $this;
@@ -613,7 +613,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $profile
      * @return $this
      */
-    public function addProfile($profile)
+    public function addProfile($profile): static
     {
         $this->profile[] = $profile;
         return $this;
@@ -633,7 +633,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestScript\FHIRTestScriptVariable $variable
      * @return $this
      */
-    public function addVariable($variable)
+    public function addVariable($variable): static
     {
         $this->variable[] = $variable;
         return $this;
@@ -653,7 +653,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestScript\FHIRTestScriptSetup $setup
      * @return $this
      */
-    public function setSetup($setup)
+    public function setSetup($setup): static
     {
         $this->setup = $setup;
         return $this;
@@ -673,7 +673,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestScript\FHIRTestScriptTest $test
      * @return $this
      */
-    public function addTest($test)
+    public function addTest($test): static
     {
         $this->test[] = $test;
         return $this;
@@ -693,7 +693,7 @@ class FHIRTestScript extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestScript\FHIRTestScriptTeardown $teardown
      * @return $this
      */
-    public function setTeardown($teardown)
+    public function setTeardown($teardown): static
     {
         $this->teardown = $teardown;
         return $this;

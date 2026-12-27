@@ -106,7 +106,7 @@ class FHIRTestScriptFixture extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $autocreate
      * @return $this
      */
-    public function setAutocreate($autocreate)
+    public function setAutocreate($autocreate): static
     {
         $this->autocreate = $autocreate;
         return $this;
@@ -126,7 +126,7 @@ class FHIRTestScriptFixture extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $autodelete
      * @return $this
      */
-    public function setAutodelete($autodelete)
+    public function setAutodelete($autodelete): static
     {
         $this->autodelete = $autodelete;
         return $this;
@@ -146,7 +146,7 @@ class FHIRTestScriptFixture extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $resource
      * @return $this
      */
-    public function setResource($resource)
+    public function setResource($resource): static
     {
         $this->resource = $resource;
         return $this;

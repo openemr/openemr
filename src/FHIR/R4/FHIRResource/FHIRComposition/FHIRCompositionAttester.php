@@ -106,7 +106,7 @@ class FHIRCompositionAttester extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCompositionAttestationMode $mode
      * @return $this
      */
-    public function setMode($mode)
+    public function setMode($mode): static
     {
         $this->mode = $mode;
         return $this;
@@ -126,7 +126,7 @@ class FHIRCompositionAttester extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $time
      * @return $this
      */
-    public function setTime($time)
+    public function setTime($time): static
     {
         $this->time = $time;
         return $this;
@@ -146,7 +146,7 @@ class FHIRCompositionAttester extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $party
      * @return $this
      */
-    public function setParty($party)
+    public function setParty($party): static
     {
         $this->party = $party;
         return $this;

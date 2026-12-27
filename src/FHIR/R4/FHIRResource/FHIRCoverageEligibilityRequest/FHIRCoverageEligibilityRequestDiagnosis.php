@@ -96,7 +96,7 @@ class FHIRCoverageEligibilityRequestDiagnosis extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $diagnosisCodeableConcept
      * @return $this
      */
-    public function setDiagnosisCodeableConcept($diagnosisCodeableConcept)
+    public function setDiagnosisCodeableConcept($diagnosisCodeableConcept): static
     {
         $this->diagnosisCodeableConcept = $diagnosisCodeableConcept;
         return $this;
@@ -114,7 +114,7 @@ class FHIRCoverageEligibilityRequestDiagnosis extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $diagnosisReference
      * @return $this
      */
-    public function setDiagnosisReference($diagnosisReference)
+    public function setDiagnosisReference($diagnosisReference): static
     {
         $this->diagnosisReference = $diagnosisReference;
         return $this;

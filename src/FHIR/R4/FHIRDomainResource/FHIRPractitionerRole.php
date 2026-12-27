@@ -173,7 +173,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -193,7 +193,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $active
      * @return $this
      */
-    public function setActive($active)
+    public function setActive($active): static
     {
         $this->active = $active;
         return $this;
@@ -213,7 +213,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -233,7 +233,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $practitioner
      * @return $this
      */
-    public function setPractitioner($practitioner)
+    public function setPractitioner($practitioner): static
     {
         $this->practitioner = $practitioner;
         return $this;
@@ -253,7 +253,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $organization
      * @return $this
      */
-    public function setOrganization($organization)
+    public function setOrganization($organization): static
     {
         $this->organization = $organization;
         return $this;
@@ -273,7 +273,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function addCode($code)
+    public function addCode($code): static
     {
         $this->code[] = $code;
         return $this;
@@ -293,7 +293,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $specialty
      * @return $this
      */
-    public function addSpecialty($specialty)
+    public function addSpecialty($specialty): static
     {
         $this->specialty[] = $specialty;
         return $this;
@@ -313,7 +313,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $location
      * @return $this
      */
-    public function addLocation($location)
+    public function addLocation($location): static
     {
         $this->location[] = $location;
         return $this;
@@ -333,7 +333,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $healthcareService
      * @return $this
      */
-    public function addHealthcareService($healthcareService)
+    public function addHealthcareService($healthcareService): static
     {
         $this->healthcareService[] = $healthcareService;
         return $this;
@@ -353,7 +353,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint $telecom
      * @return $this
      */
-    public function addTelecom($telecom)
+    public function addTelecom($telecom): static
     {
         $this->telecom[] = $telecom;
         return $this;
@@ -373,7 +373,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPractitionerRole\FHIRPractitionerRoleAvailableTime $availableTime
      * @return $this
      */
-    public function addAvailableTime($availableTime)
+    public function addAvailableTime($availableTime): static
     {
         $this->availableTime[] = $availableTime;
         return $this;
@@ -393,7 +393,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPractitionerRole\FHIRPractitionerRoleNotAvailable $notAvailable
      * @return $this
      */
-    public function addNotAvailable($notAvailable)
+    public function addNotAvailable($notAvailable): static
     {
         $this->notAvailable[] = $notAvailable;
         return $this;
@@ -413,7 +413,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $availabilityExceptions
      * @return $this
      */
-    public function setAvailabilityExceptions($availabilityExceptions)
+    public function setAvailabilityExceptions($availabilityExceptions): static
     {
         $this->availabilityExceptions = $availabilityExceptions;
         return $this;
@@ -433,7 +433,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $endpoint
      * @return $this
      */
-    public function addEndpoint($endpoint)
+    public function addEndpoint($endpoint): static
     {
         $this->endpoint[] = $endpoint;
         return $this;

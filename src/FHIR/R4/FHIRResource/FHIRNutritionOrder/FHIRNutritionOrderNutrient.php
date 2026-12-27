@@ -100,7 +100,7 @@ class FHIRNutritionOrderNutrient extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $modifier
      * @return $this
      */
-    public function setModifier($modifier)
+    public function setModifier($modifier): static
     {
         $this->modifier = $modifier;
         return $this;
@@ -120,7 +120,7 @@ class FHIRNutritionOrderNutrient extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $amount
      * @return $this
      */
-    public function setAmount($amount)
+    public function setAmount($amount): static
     {
         $this->amount = $amount;
         return $this;

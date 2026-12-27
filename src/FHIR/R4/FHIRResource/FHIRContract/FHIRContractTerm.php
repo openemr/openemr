@@ -164,7 +164,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -184,7 +184,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $issued
      * @return $this
      */
-    public function setIssued($issued)
+    public function setIssued($issued): static
     {
         $this->issued = $issued;
         return $this;
@@ -204,7 +204,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $applies
      * @return $this
      */
-    public function setApplies($applies)
+    public function setApplies($applies): static
     {
         $this->applies = $applies;
         return $this;
@@ -222,7 +222,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $topicCodeableConcept
      * @return $this
      */
-    public function setTopicCodeableConcept($topicCodeableConcept)
+    public function setTopicCodeableConcept($topicCodeableConcept): static
     {
         $this->topicCodeableConcept = $topicCodeableConcept;
         return $this;
@@ -240,7 +240,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $topicReference
      * @return $this
      */
-    public function setTopicReference($topicReference)
+    public function setTopicReference($topicReference): static
     {
         $this->topicReference = $topicReference;
         return $this;
@@ -260,7 +260,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -280,7 +280,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $subType
      * @return $this
      */
-    public function setSubType($subType)
+    public function setSubType($subType): static
     {
         $this->subType = $subType;
         return $this;
@@ -300,7 +300,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $text
      * @return $this
      */
-    public function setText($text)
+    public function setText($text): static
     {
         $this->text = $text;
         return $this;
@@ -320,7 +320,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractSecurityLabel $securityLabel
      * @return $this
      */
-    public function addSecurityLabel($securityLabel)
+    public function addSecurityLabel($securityLabel): static
     {
         $this->securityLabel[] = $securityLabel;
         return $this;
@@ -340,7 +340,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractOffer $offer
      * @return $this
      */
-    public function setOffer($offer)
+    public function setOffer($offer): static
     {
         $this->offer = $offer;
         return $this;
@@ -360,7 +360,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractAsset $asset
      * @return $this
      */
-    public function addAsset($asset)
+    public function addAsset($asset): static
     {
         $this->asset[] = $asset;
         return $this;
@@ -380,7 +380,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractAction $action
      * @return $this
      */
-    public function addAction($action)
+    public function addAction($action): static
     {
         $this->action[] = $action;
         return $this;
@@ -400,7 +400,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractTerm $group
      * @return $this
      */
-    public function addGroup($group)
+    public function addGroup($group): static
     {
         $this->group[] = $group;
         return $this;

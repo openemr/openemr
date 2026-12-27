@@ -124,7 +124,7 @@ class FHIRExampleScenarioInstance extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $resourceId
      * @return $this
      */
-    public function setResourceId($resourceId)
+    public function setResourceId($resourceId): static
     {
         $this->resourceId = $resourceId;
         return $this;
@@ -144,7 +144,7 @@ class FHIRExampleScenarioInstance extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRResourceType $resourceType
      * @return $this
      */
-    public function setResourceType($resourceType)
+    public function setResourceType($resourceType): static
     {
         $this->resourceType = $resourceType;
         return $this;
@@ -164,7 +164,7 @@ class FHIRExampleScenarioInstance extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -184,7 +184,7 @@ class FHIRExampleScenarioInstance extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -204,7 +204,7 @@ class FHIRExampleScenarioInstance extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRExampleScenario\FHIRExampleScenarioVersion $version
      * @return $this
      */
-    public function addVersion($version)
+    public function addVersion($version): static
     {
         $this->version[] = $version;
         return $this;
@@ -224,7 +224,7 @@ class FHIRExampleScenarioInstance extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRExampleScenario\FHIRExampleScenarioContainedInstance $containedInstance
      * @return $this
      */
-    public function addContainedInstance($containedInstance)
+    public function addContainedInstance($containedInstance): static
     {
         $this->containedInstance[] = $containedInstance;
         return $this;

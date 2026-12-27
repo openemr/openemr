@@ -124,7 +124,7 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $operationType
      * @return $this
      */
-    public function setOperationType($operationType)
+    public function setOperationType($operationType): static
     {
         $this->operationType = $operationType;
         return $this;
@@ -144,7 +144,7 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $authorisationReferenceNumber
      * @return $this
      */
-    public function setAuthorisationReferenceNumber($authorisationReferenceNumber)
+    public function setAuthorisationReferenceNumber($authorisationReferenceNumber): static
     {
         $this->authorisationReferenceNumber = $authorisationReferenceNumber;
         return $this;
@@ -164,7 +164,7 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $effectiveDate
      * @return $this
      */
-    public function setEffectiveDate($effectiveDate)
+    public function setEffectiveDate($effectiveDate): static
     {
         $this->effectiveDate = $effectiveDate;
         return $this;
@@ -184,7 +184,7 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $confidentialityIndicator
      * @return $this
      */
-    public function setConfidentialityIndicator($confidentialityIndicator)
+    public function setConfidentialityIndicator($confidentialityIndicator): static
     {
         $this->confidentialityIndicator = $confidentialityIndicator;
         return $this;
@@ -204,7 +204,7 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $manufacturer
      * @return $this
      */
-    public function addManufacturer($manufacturer)
+    public function addManufacturer($manufacturer): static
     {
         $this->manufacturer[] = $manufacturer;
         return $this;
@@ -224,7 +224,7 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $regulator
      * @return $this
      */
-    public function setRegulator($regulator)
+    public function setRegulator($regulator): static
     {
         $this->regulator = $regulator;
         return $this;

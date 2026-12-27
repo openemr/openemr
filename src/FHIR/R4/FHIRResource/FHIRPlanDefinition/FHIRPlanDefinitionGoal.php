@@ -130,7 +130,7 @@ class FHIRPlanDefinitionGoal extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function setCategory($category)
+    public function setCategory($category): static
     {
         $this->category = $category;
         return $this;
@@ -150,7 +150,7 @@ class FHIRPlanDefinitionGoal extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -170,7 +170,7 @@ class FHIRPlanDefinitionGoal extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $priority
      * @return $this
      */
-    public function setPriority($priority)
+    public function setPriority($priority): static
     {
         $this->priority = $priority;
         return $this;
@@ -190,7 +190,7 @@ class FHIRPlanDefinitionGoal extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $start
      * @return $this
      */
-    public function setStart($start)
+    public function setStart($start): static
     {
         $this->start = $start;
         return $this;
@@ -210,7 +210,7 @@ class FHIRPlanDefinitionGoal extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $addresses
      * @return $this
      */
-    public function addAddresses($addresses)
+    public function addAddresses($addresses): static
     {
         $this->addresses[] = $addresses;
         return $this;
@@ -230,7 +230,7 @@ class FHIRPlanDefinitionGoal extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRelatedArtifact $documentation
      * @return $this
      */
-    public function addDocumentation($documentation)
+    public function addDocumentation($documentation): static
     {
         $this->documentation[] = $documentation;
         return $this;
@@ -250,7 +250,7 @@ class FHIRPlanDefinitionGoal extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPlanDefinition\FHIRPlanDefinitionTarget $target
      * @return $this
      */
-    public function addTarget($target)
+    public function addTarget($target): static
     {
         $this->target[] = $target;
         return $this;

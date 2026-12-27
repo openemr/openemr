@@ -132,7 +132,7 @@ class FHIRRiskAssessmentPrediction extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $outcome
      * @return $this
      */
-    public function setOutcome($outcome)
+    public function setOutcome($outcome): static
     {
         $this->outcome = $outcome;
         return $this;
@@ -150,7 +150,7 @@ class FHIRRiskAssessmentPrediction extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $probabilityDecimal
      * @return $this
      */
-    public function setProbabilityDecimal($probabilityDecimal)
+    public function setProbabilityDecimal($probabilityDecimal): static
     {
         $this->probabilityDecimal = $probabilityDecimal;
         return $this;
@@ -168,7 +168,7 @@ class FHIRRiskAssessmentPrediction extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $probabilityRange
      * @return $this
      */
-    public function setProbabilityRange($probabilityRange)
+    public function setProbabilityRange($probabilityRange): static
     {
         $this->probabilityRange = $probabilityRange;
         return $this;
@@ -188,7 +188,7 @@ class FHIRRiskAssessmentPrediction extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $qualitativeRisk
      * @return $this
      */
-    public function setQualitativeRisk($qualitativeRisk)
+    public function setQualitativeRisk($qualitativeRisk): static
     {
         $this->qualitativeRisk = $qualitativeRisk;
         return $this;
@@ -208,7 +208,7 @@ class FHIRRiskAssessmentPrediction extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $relativeRisk
      * @return $this
      */
-    public function setRelativeRisk($relativeRisk)
+    public function setRelativeRisk($relativeRisk): static
     {
         $this->relativeRisk = $relativeRisk;
         return $this;
@@ -226,7 +226,7 @@ class FHIRRiskAssessmentPrediction extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $whenPeriod
      * @return $this
      */
-    public function setWhenPeriod($whenPeriod)
+    public function setWhenPeriod($whenPeriod): static
     {
         $this->whenPeriod = $whenPeriod;
         return $this;
@@ -244,7 +244,7 @@ class FHIRRiskAssessmentPrediction extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $whenRange
      * @return $this
      */
-    public function setWhenRange($whenRange)
+    public function setWhenRange($whenRange): static
     {
         $this->whenRange = $whenRange;
         return $this;
@@ -264,7 +264,7 @@ class FHIRRiskAssessmentPrediction extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $rationale
      * @return $this
      */
-    public function setRationale($rationale)
+    public function setRationale($rationale): static
     {
         $this->rationale = $rationale;
         return $this;

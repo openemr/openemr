@@ -100,7 +100,7 @@ class FHIRTestScriptMetadata extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestScript\FHIRTestScriptLink $link
      * @return $this
      */
-    public function addLink($link)
+    public function addLink($link): static
     {
         $this->link[] = $link;
         return $this;
@@ -120,7 +120,7 @@ class FHIRTestScriptMetadata extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestScript\FHIRTestScriptCapability $capability
      * @return $this
      */
-    public function addCapability($capability)
+    public function addCapability($capability): static
     {
         $this->capability[] = $capability;
         return $this;

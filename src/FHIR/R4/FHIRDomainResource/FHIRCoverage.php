@@ -191,7 +191,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -211,7 +211,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRFinancialResourceStatusCodes $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -231,7 +231,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -251,7 +251,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $policyHolder
      * @return $this
      */
-    public function setPolicyHolder($policyHolder)
+    public function setPolicyHolder($policyHolder): static
     {
         $this->policyHolder = $policyHolder;
         return $this;
@@ -271,7 +271,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subscriber
      * @return $this
      */
-    public function setSubscriber($subscriber)
+    public function setSubscriber($subscriber): static
     {
         $this->subscriber = $subscriber;
         return $this;
@@ -291,7 +291,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $subscriberId
      * @return $this
      */
-    public function setSubscriberId($subscriberId)
+    public function setSubscriberId($subscriberId): static
     {
         $this->subscriberId = $subscriberId;
         return $this;
@@ -311,7 +311,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $beneficiary
      * @return $this
      */
-    public function setBeneficiary($beneficiary)
+    public function setBeneficiary($beneficiary): static
     {
         $this->beneficiary = $beneficiary;
         return $this;
@@ -331,7 +331,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $dependent
      * @return $this
      */
-    public function setDependent($dependent)
+    public function setDependent($dependent): static
     {
         $this->dependent = $dependent;
         return $this;
@@ -351,7 +351,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $relationship
      * @return $this
      */
-    public function setRelationship($relationship)
+    public function setRelationship($relationship): static
     {
         $this->relationship = $relationship;
         return $this;
@@ -371,7 +371,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -391,7 +391,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $payor
      * @return $this
      */
-    public function addPayor($payor)
+    public function addPayor($payor): static
     {
         $this->payor[] = $payor;
         return $this;
@@ -411,7 +411,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCoverage\FHIRCoverageClass $class
      * @return $this
      */
-    public function addClass($class)
+    public function addClass($class): static
     {
         $this->class[] = $class;
         return $this;
@@ -431,7 +431,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $order
      * @return $this
      */
-    public function setOrder($order)
+    public function setOrder($order): static
     {
         $this->order = $order;
         return $this;
@@ -451,7 +451,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $network
      * @return $this
      */
-    public function setNetwork($network)
+    public function setNetwork($network): static
     {
         $this->network = $network;
         return $this;
@@ -471,7 +471,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCoverage\FHIRCoverageCostToBeneficiary $costToBeneficiary
      * @return $this
      */
-    public function addCostToBeneficiary($costToBeneficiary)
+    public function addCostToBeneficiary($costToBeneficiary): static
     {
         $this->costToBeneficiary[] = $costToBeneficiary;
         return $this;
@@ -491,7 +491,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $subrogation
      * @return $this
      */
-    public function setSubrogation($subrogation)
+    public function setSubrogation($subrogation): static
     {
         $this->subrogation = $subrogation;
         return $this;
@@ -511,7 +511,7 @@ class FHIRCoverage extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $contract
      * @return $this
      */
-    public function addContract($contract)
+    public function addContract($contract): static
     {
         $this->contract[] = $contract;
         return $this;

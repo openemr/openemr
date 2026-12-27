@@ -178,7 +178,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $scope
      * @return $this
      */
-    public function setScope($scope)
+    public function setScope($scope): static
     {
         $this->scope = $scope;
         return $this;
@@ -198,7 +198,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function addType($type)
+    public function addType($type): static
     {
         $this->type[] = $type;
         return $this;
@@ -218,7 +218,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $typeReference
      * @return $this
      */
-    public function addTypeReference($typeReference)
+    public function addTypeReference($typeReference): static
     {
         $this->typeReference[] = $typeReference;
         return $this;
@@ -238,7 +238,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $subtype
      * @return $this
      */
-    public function addSubtype($subtype)
+    public function addSubtype($subtype): static
     {
         $this->subtype[] = $subtype;
         return $this;
@@ -258,7 +258,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $relationship
      * @return $this
      */
-    public function setRelationship($relationship)
+    public function setRelationship($relationship): static
     {
         $this->relationship = $relationship;
         return $this;
@@ -278,7 +278,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractContext $context
      * @return $this
      */
-    public function addContext($context)
+    public function addContext($context): static
     {
         $this->context[] = $context;
         return $this;
@@ -298,7 +298,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $condition
      * @return $this
      */
-    public function setCondition($condition)
+    public function setCondition($condition): static
     {
         $this->condition = $condition;
         return $this;
@@ -318,7 +318,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $periodType
      * @return $this
      */
-    public function addPeriodType($periodType)
+    public function addPeriodType($periodType): static
     {
         $this->periodType[] = $periodType;
         return $this;
@@ -338,7 +338,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function addPeriod($period)
+    public function addPeriod($period): static
     {
         $this->period[] = $period;
         return $this;
@@ -358,7 +358,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $usePeriod
      * @return $this
      */
-    public function addUsePeriod($usePeriod)
+    public function addUsePeriod($usePeriod): static
     {
         $this->usePeriod[] = $usePeriod;
         return $this;
@@ -378,7 +378,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $text
      * @return $this
      */
-    public function setText($text)
+    public function setText($text): static
     {
         $this->text = $text;
         return $this;
@@ -398,7 +398,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $linkId
      * @return $this
      */
-    public function addLinkId($linkId)
+    public function addLinkId($linkId): static
     {
         $this->linkId[] = $linkId;
         return $this;
@@ -418,7 +418,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractAnswer $answer
      * @return $this
      */
-    public function addAnswer($answer)
+    public function addAnswer($answer): static
     {
         $this->answer[] = $answer;
         return $this;
@@ -438,7 +438,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $securityLabelNumber
      * @return $this
      */
-    public function addSecurityLabelNumber($securityLabelNumber)
+    public function addSecurityLabelNumber($securityLabelNumber): static
     {
         $this->securityLabelNumber[] = $securityLabelNumber;
         return $this;
@@ -458,7 +458,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractValuedItem $valuedItem
      * @return $this
      */
-    public function addValuedItem($valuedItem)
+    public function addValuedItem($valuedItem): static
     {
         $this->valuedItem[] = $valuedItem;
         return $this;

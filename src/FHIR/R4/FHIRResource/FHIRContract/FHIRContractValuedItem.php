@@ -174,7 +174,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $entityCodeableConcept
      * @return $this
      */
-    public function setEntityCodeableConcept($entityCodeableConcept)
+    public function setEntityCodeableConcept($entityCodeableConcept): static
     {
         $this->entityCodeableConcept = $entityCodeableConcept;
         return $this;
@@ -192,7 +192,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $entityReference
      * @return $this
      */
-    public function setEntityReference($entityReference)
+    public function setEntityReference($entityReference): static
     {
         $this->entityReference = $entityReference;
         return $this;
@@ -212,7 +212,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -232,7 +232,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $effectiveTime
      * @return $this
      */
-    public function setEffectiveTime($effectiveTime)
+    public function setEffectiveTime($effectiveTime): static
     {
         $this->effectiveTime = $effectiveTime;
         return $this;
@@ -252,7 +252,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -272,7 +272,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $unitPrice
      * @return $this
      */
-    public function setUnitPrice($unitPrice)
+    public function setUnitPrice($unitPrice): static
     {
         $this->unitPrice = $unitPrice;
         return $this;
@@ -292,7 +292,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $factor
      * @return $this
      */
-    public function setFactor($factor)
+    public function setFactor($factor): static
     {
         $this->factor = $factor;
         return $this;
@@ -312,7 +312,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $points
      * @return $this
      */
-    public function setPoints($points)
+    public function setPoints($points): static
     {
         $this->points = $points;
         return $this;
@@ -332,7 +332,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $net
      * @return $this
      */
-    public function setNet($net)
+    public function setNet($net): static
     {
         $this->net = $net;
         return $this;
@@ -352,7 +352,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $payment
      * @return $this
      */
-    public function setPayment($payment)
+    public function setPayment($payment): static
     {
         $this->payment = $payment;
         return $this;
@@ -372,7 +372,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $paymentDate
      * @return $this
      */
-    public function setPaymentDate($paymentDate)
+    public function setPaymentDate($paymentDate): static
     {
         $this->paymentDate = $paymentDate;
         return $this;
@@ -392,7 +392,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $responsible
      * @return $this
      */
-    public function setResponsible($responsible)
+    public function setResponsible($responsible): static
     {
         $this->responsible = $responsible;
         return $this;
@@ -412,7 +412,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $recipient
      * @return $this
      */
-    public function setRecipient($recipient)
+    public function setRecipient($recipient): static
     {
         $this->recipient = $recipient;
         return $this;
@@ -432,7 +432,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $linkId
      * @return $this
      */
-    public function addLinkId($linkId)
+    public function addLinkId($linkId): static
     {
         $this->linkId[] = $linkId;
         return $this;
@@ -452,7 +452,7 @@ class FHIRContractValuedItem extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $securityLabelNumber
      * @return $this
      */
-    public function addSecurityLabelNumber($securityLabelNumber)
+    public function addSecurityLabelNumber($securityLabelNumber): static
     {
         $this->securityLabelNumber[] = $securityLabelNumber;
         return $this;

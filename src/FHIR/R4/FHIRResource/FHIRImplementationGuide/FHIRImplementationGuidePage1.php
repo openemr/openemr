@@ -106,7 +106,7 @@ class FHIRImplementationGuidePage1 extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -126,7 +126,7 @@ class FHIRImplementationGuidePage1 extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $title
      * @return $this
      */
-    public function setTitle($title)
+    public function setTitle($title): static
     {
         $this->title = $title;
         return $this;
@@ -146,7 +146,7 @@ class FHIRImplementationGuidePage1 extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $anchor
      * @return $this
      */
-    public function addAnchor($anchor)
+    public function addAnchor($anchor): static
     {
         $this->anchor[] = $anchor;
         return $this;

@@ -106,7 +106,7 @@ class FHIRContractSigner extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -126,7 +126,7 @@ class FHIRContractSigner extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $party
      * @return $this
      */
-    public function setParty($party)
+    public function setParty($party): static
     {
         $this->party = $party;
         return $this;
@@ -146,7 +146,7 @@ class FHIRContractSigner extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSignature $signature
      * @return $this
      */
-    public function addSignature($signature)
+    public function addSignature($signature): static
     {
         $this->signature[] = $signature;
         return $this;

@@ -54,9 +54,9 @@ class TeleHealthPersonSettings
 
     /**
      * @param mixed $id
-     * @return TeleHealthPersonSettings
+     * @return $this
      */
-    public function setId($id)
+    public function setId($id): static
     {
         $this->id = $id;
         return $this;
@@ -72,9 +72,9 @@ class TeleHealthPersonSettings
 
     /**
      * @param mixed $isPatient
-     * @return TeleHealthPersonSettings
+     * @return $this
      */
-    public function setIsPatient($isPatient)
+    public function setIsPatient($isPatient): static
     {
         $this->isPatient = $isPatient;
         return $this;
@@ -90,9 +90,9 @@ class TeleHealthPersonSettings
 
     /**
      * @param mixed $dbRecordId
-     * @return TeleHealthPersonSettings
+     * @return $this
      */
-    public function setDbRecordId($dbRecordId)
+    public function setDbRecordId($dbRecordId): static
     {
         $this->dbRecordId = $dbRecordId;
         return $this;
@@ -141,9 +141,9 @@ class TeleHealthPersonSettings
 
     /**
      * @param mixed $isEnabled
-     * @return TeleHealthPersonSettings
+     * @return $this
      */
-    public function setIsEnabled($isEnabled)
+    public function setIsEnabled($isEnabled): static
     {
         $this->isEnabled = $isEnabled;
         return $this;

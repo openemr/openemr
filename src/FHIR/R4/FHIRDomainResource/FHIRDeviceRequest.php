@@ -246,7 +246,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -266,7 +266,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $instantiatesCanonical
      * @return $this
      */
-    public function addInstantiatesCanonical($instantiatesCanonical)
+    public function addInstantiatesCanonical($instantiatesCanonical): static
     {
         $this->instantiatesCanonical[] = $instantiatesCanonical;
         return $this;
@@ -286,7 +286,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $instantiatesUri
      * @return $this
      */
-    public function addInstantiatesUri($instantiatesUri)
+    public function addInstantiatesUri($instantiatesUri): static
     {
         $this->instantiatesUri[] = $instantiatesUri;
         return $this;
@@ -306,7 +306,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $basedOn
      * @return $this
      */
-    public function addBasedOn($basedOn)
+    public function addBasedOn($basedOn): static
     {
         $this->basedOn[] = $basedOn;
         return $this;
@@ -326,7 +326,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $priorRequest
      * @return $this
      */
-    public function addPriorRequest($priorRequest)
+    public function addPriorRequest($priorRequest): static
     {
         $this->priorRequest[] = $priorRequest;
         return $this;
@@ -346,7 +346,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $groupIdentifier
      * @return $this
      */
-    public function setGroupIdentifier($groupIdentifier)
+    public function setGroupIdentifier($groupIdentifier): static
     {
         $this->groupIdentifier = $groupIdentifier;
         return $this;
@@ -366,7 +366,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -386,7 +386,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestIntent $intent
      * @return $this
      */
-    public function setIntent($intent)
+    public function setIntent($intent): static
     {
         $this->intent = $intent;
         return $this;
@@ -406,7 +406,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority $priority
      * @return $this
      */
-    public function setPriority($priority)
+    public function setPriority($priority): static
     {
         $this->priority = $priority;
         return $this;
@@ -424,7 +424,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $codeReference
      * @return $this
      */
-    public function setCodeReference($codeReference)
+    public function setCodeReference($codeReference): static
     {
         $this->codeReference = $codeReference;
         return $this;
@@ -442,7 +442,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $codeCodeableConcept
      * @return $this
      */
-    public function setCodeCodeableConcept($codeCodeableConcept)
+    public function setCodeCodeableConcept($codeCodeableConcept): static
     {
         $this->codeCodeableConcept = $codeCodeableConcept;
         return $this;
@@ -462,7 +462,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDeviceRequest\FHIRDeviceRequestParameter $parameter
      * @return $this
      */
-    public function addParameter($parameter)
+    public function addParameter($parameter): static
     {
         $this->parameter[] = $parameter;
         return $this;
@@ -482,7 +482,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function setSubject($subject)
+    public function setSubject($subject): static
     {
         $this->subject = $subject;
         return $this;
@@ -502,7 +502,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $encounter
      * @return $this
      */
-    public function setEncounter($encounter)
+    public function setEncounter($encounter): static
     {
         $this->encounter = $encounter;
         return $this;
@@ -520,7 +520,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $occurrenceDateTime
      * @return $this
      */
-    public function setOccurrenceDateTime($occurrenceDateTime)
+    public function setOccurrenceDateTime($occurrenceDateTime): static
     {
         $this->occurrenceDateTime = $occurrenceDateTime;
         return $this;
@@ -538,7 +538,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $occurrencePeriod
      * @return $this
      */
-    public function setOccurrencePeriod($occurrencePeriod)
+    public function setOccurrencePeriod($occurrencePeriod): static
     {
         $this->occurrencePeriod = $occurrencePeriod;
         return $this;
@@ -556,7 +556,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming $occurrenceTiming
      * @return $this
      */
-    public function setOccurrenceTiming($occurrenceTiming)
+    public function setOccurrenceTiming($occurrenceTiming): static
     {
         $this->occurrenceTiming = $occurrenceTiming;
         return $this;
@@ -576,7 +576,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $authoredOn
      * @return $this
      */
-    public function setAuthoredOn($authoredOn)
+    public function setAuthoredOn($authoredOn): static
     {
         $this->authoredOn = $authoredOn;
         return $this;
@@ -596,7 +596,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $requester
      * @return $this
      */
-    public function setRequester($requester)
+    public function setRequester($requester): static
     {
         $this->requester = $requester;
         return $this;
@@ -616,7 +616,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $performerType
      * @return $this
      */
-    public function setPerformerType($performerType)
+    public function setPerformerType($performerType): static
     {
         $this->performerType = $performerType;
         return $this;
@@ -636,7 +636,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $performer
      * @return $this
      */
-    public function setPerformer($performer)
+    public function setPerformer($performer): static
     {
         $this->performer = $performer;
         return $this;
@@ -656,7 +656,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $reasonCode
      * @return $this
      */
-    public function addReasonCode($reasonCode)
+    public function addReasonCode($reasonCode): static
     {
         $this->reasonCode[] = $reasonCode;
         return $this;
@@ -676,7 +676,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $reasonReference
      * @return $this
      */
-    public function addReasonReference($reasonReference)
+    public function addReasonReference($reasonReference): static
     {
         $this->reasonReference[] = $reasonReference;
         return $this;
@@ -696,7 +696,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $insurance
      * @return $this
      */
-    public function addInsurance($insurance)
+    public function addInsurance($insurance): static
     {
         $this->insurance[] = $insurance;
         return $this;
@@ -716,7 +716,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $supportingInfo
      * @return $this
      */
-    public function addSupportingInfo($supportingInfo)
+    public function addSupportingInfo($supportingInfo): static
     {
         $this->supportingInfo[] = $supportingInfo;
         return $this;
@@ -736,7 +736,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $note
      * @return $this
      */
-    public function addNote($note)
+    public function addNote($note): static
     {
         $this->note[] = $note;
         return $this;
@@ -756,7 +756,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $relevantHistory
      * @return $this
      */
-    public function addRelevantHistory($relevantHistory)
+    public function addRelevantHistory($relevantHistory): static
     {
         $this->relevantHistory[] = $relevantHistory;
         return $this;

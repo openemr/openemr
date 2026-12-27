@@ -156,7 +156,7 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -176,7 +176,7 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBiologicallyDerivedProductCategory $productCategory
      * @return $this
      */
-    public function setProductCategory($productCategory)
+    public function setProductCategory($productCategory): static
     {
         $this->productCategory = $productCategory;
         return $this;
@@ -196,7 +196,7 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $productCode
      * @return $this
      */
-    public function setProductCode($productCode)
+    public function setProductCode($productCode): static
     {
         $this->productCode = $productCode;
         return $this;
@@ -216,7 +216,7 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBiologicallyDerivedProductStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -236,7 +236,7 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $request
      * @return $this
      */
-    public function addRequest($request)
+    public function addRequest($request): static
     {
         $this->request[] = $request;
         return $this;
@@ -256,7 +256,7 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -276,7 +276,7 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $parent
      * @return $this
      */
-    public function addParent($parent)
+    public function addParent($parent): static
     {
         $this->parent[] = $parent;
         return $this;
@@ -296,7 +296,7 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRBiologicallyDerivedProduct\FHIRBiologicallyDerivedProductCollection $collection
      * @return $this
      */
-    public function setCollection($collection)
+    public function setCollection($collection): static
     {
         $this->collection = $collection;
         return $this;
@@ -316,7 +316,7 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRBiologicallyDerivedProduct\FHIRBiologicallyDerivedProductProcessing $processing
      * @return $this
      */
-    public function addProcessing($processing)
+    public function addProcessing($processing): static
     {
         $this->processing[] = $processing;
         return $this;
@@ -336,7 +336,7 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRBiologicallyDerivedProduct\FHIRBiologicallyDerivedProductManipulation $manipulation
      * @return $this
      */
-    public function setManipulation($manipulation)
+    public function setManipulation($manipulation): static
     {
         $this->manipulation = $manipulation;
         return $this;
@@ -356,7 +356,7 @@ class FHIRBiologicallyDerivedProduct extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRBiologicallyDerivedProduct\FHIRBiologicallyDerivedProductStorage $storage
      * @return $this
      */
-    public function addStorage($storage)
+    public function addStorage($storage): static
     {
         $this->storage[] = $storage;
         return $this;

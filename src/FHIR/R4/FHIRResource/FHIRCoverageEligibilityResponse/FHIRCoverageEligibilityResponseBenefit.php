@@ -124,7 +124,7 @@ class FHIRCoverageEligibilityResponseBenefit extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -142,7 +142,7 @@ class FHIRCoverageEligibilityResponseBenefit extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $allowedUnsignedInt
      * @return $this
      */
-    public function setAllowedUnsignedInt($allowedUnsignedInt)
+    public function setAllowedUnsignedInt($allowedUnsignedInt): static
     {
         $this->allowedUnsignedInt = $allowedUnsignedInt;
         return $this;
@@ -160,7 +160,7 @@ class FHIRCoverageEligibilityResponseBenefit extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $allowedString
      * @return $this
      */
-    public function setAllowedString($allowedString)
+    public function setAllowedString($allowedString): static
     {
         $this->allowedString = $allowedString;
         return $this;
@@ -178,7 +178,7 @@ class FHIRCoverageEligibilityResponseBenefit extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $allowedMoney
      * @return $this
      */
-    public function setAllowedMoney($allowedMoney)
+    public function setAllowedMoney($allowedMoney): static
     {
         $this->allowedMoney = $allowedMoney;
         return $this;
@@ -196,7 +196,7 @@ class FHIRCoverageEligibilityResponseBenefit extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $usedUnsignedInt
      * @return $this
      */
-    public function setUsedUnsignedInt($usedUnsignedInt)
+    public function setUsedUnsignedInt($usedUnsignedInt): static
     {
         $this->usedUnsignedInt = $usedUnsignedInt;
         return $this;
@@ -214,7 +214,7 @@ class FHIRCoverageEligibilityResponseBenefit extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $usedString
      * @return $this
      */
-    public function setUsedString($usedString)
+    public function setUsedString($usedString): static
     {
         $this->usedString = $usedString;
         return $this;
@@ -232,7 +232,7 @@ class FHIRCoverageEligibilityResponseBenefit extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $usedMoney
      * @return $this
      */
-    public function setUsedMoney($usedMoney)
+    public function setUsedMoney($usedMoney): static
     {
         $this->usedMoney = $usedMoney;
         return $this;

@@ -106,7 +106,7 @@ class FHIRSubstanceNucleicAcidSugar extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -126,7 +126,7 @@ class FHIRSubstanceNucleicAcidSugar extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -146,7 +146,7 @@ class FHIRSubstanceNucleicAcidSugar extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $residueSite
      * @return $this
      */
-    public function setResidueSite($residueSite)
+    public function setResidueSite($residueSite): static
     {
         $this->residueSite = $residueSite;
         return $this;

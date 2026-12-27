@@ -106,7 +106,7 @@ class FHIRConsentVerification extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $verified
      * @return $this
      */
-    public function setVerified($verified)
+    public function setVerified($verified): static
     {
         $this->verified = $verified;
         return $this;
@@ -126,7 +126,7 @@ class FHIRConsentVerification extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $verifiedWith
      * @return $this
      */
-    public function setVerifiedWith($verifiedWith)
+    public function setVerifiedWith($verifiedWith): static
     {
         $this->verifiedWith = $verifiedWith;
         return $this;
@@ -146,7 +146,7 @@ class FHIRConsentVerification extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $verificationDate
      * @return $this
      */
-    public function setVerificationDate($verificationDate)
+    public function setVerificationDate($verificationDate): static
     {
         $this->verificationDate = $verificationDate;
         return $this;

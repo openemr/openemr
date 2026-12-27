@@ -101,7 +101,7 @@ class FHIRRange extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $low
      * @return $this
      */
-    public function setLow($low)
+    public function setLow($low): static
     {
         $this->low = $low;
         return $this;
@@ -121,7 +121,7 @@ class FHIRRange extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $high
      * @return $this
      */
-    public function setHigh($high)
+    public function setHigh($high): static
     {
         $this->high = $high;
         return $this;

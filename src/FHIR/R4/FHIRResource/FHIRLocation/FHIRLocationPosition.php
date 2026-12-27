@@ -106,7 +106,7 @@ class FHIRLocationPosition extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $longitude
      * @return $this
      */
-    public function setLongitude($longitude)
+    public function setLongitude($longitude): static
     {
         $this->longitude = $longitude;
         return $this;
@@ -126,7 +126,7 @@ class FHIRLocationPosition extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $latitude
      * @return $this
      */
-    public function setLatitude($latitude)
+    public function setLatitude($latitude): static
     {
         $this->latitude = $latitude;
         return $this;
@@ -146,7 +146,7 @@ class FHIRLocationPosition extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $altitude
      * @return $this
      */
-    public function setAltitude($altitude)
+    public function setAltitude($altitude): static
     {
         $this->altitude = $altitude;
         return $this;

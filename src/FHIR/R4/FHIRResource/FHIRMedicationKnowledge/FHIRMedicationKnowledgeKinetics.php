@@ -106,7 +106,7 @@ class FHIRMedicationKnowledgeKinetics extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $areaUnderCurve
      * @return $this
      */
-    public function addAreaUnderCurve($areaUnderCurve)
+    public function addAreaUnderCurve($areaUnderCurve): static
     {
         $this->areaUnderCurve[] = $areaUnderCurve;
         return $this;
@@ -126,7 +126,7 @@ class FHIRMedicationKnowledgeKinetics extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $lethalDose50
      * @return $this
      */
-    public function addLethalDose50($lethalDose50)
+    public function addLethalDose50($lethalDose50): static
     {
         $this->lethalDose50[] = $lethalDose50;
         return $this;
@@ -146,7 +146,7 @@ class FHIRMedicationKnowledgeKinetics extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $halfLifePeriod
      * @return $this
      */
-    public function setHalfLifePeriod($halfLifePeriod)
+    public function setHalfLifePeriod($halfLifePeriod): static
     {
         $this->halfLifePeriod = $halfLifePeriod;
         return $this;

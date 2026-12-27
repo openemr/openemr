@@ -112,7 +112,7 @@ class FHIRCapabilityStatementMessaging extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementEndpoint $endpoint
      * @return $this
      */
-    public function addEndpoint($endpoint)
+    public function addEndpoint($endpoint): static
     {
         $this->endpoint[] = $endpoint;
         return $this;
@@ -132,7 +132,7 @@ class FHIRCapabilityStatementMessaging extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $reliableCache
      * @return $this
      */
-    public function setReliableCache($reliableCache)
+    public function setReliableCache($reliableCache): static
     {
         $this->reliableCache = $reliableCache;
         return $this;
@@ -152,7 +152,7 @@ class FHIRCapabilityStatementMessaging extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $documentation
      * @return $this
      */
-    public function setDocumentation($documentation)
+    public function setDocumentation($documentation): static
     {
         $this->documentation = $documentation;
         return $this;
@@ -172,7 +172,7 @@ class FHIRCapabilityStatementMessaging extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementSupportedMessage $supportedMessage
      * @return $this
      */
-    public function addSupportedMessage($supportedMessage)
+    public function addSupportedMessage($supportedMessage): static
     {
         $this->supportedMessage[] = $supportedMessage;
         return $this;

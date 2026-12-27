@@ -148,7 +148,7 @@ class FHIRCompositionSection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $title
      * @return $this
      */
-    public function setTitle($title)
+    public function setTitle($title): static
     {
         $this->title = $title;
         return $this;
@@ -168,7 +168,7 @@ class FHIRCompositionSection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -188,7 +188,7 @@ class FHIRCompositionSection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $author
      * @return $this
      */
-    public function addAuthor($author)
+    public function addAuthor($author): static
     {
         $this->author[] = $author;
         return $this;
@@ -208,7 +208,7 @@ class FHIRCompositionSection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $focus
      * @return $this
      */
-    public function setFocus($focus)
+    public function setFocus($focus): static
     {
         $this->focus = $focus;
         return $this;
@@ -228,7 +228,7 @@ class FHIRCompositionSection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRNarrative $text
      * @return $this
      */
-    public function setText($text)
+    public function setText($text): static
     {
         $this->text = $text;
         return $this;
@@ -248,7 +248,7 @@ class FHIRCompositionSection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRListMode $mode
      * @return $this
      */
-    public function setMode($mode)
+    public function setMode($mode): static
     {
         $this->mode = $mode;
         return $this;
@@ -268,7 +268,7 @@ class FHIRCompositionSection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $orderedBy
      * @return $this
      */
-    public function setOrderedBy($orderedBy)
+    public function setOrderedBy($orderedBy): static
     {
         $this->orderedBy = $orderedBy;
         return $this;
@@ -288,7 +288,7 @@ class FHIRCompositionSection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $entry
      * @return $this
      */
-    public function addEntry($entry)
+    public function addEntry($entry): static
     {
         $this->entry[] = $entry;
         return $this;
@@ -308,7 +308,7 @@ class FHIRCompositionSection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $emptyReason
      * @return $this
      */
-    public function setEmptyReason($emptyReason)
+    public function setEmptyReason($emptyReason): static
     {
         $this->emptyReason = $emptyReason;
         return $this;
@@ -328,7 +328,7 @@ class FHIRCompositionSection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRComposition\FHIRCompositionSection $section
      * @return $this
      */
-    public function addSection($section)
+    public function addSection($section): static
     {
         $this->section[] = $section;
         return $this;

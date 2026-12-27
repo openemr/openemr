@@ -112,7 +112,7 @@ class FHIRPractitionerRoleAvailableTime extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDaysOfWeek $daysOfWeek
      * @return $this
      */
-    public function addDaysOfWeek($daysOfWeek)
+    public function addDaysOfWeek($daysOfWeek): static
     {
         $this->daysOfWeek[] = $daysOfWeek;
         return $this;
@@ -132,7 +132,7 @@ class FHIRPractitionerRoleAvailableTime extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $allDay
      * @return $this
      */
-    public function setAllDay($allDay)
+    public function setAllDay($allDay): static
     {
         $this->allDay = $allDay;
         return $this;
@@ -152,7 +152,7 @@ class FHIRPractitionerRoleAvailableTime extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTime $availableStartTime
      * @return $this
      */
-    public function setAvailableStartTime($availableStartTime)
+    public function setAvailableStartTime($availableStartTime): static
     {
         $this->availableStartTime = $availableStartTime;
         return $this;
@@ -172,7 +172,7 @@ class FHIRPractitionerRoleAvailableTime extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTime $availableEndTime
      * @return $this
      */
-    public function setAvailableEndTime($availableEndTime)
+    public function setAvailableEndTime($availableEndTime): static
     {
         $this->availableEndTime = $availableEndTime;
         return $this;

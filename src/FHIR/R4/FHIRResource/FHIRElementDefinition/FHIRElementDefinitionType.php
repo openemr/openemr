@@ -119,7 +119,7 @@ class FHIRElementDefinitionType extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -139,7 +139,7 @@ class FHIRElementDefinitionType extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $profile
      * @return $this
      */
-    public function addProfile($profile)
+    public function addProfile($profile): static
     {
         $this->profile[] = $profile;
         return $this;
@@ -159,7 +159,7 @@ class FHIRElementDefinitionType extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $targetProfile
      * @return $this
      */
-    public function addTargetProfile($targetProfile)
+    public function addTargetProfile($targetProfile): static
     {
         $this->targetProfile[] = $targetProfile;
         return $this;
@@ -179,7 +179,7 @@ class FHIRElementDefinitionType extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAggregationMode $aggregation
      * @return $this
      */
-    public function addAggregation($aggregation)
+    public function addAggregation($aggregation): static
     {
         $this->aggregation[] = $aggregation;
         return $this;
@@ -199,7 +199,7 @@ class FHIRElementDefinitionType extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReferenceVersionRules $versioning
      * @return $this
      */
-    public function setVersioning($versioning)
+    public function setVersioning($versioning): static
     {
         $this->versioning = $versioning;
         return $this;

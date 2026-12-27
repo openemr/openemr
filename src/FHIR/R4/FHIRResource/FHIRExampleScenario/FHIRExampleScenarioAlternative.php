@@ -106,7 +106,7 @@ class FHIRExampleScenarioAlternative extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $title
      * @return $this
      */
-    public function setTitle($title)
+    public function setTitle($title): static
     {
         $this->title = $title;
         return $this;
@@ -126,7 +126,7 @@ class FHIRExampleScenarioAlternative extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -146,7 +146,7 @@ class FHIRExampleScenarioAlternative extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRExampleScenario\FHIRExampleScenarioStep $step
      * @return $this
      */
-    public function addStep($step)
+    public function addStep($step): static
     {
         $this->step[] = $step;
         return $this;

@@ -119,7 +119,7 @@ class FHIRQuantity extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;
@@ -139,7 +139,7 @@ class FHIRQuantity extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantityComparator $comparator
      * @return $this
      */
-    public function setComparator($comparator)
+    public function setComparator($comparator): static
     {
         $this->comparator = $comparator;
         return $this;
@@ -159,7 +159,7 @@ class FHIRQuantity extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $unit
      * @return $this
      */
-    public function setUnit($unit)
+    public function setUnit($unit): static
     {
         $this->unit = $unit;
         return $this;
@@ -179,7 +179,7 @@ class FHIRQuantity extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $system
      * @return $this
      */
-    public function setSystem($system)
+    public function setSystem($system): static
     {
         $this->system = $system;
         return $this;
@@ -199,7 +199,7 @@ class FHIRQuantity extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;

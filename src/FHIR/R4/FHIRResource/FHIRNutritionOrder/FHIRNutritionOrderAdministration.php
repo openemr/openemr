@@ -110,7 +110,7 @@ class FHIRNutritionOrderAdministration extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming $schedule
      * @return $this
      */
-    public function setSchedule($schedule)
+    public function setSchedule($schedule): static
     {
         $this->schedule = $schedule;
         return $this;
@@ -130,7 +130,7 @@ class FHIRNutritionOrderAdministration extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -148,7 +148,7 @@ class FHIRNutritionOrderAdministration extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $rateQuantity
      * @return $this
      */
-    public function setRateQuantity($rateQuantity)
+    public function setRateQuantity($rateQuantity): static
     {
         $this->rateQuantity = $rateQuantity;
         return $this;
@@ -166,7 +166,7 @@ class FHIRNutritionOrderAdministration extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $rateRatio
      * @return $this
      */
-    public function setRateRatio($rateRatio)
+    public function setRateRatio($rateRatio): static
     {
         $this->rateRatio = $rateRatio;
         return $this;

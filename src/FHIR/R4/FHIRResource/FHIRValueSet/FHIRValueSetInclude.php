@@ -118,7 +118,7 @@ class FHIRValueSetInclude extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $system
      * @return $this
      */
-    public function setSystem($system)
+    public function setSystem($system): static
     {
         $this->system = $system;
         return $this;
@@ -138,7 +138,7 @@ class FHIRValueSetInclude extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $version
      * @return $this
      */
-    public function setVersion($version)
+    public function setVersion($version): static
     {
         $this->version = $version;
         return $this;
@@ -158,7 +158,7 @@ class FHIRValueSetInclude extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRValueSet\FHIRValueSetConcept $concept
      * @return $this
      */
-    public function addConcept($concept)
+    public function addConcept($concept): static
     {
         $this->concept[] = $concept;
         return $this;
@@ -178,7 +178,7 @@ class FHIRValueSetInclude extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRValueSet\FHIRValueSetFilter $filter
      * @return $this
      */
-    public function addFilter($filter)
+    public function addFilter($filter): static
     {
         $this->filter[] = $filter;
         return $this;
@@ -198,7 +198,7 @@ class FHIRValueSetInclude extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $valueSet
      * @return $this
      */
-    public function addValueSet($valueSet)
+    public function addValueSet($valueSet): static
     {
         $this->valueSet[] = $valueSet;
         return $this;

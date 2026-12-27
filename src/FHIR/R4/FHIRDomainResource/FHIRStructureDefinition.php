@@ -251,7 +251,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $url
      * @return $this
      */
-    public function setUrl($url)
+    public function setUrl($url): static
     {
         $this->url = $url;
         return $this;
@@ -271,7 +271,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -291,7 +291,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $version
      * @return $this
      */
-    public function setVersion($version)
+    public function setVersion($version): static
     {
         $this->version = $version;
         return $this;
@@ -311,7 +311,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -331,7 +331,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $title
      * @return $this
      */
-    public function setTitle($title)
+    public function setTitle($title): static
     {
         $this->title = $title;
         return $this;
@@ -351,7 +351,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -371,7 +371,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $experimental
      * @return $this
      */
-    public function setExperimental($experimental)
+    public function setExperimental($experimental): static
     {
         $this->experimental = $experimental;
         return $this;
@@ -391,7 +391,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -411,7 +411,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $publisher
      * @return $this
      */
-    public function setPublisher($publisher)
+    public function setPublisher($publisher): static
     {
         $this->publisher = $publisher;
         return $this;
@@ -431,7 +431,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactDetail $contact
      * @return $this
      */
-    public function addContact($contact)
+    public function addContact($contact): static
     {
         $this->contact[] = $contact;
         return $this;
@@ -451,7 +451,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -471,7 +471,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUsageContext $useContext
      * @return $this
      */
-    public function addUseContext($useContext)
+    public function addUseContext($useContext): static
     {
         $this->useContext[] = $useContext;
         return $this;
@@ -491,7 +491,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $jurisdiction
      * @return $this
      */
-    public function addJurisdiction($jurisdiction)
+    public function addJurisdiction($jurisdiction): static
     {
         $this->jurisdiction[] = $jurisdiction;
         return $this;
@@ -511,7 +511,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $purpose
      * @return $this
      */
-    public function setPurpose($purpose)
+    public function setPurpose($purpose): static
     {
         $this->purpose = $purpose;
         return $this;
@@ -531,7 +531,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $copyright
      * @return $this
      */
-    public function setCopyright($copyright)
+    public function setCopyright($copyright): static
     {
         $this->copyright = $copyright;
         return $this;
@@ -551,7 +551,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $keyword
      * @return $this
      */
-    public function addKeyword($keyword)
+    public function addKeyword($keyword): static
     {
         $this->keyword[] = $keyword;
         return $this;
@@ -571,7 +571,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRFHIRVersion $fhirVersion
      * @return $this
      */
-    public function setFhirVersion($fhirVersion)
+    public function setFhirVersion($fhirVersion): static
     {
         $this->fhirVersion = $fhirVersion;
         return $this;
@@ -591,7 +591,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRStructureDefinition\FHIRStructureDefinitionMapping $mapping
      * @return $this
      */
-    public function addMapping($mapping)
+    public function addMapping($mapping): static
     {
         $this->mapping[] = $mapping;
         return $this;
@@ -611,7 +611,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRStructureDefinitionKind $kind
      * @return $this
      */
-    public function setKind($kind)
+    public function setKind($kind): static
     {
         $this->kind = $kind;
         return $this;
@@ -631,7 +631,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $abstract
      * @return $this
      */
-    public function setAbstract($abstract)
+    public function setAbstract($abstract): static
     {
         $this->abstract = $abstract;
         return $this;
@@ -651,7 +651,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRStructureDefinition\FHIRStructureDefinitionContext $context
      * @return $this
      */
-    public function addContext($context)
+    public function addContext($context): static
     {
         $this->context[] = $context;
         return $this;
@@ -671,7 +671,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $contextInvariant
      * @return $this
      */
-    public function addContextInvariant($contextInvariant)
+    public function addContextInvariant($contextInvariant): static
     {
         $this->contextInvariant[] = $contextInvariant;
         return $this;
@@ -691,7 +691,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -711,7 +711,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $baseDefinition
      * @return $this
      */
-    public function setBaseDefinition($baseDefinition)
+    public function setBaseDefinition($baseDefinition): static
     {
         $this->baseDefinition = $baseDefinition;
         return $this;
@@ -731,7 +731,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTypeDerivationRule $derivation
      * @return $this
      */
-    public function setDerivation($derivation)
+    public function setDerivation($derivation): static
     {
         $this->derivation = $derivation;
         return $this;
@@ -751,7 +751,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRStructureDefinition\FHIRStructureDefinitionSnapshot $snapshot
      * @return $this
      */
-    public function setSnapshot($snapshot)
+    public function setSnapshot($snapshot): static
     {
         $this->snapshot = $snapshot;
         return $this;
@@ -771,7 +771,7 @@ class FHIRStructureDefinition extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRStructureDefinition\FHIRStructureDefinitionDifferential $differential
      * @return $this
      */
-    public function setDifferential($differential)
+    public function setDifferential($differential): static
     {
         $this->differential = $differential;
         return $this;

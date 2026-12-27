@@ -167,7 +167,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -185,7 +185,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity|null $valueQuantity
      * @return $this
      */
-    public function setValueQuantity($valueQuantity)
+    public function setValueQuantity($valueQuantity): static
     {
         $this->valueQuantity = $valueQuantity;
         return $this;
@@ -203,7 +203,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept|null $valueCodeableConcept
      * @return $this
      */
-    public function setValueCodeableConcept($valueCodeableConcept)
+    public function setValueCodeableConcept($valueCodeableConcept): static
     {
         $this->valueCodeableConcept = $valueCodeableConcept;
         return $this;
@@ -221,7 +221,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString|null $valueString
      * @return $this
      */
-    public function setValueString($valueString)
+    public function setValueString($valueString): static
     {
         $this->valueString = $valueString;
         return $this;
@@ -239,7 +239,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean|null $valueBoolean
      * @return $this
      */
-    public function setValueBoolean($valueBoolean)
+    public function setValueBoolean($valueBoolean): static
     {
         $this->valueBoolean = $valueBoolean;
         return $this;
@@ -257,7 +257,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger|null $valueInteger
      * @return $this
      */
-    public function setValueInteger($valueInteger)
+    public function setValueInteger($valueInteger): static
     {
         $this->valueInteger = $valueInteger;
         return $this;
@@ -275,7 +275,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange|null $valueRange
      * @return $this
      */
-    public function setValueRange($valueRange)
+    public function setValueRange($valueRange): static
     {
         $this->valueRange = $valueRange;
         return $this;
@@ -293,7 +293,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio|null $valueRatio
      * @return $this
      */
-    public function setValueRatio($valueRatio)
+    public function setValueRatio($valueRatio): static
     {
         $this->valueRatio = $valueRatio;
         return $this;
@@ -311,7 +311,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSampledData|null $valueSampledData
      * @return $this
      */
-    public function setValueSampledData($valueSampledData)
+    public function setValueSampledData($valueSampledData): static
     {
         $this->valueSampledData = $valueSampledData;
         return $this;
@@ -329,7 +329,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTime|null $valueTime
      * @return $this
      */
-    public function setValueTime($valueTime)
+    public function setValueTime($valueTime): static
     {
         $this->valueTime = $valueTime;
         return $this;
@@ -347,7 +347,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime|null $valueDateTime
      * @return $this
      */
-    public function setValueDateTime($valueDateTime)
+    public function setValueDateTime($valueDateTime): static
     {
         $this->valueDateTime = $valueDateTime;
         return $this;
@@ -365,7 +365,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod|null $valuePeriod
      * @return $this
      */
-    public function setValuePeriod($valuePeriod)
+    public function setValuePeriod($valuePeriod): static
     {
         $this->valuePeriod = $valuePeriod;
         return $this;
@@ -385,7 +385,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept|null $dataAbsentReason
      * @return $this
      */
-    public function setDataAbsentReason($dataAbsentReason)
+    public function setDataAbsentReason($dataAbsentReason): static
     {
         $this->dataAbsentReason = $dataAbsentReason;
         return $this;
@@ -405,7 +405,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $interpretation
      * @return $this
      */
-    public function addInterpretation($interpretation)
+    public function addInterpretation($interpretation): static
     {
         $this->interpretation[] = $interpretation;
         return $this;
@@ -425,7 +425,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRObservation\FHIRObservationReferenceRange $referenceRange
      * @return $this
      */
-    public function addReferenceRange($referenceRange)
+    public function addReferenceRange($referenceRange): static
     {
         $this->referenceRange[] = $referenceRange;
         return $this;

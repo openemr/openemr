@@ -115,7 +115,7 @@ The type is the Canonical URL of Resource Definition that is the type this refer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $reference
      * @return $this
      */
-    public function setReference($reference)
+    public function setReference($reference): static
     {
         $this->reference = $reference;
         return $this;
@@ -139,7 +139,7 @@ The type is the Canonical URL of Resource Definition that is the type this refer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -159,7 +159,7 @@ The type is the Canonical URL of Resource Definition that is the type this refer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -179,7 +179,7 @@ The type is the Canonical URL of Resource Definition that is the type this refer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $display
      * @return $this
      */
-    public function setDisplay($display)
+    public function setDisplay($display): static
     {
         $this->display = $display;
         return $this;

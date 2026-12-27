@@ -100,7 +100,7 @@ class FHIRConsentPolicy extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $authority
      * @return $this
      */
-    public function setAuthority($authority)
+    public function setAuthority($authority): static
     {
         $this->authority = $authority;
         return $this;
@@ -120,7 +120,7 @@ class FHIRConsentPolicy extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $uri
      * @return $this
      */
-    public function setUri($uri)
+    public function setUri($uri): static
     {
         $this->uri = $uri;
         return $this;

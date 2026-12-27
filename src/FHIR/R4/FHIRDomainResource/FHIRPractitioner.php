@@ -150,7 +150,7 @@ Work addresses are not typically entered in this property as they are usually ro
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -170,7 +170,7 @@ Work addresses are not typically entered in this property as they are usually ro
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $active
      * @return $this
      */
-    public function setActive($active)
+    public function setActive($active): static
     {
         $this->active = $active;
         return $this;
@@ -190,7 +190,7 @@ Work addresses are not typically entered in this property as they are usually ro
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRHumanName $name
      * @return $this
      */
-    public function addName($name)
+    public function addName($name): static
     {
         $this->name[] = $name;
         return $this;
@@ -210,7 +210,7 @@ Work addresses are not typically entered in this property as they are usually ro
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint $telecom
      * @return $this
      */
-    public function addTelecom($telecom)
+    public function addTelecom($telecom): static
     {
         $this->telecom[] = $telecom;
         return $this;
@@ -232,7 +232,7 @@ Work addresses are not typically entered in this property as they are usually ro
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress $address
      * @return $this
      */
-    public function addAddress($address)
+    public function addAddress($address): static
     {
         $this->address[] = $address;
         return $this;
@@ -252,7 +252,7 @@ Work addresses are not typically entered in this property as they are usually ro
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAdministrativeGender $gender
      * @return $this
      */
-    public function setGender($gender)
+    public function setGender($gender): static
     {
         $this->gender = $gender;
         return $this;
@@ -272,7 +272,7 @@ Work addresses are not typically entered in this property as they are usually ro
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $birthDate
      * @return $this
      */
-    public function setBirthDate($birthDate)
+    public function setBirthDate($birthDate): static
     {
         $this->birthDate = $birthDate;
         return $this;
@@ -292,7 +292,7 @@ Work addresses are not typically entered in this property as they are usually ro
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $photo
      * @return $this
      */
-    public function addPhoto($photo)
+    public function addPhoto($photo): static
     {
         $this->photo[] = $photo;
         return $this;
@@ -312,7 +312,7 @@ Work addresses are not typically entered in this property as they are usually ro
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPractitioner\FHIRPractitionerQualification $qualification
      * @return $this
      */
-    public function addQualification($qualification)
+    public function addQualification($qualification): static
     {
         $this->qualification[] = $qualification;
         return $this;
@@ -332,7 +332,7 @@ Work addresses are not typically entered in this property as they are usually ro
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $communication
      * @return $this
      */
-    public function addCommunication($communication)
+    public function addCommunication($communication): static
     {
         $this->communication[] = $communication;
         return $this;

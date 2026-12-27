@@ -234,7 +234,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -254,7 +254,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $instantiatesCanonical
      * @return $this
      */
-    public function addInstantiatesCanonical($instantiatesCanonical)
+    public function addInstantiatesCanonical($instantiatesCanonical): static
     {
         $this->instantiatesCanonical[] = $instantiatesCanonical;
         return $this;
@@ -274,7 +274,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $instantiatesUri
      * @return $this
      */
-    public function addInstantiatesUri($instantiatesUri)
+    public function addInstantiatesUri($instantiatesUri): static
     {
         $this->instantiatesUri[] = $instantiatesUri;
         return $this;
@@ -294,7 +294,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRFamilyHistoryStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -314,7 +314,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $dataAbsentReason
      * @return $this
      */
-    public function setDataAbsentReason($dataAbsentReason)
+    public function setDataAbsentReason($dataAbsentReason): static
     {
         $this->dataAbsentReason = $dataAbsentReason;
         return $this;
@@ -334,7 +334,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $patient
      * @return $this
      */
-    public function setPatient($patient)
+    public function setPatient($patient): static
     {
         $this->patient = $patient;
         return $this;
@@ -354,7 +354,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -374,7 +374,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -394,7 +394,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $relationship
      * @return $this
      */
-    public function setRelationship($relationship)
+    public function setRelationship($relationship): static
     {
         $this->relationship = $relationship;
         return $this;
@@ -414,7 +414,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $sex
      * @return $this
      */
-    public function setSex($sex)
+    public function setSex($sex): static
     {
         $this->sex = $sex;
         return $this;
@@ -432,7 +432,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $bornPeriod
      * @return $this
      */
-    public function setBornPeriod($bornPeriod)
+    public function setBornPeriod($bornPeriod): static
     {
         $this->bornPeriod = $bornPeriod;
         return $this;
@@ -450,7 +450,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $bornDate
      * @return $this
      */
-    public function setBornDate($bornDate)
+    public function setBornDate($bornDate): static
     {
         $this->bornDate = $bornDate;
         return $this;
@@ -468,7 +468,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $bornString
      * @return $this
      */
-    public function setBornString($bornString)
+    public function setBornString($bornString): static
     {
         $this->bornString = $bornString;
         return $this;
@@ -486,7 +486,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge $ageAge
      * @return $this
      */
-    public function setAgeAge($ageAge)
+    public function setAgeAge($ageAge): static
     {
         $this->ageAge = $ageAge;
         return $this;
@@ -504,7 +504,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $ageRange
      * @return $this
      */
-    public function setAgeRange($ageRange)
+    public function setAgeRange($ageRange): static
     {
         $this->ageRange = $ageRange;
         return $this;
@@ -522,7 +522,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $ageString
      * @return $this
      */
-    public function setAgeString($ageString)
+    public function setAgeString($ageString): static
     {
         $this->ageString = $ageString;
         return $this;
@@ -542,7 +542,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $estimatedAge
      * @return $this
      */
-    public function setEstimatedAge($estimatedAge)
+    public function setEstimatedAge($estimatedAge): static
     {
         $this->estimatedAge = $estimatedAge;
         return $this;
@@ -560,7 +560,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $deceasedBoolean
      * @return $this
      */
-    public function setDeceasedBoolean($deceasedBoolean)
+    public function setDeceasedBoolean($deceasedBoolean): static
     {
         $this->deceasedBoolean = $deceasedBoolean;
         return $this;
@@ -578,7 +578,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge $deceasedAge
      * @return $this
      */
-    public function setDeceasedAge($deceasedAge)
+    public function setDeceasedAge($deceasedAge): static
     {
         $this->deceasedAge = $deceasedAge;
         return $this;
@@ -596,7 +596,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $deceasedRange
      * @return $this
      */
-    public function setDeceasedRange($deceasedRange)
+    public function setDeceasedRange($deceasedRange): static
     {
         $this->deceasedRange = $deceasedRange;
         return $this;
@@ -614,7 +614,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $deceasedDate
      * @return $this
      */
-    public function setDeceasedDate($deceasedDate)
+    public function setDeceasedDate($deceasedDate): static
     {
         $this->deceasedDate = $deceasedDate;
         return $this;
@@ -632,7 +632,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $deceasedString
      * @return $this
      */
-    public function setDeceasedString($deceasedString)
+    public function setDeceasedString($deceasedString): static
     {
         $this->deceasedString = $deceasedString;
         return $this;
@@ -652,7 +652,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $reasonCode
      * @return $this
      */
-    public function addReasonCode($reasonCode)
+    public function addReasonCode($reasonCode): static
     {
         $this->reasonCode[] = $reasonCode;
         return $this;
@@ -672,7 +672,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $reasonReference
      * @return $this
      */
-    public function addReasonReference($reasonReference)
+    public function addReasonReference($reasonReference): static
     {
         $this->reasonReference[] = $reasonReference;
         return $this;
@@ -692,7 +692,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $note
      * @return $this
      */
-    public function addNote($note)
+    public function addNote($note): static
     {
         $this->note[] = $note;
         return $this;
@@ -712,7 +712,7 @@ class FHIRFamilyMemberHistory extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRFamilyMemberHistory\FHIRFamilyMemberHistoryCondition $condition
      * @return $this
      */
-    public function addCondition($condition)
+    public function addCondition($condition): static
     {
         $this->condition[] = $condition;
         return $this;

@@ -106,7 +106,7 @@ class FHIRCapabilityStatementSoftware extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -126,7 +126,7 @@ class FHIRCapabilityStatementSoftware extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $version
      * @return $this
      */
-    public function setVersion($version)
+    public function setVersion($version): static
     {
         $this->version = $version;
         return $this;
@@ -146,7 +146,7 @@ class FHIRCapabilityStatementSoftware extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $releaseDate
      * @return $this
      */
-    public function setReleaseDate($releaseDate)
+    public function setReleaseDate($releaseDate): static
     {
         $this->releaseDate = $releaseDate;
         return $this;

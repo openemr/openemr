@@ -106,7 +106,7 @@ class FHIRDetectedIssueMitigation extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $action
      * @return $this
      */
-    public function setAction($action)
+    public function setAction($action): static
     {
         $this->action = $action;
         return $this;
@@ -126,7 +126,7 @@ class FHIRDetectedIssueMitigation extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -146,7 +146,7 @@ class FHIRDetectedIssueMitigation extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $author
      * @return $this
      */
-    public function setAuthor($author)
+    public function setAuthor($author): static
     {
         $this->author = $author;
         return $this;

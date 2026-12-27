@@ -112,7 +112,7 @@ class FHIRObservationDefinitionQuantitativeDetails extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $customaryUnit
      * @return $this
      */
-    public function setCustomaryUnit($customaryUnit)
+    public function setCustomaryUnit($customaryUnit): static
     {
         $this->customaryUnit = $customaryUnit;
         return $this;
@@ -132,7 +132,7 @@ class FHIRObservationDefinitionQuantitativeDetails extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $unit
      * @return $this
      */
-    public function setUnit($unit)
+    public function setUnit($unit): static
     {
         $this->unit = $unit;
         return $this;
@@ -152,7 +152,7 @@ class FHIRObservationDefinitionQuantitativeDetails extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $conversionFactor
      * @return $this
      */
-    public function setConversionFactor($conversionFactor)
+    public function setConversionFactor($conversionFactor): static
     {
         $this->conversionFactor = $conversionFactor;
         return $this;
@@ -172,7 +172,7 @@ class FHIRObservationDefinitionQuantitativeDetails extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $decimalPrecision
      * @return $this
      */
-    public function setDecimalPrecision($decimalPrecision)
+    public function setDecimalPrecision($decimalPrecision): static
     {
         $this->decimalPrecision = $decimalPrecision;
         return $this;

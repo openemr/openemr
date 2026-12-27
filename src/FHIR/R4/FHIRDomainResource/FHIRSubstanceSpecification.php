@@ -203,7 +203,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -223,7 +223,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -243,7 +243,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -263,7 +263,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $domain
      * @return $this
      */
-    public function setDomain($domain)
+    public function setDomain($domain): static
     {
         $this->domain = $domain;
         return $this;
@@ -283,7 +283,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -303,7 +303,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $source
      * @return $this
      */
-    public function addSource($source)
+    public function addSource($source): static
     {
         $this->source[] = $source;
         return $this;
@@ -323,7 +323,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $comment
      * @return $this
      */
-    public function setComment($comment)
+    public function setComment($comment): static
     {
         $this->comment = $comment;
         return $this;
@@ -343,7 +343,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationMoiety $moiety
      * @return $this
      */
-    public function addMoiety($moiety)
+    public function addMoiety($moiety): static
     {
         $this->moiety[] = $moiety;
         return $this;
@@ -363,7 +363,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationProperty $property
      * @return $this
      */
-    public function addProperty($property)
+    public function addProperty($property): static
     {
         $this->property[] = $property;
         return $this;
@@ -383,7 +383,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $referenceInformation
      * @return $this
      */
-    public function setReferenceInformation($referenceInformation)
+    public function setReferenceInformation($referenceInformation): static
     {
         $this->referenceInformation = $referenceInformation;
         return $this;
@@ -403,7 +403,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationStructure $structure
      * @return $this
      */
-    public function setStructure($structure)
+    public function setStructure($structure): static
     {
         $this->structure = $structure;
         return $this;
@@ -423,7 +423,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationCode $code
      * @return $this
      */
-    public function addCode($code)
+    public function addCode($code): static
     {
         $this->code[] = $code;
         return $this;
@@ -443,7 +443,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationName $name
      * @return $this
      */
-    public function addName($name)
+    public function addName($name): static
     {
         $this->name[] = $name;
         return $this;
@@ -463,7 +463,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationMolecularWeight $molecularWeight
      * @return $this
      */
-    public function addMolecularWeight($molecularWeight)
+    public function addMolecularWeight($molecularWeight): static
     {
         $this->molecularWeight[] = $molecularWeight;
         return $this;
@@ -483,7 +483,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationRelationship $relationship
      * @return $this
      */
-    public function addRelationship($relationship)
+    public function addRelationship($relationship): static
     {
         $this->relationship[] = $relationship;
         return $this;
@@ -503,7 +503,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $nucleicAcid
      * @return $this
      */
-    public function setNucleicAcid($nucleicAcid)
+    public function setNucleicAcid($nucleicAcid): static
     {
         $this->nucleicAcid = $nucleicAcid;
         return $this;
@@ -523,7 +523,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $polymer
      * @return $this
      */
-    public function setPolymer($polymer)
+    public function setPolymer($polymer): static
     {
         $this->polymer = $polymer;
         return $this;
@@ -543,7 +543,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $protein
      * @return $this
      */
-    public function setProtein($protein)
+    public function setProtein($protein): static
     {
         $this->protein = $protein;
         return $this;
@@ -563,7 +563,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $sourceMaterial
      * @return $this
      */
-    public function setSourceMaterial($sourceMaterial)
+    public function setSourceMaterial($sourceMaterial): static
     {
         $this->sourceMaterial = $sourceMaterial;
         return $this;

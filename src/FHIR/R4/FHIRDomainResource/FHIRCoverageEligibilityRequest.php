@@ -177,7 +177,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -197,7 +197,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRFinancialResourceStatusCodes $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -217,7 +217,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $priority
      * @return $this
      */
-    public function setPriority($priority)
+    public function setPriority($priority): static
     {
         $this->priority = $priority;
         return $this;
@@ -237,7 +237,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIREligibilityRequestPurpose $purpose
      * @return $this
      */
-    public function addPurpose($purpose)
+    public function addPurpose($purpose): static
     {
         $this->purpose[] = $purpose;
         return $this;
@@ -257,7 +257,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $patient
      * @return $this
      */
-    public function setPatient($patient)
+    public function setPatient($patient): static
     {
         $this->patient = $patient;
         return $this;
@@ -275,7 +275,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $servicedDate
      * @return $this
      */
-    public function setServicedDate($servicedDate)
+    public function setServicedDate($servicedDate): static
     {
         $this->servicedDate = $servicedDate;
         return $this;
@@ -293,7 +293,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $servicedPeriod
      * @return $this
      */
-    public function setServicedPeriod($servicedPeriod)
+    public function setServicedPeriod($servicedPeriod): static
     {
         $this->servicedPeriod = $servicedPeriod;
         return $this;
@@ -313,7 +313,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $created
      * @return $this
      */
-    public function setCreated($created)
+    public function setCreated($created): static
     {
         $this->created = $created;
         return $this;
@@ -333,7 +333,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $enterer
      * @return $this
      */
-    public function setEnterer($enterer)
+    public function setEnterer($enterer): static
     {
         $this->enterer = $enterer;
         return $this;
@@ -353,7 +353,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $provider
      * @return $this
      */
-    public function setProvider($provider)
+    public function setProvider($provider): static
     {
         $this->provider = $provider;
         return $this;
@@ -373,7 +373,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $insurer
      * @return $this
      */
-    public function setInsurer($insurer)
+    public function setInsurer($insurer): static
     {
         $this->insurer = $insurer;
         return $this;
@@ -393,7 +393,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $facility
      * @return $this
      */
-    public function setFacility($facility)
+    public function setFacility($facility): static
     {
         $this->facility = $facility;
         return $this;
@@ -413,7 +413,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCoverageEligibilityRequest\FHIRCoverageEligibilityRequestSupportingInfo $supportingInfo
      * @return $this
      */
-    public function addSupportingInfo($supportingInfo)
+    public function addSupportingInfo($supportingInfo): static
     {
         $this->supportingInfo[] = $supportingInfo;
         return $this;
@@ -433,7 +433,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCoverageEligibilityRequest\FHIRCoverageEligibilityRequestInsurance $insurance
      * @return $this
      */
-    public function addInsurance($insurance)
+    public function addInsurance($insurance): static
     {
         $this->insurance[] = $insurance;
         return $this;
@@ -453,7 +453,7 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCoverageEligibilityRequest\FHIRCoverageEligibilityRequestItem $item
      * @return $this
      */
-    public function addItem($item)
+    public function addItem($item): static
     {
         $this->item[] = $item;
         return $this;

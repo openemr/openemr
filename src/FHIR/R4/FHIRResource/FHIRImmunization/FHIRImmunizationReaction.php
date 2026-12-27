@@ -106,7 +106,7 @@ class FHIRImmunizationReaction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -126,7 +126,7 @@ class FHIRImmunizationReaction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $detail
      * @return $this
      */
-    public function setDetail($detail)
+    public function setDetail($detail): static
     {
         $this->detail = $detail;
         return $this;
@@ -146,7 +146,7 @@ class FHIRImmunizationReaction extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $reported
      * @return $this
      */
-    public function setReported($reported)
+    public function setReported($reported): static
     {
         $this->reported = $reported;
         return $this;

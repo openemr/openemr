@@ -112,7 +112,7 @@ class FHIRSubstancePolymerRepeat extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $numberOfUnits
      * @return $this
      */
-    public function setNumberOfUnits($numberOfUnits)
+    public function setNumberOfUnits($numberOfUnits): static
     {
         $this->numberOfUnits = $numberOfUnits;
         return $this;
@@ -132,7 +132,7 @@ class FHIRSubstancePolymerRepeat extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $averageMolecularFormula
      * @return $this
      */
-    public function setAverageMolecularFormula($averageMolecularFormula)
+    public function setAverageMolecularFormula($averageMolecularFormula): static
     {
         $this->averageMolecularFormula = $averageMolecularFormula;
         return $this;
@@ -152,7 +152,7 @@ class FHIRSubstancePolymerRepeat extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $repeatUnitAmountType
      * @return $this
      */
-    public function setRepeatUnitAmountType($repeatUnitAmountType)
+    public function setRepeatUnitAmountType($repeatUnitAmountType): static
     {
         $this->repeatUnitAmountType = $repeatUnitAmountType;
         return $this;
@@ -172,7 +172,7 @@ class FHIRSubstancePolymerRepeat extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstancePolymer\FHIRSubstancePolymerRepeatUnit $repeatUnit
      * @return $this
      */
-    public function addRepeatUnit($repeatUnit)
+    public function addRepeatUnit($repeatUnit): static
     {
         $this->repeatUnit[] = $repeatUnit;
         return $this;

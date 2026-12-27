@@ -83,7 +83,7 @@ class TokenSearchField extends BasicSearchField
         return $values;
     }
 
-    public function setValues(array $values)
+    public function setValues(array $values): static
     {
         $convertedFields = [];
 

@@ -209,7 +209,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $itemSequence
      * @return $this
      */
-    public function addItemSequence($itemSequence)
+    public function addItemSequence($itemSequence): static
     {
         $this->itemSequence[] = $itemSequence;
         return $this;
@@ -229,7 +229,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $detailSequence
      * @return $this
      */
-    public function addDetailSequence($detailSequence)
+    public function addDetailSequence($detailSequence): static
     {
         $this->detailSequence[] = $detailSequence;
         return $this;
@@ -249,7 +249,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $subdetailSequence
      * @return $this
      */
-    public function addSubdetailSequence($subdetailSequence)
+    public function addSubdetailSequence($subdetailSequence): static
     {
         $this->subdetailSequence[] = $subdetailSequence;
         return $this;
@@ -269,7 +269,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $provider
      * @return $this
      */
-    public function addProvider($provider)
+    public function addProvider($provider): static
     {
         $this->provider[] = $provider;
         return $this;
@@ -289,7 +289,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $productOrService
      * @return $this
      */
-    public function setProductOrService($productOrService)
+    public function setProductOrService($productOrService): static
     {
         $this->productOrService = $productOrService;
         return $this;
@@ -309,7 +309,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $modifier
      * @return $this
      */
-    public function addModifier($modifier)
+    public function addModifier($modifier): static
     {
         $this->modifier[] = $modifier;
         return $this;
@@ -329,7 +329,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $programCode
      * @return $this
      */
-    public function addProgramCode($programCode)
+    public function addProgramCode($programCode): static
     {
         $this->programCode[] = $programCode;
         return $this;
@@ -347,7 +347,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $servicedDate
      * @return $this
      */
-    public function setServicedDate($servicedDate)
+    public function setServicedDate($servicedDate): static
     {
         $this->servicedDate = $servicedDate;
         return $this;
@@ -365,7 +365,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $servicedPeriod
      * @return $this
      */
-    public function setServicedPeriod($servicedPeriod)
+    public function setServicedPeriod($servicedPeriod): static
     {
         $this->servicedPeriod = $servicedPeriod;
         return $this;
@@ -383,7 +383,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $locationCodeableConcept
      * @return $this
      */
-    public function setLocationCodeableConcept($locationCodeableConcept)
+    public function setLocationCodeableConcept($locationCodeableConcept): static
     {
         $this->locationCodeableConcept = $locationCodeableConcept;
         return $this;
@@ -401,7 +401,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress $locationAddress
      * @return $this
      */
-    public function setLocationAddress($locationAddress)
+    public function setLocationAddress($locationAddress): static
     {
         $this->locationAddress = $locationAddress;
         return $this;
@@ -419,7 +419,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $locationReference
      * @return $this
      */
-    public function setLocationReference($locationReference)
+    public function setLocationReference($locationReference): static
     {
         $this->locationReference = $locationReference;
         return $this;
@@ -439,7 +439,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -459,7 +459,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $unitPrice
      * @return $this
      */
-    public function setUnitPrice($unitPrice)
+    public function setUnitPrice($unitPrice): static
     {
         $this->unitPrice = $unitPrice;
         return $this;
@@ -479,7 +479,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $factor
      * @return $this
      */
-    public function setFactor($factor)
+    public function setFactor($factor): static
     {
         $this->factor = $factor;
         return $this;
@@ -499,7 +499,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $net
      * @return $this
      */
-    public function setNet($net)
+    public function setNet($net): static
     {
         $this->net = $net;
         return $this;
@@ -519,7 +519,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $bodySite
      * @return $this
      */
-    public function setBodySite($bodySite)
+    public function setBodySite($bodySite): static
     {
         $this->bodySite = $bodySite;
         return $this;
@@ -539,7 +539,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $subSite
      * @return $this
      */
-    public function addSubSite($subSite)
+    public function addSubSite($subSite): static
     {
         $this->subSite[] = $subSite;
         return $this;
@@ -559,7 +559,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $noteNumber
      * @return $this
      */
-    public function addNoteNumber($noteNumber)
+    public function addNoteNumber($noteNumber): static
     {
         $this->noteNumber[] = $noteNumber;
         return $this;
@@ -579,7 +579,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRClaimResponse\FHIRClaimResponseAdjudication $adjudication
      * @return $this
      */
-    public function addAdjudication($adjudication)
+    public function addAdjudication($adjudication): static
     {
         $this->adjudication[] = $adjudication;
         return $this;
@@ -599,7 +599,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRClaimResponse\FHIRClaimResponseDetail1 $detail
      * @return $this
      */
-    public function addDetail($detail)
+    public function addDetail($detail): static
     {
         $this->detail[] = $detail;
         return $this;

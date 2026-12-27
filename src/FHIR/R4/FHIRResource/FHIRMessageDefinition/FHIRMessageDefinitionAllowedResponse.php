@@ -100,7 +100,7 @@ class FHIRMessageDefinitionAllowedResponse extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $message
      * @return $this
      */
-    public function setMessage($message)
+    public function setMessage($message): static
     {
         $this->message = $message;
         return $this;
@@ -120,7 +120,7 @@ class FHIRMessageDefinitionAllowedResponse extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $situation
      * @return $this
      */
-    public function setSituation($situation)
+    public function setSituation($situation): static
     {
         $this->situation = $situation;
         return $this;

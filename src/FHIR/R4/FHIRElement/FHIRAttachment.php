@@ -137,7 +137,7 @@ class FHIRAttachment extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $contentType
      * @return $this
      */
-    public function setContentType($contentType)
+    public function setContentType($contentType): static
     {
         $this->contentType = $contentType;
         return $this;
@@ -157,7 +157,7 @@ class FHIRAttachment extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $language
      * @return $this
      */
-    public function setLanguage($language)
+    public function setLanguage($language): static
     {
         $this->language = $language;
         return $this;
@@ -177,7 +177,7 @@ class FHIRAttachment extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary $data
      * @return $this
      */
-    public function setData($data)
+    public function setData($data): static
     {
         $this->data = $data;
         return $this;
@@ -197,7 +197,7 @@ class FHIRAttachment extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl $url
      * @return $this
      */
-    public function setUrl($url)
+    public function setUrl($url): static
     {
         $this->url = $url;
         return $this;
@@ -217,7 +217,7 @@ class FHIRAttachment extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $size
      * @return $this
      */
-    public function setSize($size)
+    public function setSize($size): static
     {
         $this->size = $size;
         return $this;
@@ -237,7 +237,7 @@ class FHIRAttachment extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary $hash
      * @return $this
      */
-    public function setHash($hash)
+    public function setHash($hash): static
     {
         $this->hash = $hash;
         return $this;
@@ -257,7 +257,7 @@ class FHIRAttachment extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $title
      * @return $this
      */
-    public function setTitle($title)
+    public function setTitle($title): static
     {
         $this->title = $title;
         return $this;
@@ -277,7 +277,7 @@ class FHIRAttachment extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $creation
      * @return $this
      */
-    public function setCreation($creation)
+    public function setCreation($creation): static
     {
         $this->creation = $creation;
         return $this;

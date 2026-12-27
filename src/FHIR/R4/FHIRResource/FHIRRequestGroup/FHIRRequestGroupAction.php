@@ -226,7 +226,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $prefix
      * @return $this
      */
-    public function setPrefix($prefix)
+    public function setPrefix($prefix): static
     {
         $this->prefix = $prefix;
         return $this;
@@ -246,7 +246,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $title
      * @return $this
      */
-    public function setTitle($title)
+    public function setTitle($title): static
     {
         $this->title = $title;
         return $this;
@@ -266,7 +266,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -286,7 +286,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $textEquivalent
      * @return $this
      */
-    public function setTextEquivalent($textEquivalent)
+    public function setTextEquivalent($textEquivalent): static
     {
         $this->textEquivalent = $textEquivalent;
         return $this;
@@ -306,7 +306,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority $priority
      * @return $this
      */
-    public function setPriority($priority)
+    public function setPriority($priority): static
     {
         $this->priority = $priority;
         return $this;
@@ -326,7 +326,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function addCode($code)
+    public function addCode($code): static
     {
         $this->code[] = $code;
         return $this;
@@ -346,7 +346,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRelatedArtifact $documentation
      * @return $this
      */
-    public function addDocumentation($documentation)
+    public function addDocumentation($documentation): static
     {
         $this->documentation[] = $documentation;
         return $this;
@@ -366,7 +366,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRRequestGroup\FHIRRequestGroupCondition $condition
      * @return $this
      */
-    public function addCondition($condition)
+    public function addCondition($condition): static
     {
         $this->condition[] = $condition;
         return $this;
@@ -386,7 +386,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRRequestGroup\FHIRRequestGroupRelatedAction $relatedAction
      * @return $this
      */
-    public function addRelatedAction($relatedAction)
+    public function addRelatedAction($relatedAction): static
     {
         $this->relatedAction[] = $relatedAction;
         return $this;
@@ -404,7 +404,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $timingDateTime
      * @return $this
      */
-    public function setTimingDateTime($timingDateTime)
+    public function setTimingDateTime($timingDateTime): static
     {
         $this->timingDateTime = $timingDateTime;
         return $this;
@@ -422,7 +422,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge $timingAge
      * @return $this
      */
-    public function setTimingAge($timingAge)
+    public function setTimingAge($timingAge): static
     {
         $this->timingAge = $timingAge;
         return $this;
@@ -440,7 +440,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $timingPeriod
      * @return $this
      */
-    public function setTimingPeriod($timingPeriod)
+    public function setTimingPeriod($timingPeriod): static
     {
         $this->timingPeriod = $timingPeriod;
         return $this;
@@ -458,7 +458,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $timingDuration
      * @return $this
      */
-    public function setTimingDuration($timingDuration)
+    public function setTimingDuration($timingDuration): static
     {
         $this->timingDuration = $timingDuration;
         return $this;
@@ -476,7 +476,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $timingRange
      * @return $this
      */
-    public function setTimingRange($timingRange)
+    public function setTimingRange($timingRange): static
     {
         $this->timingRange = $timingRange;
         return $this;
@@ -494,7 +494,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming $timingTiming
      * @return $this
      */
-    public function setTimingTiming($timingTiming)
+    public function setTimingTiming($timingTiming): static
     {
         $this->timingTiming = $timingTiming;
         return $this;
@@ -514,7 +514,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $participant
      * @return $this
      */
-    public function addParticipant($participant)
+    public function addParticipant($participant): static
     {
         $this->participant[] = $participant;
         return $this;
@@ -534,7 +534,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -554,7 +554,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRActionGroupingBehavior $groupingBehavior
      * @return $this
      */
-    public function setGroupingBehavior($groupingBehavior)
+    public function setGroupingBehavior($groupingBehavior): static
     {
         $this->groupingBehavior = $groupingBehavior;
         return $this;
@@ -574,7 +574,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRActionSelectionBehavior $selectionBehavior
      * @return $this
      */
-    public function setSelectionBehavior($selectionBehavior)
+    public function setSelectionBehavior($selectionBehavior): static
     {
         $this->selectionBehavior = $selectionBehavior;
         return $this;
@@ -594,7 +594,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRActionRequiredBehavior $requiredBehavior
      * @return $this
      */
-    public function setRequiredBehavior($requiredBehavior)
+    public function setRequiredBehavior($requiredBehavior): static
     {
         $this->requiredBehavior = $requiredBehavior;
         return $this;
@@ -614,7 +614,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRActionPrecheckBehavior $precheckBehavior
      * @return $this
      */
-    public function setPrecheckBehavior($precheckBehavior)
+    public function setPrecheckBehavior($precheckBehavior): static
     {
         $this->precheckBehavior = $precheckBehavior;
         return $this;
@@ -634,7 +634,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRActionCardinalityBehavior $cardinalityBehavior
      * @return $this
      */
-    public function setCardinalityBehavior($cardinalityBehavior)
+    public function setCardinalityBehavior($cardinalityBehavior): static
     {
         $this->cardinalityBehavior = $cardinalityBehavior;
         return $this;
@@ -654,7 +654,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $resource
      * @return $this
      */
-    public function setResource($resource)
+    public function setResource($resource): static
     {
         $this->resource = $resource;
         return $this;
@@ -674,7 +674,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRRequestGroup\FHIRRequestGroupAction $action
      * @return $this
      */
-    public function addAction($action)
+    public function addAction($action): static
     {
         $this->action[] = $action;
         return $this;

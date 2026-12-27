@@ -120,7 +120,7 @@ class FHIRSubstanceAmount extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $amountQuantity
      * @return $this
      */
-    public function setAmountQuantity($amountQuantity)
+    public function setAmountQuantity($amountQuantity): static
     {
         $this->amountQuantity = $amountQuantity;
         return $this;
@@ -138,7 +138,7 @@ class FHIRSubstanceAmount extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $amountRange
      * @return $this
      */
-    public function setAmountRange($amountRange)
+    public function setAmountRange($amountRange): static
     {
         $this->amountRange = $amountRange;
         return $this;
@@ -156,7 +156,7 @@ class FHIRSubstanceAmount extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $amountString
      * @return $this
      */
-    public function setAmountString($amountString)
+    public function setAmountString($amountString): static
     {
         $this->amountString = $amountString;
         return $this;
@@ -176,7 +176,7 @@ class FHIRSubstanceAmount extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $amountType
      * @return $this
      */
-    public function setAmountType($amountType)
+    public function setAmountType($amountType): static
     {
         $this->amountType = $amountType;
         return $this;
@@ -196,7 +196,7 @@ class FHIRSubstanceAmount extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $amountText
      * @return $this
      */
-    public function setAmountText($amountText)
+    public function setAmountText($amountText): static
     {
         $this->amountText = $amountText;
         return $this;
@@ -216,7 +216,7 @@ class FHIRSubstanceAmount extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceAmount\FHIRSubstanceAmountReferenceRange $referenceRange
      * @return $this
      */
-    public function setReferenceRange($referenceRange)
+    public function setReferenceRange($referenceRange): static
     {
         $this->referenceRange = $referenceRange;
         return $this;

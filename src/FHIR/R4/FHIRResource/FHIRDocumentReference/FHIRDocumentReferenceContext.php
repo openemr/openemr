@@ -130,7 +130,7 @@ class FHIRDocumentReferenceContext extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $encounter
      * @return $this
      */
-    public function addEncounter($encounter)
+    public function addEncounter($encounter): static
     {
         $this->encounter[] = $encounter;
         return $this;
@@ -150,7 +150,7 @@ class FHIRDocumentReferenceContext extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $event
      * @return $this
      */
-    public function addEvent($event)
+    public function addEvent($event): static
     {
         $this->event[] = $event;
         return $this;
@@ -170,7 +170,7 @@ class FHIRDocumentReferenceContext extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -190,7 +190,7 @@ class FHIRDocumentReferenceContext extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $facilityType
      * @return $this
      */
-    public function setFacilityType($facilityType)
+    public function setFacilityType($facilityType): static
     {
         $this->facilityType = $facilityType;
         return $this;
@@ -210,7 +210,7 @@ class FHIRDocumentReferenceContext extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $practiceSetting
      * @return $this
      */
-    public function setPracticeSetting($practiceSetting)
+    public function setPracticeSetting($practiceSetting): static
     {
         $this->practiceSetting = $practiceSetting;
         return $this;
@@ -230,7 +230,7 @@ class FHIRDocumentReferenceContext extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $sourcePatientInfo
      * @return $this
      */
-    public function setSourcePatientInfo($sourcePatientInfo)
+    public function setSourcePatientInfo($sourcePatientInfo): static
     {
         $this->sourcePatientInfo = $sourcePatientInfo;
         return $this;
@@ -250,7 +250,7 @@ class FHIRDocumentReferenceContext extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $related
      * @return $this
      */
-    public function addRelated($related)
+    public function addRelated($related): static
     {
         $this->related[] = $related;
         return $this;

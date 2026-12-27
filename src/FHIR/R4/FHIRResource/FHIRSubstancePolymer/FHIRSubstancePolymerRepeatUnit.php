@@ -118,7 +118,7 @@ class FHIRSubstancePolymerRepeatUnit extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $orientationOfPolymerisation
      * @return $this
      */
-    public function setOrientationOfPolymerisation($orientationOfPolymerisation)
+    public function setOrientationOfPolymerisation($orientationOfPolymerisation): static
     {
         $this->orientationOfPolymerisation = $orientationOfPolymerisation;
         return $this;
@@ -138,7 +138,7 @@ class FHIRSubstancePolymerRepeatUnit extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $repeatUnit
      * @return $this
      */
-    public function setRepeatUnit($repeatUnit)
+    public function setRepeatUnit($repeatUnit): static
     {
         $this->repeatUnit = $repeatUnit;
         return $this;
@@ -158,7 +158,7 @@ class FHIRSubstancePolymerRepeatUnit extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceAmount $amount
      * @return $this
      */
-    public function setAmount($amount)
+    public function setAmount($amount): static
     {
         $this->amount = $amount;
         return $this;
@@ -178,7 +178,7 @@ class FHIRSubstancePolymerRepeatUnit extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstancePolymer\FHIRSubstancePolymerDegreeOfPolymerisation $degreeOfPolymerisation
      * @return $this
      */
-    public function addDegreeOfPolymerisation($degreeOfPolymerisation)
+    public function addDegreeOfPolymerisation($degreeOfPolymerisation): static
     {
         $this->degreeOfPolymerisation[] = $degreeOfPolymerisation;
         return $this;
@@ -198,7 +198,7 @@ class FHIRSubstancePolymerRepeatUnit extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstancePolymer\FHIRSubstancePolymerStructuralRepresentation $structuralRepresentation
      * @return $this
      */
-    public function addStructuralRepresentation($structuralRepresentation)
+    public function addStructuralRepresentation($structuralRepresentation): static
     {
         $this->structuralRepresentation[] = $structuralRepresentation;
         return $this;

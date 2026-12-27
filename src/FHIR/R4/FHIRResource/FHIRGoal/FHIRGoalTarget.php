@@ -139,7 +139,7 @@ class FHIRGoalTarget extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $measure
      * @return $this
      */
-    public function setMeasure($measure)
+    public function setMeasure($measure): static
     {
         $this->measure = $measure;
         return $this;
@@ -157,7 +157,7 @@ class FHIRGoalTarget extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $detailQuantity
      * @return $this
      */
-    public function setDetailQuantity($detailQuantity)
+    public function setDetailQuantity($detailQuantity): static
     {
         $this->detailQuantity = $detailQuantity;
         return $this;
@@ -175,7 +175,7 @@ class FHIRGoalTarget extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $detailRange
      * @return $this
      */
-    public function setDetailRange($detailRange)
+    public function setDetailRange($detailRange): static
     {
         $this->detailRange = $detailRange;
         return $this;
@@ -193,7 +193,7 @@ class FHIRGoalTarget extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $detailCodeableConcept
      * @return $this
      */
-    public function setDetailCodeableConcept($detailCodeableConcept)
+    public function setDetailCodeableConcept($detailCodeableConcept): static
     {
         $this->detailCodeableConcept = $detailCodeableConcept;
         return $this;
@@ -211,7 +211,7 @@ class FHIRGoalTarget extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $detailString
      * @return $this
      */
-    public function setDetailString($detailString)
+    public function setDetailString($detailString): static
     {
         $this->detailString = $detailString;
         return $this;
@@ -229,7 +229,7 @@ class FHIRGoalTarget extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $detailBoolean
      * @return $this
      */
-    public function setDetailBoolean($detailBoolean)
+    public function setDetailBoolean($detailBoolean): static
     {
         $this->detailBoolean = $detailBoolean;
         return $this;
@@ -247,7 +247,7 @@ class FHIRGoalTarget extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $detailInteger
      * @return $this
      */
-    public function setDetailInteger($detailInteger)
+    public function setDetailInteger($detailInteger): static
     {
         $this->detailInteger = $detailInteger;
         return $this;
@@ -265,7 +265,7 @@ class FHIRGoalTarget extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $detailRatio
      * @return $this
      */
-    public function setDetailRatio($detailRatio)
+    public function setDetailRatio($detailRatio): static
     {
         $this->detailRatio = $detailRatio;
         return $this;
@@ -283,7 +283,7 @@ class FHIRGoalTarget extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $dueDate
      * @return $this
      */
-    public function setDueDate($dueDate)
+    public function setDueDate($dueDate): static
     {
         $this->dueDate = $dueDate;
         return $this;
@@ -301,7 +301,7 @@ class FHIRGoalTarget extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $dueDuration
      * @return $this
      */
-    public function setDueDuration($dueDuration)
+    public function setDueDuration($dueDuration): static
     {
         $this->dueDuration = $dueDuration;
         return $this;

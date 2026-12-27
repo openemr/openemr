@@ -112,7 +112,7 @@ class FHIRCodeSystemFilter extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -132,7 +132,7 @@ class FHIRCodeSystemFilter extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -152,7 +152,7 @@ class FHIRCodeSystemFilter extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRFilterOperator $operator
      * @return $this
      */
-    public function addOperator($operator)
+    public function addOperator($operator): static
     {
         $this->operator[] = $operator;
         return $this;
@@ -172,7 +172,7 @@ class FHIRCodeSystemFilter extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;

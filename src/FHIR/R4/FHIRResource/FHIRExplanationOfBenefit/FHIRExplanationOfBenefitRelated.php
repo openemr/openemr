@@ -106,7 +106,7 @@ class FHIRExplanationOfBenefitRelated extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $claim
      * @return $this
      */
-    public function setClaim($claim)
+    public function setClaim($claim): static
     {
         $this->claim = $claim;
         return $this;
@@ -126,7 +126,7 @@ class FHIRExplanationOfBenefitRelated extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $relationship
      * @return $this
      */
-    public function setRelationship($relationship)
+    public function setRelationship($relationship): static
     {
         $this->relationship = $relationship;
         return $this;
@@ -146,7 +146,7 @@ class FHIRExplanationOfBenefitRelated extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $reference
      * @return $this
      */
-    public function setReference($reference)
+    public function setReference($reference): static
     {
         $this->reference = $reference;
         return $this;

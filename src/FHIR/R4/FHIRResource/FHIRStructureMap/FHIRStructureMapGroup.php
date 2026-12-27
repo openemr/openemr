@@ -124,7 +124,7 @@ class FHIRStructureMapGroup extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -144,7 +144,7 @@ class FHIRStructureMapGroup extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $extends
      * @return $this
      */
-    public function setExtends($extends)
+    public function setExtends($extends): static
     {
         $this->extends = $extends;
         return $this;
@@ -164,7 +164,7 @@ class FHIRStructureMapGroup extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRStructureMapGroupTypeMode $typeMode
      * @return $this
      */
-    public function setTypeMode($typeMode)
+    public function setTypeMode($typeMode): static
     {
         $this->typeMode = $typeMode;
         return $this;
@@ -184,7 +184,7 @@ class FHIRStructureMapGroup extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $documentation
      * @return $this
      */
-    public function setDocumentation($documentation)
+    public function setDocumentation($documentation): static
     {
         $this->documentation = $documentation;
         return $this;
@@ -204,7 +204,7 @@ class FHIRStructureMapGroup extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRStructureMap\FHIRStructureMapInput $input
      * @return $this
      */
-    public function addInput($input)
+    public function addInput($input): static
     {
         $this->input[] = $input;
         return $this;
@@ -224,7 +224,7 @@ class FHIRStructureMapGroup extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRStructureMap\FHIRStructureMapRule $rule
      * @return $this
      */
-    public function addRule($rule)
+    public function addRule($rule): static
     {
         $this->rule[] = $rule;
         return $this;

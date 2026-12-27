@@ -118,7 +118,7 @@ class FHIRMolecularSequenceStructureVariant extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $variantType
      * @return $this
      */
-    public function setVariantType($variantType)
+    public function setVariantType($variantType): static
     {
         $this->variantType = $variantType;
         return $this;
@@ -138,7 +138,7 @@ class FHIRMolecularSequenceStructureVariant extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $exact
      * @return $this
      */
-    public function setExact($exact)
+    public function setExact($exact): static
     {
         $this->exact = $exact;
         return $this;
@@ -158,7 +158,7 @@ class FHIRMolecularSequenceStructureVariant extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $length
      * @return $this
      */
-    public function setLength($length)
+    public function setLength($length): static
     {
         $this->length = $length;
         return $this;
@@ -178,7 +178,7 @@ class FHIRMolecularSequenceStructureVariant extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMolecularSequence\FHIRMolecularSequenceOuter $outer
      * @return $this
      */
-    public function setOuter($outer)
+    public function setOuter($outer): static
     {
         $this->outer = $outer;
         return $this;
@@ -198,7 +198,7 @@ class FHIRMolecularSequenceStructureVariant extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMolecularSequence\FHIRMolecularSequenceInner $inner
      * @return $this
      */
-    public function setInner($inner)
+    public function setInner($inner): static
     {
         $this->inner = $inner;
         return $this;

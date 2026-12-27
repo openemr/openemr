@@ -101,7 +101,7 @@ class FHIRDataRequirementSort extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $path
      * @return $this
      */
-    public function setPath($path)
+    public function setPath($path): static
     {
         $this->path = $path;
         return $this;
@@ -121,7 +121,7 @@ class FHIRDataRequirementSort extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSortDirection $direction
      * @return $this
      */
-    public function setDirection($direction)
+    public function setDirection($direction): static
     {
         $this->direction = $direction;
         return $this;

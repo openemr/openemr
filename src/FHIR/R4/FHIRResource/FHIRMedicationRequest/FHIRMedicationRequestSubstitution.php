@@ -102,7 +102,7 @@ class FHIRMedicationRequestSubstitution extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $allowedBoolean
      * @return $this
      */
-    public function setAllowedBoolean($allowedBoolean)
+    public function setAllowedBoolean($allowedBoolean): static
     {
         $this->allowedBoolean = $allowedBoolean;
         return $this;
@@ -120,7 +120,7 @@ class FHIRMedicationRequestSubstitution extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $allowedCodeableConcept
      * @return $this
      */
-    public function setAllowedCodeableConcept($allowedCodeableConcept)
+    public function setAllowedCodeableConcept($allowedCodeableConcept): static
     {
         $this->allowedCodeableConcept = $allowedCodeableConcept;
         return $this;
@@ -140,7 +140,7 @@ class FHIRMedicationRequestSubstitution extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $reason
      * @return $this
      */
-    public function setReason($reason)
+    public function setReason($reason): static
     {
         $this->reason = $reason;
         return $this;

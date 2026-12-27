@@ -106,7 +106,7 @@ class FHIREffectEvidenceSynthesisSampleSize extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -126,7 +126,7 @@ class FHIREffectEvidenceSynthesisSampleSize extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $numberOfStudies
      * @return $this
      */
-    public function setNumberOfStudies($numberOfStudies)
+    public function setNumberOfStudies($numberOfStudies): static
     {
         $this->numberOfStudies = $numberOfStudies;
         return $this;
@@ -146,7 +146,7 @@ class FHIREffectEvidenceSynthesisSampleSize extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $numberOfParticipants
      * @return $this
      */
-    public function setNumberOfParticipants($numberOfParticipants)
+    public function setNumberOfParticipants($numberOfParticipants): static
     {
         $this->numberOfParticipants = $numberOfParticipants;
         return $this;

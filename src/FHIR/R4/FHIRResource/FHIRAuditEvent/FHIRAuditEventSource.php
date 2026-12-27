@@ -106,7 +106,7 @@ class FHIRAuditEventSource extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $site
      * @return $this
      */
-    public function setSite($site)
+    public function setSite($site): static
     {
         $this->site = $site;
         return $this;
@@ -126,7 +126,7 @@ class FHIRAuditEventSource extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $observer
      * @return $this
      */
-    public function setObserver($observer)
+    public function setObserver($observer): static
     {
         $this->observer = $observer;
         return $this;
@@ -146,7 +146,7 @@ class FHIRAuditEventSource extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $type
      * @return $this
      */
-    public function addType($type)
+    public function addType($type): static
     {
         $this->type[] = $type;
         return $this;

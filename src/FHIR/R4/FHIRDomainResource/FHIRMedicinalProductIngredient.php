@@ -125,7 +125,7 @@ class FHIRMedicinalProductIngredient extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -145,7 +145,7 @@ class FHIRMedicinalProductIngredient extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $role
      * @return $this
      */
-    public function setRole($role)
+    public function setRole($role): static
     {
         $this->role = $role;
         return $this;
@@ -165,7 +165,7 @@ class FHIRMedicinalProductIngredient extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $allergenicIndicator
      * @return $this
      */
-    public function setAllergenicIndicator($allergenicIndicator)
+    public function setAllergenicIndicator($allergenicIndicator): static
     {
         $this->allergenicIndicator = $allergenicIndicator;
         return $this;
@@ -185,7 +185,7 @@ class FHIRMedicinalProductIngredient extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $manufacturer
      * @return $this
      */
-    public function addManufacturer($manufacturer)
+    public function addManufacturer($manufacturer): static
     {
         $this->manufacturer[] = $manufacturer;
         return $this;
@@ -205,7 +205,7 @@ class FHIRMedicinalProductIngredient extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductIngredient\FHIRMedicinalProductIngredientSpecifiedSubstance $specifiedSubstance
      * @return $this
      */
-    public function addSpecifiedSubstance($specifiedSubstance)
+    public function addSpecifiedSubstance($specifiedSubstance): static
     {
         $this->specifiedSubstance[] = $specifiedSubstance;
         return $this;
@@ -225,7 +225,7 @@ class FHIRMedicinalProductIngredient extends FHIRDomainResource implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductIngredient\FHIRMedicinalProductIngredientSubstance $substance
      * @return $this
      */
-    public function setSubstance($substance)
+    public function setSubstance($substance): static
     {
         $this->substance = $substance;
         return $this;

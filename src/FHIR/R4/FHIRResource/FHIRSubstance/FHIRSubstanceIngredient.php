@@ -104,7 +104,7 @@ class FHIRSubstanceIngredient extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -122,7 +122,7 @@ class FHIRSubstanceIngredient extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $substanceCodeableConcept
      * @return $this
      */
-    public function setSubstanceCodeableConcept($substanceCodeableConcept)
+    public function setSubstanceCodeableConcept($substanceCodeableConcept): static
     {
         $this->substanceCodeableConcept = $substanceCodeableConcept;
         return $this;
@@ -140,7 +140,7 @@ class FHIRSubstanceIngredient extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $substanceReference
      * @return $this
      */
-    public function setSubstanceReference($substanceReference)
+    public function setSubstanceReference($substanceReference): static
     {
         $this->substanceReference = $substanceReference;
         return $this;

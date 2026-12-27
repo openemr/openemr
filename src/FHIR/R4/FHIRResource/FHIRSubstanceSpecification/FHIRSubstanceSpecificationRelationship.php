@@ -146,7 +146,7 @@ class FHIRSubstanceSpecificationRelationship extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $substanceReference
      * @return $this
      */
-    public function setSubstanceReference($substanceReference)
+    public function setSubstanceReference($substanceReference): static
     {
         $this->substanceReference = $substanceReference;
         return $this;
@@ -164,7 +164,7 @@ class FHIRSubstanceSpecificationRelationship extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $substanceCodeableConcept
      * @return $this
      */
-    public function setSubstanceCodeableConcept($substanceCodeableConcept)
+    public function setSubstanceCodeableConcept($substanceCodeableConcept): static
     {
         $this->substanceCodeableConcept = $substanceCodeableConcept;
         return $this;
@@ -184,7 +184,7 @@ class FHIRSubstanceSpecificationRelationship extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $relationship
      * @return $this
      */
-    public function setRelationship($relationship)
+    public function setRelationship($relationship): static
     {
         $this->relationship = $relationship;
         return $this;
@@ -204,7 +204,7 @@ class FHIRSubstanceSpecificationRelationship extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $isDefining
      * @return $this
      */
-    public function setIsDefining($isDefining)
+    public function setIsDefining($isDefining): static
     {
         $this->isDefining = $isDefining;
         return $this;
@@ -222,7 +222,7 @@ class FHIRSubstanceSpecificationRelationship extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $amountQuantity
      * @return $this
      */
-    public function setAmountQuantity($amountQuantity)
+    public function setAmountQuantity($amountQuantity): static
     {
         $this->amountQuantity = $amountQuantity;
         return $this;
@@ -240,7 +240,7 @@ class FHIRSubstanceSpecificationRelationship extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $amountRange
      * @return $this
      */
-    public function setAmountRange($amountRange)
+    public function setAmountRange($amountRange): static
     {
         $this->amountRange = $amountRange;
         return $this;
@@ -258,7 +258,7 @@ class FHIRSubstanceSpecificationRelationship extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $amountRatio
      * @return $this
      */
-    public function setAmountRatio($amountRatio)
+    public function setAmountRatio($amountRatio): static
     {
         $this->amountRatio = $amountRatio;
         return $this;
@@ -276,7 +276,7 @@ class FHIRSubstanceSpecificationRelationship extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $amountString
      * @return $this
      */
-    public function setAmountString($amountString)
+    public function setAmountString($amountString): static
     {
         $this->amountString = $amountString;
         return $this;
@@ -296,7 +296,7 @@ class FHIRSubstanceSpecificationRelationship extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $amountRatioLowLimit
      * @return $this
      */
-    public function setAmountRatioLowLimit($amountRatioLowLimit)
+    public function setAmountRatioLowLimit($amountRatioLowLimit): static
     {
         $this->amountRatioLowLimit = $amountRatioLowLimit;
         return $this;
@@ -316,7 +316,7 @@ class FHIRSubstanceSpecificationRelationship extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $amountType
      * @return $this
      */
-    public function setAmountType($amountType)
+    public function setAmountType($amountType): static
     {
         $this->amountType = $amountType;
         return $this;
@@ -336,7 +336,7 @@ class FHIRSubstanceSpecificationRelationship extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $source
      * @return $this
      */
-    public function addSource($source)
+    public function addSource($source): static
     {
         $this->source[] = $source;
         return $this;

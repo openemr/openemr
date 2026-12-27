@@ -112,7 +112,7 @@ class FHIRMedicationDispenseSubstitution extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $wasSubstituted
      * @return $this
      */
-    public function setWasSubstituted($wasSubstituted)
+    public function setWasSubstituted($wasSubstituted): static
     {
         $this->wasSubstituted = $wasSubstituted;
         return $this;
@@ -132,7 +132,7 @@ class FHIRMedicationDispenseSubstitution extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -152,7 +152,7 @@ class FHIRMedicationDispenseSubstitution extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $reason
      * @return $this
      */
-    public function addReason($reason)
+    public function addReason($reason): static
     {
         $this->reason[] = $reason;
         return $this;
@@ -172,7 +172,7 @@ class FHIRMedicationDispenseSubstitution extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $responsibleParty
      * @return $this
      */
-    public function addResponsibleParty($responsibleParty)
+    public function addResponsibleParty($responsibleParty): static
     {
         $this->responsibleParty[] = $responsibleParty;
         return $this;

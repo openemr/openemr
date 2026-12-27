@@ -124,7 +124,7 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -144,7 +144,7 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -164,7 +164,7 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $coverageArea
      * @return $this
      */
-    public function addCoverageArea($coverageArea)
+    public function addCoverageArea($coverageArea): static
     {
         $this->coverageArea[] = $coverageArea;
         return $this;
@@ -184,7 +184,7 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $network
      * @return $this
      */
-    public function addNetwork($network)
+    public function addNetwork($network): static
     {
         $this->network[] = $network;
         return $this;
@@ -204,7 +204,7 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRInsurancePlan\FHIRInsurancePlanGeneralCost $generalCost
      * @return $this
      */
-    public function addGeneralCost($generalCost)
+    public function addGeneralCost($generalCost): static
     {
         $this->generalCost[] = $generalCost;
         return $this;
@@ -224,7 +224,7 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRInsurancePlan\FHIRInsurancePlanSpecificCost $specificCost
      * @return $this
      */
-    public function addSpecificCost($specificCost)
+    public function addSpecificCost($specificCost): static
     {
         $this->specificCost[] = $specificCost;
         return $this;

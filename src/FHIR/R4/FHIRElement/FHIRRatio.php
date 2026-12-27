@@ -101,7 +101,7 @@ class FHIRRatio extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $numerator
      * @return $this
      */
-    public function setNumerator($numerator)
+    public function setNumerator($numerator): static
     {
         $this->numerator = $numerator;
         return $this;
@@ -121,7 +121,7 @@ class FHIRRatio extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $denominator
      * @return $this
      */
-    public function setDenominator($denominator)
+    public function setDenominator($denominator): static
     {
         $this->denominator = $denominator;
         return $this;

@@ -76,9 +76,9 @@ class FormQuestionnaireAssessment extends BaseForm
 
     /**
      * @param mixed $response_id
-     * @return FormQuestionnaireAssessment
+     * @return $this
      */
-    public function setResponseId($response_id)
+    public function setResponseId($response_id): static
     {
         $this->response_id = $response_id;
         return $this;
@@ -91,9 +91,9 @@ class FormQuestionnaireAssessment extends BaseForm
 
     /**
      * @param mixed $activity
-     * @return FormQuestionnaireAssessment
+     * @return $this
      */
-    public function setActivity($activity)
+    public function setActivity($activity): static
     {
         $this->activity = $activity;
         return $this;
@@ -106,9 +106,9 @@ class FormQuestionnaireAssessment extends BaseForm
 
     /**
      * @param mixed $copyright
-     * @return FormQuestionnaireAssessment
+     * @return $this
      */
-    public function setCopyright($copyright)
+    public function setCopyright($copyright): static
     {
         $this->copyright = $copyright;
         return $this;
@@ -121,9 +121,9 @@ class FormQuestionnaireAssessment extends BaseForm
 
     /**
      * @param mixed $response_meta
-     * @return FormQuestionnaireAssessment
+     * @return $this
      */
-    public function setResponseMeta($response_meta)
+    public function setResponseMeta($response_meta): static
     {
         $this->response_meta = $response_meta;
         return $this;
@@ -136,9 +136,9 @@ class FormQuestionnaireAssessment extends BaseForm
 
     /**
      * @param mixed $questionnaire_id
-     * @return FormQuestionnaireAssessment
+     * @return $this
      */
-    public function setQuestionnaireId($questionnaire_id)
+    public function setQuestionnaireId($questionnaire_id): static
     {
         $this->questionnaire_id = $questionnaire_id;
         return $this;
@@ -151,9 +151,9 @@ class FormQuestionnaireAssessment extends BaseForm
 
     /**
      * @param mixed $questionnaire_response
-     * @return FormQuestionnaireAssessment
+     * @return $this
      */
-    public function setQuestionnaireResponse($questionnaire_response)
+    public function setQuestionnaireResponse($questionnaire_response): static
     {
         $this->questionnaire_response = $questionnaire_response;
         return $this;
@@ -166,9 +166,9 @@ class FormQuestionnaireAssessment extends BaseForm
 
     /**
      * @param mixed $lform
-     * @return FormQuestionnaireAssessment
+     * @return $this
      */
-    public function setLform($lform)
+    public function setLform($lform): static
     {
         $this->lform = $lform;
         return $this;
@@ -181,9 +181,9 @@ class FormQuestionnaireAssessment extends BaseForm
 
     /**
      * @param mixed $lform_response
-     * @return FormQuestionnaireAssessment
+     * @return $this
      */
-    public function setLformResponse($lform_response)
+    public function setLformResponse($lform_response): static
     {
         $this->lform_response = $lform_response;
         return $this;
@@ -196,9 +196,9 @@ class FormQuestionnaireAssessment extends BaseForm
 
     /**
      * @param mixed $questionnaire
-     * @return FormQuestionnaireAssessment
+     * @return $this
      */
-    public function setQuestionnaire($questionnaire)
+    public function setQuestionnaire($questionnaire): static
     {
         $this->questionnaire = $questionnaire;
         return $this;

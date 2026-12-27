@@ -167,7 +167,7 @@ class FHIRSubstanceSourceMaterial extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $sourceMaterialClass
      * @return $this
      */
-    public function setSourceMaterialClass($sourceMaterialClass)
+    public function setSourceMaterialClass($sourceMaterialClass): static
     {
         $this->sourceMaterialClass = $sourceMaterialClass;
         return $this;
@@ -187,7 +187,7 @@ class FHIRSubstanceSourceMaterial extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $sourceMaterialType
      * @return $this
      */
-    public function setSourceMaterialType($sourceMaterialType)
+    public function setSourceMaterialType($sourceMaterialType): static
     {
         $this->sourceMaterialType = $sourceMaterialType;
         return $this;
@@ -207,7 +207,7 @@ class FHIRSubstanceSourceMaterial extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $sourceMaterialState
      * @return $this
      */
-    public function setSourceMaterialState($sourceMaterialState)
+    public function setSourceMaterialState($sourceMaterialState): static
     {
         $this->sourceMaterialState = $sourceMaterialState;
         return $this;
@@ -227,7 +227,7 @@ class FHIRSubstanceSourceMaterial extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $organismId
      * @return $this
      */
-    public function setOrganismId($organismId)
+    public function setOrganismId($organismId): static
     {
         $this->organismId = $organismId;
         return $this;
@@ -247,7 +247,7 @@ class FHIRSubstanceSourceMaterial extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $organismName
      * @return $this
      */
-    public function setOrganismName($organismName)
+    public function setOrganismName($organismName): static
     {
         $this->organismName = $organismName;
         return $this;
@@ -267,7 +267,7 @@ class FHIRSubstanceSourceMaterial extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $parentSubstanceId
      * @return $this
      */
-    public function addParentSubstanceId($parentSubstanceId)
+    public function addParentSubstanceId($parentSubstanceId): static
     {
         $this->parentSubstanceId[] = $parentSubstanceId;
         return $this;
@@ -287,7 +287,7 @@ class FHIRSubstanceSourceMaterial extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $parentSubstanceName
      * @return $this
      */
-    public function addParentSubstanceName($parentSubstanceName)
+    public function addParentSubstanceName($parentSubstanceName): static
     {
         $this->parentSubstanceName[] = $parentSubstanceName;
         return $this;
@@ -307,7 +307,7 @@ class FHIRSubstanceSourceMaterial extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $countryOfOrigin
      * @return $this
      */
-    public function addCountryOfOrigin($countryOfOrigin)
+    public function addCountryOfOrigin($countryOfOrigin): static
     {
         $this->countryOfOrigin[] = $countryOfOrigin;
         return $this;
@@ -327,7 +327,7 @@ class FHIRSubstanceSourceMaterial extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $geographicalLocation
      * @return $this
      */
-    public function addGeographicalLocation($geographicalLocation)
+    public function addGeographicalLocation($geographicalLocation): static
     {
         $this->geographicalLocation[] = $geographicalLocation;
         return $this;
@@ -347,7 +347,7 @@ class FHIRSubstanceSourceMaterial extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $developmentStage
      * @return $this
      */
-    public function setDevelopmentStage($developmentStage)
+    public function setDevelopmentStage($developmentStage): static
     {
         $this->developmentStage = $developmentStage;
         return $this;
@@ -367,7 +367,7 @@ class FHIRSubstanceSourceMaterial extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSourceMaterial\FHIRSubstanceSourceMaterialFractionDescription $fractionDescription
      * @return $this
      */
-    public function addFractionDescription($fractionDescription)
+    public function addFractionDescription($fractionDescription): static
     {
         $this->fractionDescription[] = $fractionDescription;
         return $this;
@@ -387,7 +387,7 @@ class FHIRSubstanceSourceMaterial extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSourceMaterial\FHIRSubstanceSourceMaterialOrganism $organism
      * @return $this
      */
-    public function setOrganism($organism)
+    public function setOrganism($organism): static
     {
         $this->organism = $organism;
         return $this;
@@ -407,7 +407,7 @@ class FHIRSubstanceSourceMaterial extends FHIRDomainResource implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSourceMaterial\FHIRSubstanceSourceMaterialPartDescription $partDescription
      * @return $this
      */
-    public function addPartDescription($partDescription)
+    public function addPartDescription($partDescription): static
     {
         $this->partDescription[] = $partDescription;
         return $this;

@@ -124,7 +124,7 @@ class FHIRMolecularSequenceVariant extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $start
      * @return $this
      */
-    public function setStart($start)
+    public function setStart($start): static
     {
         $this->start = $start;
         return $this;
@@ -144,7 +144,7 @@ class FHIRMolecularSequenceVariant extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $end
      * @return $this
      */
-    public function setEnd($end)
+    public function setEnd($end): static
     {
         $this->end = $end;
         return $this;
@@ -164,7 +164,7 @@ class FHIRMolecularSequenceVariant extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $observedAllele
      * @return $this
      */
-    public function setObservedAllele($observedAllele)
+    public function setObservedAllele($observedAllele): static
     {
         $this->observedAllele = $observedAllele;
         return $this;
@@ -184,7 +184,7 @@ class FHIRMolecularSequenceVariant extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $referenceAllele
      * @return $this
      */
-    public function setReferenceAllele($referenceAllele)
+    public function setReferenceAllele($referenceAllele): static
     {
         $this->referenceAllele = $referenceAllele;
         return $this;
@@ -204,7 +204,7 @@ class FHIRMolecularSequenceVariant extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $cigar
      * @return $this
      */
-    public function setCigar($cigar)
+    public function setCigar($cigar): static
     {
         $this->cigar = $cigar;
         return $this;
@@ -224,7 +224,7 @@ class FHIRMolecularSequenceVariant extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $variantPointer
      * @return $this
      */
-    public function setVariantPointer($variantPointer)
+    public function setVariantPointer($variantPointer): static
     {
         $this->variantPointer = $variantPointer;
         return $this;

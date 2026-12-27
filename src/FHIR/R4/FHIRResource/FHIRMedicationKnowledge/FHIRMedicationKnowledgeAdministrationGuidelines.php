@@ -110,7 +110,7 @@ class FHIRMedicationKnowledgeAdministrationGuidelines extends FHIRBackboneElemen
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeDosage $dosage
      * @return $this
      */
-    public function addDosage($dosage)
+    public function addDosage($dosage): static
     {
         $this->dosage[] = $dosage;
         return $this;
@@ -128,7 +128,7 @@ class FHIRMedicationKnowledgeAdministrationGuidelines extends FHIRBackboneElemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $indicationCodeableConcept
      * @return $this
      */
-    public function setIndicationCodeableConcept($indicationCodeableConcept)
+    public function setIndicationCodeableConcept($indicationCodeableConcept): static
     {
         $this->indicationCodeableConcept = $indicationCodeableConcept;
         return $this;
@@ -146,7 +146,7 @@ class FHIRMedicationKnowledgeAdministrationGuidelines extends FHIRBackboneElemen
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $indicationReference
      * @return $this
      */
-    public function setIndicationReference($indicationReference)
+    public function setIndicationReference($indicationReference): static
     {
         $this->indicationReference = $indicationReference;
         return $this;
@@ -166,7 +166,7 @@ class FHIRMedicationKnowledgeAdministrationGuidelines extends FHIRBackboneElemen
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgePatientCharacteristics $patientCharacteristics
      * @return $this
      */
-    public function addPatientCharacteristics($patientCharacteristics)
+    public function addPatientCharacteristics($patientCharacteristics): static
     {
         $this->patientCharacteristics[] = $patientCharacteristics;
         return $this;

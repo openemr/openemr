@@ -136,7 +136,7 @@ class FHIRSubstanceSourceMaterialOrganism extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $family
      * @return $this
      */
-    public function setFamily($family)
+    public function setFamily($family): static
     {
         $this->family = $family;
         return $this;
@@ -156,7 +156,7 @@ class FHIRSubstanceSourceMaterialOrganism extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $genus
      * @return $this
      */
-    public function setGenus($genus)
+    public function setGenus($genus): static
     {
         $this->genus = $genus;
         return $this;
@@ -176,7 +176,7 @@ class FHIRSubstanceSourceMaterialOrganism extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $species
      * @return $this
      */
-    public function setSpecies($species)
+    public function setSpecies($species): static
     {
         $this->species = $species;
         return $this;
@@ -196,7 +196,7 @@ class FHIRSubstanceSourceMaterialOrganism extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $intraspecificType
      * @return $this
      */
-    public function setIntraspecificType($intraspecificType)
+    public function setIntraspecificType($intraspecificType): static
     {
         $this->intraspecificType = $intraspecificType;
         return $this;
@@ -216,7 +216,7 @@ class FHIRSubstanceSourceMaterialOrganism extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $intraspecificDescription
      * @return $this
      */
-    public function setIntraspecificDescription($intraspecificDescription)
+    public function setIntraspecificDescription($intraspecificDescription): static
     {
         $this->intraspecificDescription = $intraspecificDescription;
         return $this;
@@ -236,7 +236,7 @@ class FHIRSubstanceSourceMaterialOrganism extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSourceMaterial\FHIRSubstanceSourceMaterialAuthor $author
      * @return $this
      */
-    public function addAuthor($author)
+    public function addAuthor($author): static
     {
         $this->author[] = $author;
         return $this;
@@ -256,7 +256,7 @@ class FHIRSubstanceSourceMaterialOrganism extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSourceMaterial\FHIRSubstanceSourceMaterialHybrid $hybrid
      * @return $this
      */
-    public function setHybrid($hybrid)
+    public function setHybrid($hybrid): static
     {
         $this->hybrid = $hybrid;
         return $this;
@@ -276,7 +276,7 @@ class FHIRSubstanceSourceMaterialOrganism extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSourceMaterial\FHIRSubstanceSourceMaterialOrganismGeneral $organismGeneral
      * @return $this
      */
-    public function setOrganismGeneral($organismGeneral)
+    public function setOrganismGeneral($organismGeneral): static
     {
         $this->organismGeneral = $organismGeneral;
         return $this;

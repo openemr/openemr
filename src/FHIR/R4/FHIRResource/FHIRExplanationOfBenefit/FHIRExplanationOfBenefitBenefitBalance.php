@@ -136,7 +136,7 @@ class FHIRExplanationOfBenefitBenefitBalance extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function setCategory($category)
+    public function setCategory($category): static
     {
         $this->category = $category;
         return $this;
@@ -156,7 +156,7 @@ class FHIRExplanationOfBenefitBenefitBalance extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $excluded
      * @return $this
      */
-    public function setExcluded($excluded)
+    public function setExcluded($excluded): static
     {
         $this->excluded = $excluded;
         return $this;
@@ -176,7 +176,7 @@ class FHIRExplanationOfBenefitBenefitBalance extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -196,7 +196,7 @@ class FHIRExplanationOfBenefitBenefitBalance extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -216,7 +216,7 @@ class FHIRExplanationOfBenefitBenefitBalance extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $network
      * @return $this
      */
-    public function setNetwork($network)
+    public function setNetwork($network): static
     {
         $this->network = $network;
         return $this;
@@ -236,7 +236,7 @@ class FHIRExplanationOfBenefitBenefitBalance extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $unit
      * @return $this
      */
-    public function setUnit($unit)
+    public function setUnit($unit): static
     {
         $this->unit = $unit;
         return $this;
@@ -256,7 +256,7 @@ class FHIRExplanationOfBenefitBenefitBalance extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $term
      * @return $this
      */
-    public function setTerm($term)
+    public function setTerm($term): static
     {
         $this->term = $term;
         return $this;
@@ -276,7 +276,7 @@ class FHIRExplanationOfBenefitBenefitBalance extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRExplanationOfBenefit\FHIRExplanationOfBenefitFinancial $financial
      * @return $this
      */
-    public function addFinancial($financial)
+    public function addFinancial($financial): static
     {
         $this->financial[] = $financial;
         return $this;

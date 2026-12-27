@@ -91,9 +91,9 @@ class FormVitalDetails extends ORDataObject
 
     /**
      * @param mixed $id
-     * @return FormVitalDetails
+     * @return $this
      */
-    public function set_id($id)
+    public function set_id($id): static
     {
         $this->id = $id;
         return $this;
@@ -215,9 +215,9 @@ class FormVitalDetails extends ORDataObject
 
     /**
      * @param string $reason_code
-     * @return FormVitalDetails
+     * @return $this
      */
-    public function set_reason_code($reason_code)
+    public function set_reason_code($reason_code): static
     {
         $this->reason_code = $reason_code;
         return $this;
@@ -233,9 +233,9 @@ class FormVitalDetails extends ORDataObject
 
     /**
      * @param string $reason_status
-     * @return FormVitalDetails
+     * @return $this
      */
-    public function set_reason_status($reason_status)
+    public function set_reason_status($reason_status): static
     {
         $this->reason_status = $reason_status;
         return $this;
@@ -251,9 +251,9 @@ class FormVitalDetails extends ORDataObject
 
     /**
      * @param string $reason_status_code
-     * @return FormVitalDetails
+     * @return $this
      */
-    public function set_reason_description($reason_description)
+    public function set_reason_description($reason_description): static
     {
         $this->reason_description = $reason_description;
         return $this;

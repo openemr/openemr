@@ -118,7 +118,7 @@ class FHIRNamingSystemUniqueId extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRNamingSystemIdentifierType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -138,7 +138,7 @@ class FHIRNamingSystemUniqueId extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;
@@ -158,7 +158,7 @@ class FHIRNamingSystemUniqueId extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $preferred
      * @return $this
      */
-    public function setPreferred($preferred)
+    public function setPreferred($preferred): static
     {
         $this->preferred = $preferred;
         return $this;
@@ -178,7 +178,7 @@ class FHIRNamingSystemUniqueId extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $comment
      * @return $this
      */
-    public function setComment($comment)
+    public function setComment($comment): static
     {
         $this->comment = $comment;
         return $this;
@@ -198,7 +198,7 @@ class FHIRNamingSystemUniqueId extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;

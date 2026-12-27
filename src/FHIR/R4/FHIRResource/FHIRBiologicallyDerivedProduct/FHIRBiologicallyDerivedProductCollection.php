@@ -111,7 +111,7 @@ class FHIRBiologicallyDerivedProductCollection extends FHIRBackboneElement imple
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $collector
      * @return $this
      */
-    public function setCollector($collector)
+    public function setCollector($collector): static
     {
         $this->collector = $collector;
         return $this;
@@ -131,7 +131,7 @@ class FHIRBiologicallyDerivedProductCollection extends FHIRBackboneElement imple
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $source
      * @return $this
      */
-    public function setSource($source)
+    public function setSource($source): static
     {
         $this->source = $source;
         return $this;
@@ -149,7 +149,7 @@ class FHIRBiologicallyDerivedProductCollection extends FHIRBackboneElement imple
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $collectedDateTime
      * @return $this
      */
-    public function setCollectedDateTime($collectedDateTime)
+    public function setCollectedDateTime($collectedDateTime): static
     {
         $this->collectedDateTime = $collectedDateTime;
         return $this;
@@ -167,7 +167,7 @@ class FHIRBiologicallyDerivedProductCollection extends FHIRBackboneElement imple
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $collectedPeriod
      * @return $this
      */
-    public function setCollectedPeriod($collectedPeriod)
+    public function setCollectedPeriod($collectedPeriod): static
     {
         $this->collectedPeriod = $collectedPeriod;
         return $this;

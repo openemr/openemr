@@ -122,7 +122,7 @@ class FHIRQuestionnaireAnswerOption extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $valueInteger
      * @return $this
      */
-    public function setValueInteger($valueInteger)
+    public function setValueInteger($valueInteger): static
     {
         $this->valueInteger = $valueInteger;
         return $this;
@@ -140,7 +140,7 @@ class FHIRQuestionnaireAnswerOption extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $valueDate
      * @return $this
      */
-    public function setValueDate($valueDate)
+    public function setValueDate($valueDate): static
     {
         $this->valueDate = $valueDate;
         return $this;
@@ -158,7 +158,7 @@ class FHIRQuestionnaireAnswerOption extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTime $valueTime
      * @return $this
      */
-    public function setValueTime($valueTime)
+    public function setValueTime($valueTime): static
     {
         $this->valueTime = $valueTime;
         return $this;
@@ -176,7 +176,7 @@ class FHIRQuestionnaireAnswerOption extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $valueString
      * @return $this
      */
-    public function setValueString($valueString)
+    public function setValueString($valueString): static
     {
         $this->valueString = $valueString;
         return $this;
@@ -194,7 +194,7 @@ class FHIRQuestionnaireAnswerOption extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $valueCoding
      * @return $this
      */
-    public function setValueCoding($valueCoding)
+    public function setValueCoding($valueCoding): static
     {
         $this->valueCoding = $valueCoding;
         return $this;
@@ -212,7 +212,7 @@ class FHIRQuestionnaireAnswerOption extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $valueReference
      * @return $this
      */
-    public function setValueReference($valueReference)
+    public function setValueReference($valueReference): static
     {
         $this->valueReference = $valueReference;
         return $this;
@@ -232,7 +232,7 @@ class FHIRQuestionnaireAnswerOption extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $initialSelected
      * @return $this
      */
-    public function setInitialSelected($initialSelected)
+    public function setInitialSelected($initialSelected): static
     {
         $this->initialSelected = $initialSelected;
         return $this;

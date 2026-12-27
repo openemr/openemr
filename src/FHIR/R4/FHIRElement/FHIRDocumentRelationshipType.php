@@ -92,7 +92,7 @@ class FHIRDocumentRelationshipType extends FHIRElement implements \JsonSerializa
      * @param string $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;

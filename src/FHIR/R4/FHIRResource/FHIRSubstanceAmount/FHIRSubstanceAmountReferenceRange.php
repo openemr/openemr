@@ -101,7 +101,7 @@ class FHIRSubstanceAmountReferenceRange extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $lowLimit
      * @return $this
      */
-    public function setLowLimit($lowLimit)
+    public function setLowLimit($lowLimit): static
     {
         $this->lowLimit = $lowLimit;
         return $this;
@@ -121,7 +121,7 @@ class FHIRSubstanceAmountReferenceRange extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $highLimit
      * @return $this
      */
-    public function setHighLimit($highLimit)
+    public function setHighLimit($highLimit): static
     {
         $this->highLimit = $highLimit;
         return $this;

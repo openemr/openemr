@@ -124,7 +124,7 @@ class FHIRMolecularSequenceRepository extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRepositoryType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -144,7 +144,7 @@ class FHIRMolecularSequenceRepository extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $url
      * @return $this
      */
-    public function setUrl($url)
+    public function setUrl($url): static
     {
         $this->url = $url;
         return $this;
@@ -164,7 +164,7 @@ class FHIRMolecularSequenceRepository extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -184,7 +184,7 @@ class FHIRMolecularSequenceRepository extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $datasetId
      * @return $this
      */
-    public function setDatasetId($datasetId)
+    public function setDatasetId($datasetId): static
     {
         $this->datasetId = $datasetId;
         return $this;
@@ -204,7 +204,7 @@ class FHIRMolecularSequenceRepository extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $variantsetId
      * @return $this
      */
-    public function setVariantsetId($variantsetId)
+    public function setVariantsetId($variantsetId): static
     {
         $this->variantsetId = $variantsetId;
         return $this;
@@ -224,7 +224,7 @@ class FHIRMolecularSequenceRepository extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $readsetId
      * @return $this
      */
-    public function setReadsetId($readsetId)
+    public function setReadsetId($readsetId): static
     {
         $this->readsetId = $readsetId;
         return $this;

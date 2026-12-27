@@ -149,7 +149,7 @@ class FHIRAddress extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAddressUse $use
      * @return $this
      */
-    public function setUse($use)
+    public function setUse($use): static
     {
         $this->use = $use;
         return $this;
@@ -169,7 +169,7 @@ class FHIRAddress extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAddressType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -189,7 +189,7 @@ class FHIRAddress extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $text
      * @return $this
      */
-    public function setText($text)
+    public function setText($text): static
     {
         $this->text = $text;
         return $this;
@@ -209,7 +209,7 @@ class FHIRAddress extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $line
      * @return $this
      */
-    public function addLine($line)
+    public function addLine($line): static
     {
         $this->line[] = $line;
         return $this;
@@ -229,7 +229,7 @@ class FHIRAddress extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $city
      * @return $this
      */
-    public function setCity($city)
+    public function setCity($city): static
     {
         $this->city = $city;
         return $this;
@@ -249,7 +249,7 @@ class FHIRAddress extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $district
      * @return $this
      */
-    public function setDistrict($district)
+    public function setDistrict($district): static
     {
         $this->district = $district;
         return $this;
@@ -269,7 +269,7 @@ class FHIRAddress extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $state
      * @return $this
      */
-    public function setState($state)
+    public function setState($state): static
     {
         $this->state = $state;
         return $this;
@@ -289,7 +289,7 @@ class FHIRAddress extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $postalCode
      * @return $this
      */
-    public function setPostalCode($postalCode)
+    public function setPostalCode($postalCode): static
     {
         $this->postalCode = $postalCode;
         return $this;
@@ -309,7 +309,7 @@ class FHIRAddress extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $country
      * @return $this
      */
-    public function setCountry($country)
+    public function setCountry($country): static
     {
         $this->country = $country;
         return $this;
@@ -329,7 +329,7 @@ class FHIRAddress extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;

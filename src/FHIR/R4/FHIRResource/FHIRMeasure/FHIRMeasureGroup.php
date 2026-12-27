@@ -112,7 +112,7 @@ class FHIRMeasureGroup extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -132,7 +132,7 @@ class FHIRMeasureGroup extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -152,7 +152,7 @@ class FHIRMeasureGroup extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMeasure\FHIRMeasurePopulation $population
      * @return $this
      */
-    public function addPopulation($population)
+    public function addPopulation($population): static
     {
         $this->population[] = $population;
         return $this;
@@ -172,7 +172,7 @@ class FHIRMeasureGroup extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMeasure\FHIRMeasureStratifier $stratifier
      * @return $this
      */
-    public function addStratifier($stratifier)
+    public function addStratifier($stratifier): static
     {
         $this->stratifier[] = $stratifier;
         return $this;

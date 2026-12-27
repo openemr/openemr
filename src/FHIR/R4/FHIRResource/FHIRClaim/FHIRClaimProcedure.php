@@ -122,7 +122,7 @@ class FHIRClaimProcedure extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $sequence
      * @return $this
      */
-    public function setSequence($sequence)
+    public function setSequence($sequence): static
     {
         $this->sequence = $sequence;
         return $this;
@@ -142,7 +142,7 @@ class FHIRClaimProcedure extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function addType($type)
+    public function addType($type): static
     {
         $this->type[] = $type;
         return $this;
@@ -162,7 +162,7 @@ class FHIRClaimProcedure extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -180,7 +180,7 @@ class FHIRClaimProcedure extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $procedureCodeableConcept
      * @return $this
      */
-    public function setProcedureCodeableConcept($procedureCodeableConcept)
+    public function setProcedureCodeableConcept($procedureCodeableConcept): static
     {
         $this->procedureCodeableConcept = $procedureCodeableConcept;
         return $this;
@@ -198,7 +198,7 @@ class FHIRClaimProcedure extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $procedureReference
      * @return $this
      */
-    public function setProcedureReference($procedureReference)
+    public function setProcedureReference($procedureReference): static
     {
         $this->procedureReference = $procedureReference;
         return $this;
@@ -218,7 +218,7 @@ class FHIRClaimProcedure extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $udi
      * @return $this
      */
-    public function addUdi($udi)
+    public function addUdi($udi): static
     {
         $this->udi[] = $udi;
         return $this;

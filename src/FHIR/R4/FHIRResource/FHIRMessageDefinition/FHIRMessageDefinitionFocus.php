@@ -112,7 +112,7 @@ class FHIRMessageDefinitionFocus extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -132,7 +132,7 @@ class FHIRMessageDefinitionFocus extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $profile
      * @return $this
      */
-    public function setProfile($profile)
+    public function setProfile($profile): static
     {
         $this->profile = $profile;
         return $this;
@@ -152,7 +152,7 @@ class FHIRMessageDefinitionFocus extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $min
      * @return $this
      */
-    public function setMin($min)
+    public function setMin($min): static
     {
         $this->min = $min;
         return $this;
@@ -172,7 +172,7 @@ class FHIRMessageDefinitionFocus extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $max
      * @return $this
      */
-    public function setMax($max)
+    public function setMax($max): static
     {
         $this->max = $max;
         return $this;

@@ -125,7 +125,7 @@ class FHIRIdentifier extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifierUse $use
      * @return $this
      */
-    public function setUse($use)
+    public function setUse($use): static
     {
         $this->use = $use;
         return $this;
@@ -145,7 +145,7 @@ class FHIRIdentifier extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -165,7 +165,7 @@ class FHIRIdentifier extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $system
      * @return $this
      */
-    public function setSystem($system)
+    public function setSystem($system): static
     {
         $this->system = $system;
         return $this;
@@ -185,7 +185,7 @@ class FHIRIdentifier extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;
@@ -205,7 +205,7 @@ class FHIRIdentifier extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -225,7 +225,7 @@ class FHIRIdentifier extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $assigner
      * @return $this
      */
-    public function setAssigner($assigner)
+    public function setAssigner($assigner): static
     {
         $this->assigner = $assigner;
         return $this;

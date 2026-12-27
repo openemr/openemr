@@ -148,7 +148,7 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -168,7 +168,7 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractParty $party
      * @return $this
      */
-    public function addParty($party)
+    public function addParty($party): static
     {
         $this->party[] = $party;
         return $this;
@@ -188,7 +188,7 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $topic
      * @return $this
      */
-    public function setTopic($topic)
+    public function setTopic($topic): static
     {
         $this->topic = $topic;
         return $this;
@@ -208,7 +208,7 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -228,7 +228,7 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $decision
      * @return $this
      */
-    public function setDecision($decision)
+    public function setDecision($decision): static
     {
         $this->decision = $decision;
         return $this;
@@ -248,7 +248,7 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $decisionMode
      * @return $this
      */
-    public function addDecisionMode($decisionMode)
+    public function addDecisionMode($decisionMode): static
     {
         $this->decisionMode[] = $decisionMode;
         return $this;
@@ -268,7 +268,7 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractAnswer $answer
      * @return $this
      */
-    public function addAnswer($answer)
+    public function addAnswer($answer): static
     {
         $this->answer[] = $answer;
         return $this;
@@ -288,7 +288,7 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $text
      * @return $this
      */
-    public function setText($text)
+    public function setText($text): static
     {
         $this->text = $text;
         return $this;
@@ -308,7 +308,7 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $linkId
      * @return $this
      */
-    public function addLinkId($linkId)
+    public function addLinkId($linkId): static
     {
         $this->linkId[] = $linkId;
         return $this;
@@ -328,7 +328,7 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $securityLabelNumber
      * @return $this
      */
-    public function addSecurityLabelNumber($securityLabelNumber)
+    public function addSecurityLabelNumber($securityLabelNumber): static
     {
         $this->securityLabelNumber[] = $securityLabelNumber;
         return $this;

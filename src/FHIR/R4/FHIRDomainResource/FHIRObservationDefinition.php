@@ -167,7 +167,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function addCategory($category)
+    public function addCategory($category): static
     {
         $this->category[] = $category;
         return $this;
@@ -187,7 +187,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -207,7 +207,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -227,7 +227,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRObservationDataType $permittedDataType
      * @return $this
      */
-    public function addPermittedDataType($permittedDataType)
+    public function addPermittedDataType($permittedDataType): static
     {
         $this->permittedDataType[] = $permittedDataType;
         return $this;
@@ -247,7 +247,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $multipleResultsAllowed
      * @return $this
      */
-    public function setMultipleResultsAllowed($multipleResultsAllowed)
+    public function setMultipleResultsAllowed($multipleResultsAllowed): static
     {
         $this->multipleResultsAllowed = $multipleResultsAllowed;
         return $this;
@@ -267,7 +267,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $method
      * @return $this
      */
-    public function setMethod($method)
+    public function setMethod($method): static
     {
         $this->method = $method;
         return $this;
@@ -287,7 +287,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $preferredReportName
      * @return $this
      */
-    public function setPreferredReportName($preferredReportName)
+    public function setPreferredReportName($preferredReportName): static
     {
         $this->preferredReportName = $preferredReportName;
         return $this;
@@ -307,7 +307,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRObservationDefinition\FHIRObservationDefinitionQuantitativeDetails $quantitativeDetails
      * @return $this
      */
-    public function setQuantitativeDetails($quantitativeDetails)
+    public function setQuantitativeDetails($quantitativeDetails): static
     {
         $this->quantitativeDetails = $quantitativeDetails;
         return $this;
@@ -327,7 +327,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRObservationDefinition\FHIRObservationDefinitionQualifiedInterval $qualifiedInterval
      * @return $this
      */
-    public function addQualifiedInterval($qualifiedInterval)
+    public function addQualifiedInterval($qualifiedInterval): static
     {
         $this->qualifiedInterval[] = $qualifiedInterval;
         return $this;
@@ -347,7 +347,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $validCodedValueSet
      * @return $this
      */
-    public function setValidCodedValueSet($validCodedValueSet)
+    public function setValidCodedValueSet($validCodedValueSet): static
     {
         $this->validCodedValueSet = $validCodedValueSet;
         return $this;
@@ -367,7 +367,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $normalCodedValueSet
      * @return $this
      */
-    public function setNormalCodedValueSet($normalCodedValueSet)
+    public function setNormalCodedValueSet($normalCodedValueSet): static
     {
         $this->normalCodedValueSet = $normalCodedValueSet;
         return $this;
@@ -387,7 +387,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $abnormalCodedValueSet
      * @return $this
      */
-    public function setAbnormalCodedValueSet($abnormalCodedValueSet)
+    public function setAbnormalCodedValueSet($abnormalCodedValueSet): static
     {
         $this->abnormalCodedValueSet = $abnormalCodedValueSet;
         return $this;
@@ -407,7 +407,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $criticalCodedValueSet
      * @return $this
      */
-    public function setCriticalCodedValueSet($criticalCodedValueSet)
+    public function setCriticalCodedValueSet($criticalCodedValueSet): static
     {
         $this->criticalCodedValueSet = $criticalCodedValueSet;
         return $this;

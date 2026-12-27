@@ -124,7 +124,7 @@ class FHIRConceptMapTarget extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -144,7 +144,7 @@ class FHIRConceptMapTarget extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $display
      * @return $this
      */
-    public function setDisplay($display)
+    public function setDisplay($display): static
     {
         $this->display = $display;
         return $this;
@@ -164,7 +164,7 @@ class FHIRConceptMapTarget extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRConceptMapEquivalence $equivalence
      * @return $this
      */
-    public function setEquivalence($equivalence)
+    public function setEquivalence($equivalence): static
     {
         $this->equivalence = $equivalence;
         return $this;
@@ -184,7 +184,7 @@ class FHIRConceptMapTarget extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $comment
      * @return $this
      */
-    public function setComment($comment)
+    public function setComment($comment): static
     {
         $this->comment = $comment;
         return $this;
@@ -204,7 +204,7 @@ class FHIRConceptMapTarget extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRConceptMap\FHIRConceptMapDependsOn $dependsOn
      * @return $this
      */
-    public function addDependsOn($dependsOn)
+    public function addDependsOn($dependsOn): static
     {
         $this->dependsOn[] = $dependsOn;
         return $this;
@@ -224,7 +224,7 @@ class FHIRConceptMapTarget extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRConceptMap\FHIRConceptMapDependsOn $product
      * @return $this
      */
-    public function addProduct($product)
+    public function addProduct($product): static
     {
         $this->product[] = $product;
         return $this;

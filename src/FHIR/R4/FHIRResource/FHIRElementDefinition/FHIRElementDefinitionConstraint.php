@@ -131,7 +131,7 @@ class FHIRElementDefinitionConstraint extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $key
      * @return $this
      */
-    public function setKey($key)
+    public function setKey($key): static
     {
         $this->key = $key;
         return $this;
@@ -151,7 +151,7 @@ class FHIRElementDefinitionConstraint extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $requirements
      * @return $this
      */
-    public function setRequirements($requirements)
+    public function setRequirements($requirements): static
     {
         $this->requirements = $requirements;
         return $this;
@@ -171,7 +171,7 @@ class FHIRElementDefinitionConstraint extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRConstraintSeverity $severity
      * @return $this
      */
-    public function setSeverity($severity)
+    public function setSeverity($severity): static
     {
         $this->severity = $severity;
         return $this;
@@ -191,7 +191,7 @@ class FHIRElementDefinitionConstraint extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $human
      * @return $this
      */
-    public function setHuman($human)
+    public function setHuman($human): static
     {
         $this->human = $human;
         return $this;
@@ -211,7 +211,7 @@ class FHIRElementDefinitionConstraint extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $expression
      * @return $this
      */
-    public function setExpression($expression)
+    public function setExpression($expression): static
     {
         $this->expression = $expression;
         return $this;
@@ -231,7 +231,7 @@ class FHIRElementDefinitionConstraint extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $xpath
      * @return $this
      */
-    public function setXpath($xpath)
+    public function setXpath($xpath): static
     {
         $this->xpath = $xpath;
         return $this;
@@ -251,7 +251,7 @@ class FHIRElementDefinitionConstraint extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $source
      * @return $this
      */
-    public function setSource($source)
+    public function setSource($source): static
     {
         $this->source = $source;
         return $this;

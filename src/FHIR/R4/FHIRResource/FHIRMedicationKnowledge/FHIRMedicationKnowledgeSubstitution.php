@@ -100,7 +100,7 @@ class FHIRMedicationKnowledgeSubstitution extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -120,7 +120,7 @@ class FHIRMedicationKnowledgeSubstitution extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $allowed
      * @return $this
      */
-    public function setAllowed($allowed)
+    public function setAllowed($allowed): static
     {
         $this->allowed = $allowed;
         return $this;

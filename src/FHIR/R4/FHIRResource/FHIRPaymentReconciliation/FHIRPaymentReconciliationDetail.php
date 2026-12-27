@@ -148,7 +148,7 @@ class FHIRPaymentReconciliationDetail extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -168,7 +168,7 @@ class FHIRPaymentReconciliationDetail extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $predecessor
      * @return $this
      */
-    public function setPredecessor($predecessor)
+    public function setPredecessor($predecessor): static
     {
         $this->predecessor = $predecessor;
         return $this;
@@ -188,7 +188,7 @@ class FHIRPaymentReconciliationDetail extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -208,7 +208,7 @@ class FHIRPaymentReconciliationDetail extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $request
      * @return $this
      */
-    public function setRequest($request)
+    public function setRequest($request): static
     {
         $this->request = $request;
         return $this;
@@ -228,7 +228,7 @@ class FHIRPaymentReconciliationDetail extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $submitter
      * @return $this
      */
-    public function setSubmitter($submitter)
+    public function setSubmitter($submitter): static
     {
         $this->submitter = $submitter;
         return $this;
@@ -248,7 +248,7 @@ class FHIRPaymentReconciliationDetail extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $response
      * @return $this
      */
-    public function setResponse($response)
+    public function setResponse($response): static
     {
         $this->response = $response;
         return $this;
@@ -268,7 +268,7 @@ class FHIRPaymentReconciliationDetail extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -288,7 +288,7 @@ class FHIRPaymentReconciliationDetail extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $responsible
      * @return $this
      */
-    public function setResponsible($responsible)
+    public function setResponsible($responsible): static
     {
         $this->responsible = $responsible;
         return $this;
@@ -308,7 +308,7 @@ class FHIRPaymentReconciliationDetail extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $payee
      * @return $this
      */
-    public function setPayee($payee)
+    public function setPayee($payee): static
     {
         $this->payee = $payee;
         return $this;
@@ -328,7 +328,7 @@ class FHIRPaymentReconciliationDetail extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $amount
      * @return $this
      */
-    public function setAmount($amount)
+    public function setAmount($amount): static
     {
         $this->amount = $amount;
         return $this;

@@ -155,7 +155,7 @@ class FHIRProdCharacteristic extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $height
      * @return $this
      */
-    public function setHeight($height)
+    public function setHeight($height): static
     {
         $this->height = $height;
         return $this;
@@ -175,7 +175,7 @@ class FHIRProdCharacteristic extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $width
      * @return $this
      */
-    public function setWidth($width)
+    public function setWidth($width): static
     {
         $this->width = $width;
         return $this;
@@ -195,7 +195,7 @@ class FHIRProdCharacteristic extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $depth
      * @return $this
      */
-    public function setDepth($depth)
+    public function setDepth($depth): static
     {
         $this->depth = $depth;
         return $this;
@@ -215,7 +215,7 @@ class FHIRProdCharacteristic extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $weight
      * @return $this
      */
-    public function setWeight($weight)
+    public function setWeight($weight): static
     {
         $this->weight = $weight;
         return $this;
@@ -235,7 +235,7 @@ class FHIRProdCharacteristic extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $nominalVolume
      * @return $this
      */
-    public function setNominalVolume($nominalVolume)
+    public function setNominalVolume($nominalVolume): static
     {
         $this->nominalVolume = $nominalVolume;
         return $this;
@@ -255,7 +255,7 @@ class FHIRProdCharacteristic extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $externalDiameter
      * @return $this
      */
-    public function setExternalDiameter($externalDiameter)
+    public function setExternalDiameter($externalDiameter): static
     {
         $this->externalDiameter = $externalDiameter;
         return $this;
@@ -275,7 +275,7 @@ class FHIRProdCharacteristic extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $shape
      * @return $this
      */
-    public function setShape($shape)
+    public function setShape($shape): static
     {
         $this->shape = $shape;
         return $this;
@@ -295,7 +295,7 @@ class FHIRProdCharacteristic extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $color
      * @return $this
      */
-    public function addColor($color)
+    public function addColor($color): static
     {
         $this->color[] = $color;
         return $this;
@@ -315,7 +315,7 @@ class FHIRProdCharacteristic extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $imprint
      * @return $this
      */
-    public function addImprint($imprint)
+    public function addImprint($imprint): static
     {
         $this->imprint[] = $imprint;
         return $this;
@@ -335,7 +335,7 @@ class FHIRProdCharacteristic extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $image
      * @return $this
      */
-    public function addImage($image)
+    public function addImage($image): static
     {
         $this->image[] = $image;
         return $this;
@@ -355,7 +355,7 @@ class FHIRProdCharacteristic extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $scoring
      * @return $this
      */
-    public function setScoring($scoring)
+    public function setScoring($scoring): static
     {
         $this->scoring = $scoring;
         return $this;

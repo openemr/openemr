@@ -100,7 +100,7 @@ class FHIRPatientCommunication extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $language
      * @return $this
      */
-    public function setLanguage($language)
+    public function setLanguage($language): static
     {
         $this->language = $language;
         return $this;
@@ -120,7 +120,7 @@ class FHIRPatientCommunication extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $preferred
      * @return $this
      */
-    public function setPreferred($preferred)
+    public function setPreferred($preferred): static
     {
         $this->preferred = $preferred;
         return $this;

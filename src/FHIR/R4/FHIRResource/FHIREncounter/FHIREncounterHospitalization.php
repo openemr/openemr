@@ -142,7 +142,7 @@ class FHIREncounterHospitalization extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $preAdmissionIdentifier
      * @return $this
      */
-    public function setPreAdmissionIdentifier($preAdmissionIdentifier)
+    public function setPreAdmissionIdentifier($preAdmissionIdentifier): static
     {
         $this->preAdmissionIdentifier = $preAdmissionIdentifier;
         return $this;
@@ -162,7 +162,7 @@ class FHIREncounterHospitalization extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $origin
      * @return $this
      */
-    public function setOrigin($origin)
+    public function setOrigin($origin): static
     {
         $this->origin = $origin;
         return $this;
@@ -182,7 +182,7 @@ class FHIREncounterHospitalization extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $admitSource
      * @return $this
      */
-    public function setAdmitSource($admitSource)
+    public function setAdmitSource($admitSource): static
     {
         $this->admitSource = $admitSource;
         return $this;
@@ -202,7 +202,7 @@ class FHIREncounterHospitalization extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $reAdmission
      * @return $this
      */
-    public function setReAdmission($reAdmission)
+    public function setReAdmission($reAdmission): static
     {
         $this->reAdmission = $reAdmission;
         return $this;
@@ -222,7 +222,7 @@ class FHIREncounterHospitalization extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $dietPreference
      * @return $this
      */
-    public function addDietPreference($dietPreference)
+    public function addDietPreference($dietPreference): static
     {
         $this->dietPreference[] = $dietPreference;
         return $this;
@@ -242,7 +242,7 @@ class FHIREncounterHospitalization extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $specialCourtesy
      * @return $this
      */
-    public function addSpecialCourtesy($specialCourtesy)
+    public function addSpecialCourtesy($specialCourtesy): static
     {
         $this->specialCourtesy[] = $specialCourtesy;
         return $this;
@@ -262,7 +262,7 @@ class FHIREncounterHospitalization extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $specialArrangement
      * @return $this
      */
-    public function addSpecialArrangement($specialArrangement)
+    public function addSpecialArrangement($specialArrangement): static
     {
         $this->specialArrangement[] = $specialArrangement;
         return $this;
@@ -282,7 +282,7 @@ class FHIREncounterHospitalization extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $destination
      * @return $this
      */
-    public function setDestination($destination)
+    public function setDestination($destination): static
     {
         $this->destination = $destination;
         return $this;
@@ -302,7 +302,7 @@ class FHIREncounterHospitalization extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $dischargeDisposition
      * @return $this
      */
-    public function setDischargeDisposition($dischargeDisposition)
+    public function setDischargeDisposition($dischargeDisposition): static
     {
         $this->dischargeDisposition = $dischargeDisposition;
         return $this;

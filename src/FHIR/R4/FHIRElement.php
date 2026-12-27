@@ -98,7 +98,7 @@ class FHIRElement implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRExtension $extension
      * @return $this
      */
-    public function addExtension($extension)
+    public function addExtension($extension): static
     {
         $this->extension[] = $extension;
         return $this;
@@ -116,7 +116,7 @@ class FHIRElement implements \JsonSerializable, \Stringable
      * @param string $id
      * @return $this
      */
-    public function setId($id)
+    public function setId($id): static
     {
         $this->id = $id;
         return $this;

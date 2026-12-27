@@ -106,7 +106,7 @@ class FHIRDeviceDefinitionMaterial extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $substance
      * @return $this
      */
-    public function setSubstance($substance)
+    public function setSubstance($substance): static
     {
         $this->substance = $substance;
         return $this;
@@ -126,7 +126,7 @@ class FHIRDeviceDefinitionMaterial extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $alternate
      * @return $this
      */
-    public function setAlternate($alternate)
+    public function setAlternate($alternate): static
     {
         $this->alternate = $alternate;
         return $this;
@@ -146,7 +146,7 @@ class FHIRDeviceDefinitionMaterial extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $allergenicIndicator
      * @return $this
      */
-    public function setAllergenicIndicator($allergenicIndicator)
+    public function setAllergenicIndicator($allergenicIndicator): static
     {
         $this->allergenicIndicator = $allergenicIndicator;
         return $this;

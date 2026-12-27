@@ -185,7 +185,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -205,7 +205,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function setSubject($subject)
+    public function setSubject($subject): static
     {
         $this->subject = $subject;
         return $this;
@@ -225,7 +225,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $country
      * @return $this
      */
-    public function addCountry($country)
+    public function addCountry($country): static
     {
         $this->country[] = $country;
         return $this;
@@ -245,7 +245,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $jurisdiction
      * @return $this
      */
-    public function addJurisdiction($jurisdiction)
+    public function addJurisdiction($jurisdiction): static
     {
         $this->jurisdiction[] = $jurisdiction;
         return $this;
@@ -265,7 +265,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -285,7 +285,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $statusDate
      * @return $this
      */
-    public function setStatusDate($statusDate)
+    public function setStatusDate($statusDate): static
     {
         $this->statusDate = $statusDate;
         return $this;
@@ -305,7 +305,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $restoreDate
      * @return $this
      */
-    public function setRestoreDate($restoreDate)
+    public function setRestoreDate($restoreDate): static
     {
         $this->restoreDate = $restoreDate;
         return $this;
@@ -325,7 +325,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $validityPeriod
      * @return $this
      */
-    public function setValidityPeriod($validityPeriod)
+    public function setValidityPeriod($validityPeriod): static
     {
         $this->validityPeriod = $validityPeriod;
         return $this;
@@ -345,7 +345,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $dataExclusivityPeriod
      * @return $this
      */
-    public function setDataExclusivityPeriod($dataExclusivityPeriod)
+    public function setDataExclusivityPeriod($dataExclusivityPeriod): static
     {
         $this->dataExclusivityPeriod = $dataExclusivityPeriod;
         return $this;
@@ -365,7 +365,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $dateOfFirstAuthorization
      * @return $this
      */
-    public function setDateOfFirstAuthorization($dateOfFirstAuthorization)
+    public function setDateOfFirstAuthorization($dateOfFirstAuthorization): static
     {
         $this->dateOfFirstAuthorization = $dateOfFirstAuthorization;
         return $this;
@@ -385,7 +385,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $internationalBirthDate
      * @return $this
      */
-    public function setInternationalBirthDate($internationalBirthDate)
+    public function setInternationalBirthDate($internationalBirthDate): static
     {
         $this->internationalBirthDate = $internationalBirthDate;
         return $this;
@@ -405,7 +405,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $legalBasis
      * @return $this
      */
-    public function setLegalBasis($legalBasis)
+    public function setLegalBasis($legalBasis): static
     {
         $this->legalBasis = $legalBasis;
         return $this;
@@ -425,7 +425,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductAuthorization\FHIRMedicinalProductAuthorizationJurisdictionalAuthorization $jurisdictionalAuthorization
      * @return $this
      */
-    public function addJurisdictionalAuthorization($jurisdictionalAuthorization)
+    public function addJurisdictionalAuthorization($jurisdictionalAuthorization): static
     {
         $this->jurisdictionalAuthorization[] = $jurisdictionalAuthorization;
         return $this;
@@ -445,7 +445,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $holder
      * @return $this
      */
-    public function setHolder($holder)
+    public function setHolder($holder): static
     {
         $this->holder = $holder;
         return $this;
@@ -465,7 +465,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $regulator
      * @return $this
      */
-    public function setRegulator($regulator)
+    public function setRegulator($regulator): static
     {
         $this->regulator = $regulator;
         return $this;
@@ -485,7 +485,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductAuthorization\FHIRMedicinalProductAuthorizationProcedure $procedure
      * @return $this
      */
-    public function setProcedure($procedure)
+    public function setProcedure($procedure): static
     {
         $this->procedure = $procedure;
         return $this;

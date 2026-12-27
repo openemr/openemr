@@ -94,7 +94,7 @@ class FHIRStructureDefinitionSnapshot extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRElementDefinition $element
      * @return $this
      */
-    public function addElement($element)
+    public function addElement($element): static
     {
         $this->element[] = $element;
         return $this;

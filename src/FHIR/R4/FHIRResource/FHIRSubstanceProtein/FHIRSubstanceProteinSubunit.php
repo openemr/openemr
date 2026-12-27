@@ -136,7 +136,7 @@ class FHIRSubstanceProteinSubunit extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $subunit
      * @return $this
      */
-    public function setSubunit($subunit)
+    public function setSubunit($subunit): static
     {
         $this->subunit = $subunit;
         return $this;
@@ -156,7 +156,7 @@ class FHIRSubstanceProteinSubunit extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $sequence
      * @return $this
      */
-    public function setSequence($sequence)
+    public function setSequence($sequence): static
     {
         $this->sequence = $sequence;
         return $this;
@@ -176,7 +176,7 @@ class FHIRSubstanceProteinSubunit extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $length
      * @return $this
      */
-    public function setLength($length)
+    public function setLength($length): static
     {
         $this->length = $length;
         return $this;
@@ -196,7 +196,7 @@ class FHIRSubstanceProteinSubunit extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $sequenceAttachment
      * @return $this
      */
-    public function setSequenceAttachment($sequenceAttachment)
+    public function setSequenceAttachment($sequenceAttachment): static
     {
         $this->sequenceAttachment = $sequenceAttachment;
         return $this;
@@ -216,7 +216,7 @@ class FHIRSubstanceProteinSubunit extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $nTerminalModificationId
      * @return $this
      */
-    public function setNTerminalModificationId($nTerminalModificationId)
+    public function setNTerminalModificationId($nTerminalModificationId): static
     {
         $this->nTerminalModificationId = $nTerminalModificationId;
         return $this;
@@ -236,7 +236,7 @@ class FHIRSubstanceProteinSubunit extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $nTerminalModification
      * @return $this
      */
-    public function setNTerminalModification($nTerminalModification)
+    public function setNTerminalModification($nTerminalModification): static
     {
         $this->nTerminalModification = $nTerminalModification;
         return $this;
@@ -256,7 +256,7 @@ class FHIRSubstanceProteinSubunit extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $cTerminalModificationId
      * @return $this
      */
-    public function setCTerminalModificationId($cTerminalModificationId)
+    public function setCTerminalModificationId($cTerminalModificationId): static
     {
         $this->cTerminalModificationId = $cTerminalModificationId;
         return $this;
@@ -276,7 +276,7 @@ class FHIRSubstanceProteinSubunit extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $cTerminalModification
      * @return $this
      */
-    public function setCTerminalModification($cTerminalModification)
+    public function setCTerminalModification($cTerminalModification): static
     {
         $this->cTerminalModification = $cTerminalModification;
         return $this;

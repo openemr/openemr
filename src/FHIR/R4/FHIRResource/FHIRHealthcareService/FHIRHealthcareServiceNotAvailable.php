@@ -100,7 +100,7 @@ class FHIRHealthcareServiceNotAvailable extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -120,7 +120,7 @@ class FHIRHealthcareServiceNotAvailable extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $during
      * @return $this
      */
-    public function setDuring($during)
+    public function setDuring($during): static
     {
         $this->during = $during;
         return $this;

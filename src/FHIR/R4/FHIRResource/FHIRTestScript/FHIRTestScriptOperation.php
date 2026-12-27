@@ -190,7 +190,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -210,7 +210,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $resource
      * @return $this
      */
-    public function setResource($resource)
+    public function setResource($resource): static
     {
         $this->resource = $resource;
         return $this;
@@ -230,7 +230,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $label
      * @return $this
      */
-    public function setLabel($label)
+    public function setLabel($label): static
     {
         $this->label = $label;
         return $this;
@@ -250,7 +250,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -270,7 +270,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $accept
      * @return $this
      */
-    public function setAccept($accept)
+    public function setAccept($accept): static
     {
         $this->accept = $accept;
         return $this;
@@ -290,7 +290,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $contentType
      * @return $this
      */
-    public function setContentType($contentType)
+    public function setContentType($contentType): static
     {
         $this->contentType = $contentType;
         return $this;
@@ -310,7 +310,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $destination
      * @return $this
      */
-    public function setDestination($destination)
+    public function setDestination($destination): static
     {
         $this->destination = $destination;
         return $this;
@@ -330,7 +330,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $encodeRequestUrl
      * @return $this
      */
-    public function setEncodeRequestUrl($encodeRequestUrl)
+    public function setEncodeRequestUrl($encodeRequestUrl): static
     {
         $this->encodeRequestUrl = $encodeRequestUrl;
         return $this;
@@ -350,7 +350,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTestScriptRequestMethodCode $method
      * @return $this
      */
-    public function setMethod($method)
+    public function setMethod($method): static
     {
         $this->method = $method;
         return $this;
@@ -370,7 +370,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $origin
      * @return $this
      */
-    public function setOrigin($origin)
+    public function setOrigin($origin): static
     {
         $this->origin = $origin;
         return $this;
@@ -390,7 +390,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $params
      * @return $this
      */
-    public function setParams($params)
+    public function setParams($params): static
     {
         $this->params = $params;
         return $this;
@@ -410,7 +410,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestScript\FHIRTestScriptRequestHeader $requestHeader
      * @return $this
      */
-    public function addRequestHeader($requestHeader)
+    public function addRequestHeader($requestHeader): static
     {
         $this->requestHeader[] = $requestHeader;
         return $this;
@@ -430,7 +430,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $requestId
      * @return $this
      */
-    public function setRequestId($requestId)
+    public function setRequestId($requestId): static
     {
         $this->requestId = $requestId;
         return $this;
@@ -450,7 +450,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $responseId
      * @return $this
      */
-    public function setResponseId($responseId)
+    public function setResponseId($responseId): static
     {
         $this->responseId = $responseId;
         return $this;
@@ -470,7 +470,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $sourceId
      * @return $this
      */
-    public function setSourceId($sourceId)
+    public function setSourceId($sourceId): static
     {
         $this->sourceId = $sourceId;
         return $this;
@@ -490,7 +490,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $targetId
      * @return $this
      */
-    public function setTargetId($targetId)
+    public function setTargetId($targetId): static
     {
         $this->targetId = $targetId;
         return $this;
@@ -510,7 +510,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $url
      * @return $this
      */
-    public function setUrl($url)
+    public function setUrl($url): static
     {
         $this->url = $url;
         return $this;

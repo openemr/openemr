@@ -100,7 +100,7 @@ class FHIRMedicationKnowledgeDosage extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -120,7 +120,7 @@ class FHIRMedicationKnowledgeDosage extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDosage $dosage
      * @return $this
      */
-    public function addDosage($dosage)
+    public function addDosage($dosage): static
     {
         $this->dosage[] = $dosage;
         return $this;

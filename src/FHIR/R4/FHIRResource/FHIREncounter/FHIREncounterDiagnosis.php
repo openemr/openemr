@@ -106,7 +106,7 @@ class FHIREncounterDiagnosis extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $condition
      * @return $this
      */
-    public function setCondition($condition)
+    public function setCondition($condition): static
     {
         $this->condition = $condition;
         return $this;
@@ -126,7 +126,7 @@ class FHIREncounterDiagnosis extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $use
      * @return $this
      */
-    public function setUse($use)
+    public function setUse($use): static
     {
         $this->use = $use;
         return $this;
@@ -146,7 +146,7 @@ class FHIREncounterDiagnosis extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $rank
      * @return $this
      */
-    public function setRank($rank)
+    public function setRank($rank): static
     {
         $this->rank = $rank;
         return $this;

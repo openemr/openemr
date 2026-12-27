@@ -112,7 +112,7 @@ class FHIRMeasureReportStratum extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;
@@ -132,7 +132,7 @@ class FHIRMeasureReportStratum extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMeasureReport\FHIRMeasureReportComponent $component
      * @return $this
      */
-    public function addComponent($component)
+    public function addComponent($component): static
     {
         $this->component[] = $component;
         return $this;
@@ -152,7 +152,7 @@ class FHIRMeasureReportStratum extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMeasureReport\FHIRMeasureReportPopulation1 $population
      * @return $this
      */
-    public function addPopulation($population)
+    public function addPopulation($population): static
     {
         $this->population[] = $population;
         return $this;
@@ -172,7 +172,7 @@ class FHIRMeasureReportStratum extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $measureScore
      * @return $this
      */
-    public function setMeasureScore($measureScore)
+    public function setMeasureScore($measureScore): static
     {
         $this->measureScore = $measureScore;
         return $this;

@@ -116,7 +116,7 @@ class FHIRDataRequirementDateFilter extends FHIRElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $path
      * @return $this
      */
-    public function setPath($path)
+    public function setPath($path): static
     {
         $this->path = $path;
         return $this;
@@ -136,7 +136,7 @@ class FHIRDataRequirementDateFilter extends FHIRElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $searchParam
      * @return $this
      */
-    public function setSearchParam($searchParam)
+    public function setSearchParam($searchParam): static
     {
         $this->searchParam = $searchParam;
         return $this;
@@ -154,7 +154,7 @@ class FHIRDataRequirementDateFilter extends FHIRElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $valueDateTime
      * @return $this
      */
-    public function setValueDateTime($valueDateTime)
+    public function setValueDateTime($valueDateTime): static
     {
         $this->valueDateTime = $valueDateTime;
         return $this;
@@ -172,7 +172,7 @@ class FHIRDataRequirementDateFilter extends FHIRElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $valuePeriod
      * @return $this
      */
-    public function setValuePeriod($valuePeriod)
+    public function setValuePeriod($valuePeriod): static
     {
         $this->valuePeriod = $valuePeriod;
         return $this;
@@ -190,7 +190,7 @@ class FHIRDataRequirementDateFilter extends FHIRElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $valueDuration
      * @return $this
      */
-    public function setValueDuration($valueDuration)
+    public function setValueDuration($valueDuration): static
     {
         $this->valueDuration = $valueDuration;
         return $this;

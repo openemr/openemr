@@ -175,7 +175,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -195,7 +195,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRImmunizationEvaluationStatusCodes $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -215,7 +215,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $patient
      * @return $this
      */
-    public function setPatient($patient)
+    public function setPatient($patient): static
     {
         $this->patient = $patient;
         return $this;
@@ -235,7 +235,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -255,7 +255,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $authority
      * @return $this
      */
-    public function setAuthority($authority)
+    public function setAuthority($authority): static
     {
         $this->authority = $authority;
         return $this;
@@ -275,7 +275,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $targetDisease
      * @return $this
      */
-    public function setTargetDisease($targetDisease)
+    public function setTargetDisease($targetDisease): static
     {
         $this->targetDisease = $targetDisease;
         return $this;
@@ -295,7 +295,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $immunizationEvent
      * @return $this
      */
-    public function setImmunizationEvent($immunizationEvent)
+    public function setImmunizationEvent($immunizationEvent): static
     {
         $this->immunizationEvent = $immunizationEvent;
         return $this;
@@ -315,7 +315,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $doseStatus
      * @return $this
      */
-    public function setDoseStatus($doseStatus)
+    public function setDoseStatus($doseStatus): static
     {
         $this->doseStatus = $doseStatus;
         return $this;
@@ -335,7 +335,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $doseStatusReason
      * @return $this
      */
-    public function addDoseStatusReason($doseStatusReason)
+    public function addDoseStatusReason($doseStatusReason): static
     {
         $this->doseStatusReason[] = $doseStatusReason;
         return $this;
@@ -355,7 +355,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -375,7 +375,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $series
      * @return $this
      */
-    public function setSeries($series)
+    public function setSeries($series): static
     {
         $this->series = $series;
         return $this;
@@ -393,7 +393,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $doseNumberPositiveInt
      * @return $this
      */
-    public function setDoseNumberPositiveInt($doseNumberPositiveInt)
+    public function setDoseNumberPositiveInt($doseNumberPositiveInt): static
     {
         $this->doseNumberPositiveInt = $doseNumberPositiveInt;
         return $this;
@@ -411,7 +411,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $doseNumberString
      * @return $this
      */
-    public function setDoseNumberString($doseNumberString)
+    public function setDoseNumberString($doseNumberString): static
     {
         $this->doseNumberString = $doseNumberString;
         return $this;
@@ -429,7 +429,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $seriesDosesPositiveInt
      * @return $this
      */
-    public function setSeriesDosesPositiveInt($seriesDosesPositiveInt)
+    public function setSeriesDosesPositiveInt($seriesDosesPositiveInt): static
     {
         $this->seriesDosesPositiveInt = $seriesDosesPositiveInt;
         return $this;
@@ -447,7 +447,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $seriesDosesString
      * @return $this
      */
-    public function setSeriesDosesString($seriesDosesString)
+    public function setSeriesDosesString($seriesDosesString): static
     {
         $this->seriesDosesString = $seriesDosesString;
         return $this;

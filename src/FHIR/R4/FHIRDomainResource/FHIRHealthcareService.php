@@ -233,7 +233,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -253,7 +253,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $active
      * @return $this
      */
-    public function setActive($active)
+    public function setActive($active): static
     {
         $this->active = $active;
         return $this;
@@ -273,7 +273,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $providedBy
      * @return $this
      */
-    public function setProvidedBy($providedBy)
+    public function setProvidedBy($providedBy): static
     {
         $this->providedBy = $providedBy;
         return $this;
@@ -293,7 +293,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function addCategory($category)
+    public function addCategory($category): static
     {
         $this->category[] = $category;
         return $this;
@@ -313,7 +313,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function addType($type)
+    public function addType($type): static
     {
         $this->type[] = $type;
         return $this;
@@ -333,7 +333,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $specialty
      * @return $this
      */
-    public function addSpecialty($specialty)
+    public function addSpecialty($specialty): static
     {
         $this->specialty[] = $specialty;
         return $this;
@@ -353,7 +353,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $location
      * @return $this
      */
-    public function addLocation($location)
+    public function addLocation($location): static
     {
         $this->location[] = $location;
         return $this;
@@ -373,7 +373,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -393,7 +393,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $comment
      * @return $this
      */
-    public function setComment($comment)
+    public function setComment($comment): static
     {
         $this->comment = $comment;
         return $this;
@@ -413,7 +413,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $extraDetails
      * @return $this
      */
-    public function setExtraDetails($extraDetails)
+    public function setExtraDetails($extraDetails): static
     {
         $this->extraDetails = $extraDetails;
         return $this;
@@ -433,7 +433,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $photo
      * @return $this
      */
-    public function setPhoto($photo)
+    public function setPhoto($photo): static
     {
         $this->photo = $photo;
         return $this;
@@ -453,7 +453,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint $telecom
      * @return $this
      */
-    public function addTelecom($telecom)
+    public function addTelecom($telecom): static
     {
         $this->telecom[] = $telecom;
         return $this;
@@ -473,7 +473,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $coverageArea
      * @return $this
      */
-    public function addCoverageArea($coverageArea)
+    public function addCoverageArea($coverageArea): static
     {
         $this->coverageArea[] = $coverageArea;
         return $this;
@@ -493,7 +493,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $serviceProvisionCode
      * @return $this
      */
-    public function addServiceProvisionCode($serviceProvisionCode)
+    public function addServiceProvisionCode($serviceProvisionCode): static
     {
         $this->serviceProvisionCode[] = $serviceProvisionCode;
         return $this;
@@ -513,7 +513,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRHealthcareService\FHIRHealthcareServiceEligibility $eligibility
      * @return $this
      */
-    public function addEligibility($eligibility)
+    public function addEligibility($eligibility): static
     {
         $this->eligibility[] = $eligibility;
         return $this;
@@ -533,7 +533,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $program
      * @return $this
      */
-    public function addProgram($program)
+    public function addProgram($program): static
     {
         $this->program[] = $program;
         return $this;
@@ -553,7 +553,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $characteristic
      * @return $this
      */
-    public function addCharacteristic($characteristic)
+    public function addCharacteristic($characteristic): static
     {
         $this->characteristic[] = $characteristic;
         return $this;
@@ -573,7 +573,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $communication
      * @return $this
      */
-    public function addCommunication($communication)
+    public function addCommunication($communication): static
     {
         $this->communication[] = $communication;
         return $this;
@@ -593,7 +593,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $referralMethod
      * @return $this
      */
-    public function addReferralMethod($referralMethod)
+    public function addReferralMethod($referralMethod): static
     {
         $this->referralMethod[] = $referralMethod;
         return $this;
@@ -613,7 +613,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $appointmentRequired
      * @return $this
      */
-    public function setAppointmentRequired($appointmentRequired)
+    public function setAppointmentRequired($appointmentRequired): static
     {
         $this->appointmentRequired = $appointmentRequired;
         return $this;
@@ -633,7 +633,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRHealthcareService\FHIRHealthcareServiceAvailableTime $availableTime
      * @return $this
      */
-    public function addAvailableTime($availableTime)
+    public function addAvailableTime($availableTime): static
     {
         $this->availableTime[] = $availableTime;
         return $this;
@@ -653,7 +653,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRHealthcareService\FHIRHealthcareServiceNotAvailable $notAvailable
      * @return $this
      */
-    public function addNotAvailable($notAvailable)
+    public function addNotAvailable($notAvailable): static
     {
         $this->notAvailable[] = $notAvailable;
         return $this;
@@ -673,7 +673,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $availabilityExceptions
      * @return $this
      */
-    public function setAvailabilityExceptions($availabilityExceptions)
+    public function setAvailabilityExceptions($availabilityExceptions): static
     {
         $this->availabilityExceptions = $availabilityExceptions;
         return $this;
@@ -693,7 +693,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $endpoint
      * @return $this
      */
-    public function addEndpoint($endpoint)
+    public function addEndpoint($endpoint): static
     {
         $this->endpoint[] = $endpoint;
         return $this;

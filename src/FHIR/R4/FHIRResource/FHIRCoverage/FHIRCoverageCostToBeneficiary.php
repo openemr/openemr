@@ -110,7 +110,7 @@ class FHIRCoverageCostToBeneficiary extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -128,7 +128,7 @@ class FHIRCoverageCostToBeneficiary extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $valueQuantity
      * @return $this
      */
-    public function setValueQuantity($valueQuantity)
+    public function setValueQuantity($valueQuantity): static
     {
         $this->valueQuantity = $valueQuantity;
         return $this;
@@ -146,7 +146,7 @@ class FHIRCoverageCostToBeneficiary extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $valueMoney
      * @return $this
      */
-    public function setValueMoney($valueMoney)
+    public function setValueMoney($valueMoney): static
     {
         $this->valueMoney = $valueMoney;
         return $this;
@@ -166,7 +166,7 @@ class FHIRCoverageCostToBeneficiary extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCoverage\FHIRCoverageException $exception
      * @return $this
      */
-    public function addException($exception)
+    public function addException($exception): static
     {
         $this->exception[] = $exception;
         return $this;

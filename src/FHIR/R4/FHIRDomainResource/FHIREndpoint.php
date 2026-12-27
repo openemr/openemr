@@ -155,7 +155,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -175,7 +175,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIREndpointStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -195,7 +195,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $connectionType
      * @return $this
      */
-    public function setConnectionType($connectionType)
+    public function setConnectionType($connectionType): static
     {
         $this->connectionType = $connectionType;
         return $this;
@@ -215,7 +215,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -235,7 +235,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $managingOrganization
      * @return $this
      */
-    public function setManagingOrganization($managingOrganization)
+    public function setManagingOrganization($managingOrganization): static
     {
         $this->managingOrganization = $managingOrganization;
         return $this;
@@ -255,7 +255,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint $contact
      * @return $this
      */
-    public function addContact($contact)
+    public function addContact($contact): static
     {
         $this->contact[] = $contact;
         return $this;
@@ -275,7 +275,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -295,7 +295,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $payloadType
      * @return $this
      */
-    public function addPayloadType($payloadType)
+    public function addPayloadType($payloadType): static
     {
         $this->payloadType[] = $payloadType;
         return $this;
@@ -315,7 +315,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $payloadMimeType
      * @return $this
      */
-    public function addPayloadMimeType($payloadMimeType)
+    public function addPayloadMimeType($payloadMimeType): static
     {
         $this->payloadMimeType[] = $payloadMimeType;
         return $this;
@@ -335,7 +335,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl $address
      * @return $this
      */
-    public function setAddress($address)
+    public function setAddress($address): static
     {
         $this->address = $address;
         return $this;
@@ -355,7 +355,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $header
      * @return $this
      */
-    public function addHeader($header)
+    public function addHeader($header): static
     {
         $this->header[] = $header;
         return $this;

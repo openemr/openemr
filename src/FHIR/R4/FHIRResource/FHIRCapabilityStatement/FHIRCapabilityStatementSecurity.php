@@ -106,7 +106,7 @@ class FHIRCapabilityStatementSecurity extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $cors
      * @return $this
      */
-    public function setCors($cors)
+    public function setCors($cors): static
     {
         $this->cors = $cors;
         return $this;
@@ -126,7 +126,7 @@ class FHIRCapabilityStatementSecurity extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $service
      * @return $this
      */
-    public function addService($service)
+    public function addService($service): static
     {
         $this->service[] = $service;
         return $this;
@@ -146,7 +146,7 @@ class FHIRCapabilityStatementSecurity extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;

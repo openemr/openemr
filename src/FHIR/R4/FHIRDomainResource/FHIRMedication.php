@@ -137,7 +137,7 @@ class FHIRMedication extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -157,7 +157,7 @@ class FHIRMedication extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -177,7 +177,7 @@ class FHIRMedication extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMedicationStatusCodes $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -197,7 +197,7 @@ class FHIRMedication extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $manufacturer
      * @return $this
      */
-    public function setManufacturer($manufacturer)
+    public function setManufacturer($manufacturer): static
     {
         $this->manufacturer = $manufacturer;
         return $this;
@@ -217,7 +217,7 @@ class FHIRMedication extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $form
      * @return $this
      */
-    public function setForm($form)
+    public function setForm($form): static
     {
         $this->form = $form;
         return $this;
@@ -237,7 +237,7 @@ class FHIRMedication extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $amount
      * @return $this
      */
-    public function setAmount($amount)
+    public function setAmount($amount): static
     {
         $this->amount = $amount;
         return $this;
@@ -257,7 +257,7 @@ class FHIRMedication extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedication\FHIRMedicationIngredient $ingredient
      * @return $this
      */
-    public function addIngredient($ingredient)
+    public function addIngredient($ingredient): static
     {
         $this->ingredient[] = $ingredient;
         return $this;
@@ -277,7 +277,7 @@ class FHIRMedication extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedication\FHIRMedicationBatch $batch
      * @return $this
      */
-    public function setBatch($batch)
+    public function setBatch($batch): static
     {
         $this->batch = $batch;
         return $this;

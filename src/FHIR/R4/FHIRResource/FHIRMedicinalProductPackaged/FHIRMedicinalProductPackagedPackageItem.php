@@ -160,7 +160,7 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -180,7 +180,7 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -200,7 +200,7 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -220,7 +220,7 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $material
      * @return $this
      */
-    public function addMaterial($material)
+    public function addMaterial($material): static
     {
         $this->material[] = $material;
         return $this;
@@ -240,7 +240,7 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $alternateMaterial
      * @return $this
      */
-    public function addAlternateMaterial($alternateMaterial)
+    public function addAlternateMaterial($alternateMaterial): static
     {
         $this->alternateMaterial[] = $alternateMaterial;
         return $this;
@@ -260,7 +260,7 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $device
      * @return $this
      */
-    public function addDevice($device)
+    public function addDevice($device): static
     {
         $this->device[] = $device;
         return $this;
@@ -280,7 +280,7 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $manufacturedItem
      * @return $this
      */
-    public function addManufacturedItem($manufacturedItem)
+    public function addManufacturedItem($manufacturedItem): static
     {
         $this->manufacturedItem[] = $manufacturedItem;
         return $this;
@@ -300,7 +300,7 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductPackaged\FHIRMedicinalProductPackagedPackageItem $packageItem
      * @return $this
      */
-    public function addPackageItem($packageItem)
+    public function addPackageItem($packageItem): static
     {
         $this->packageItem[] = $packageItem;
         return $this;
@@ -320,7 +320,7 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRProdCharacteristic $physicalCharacteristics
      * @return $this
      */
-    public function setPhysicalCharacteristics($physicalCharacteristics)
+    public function setPhysicalCharacteristics($physicalCharacteristics): static
     {
         $this->physicalCharacteristics = $physicalCharacteristics;
         return $this;
@@ -340,7 +340,7 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $otherCharacteristics
      * @return $this
      */
-    public function addOtherCharacteristics($otherCharacteristics)
+    public function addOtherCharacteristics($otherCharacteristics): static
     {
         $this->otherCharacteristics[] = $otherCharacteristics;
         return $this;
@@ -360,7 +360,7 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRProductShelfLife $shelfLifeStorage
      * @return $this
      */
-    public function addShelfLifeStorage($shelfLifeStorage)
+    public function addShelfLifeStorage($shelfLifeStorage): static
     {
         $this->shelfLifeStorage[] = $shelfLifeStorage;
         return $this;
@@ -380,7 +380,7 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $manufacturer
      * @return $this
      */
-    public function addManufacturer($manufacturer)
+    public function addManufacturer($manufacturer): static
     {
         $this->manufacturer[] = $manufacturer;
         return $this;

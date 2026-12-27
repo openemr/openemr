@@ -100,7 +100,7 @@ class FHIRChargeItemDefinitionPropertyGroup extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRChargeItemDefinition\FHIRChargeItemDefinitionApplicability $applicability
      * @return $this
      */
-    public function addApplicability($applicability)
+    public function addApplicability($applicability): static
     {
         $this->applicability[] = $applicability;
         return $this;
@@ -120,7 +120,7 @@ class FHIRChargeItemDefinitionPropertyGroup extends FHIRBackboneElement implemen
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRChargeItemDefinition\FHIRChargeItemDefinitionPriceComponent $priceComponent
      * @return $this
      */
-    public function addPriceComponent($priceComponent)
+    public function addPriceComponent($priceComponent): static
     {
         $this->priceComponent[] = $priceComponent;
         return $this;

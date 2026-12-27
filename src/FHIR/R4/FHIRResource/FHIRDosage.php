@@ -171,7 +171,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $sequence
      * @return $this
      */
-    public function setSequence($sequence)
+    public function setSequence($sequence): static
     {
         $this->sequence = $sequence;
         return $this;
@@ -191,7 +191,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $text
      * @return $this
      */
-    public function setText($text)
+    public function setText($text): static
     {
         $this->text = $text;
         return $this;
@@ -211,7 +211,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $additionalInstruction
      * @return $this
      */
-    public function addAdditionalInstruction($additionalInstruction)
+    public function addAdditionalInstruction($additionalInstruction): static
     {
         $this->additionalInstruction[] = $additionalInstruction;
         return $this;
@@ -231,7 +231,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $patientInstruction
      * @return $this
      */
-    public function setPatientInstruction($patientInstruction)
+    public function setPatientInstruction($patientInstruction): static
     {
         $this->patientInstruction = $patientInstruction;
         return $this;
@@ -251,7 +251,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming $timing
      * @return $this
      */
-    public function setTiming($timing)
+    public function setTiming($timing): static
     {
         $this->timing = $timing;
         return $this;
@@ -269,7 +269,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $asNeededBoolean
      * @return $this
      */
-    public function setAsNeededBoolean($asNeededBoolean)
+    public function setAsNeededBoolean($asNeededBoolean): static
     {
         $this->asNeededBoolean = $asNeededBoolean;
         return $this;
@@ -287,7 +287,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $asNeededCodeableConcept
      * @return $this
      */
-    public function setAsNeededCodeableConcept($asNeededCodeableConcept)
+    public function setAsNeededCodeableConcept($asNeededCodeableConcept): static
     {
         $this->asNeededCodeableConcept = $asNeededCodeableConcept;
         return $this;
@@ -307,7 +307,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $site
      * @return $this
      */
-    public function setSite($site)
+    public function setSite($site): static
     {
         $this->site = $site;
         return $this;
@@ -327,7 +327,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $route
      * @return $this
      */
-    public function setRoute($route)
+    public function setRoute($route): static
     {
         $this->route = $route;
         return $this;
@@ -347,7 +347,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $method
      * @return $this
      */
-    public function setMethod($method)
+    public function setMethod($method): static
     {
         $this->method = $method;
         return $this;
@@ -367,7 +367,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDosage\FHIRDosageDoseAndRate $doseAndRate
      * @return $this
      */
-    public function addDoseAndRate($doseAndRate)
+    public function addDoseAndRate($doseAndRate): static
     {
         $this->doseAndRate[] = $doseAndRate;
         return $this;
@@ -387,7 +387,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $maxDosePerPeriod
      * @return $this
      */
-    public function setMaxDosePerPeriod($maxDosePerPeriod)
+    public function setMaxDosePerPeriod($maxDosePerPeriod): static
     {
         $this->maxDosePerPeriod = $maxDosePerPeriod;
         return $this;
@@ -407,7 +407,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $maxDosePerAdministration
      * @return $this
      */
-    public function setMaxDosePerAdministration($maxDosePerAdministration)
+    public function setMaxDosePerAdministration($maxDosePerAdministration): static
     {
         $this->maxDosePerAdministration = $maxDosePerAdministration;
         return $this;
@@ -427,7 +427,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $maxDosePerLifetime
      * @return $this
      */
-    public function setMaxDosePerLifetime($maxDosePerLifetime)
+    public function setMaxDosePerLifetime($maxDosePerLifetime): static
     {
         $this->maxDosePerLifetime = $maxDosePerLifetime;
         return $this;

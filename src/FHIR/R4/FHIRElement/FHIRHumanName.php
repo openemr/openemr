@@ -131,7 +131,7 @@ class FHIRHumanName extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRNameUse $use
      * @return $this
      */
-    public function setUse($use)
+    public function setUse($use): static
     {
         $this->use = $use;
         return $this;
@@ -151,7 +151,7 @@ class FHIRHumanName extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $text
      * @return $this
      */
-    public function setText($text)
+    public function setText($text): static
     {
         $this->text = $text;
         return $this;
@@ -171,7 +171,7 @@ class FHIRHumanName extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $family
      * @return $this
      */
-    public function setFamily($family)
+    public function setFamily($family): static
     {
         $this->family = $family;
         return $this;
@@ -191,7 +191,7 @@ class FHIRHumanName extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $given
      * @return $this
      */
-    public function addGiven($given)
+    public function addGiven($given): static
     {
         $this->given[] = $given;
         return $this;
@@ -211,7 +211,7 @@ class FHIRHumanName extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $prefix
      * @return $this
      */
-    public function addPrefix($prefix)
+    public function addPrefix($prefix): static
     {
         $this->prefix[] = $prefix;
         return $this;
@@ -231,7 +231,7 @@ class FHIRHumanName extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $suffix
      * @return $this
      */
-    public function addSuffix($suffix)
+    public function addSuffix($suffix): static
     {
         $this->suffix[] = $suffix;
         return $this;
@@ -251,7 +251,7 @@ class FHIRHumanName extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;

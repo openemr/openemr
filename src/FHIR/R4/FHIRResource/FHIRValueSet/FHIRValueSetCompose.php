@@ -112,7 +112,7 @@ class FHIRValueSetCompose extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $lockedDate
      * @return $this
      */
-    public function setLockedDate($lockedDate)
+    public function setLockedDate($lockedDate): static
     {
         $this->lockedDate = $lockedDate;
         return $this;
@@ -132,7 +132,7 @@ class FHIRValueSetCompose extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $inactive
      * @return $this
      */
-    public function setInactive($inactive)
+    public function setInactive($inactive): static
     {
         $this->inactive = $inactive;
         return $this;
@@ -152,7 +152,7 @@ class FHIRValueSetCompose extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRValueSet\FHIRValueSetInclude $include
      * @return $this
      */
-    public function addInclude($include)
+    public function addInclude($include): static
     {
         $this->include[] = $include;
         return $this;
@@ -172,7 +172,7 @@ class FHIRValueSetCompose extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRValueSet\FHIRValueSetInclude $exclude
      * @return $this
      */
-    public function addExclude($exclude)
+    public function addExclude($exclude): static
     {
         $this->exclude[] = $exclude;
         return $this;

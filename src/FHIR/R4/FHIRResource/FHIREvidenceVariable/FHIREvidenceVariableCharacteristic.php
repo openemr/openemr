@@ -168,7 +168,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -186,7 +186,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $definitionReference
      * @return $this
      */
-    public function setDefinitionReference($definitionReference)
+    public function setDefinitionReference($definitionReference): static
     {
         $this->definitionReference = $definitionReference;
         return $this;
@@ -204,7 +204,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $definitionCanonical
      * @return $this
      */
-    public function setDefinitionCanonical($definitionCanonical)
+    public function setDefinitionCanonical($definitionCanonical): static
     {
         $this->definitionCanonical = $definitionCanonical;
         return $this;
@@ -222,7 +222,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $definitionCodeableConcept
      * @return $this
      */
-    public function setDefinitionCodeableConcept($definitionCodeableConcept)
+    public function setDefinitionCodeableConcept($definitionCodeableConcept): static
     {
         $this->definitionCodeableConcept = $definitionCodeableConcept;
         return $this;
@@ -240,7 +240,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression $definitionExpression
      * @return $this
      */
-    public function setDefinitionExpression($definitionExpression)
+    public function setDefinitionExpression($definitionExpression): static
     {
         $this->definitionExpression = $definitionExpression;
         return $this;
@@ -258,7 +258,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDataRequirement $definitionDataRequirement
      * @return $this
      */
-    public function setDefinitionDataRequirement($definitionDataRequirement)
+    public function setDefinitionDataRequirement($definitionDataRequirement): static
     {
         $this->definitionDataRequirement = $definitionDataRequirement;
         return $this;
@@ -276,7 +276,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTriggerDefinition $definitionTriggerDefinition
      * @return $this
      */
-    public function setDefinitionTriggerDefinition($definitionTriggerDefinition)
+    public function setDefinitionTriggerDefinition($definitionTriggerDefinition): static
     {
         $this->definitionTriggerDefinition = $definitionTriggerDefinition;
         return $this;
@@ -296,7 +296,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUsageContext $usageContext
      * @return $this
      */
-    public function addUsageContext($usageContext)
+    public function addUsageContext($usageContext): static
     {
         $this->usageContext[] = $usageContext;
         return $this;
@@ -316,7 +316,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $exclude
      * @return $this
      */
-    public function setExclude($exclude)
+    public function setExclude($exclude): static
     {
         $this->exclude = $exclude;
         return $this;
@@ -334,7 +334,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $participantEffectiveDateTime
      * @return $this
      */
-    public function setParticipantEffectiveDateTime($participantEffectiveDateTime)
+    public function setParticipantEffectiveDateTime($participantEffectiveDateTime): static
     {
         $this->participantEffectiveDateTime = $participantEffectiveDateTime;
         return $this;
@@ -352,7 +352,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $participantEffectivePeriod
      * @return $this
      */
-    public function setParticipantEffectivePeriod($participantEffectivePeriod)
+    public function setParticipantEffectivePeriod($participantEffectivePeriod): static
     {
         $this->participantEffectivePeriod = $participantEffectivePeriod;
         return $this;
@@ -370,7 +370,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $participantEffectiveDuration
      * @return $this
      */
-    public function setParticipantEffectiveDuration($participantEffectiveDuration)
+    public function setParticipantEffectiveDuration($participantEffectiveDuration): static
     {
         $this->participantEffectiveDuration = $participantEffectiveDuration;
         return $this;
@@ -388,7 +388,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming $participantEffectiveTiming
      * @return $this
      */
-    public function setParticipantEffectiveTiming($participantEffectiveTiming)
+    public function setParticipantEffectiveTiming($participantEffectiveTiming): static
     {
         $this->participantEffectiveTiming = $participantEffectiveTiming;
         return $this;
@@ -408,7 +408,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $timeFromStart
      * @return $this
      */
-    public function setTimeFromStart($timeFromStart)
+    public function setTimeFromStart($timeFromStart): static
     {
         $this->timeFromStart = $timeFromStart;
         return $this;
@@ -428,7 +428,7 @@ class FHIREvidenceVariableCharacteristic extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRGroupMeasure $groupMeasure
      * @return $this
      */
-    public function setGroupMeasure($groupMeasure)
+    public function setGroupMeasure($groupMeasure): static
     {
         $this->groupMeasure = $groupMeasure;
         return $this;

@@ -124,7 +124,7 @@ class FHIRContractContentDefinition extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -144,7 +144,7 @@ class FHIRContractContentDefinition extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $subType
      * @return $this
      */
-    public function setSubType($subType)
+    public function setSubType($subType): static
     {
         $this->subType = $subType;
         return $this;
@@ -164,7 +164,7 @@ class FHIRContractContentDefinition extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $publisher
      * @return $this
      */
-    public function setPublisher($publisher)
+    public function setPublisher($publisher): static
     {
         $this->publisher = $publisher;
         return $this;
@@ -184,7 +184,7 @@ class FHIRContractContentDefinition extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $publicationDate
      * @return $this
      */
-    public function setPublicationDate($publicationDate)
+    public function setPublicationDate($publicationDate): static
     {
         $this->publicationDate = $publicationDate;
         return $this;
@@ -204,7 +204,7 @@ class FHIRContractContentDefinition extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContractResourcePublicationStatusCodes $publicationStatus
      * @return $this
      */
-    public function setPublicationStatus($publicationStatus)
+    public function setPublicationStatus($publicationStatus): static
     {
         $this->publicationStatus = $publicationStatus;
         return $this;
@@ -224,7 +224,7 @@ class FHIRContractContentDefinition extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $copyright
      * @return $this
      */
-    public function setCopyright($copyright)
+    public function setCopyright($copyright): static
     {
         $this->copyright = $copyright;
         return $this;

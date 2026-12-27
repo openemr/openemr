@@ -118,7 +118,7 @@ class FHIRImplementationGuideDefinition extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRImplementationGuide\FHIRImplementationGuideGrouping $grouping
      * @return $this
      */
-    public function addGrouping($grouping)
+    public function addGrouping($grouping): static
     {
         $this->grouping[] = $grouping;
         return $this;
@@ -138,7 +138,7 @@ class FHIRImplementationGuideDefinition extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRImplementationGuide\FHIRImplementationGuideResource $resource
      * @return $this
      */
-    public function addResource($resource)
+    public function addResource($resource): static
     {
         $this->resource[] = $resource;
         return $this;
@@ -158,7 +158,7 @@ class FHIRImplementationGuideDefinition extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRImplementationGuide\FHIRImplementationGuidePage $page
      * @return $this
      */
-    public function setPage($page)
+    public function setPage($page): static
     {
         $this->page = $page;
         return $this;
@@ -178,7 +178,7 @@ class FHIRImplementationGuideDefinition extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRImplementationGuide\FHIRImplementationGuideParameter $parameter
      * @return $this
      */
-    public function addParameter($parameter)
+    public function addParameter($parameter): static
     {
         $this->parameter[] = $parameter;
         return $this;
@@ -198,7 +198,7 @@ class FHIRImplementationGuideDefinition extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRImplementationGuide\FHIRImplementationGuideTemplate $template
      * @return $this
      */
-    public function addTemplate($template)
+    public function addTemplate($template): static
     {
         $this->template[] = $template;
         return $this;

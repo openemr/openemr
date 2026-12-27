@@ -112,7 +112,7 @@ class FHIRLocationHoursOfOperation extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDaysOfWeek $daysOfWeek
      * @return $this
      */
-    public function addDaysOfWeek($daysOfWeek)
+    public function addDaysOfWeek($daysOfWeek): static
     {
         $this->daysOfWeek[] = $daysOfWeek;
         return $this;
@@ -132,7 +132,7 @@ class FHIRLocationHoursOfOperation extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $allDay
      * @return $this
      */
-    public function setAllDay($allDay)
+    public function setAllDay($allDay): static
     {
         $this->allDay = $allDay;
         return $this;
@@ -152,7 +152,7 @@ class FHIRLocationHoursOfOperation extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTime $openingTime
      * @return $this
      */
-    public function setOpeningTime($openingTime)
+    public function setOpeningTime($openingTime): static
     {
         $this->openingTime = $openingTime;
         return $this;
@@ -172,7 +172,7 @@ class FHIRLocationHoursOfOperation extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTime $closingTime
      * @return $this
      */
-    public function setClosingTime($closingTime)
+    public function setClosingTime($closingTime): static
     {
         $this->closingTime = $closingTime;
         return $this;

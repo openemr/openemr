@@ -112,7 +112,7 @@ class FHIRCareTeamParticipant extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $role
      * @return $this
      */
-    public function addRole($role)
+    public function addRole($role): static
     {
         $this->role[] = $role;
         return $this;
@@ -132,7 +132,7 @@ class FHIRCareTeamParticipant extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $member
      * @return $this
      */
-    public function setMember($member)
+    public function setMember($member): static
     {
         $this->member = $member;
         return $this;
@@ -152,7 +152,7 @@ class FHIRCareTeamParticipant extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $onBehalfOf
      * @return $this
      */
-    public function setOnBehalfOf($onBehalfOf)
+    public function setOnBehalfOf($onBehalfOf): static
     {
         $this->onBehalfOf = $onBehalfOf;
         return $this;
@@ -172,7 +172,7 @@ class FHIRCareTeamParticipant extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;

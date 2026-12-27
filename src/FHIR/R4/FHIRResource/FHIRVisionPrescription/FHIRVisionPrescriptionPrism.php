@@ -100,7 +100,7 @@ class FHIRVisionPrescriptionPrism extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $amount
      * @return $this
      */
-    public function setAmount($amount)
+    public function setAmount($amount): static
     {
         $this->amount = $amount;
         return $this;
@@ -120,7 +120,7 @@ class FHIRVisionPrescriptionPrism extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRVisionBase $base
      * @return $this
      */
-    public function setBase($base)
+    public function setBase($base): static
     {
         $this->base = $base;
         return $this;

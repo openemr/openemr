@@ -113,7 +113,7 @@ class FHIRSubstanceProtein extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $sequenceType
      * @return $this
      */
-    public function setSequenceType($sequenceType)
+    public function setSequenceType($sequenceType): static
     {
         $this->sequenceType = $sequenceType;
         return $this;
@@ -133,7 +133,7 @@ class FHIRSubstanceProtein extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $numberOfSubunits
      * @return $this
      */
-    public function setNumberOfSubunits($numberOfSubunits)
+    public function setNumberOfSubunits($numberOfSubunits): static
     {
         $this->numberOfSubunits = $numberOfSubunits;
         return $this;
@@ -153,7 +153,7 @@ class FHIRSubstanceProtein extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $disulfideLinkage
      * @return $this
      */
-    public function addDisulfideLinkage($disulfideLinkage)
+    public function addDisulfideLinkage($disulfideLinkage): static
     {
         $this->disulfideLinkage[] = $disulfideLinkage;
         return $this;
@@ -173,7 +173,7 @@ class FHIRSubstanceProtein extends FHIRDomainResource implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceProtein\FHIRSubstanceProteinSubunit $subunit
      * @return $this
      */
-    public function addSubunit($subunit)
+    public function addSubunit($subunit): static
     {
         $this->subunit[] = $subunit;
         return $this;

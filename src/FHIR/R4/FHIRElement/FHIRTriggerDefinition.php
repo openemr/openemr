@@ -133,7 +133,7 @@ class FHIRTriggerDefinition extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTriggerType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -153,7 +153,7 @@ class FHIRTriggerDefinition extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -171,7 +171,7 @@ class FHIRTriggerDefinition extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming $timingTiming
      * @return $this
      */
-    public function setTimingTiming($timingTiming)
+    public function setTimingTiming($timingTiming): static
     {
         $this->timingTiming = $timingTiming;
         return $this;
@@ -189,7 +189,7 @@ class FHIRTriggerDefinition extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $timingReference
      * @return $this
      */
-    public function setTimingReference($timingReference)
+    public function setTimingReference($timingReference): static
     {
         $this->timingReference = $timingReference;
         return $this;
@@ -207,7 +207,7 @@ class FHIRTriggerDefinition extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $timingDate
      * @return $this
      */
-    public function setTimingDate($timingDate)
+    public function setTimingDate($timingDate): static
     {
         $this->timingDate = $timingDate;
         return $this;
@@ -225,7 +225,7 @@ class FHIRTriggerDefinition extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $timingDateTime
      * @return $this
      */
-    public function setTimingDateTime($timingDateTime)
+    public function setTimingDateTime($timingDateTime): static
     {
         $this->timingDateTime = $timingDateTime;
         return $this;
@@ -245,7 +245,7 @@ class FHIRTriggerDefinition extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDataRequirement $data
      * @return $this
      */
-    public function addData($data)
+    public function addData($data): static
     {
         $this->data[] = $data;
         return $this;
@@ -265,7 +265,7 @@ class FHIRTriggerDefinition extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression $condition
      * @return $this
      */
-    public function setCondition($condition)
+    public function setCondition($condition): static
     {
         $this->condition = $condition;
         return $this;

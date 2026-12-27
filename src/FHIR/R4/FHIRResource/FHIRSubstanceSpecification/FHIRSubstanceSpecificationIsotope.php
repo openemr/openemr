@@ -118,7 +118,7 @@ class FHIRSubstanceSpecificationIsotope extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -138,7 +138,7 @@ class FHIRSubstanceSpecificationIsotope extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -158,7 +158,7 @@ class FHIRSubstanceSpecificationIsotope extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $substitution
      * @return $this
      */
-    public function setSubstitution($substitution)
+    public function setSubstitution($substitution): static
     {
         $this->substitution = $substitution;
         return $this;
@@ -178,7 +178,7 @@ class FHIRSubstanceSpecificationIsotope extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $halfLife
      * @return $this
      */
-    public function setHalfLife($halfLife)
+    public function setHalfLife($halfLife): static
     {
         $this->halfLife = $halfLife;
         return $this;
@@ -198,7 +198,7 @@ class FHIRSubstanceSpecificationIsotope extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationMolecularWeight $molecularWeight
      * @return $this
      */
-    public function setMolecularWeight($molecularWeight)
+    public function setMolecularWeight($molecularWeight): static
     {
         $this->molecularWeight = $molecularWeight;
         return $this;

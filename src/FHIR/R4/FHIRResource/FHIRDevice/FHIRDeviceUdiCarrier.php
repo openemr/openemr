@@ -132,7 +132,7 @@ http://hl7.org/fhir/NamingSystem/iccbba-other-di.
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $deviceIdentifier
      * @return $this
      */
-    public function setDeviceIdentifier($deviceIdentifier)
+    public function setDeviceIdentifier($deviceIdentifier): static
     {
         $this->deviceIdentifier = $deviceIdentifier;
         return $this;
@@ -168,7 +168,7 @@ http://hl7.org/fhir/NamingSystem/iccbba-other-di.
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $issuer
      * @return $this
      */
-    public function setIssuer($issuer)
+    public function setIssuer($issuer): static
     {
         $this->issuer = $issuer;
         return $this;
@@ -188,7 +188,7 @@ http://hl7.org/fhir/NamingSystem/iccbba-other-di.
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $jurisdiction
      * @return $this
      */
-    public function setJurisdiction($jurisdiction)
+    public function setJurisdiction($jurisdiction): static
     {
         $this->jurisdiction = $jurisdiction;
         return $this;
@@ -208,7 +208,7 @@ http://hl7.org/fhir/NamingSystem/iccbba-other-di.
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary $carrierAIDC
      * @return $this
      */
-    public function setCarrierAIDC($carrierAIDC)
+    public function setCarrierAIDC($carrierAIDC): static
     {
         $this->carrierAIDC = $carrierAIDC;
         return $this;
@@ -228,7 +228,7 @@ http://hl7.org/fhir/NamingSystem/iccbba-other-di.
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $carrierHRF
      * @return $this
      */
-    public function setCarrierHRF($carrierHRF)
+    public function setCarrierHRF($carrierHRF): static
     {
         $this->carrierHRF = $carrierHRF;
         return $this;
@@ -248,7 +248,7 @@ http://hl7.org/fhir/NamingSystem/iccbba-other-di.
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUDIEntryType $entryType
      * @return $this
      */
-    public function setEntryType($entryType)
+    public function setEntryType($entryType): static
     {
         $this->entryType = $entryType;
         return $this;

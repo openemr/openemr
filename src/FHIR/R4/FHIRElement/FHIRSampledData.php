@@ -131,7 +131,7 @@ class FHIRSampledData extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $origin
      * @return $this
      */
-    public function setOrigin($origin)
+    public function setOrigin($origin): static
     {
         $this->origin = $origin;
         return $this;
@@ -151,7 +151,7 @@ class FHIRSampledData extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -171,7 +171,7 @@ class FHIRSampledData extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $factor
      * @return $this
      */
-    public function setFactor($factor)
+    public function setFactor($factor): static
     {
         $this->factor = $factor;
         return $this;
@@ -191,7 +191,7 @@ class FHIRSampledData extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $lowerLimit
      * @return $this
      */
-    public function setLowerLimit($lowerLimit)
+    public function setLowerLimit($lowerLimit): static
     {
         $this->lowerLimit = $lowerLimit;
         return $this;
@@ -211,7 +211,7 @@ class FHIRSampledData extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $upperLimit
      * @return $this
      */
-    public function setUpperLimit($upperLimit)
+    public function setUpperLimit($upperLimit): static
     {
         $this->upperLimit = $upperLimit;
         return $this;
@@ -231,7 +231,7 @@ class FHIRSampledData extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $dimensions
      * @return $this
      */
-    public function setDimensions($dimensions)
+    public function setDimensions($dimensions): static
     {
         $this->dimensions = $dimensions;
         return $this;
@@ -251,7 +251,7 @@ class FHIRSampledData extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSampledDataDataType $data
      * @return $this
      */
-    public function setData($data)
+    public function setData($data): static
     {
         $this->data = $data;
         return $this;

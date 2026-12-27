@@ -106,7 +106,7 @@ class FHIRSubstanceReferenceInformationGeneElement extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -126,7 +126,7 @@ class FHIRSubstanceReferenceInformationGeneElement extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $element
      * @return $this
      */
-    public function setElement($element)
+    public function setElement($element): static
     {
         $this->element = $element;
         return $this;
@@ -146,7 +146,7 @@ class FHIRSubstanceReferenceInformationGeneElement extends FHIRBackboneElement i
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $source
      * @return $this
      */
-    public function addSource($source)
+    public function addSource($source): static
     {
         $this->source[] = $source;
         return $this;

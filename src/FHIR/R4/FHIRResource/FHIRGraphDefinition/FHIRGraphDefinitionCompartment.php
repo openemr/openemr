@@ -118,7 +118,7 @@ class FHIRGraphDefinitionCompartment extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRGraphCompartmentUse $use
      * @return $this
      */
-    public function setUse($use)
+    public function setUse($use): static
     {
         $this->use = $use;
         return $this;
@@ -138,7 +138,7 @@ class FHIRGraphDefinitionCompartment extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCompartmentType $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -158,7 +158,7 @@ class FHIRGraphDefinitionCompartment extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRGraphCompartmentRule $rule
      * @return $this
      */
-    public function setRule($rule)
+    public function setRule($rule): static
     {
         $this->rule = $rule;
         return $this;
@@ -178,7 +178,7 @@ class FHIRGraphDefinitionCompartment extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $expression
      * @return $this
      */
-    public function setExpression($expression)
+    public function setExpression($expression): static
     {
         $this->expression = $expression;
         return $this;
@@ -198,7 +198,7 @@ class FHIRGraphDefinitionCompartment extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;

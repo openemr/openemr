@@ -130,7 +130,7 @@ class FHIRAllergyIntoleranceReaction extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $substance
      * @return $this
      */
-    public function setSubstance($substance)
+    public function setSubstance($substance): static
     {
         $this->substance = $substance;
         return $this;
@@ -150,7 +150,7 @@ class FHIRAllergyIntoleranceReaction extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $manifestation
      * @return $this
      */
-    public function addManifestation($manifestation)
+    public function addManifestation($manifestation): static
     {
         $this->manifestation[] = $manifestation;
         return $this;
@@ -170,7 +170,7 @@ class FHIRAllergyIntoleranceReaction extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -190,7 +190,7 @@ class FHIRAllergyIntoleranceReaction extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $onset
      * @return $this
      */
-    public function setOnset($onset)
+    public function setOnset($onset): static
     {
         $this->onset = $onset;
         return $this;
@@ -210,7 +210,7 @@ class FHIRAllergyIntoleranceReaction extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAllergyIntoleranceSeverity $severity
      * @return $this
      */
-    public function setSeverity($severity)
+    public function setSeverity($severity): static
     {
         $this->severity = $severity;
         return $this;
@@ -230,7 +230,7 @@ class FHIRAllergyIntoleranceReaction extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $exposureRoute
      * @return $this
      */
-    public function setExposureRoute($exposureRoute)
+    public function setExposureRoute($exposureRoute): static
     {
         $this->exposureRoute = $exposureRoute;
         return $this;
@@ -250,7 +250,7 @@ class FHIRAllergyIntoleranceReaction extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $note
      * @return $this
      */
-    public function addNote($note)
+    public function addNote($note): static
     {
         $this->note[] = $note;
         return $this;

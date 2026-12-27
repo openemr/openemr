@@ -124,7 +124,7 @@ class FHIRObservationReferenceRange extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $low
      * @return $this
      */
-    public function setLow($low)
+    public function setLow($low): static
     {
         $this->low = $low;
         return $this;
@@ -144,7 +144,7 @@ class FHIRObservationReferenceRange extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $high
      * @return $this
      */
-    public function setHigh($high)
+    public function setHigh($high): static
     {
         $this->high = $high;
         return $this;
@@ -164,7 +164,7 @@ class FHIRObservationReferenceRange extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -184,7 +184,7 @@ class FHIRObservationReferenceRange extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $appliesTo
      * @return $this
      */
-    public function addAppliesTo($appliesTo)
+    public function addAppliesTo($appliesTo): static
     {
         $this->appliesTo[] = $appliesTo;
         return $this;
@@ -204,7 +204,7 @@ class FHIRObservationReferenceRange extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $age
      * @return $this
      */
-    public function setAge($age)
+    public function setAge($age): static
     {
         $this->age = $age;
         return $this;
@@ -224,7 +224,7 @@ class FHIRObservationReferenceRange extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $text
      * @return $this
      */
-    public function setText($text)
+    public function setText($text): static
     {
         $this->text = $text;
         return $this;

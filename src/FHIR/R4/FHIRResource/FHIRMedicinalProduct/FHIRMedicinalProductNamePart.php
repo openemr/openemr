@@ -100,7 +100,7 @@ class FHIRMedicinalProductNamePart extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $part
      * @return $this
      */
-    public function setPart($part)
+    public function setPart($part): static
     {
         $this->part = $part;
         return $this;
@@ -120,7 +120,7 @@ class FHIRMedicinalProductNamePart extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;

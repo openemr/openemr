@@ -100,7 +100,7 @@ class FHIRStructureMapDependent extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -120,7 +120,7 @@ class FHIRStructureMapDependent extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $variable
      * @return $this
      */
-    public function addVariable($variable)
+    public function addVariable($variable): static
     {
         $this->variable[] = $variable;
         return $this;

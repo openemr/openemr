@@ -100,7 +100,7 @@ class FHIRSubstancePolymerMonomerSet extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $ratioType
      * @return $this
      */
-    public function setRatioType($ratioType)
+    public function setRatioType($ratioType): static
     {
         $this->ratioType = $ratioType;
         return $this;
@@ -120,7 +120,7 @@ class FHIRSubstancePolymerMonomerSet extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstancePolymer\FHIRSubstancePolymerStartingMaterial $startingMaterial
      * @return $this
      */
-    public function addStartingMaterial($startingMaterial)
+    public function addStartingMaterial($startingMaterial): static
     {
         $this->startingMaterial[] = $startingMaterial;
         return $this;

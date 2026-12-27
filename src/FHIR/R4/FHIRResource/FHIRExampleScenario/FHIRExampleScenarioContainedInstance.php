@@ -100,7 +100,7 @@ class FHIRExampleScenarioContainedInstance extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $resourceId
      * @return $this
      */
-    public function setResourceId($resourceId)
+    public function setResourceId($resourceId): static
     {
         $this->resourceId = $resourceId;
         return $this;
@@ -120,7 +120,7 @@ class FHIRExampleScenarioContainedInstance extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $versionId
      * @return $this
      */
-    public function setVersionId($versionId)
+    public function setVersionId($versionId): static
     {
         $this->versionId = $versionId;
         return $this;

@@ -106,7 +106,7 @@ class FHIRConditionStage extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $summary
      * @return $this
      */
-    public function setSummary($summary)
+    public function setSummary($summary): static
     {
         $this->summary = $summary;
         return $this;
@@ -126,7 +126,7 @@ class FHIRConditionStage extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $assessment
      * @return $this
      */
-    public function addAssessment($assessment)
+    public function addAssessment($assessment): static
     {
         $this->assessment[] = $assessment;
         return $this;
@@ -146,7 +146,7 @@ class FHIRConditionStage extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;

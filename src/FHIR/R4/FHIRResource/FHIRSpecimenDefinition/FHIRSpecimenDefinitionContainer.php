@@ -140,7 +140,7 @@ class FHIRSpecimenDefinitionContainer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $material
      * @return $this
      */
-    public function setMaterial($material)
+    public function setMaterial($material): static
     {
         $this->material = $material;
         return $this;
@@ -160,7 +160,7 @@ class FHIRSpecimenDefinitionContainer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -180,7 +180,7 @@ class FHIRSpecimenDefinitionContainer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $cap
      * @return $this
      */
-    public function setCap($cap)
+    public function setCap($cap): static
     {
         $this->cap = $cap;
         return $this;
@@ -200,7 +200,7 @@ class FHIRSpecimenDefinitionContainer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -220,7 +220,7 @@ class FHIRSpecimenDefinitionContainer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $capacity
      * @return $this
      */
-    public function setCapacity($capacity)
+    public function setCapacity($capacity): static
     {
         $this->capacity = $capacity;
         return $this;
@@ -238,7 +238,7 @@ class FHIRSpecimenDefinitionContainer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $minimumVolumeQuantity
      * @return $this
      */
-    public function setMinimumVolumeQuantity($minimumVolumeQuantity)
+    public function setMinimumVolumeQuantity($minimumVolumeQuantity): static
     {
         $this->minimumVolumeQuantity = $minimumVolumeQuantity;
         return $this;
@@ -256,7 +256,7 @@ class FHIRSpecimenDefinitionContainer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $minimumVolumeString
      * @return $this
      */
-    public function setMinimumVolumeString($minimumVolumeString)
+    public function setMinimumVolumeString($minimumVolumeString): static
     {
         $this->minimumVolumeString = $minimumVolumeString;
         return $this;
@@ -276,7 +276,7 @@ class FHIRSpecimenDefinitionContainer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSpecimenDefinition\FHIRSpecimenDefinitionAdditive $additive
      * @return $this
      */
-    public function addAdditive($additive)
+    public function addAdditive($additive): static
     {
         $this->additive[] = $additive;
         return $this;
@@ -296,7 +296,7 @@ class FHIRSpecimenDefinitionContainer extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $preparation
      * @return $this
      */
-    public function setPreparation($preparation)
+    public function setPreparation($preparation): static
     {
         $this->preparation = $preparation;
         return $this;

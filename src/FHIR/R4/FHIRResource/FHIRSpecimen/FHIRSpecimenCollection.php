@@ -138,7 +138,7 @@ class FHIRSpecimenCollection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $collector
      * @return $this
      */
-    public function setCollector($collector)
+    public function setCollector($collector): static
     {
         $this->collector = $collector;
         return $this;
@@ -156,7 +156,7 @@ class FHIRSpecimenCollection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $collectedDateTime
      * @return $this
      */
-    public function setCollectedDateTime($collectedDateTime)
+    public function setCollectedDateTime($collectedDateTime): static
     {
         $this->collectedDateTime = $collectedDateTime;
         return $this;
@@ -174,7 +174,7 @@ class FHIRSpecimenCollection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $collectedPeriod
      * @return $this
      */
-    public function setCollectedPeriod($collectedPeriod)
+    public function setCollectedPeriod($collectedPeriod): static
     {
         $this->collectedPeriod = $collectedPeriod;
         return $this;
@@ -194,7 +194,7 @@ class FHIRSpecimenCollection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $duration
      * @return $this
      */
-    public function setDuration($duration)
+    public function setDuration($duration): static
     {
         $this->duration = $duration;
         return $this;
@@ -214,7 +214,7 @@ class FHIRSpecimenCollection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -234,7 +234,7 @@ class FHIRSpecimenCollection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $method
      * @return $this
      */
-    public function setMethod($method)
+    public function setMethod($method): static
     {
         $this->method = $method;
         return $this;
@@ -254,7 +254,7 @@ class FHIRSpecimenCollection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $bodySite
      * @return $this
      */
-    public function setBodySite($bodySite)
+    public function setBodySite($bodySite): static
     {
         $this->bodySite = $bodySite;
         return $this;
@@ -272,7 +272,7 @@ class FHIRSpecimenCollection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $fastingStatusCodeableConcept
      * @return $this
      */
-    public function setFastingStatusCodeableConcept($fastingStatusCodeableConcept)
+    public function setFastingStatusCodeableConcept($fastingStatusCodeableConcept): static
     {
         $this->fastingStatusCodeableConcept = $fastingStatusCodeableConcept;
         return $this;
@@ -290,7 +290,7 @@ class FHIRSpecimenCollection extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $fastingStatusDuration
      * @return $this
      */
-    public function setFastingStatusDuration($fastingStatusDuration)
+    public function setFastingStatusDuration($fastingStatusDuration): static
     {
         $this->fastingStatusDuration = $fastingStatusDuration;
         return $this;

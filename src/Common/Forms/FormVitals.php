@@ -584,9 +584,9 @@ class FormVitals extends ORDataObject
 
     /**
      * @param mixed $authorized
-     * @return FormVitals
+     * @return $this
      */
-    public function set_authorized($authorized)
+    public function set_authorized($authorized): static
     {
         $this->authorized = $authorized;
         return $this;

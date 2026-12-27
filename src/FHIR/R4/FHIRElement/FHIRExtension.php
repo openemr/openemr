@@ -337,7 +337,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary $valueBase64Binary
      * @return $this
      */
-    public function setValueBase64Binary($valueBase64Binary)
+    public function setValueBase64Binary($valueBase64Binary): static
     {
         $this->valueBase64Binary = $valueBase64Binary;
         return $this;
@@ -355,7 +355,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $valueBoolean
      * @return $this
      */
-    public function setValueBoolean($valueBoolean)
+    public function setValueBoolean($valueBoolean): static
     {
         $this->valueBoolean = $valueBoolean;
         return $this;
@@ -373,7 +373,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $valueCanonical
      * @return $this
      */
-    public function setValueCanonical($valueCanonical)
+    public function setValueCanonical($valueCanonical): static
     {
         $this->valueCanonical = $valueCanonical;
         return $this;
@@ -391,7 +391,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $valueCode
      * @return $this
      */
-    public function setValueCode($valueCode)
+    public function setValueCode($valueCode): static
     {
         $this->valueCode = $valueCode;
         return $this;
@@ -409,7 +409,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $valueDate
      * @return $this
      */
-    public function setValueDate($valueDate)
+    public function setValueDate($valueDate): static
     {
         $this->valueDate = $valueDate;
         return $this;
@@ -427,7 +427,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $valueDateTime
      * @return $this
      */
-    public function setValueDateTime($valueDateTime)
+    public function setValueDateTime($valueDateTime): static
     {
         $this->valueDateTime = $valueDateTime;
         return $this;
@@ -445,7 +445,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $valueDecimal
      * @return $this
      */
-    public function setValueDecimal($valueDecimal)
+    public function setValueDecimal($valueDecimal): static
     {
         $this->valueDecimal = $valueDecimal;
         return $this;
@@ -463,7 +463,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $valueId
      * @return $this
      */
-    public function setValueId($valueId)
+    public function setValueId($valueId): static
     {
         $this->valueId = $valueId;
         return $this;
@@ -481,7 +481,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $valueInstant
      * @return $this
      */
-    public function setValueInstant($valueInstant)
+    public function setValueInstant($valueInstant): static
     {
         $this->valueInstant = $valueInstant;
         return $this;
@@ -499,7 +499,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $valueInteger
      * @return $this
      */
-    public function setValueInteger($valueInteger)
+    public function setValueInteger($valueInteger): static
     {
         $this->valueInteger = $valueInteger;
         return $this;
@@ -517,7 +517,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $valueMarkdown
      * @return $this
      */
-    public function setValueMarkdown($valueMarkdown)
+    public function setValueMarkdown($valueMarkdown): static
     {
         $this->valueMarkdown = $valueMarkdown;
         return $this;
@@ -535,7 +535,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIROid $valueOid
      * @return $this
      */
-    public function setValueOid($valueOid)
+    public function setValueOid($valueOid): static
     {
         $this->valueOid = $valueOid;
         return $this;
@@ -553,7 +553,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $valuePositiveInt
      * @return $this
      */
-    public function setValuePositiveInt($valuePositiveInt)
+    public function setValuePositiveInt($valuePositiveInt): static
     {
         $this->valuePositiveInt = $valuePositiveInt;
         return $this;
@@ -571,7 +571,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $valueString
      * @return $this
      */
-    public function setValueString($valueString)
+    public function setValueString($valueString): static
     {
         $this->valueString = $valueString;
         return $this;
@@ -589,7 +589,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTime $valueTime
      * @return $this
      */
-    public function setValueTime($valueTime)
+    public function setValueTime($valueTime): static
     {
         $this->valueTime = $valueTime;
         return $this;
@@ -607,7 +607,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $valueUnsignedInt
      * @return $this
      */
-    public function setValueUnsignedInt($valueUnsignedInt)
+    public function setValueUnsignedInt($valueUnsignedInt): static
     {
         $this->valueUnsignedInt = $valueUnsignedInt;
         return $this;
@@ -625,7 +625,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $valueUri
      * @return $this
      */
-    public function setValueUri($valueUri)
+    public function setValueUri($valueUri): static
     {
         $this->valueUri = $valueUri;
         return $this;
@@ -643,7 +643,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl $valueUrl
      * @return $this
      */
-    public function setValueUrl($valueUrl)
+    public function setValueUrl($valueUrl): static
     {
         $this->valueUrl = $valueUrl;
         return $this;
@@ -661,7 +661,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUuid $valueUuid
      * @return $this
      */
-    public function setValueUuid($valueUuid)
+    public function setValueUuid($valueUuid): static
     {
         $this->valueUuid = $valueUuid;
         return $this;
@@ -679,7 +679,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress $valueAddress
      * @return $this
      */
-    public function setValueAddress($valueAddress)
+    public function setValueAddress($valueAddress): static
     {
         $this->valueAddress = $valueAddress;
         return $this;
@@ -697,7 +697,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge $valueAge
      * @return $this
      */
-    public function setValueAge($valueAge)
+    public function setValueAge($valueAge): static
     {
         $this->valueAge = $valueAge;
         return $this;
@@ -715,7 +715,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $valueAnnotation
      * @return $this
      */
-    public function setValueAnnotation($valueAnnotation)
+    public function setValueAnnotation($valueAnnotation): static
     {
         $this->valueAnnotation = $valueAnnotation;
         return $this;
@@ -733,7 +733,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $valueAttachment
      * @return $this
      */
-    public function setValueAttachment($valueAttachment)
+    public function setValueAttachment($valueAttachment): static
     {
         $this->valueAttachment = $valueAttachment;
         return $this;
@@ -751,7 +751,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $valueCodeableConcept
      * @return $this
      */
-    public function setValueCodeableConcept($valueCodeableConcept)
+    public function setValueCodeableConcept($valueCodeableConcept): static
     {
         $this->valueCodeableConcept = $valueCodeableConcept;
         return $this;
@@ -769,7 +769,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $valueCoding
      * @return $this
      */
-    public function setValueCoding($valueCoding)
+    public function setValueCoding($valueCoding): static
     {
         $this->valueCoding = $valueCoding;
         return $this;
@@ -787,7 +787,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint $valueContactPoint
      * @return $this
      */
-    public function setValueContactPoint($valueContactPoint)
+    public function setValueContactPoint($valueContactPoint): static
     {
         $this->valueContactPoint = $valueContactPoint;
         return $this;
@@ -805,7 +805,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRCount $valueCount
      * @return $this
      */
-    public function setValueCount($valueCount)
+    public function setValueCount($valueCount): static
     {
         $this->valueCount = $valueCount;
         return $this;
@@ -823,7 +823,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDistance $valueDistance
      * @return $this
      */
-    public function setValueDistance($valueDistance)
+    public function setValueDistance($valueDistance): static
     {
         $this->valueDistance = $valueDistance;
         return $this;
@@ -841,7 +841,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $valueDuration
      * @return $this
      */
-    public function setValueDuration($valueDuration)
+    public function setValueDuration($valueDuration): static
     {
         $this->valueDuration = $valueDuration;
         return $this;
@@ -859,7 +859,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRHumanName $valueHumanName
      * @return $this
      */
-    public function setValueHumanName($valueHumanName)
+    public function setValueHumanName($valueHumanName): static
     {
         $this->valueHumanName = $valueHumanName;
         return $this;
@@ -877,7 +877,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $valueIdentifier
      * @return $this
      */
-    public function setValueIdentifier($valueIdentifier)
+    public function setValueIdentifier($valueIdentifier): static
     {
         $this->valueIdentifier = $valueIdentifier;
         return $this;
@@ -895,7 +895,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $valueMoney
      * @return $this
      */
-    public function setValueMoney($valueMoney)
+    public function setValueMoney($valueMoney): static
     {
         $this->valueMoney = $valueMoney;
         return $this;
@@ -913,7 +913,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $valuePeriod
      * @return $this
      */
-    public function setValuePeriod($valuePeriod)
+    public function setValuePeriod($valuePeriod): static
     {
         $this->valuePeriod = $valuePeriod;
         return $this;
@@ -931,7 +931,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $valueQuantity
      * @return $this
      */
-    public function setValueQuantity($valueQuantity)
+    public function setValueQuantity($valueQuantity): static
     {
         $this->valueQuantity = $valueQuantity;
         return $this;
@@ -949,7 +949,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $valueRange
      * @return $this
      */
-    public function setValueRange($valueRange)
+    public function setValueRange($valueRange): static
     {
         $this->valueRange = $valueRange;
         return $this;
@@ -967,7 +967,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $valueRatio
      * @return $this
      */
-    public function setValueRatio($valueRatio)
+    public function setValueRatio($valueRatio): static
     {
         $this->valueRatio = $valueRatio;
         return $this;
@@ -985,7 +985,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $valueReference
      * @return $this
      */
-    public function setValueReference($valueReference)
+    public function setValueReference($valueReference): static
     {
         $this->valueReference = $valueReference;
         return $this;
@@ -1003,7 +1003,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSampledData $valueSampledData
      * @return $this
      */
-    public function setValueSampledData($valueSampledData)
+    public function setValueSampledData($valueSampledData): static
     {
         $this->valueSampledData = $valueSampledData;
         return $this;
@@ -1021,7 +1021,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSignature $valueSignature
      * @return $this
      */
-    public function setValueSignature($valueSignature)
+    public function setValueSignature($valueSignature): static
     {
         $this->valueSignature = $valueSignature;
         return $this;
@@ -1039,7 +1039,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming $valueTiming
      * @return $this
      */
-    public function setValueTiming($valueTiming)
+    public function setValueTiming($valueTiming): static
     {
         $this->valueTiming = $valueTiming;
         return $this;
@@ -1057,7 +1057,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactDetail $valueContactDetail
      * @return $this
      */
-    public function setValueContactDetail($valueContactDetail)
+    public function setValueContactDetail($valueContactDetail): static
     {
         $this->valueContactDetail = $valueContactDetail;
         return $this;
@@ -1075,7 +1075,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContributor $valueContributor
      * @return $this
      */
-    public function setValueContributor($valueContributor)
+    public function setValueContributor($valueContributor): static
     {
         $this->valueContributor = $valueContributor;
         return $this;
@@ -1093,7 +1093,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDataRequirement $valueDataRequirement
      * @return $this
      */
-    public function setValueDataRequirement($valueDataRequirement)
+    public function setValueDataRequirement($valueDataRequirement): static
     {
         $this->valueDataRequirement = $valueDataRequirement;
         return $this;
@@ -1111,7 +1111,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression $valueExpression
      * @return $this
      */
-    public function setValueExpression($valueExpression)
+    public function setValueExpression($valueExpression): static
     {
         $this->valueExpression = $valueExpression;
         return $this;
@@ -1129,7 +1129,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRParameterDefinition $valueParameterDefinition
      * @return $this
      */
-    public function setValueParameterDefinition($valueParameterDefinition)
+    public function setValueParameterDefinition($valueParameterDefinition): static
     {
         $this->valueParameterDefinition = $valueParameterDefinition;
         return $this;
@@ -1147,7 +1147,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRelatedArtifact $valueRelatedArtifact
      * @return $this
      */
-    public function setValueRelatedArtifact($valueRelatedArtifact)
+    public function setValueRelatedArtifact($valueRelatedArtifact): static
     {
         $this->valueRelatedArtifact = $valueRelatedArtifact;
         return $this;
@@ -1165,7 +1165,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTriggerDefinition $valueTriggerDefinition
      * @return $this
      */
-    public function setValueTriggerDefinition($valueTriggerDefinition)
+    public function setValueTriggerDefinition($valueTriggerDefinition): static
     {
         $this->valueTriggerDefinition = $valueTriggerDefinition;
         return $this;
@@ -1183,7 +1183,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUsageContext $valueUsageContext
      * @return $this
      */
-    public function setValueUsageContext($valueUsageContext)
+    public function setValueUsageContext($valueUsageContext): static
     {
         $this->valueUsageContext = $valueUsageContext;
         return $this;
@@ -1201,7 +1201,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRDosage $valueDosage
      * @return $this
      */
-    public function setValueDosage($valueDosage)
+    public function setValueDosage($valueDosage): static
     {
         $this->valueDosage = $valueDosage;
         return $this;
@@ -1219,7 +1219,7 @@ class FHIRExtension extends FHIRElement implements \JsonSerializable
      * @param string $url
      * @return $this
      */
-    public function setUrl($url)
+    public function setUrl($url): static
     {
         $this->url = $url;
         return $this;

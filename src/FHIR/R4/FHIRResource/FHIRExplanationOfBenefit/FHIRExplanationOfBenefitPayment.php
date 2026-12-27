@@ -124,7 +124,7 @@ class FHIRExplanationOfBenefitPayment extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -144,7 +144,7 @@ class FHIRExplanationOfBenefitPayment extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $adjustment
      * @return $this
      */
-    public function setAdjustment($adjustment)
+    public function setAdjustment($adjustment): static
     {
         $this->adjustment = $adjustment;
         return $this;
@@ -164,7 +164,7 @@ class FHIRExplanationOfBenefitPayment extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $adjustmentReason
      * @return $this
      */
-    public function setAdjustmentReason($adjustmentReason)
+    public function setAdjustmentReason($adjustmentReason): static
     {
         $this->adjustmentReason = $adjustmentReason;
         return $this;
@@ -184,7 +184,7 @@ class FHIRExplanationOfBenefitPayment extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -204,7 +204,7 @@ class FHIRExplanationOfBenefitPayment extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney $amount
      * @return $this
      */
-    public function setAmount($amount)
+    public function setAmount($amount): static
     {
         $this->amount = $amount;
         return $this;
@@ -224,7 +224,7 @@ class FHIRExplanationOfBenefitPayment extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;

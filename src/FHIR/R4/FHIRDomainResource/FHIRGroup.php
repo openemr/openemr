@@ -149,7 +149,7 @@ class FHIRGroup extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -169,7 +169,7 @@ class FHIRGroup extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $active
      * @return $this
      */
-    public function setActive($active)
+    public function setActive($active): static
     {
         $this->active = $active;
         return $this;
@@ -189,7 +189,7 @@ class FHIRGroup extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRGroupType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -209,7 +209,7 @@ class FHIRGroup extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $actual
      * @return $this
      */
-    public function setActual($actual)
+    public function setActual($actual): static
     {
         $this->actual = $actual;
         return $this;
@@ -229,7 +229,7 @@ class FHIRGroup extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -249,7 +249,7 @@ class FHIRGroup extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -269,7 +269,7 @@ class FHIRGroup extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -289,7 +289,7 @@ class FHIRGroup extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $managingEntity
      * @return $this
      */
-    public function setManagingEntity($managingEntity)
+    public function setManagingEntity($managingEntity): static
     {
         $this->managingEntity = $managingEntity;
         return $this;
@@ -309,7 +309,7 @@ class FHIRGroup extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRGroup\FHIRGroupCharacteristic $characteristic
      * @return $this
      */
-    public function addCharacteristic($characteristic)
+    public function addCharacteristic($characteristic): static
     {
         $this->characteristic[] = $characteristic;
         return $this;
@@ -329,7 +329,7 @@ class FHIRGroup extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRGroup\FHIRGroupMember $member
      * @return $this
      */
-    public function addMember($member)
+    public function addMember($member): static
     {
         $this->member[] = $member;
         return $this;

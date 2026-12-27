@@ -94,7 +94,7 @@ class FHIRTestReportAction2 extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestReport\FHIRTestReportOperation $operation
      * @return $this
      */
-    public function setOperation($operation)
+    public function setOperation($operation): static
     {
         $this->operation = $operation;
         return $this;

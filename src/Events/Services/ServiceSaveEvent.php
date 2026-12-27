@@ -49,9 +49,9 @@ class ServiceSaveEvent extends Event
 
     /**
      * @param array $saveData
-     * @return ServiceSaveEvent
+     * @return $this
      */
-    public function setSaveData($saveData)
+    public function setSaveData($saveData): static
     {
         $this->saveData = $saveData;
         return $this;

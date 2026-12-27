@@ -106,7 +106,7 @@ class FHIRMedicinalProductName extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $productName
      * @return $this
      */
-    public function setProductName($productName)
+    public function setProductName($productName): static
     {
         $this->productName = $productName;
         return $this;
@@ -126,7 +126,7 @@ class FHIRMedicinalProductName extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProduct\FHIRMedicinalProductNamePart $namePart
      * @return $this
      */
-    public function addNamePart($namePart)
+    public function addNamePart($namePart): static
     {
         $this->namePart[] = $namePart;
         return $this;
@@ -146,7 +146,7 @@ class FHIRMedicinalProductName extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProduct\FHIRMedicinalProductCountryLanguage $countryLanguage
      * @return $this
      */
-    public function addCountryLanguage($countryLanguage)
+    public function addCountryLanguage($countryLanguage): static
     {
         $this->countryLanguage[] = $countryLanguage;
         return $this;

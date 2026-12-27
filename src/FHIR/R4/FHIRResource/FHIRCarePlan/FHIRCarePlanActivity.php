@@ -118,7 +118,7 @@ class FHIRCarePlanActivity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $outcomeCodeableConcept
      * @return $this
      */
-    public function addOutcomeCodeableConcept($outcomeCodeableConcept)
+    public function addOutcomeCodeableConcept($outcomeCodeableConcept): static
     {
         $this->outcomeCodeableConcept[] = $outcomeCodeableConcept;
         return $this;
@@ -138,7 +138,7 @@ class FHIRCarePlanActivity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $outcomeReference
      * @return $this
      */
-    public function addOutcomeReference($outcomeReference)
+    public function addOutcomeReference($outcomeReference): static
     {
         $this->outcomeReference[] = $outcomeReference;
         return $this;
@@ -158,7 +158,7 @@ class FHIRCarePlanActivity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $progress
      * @return $this
      */
-    public function addProgress($progress)
+    public function addProgress($progress): static
     {
         $this->progress[] = $progress;
         return $this;
@@ -178,7 +178,7 @@ class FHIRCarePlanActivity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $reference
      * @return $this
      */
-    public function setReference($reference)
+    public function setReference($reference): static
     {
         $this->reference = $reference;
         return $this;
@@ -198,7 +198,7 @@ class FHIRCarePlanActivity extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCarePlan\FHIRCarePlanDetail $detail
      * @return $this
      */
-    public function setDetail($detail)
+    public function setDetail($detail): static
     {
         $this->detail = $detail;
         return $this;

@@ -134,7 +134,7 @@ class FHIRSubstanceSpecificationMoiety extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $role
      * @return $this
      */
-    public function setRole($role)
+    public function setRole($role): static
     {
         $this->role = $role;
         return $this;
@@ -154,7 +154,7 @@ class FHIRSubstanceSpecificationMoiety extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -174,7 +174,7 @@ class FHIRSubstanceSpecificationMoiety extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -194,7 +194,7 @@ class FHIRSubstanceSpecificationMoiety extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $stereochemistry
      * @return $this
      */
-    public function setStereochemistry($stereochemistry)
+    public function setStereochemistry($stereochemistry): static
     {
         $this->stereochemistry = $stereochemistry;
         return $this;
@@ -214,7 +214,7 @@ class FHIRSubstanceSpecificationMoiety extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $opticalActivity
      * @return $this
      */
-    public function setOpticalActivity($opticalActivity)
+    public function setOpticalActivity($opticalActivity): static
     {
         $this->opticalActivity = $opticalActivity;
         return $this;
@@ -234,7 +234,7 @@ class FHIRSubstanceSpecificationMoiety extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $molecularFormula
      * @return $this
      */
-    public function setMolecularFormula($molecularFormula)
+    public function setMolecularFormula($molecularFormula): static
     {
         $this->molecularFormula = $molecularFormula;
         return $this;
@@ -252,7 +252,7 @@ class FHIRSubstanceSpecificationMoiety extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $amountQuantity
      * @return $this
      */
-    public function setAmountQuantity($amountQuantity)
+    public function setAmountQuantity($amountQuantity): static
     {
         $this->amountQuantity = $amountQuantity;
         return $this;
@@ -270,7 +270,7 @@ class FHIRSubstanceSpecificationMoiety extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $amountString
      * @return $this
      */
-    public function setAmountString($amountString)
+    public function setAmountString($amountString): static
     {
         $this->amountString = $amountString;
         return $this;

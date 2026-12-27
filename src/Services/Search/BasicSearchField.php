@@ -71,9 +71,9 @@ class BasicSearchField implements ISearchField, \Stringable
 
     /**
      * @param mixed $field
-     * @return BasicSearchField
+     * @return $this
      */
-    protected function setField($field)
+    protected function setField($field): static
     {
         $this->field = $field;
         return $this;
@@ -89,9 +89,9 @@ class BasicSearchField implements ISearchField, \Stringable
 
     /**
      * @param string $modifier
-     * @return BasicSearchField
+     * @return $this
      */
-    public function setModifier($modifier)
+    public function setModifier($modifier): static
     {
         $this->modifier = $modifier;
         return $this;
@@ -107,9 +107,9 @@ class BasicSearchField implements ISearchField, \Stringable
 
     /**
      * @param mixed[] $values
-     * @return BasicSearchField
+     * @return $this
      */
-    public function setValues(array $values)
+    public function setValues(array $values): static
     {
         $this->values = $values;
         return $this;

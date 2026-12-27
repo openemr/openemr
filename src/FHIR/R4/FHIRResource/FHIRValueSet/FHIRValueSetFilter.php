@@ -106,7 +106,7 @@ class FHIRValueSetFilter extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $property
      * @return $this
      */
-    public function setProperty($property)
+    public function setProperty($property): static
     {
         $this->property = $property;
         return $this;
@@ -126,7 +126,7 @@ class FHIRValueSetFilter extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRFilterOperator $op
      * @return $this
      */
-    public function setOp($op)
+    public function setOp($op): static
     {
         $this->op = $op;
         return $this;
@@ -146,7 +146,7 @@ class FHIRValueSetFilter extends FHIRBackboneElement implements \JsonSerializabl
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $value
      * @return $this
      */
-    public function setValue($value)
+    public function setValue($value): static
     {
         $this->value = $value;
         return $this;

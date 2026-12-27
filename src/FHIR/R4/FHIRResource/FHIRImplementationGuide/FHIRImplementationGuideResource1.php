@@ -110,7 +110,7 @@ class FHIRImplementationGuideResource1 extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $reference
      * @return $this
      */
-    public function setReference($reference)
+    public function setReference($reference): static
     {
         $this->reference = $reference;
         return $this;
@@ -128,7 +128,7 @@ class FHIRImplementationGuideResource1 extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $exampleBoolean
      * @return $this
      */
-    public function setExampleBoolean($exampleBoolean)
+    public function setExampleBoolean($exampleBoolean): static
     {
         $this->exampleBoolean = $exampleBoolean;
         return $this;
@@ -146,7 +146,7 @@ class FHIRImplementationGuideResource1 extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $exampleCanonical
      * @return $this
      */
-    public function setExampleCanonical($exampleCanonical)
+    public function setExampleCanonical($exampleCanonical): static
     {
         $this->exampleCanonical = $exampleCanonical;
         return $this;
@@ -166,7 +166,7 @@ class FHIRImplementationGuideResource1 extends FHIRBackboneElement implements \J
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl $relativePath
      * @return $this
      */
-    public function setRelativePath($relativePath)
+    public function setRelativePath($relativePath): static
     {
         $this->relativePath = $relativePath;
         return $this;

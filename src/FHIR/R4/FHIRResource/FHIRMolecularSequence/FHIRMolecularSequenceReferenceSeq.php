@@ -142,7 +142,7 @@ class FHIRMolecularSequenceReferenceSeq extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $chromosome
      * @return $this
      */
-    public function setChromosome($chromosome)
+    public function setChromosome($chromosome): static
     {
         $this->chromosome = $chromosome;
         return $this;
@@ -162,7 +162,7 @@ class FHIRMolecularSequenceReferenceSeq extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $genomeBuild
      * @return $this
      */
-    public function setGenomeBuild($genomeBuild)
+    public function setGenomeBuild($genomeBuild): static
     {
         $this->genomeBuild = $genomeBuild;
         return $this;
@@ -182,7 +182,7 @@ class FHIRMolecularSequenceReferenceSeq extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIROrientationType $orientation
      * @return $this
      */
-    public function setOrientation($orientation)
+    public function setOrientation($orientation): static
     {
         $this->orientation = $orientation;
         return $this;
@@ -202,7 +202,7 @@ class FHIRMolecularSequenceReferenceSeq extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $referenceSeqId
      * @return $this
      */
-    public function setReferenceSeqId($referenceSeqId)
+    public function setReferenceSeqId($referenceSeqId): static
     {
         $this->referenceSeqId = $referenceSeqId;
         return $this;
@@ -222,7 +222,7 @@ class FHIRMolecularSequenceReferenceSeq extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $referenceSeqPointer
      * @return $this
      */
-    public function setReferenceSeqPointer($referenceSeqPointer)
+    public function setReferenceSeqPointer($referenceSeqPointer): static
     {
         $this->referenceSeqPointer = $referenceSeqPointer;
         return $this;
@@ -242,7 +242,7 @@ class FHIRMolecularSequenceReferenceSeq extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $referenceSeqString
      * @return $this
      */
-    public function setReferenceSeqString($referenceSeqString)
+    public function setReferenceSeqString($referenceSeqString): static
     {
         $this->referenceSeqString = $referenceSeqString;
         return $this;
@@ -262,7 +262,7 @@ class FHIRMolecularSequenceReferenceSeq extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRStrandType $strand
      * @return $this
      */
-    public function setStrand($strand)
+    public function setStrand($strand): static
     {
         $this->strand = $strand;
         return $this;
@@ -282,7 +282,7 @@ class FHIRMolecularSequenceReferenceSeq extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $windowStart
      * @return $this
      */
-    public function setWindowStart($windowStart)
+    public function setWindowStart($windowStart): static
     {
         $this->windowStart = $windowStart;
         return $this;
@@ -302,7 +302,7 @@ class FHIRMolecularSequenceReferenceSeq extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $windowEnd
      * @return $this
      */
-    public function setWindowEnd($windowEnd)
+    public function setWindowEnd($windowEnd): static
     {
         $this->windowEnd = $windowEnd;
         return $this;

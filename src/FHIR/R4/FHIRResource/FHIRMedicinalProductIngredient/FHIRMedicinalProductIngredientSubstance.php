@@ -100,7 +100,7 @@ class FHIRMedicinalProductIngredientSubstance extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -120,7 +120,7 @@ class FHIRMedicinalProductIngredientSubstance extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductIngredient\FHIRMedicinalProductIngredientStrength $strength
      * @return $this
      */
-    public function addStrength($strength)
+    public function addStrength($strength): static
     {
         $this->strength[] = $strength;
         return $this;

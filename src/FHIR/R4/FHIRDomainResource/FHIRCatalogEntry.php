@@ -167,7 +167,7 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -187,7 +187,7 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -207,7 +207,7 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $orderable
      * @return $this
      */
-    public function setOrderable($orderable)
+    public function setOrderable($orderable): static
     {
         $this->orderable = $orderable;
         return $this;
@@ -227,7 +227,7 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $referencedItem
      * @return $this
      */
-    public function setReferencedItem($referencedItem)
+    public function setReferencedItem($referencedItem): static
     {
         $this->referencedItem = $referencedItem;
         return $this;
@@ -247,7 +247,7 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $additionalIdentifier
      * @return $this
      */
-    public function addAdditionalIdentifier($additionalIdentifier)
+    public function addAdditionalIdentifier($additionalIdentifier): static
     {
         $this->additionalIdentifier[] = $additionalIdentifier;
         return $this;
@@ -267,7 +267,7 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $classification
      * @return $this
      */
-    public function addClassification($classification)
+    public function addClassification($classification): static
     {
         $this->classification[] = $classification;
         return $this;
@@ -287,7 +287,7 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -307,7 +307,7 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $validityPeriod
      * @return $this
      */
-    public function setValidityPeriod($validityPeriod)
+    public function setValidityPeriod($validityPeriod): static
     {
         $this->validityPeriod = $validityPeriod;
         return $this;
@@ -327,7 +327,7 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $validTo
      * @return $this
      */
-    public function setValidTo($validTo)
+    public function setValidTo($validTo): static
     {
         $this->validTo = $validTo;
         return $this;
@@ -347,7 +347,7 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $lastUpdated
      * @return $this
      */
-    public function setLastUpdated($lastUpdated)
+    public function setLastUpdated($lastUpdated): static
     {
         $this->lastUpdated = $lastUpdated;
         return $this;
@@ -367,7 +367,7 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $additionalCharacteristic
      * @return $this
      */
-    public function addAdditionalCharacteristic($additionalCharacteristic)
+    public function addAdditionalCharacteristic($additionalCharacteristic): static
     {
         $this->additionalCharacteristic[] = $additionalCharacteristic;
         return $this;
@@ -387,7 +387,7 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $additionalClassification
      * @return $this
      */
-    public function addAdditionalClassification($additionalClassification)
+    public function addAdditionalClassification($additionalClassification): static
     {
         $this->additionalClassification[] = $additionalClassification;
         return $this;
@@ -407,7 +407,7 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRCatalogEntry\FHIRCatalogEntryRelatedEntry $relatedEntry
      * @return $this
      */
-    public function addRelatedEntry($relatedEntry)
+    public function addRelatedEntry($relatedEntry): static
     {
         $this->relatedEntry[] = $relatedEntry;
         return $this;

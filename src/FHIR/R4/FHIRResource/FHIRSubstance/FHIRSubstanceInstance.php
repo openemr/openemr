@@ -106,7 +106,7 @@ class FHIRSubstanceInstance extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -126,7 +126,7 @@ class FHIRSubstanceInstance extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $expiry
      * @return $this
      */
-    public function setExpiry($expiry)
+    public function setExpiry($expiry): static
     {
         $this->expiry = $expiry;
         return $this;
@@ -146,7 +146,7 @@ class FHIRSubstanceInstance extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;

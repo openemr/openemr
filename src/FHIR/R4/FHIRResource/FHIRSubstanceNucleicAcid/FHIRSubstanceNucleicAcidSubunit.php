@@ -136,7 +136,7 @@ class FHIRSubstanceNucleicAcidSubunit extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $subunit
      * @return $this
      */
-    public function setSubunit($subunit)
+    public function setSubunit($subunit): static
     {
         $this->subunit = $subunit;
         return $this;
@@ -156,7 +156,7 @@ class FHIRSubstanceNucleicAcidSubunit extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $sequence
      * @return $this
      */
-    public function setSequence($sequence)
+    public function setSequence($sequence): static
     {
         $this->sequence = $sequence;
         return $this;
@@ -176,7 +176,7 @@ class FHIRSubstanceNucleicAcidSubunit extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $length
      * @return $this
      */
-    public function setLength($length)
+    public function setLength($length): static
     {
         $this->length = $length;
         return $this;
@@ -196,7 +196,7 @@ class FHIRSubstanceNucleicAcidSubunit extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $sequenceAttachment
      * @return $this
      */
-    public function setSequenceAttachment($sequenceAttachment)
+    public function setSequenceAttachment($sequenceAttachment): static
     {
         $this->sequenceAttachment = $sequenceAttachment;
         return $this;
@@ -216,7 +216,7 @@ class FHIRSubstanceNucleicAcidSubunit extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $fivePrime
      * @return $this
      */
-    public function setFivePrime($fivePrime)
+    public function setFivePrime($fivePrime): static
     {
         $this->fivePrime = $fivePrime;
         return $this;
@@ -236,7 +236,7 @@ class FHIRSubstanceNucleicAcidSubunit extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $threePrime
      * @return $this
      */
-    public function setThreePrime($threePrime)
+    public function setThreePrime($threePrime): static
     {
         $this->threePrime = $threePrime;
         return $this;
@@ -256,7 +256,7 @@ class FHIRSubstanceNucleicAcidSubunit extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceNucleicAcid\FHIRSubstanceNucleicAcidLinkage $linkage
      * @return $this
      */
-    public function addLinkage($linkage)
+    public function addLinkage($linkage): static
     {
         $this->linkage[] = $linkage;
         return $this;
@@ -276,7 +276,7 @@ class FHIRSubstanceNucleicAcidSubunit extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceNucleicAcid\FHIRSubstanceNucleicAcidSugar $sugar
      * @return $this
      */
-    public function addSugar($sugar)
+    public function addSugar($sugar): static
     {
         $this->sugar[] = $sugar;
         return $this;

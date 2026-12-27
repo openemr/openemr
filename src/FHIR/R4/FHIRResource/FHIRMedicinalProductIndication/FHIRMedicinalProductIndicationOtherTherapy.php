@@ -104,7 +104,7 @@ class FHIRMedicinalProductIndicationOtherTherapy extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $therapyRelationshipType
      * @return $this
      */
-    public function setTherapyRelationshipType($therapyRelationshipType)
+    public function setTherapyRelationshipType($therapyRelationshipType): static
     {
         $this->therapyRelationshipType = $therapyRelationshipType;
         return $this;
@@ -122,7 +122,7 @@ class FHIRMedicinalProductIndicationOtherTherapy extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $medicationCodeableConcept
      * @return $this
      */
-    public function setMedicationCodeableConcept($medicationCodeableConcept)
+    public function setMedicationCodeableConcept($medicationCodeableConcept): static
     {
         $this->medicationCodeableConcept = $medicationCodeableConcept;
         return $this;
@@ -140,7 +140,7 @@ class FHIRMedicinalProductIndicationOtherTherapy extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $medicationReference
      * @return $this
      */
-    public function setMedicationReference($medicationReference)
+    public function setMedicationReference($medicationReference): static
     {
         $this->medicationReference = $medicationReference;
         return $this;

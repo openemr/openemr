@@ -60,9 +60,9 @@ class TeleHealthUser
 
     /**
      * @param mixed $id
-     * @return TeleHealthUser
+     * @return $this
      */
-    public function setId($id)
+    public function setId($id): static
     {
         $this->id = $id;
         return $this;
@@ -78,9 +78,9 @@ class TeleHealthUser
 
     /**
      * @param mixed $username
-     * @return TeleHealthUser
+     * @return $this
      */
-    public function setUsername($username)
+    public function setUsername($username): static
     {
         $this->username = $username;
         return $this;
@@ -96,9 +96,9 @@ class TeleHealthUser
 
     /**
      * @param mixed $isPatient
-     * @return TeleHealthUser
+     * @return $this
      */
-    public function setIsPatient($isPatient)
+    public function setIsPatient($isPatient): static
     {
         $this->isPatient = $isPatient;
         return $this;
@@ -114,9 +114,9 @@ class TeleHealthUser
 
     /**
      * @param mixed $dbRecordId
-     * @return TeleHealthUser
+     * @return $this
      */
-    public function setDbRecordId($dbRecordId)
+    public function setDbRecordId($dbRecordId): static
     {
         $this->dbRecordId = $dbRecordId;
         return $this;
@@ -132,9 +132,9 @@ class TeleHealthUser
 
     /**
      * @param mixed $authToken
-     * @return TeleHealthUser
+     * @return $this
      */
-    public function setAuthToken($authToken)
+    public function setAuthToken($authToken): static
     {
         $this->authToken = $authToken;
         return $this;
@@ -147,9 +147,9 @@ class TeleHealthUser
 
     /**
      * @param mixed $dateCreated
-     * @return TeleHealthUser
+     * @return $this
      */
-    public function setDateCreated($dateCreated)
+    public function setDateCreated($dateCreated): static
     {
         $this->dateCreated = $dateCreated;
         return $this;
@@ -179,9 +179,9 @@ class TeleHealthUser
 
     /**
      * @param mixed $dateUpdated
-     * @return TeleHealthUser
+     * @return $this
      */
-    public function setDateUpdated($dateUpdated)
+    public function setDateUpdated($dateUpdated): static
     {
         $this->dateUpdated = $dateUpdated;
         return $this;
@@ -197,9 +197,9 @@ class TeleHealthUser
 
     /**
      * @param mixed $isActive
-     * @return TeleHealthUser
+     * @return $this
      */
-    public function setIsActive($isActive)
+    public function setIsActive($isActive): static
     {
         $this->isActive = $isActive;
         return $this;

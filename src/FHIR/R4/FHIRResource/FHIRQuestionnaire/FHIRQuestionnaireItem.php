@@ -192,7 +192,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $linkId
      * @return $this
      */
-    public function setLinkId($linkId)
+    public function setLinkId($linkId): static
     {
         $this->linkId = $linkId;
         return $this;
@@ -228,7 +228,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $definition
      * @return $this
      */
-    public function setDefinition($definition)
+    public function setDefinition($definition): static
     {
         $this->definition = $definition;
         return $this;
@@ -248,7 +248,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $code
      * @return $this
      */
-    public function addCode($code)
+    public function addCode($code): static
     {
         $this->code[] = $code;
         return $this;
@@ -268,7 +268,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $prefix
      * @return $this
      */
-    public function setPrefix($prefix)
+    public function setPrefix($prefix): static
     {
         $this->prefix = $prefix;
         return $this;
@@ -288,7 +288,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $text
      * @return $this
      */
-    public function setText($text)
+    public function setText($text): static
     {
         $this->text = $text;
         return $this;
@@ -308,7 +308,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuestionnaireItemType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -328,7 +328,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRQuestionnaire\FHIRQuestionnaireEnableWhen $enableWhen
      * @return $this
      */
-    public function addEnableWhen($enableWhen)
+    public function addEnableWhen($enableWhen): static
     {
         $this->enableWhen[] = $enableWhen;
         return $this;
@@ -348,7 +348,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIREnableWhenBehavior $enableBehavior
      * @return $this
      */
-    public function setEnableBehavior($enableBehavior)
+    public function setEnableBehavior($enableBehavior): static
     {
         $this->enableBehavior = $enableBehavior;
         return $this;
@@ -368,7 +368,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $required
      * @return $this
      */
-    public function setRequired($required)
+    public function setRequired($required): static
     {
         $this->required = $required;
         return $this;
@@ -388,7 +388,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $repeats
      * @return $this
      */
-    public function setRepeats($repeats)
+    public function setRepeats($repeats): static
     {
         $this->repeats = $repeats;
         return $this;
@@ -408,7 +408,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $readOnly
      * @return $this
      */
-    public function setReadOnly($readOnly)
+    public function setReadOnly($readOnly): static
     {
         $this->readOnly = $readOnly;
         return $this;
@@ -428,7 +428,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $maxLength
      * @return $this
      */
-    public function setMaxLength($maxLength)
+    public function setMaxLength($maxLength): static
     {
         $this->maxLength = $maxLength;
         return $this;
@@ -448,7 +448,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $answerValueSet
      * @return $this
      */
-    public function setAnswerValueSet($answerValueSet)
+    public function setAnswerValueSet($answerValueSet): static
     {
         $this->answerValueSet = $answerValueSet;
         return $this;
@@ -468,7 +468,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRQuestionnaire\FHIRQuestionnaireAnswerOption $answerOption
      * @return $this
      */
-    public function addAnswerOption($answerOption)
+    public function addAnswerOption($answerOption): static
     {
         $this->answerOption[] = $answerOption;
         return $this;
@@ -488,7 +488,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRQuestionnaire\FHIRQuestionnaireInitial $initial
      * @return $this
      */
-    public function addInitial($initial)
+    public function addInitial($initial): static
     {
         $this->initial[] = $initial;
         return $this;
@@ -508,7 +508,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRQuestionnaire\FHIRQuestionnaireItem $item
      * @return $this
      */
-    public function addItem($item)
+    public function addItem($item): static
     {
         $this->item[] = $item;
         return $this;

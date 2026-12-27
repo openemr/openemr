@@ -171,7 +171,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -191,7 +191,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRConsentState $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -211,7 +211,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $scope
      * @return $this
      */
-    public function setScope($scope)
+    public function setScope($scope): static
     {
         $this->scope = $scope;
         return $this;
@@ -231,7 +231,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $category
      * @return $this
      */
-    public function addCategory($category)
+    public function addCategory($category): static
     {
         $this->category[] = $category;
         return $this;
@@ -251,7 +251,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $patient
      * @return $this
      */
-    public function setPatient($patient)
+    public function setPatient($patient): static
     {
         $this->patient = $patient;
         return $this;
@@ -271,7 +271,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $dateTime
      * @return $this
      */
-    public function setDateTime($dateTime)
+    public function setDateTime($dateTime): static
     {
         $this->dateTime = $dateTime;
         return $this;
@@ -291,7 +291,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $performer
      * @return $this
      */
-    public function addPerformer($performer)
+    public function addPerformer($performer): static
     {
         $this->performer[] = $performer;
         return $this;
@@ -311,7 +311,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $organization
      * @return $this
      */
-    public function addOrganization($organization)
+    public function addOrganization($organization): static
     {
         $this->organization[] = $organization;
         return $this;
@@ -329,7 +329,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment $sourceAttachment
      * @return $this
      */
-    public function setSourceAttachment($sourceAttachment)
+    public function setSourceAttachment($sourceAttachment): static
     {
         $this->sourceAttachment = $sourceAttachment;
         return $this;
@@ -347,7 +347,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $sourceReference
      * @return $this
      */
-    public function setSourceReference($sourceReference)
+    public function setSourceReference($sourceReference): static
     {
         $this->sourceReference = $sourceReference;
         return $this;
@@ -367,7 +367,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRConsent\FHIRConsentPolicy $policy
      * @return $this
      */
-    public function addPolicy($policy)
+    public function addPolicy($policy): static
     {
         $this->policy[] = $policy;
         return $this;
@@ -387,7 +387,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $policyRule
      * @return $this
      */
-    public function setPolicyRule($policyRule)
+    public function setPolicyRule($policyRule): static
     {
         $this->policyRule = $policyRule;
         return $this;
@@ -407,7 +407,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRConsent\FHIRConsentVerification $verification
      * @return $this
      */
-    public function addVerification($verification)
+    public function addVerification($verification): static
     {
         $this->verification[] = $verification;
         return $this;
@@ -427,7 +427,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRConsent\FHIRConsentProvision $provision
      * @return $this
      */
-    public function setProvision($provision)
+    public function setProvision($provision): static
     {
         $this->provision = $provision;
         return $this;

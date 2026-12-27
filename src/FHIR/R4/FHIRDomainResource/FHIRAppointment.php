@@ -223,7 +223,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -243,7 +243,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAppointmentStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -263,7 +263,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $cancelationReason
      * @return $this
      */
-    public function setCancelationReason($cancelationReason)
+    public function setCancelationReason($cancelationReason): static
     {
         $this->cancelationReason = $cancelationReason;
         return $this;
@@ -283,7 +283,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $serviceCategory
      * @return $this
      */
-    public function addServiceCategory($serviceCategory)
+    public function addServiceCategory($serviceCategory): static
     {
         $this->serviceCategory[] = $serviceCategory;
         return $this;
@@ -303,7 +303,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $serviceType
      * @return $this
      */
-    public function addServiceType($serviceType)
+    public function addServiceType($serviceType): static
     {
         $this->serviceType[] = $serviceType;
         return $this;
@@ -323,7 +323,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $specialty
      * @return $this
      */
-    public function addSpecialty($specialty)
+    public function addSpecialty($specialty): static
     {
         $this->specialty[] = $specialty;
         return $this;
@@ -343,7 +343,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $appointmentType
      * @return $this
      */
-    public function setAppointmentType($appointmentType)
+    public function setAppointmentType($appointmentType): static
     {
         $this->appointmentType = $appointmentType;
         return $this;
@@ -363,7 +363,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $reasonCode
      * @return $this
      */
-    public function addReasonCode($reasonCode)
+    public function addReasonCode($reasonCode): static
     {
         $this->reasonCode[] = $reasonCode;
         return $this;
@@ -383,7 +383,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $reasonReference
      * @return $this
      */
-    public function addReasonReference($reasonReference)
+    public function addReasonReference($reasonReference): static
     {
         $this->reasonReference[] = $reasonReference;
         return $this;
@@ -403,7 +403,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $priority
      * @return $this
      */
-    public function setPriority($priority)
+    public function setPriority($priority): static
     {
         $this->priority = $priority;
         return $this;
@@ -423,7 +423,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -443,7 +443,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $supportingInformation
      * @return $this
      */
-    public function addSupportingInformation($supportingInformation)
+    public function addSupportingInformation($supportingInformation): static
     {
         $this->supportingInformation[] = $supportingInformation;
         return $this;
@@ -463,7 +463,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $start
      * @return $this
      */
-    public function setStart($start)
+    public function setStart($start): static
     {
         $this->start = $start;
         return $this;
@@ -483,7 +483,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $end
      * @return $this
      */
-    public function setEnd($end)
+    public function setEnd($end): static
     {
         $this->end = $end;
         return $this;
@@ -503,7 +503,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $minutesDuration
      * @return $this
      */
-    public function setMinutesDuration($minutesDuration)
+    public function setMinutesDuration($minutesDuration): static
     {
         $this->minutesDuration = $minutesDuration;
         return $this;
@@ -523,7 +523,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $slot
      * @return $this
      */
-    public function addSlot($slot)
+    public function addSlot($slot): static
     {
         $this->slot[] = $slot;
         return $this;
@@ -543,7 +543,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $created
      * @return $this
      */
-    public function setCreated($created)
+    public function setCreated($created): static
     {
         $this->created = $created;
         return $this;
@@ -563,7 +563,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $comment
      * @return $this
      */
-    public function setComment($comment)
+    public function setComment($comment): static
     {
         $this->comment = $comment;
         return $this;
@@ -583,7 +583,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $patientInstruction
      * @return $this
      */
-    public function setPatientInstruction($patientInstruction)
+    public function setPatientInstruction($patientInstruction): static
     {
         $this->patientInstruction = $patientInstruction;
         return $this;
@@ -603,7 +603,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $basedOn
      * @return $this
      */
-    public function addBasedOn($basedOn)
+    public function addBasedOn($basedOn): static
     {
         $this->basedOn[] = $basedOn;
         return $this;
@@ -623,7 +623,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRAppointment\FHIRAppointmentParticipant $participant
      * @return $this
      */
-    public function addParticipant($participant)
+    public function addParticipant($participant): static
     {
         $this->participant[] = $participant;
         return $this;
@@ -647,7 +647,7 @@ The duration (usually in minutes) could also be provided to indicate the length 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $requestedPeriod
      * @return $this
      */
-    public function addRequestedPeriod($requestedPeriod)
+    public function addRequestedPeriod($requestedPeriod): static
     {
         $this->requestedPeriod[] = $requestedPeriod;
         return $this;

@@ -130,7 +130,7 @@ class FHIRVerificationResultPrimarySource extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $who
      * @return $this
      */
-    public function setWho($who)
+    public function setWho($who): static
     {
         $this->who = $who;
         return $this;
@@ -150,7 +150,7 @@ class FHIRVerificationResultPrimarySource extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function addType($type)
+    public function addType($type): static
     {
         $this->type[] = $type;
         return $this;
@@ -170,7 +170,7 @@ class FHIRVerificationResultPrimarySource extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $communicationMethod
      * @return $this
      */
-    public function addCommunicationMethod($communicationMethod)
+    public function addCommunicationMethod($communicationMethod): static
     {
         $this->communicationMethod[] = $communicationMethod;
         return $this;
@@ -190,7 +190,7 @@ class FHIRVerificationResultPrimarySource extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $validationStatus
      * @return $this
      */
-    public function setValidationStatus($validationStatus)
+    public function setValidationStatus($validationStatus): static
     {
         $this->validationStatus = $validationStatus;
         return $this;
@@ -210,7 +210,7 @@ class FHIRVerificationResultPrimarySource extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $validationDate
      * @return $this
      */
-    public function setValidationDate($validationDate)
+    public function setValidationDate($validationDate): static
     {
         $this->validationDate = $validationDate;
         return $this;
@@ -230,7 +230,7 @@ class FHIRVerificationResultPrimarySource extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $canPushUpdates
      * @return $this
      */
-    public function setCanPushUpdates($canPushUpdates)
+    public function setCanPushUpdates($canPushUpdates): static
     {
         $this->canPushUpdates = $canPushUpdates;
         return $this;
@@ -250,7 +250,7 @@ class FHIRVerificationResultPrimarySource extends FHIRBackboneElement implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $pushTypeAvailable
      * @return $this
      */
-    public function addPushTypeAvailable($pushTypeAvailable)
+    public function addPushTypeAvailable($pushTypeAvailable): static
     {
         $this->pushTypeAvailable[] = $pushTypeAvailable;
         return $this;

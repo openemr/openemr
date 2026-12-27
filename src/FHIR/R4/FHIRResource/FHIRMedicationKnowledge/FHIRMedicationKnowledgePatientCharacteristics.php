@@ -102,7 +102,7 @@ class FHIRMedicationKnowledgePatientCharacteristics extends FHIRBackboneElement 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $characteristicCodeableConcept
      * @return $this
      */
-    public function setCharacteristicCodeableConcept($characteristicCodeableConcept)
+    public function setCharacteristicCodeableConcept($characteristicCodeableConcept): static
     {
         $this->characteristicCodeableConcept = $characteristicCodeableConcept;
         return $this;
@@ -120,7 +120,7 @@ class FHIRMedicationKnowledgePatientCharacteristics extends FHIRBackboneElement 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $characteristicQuantity
      * @return $this
      */
-    public function setCharacteristicQuantity($characteristicQuantity)
+    public function setCharacteristicQuantity($characteristicQuantity): static
     {
         $this->characteristicQuantity = $characteristicQuantity;
         return $this;
@@ -140,7 +140,7 @@ class FHIRMedicationKnowledgePatientCharacteristics extends FHIRBackboneElement 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $value
      * @return $this
      */
-    public function addValue($value)
+    public function addValue($value): static
     {
         $this->value[] = $value;
         return $this;

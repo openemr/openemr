@@ -94,7 +94,7 @@ class FHIRMedicationKnowledgeSchedule extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $schedule
      * @return $this
      */
-    public function setSchedule($schedule)
+    public function setSchedule($schedule): static
     {
         $this->schedule = $schedule;
         return $this;

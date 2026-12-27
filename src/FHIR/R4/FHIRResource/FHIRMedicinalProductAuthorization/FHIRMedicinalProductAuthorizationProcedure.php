@@ -116,7 +116,7 @@ class FHIRMedicinalProductAuthorizationProcedure extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -136,7 +136,7 @@ class FHIRMedicinalProductAuthorizationProcedure extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -154,7 +154,7 @@ class FHIRMedicinalProductAuthorizationProcedure extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $datePeriod
      * @return $this
      */
-    public function setDatePeriod($datePeriod)
+    public function setDatePeriod($datePeriod): static
     {
         $this->datePeriod = $datePeriod;
         return $this;
@@ -172,7 +172,7 @@ class FHIRMedicinalProductAuthorizationProcedure extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $dateDateTime
      * @return $this
      */
-    public function setDateDateTime($dateDateTime)
+    public function setDateDateTime($dateDateTime): static
     {
         $this->dateDateTime = $dateDateTime;
         return $this;
@@ -192,7 +192,7 @@ class FHIRMedicinalProductAuthorizationProcedure extends FHIRBackboneElement imp
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductAuthorization\FHIRMedicinalProductAuthorizationProcedure $application
      * @return $this
      */
-    public function addApplication($application)
+    public function addApplication($application): static
     {
         $this->application[] = $application;
         return $this;

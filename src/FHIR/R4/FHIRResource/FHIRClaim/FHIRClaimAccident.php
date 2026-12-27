@@ -110,7 +110,7 @@ class FHIRClaimAccident extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -130,7 +130,7 @@ class FHIRClaimAccident extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -148,7 +148,7 @@ class FHIRClaimAccident extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress $locationAddress
      * @return $this
      */
-    public function setLocationAddress($locationAddress)
+    public function setLocationAddress($locationAddress): static
     {
         $this->locationAddress = $locationAddress;
         return $this;
@@ -166,7 +166,7 @@ class FHIRClaimAccident extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $locationReference
      * @return $this
      */
-    public function setLocationReference($locationReference)
+    public function setLocationReference($locationReference): static
     {
         $this->locationReference = $locationReference;
         return $this;

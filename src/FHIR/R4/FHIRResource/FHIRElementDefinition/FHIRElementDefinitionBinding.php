@@ -107,7 +107,7 @@ class FHIRElementDefinitionBinding extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBindingStrength $strength
      * @return $this
      */
-    public function setStrength($strength)
+    public function setStrength($strength): static
     {
         $this->strength = $strength;
         return $this;
@@ -127,7 +127,7 @@ class FHIRElementDefinitionBinding extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -147,7 +147,7 @@ class FHIRElementDefinitionBinding extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $valueSet
      * @return $this
      */
-    public function setValueSet($valueSet)
+    public function setValueSet($valueSet): static
     {
         $this->valueSet = $valueSet;
         return $this;

@@ -157,7 +157,7 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $eventCoding
      * @return $this
      */
-    public function setEventCoding($eventCoding)
+    public function setEventCoding($eventCoding): static
     {
         $this->eventCoding = $eventCoding;
         return $this;
@@ -175,7 +175,7 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $eventUri
      * @return $this
      */
-    public function setEventUri($eventUri)
+    public function setEventUri($eventUri): static
     {
         $this->eventUri = $eventUri;
         return $this;
@@ -195,7 +195,7 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMessageHeader\FHIRMessageHeaderDestination $destination
      * @return $this
      */
-    public function addDestination($destination)
+    public function addDestination($destination): static
     {
         $this->destination[] = $destination;
         return $this;
@@ -215,7 +215,7 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $sender
      * @return $this
      */
-    public function setSender($sender)
+    public function setSender($sender): static
     {
         $this->sender = $sender;
         return $this;
@@ -235,7 +235,7 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $enterer
      * @return $this
      */
-    public function setEnterer($enterer)
+    public function setEnterer($enterer): static
     {
         $this->enterer = $enterer;
         return $this;
@@ -255,7 +255,7 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $author
      * @return $this
      */
-    public function setAuthor($author)
+    public function setAuthor($author): static
     {
         $this->author = $author;
         return $this;
@@ -275,7 +275,7 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMessageHeader\FHIRMessageHeaderSource $source
      * @return $this
      */
-    public function setSource($source)
+    public function setSource($source): static
     {
         $this->source = $source;
         return $this;
@@ -295,7 +295,7 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $responsible
      * @return $this
      */
-    public function setResponsible($responsible)
+    public function setResponsible($responsible): static
     {
         $this->responsible = $responsible;
         return $this;
@@ -315,7 +315,7 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $reason
      * @return $this
      */
-    public function setReason($reason)
+    public function setReason($reason): static
     {
         $this->reason = $reason;
         return $this;
@@ -335,7 +335,7 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMessageHeader\FHIRMessageHeaderResponse $response
      * @return $this
      */
-    public function setResponse($response)
+    public function setResponse($response): static
     {
         $this->response = $response;
         return $this;
@@ -355,7 +355,7 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $focus
      * @return $this
      */
-    public function addFocus($focus)
+    public function addFocus($focus): static
     {
         $this->focus[] = $focus;
         return $this;
@@ -375,7 +375,7 @@ class FHIRMessageHeader extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical $definition
      * @return $this
      */
-    public function setDefinition($definition)
+    public function setDefinition($definition): static
     {
         $this->definition = $definition;
         return $this;

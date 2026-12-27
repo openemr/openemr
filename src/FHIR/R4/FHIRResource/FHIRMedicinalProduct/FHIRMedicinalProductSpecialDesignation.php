@@ -134,7 +134,7 @@ class FHIRMedicinalProductSpecialDesignation extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -154,7 +154,7 @@ class FHIRMedicinalProductSpecialDesignation extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -174,7 +174,7 @@ class FHIRMedicinalProductSpecialDesignation extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $intendedUse
      * @return $this
      */
-    public function setIntendedUse($intendedUse)
+    public function setIntendedUse($intendedUse): static
     {
         $this->intendedUse = $intendedUse;
         return $this;
@@ -192,7 +192,7 @@ class FHIRMedicinalProductSpecialDesignation extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $indicationCodeableConcept
      * @return $this
      */
-    public function setIndicationCodeableConcept($indicationCodeableConcept)
+    public function setIndicationCodeableConcept($indicationCodeableConcept): static
     {
         $this->indicationCodeableConcept = $indicationCodeableConcept;
         return $this;
@@ -210,7 +210,7 @@ class FHIRMedicinalProductSpecialDesignation extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $indicationReference
      * @return $this
      */
-    public function setIndicationReference($indicationReference)
+    public function setIndicationReference($indicationReference): static
     {
         $this->indicationReference = $indicationReference;
         return $this;
@@ -230,7 +230,7 @@ class FHIRMedicinalProductSpecialDesignation extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -250,7 +250,7 @@ class FHIRMedicinalProductSpecialDesignation extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $date
      * @return $this
      */
-    public function setDate($date)
+    public function setDate($date): static
     {
         $this->date = $date;
         return $this;
@@ -270,7 +270,7 @@ class FHIRMedicinalProductSpecialDesignation extends FHIRBackboneElement impleme
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $species
      * @return $this
      */
-    public function setSpecies($species)
+    public function setSpecies($species): static
     {
         $this->species = $species;
         return $this;

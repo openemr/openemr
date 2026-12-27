@@ -119,7 +119,7 @@ class FHIRMarketingStatus extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $country
      * @return $this
      */
-    public function setCountry($country)
+    public function setCountry($country): static
     {
         $this->country = $country;
         return $this;
@@ -139,7 +139,7 @@ class FHIRMarketingStatus extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $jurisdiction
      * @return $this
      */
-    public function setJurisdiction($jurisdiction)
+    public function setJurisdiction($jurisdiction): static
     {
         $this->jurisdiction = $jurisdiction;
         return $this;
@@ -159,7 +159,7 @@ class FHIRMarketingStatus extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -179,7 +179,7 @@ class FHIRMarketingStatus extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $dateRange
      * @return $this
      */
-    public function setDateRange($dateRange)
+    public function setDateRange($dateRange): static
     {
         $this->dateRange = $dateRange;
         return $this;
@@ -199,7 +199,7 @@ class FHIRMarketingStatus extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $restoreDate
      * @return $this
      */
-    public function setRestoreDate($restoreDate)
+    public function setRestoreDate($restoreDate): static
     {
         $this->restoreDate = $restoreDate;
         return $this;

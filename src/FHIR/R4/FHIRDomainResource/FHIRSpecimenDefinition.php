@@ -125,7 +125,7 @@ class FHIRSpecimenDefinition extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -145,7 +145,7 @@ class FHIRSpecimenDefinition extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $typeCollected
      * @return $this
      */
-    public function setTypeCollected($typeCollected)
+    public function setTypeCollected($typeCollected): static
     {
         $this->typeCollected = $typeCollected;
         return $this;
@@ -165,7 +165,7 @@ class FHIRSpecimenDefinition extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $patientPreparation
      * @return $this
      */
-    public function addPatientPreparation($patientPreparation)
+    public function addPatientPreparation($patientPreparation): static
     {
         $this->patientPreparation[] = $patientPreparation;
         return $this;
@@ -185,7 +185,7 @@ class FHIRSpecimenDefinition extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $timeAspect
      * @return $this
      */
-    public function setTimeAspect($timeAspect)
+    public function setTimeAspect($timeAspect): static
     {
         $this->timeAspect = $timeAspect;
         return $this;
@@ -205,7 +205,7 @@ class FHIRSpecimenDefinition extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $collection
      * @return $this
      */
-    public function addCollection($collection)
+    public function addCollection($collection): static
     {
         $this->collection[] = $collection;
         return $this;
@@ -225,7 +225,7 @@ class FHIRSpecimenDefinition extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSpecimenDefinition\FHIRSpecimenDefinitionTypeTested $typeTested
      * @return $this
      */
-    public function addTypeTested($typeTested)
+    public function addTypeTested($typeTested): static
     {
         $this->typeTested[] = $typeTested;
         return $this;

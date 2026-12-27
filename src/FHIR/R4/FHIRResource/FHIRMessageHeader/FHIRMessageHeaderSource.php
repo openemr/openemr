@@ -118,7 +118,7 @@ class FHIRMessageHeaderSource extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -138,7 +138,7 @@ class FHIRMessageHeaderSource extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $software
      * @return $this
      */
-    public function setSoftware($software)
+    public function setSoftware($software): static
     {
         $this->software = $software;
         return $this;
@@ -158,7 +158,7 @@ class FHIRMessageHeaderSource extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $version
      * @return $this
      */
-    public function setVersion($version)
+    public function setVersion($version): static
     {
         $this->version = $version;
         return $this;
@@ -178,7 +178,7 @@ class FHIRMessageHeaderSource extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint $contact
      * @return $this
      */
-    public function setContact($contact)
+    public function setContact($contact): static
     {
         $this->contact = $contact;
         return $this;
@@ -198,7 +198,7 @@ class FHIRMessageHeaderSource extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl $endpoint
      * @return $this
      */
-    public function setEndpoint($endpoint)
+    public function setEndpoint($endpoint): static
     {
         $this->endpoint = $endpoint;
         return $this;

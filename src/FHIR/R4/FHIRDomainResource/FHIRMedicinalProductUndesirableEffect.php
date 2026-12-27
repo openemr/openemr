@@ -119,7 +119,7 @@ class FHIRMedicinalProductUndesirableEffect extends FHIRDomainResource implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function addSubject($subject)
+    public function addSubject($subject): static
     {
         $this->subject[] = $subject;
         return $this;
@@ -139,7 +139,7 @@ class FHIRMedicinalProductUndesirableEffect extends FHIRDomainResource implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $symptomConditionEffect
      * @return $this
      */
-    public function setSymptomConditionEffect($symptomConditionEffect)
+    public function setSymptomConditionEffect($symptomConditionEffect): static
     {
         $this->symptomConditionEffect = $symptomConditionEffect;
         return $this;
@@ -159,7 +159,7 @@ class FHIRMedicinalProductUndesirableEffect extends FHIRDomainResource implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $classification
      * @return $this
      */
-    public function setClassification($classification)
+    public function setClassification($classification): static
     {
         $this->classification = $classification;
         return $this;
@@ -179,7 +179,7 @@ class FHIRMedicinalProductUndesirableEffect extends FHIRDomainResource implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $frequencyOfOccurrence
      * @return $this
      */
-    public function setFrequencyOfOccurrence($frequencyOfOccurrence)
+    public function setFrequencyOfOccurrence($frequencyOfOccurrence): static
     {
         $this->frequencyOfOccurrence = $frequencyOfOccurrence;
         return $this;
@@ -199,7 +199,7 @@ class FHIRMedicinalProductUndesirableEffect extends FHIRDomainResource implement
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPopulation $population
      * @return $this
      */
-    public function addPopulation($population)
+    public function addPopulation($population): static
     {
         $this->population[] = $population;
         return $this;

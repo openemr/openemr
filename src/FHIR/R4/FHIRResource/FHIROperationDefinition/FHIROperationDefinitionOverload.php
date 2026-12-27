@@ -100,7 +100,7 @@ class FHIROperationDefinitionOverload extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $parameterName
      * @return $this
      */
-    public function addParameterName($parameterName)
+    public function addParameterName($parameterName): static
     {
         $this->parameterName[] = $parameterName;
         return $this;
@@ -120,7 +120,7 @@ class FHIROperationDefinitionOverload extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $comment
      * @return $this
      */
-    public function setComment($comment)
+    public function setComment($comment): static
     {
         $this->comment = $comment;
         return $this;

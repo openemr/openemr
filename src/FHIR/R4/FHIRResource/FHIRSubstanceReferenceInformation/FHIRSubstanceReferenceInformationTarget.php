@@ -145,7 +145,7 @@ class FHIRSubstanceReferenceInformationTarget extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $target
      * @return $this
      */
-    public function setTarget($target)
+    public function setTarget($target): static
     {
         $this->target = $target;
         return $this;
@@ -165,7 +165,7 @@ class FHIRSubstanceReferenceInformationTarget extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -185,7 +185,7 @@ class FHIRSubstanceReferenceInformationTarget extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $interaction
      * @return $this
      */
-    public function setInteraction($interaction)
+    public function setInteraction($interaction): static
     {
         $this->interaction = $interaction;
         return $this;
@@ -205,7 +205,7 @@ class FHIRSubstanceReferenceInformationTarget extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $organism
      * @return $this
      */
-    public function setOrganism($organism)
+    public function setOrganism($organism): static
     {
         $this->organism = $organism;
         return $this;
@@ -225,7 +225,7 @@ class FHIRSubstanceReferenceInformationTarget extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $organismType
      * @return $this
      */
-    public function setOrganismType($organismType)
+    public function setOrganismType($organismType): static
     {
         $this->organismType = $organismType;
         return $this;
@@ -243,7 +243,7 @@ class FHIRSubstanceReferenceInformationTarget extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $amountQuantity
      * @return $this
      */
-    public function setAmountQuantity($amountQuantity)
+    public function setAmountQuantity($amountQuantity): static
     {
         $this->amountQuantity = $amountQuantity;
         return $this;
@@ -261,7 +261,7 @@ class FHIRSubstanceReferenceInformationTarget extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $amountRange
      * @return $this
      */
-    public function setAmountRange($amountRange)
+    public function setAmountRange($amountRange): static
     {
         $this->amountRange = $amountRange;
         return $this;
@@ -279,7 +279,7 @@ class FHIRSubstanceReferenceInformationTarget extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $amountString
      * @return $this
      */
-    public function setAmountString($amountString)
+    public function setAmountString($amountString): static
     {
         $this->amountString = $amountString;
         return $this;
@@ -299,7 +299,7 @@ class FHIRSubstanceReferenceInformationTarget extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $amountType
      * @return $this
      */
-    public function setAmountType($amountType)
+    public function setAmountType($amountType): static
     {
         $this->amountType = $amountType;
         return $this;
@@ -319,7 +319,7 @@ class FHIRSubstanceReferenceInformationTarget extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $source
      * @return $this
      */
-    public function addSource($source)
+    public function addSource($source): static
     {
         $this->source[] = $source;
         return $this;

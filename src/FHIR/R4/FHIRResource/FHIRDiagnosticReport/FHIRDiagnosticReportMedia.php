@@ -100,7 +100,7 @@ class FHIRDiagnosticReportMedia extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $comment
      * @return $this
      */
-    public function setComment($comment)
+    public function setComment($comment): static
     {
         $this->comment = $comment;
         return $this;
@@ -120,7 +120,7 @@ class FHIRDiagnosticReportMedia extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $link
      * @return $this
      */
-    public function setLink($link)
+    public function setLink($link): static
     {
         $this->link = $link;
         return $this;

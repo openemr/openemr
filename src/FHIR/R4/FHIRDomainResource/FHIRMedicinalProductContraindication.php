@@ -131,7 +131,7 @@ class FHIRMedicinalProductContraindication extends FHIRDomainResource implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function addSubject($subject)
+    public function addSubject($subject): static
     {
         $this->subject[] = $subject;
         return $this;
@@ -151,7 +151,7 @@ class FHIRMedicinalProductContraindication extends FHIRDomainResource implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $disease
      * @return $this
      */
-    public function setDisease($disease)
+    public function setDisease($disease): static
     {
         $this->disease = $disease;
         return $this;
@@ -171,7 +171,7 @@ class FHIRMedicinalProductContraindication extends FHIRDomainResource implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $diseaseStatus
      * @return $this
      */
-    public function setDiseaseStatus($diseaseStatus)
+    public function setDiseaseStatus($diseaseStatus): static
     {
         $this->diseaseStatus = $diseaseStatus;
         return $this;
@@ -191,7 +191,7 @@ class FHIRMedicinalProductContraindication extends FHIRDomainResource implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $comorbidity
      * @return $this
      */
-    public function addComorbidity($comorbidity)
+    public function addComorbidity($comorbidity): static
     {
         $this->comorbidity[] = $comorbidity;
         return $this;
@@ -211,7 +211,7 @@ class FHIRMedicinalProductContraindication extends FHIRDomainResource implements
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $therapeuticIndication
      * @return $this
      */
-    public function addTherapeuticIndication($therapeuticIndication)
+    public function addTherapeuticIndication($therapeuticIndication): static
     {
         $this->therapeuticIndication[] = $therapeuticIndication;
         return $this;
@@ -231,7 +231,7 @@ class FHIRMedicinalProductContraindication extends FHIRDomainResource implements
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductContraindication\FHIRMedicinalProductContraindicationOtherTherapy $otherTherapy
      * @return $this
      */
-    public function addOtherTherapy($otherTherapy)
+    public function addOtherTherapy($otherTherapy): static
     {
         $this->otherTherapy[] = $otherTherapy;
         return $this;
@@ -251,7 +251,7 @@ class FHIRMedicinalProductContraindication extends FHIRDomainResource implements
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRPopulation $population
      * @return $this
      */
-    public function addPopulation($population)
+    public function addPopulation($population): static
     {
         $this->population[] = $population;
         return $this;

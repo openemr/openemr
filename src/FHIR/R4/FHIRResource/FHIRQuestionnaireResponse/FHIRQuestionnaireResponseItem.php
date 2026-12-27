@@ -118,7 +118,7 @@ class FHIRQuestionnaireResponseItem extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $linkId
      * @return $this
      */
-    public function setLinkId($linkId)
+    public function setLinkId($linkId): static
     {
         $this->linkId = $linkId;
         return $this;
@@ -138,7 +138,7 @@ class FHIRQuestionnaireResponseItem extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $definition
      * @return $this
      */
-    public function setDefinition($definition)
+    public function setDefinition($definition): static
     {
         $this->definition = $definition;
         return $this;
@@ -158,7 +158,7 @@ class FHIRQuestionnaireResponseItem extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $text
      * @return $this
      */
-    public function setText($text)
+    public function setText($text): static
     {
         $this->text = $text;
         return $this;
@@ -178,7 +178,7 @@ class FHIRQuestionnaireResponseItem extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRQuestionnaireResponse\FHIRQuestionnaireResponseAnswer $answer
      * @return $this
      */
-    public function addAnswer($answer)
+    public function addAnswer($answer): static
     {
         $this->answer[] = $answer;
         return $this;
@@ -198,7 +198,7 @@ class FHIRQuestionnaireResponseItem extends FHIRBackboneElement implements \Json
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRQuestionnaireResponse\FHIRQuestionnaireResponseItem $item
      * @return $this
      */
-    public function addItem($item)
+    public function addItem($item): static
     {
         $this->item[] = $item;
         return $this;

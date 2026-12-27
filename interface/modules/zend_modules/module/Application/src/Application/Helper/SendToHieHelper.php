@@ -14,7 +14,6 @@ namespace Application\Helper;
 
 use Application\Controller\SendtoController;
 use Laminas\ServiceManager\ServiceLocatorInterface;
-use Laminas\View\Helper\AbstractHelper;
 
 class SendToHieHelper extends \Laminas\View\Helper\AbstractHelper
 {
@@ -52,9 +51,9 @@ class SendToHieHelper extends \Laminas\View\Helper\AbstractHelper
     }
 
     /**
-     * @return AbstractHelper
+     * @return $this
      */
-    public function setServiceLocator(ServiceLocatorInterface $serviceLocator)
+    public function setServiceLocator(ServiceLocatorInterface $serviceLocator): static
     {
         $this->serviceLocator = $serviceLocator;
         return $this;

@@ -137,7 +137,7 @@ class FHIRAppointmentResponse extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -157,7 +157,7 @@ class FHIRAppointmentResponse extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $appointment
      * @return $this
      */
-    public function setAppointment($appointment)
+    public function setAppointment($appointment): static
     {
         $this->appointment = $appointment;
         return $this;
@@ -177,7 +177,7 @@ class FHIRAppointmentResponse extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $start
      * @return $this
      */
-    public function setStart($start)
+    public function setStart($start): static
     {
         $this->start = $start;
         return $this;
@@ -197,7 +197,7 @@ class FHIRAppointmentResponse extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $end
      * @return $this
      */
-    public function setEnd($end)
+    public function setEnd($end): static
     {
         $this->end = $end;
         return $this;
@@ -217,7 +217,7 @@ class FHIRAppointmentResponse extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $participantType
      * @return $this
      */
-    public function addParticipantType($participantType)
+    public function addParticipantType($participantType): static
     {
         $this->participantType[] = $participantType;
         return $this;
@@ -237,7 +237,7 @@ class FHIRAppointmentResponse extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $actor
      * @return $this
      */
-    public function setActor($actor)
+    public function setActor($actor): static
     {
         $this->actor = $actor;
         return $this;
@@ -257,7 +257,7 @@ class FHIRAppointmentResponse extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRParticipationStatus $participantStatus
      * @return $this
      */
-    public function setParticipantStatus($participantStatus)
+    public function setParticipantStatus($participantStatus): static
     {
         $this->participantStatus = $participantStatus;
         return $this;
@@ -277,7 +277,7 @@ class FHIRAppointmentResponse extends FHIRDomainResource implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $comment
      * @return $this
      */
-    public function setComment($comment)
+    public function setComment($comment): static
     {
         $this->comment = $comment;
         return $this;

@@ -136,7 +136,7 @@ class FHIRValueSetContains extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $system
      * @return $this
      */
-    public function setSystem($system)
+    public function setSystem($system): static
     {
         $this->system = $system;
         return $this;
@@ -156,7 +156,7 @@ class FHIRValueSetContains extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $abstract
      * @return $this
      */
-    public function setAbstract($abstract)
+    public function setAbstract($abstract): static
     {
         $this->abstract = $abstract;
         return $this;
@@ -176,7 +176,7 @@ class FHIRValueSetContains extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $inactive
      * @return $this
      */
-    public function setInactive($inactive)
+    public function setInactive($inactive): static
     {
         $this->inactive = $inactive;
         return $this;
@@ -196,7 +196,7 @@ class FHIRValueSetContains extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $version
      * @return $this
      */
-    public function setVersion($version)
+    public function setVersion($version): static
     {
         $this->version = $version;
         return $this;
@@ -216,7 +216,7 @@ class FHIRValueSetContains extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -236,7 +236,7 @@ class FHIRValueSetContains extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $display
      * @return $this
      */
-    public function setDisplay($display)
+    public function setDisplay($display): static
     {
         $this->display = $display;
         return $this;
@@ -256,7 +256,7 @@ class FHIRValueSetContains extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRValueSet\FHIRValueSetDesignation $designation
      * @return $this
      */
-    public function addDesignation($designation)
+    public function addDesignation($designation): static
     {
         $this->designation[] = $designation;
         return $this;
@@ -276,7 +276,7 @@ class FHIRValueSetContains extends FHIRBackboneElement implements \JsonSerializa
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRValueSet\FHIRValueSetContains $contains
      * @return $this
      */
-    public function addContains($contains)
+    public function addContains($contains): static
     {
         $this->contains[] = $contains;
         return $this;

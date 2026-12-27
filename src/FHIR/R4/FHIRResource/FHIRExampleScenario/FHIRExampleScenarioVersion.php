@@ -100,7 +100,7 @@ class FHIRExampleScenarioVersion extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $versionId
      * @return $this
      */
-    public function setVersionId($versionId)
+    public function setVersionId($versionId): static
     {
         $this->versionId = $versionId;
         return $this;
@@ -120,7 +120,7 @@ class FHIRExampleScenarioVersion extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;

@@ -130,7 +130,7 @@ class FHIRMedicinalProductPharmaceuticalRouteOfAdministration extends FHIRBackbo
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -150,7 +150,7 @@ class FHIRMedicinalProductPharmaceuticalRouteOfAdministration extends FHIRBackbo
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $firstDose
      * @return $this
      */
-    public function setFirstDose($firstDose)
+    public function setFirstDose($firstDose): static
     {
         $this->firstDose = $firstDose;
         return $this;
@@ -170,7 +170,7 @@ class FHIRMedicinalProductPharmaceuticalRouteOfAdministration extends FHIRBackbo
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $maxSingleDose
      * @return $this
      */
-    public function setMaxSingleDose($maxSingleDose)
+    public function setMaxSingleDose($maxSingleDose): static
     {
         $this->maxSingleDose = $maxSingleDose;
         return $this;
@@ -190,7 +190,7 @@ class FHIRMedicinalProductPharmaceuticalRouteOfAdministration extends FHIRBackbo
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $maxDosePerDay
      * @return $this
      */
-    public function setMaxDosePerDay($maxDosePerDay)
+    public function setMaxDosePerDay($maxDosePerDay): static
     {
         $this->maxDosePerDay = $maxDosePerDay;
         return $this;
@@ -210,7 +210,7 @@ class FHIRMedicinalProductPharmaceuticalRouteOfAdministration extends FHIRBackbo
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio $maxDosePerTreatmentPeriod
      * @return $this
      */
-    public function setMaxDosePerTreatmentPeriod($maxDosePerTreatmentPeriod)
+    public function setMaxDosePerTreatmentPeriod($maxDosePerTreatmentPeriod): static
     {
         $this->maxDosePerTreatmentPeriod = $maxDosePerTreatmentPeriod;
         return $this;
@@ -230,7 +230,7 @@ class FHIRMedicinalProductPharmaceuticalRouteOfAdministration extends FHIRBackbo
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $maxTreatmentPeriod
      * @return $this
      */
-    public function setMaxTreatmentPeriod($maxTreatmentPeriod)
+    public function setMaxTreatmentPeriod($maxTreatmentPeriod): static
     {
         $this->maxTreatmentPeriod = $maxTreatmentPeriod;
         return $this;
@@ -250,7 +250,7 @@ class FHIRMedicinalProductPharmaceuticalRouteOfAdministration extends FHIRBackbo
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductPharmaceutical\FHIRMedicinalProductPharmaceuticalTargetSpecies $targetSpecies
      * @return $this
      */
-    public function addTargetSpecies($targetSpecies)
+    public function addTargetSpecies($targetSpecies): static
     {
         $this->targetSpecies[] = $targetSpecies;
         return $this;

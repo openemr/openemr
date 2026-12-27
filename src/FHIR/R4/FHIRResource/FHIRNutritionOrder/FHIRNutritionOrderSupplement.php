@@ -118,7 +118,7 @@ class FHIRNutritionOrderSupplement extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -138,7 +138,7 @@ class FHIRNutritionOrderSupplement extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $productName
      * @return $this
      */
-    public function setProductName($productName)
+    public function setProductName($productName): static
     {
         $this->productName = $productName;
         return $this;
@@ -158,7 +158,7 @@ class FHIRNutritionOrderSupplement extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming $schedule
      * @return $this
      */
-    public function addSchedule($schedule)
+    public function addSchedule($schedule): static
     {
         $this->schedule[] = $schedule;
         return $this;
@@ -178,7 +178,7 @@ class FHIRNutritionOrderSupplement extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $quantity
      * @return $this
      */
-    public function setQuantity($quantity)
+    public function setQuantity($quantity): static
     {
         $this->quantity = $quantity;
         return $this;
@@ -198,7 +198,7 @@ class FHIRNutritionOrderSupplement extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $instruction
      * @return $this
      */
-    public function setInstruction($instruction)
+    public function setInstruction($instruction): static
     {
         $this->instruction = $instruction;
         return $this;

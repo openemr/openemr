@@ -811,7 +811,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAccount $Account
      * @return $this
      */
-    public function setAccount($Account)
+    public function setAccount($Account): static
     {
         $this->Account = $Account;
         return $this;
@@ -829,7 +829,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRActivityDefinition $ActivityDefinition
      * @return $this
      */
-    public function setActivityDefinition($ActivityDefinition)
+    public function setActivityDefinition($ActivityDefinition): static
     {
         $this->ActivityDefinition = $ActivityDefinition;
         return $this;
@@ -847,7 +847,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAdverseEvent $AdverseEvent
      * @return $this
      */
-    public function setAdverseEvent($AdverseEvent)
+    public function setAdverseEvent($AdverseEvent): static
     {
         $this->AdverseEvent = $AdverseEvent;
         return $this;
@@ -865,7 +865,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAllergyIntolerance $AllergyIntolerance
      * @return $this
      */
-    public function setAllergyIntolerance($AllergyIntolerance)
+    public function setAllergyIntolerance($AllergyIntolerance): static
     {
         $this->AllergyIntolerance = $AllergyIntolerance;
         return $this;
@@ -883,7 +883,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAppointment $Appointment
      * @return $this
      */
-    public function setAppointment($Appointment)
+    public function setAppointment($Appointment): static
     {
         $this->Appointment = $Appointment;
         return $this;
@@ -901,7 +901,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAppointmentResponse $AppointmentResponse
      * @return $this
      */
-    public function setAppointmentResponse($AppointmentResponse)
+    public function setAppointmentResponse($AppointmentResponse): static
     {
         $this->AppointmentResponse = $AppointmentResponse;
         return $this;
@@ -919,7 +919,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAuditEvent $AuditEvent
      * @return $this
      */
-    public function setAuditEvent($AuditEvent)
+    public function setAuditEvent($AuditEvent): static
     {
         $this->AuditEvent = $AuditEvent;
         return $this;
@@ -937,7 +937,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRBasic $Basic
      * @return $this
      */
-    public function setBasic($Basic)
+    public function setBasic($Basic): static
     {
         $this->Basic = $Basic;
         return $this;
@@ -955,7 +955,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRBinary $Binary
      * @return $this
      */
-    public function setBinary($Binary)
+    public function setBinary($Binary): static
     {
         $this->Binary = $Binary;
         return $this;
@@ -973,7 +973,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRBiologicallyDerivedProduct $BiologicallyDerivedProduct
      * @return $this
      */
-    public function setBiologicallyDerivedProduct($BiologicallyDerivedProduct)
+    public function setBiologicallyDerivedProduct($BiologicallyDerivedProduct): static
     {
         $this->BiologicallyDerivedProduct = $BiologicallyDerivedProduct;
         return $this;
@@ -991,7 +991,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRBodyStructure $BodyStructure
      * @return $this
      */
-    public function setBodyStructure($BodyStructure)
+    public function setBodyStructure($BodyStructure): static
     {
         $this->BodyStructure = $BodyStructure;
         return $this;
@@ -1009,7 +1009,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRBundle $Bundle
      * @return $this
      */
-    public function setBundle($Bundle)
+    public function setBundle($Bundle): static
     {
         $this->Bundle = $Bundle;
         return $this;
@@ -1027,7 +1027,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCapabilityStatement $CapabilityStatement
      * @return $this
      */
-    public function setCapabilityStatement($CapabilityStatement)
+    public function setCapabilityStatement($CapabilityStatement): static
     {
         $this->CapabilityStatement = $CapabilityStatement;
         return $this;
@@ -1045,7 +1045,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCarePlan $CarePlan
      * @return $this
      */
-    public function setCarePlan($CarePlan)
+    public function setCarePlan($CarePlan): static
     {
         $this->CarePlan = $CarePlan;
         return $this;
@@ -1063,7 +1063,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCareTeam $CareTeam
      * @return $this
      */
-    public function setCareTeam($CareTeam)
+    public function setCareTeam($CareTeam): static
     {
         $this->CareTeam = $CareTeam;
         return $this;
@@ -1081,7 +1081,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCatalogEntry $CatalogEntry
      * @return $this
      */
-    public function setCatalogEntry($CatalogEntry)
+    public function setCatalogEntry($CatalogEntry): static
     {
         $this->CatalogEntry = $CatalogEntry;
         return $this;
@@ -1099,7 +1099,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRChargeItem $ChargeItem
      * @return $this
      */
-    public function setChargeItem($ChargeItem)
+    public function setChargeItem($ChargeItem): static
     {
         $this->ChargeItem = $ChargeItem;
         return $this;
@@ -1117,7 +1117,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRChargeItemDefinition $ChargeItemDefinition
      * @return $this
      */
-    public function setChargeItemDefinition($ChargeItemDefinition)
+    public function setChargeItemDefinition($ChargeItemDefinition): static
     {
         $this->ChargeItemDefinition = $ChargeItemDefinition;
         return $this;
@@ -1135,7 +1135,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRClaim $Claim
      * @return $this
      */
-    public function setClaim($Claim)
+    public function setClaim($Claim): static
     {
         $this->Claim = $Claim;
         return $this;
@@ -1153,7 +1153,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRClaimResponse $ClaimResponse
      * @return $this
      */
-    public function setClaimResponse($ClaimResponse)
+    public function setClaimResponse($ClaimResponse): static
     {
         $this->ClaimResponse = $ClaimResponse;
         return $this;
@@ -1171,7 +1171,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRClinicalImpression $ClinicalImpression
      * @return $this
      */
-    public function setClinicalImpression($ClinicalImpression)
+    public function setClinicalImpression($ClinicalImpression): static
     {
         $this->ClinicalImpression = $ClinicalImpression;
         return $this;
@@ -1189,7 +1189,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCodeSystem $CodeSystem
      * @return $this
      */
-    public function setCodeSystem($CodeSystem)
+    public function setCodeSystem($CodeSystem): static
     {
         $this->CodeSystem = $CodeSystem;
         return $this;
@@ -1207,7 +1207,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCommunication $Communication
      * @return $this
      */
-    public function setCommunication($Communication)
+    public function setCommunication($Communication): static
     {
         $this->Communication = $Communication;
         return $this;
@@ -1225,7 +1225,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCommunicationRequest $CommunicationRequest
      * @return $this
      */
-    public function setCommunicationRequest($CommunicationRequest)
+    public function setCommunicationRequest($CommunicationRequest): static
     {
         $this->CommunicationRequest = $CommunicationRequest;
         return $this;
@@ -1243,7 +1243,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCompartmentDefinition $CompartmentDefinition
      * @return $this
      */
-    public function setCompartmentDefinition($CompartmentDefinition)
+    public function setCompartmentDefinition($CompartmentDefinition): static
     {
         $this->CompartmentDefinition = $CompartmentDefinition;
         return $this;
@@ -1261,7 +1261,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRComposition $Composition
      * @return $this
      */
-    public function setComposition($Composition)
+    public function setComposition($Composition): static
     {
         $this->Composition = $Composition;
         return $this;
@@ -1279,7 +1279,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRConceptMap $ConceptMap
      * @return $this
      */
-    public function setConceptMap($ConceptMap)
+    public function setConceptMap($ConceptMap): static
     {
         $this->ConceptMap = $ConceptMap;
         return $this;
@@ -1297,7 +1297,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCondition $Condition
      * @return $this
      */
-    public function setCondition($Condition)
+    public function setCondition($Condition): static
     {
         $this->Condition = $Condition;
         return $this;
@@ -1315,7 +1315,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRConsent $Consent
      * @return $this
      */
-    public function setConsent($Consent)
+    public function setConsent($Consent): static
     {
         $this->Consent = $Consent;
         return $this;
@@ -1333,7 +1333,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRContract $Contract
      * @return $this
      */
-    public function setContract($Contract)
+    public function setContract($Contract): static
     {
         $this->Contract = $Contract;
         return $this;
@@ -1351,7 +1351,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCoverage $Coverage
      * @return $this
      */
-    public function setCoverage($Coverage)
+    public function setCoverage($Coverage): static
     {
         $this->Coverage = $Coverage;
         return $this;
@@ -1369,7 +1369,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCoverageEligibilityRequest $CoverageEligibilityRequest
      * @return $this
      */
-    public function setCoverageEligibilityRequest($CoverageEligibilityRequest)
+    public function setCoverageEligibilityRequest($CoverageEligibilityRequest): static
     {
         $this->CoverageEligibilityRequest = $CoverageEligibilityRequest;
         return $this;
@@ -1387,7 +1387,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCoverageEligibilityResponse $CoverageEligibilityResponse
      * @return $this
      */
-    public function setCoverageEligibilityResponse($CoverageEligibilityResponse)
+    public function setCoverageEligibilityResponse($CoverageEligibilityResponse): static
     {
         $this->CoverageEligibilityResponse = $CoverageEligibilityResponse;
         return $this;
@@ -1405,7 +1405,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDetectedIssue $DetectedIssue
      * @return $this
      */
-    public function setDetectedIssue($DetectedIssue)
+    public function setDetectedIssue($DetectedIssue): static
     {
         $this->DetectedIssue = $DetectedIssue;
         return $this;
@@ -1423,7 +1423,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDevice $Device
      * @return $this
      */
-    public function setDevice($Device)
+    public function setDevice($Device): static
     {
         $this->Device = $Device;
         return $this;
@@ -1441,7 +1441,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDeviceDefinition $DeviceDefinition
      * @return $this
      */
-    public function setDeviceDefinition($DeviceDefinition)
+    public function setDeviceDefinition($DeviceDefinition): static
     {
         $this->DeviceDefinition = $DeviceDefinition;
         return $this;
@@ -1459,7 +1459,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDeviceMetric $DeviceMetric
      * @return $this
      */
-    public function setDeviceMetric($DeviceMetric)
+    public function setDeviceMetric($DeviceMetric): static
     {
         $this->DeviceMetric = $DeviceMetric;
         return $this;
@@ -1477,7 +1477,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDeviceRequest $DeviceRequest
      * @return $this
      */
-    public function setDeviceRequest($DeviceRequest)
+    public function setDeviceRequest($DeviceRequest): static
     {
         $this->DeviceRequest = $DeviceRequest;
         return $this;
@@ -1495,7 +1495,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDeviceUseStatement $DeviceUseStatement
      * @return $this
      */
-    public function setDeviceUseStatement($DeviceUseStatement)
+    public function setDeviceUseStatement($DeviceUseStatement): static
     {
         $this->DeviceUseStatement = $DeviceUseStatement;
         return $this;
@@ -1513,7 +1513,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDiagnosticReport $DiagnosticReport
      * @return $this
      */
-    public function setDiagnosticReport($DiagnosticReport)
+    public function setDiagnosticReport($DiagnosticReport): static
     {
         $this->DiagnosticReport = $DiagnosticReport;
         return $this;
@@ -1531,7 +1531,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDocumentManifest $DocumentManifest
      * @return $this
      */
-    public function setDocumentManifest($DocumentManifest)
+    public function setDocumentManifest($DocumentManifest): static
     {
         $this->DocumentManifest = $DocumentManifest;
         return $this;
@@ -1549,7 +1549,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDocumentReference $DocumentReference
      * @return $this
      */
-    public function setDocumentReference($DocumentReference)
+    public function setDocumentReference($DocumentReference): static
     {
         $this->DocumentReference = $DocumentReference;
         return $this;
@@ -1567,7 +1567,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREffectEvidenceSynthesis $EffectEvidenceSynthesis
      * @return $this
      */
-    public function setEffectEvidenceSynthesis($EffectEvidenceSynthesis)
+    public function setEffectEvidenceSynthesis($EffectEvidenceSynthesis): static
     {
         $this->EffectEvidenceSynthesis = $EffectEvidenceSynthesis;
         return $this;
@@ -1585,7 +1585,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREncounter $Encounter
      * @return $this
      */
-    public function setEncounter($Encounter)
+    public function setEncounter($Encounter): static
     {
         $this->Encounter = $Encounter;
         return $this;
@@ -1603,7 +1603,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREndpoint $Endpoint
      * @return $this
      */
-    public function setEndpoint($Endpoint)
+    public function setEndpoint($Endpoint): static
     {
         $this->Endpoint = $Endpoint;
         return $this;
@@ -1621,7 +1621,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREnrollmentRequest $EnrollmentRequest
      * @return $this
      */
-    public function setEnrollmentRequest($EnrollmentRequest)
+    public function setEnrollmentRequest($EnrollmentRequest): static
     {
         $this->EnrollmentRequest = $EnrollmentRequest;
         return $this;
@@ -1639,7 +1639,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREnrollmentResponse $EnrollmentResponse
      * @return $this
      */
-    public function setEnrollmentResponse($EnrollmentResponse)
+    public function setEnrollmentResponse($EnrollmentResponse): static
     {
         $this->EnrollmentResponse = $EnrollmentResponse;
         return $this;
@@ -1657,7 +1657,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREpisodeOfCare $EpisodeOfCare
      * @return $this
      */
-    public function setEpisodeOfCare($EpisodeOfCare)
+    public function setEpisodeOfCare($EpisodeOfCare): static
     {
         $this->EpisodeOfCare = $EpisodeOfCare;
         return $this;
@@ -1675,7 +1675,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREventDefinition $EventDefinition
      * @return $this
      */
-    public function setEventDefinition($EventDefinition)
+    public function setEventDefinition($EventDefinition): static
     {
         $this->EventDefinition = $EventDefinition;
         return $this;
@@ -1693,7 +1693,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREvidence $Evidence
      * @return $this
      */
-    public function setEvidence($Evidence)
+    public function setEvidence($Evidence): static
     {
         $this->Evidence = $Evidence;
         return $this;
@@ -1711,7 +1711,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIREvidenceVariable $EvidenceVariable
      * @return $this
      */
-    public function setEvidenceVariable($EvidenceVariable)
+    public function setEvidenceVariable($EvidenceVariable): static
     {
         $this->EvidenceVariable = $EvidenceVariable;
         return $this;
@@ -1729,7 +1729,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRExampleScenario $ExampleScenario
      * @return $this
      */
-    public function setExampleScenario($ExampleScenario)
+    public function setExampleScenario($ExampleScenario): static
     {
         $this->ExampleScenario = $ExampleScenario;
         return $this;
@@ -1747,7 +1747,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRExplanationOfBenefit $ExplanationOfBenefit
      * @return $this
      */
-    public function setExplanationOfBenefit($ExplanationOfBenefit)
+    public function setExplanationOfBenefit($ExplanationOfBenefit): static
     {
         $this->ExplanationOfBenefit = $ExplanationOfBenefit;
         return $this;
@@ -1765,7 +1765,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRFamilyMemberHistory $FamilyMemberHistory
      * @return $this
      */
-    public function setFamilyMemberHistory($FamilyMemberHistory)
+    public function setFamilyMemberHistory($FamilyMemberHistory): static
     {
         $this->FamilyMemberHistory = $FamilyMemberHistory;
         return $this;
@@ -1783,7 +1783,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRFlag $Flag
      * @return $this
      */
-    public function setFlag($Flag)
+    public function setFlag($Flag): static
     {
         $this->Flag = $Flag;
         return $this;
@@ -1801,7 +1801,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRGoal $Goal
      * @return $this
      */
-    public function setGoal($Goal)
+    public function setGoal($Goal): static
     {
         $this->Goal = $Goal;
         return $this;
@@ -1819,7 +1819,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRGraphDefinition $GraphDefinition
      * @return $this
      */
-    public function setGraphDefinition($GraphDefinition)
+    public function setGraphDefinition($GraphDefinition): static
     {
         $this->GraphDefinition = $GraphDefinition;
         return $this;
@@ -1837,7 +1837,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRGroup $Group
      * @return $this
      */
-    public function setGroup($Group)
+    public function setGroup($Group): static
     {
         $this->Group = $Group;
         return $this;
@@ -1855,7 +1855,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRGuidanceResponse $GuidanceResponse
      * @return $this
      */
-    public function setGuidanceResponse($GuidanceResponse)
+    public function setGuidanceResponse($GuidanceResponse): static
     {
         $this->GuidanceResponse = $GuidanceResponse;
         return $this;
@@ -1873,7 +1873,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRHealthcareService $HealthcareService
      * @return $this
      */
-    public function setHealthcareService($HealthcareService)
+    public function setHealthcareService($HealthcareService): static
     {
         $this->HealthcareService = $HealthcareService;
         return $this;
@@ -1891,7 +1891,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRImagingStudy $ImagingStudy
      * @return $this
      */
-    public function setImagingStudy($ImagingStudy)
+    public function setImagingStudy($ImagingStudy): static
     {
         $this->ImagingStudy = $ImagingStudy;
         return $this;
@@ -1909,7 +1909,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRImmunization $Immunization
      * @return $this
      */
-    public function setImmunization($Immunization)
+    public function setImmunization($Immunization): static
     {
         $this->Immunization = $Immunization;
         return $this;
@@ -1927,7 +1927,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRImmunizationEvaluation $ImmunizationEvaluation
      * @return $this
      */
-    public function setImmunizationEvaluation($ImmunizationEvaluation)
+    public function setImmunizationEvaluation($ImmunizationEvaluation): static
     {
         $this->ImmunizationEvaluation = $ImmunizationEvaluation;
         return $this;
@@ -1945,7 +1945,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRImmunizationRecommendation $ImmunizationRecommendation
      * @return $this
      */
-    public function setImmunizationRecommendation($ImmunizationRecommendation)
+    public function setImmunizationRecommendation($ImmunizationRecommendation): static
     {
         $this->ImmunizationRecommendation = $ImmunizationRecommendation;
         return $this;
@@ -1963,7 +1963,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRImplementationGuide $ImplementationGuide
      * @return $this
      */
-    public function setImplementationGuide($ImplementationGuide)
+    public function setImplementationGuide($ImplementationGuide): static
     {
         $this->ImplementationGuide = $ImplementationGuide;
         return $this;
@@ -1981,7 +1981,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRInsurancePlan $InsurancePlan
      * @return $this
      */
-    public function setInsurancePlan($InsurancePlan)
+    public function setInsurancePlan($InsurancePlan): static
     {
         $this->InsurancePlan = $InsurancePlan;
         return $this;
@@ -1999,7 +1999,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRInvoice $Invoice
      * @return $this
      */
-    public function setInvoice($Invoice)
+    public function setInvoice($Invoice): static
     {
         $this->Invoice = $Invoice;
         return $this;
@@ -2017,7 +2017,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRLibrary $Library
      * @return $this
      */
-    public function setLibrary($Library)
+    public function setLibrary($Library): static
     {
         $this->Library = $Library;
         return $this;
@@ -2035,7 +2035,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRLinkage $Linkage
      * @return $this
      */
-    public function setLinkage($Linkage)
+    public function setLinkage($Linkage): static
     {
         $this->Linkage = $Linkage;
         return $this;
@@ -2053,7 +2053,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRList $List
      * @return $this
      */
-    public function setList($List)
+    public function setList($List): static
     {
         $this->List = $List;
         return $this;
@@ -2071,7 +2071,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRLocation $Location
      * @return $this
      */
-    public function setLocation($Location)
+    public function setLocation($Location): static
     {
         $this->Location = $Location;
         return $this;
@@ -2089,7 +2089,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMeasure $Measure
      * @return $this
      */
-    public function setMeasure($Measure)
+    public function setMeasure($Measure): static
     {
         $this->Measure = $Measure;
         return $this;
@@ -2107,7 +2107,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMeasureReport $MeasureReport
      * @return $this
      */
-    public function setMeasureReport($MeasureReport)
+    public function setMeasureReport($MeasureReport): static
     {
         $this->MeasureReport = $MeasureReport;
         return $this;
@@ -2125,7 +2125,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedia $Media
      * @return $this
      */
-    public function setMedia($Media)
+    public function setMedia($Media): static
     {
         $this->Media = $Media;
         return $this;
@@ -2143,7 +2143,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedication $Medication
      * @return $this
      */
-    public function setMedication($Medication)
+    public function setMedication($Medication): static
     {
         $this->Medication = $Medication;
         return $this;
@@ -2161,7 +2161,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationAdministration $MedicationAdministration
      * @return $this
      */
-    public function setMedicationAdministration($MedicationAdministration)
+    public function setMedicationAdministration($MedicationAdministration): static
     {
         $this->MedicationAdministration = $MedicationAdministration;
         return $this;
@@ -2179,7 +2179,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationDispense $MedicationDispense
      * @return $this
      */
-    public function setMedicationDispense($MedicationDispense)
+    public function setMedicationDispense($MedicationDispense): static
     {
         $this->MedicationDispense = $MedicationDispense;
         return $this;
@@ -2197,7 +2197,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationKnowledge $MedicationKnowledge
      * @return $this
      */
-    public function setMedicationKnowledge($MedicationKnowledge)
+    public function setMedicationKnowledge($MedicationKnowledge): static
     {
         $this->MedicationKnowledge = $MedicationKnowledge;
         return $this;
@@ -2215,7 +2215,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationRequest $MedicationRequest
      * @return $this
      */
-    public function setMedicationRequest($MedicationRequest)
+    public function setMedicationRequest($MedicationRequest): static
     {
         $this->MedicationRequest = $MedicationRequest;
         return $this;
@@ -2233,7 +2233,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationStatement $MedicationStatement
      * @return $this
      */
-    public function setMedicationStatement($MedicationStatement)
+    public function setMedicationStatement($MedicationStatement): static
     {
         $this->MedicationStatement = $MedicationStatement;
         return $this;
@@ -2251,7 +2251,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProduct $MedicinalProduct
      * @return $this
      */
-    public function setMedicinalProduct($MedicinalProduct)
+    public function setMedicinalProduct($MedicinalProduct): static
     {
         $this->MedicinalProduct = $MedicinalProduct;
         return $this;
@@ -2269,7 +2269,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductAuthorization $MedicinalProductAuthorization
      * @return $this
      */
-    public function setMedicinalProductAuthorization($MedicinalProductAuthorization)
+    public function setMedicinalProductAuthorization($MedicinalProductAuthorization): static
     {
         $this->MedicinalProductAuthorization = $MedicinalProductAuthorization;
         return $this;
@@ -2287,7 +2287,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductContraindication $MedicinalProductContraindication
      * @return $this
      */
-    public function setMedicinalProductContraindication($MedicinalProductContraindication)
+    public function setMedicinalProductContraindication($MedicinalProductContraindication): static
     {
         $this->MedicinalProductContraindication = $MedicinalProductContraindication;
         return $this;
@@ -2305,7 +2305,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductIndication $MedicinalProductIndication
      * @return $this
      */
-    public function setMedicinalProductIndication($MedicinalProductIndication)
+    public function setMedicinalProductIndication($MedicinalProductIndication): static
     {
         $this->MedicinalProductIndication = $MedicinalProductIndication;
         return $this;
@@ -2323,7 +2323,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductIngredient $MedicinalProductIngredient
      * @return $this
      */
-    public function setMedicinalProductIngredient($MedicinalProductIngredient)
+    public function setMedicinalProductIngredient($MedicinalProductIngredient): static
     {
         $this->MedicinalProductIngredient = $MedicinalProductIngredient;
         return $this;
@@ -2341,7 +2341,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductInteraction $MedicinalProductInteraction
      * @return $this
      */
-    public function setMedicinalProductInteraction($MedicinalProductInteraction)
+    public function setMedicinalProductInteraction($MedicinalProductInteraction): static
     {
         $this->MedicinalProductInteraction = $MedicinalProductInteraction;
         return $this;
@@ -2359,7 +2359,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductManufactured $MedicinalProductManufactured
      * @return $this
      */
-    public function setMedicinalProductManufactured($MedicinalProductManufactured)
+    public function setMedicinalProductManufactured($MedicinalProductManufactured): static
     {
         $this->MedicinalProductManufactured = $MedicinalProductManufactured;
         return $this;
@@ -2377,7 +2377,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductPackaged $MedicinalProductPackaged
      * @return $this
      */
-    public function setMedicinalProductPackaged($MedicinalProductPackaged)
+    public function setMedicinalProductPackaged($MedicinalProductPackaged): static
     {
         $this->MedicinalProductPackaged = $MedicinalProductPackaged;
         return $this;
@@ -2395,7 +2395,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductPharmaceutical $MedicinalProductPharmaceutical
      * @return $this
      */
-    public function setMedicinalProductPharmaceutical($MedicinalProductPharmaceutical)
+    public function setMedicinalProductPharmaceutical($MedicinalProductPharmaceutical): static
     {
         $this->MedicinalProductPharmaceutical = $MedicinalProductPharmaceutical;
         return $this;
@@ -2413,7 +2413,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicinalProductUndesirableEffect $MedicinalProductUndesirableEffect
      * @return $this
      */
-    public function setMedicinalProductUndesirableEffect($MedicinalProductUndesirableEffect)
+    public function setMedicinalProductUndesirableEffect($MedicinalProductUndesirableEffect): static
     {
         $this->MedicinalProductUndesirableEffect = $MedicinalProductUndesirableEffect;
         return $this;
@@ -2431,7 +2431,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMessageDefinition $MessageDefinition
      * @return $this
      */
-    public function setMessageDefinition($MessageDefinition)
+    public function setMessageDefinition($MessageDefinition): static
     {
         $this->MessageDefinition = $MessageDefinition;
         return $this;
@@ -2449,7 +2449,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMessageHeader $MessageHeader
      * @return $this
      */
-    public function setMessageHeader($MessageHeader)
+    public function setMessageHeader($MessageHeader): static
     {
         $this->MessageHeader = $MessageHeader;
         return $this;
@@ -2467,7 +2467,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMolecularSequence $MolecularSequence
      * @return $this
      */
-    public function setMolecularSequence($MolecularSequence)
+    public function setMolecularSequence($MolecularSequence): static
     {
         $this->MolecularSequence = $MolecularSequence;
         return $this;
@@ -2485,7 +2485,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRNamingSystem $NamingSystem
      * @return $this
      */
-    public function setNamingSystem($NamingSystem)
+    public function setNamingSystem($NamingSystem): static
     {
         $this->NamingSystem = $NamingSystem;
         return $this;
@@ -2503,7 +2503,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRNutritionOrder $NutritionOrder
      * @return $this
      */
-    public function setNutritionOrder($NutritionOrder)
+    public function setNutritionOrder($NutritionOrder): static
     {
         $this->NutritionOrder = $NutritionOrder;
         return $this;
@@ -2521,7 +2521,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation $Observation
      * @return $this
      */
-    public function setObservation($Observation)
+    public function setObservation($Observation): static
     {
         $this->Observation = $Observation;
         return $this;
@@ -2539,7 +2539,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservationDefinition $ObservationDefinition
      * @return $this
      */
-    public function setObservationDefinition($ObservationDefinition)
+    public function setObservationDefinition($ObservationDefinition): static
     {
         $this->ObservationDefinition = $ObservationDefinition;
         return $this;
@@ -2557,7 +2557,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIROperationDefinition $OperationDefinition
      * @return $this
      */
-    public function setOperationDefinition($OperationDefinition)
+    public function setOperationDefinition($OperationDefinition): static
     {
         $this->OperationDefinition = $OperationDefinition;
         return $this;
@@ -2575,7 +2575,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIROperationOutcome $OperationOutcome
      * @return $this
      */
-    public function setOperationOutcome($OperationOutcome)
+    public function setOperationOutcome($OperationOutcome): static
     {
         $this->OperationOutcome = $OperationOutcome;
         return $this;
@@ -2593,7 +2593,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganization $Organization
      * @return $this
      */
-    public function setOrganization($Organization)
+    public function setOrganization($Organization): static
     {
         $this->Organization = $Organization;
         return $this;
@@ -2611,7 +2611,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganizationAffiliation $OrganizationAffiliation
      * @return $this
      */
-    public function setOrganizationAffiliation($OrganizationAffiliation)
+    public function setOrganizationAffiliation($OrganizationAffiliation): static
     {
         $this->OrganizationAffiliation = $OrganizationAffiliation;
         return $this;
@@ -2629,7 +2629,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPatient $Patient
      * @return $this
      */
-    public function setPatient($Patient)
+    public function setPatient($Patient): static
     {
         $this->Patient = $Patient;
         return $this;
@@ -2647,7 +2647,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPaymentNotice $PaymentNotice
      * @return $this
      */
-    public function setPaymentNotice($PaymentNotice)
+    public function setPaymentNotice($PaymentNotice): static
     {
         $this->PaymentNotice = $PaymentNotice;
         return $this;
@@ -2665,7 +2665,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPaymentReconciliation $PaymentReconciliation
      * @return $this
      */
-    public function setPaymentReconciliation($PaymentReconciliation)
+    public function setPaymentReconciliation($PaymentReconciliation): static
     {
         $this->PaymentReconciliation = $PaymentReconciliation;
         return $this;
@@ -2683,7 +2683,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPerson $Person
      * @return $this
      */
-    public function setPerson($Person)
+    public function setPerson($Person): static
     {
         $this->Person = $Person;
         return $this;
@@ -2701,7 +2701,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPlanDefinition $PlanDefinition
      * @return $this
      */
-    public function setPlanDefinition($PlanDefinition)
+    public function setPlanDefinition($PlanDefinition): static
     {
         $this->PlanDefinition = $PlanDefinition;
         return $this;
@@ -2719,7 +2719,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitioner $Practitioner
      * @return $this
      */
-    public function setPractitioner($Practitioner)
+    public function setPractitioner($Practitioner): static
     {
         $this->Practitioner = $Practitioner;
         return $this;
@@ -2737,7 +2737,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitionerRole $PractitionerRole
      * @return $this
      */
-    public function setPractitionerRole($PractitionerRole)
+    public function setPractitionerRole($PractitionerRole): static
     {
         $this->PractitionerRole = $PractitionerRole;
         return $this;
@@ -2755,7 +2755,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProcedure $Procedure
      * @return $this
      */
-    public function setProcedure($Procedure)
+    public function setProcedure($Procedure): static
     {
         $this->Procedure = $Procedure;
         return $this;
@@ -2773,7 +2773,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance $Provenance
      * @return $this
      */
-    public function setProvenance($Provenance)
+    public function setProvenance($Provenance): static
     {
         $this->Provenance = $Provenance;
         return $this;
@@ -2791,7 +2791,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRQuestionnaire $Questionnaire
      * @return $this
      */
-    public function setQuestionnaire($Questionnaire)
+    public function setQuestionnaire($Questionnaire): static
     {
         $this->Questionnaire = $Questionnaire;
         return $this;
@@ -2809,7 +2809,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRQuestionnaireResponse $QuestionnaireResponse
      * @return $this
      */
-    public function setQuestionnaireResponse($QuestionnaireResponse)
+    public function setQuestionnaireResponse($QuestionnaireResponse): static
     {
         $this->QuestionnaireResponse = $QuestionnaireResponse;
         return $this;
@@ -2827,7 +2827,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRRelatedPerson $RelatedPerson
      * @return $this
      */
-    public function setRelatedPerson($RelatedPerson)
+    public function setRelatedPerson($RelatedPerson): static
     {
         $this->RelatedPerson = $RelatedPerson;
         return $this;
@@ -2845,7 +2845,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRRequestGroup $RequestGroup
      * @return $this
      */
-    public function setRequestGroup($RequestGroup)
+    public function setRequestGroup($RequestGroup): static
     {
         $this->RequestGroup = $RequestGroup;
         return $this;
@@ -2863,7 +2863,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRResearchDefinition $ResearchDefinition
      * @return $this
      */
-    public function setResearchDefinition($ResearchDefinition)
+    public function setResearchDefinition($ResearchDefinition): static
     {
         $this->ResearchDefinition = $ResearchDefinition;
         return $this;
@@ -2881,7 +2881,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRResearchElementDefinition $ResearchElementDefinition
      * @return $this
      */
-    public function setResearchElementDefinition($ResearchElementDefinition)
+    public function setResearchElementDefinition($ResearchElementDefinition): static
     {
         $this->ResearchElementDefinition = $ResearchElementDefinition;
         return $this;
@@ -2899,7 +2899,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRResearchStudy $ResearchStudy
      * @return $this
      */
-    public function setResearchStudy($ResearchStudy)
+    public function setResearchStudy($ResearchStudy): static
     {
         $this->ResearchStudy = $ResearchStudy;
         return $this;
@@ -2917,7 +2917,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRResearchSubject $ResearchSubject
      * @return $this
      */
-    public function setResearchSubject($ResearchSubject)
+    public function setResearchSubject($ResearchSubject): static
     {
         $this->ResearchSubject = $ResearchSubject;
         return $this;
@@ -2935,7 +2935,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRRiskAssessment $RiskAssessment
      * @return $this
      */
-    public function setRiskAssessment($RiskAssessment)
+    public function setRiskAssessment($RiskAssessment): static
     {
         $this->RiskAssessment = $RiskAssessment;
         return $this;
@@ -2953,7 +2953,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRRiskEvidenceSynthesis $RiskEvidenceSynthesis
      * @return $this
      */
-    public function setRiskEvidenceSynthesis($RiskEvidenceSynthesis)
+    public function setRiskEvidenceSynthesis($RiskEvidenceSynthesis): static
     {
         $this->RiskEvidenceSynthesis = $RiskEvidenceSynthesis;
         return $this;
@@ -2971,7 +2971,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSchedule $Schedule
      * @return $this
      */
-    public function setSchedule($Schedule)
+    public function setSchedule($Schedule): static
     {
         $this->Schedule = $Schedule;
         return $this;
@@ -2989,7 +2989,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSearchParameter $SearchParameter
      * @return $this
      */
-    public function setSearchParameter($SearchParameter)
+    public function setSearchParameter($SearchParameter): static
     {
         $this->SearchParameter = $SearchParameter;
         return $this;
@@ -3007,7 +3007,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRServiceRequest $ServiceRequest
      * @return $this
      */
-    public function setServiceRequest($ServiceRequest)
+    public function setServiceRequest($ServiceRequest): static
     {
         $this->ServiceRequest = $ServiceRequest;
         return $this;
@@ -3025,7 +3025,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSlot $Slot
      * @return $this
      */
-    public function setSlot($Slot)
+    public function setSlot($Slot): static
     {
         $this->Slot = $Slot;
         return $this;
@@ -3043,7 +3043,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSpecimen $Specimen
      * @return $this
      */
-    public function setSpecimen($Specimen)
+    public function setSpecimen($Specimen): static
     {
         $this->Specimen = $Specimen;
         return $this;
@@ -3061,7 +3061,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSpecimenDefinition $SpecimenDefinition
      * @return $this
      */
-    public function setSpecimenDefinition($SpecimenDefinition)
+    public function setSpecimenDefinition($SpecimenDefinition): static
     {
         $this->SpecimenDefinition = $SpecimenDefinition;
         return $this;
@@ -3079,7 +3079,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRStructureDefinition $StructureDefinition
      * @return $this
      */
-    public function setStructureDefinition($StructureDefinition)
+    public function setStructureDefinition($StructureDefinition): static
     {
         $this->StructureDefinition = $StructureDefinition;
         return $this;
@@ -3097,7 +3097,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRStructureMap $StructureMap
      * @return $this
      */
-    public function setStructureMap($StructureMap)
+    public function setStructureMap($StructureMap): static
     {
         $this->StructureMap = $StructureMap;
         return $this;
@@ -3115,7 +3115,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubscription $Subscription
      * @return $this
      */
-    public function setSubscription($Subscription)
+    public function setSubscription($Subscription): static
     {
         $this->Subscription = $Subscription;
         return $this;
@@ -3133,7 +3133,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstance $Substance
      * @return $this
      */
-    public function setSubstance($Substance)
+    public function setSubstance($Substance): static
     {
         $this->Substance = $Substance;
         return $this;
@@ -3151,7 +3151,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstanceNucleicAcid $SubstanceNucleicAcid
      * @return $this
      */
-    public function setSubstanceNucleicAcid($SubstanceNucleicAcid)
+    public function setSubstanceNucleicAcid($SubstanceNucleicAcid): static
     {
         $this->SubstanceNucleicAcid = $SubstanceNucleicAcid;
         return $this;
@@ -3169,7 +3169,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstancePolymer $SubstancePolymer
      * @return $this
      */
-    public function setSubstancePolymer($SubstancePolymer)
+    public function setSubstancePolymer($SubstancePolymer): static
     {
         $this->SubstancePolymer = $SubstancePolymer;
         return $this;
@@ -3187,7 +3187,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstanceProtein $SubstanceProtein
      * @return $this
      */
-    public function setSubstanceProtein($SubstanceProtein)
+    public function setSubstanceProtein($SubstanceProtein): static
     {
         $this->SubstanceProtein = $SubstanceProtein;
         return $this;
@@ -3205,7 +3205,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstanceReferenceInformation $SubstanceReferenceInformation
      * @return $this
      */
-    public function setSubstanceReferenceInformation($SubstanceReferenceInformation)
+    public function setSubstanceReferenceInformation($SubstanceReferenceInformation): static
     {
         $this->SubstanceReferenceInformation = $SubstanceReferenceInformation;
         return $this;
@@ -3223,7 +3223,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstanceSourceMaterial $SubstanceSourceMaterial
      * @return $this
      */
-    public function setSubstanceSourceMaterial($SubstanceSourceMaterial)
+    public function setSubstanceSourceMaterial($SubstanceSourceMaterial): static
     {
         $this->SubstanceSourceMaterial = $SubstanceSourceMaterial;
         return $this;
@@ -3241,7 +3241,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSubstanceSpecification $SubstanceSpecification
      * @return $this
      */
-    public function setSubstanceSpecification($SubstanceSpecification)
+    public function setSubstanceSpecification($SubstanceSpecification): static
     {
         $this->SubstanceSpecification = $SubstanceSpecification;
         return $this;
@@ -3259,7 +3259,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSupplyDelivery $SupplyDelivery
      * @return $this
      */
-    public function setSupplyDelivery($SupplyDelivery)
+    public function setSupplyDelivery($SupplyDelivery): static
     {
         $this->SupplyDelivery = $SupplyDelivery;
         return $this;
@@ -3277,7 +3277,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSupplyRequest $SupplyRequest
      * @return $this
      */
-    public function setSupplyRequest($SupplyRequest)
+    public function setSupplyRequest($SupplyRequest): static
     {
         $this->SupplyRequest = $SupplyRequest;
         return $this;
@@ -3295,7 +3295,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRTask $Task
      * @return $this
      */
-    public function setTask($Task)
+    public function setTask($Task): static
     {
         $this->Task = $Task;
         return $this;
@@ -3313,7 +3313,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRTerminologyCapabilities $TerminologyCapabilities
      * @return $this
      */
-    public function setTerminologyCapabilities($TerminologyCapabilities)
+    public function setTerminologyCapabilities($TerminologyCapabilities): static
     {
         $this->TerminologyCapabilities = $TerminologyCapabilities;
         return $this;
@@ -3331,7 +3331,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRTestReport $TestReport
      * @return $this
      */
-    public function setTestReport($TestReport)
+    public function setTestReport($TestReport): static
     {
         $this->TestReport = $TestReport;
         return $this;
@@ -3349,7 +3349,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRTestScript $TestScript
      * @return $this
      */
-    public function setTestScript($TestScript)
+    public function setTestScript($TestScript): static
     {
         $this->TestScript = $TestScript;
         return $this;
@@ -3367,7 +3367,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRValueSet $ValueSet
      * @return $this
      */
-    public function setValueSet($ValueSet)
+    public function setValueSet($ValueSet): static
     {
         $this->ValueSet = $ValueSet;
         return $this;
@@ -3385,7 +3385,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRVerificationResult $VerificationResult
      * @return $this
      */
-    public function setVerificationResult($VerificationResult)
+    public function setVerificationResult($VerificationResult): static
     {
         $this->VerificationResult = $VerificationResult;
         return $this;
@@ -3403,7 +3403,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRVisionPrescription $VisionPrescription
      * @return $this
      */
-    public function setVisionPrescription($VisionPrescription)
+    public function setVisionPrescription($VisionPrescription): static
     {
         $this->VisionPrescription = $VisionPrescription;
         return $this;
@@ -3421,7 +3421,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRParameters $Parameters
      * @return $this
      */
-    public function setParameters($Parameters)
+    public function setParameters($Parameters): static
     {
         $this->Parameters = $Parameters;
         return $this;

@@ -73,9 +73,9 @@ class ERxSoap
      * Set Globals for retrieving eRx global configurations
      *
      * @param  ERxGlobals $globals The eRx Globals object to use for processing
-     * @return ERxSoap             This object is returned for method chaining
+     * @return $this             This object is returned for method chaining
      */
-    public function setGlobals($globals)
+    public function setGlobals($globals): static
     {
         $this->globals = $globals;
 
@@ -96,9 +96,9 @@ class ERxSoap
      * Set Store to handle eRx cashed data
      *
      * @param  ERxStore $store The eRx Store object to use for processing
-     * @return ERxSoap          This object is returned for method chaining
+     * @return $this          This object is returned for method chaining
      */
-    public function setStore($store)
+    public function setStore($store): static
     {
         $this->store = $store;
 
@@ -129,9 +129,9 @@ class ERxSoap
      * Set SiteId for SOAP communications with Ensora
      *
      * @param  string  $id The Site Id to send with SOAP requests to Ensora
-     * @return ERxSoap     This object is returned for method chaining
+     * @return $this     This object is returned for method chaining
      */
-    public function setSiteId($id)
+    public function setSiteId($id): static
     {
         $this->siteId = $id;
 
@@ -168,9 +168,9 @@ class ERxSoap
      * Set the Id of the authenticated user
      *
      * @param int $user The Id for the authenticated user
-     * @return ERxSoap       This object is returned for method chaining
+     * @return $this       This object is returned for method chaining
      */
-    public function setAuthUserId($user)
+    public function setAuthUserId($user): static
     {
         $this->authUserId = $user;
 
@@ -191,9 +191,9 @@ class ERxSoap
      * Set the Id of the current patient
      *
      * @param int $id The Id of the current patient
-     * @return ERxSoap     This object is returned for method chaining
+     * @return $this     This object is returned for method chaining
      */
-    public function setPatientId($id)
+    public function setPatientId($id): static
     {
         $this->patientId = (int) $id;
 
@@ -214,7 +214,7 @@ class ERxSoap
      * Generate and set a new SOAP client with provided Path Id
      *
      * @param int $pathId Id for Ensora eRx SOAP path: index [0 = Update, 1 = Patient]
-     * @return SoapClient         Soap Client
+     * @return $this This object is returned for method chaining
      */
     public function initializeSoapClient($pathId)
     {
@@ -227,9 +227,9 @@ class ERxSoap
      * Set SOAP client for communication with Ensora
      *
      * @param  SoapClient $client SOAP client for communication with Ensora
-     * @return ERxSoap            This object is returned for method chaining
+     * @return $this            This object is returned for method chaining
      */
-    public function setSoapClient(SoapClient $client)
+    public function setSoapClient(SoapClient $client): static
     {
         $this->soapClient = $client;
 
@@ -250,9 +250,9 @@ class ERxSoap
      * Set SOAP call settings for calls to Ensora
      *
      * @param  array   $settings [optional] Setting to send with SOAP call to Ensora
-     * @return ERxSoap           This object is returned for method chaining
+     * @return $this           This object is returned for method chaining
      */
-    public function setSoapSettings($settings = [])
+    public function setSoapSettings($settings = []): static
     {
         $this->soapSettings = (array) $settings;
 
@@ -309,9 +309,9 @@ class ERxSoap
      * Update provided SOAP process TTL timestamp of current patient
      *
      * @param  string  $process SOAP process to update TTL of current patient
-     * @return ERxSoap          This object is returned for method chaining
+     * @return $this          This object is returned for method chaining
      */
-    public function updateTTL($process)
+    public function updateTTL($process): static
     {
         $this->getStore()->setLastSOAP($process, $this->getPatientId());
 
@@ -336,9 +336,9 @@ class ERxSoap
 
     /**
      * @param  string  $status SOAP process to update import status of current patient
-     * @return ERxSoap         This object is returned for method chaining
+     * @return $this         This object is returned for method chaining
      */
-    public function updatePatientImportStatus($status)
+    public function updatePatientImportStatus($status): static
     {
         $this->getStore()
             ->updatePatientImportStatusByPatientId(
@@ -352,9 +352,9 @@ class ERxSoap
     /**
      * Initialize SOAP settings with the credentials currently set
      *
-     * @return ERxSoap This object is returned for method chaining
+     * @return $this This object is returned for method chaining
      */
-    public function initializeCredentials()
+    public function initializeCredentials(): static
     {
         $credentials = $this->getGlobals()->getCredentials();
 
@@ -370,9 +370,9 @@ class ERxSoap
     /**
      * Initialize SOAP settings with the NewCrop account and site Ids
      *
-     * @return ERxSoap This object is returned for method chaining
+     * @return $this This object is returned for method chaining
      */
-    public function initializeAccountRequest()
+    public function initializeAccountRequest(): static
     {
         $this->soapSettings['accountRequest'] = [
             'AccountId' => $this->getGlobals()->getAccountId(),
@@ -385,9 +385,9 @@ class ERxSoap
     /**
      * Initialize SOAP settings with patient information
      *
-     * @return ERxSoap This object is returned for method chaining
+     * @return $this This object is returned for method chaining
      */
-    public function initializePatientInformationRequester()
+    public function initializePatientInformationRequester(): static
     {
         $userDetails = $this->getAuthUserDetails();
 
@@ -582,9 +582,9 @@ class ERxSoap
      * Iterate through provided list of allergies and update records with end dates
      *
      * @param  array   $allergyArray List of allergies
-     * @return ERxSoap               This object is returned for method chaining
+     * @return $this               This object is returned for method chaining
      */
-    public function updatePatientAllergyEndDate($allergyArray)
+    public function updatePatientAllergyEndDate($allergyArray): static
     {
         $store = $this->getStore();
         $patientId = $this->getPatientId();

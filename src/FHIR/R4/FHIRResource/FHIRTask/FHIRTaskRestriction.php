@@ -106,7 +106,7 @@ class FHIRTaskRestriction extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt $repetitions
      * @return $this
      */
-    public function setRepetitions($repetitions)
+    public function setRepetitions($repetitions): static
     {
         $this->repetitions = $repetitions;
         return $this;
@@ -126,7 +126,7 @@ class FHIRTaskRestriction extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -146,7 +146,7 @@ class FHIRTaskRestriction extends FHIRBackboneElement implements \JsonSerializab
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $recipient
      * @return $this
      */
-    public function addRecipient($recipient)
+    public function addRecipient($recipient): static
     {
         $this->recipient[] = $recipient;
         return $this;

@@ -106,7 +106,7 @@ class FHIRVerificationResultValidator extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $organization
      * @return $this
      */
-    public function setOrganization($organization)
+    public function setOrganization($organization): static
     {
         $this->organization = $organization;
         return $this;
@@ -126,7 +126,7 @@ class FHIRVerificationResultValidator extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $identityCertificate
      * @return $this
      */
-    public function setIdentityCertificate($identityCertificate)
+    public function setIdentityCertificate($identityCertificate): static
     {
         $this->identityCertificate = $identityCertificate;
         return $this;
@@ -146,7 +146,7 @@ class FHIRVerificationResultValidator extends FHIRBackboneElement implements \Js
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRSignature $attestationSignature
      * @return $this
      */
-    public function setAttestationSignature($attestationSignature)
+    public function setAttestationSignature($attestationSignature): static
     {
         $this->attestationSignature = $attestationSignature;
         return $this;

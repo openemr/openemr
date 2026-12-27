@@ -112,7 +112,7 @@ class FHIRStructureDefinitionMapping extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $identity
      * @return $this
      */
-    public function setIdentity($identity)
+    public function setIdentity($identity): static
     {
         $this->identity = $identity;
         return $this;
@@ -132,7 +132,7 @@ class FHIRStructureDefinitionMapping extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $uri
      * @return $this
      */
-    public function setUri($uri)
+    public function setUri($uri): static
     {
         $this->uri = $uri;
         return $this;
@@ -152,7 +152,7 @@ class FHIRStructureDefinitionMapping extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -172,7 +172,7 @@ class FHIRStructureDefinitionMapping extends FHIRBackboneElement implements \Jso
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $comment
      * @return $this
      */
-    public function setComment($comment)
+    public function setComment($comment): static
     {
         $this->comment = $comment;
         return $this;

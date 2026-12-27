@@ -148,7 +148,7 @@ class FHIRExampleScenarioOperation extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $number
      * @return $this
      */
-    public function setNumber($number)
+    public function setNumber($number): static
     {
         $this->number = $number;
         return $this;
@@ -168,7 +168,7 @@ class FHIRExampleScenarioOperation extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -188,7 +188,7 @@ class FHIRExampleScenarioOperation extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -208,7 +208,7 @@ class FHIRExampleScenarioOperation extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $initiator
      * @return $this
      */
-    public function setInitiator($initiator)
+    public function setInitiator($initiator): static
     {
         $this->initiator = $initiator;
         return $this;
@@ -228,7 +228,7 @@ class FHIRExampleScenarioOperation extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $receiver
      * @return $this
      */
-    public function setReceiver($receiver)
+    public function setReceiver($receiver): static
     {
         $this->receiver = $receiver;
         return $this;
@@ -248,7 +248,7 @@ class FHIRExampleScenarioOperation extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -268,7 +268,7 @@ class FHIRExampleScenarioOperation extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $initiatorActive
      * @return $this
      */
-    public function setInitiatorActive($initiatorActive)
+    public function setInitiatorActive($initiatorActive): static
     {
         $this->initiatorActive = $initiatorActive;
         return $this;
@@ -288,7 +288,7 @@ class FHIRExampleScenarioOperation extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $receiverActive
      * @return $this
      */
-    public function setReceiverActive($receiverActive)
+    public function setReceiverActive($receiverActive): static
     {
         $this->receiverActive = $receiverActive;
         return $this;
@@ -308,7 +308,7 @@ class FHIRExampleScenarioOperation extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRExampleScenario\FHIRExampleScenarioContainedInstance $request
      * @return $this
      */
-    public function setRequest($request)
+    public function setRequest($request): static
     {
         $this->request = $request;
         return $this;
@@ -328,7 +328,7 @@ class FHIRExampleScenarioOperation extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRExampleScenario\FHIRExampleScenarioContainedInstance $response
      * @return $this
      */
-    public function setResponse($response)
+    public function setResponse($response): static
     {
         $this->response = $response;
         return $this;

@@ -106,7 +106,7 @@ class FHIRRiskEvidenceSynthesisCertainty extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $rating
      * @return $this
      */
-    public function addRating($rating)
+    public function addRating($rating): static
     {
         $this->rating[] = $rating;
         return $this;
@@ -126,7 +126,7 @@ class FHIRRiskEvidenceSynthesisCertainty extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation $note
      * @return $this
      */
-    public function addNote($note)
+    public function addNote($note): static
     {
         $this->note[] = $note;
         return $this;
@@ -146,7 +146,7 @@ class FHIRRiskEvidenceSynthesisCertainty extends FHIRBackboneElement implements 
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRRiskEvidenceSynthesis\FHIRRiskEvidenceSynthesisCertaintySubcomponent $certaintySubcomponent
      * @return $this
      */
-    public function addCertaintySubcomponent($certaintySubcomponent)
+    public function addCertaintySubcomponent($certaintySubcomponent): static
     {
         $this->certaintySubcomponent[] = $certaintySubcomponent;
         return $this;

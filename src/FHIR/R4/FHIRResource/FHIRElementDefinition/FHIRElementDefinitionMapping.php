@@ -113,7 +113,7 @@ class FHIRElementDefinitionMapping extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $identity
      * @return $this
      */
-    public function setIdentity($identity)
+    public function setIdentity($identity): static
     {
         $this->identity = $identity;
         return $this;
@@ -133,7 +133,7 @@ class FHIRElementDefinitionMapping extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCode $language
      * @return $this
      */
-    public function setLanguage($language)
+    public function setLanguage($language): static
     {
         $this->language = $language;
         return $this;
@@ -153,7 +153,7 @@ class FHIRElementDefinitionMapping extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $map
      * @return $this
      */
-    public function setMap($map)
+    public function setMap($map): static
     {
         $this->map = $map;
         return $this;
@@ -173,7 +173,7 @@ class FHIRElementDefinitionMapping extends FHIRBackboneElement implements \JsonS
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $comment
      * @return $this
      */
-    public function setComment($comment)
+    public function setComment($comment): static
     {
         $this->comment = $comment;
         return $this;

@@ -155,7 +155,7 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -175,7 +175,7 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRAccountStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -195,7 +195,7 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -215,7 +215,7 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -235,7 +235,7 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $subject
      * @return $this
      */
-    public function addSubject($subject)
+    public function addSubject($subject): static
     {
         $this->subject[] = $subject;
         return $this;
@@ -255,7 +255,7 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $servicePeriod
      * @return $this
      */
-    public function setServicePeriod($servicePeriod)
+    public function setServicePeriod($servicePeriod): static
     {
         $this->servicePeriod = $servicePeriod;
         return $this;
@@ -275,7 +275,7 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRAccount\FHIRAccountCoverage $coverage
      * @return $this
      */
-    public function addCoverage($coverage)
+    public function addCoverage($coverage): static
     {
         $this->coverage[] = $coverage;
         return $this;
@@ -295,7 +295,7 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $owner
      * @return $this
      */
-    public function setOwner($owner)
+    public function setOwner($owner): static
     {
         $this->owner = $owner;
         return $this;
@@ -315,7 +315,7 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -335,7 +335,7 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRAccount\FHIRAccountGuarantor $guarantor
      * @return $this
      */
-    public function addGuarantor($guarantor)
+    public function addGuarantor($guarantor): static
     {
         $this->guarantor[] = $guarantor;
         return $this;
@@ -355,7 +355,7 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $partOf
      * @return $this
      */
-    public function setPartOf($partOf)
+    public function setPartOf($partOf): static
     {
         $this->partOf = $partOf;
         return $this;

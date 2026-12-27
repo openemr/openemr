@@ -150,7 +150,7 @@ class FHIRQuestionnaireEnableWhen extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $question
      * @return $this
      */
-    public function setQuestion($question)
+    public function setQuestion($question): static
     {
         $this->question = $question;
         return $this;
@@ -170,7 +170,7 @@ class FHIRQuestionnaireEnableWhen extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuestionnaireItemOperator $operator
      * @return $this
      */
-    public function setOperator($operator)
+    public function setOperator($operator): static
     {
         $this->operator = $operator;
         return $this;
@@ -188,7 +188,7 @@ class FHIRQuestionnaireEnableWhen extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $answerBoolean
      * @return $this
      */
-    public function setAnswerBoolean($answerBoolean)
+    public function setAnswerBoolean($answerBoolean): static
     {
         $this->answerBoolean = $answerBoolean;
         return $this;
@@ -206,7 +206,7 @@ class FHIRQuestionnaireEnableWhen extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $answerDecimal
      * @return $this
      */
-    public function setAnswerDecimal($answerDecimal)
+    public function setAnswerDecimal($answerDecimal): static
     {
         $this->answerDecimal = $answerDecimal;
         return $this;
@@ -224,7 +224,7 @@ class FHIRQuestionnaireEnableWhen extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $answerInteger
      * @return $this
      */
-    public function setAnswerInteger($answerInteger)
+    public function setAnswerInteger($answerInteger): static
     {
         $this->answerInteger = $answerInteger;
         return $this;
@@ -242,7 +242,7 @@ class FHIRQuestionnaireEnableWhen extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDate $answerDate
      * @return $this
      */
-    public function setAnswerDate($answerDate)
+    public function setAnswerDate($answerDate): static
     {
         $this->answerDate = $answerDate;
         return $this;
@@ -260,7 +260,7 @@ class FHIRQuestionnaireEnableWhen extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $answerDateTime
      * @return $this
      */
-    public function setAnswerDateTime($answerDateTime)
+    public function setAnswerDateTime($answerDateTime): static
     {
         $this->answerDateTime = $answerDateTime;
         return $this;
@@ -278,7 +278,7 @@ class FHIRQuestionnaireEnableWhen extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTime $answerTime
      * @return $this
      */
-    public function setAnswerTime($answerTime)
+    public function setAnswerTime($answerTime): static
     {
         $this->answerTime = $answerTime;
         return $this;
@@ -296,7 +296,7 @@ class FHIRQuestionnaireEnableWhen extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $answerString
      * @return $this
      */
-    public function setAnswerString($answerString)
+    public function setAnswerString($answerString): static
     {
         $this->answerString = $answerString;
         return $this;
@@ -314,7 +314,7 @@ class FHIRQuestionnaireEnableWhen extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $answerCoding
      * @return $this
      */
-    public function setAnswerCoding($answerCoding)
+    public function setAnswerCoding($answerCoding): static
     {
         $this->answerCoding = $answerCoding;
         return $this;
@@ -332,7 +332,7 @@ class FHIRQuestionnaireEnableWhen extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $answerQuantity
      * @return $this
      */
-    public function setAnswerQuantity($answerQuantity)
+    public function setAnswerQuantity($answerQuantity): static
     {
         $this->answerQuantity = $answerQuantity;
         return $this;
@@ -350,7 +350,7 @@ class FHIRQuestionnaireEnableWhen extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $answerReference
      * @return $this
      */
-    public function setAnswerReference($answerReference)
+    public function setAnswerReference($answerReference): static
     {
         $this->answerReference = $answerReference;
         return $this;

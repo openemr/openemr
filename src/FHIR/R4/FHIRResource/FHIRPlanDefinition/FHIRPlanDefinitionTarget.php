@@ -115,7 +115,7 @@ class FHIRPlanDefinitionTarget extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $measure
      * @return $this
      */
-    public function setMeasure($measure)
+    public function setMeasure($measure): static
     {
         $this->measure = $measure;
         return $this;
@@ -133,7 +133,7 @@ class FHIRPlanDefinitionTarget extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity $detailQuantity
      * @return $this
      */
-    public function setDetailQuantity($detailQuantity)
+    public function setDetailQuantity($detailQuantity): static
     {
         $this->detailQuantity = $detailQuantity;
         return $this;
@@ -151,7 +151,7 @@ class FHIRPlanDefinitionTarget extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRRange $detailRange
      * @return $this
      */
-    public function setDetailRange($detailRange)
+    public function setDetailRange($detailRange): static
     {
         $this->detailRange = $detailRange;
         return $this;
@@ -169,7 +169,7 @@ class FHIRPlanDefinitionTarget extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $detailCodeableConcept
      * @return $this
      */
-    public function setDetailCodeableConcept($detailCodeableConcept)
+    public function setDetailCodeableConcept($detailCodeableConcept): static
     {
         $this->detailCodeableConcept = $detailCodeableConcept;
         return $this;
@@ -189,7 +189,7 @@ class FHIRPlanDefinitionTarget extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration $due
      * @return $this
      */
-    public function setDue($due)
+    public function setDue($due): static
     {
         $this->due = $due;
         return $this;

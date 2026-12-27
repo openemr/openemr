@@ -114,7 +114,7 @@ class FHIRImplementationGuidePage extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl $nameUrl
      * @return $this
      */
-    public function setNameUrl($nameUrl)
+    public function setNameUrl($nameUrl): static
     {
         $this->nameUrl = $nameUrl;
         return $this;
@@ -132,7 +132,7 @@ class FHIRImplementationGuidePage extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $nameReference
      * @return $this
      */
-    public function setNameReference($nameReference)
+    public function setNameReference($nameReference): static
     {
         $this->nameReference = $nameReference;
         return $this;
@@ -152,7 +152,7 @@ class FHIRImplementationGuidePage extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $title
      * @return $this
      */
-    public function setTitle($title)
+    public function setTitle($title): static
     {
         $this->title = $title;
         return $this;
@@ -172,7 +172,7 @@ class FHIRImplementationGuidePage extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRGuidePageGeneration $generation
      * @return $this
      */
-    public function setGeneration($generation)
+    public function setGeneration($generation): static
     {
         $this->generation = $generation;
         return $this;
@@ -192,7 +192,7 @@ class FHIRImplementationGuidePage extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRImplementationGuide\FHIRImplementationGuidePage $page
      * @return $this
      */
-    public function addPage($page)
+    public function addPage($page): static
     {
         $this->page[] = $page;
         return $this;

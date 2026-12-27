@@ -106,7 +106,7 @@ class FHIRDeviceMetricCalibration extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDeviceMetricCalibrationType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -126,7 +126,7 @@ class FHIRDeviceMetricCalibration extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDeviceMetricCalibrationState $state
      * @return $this
      */
-    public function setState($state)
+    public function setState($state): static
     {
         $this->state = $state;
         return $this;
@@ -146,7 +146,7 @@ class FHIRDeviceMetricCalibration extends FHIRBackboneElement implements \JsonSe
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant $time
      * @return $this
      */
-    public function setTime($time)
+    public function setTime($time): static
     {
         $this->time = $time;
         return $this;

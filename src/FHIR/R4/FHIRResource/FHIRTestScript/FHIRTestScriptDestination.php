@@ -100,7 +100,7 @@ class FHIRTestScriptDestination extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger $index
      * @return $this
      */
-    public function setIndex($index)
+    public function setIndex($index): static
     {
         $this->index = $index;
         return $this;
@@ -120,7 +120,7 @@ class FHIRTestScriptDestination extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $profile
      * @return $this
      */
-    public function setProfile($profile)
+    public function setProfile($profile): static
     {
         $this->profile = $profile;
         return $this;

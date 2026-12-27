@@ -112,7 +112,7 @@ class FHIRImagingStudyInstance extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $uid
      * @return $this
      */
-    public function setUid($uid)
+    public function setUid($uid): static
     {
         $this->uid = $uid;
         return $this;
@@ -132,7 +132,7 @@ class FHIRImagingStudyInstance extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding $sopClass
      * @return $this
      */
-    public function setSopClass($sopClass)
+    public function setSopClass($sopClass): static
     {
         $this->sopClass = $sopClass;
         return $this;
@@ -152,7 +152,7 @@ class FHIRImagingStudyInstance extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt $number
      * @return $this
      */
-    public function setNumber($number)
+    public function setNumber($number): static
     {
         $this->number = $number;
         return $this;
@@ -172,7 +172,7 @@ class FHIRImagingStudyInstance extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $title
      * @return $this
      */
-    public function setTitle($title)
+    public function setTitle($title): static
     {
         $this->title = $title;
         return $this;

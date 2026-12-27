@@ -137,7 +137,7 @@ class FHIRVisionPrescription extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function addIdentifier($identifier)
+    public function addIdentifier($identifier): static
     {
         $this->identifier[] = $identifier;
         return $this;
@@ -157,7 +157,7 @@ class FHIRVisionPrescription extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRFinancialResourceStatusCodes $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -177,7 +177,7 @@ class FHIRVisionPrescription extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $created
      * @return $this
      */
-    public function setCreated($created)
+    public function setCreated($created): static
     {
         $this->created = $created;
         return $this;
@@ -197,7 +197,7 @@ class FHIRVisionPrescription extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $patient
      * @return $this
      */
-    public function setPatient($patient)
+    public function setPatient($patient): static
     {
         $this->patient = $patient;
         return $this;
@@ -217,7 +217,7 @@ class FHIRVisionPrescription extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $encounter
      * @return $this
      */
-    public function setEncounter($encounter)
+    public function setEncounter($encounter): static
     {
         $this->encounter = $encounter;
         return $this;
@@ -237,7 +237,7 @@ class FHIRVisionPrescription extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $dateWritten
      * @return $this
      */
-    public function setDateWritten($dateWritten)
+    public function setDateWritten($dateWritten): static
     {
         $this->dateWritten = $dateWritten;
         return $this;
@@ -257,7 +257,7 @@ class FHIRVisionPrescription extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $prescriber
      * @return $this
      */
-    public function setPrescriber($prescriber)
+    public function setPrescriber($prescriber): static
     {
         $this->prescriber = $prescriber;
         return $this;
@@ -277,7 +277,7 @@ class FHIRVisionPrescription extends FHIRDomainResource implements \JsonSerializ
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRVisionPrescription\FHIRVisionPrescriptionLensSpecification $lensSpecification
      * @return $this
      */
-    public function addLensSpecification($lensSpecification)
+    public function addLensSpecification($lensSpecification): static
     {
         $this->lensSpecification[] = $lensSpecification;
         return $this;

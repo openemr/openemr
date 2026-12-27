@@ -112,7 +112,7 @@ class FHIRExampleScenarioStep extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRExampleScenario\FHIRExampleScenarioProcess $process
      * @return $this
      */
-    public function addProcess($process)
+    public function addProcess($process): static
     {
         $this->process[] = $process;
         return $this;
@@ -132,7 +132,7 @@ class FHIRExampleScenarioStep extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $pause
      * @return $this
      */
-    public function setPause($pause)
+    public function setPause($pause): static
     {
         $this->pause = $pause;
         return $this;
@@ -152,7 +152,7 @@ class FHIRExampleScenarioStep extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRExampleScenario\FHIRExampleScenarioOperation $operation
      * @return $this
      */
-    public function setOperation($operation)
+    public function setOperation($operation): static
     {
         $this->operation = $operation;
         return $this;
@@ -172,7 +172,7 @@ class FHIRExampleScenarioStep extends FHIRBackboneElement implements \JsonSerial
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRExampleScenario\FHIRExampleScenarioAlternative $alternative
      * @return $this
      */
-    public function addAlternative($alternative)
+    public function addAlternative($alternative): static
     {
         $this->alternative[] = $alternative;
         return $this;

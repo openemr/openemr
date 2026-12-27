@@ -106,7 +106,7 @@ class FHIRDeviceDefinitionUdiDeviceIdentifier extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $deviceIdentifier
      * @return $this
      */
-    public function setDeviceIdentifier($deviceIdentifier)
+    public function setDeviceIdentifier($deviceIdentifier): static
     {
         $this->deviceIdentifier = $deviceIdentifier;
         return $this;
@@ -126,7 +126,7 @@ class FHIRDeviceDefinitionUdiDeviceIdentifier extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $issuer
      * @return $this
      */
-    public function setIssuer($issuer)
+    public function setIssuer($issuer): static
     {
         $this->issuer = $issuer;
         return $this;
@@ -146,7 +146,7 @@ class FHIRDeviceDefinitionUdiDeviceIdentifier extends FHIRBackboneElement implem
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $jurisdiction
      * @return $this
      */
-    public function setJurisdiction($jurisdiction)
+    public function setJurisdiction($jurisdiction): static
     {
         $this->jurisdiction = $jurisdiction;
         return $this;

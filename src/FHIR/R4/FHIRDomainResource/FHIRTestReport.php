@@ -161,7 +161,7 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -181,7 +181,7 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -201,7 +201,7 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTestReportStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -221,7 +221,7 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $testScript
      * @return $this
      */
-    public function setTestScript($testScript)
+    public function setTestScript($testScript): static
     {
         $this->testScript = $testScript;
         return $this;
@@ -241,7 +241,7 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRTestReportResult $result
      * @return $this
      */
-    public function setResult($result)
+    public function setResult($result): static
     {
         $this->result = $result;
         return $this;
@@ -261,7 +261,7 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal $score
      * @return $this
      */
-    public function setScore($score)
+    public function setScore($score): static
     {
         $this->score = $score;
         return $this;
@@ -281,7 +281,7 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $tester
      * @return $this
      */
-    public function setTester($tester)
+    public function setTester($tester): static
     {
         $this->tester = $tester;
         return $this;
@@ -301,7 +301,7 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime $issued
      * @return $this
      */
-    public function setIssued($issued)
+    public function setIssued($issued): static
     {
         $this->issued = $issued;
         return $this;
@@ -321,7 +321,7 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestReport\FHIRTestReportParticipant $participant
      * @return $this
      */
-    public function addParticipant($participant)
+    public function addParticipant($participant): static
     {
         $this->participant[] = $participant;
         return $this;
@@ -341,7 +341,7 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestReport\FHIRTestReportSetup $setup
      * @return $this
      */
-    public function setSetup($setup)
+    public function setSetup($setup): static
     {
         $this->setup = $setup;
         return $this;
@@ -361,7 +361,7 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestReport\FHIRTestReportTest $test
      * @return $this
      */
-    public function addTest($test)
+    public function addTest($test): static
     {
         $this->test[] = $test;
         return $this;
@@ -381,7 +381,7 @@ class FHIRTestReport extends FHIRDomainResource implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRTestReport\FHIRTestReportTeardown $teardown
      * @return $this
      */
-    public function setTeardown($teardown)
+    public function setTeardown($teardown): static
     {
         $this->teardown = $teardown;
         return $this;

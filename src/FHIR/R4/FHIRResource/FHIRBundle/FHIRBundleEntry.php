@@ -126,7 +126,7 @@ class FHIRBundleEntry extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleLink $link
      * @return $this
      */
-    public function addLink($link)
+    public function addLink($link): static
     {
         $this->link[] = $link;
         return $this;
@@ -150,7 +150,7 @@ class FHIRBundleEntry extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRUri $fullUrl
      * @return $this
      */
-    public function setFullUrl($fullUrl)
+    public function setFullUrl($fullUrl): static
     {
         $this->fullUrl = $fullUrl;
         return $this;
@@ -170,7 +170,7 @@ class FHIRBundleEntry extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResourceContainer $resource
      * @return $this
      */
-    public function setResource($resource)
+    public function setResource($resource): static
     {
         $this->resource = $resource;
         return $this;
@@ -190,7 +190,7 @@ class FHIRBundleEntry extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleSearch $search
      * @return $this
      */
-    public function setSearch($search)
+    public function setSearch($search): static
     {
         $this->search = $search;
         return $this;
@@ -210,7 +210,7 @@ class FHIRBundleEntry extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleRequest $request
      * @return $this
      */
-    public function setRequest($request)
+    public function setRequest($request): static
     {
         $this->request = $request;
         return $this;
@@ -230,7 +230,7 @@ class FHIRBundleEntry extends FHIRBackboneElement implements \JsonSerializable
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleResponse $response
      * @return $this
      */
-    public function setResponse($response)
+    public function setResponse($response): static
     {
         $this->response = $response;
         return $this;

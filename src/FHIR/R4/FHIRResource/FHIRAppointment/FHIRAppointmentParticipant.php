@@ -118,7 +118,7 @@ class FHIRAppointmentParticipant extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function addType($type)
+    public function addType($type): static
     {
         $this->type[] = $type;
         return $this;
@@ -138,7 +138,7 @@ class FHIRAppointmentParticipant extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $actor
      * @return $this
      */
-    public function setActor($actor)
+    public function setActor($actor): static
     {
         $this->actor = $actor;
         return $this;
@@ -158,7 +158,7 @@ class FHIRAppointmentParticipant extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRParticipantRequired $required
      * @return $this
      */
-    public function setRequired($required)
+    public function setRequired($required): static
     {
         $this->required = $required;
         return $this;
@@ -178,7 +178,7 @@ class FHIRAppointmentParticipant extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRParticipationStatus $status
      * @return $this
      */
-    public function setStatus($status)
+    public function setStatus($status): static
     {
         $this->status = $status;
         return $this;
@@ -198,7 +198,7 @@ class FHIRAppointmentParticipant extends FHIRBackboneElement implements \JsonSer
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;

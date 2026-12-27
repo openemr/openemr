@@ -106,7 +106,7 @@ class FHIRMessageHeaderResponse extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $identifier
      * @return $this
      */
-    public function setIdentifier($identifier)
+    public function setIdentifier($identifier): static
     {
         $this->identifier = $identifier;
         return $this;
@@ -126,7 +126,7 @@ class FHIRMessageHeaderResponse extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRResponseType $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -146,7 +146,7 @@ class FHIRMessageHeaderResponse extends FHIRBackboneElement implements \JsonSeri
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $details
      * @return $this
      */
-    public function setDetails($details)
+    public function setDetails($details): static
     {
         $this->details = $details;
         return $this;

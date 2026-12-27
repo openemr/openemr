@@ -126,7 +126,7 @@ For resource issues, this will be a simple XPath limited to element names, repet
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIssueSeverity $severity
      * @return $this
      */
-    public function setSeverity($severity)
+    public function setSeverity($severity): static
     {
         $this->severity = $severity;
         return $this;
@@ -146,7 +146,7 @@ For resource issues, this will be a simple XPath limited to element names, repet
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRIssueType $code
      * @return $this
      */
-    public function setCode($code)
+    public function setCode($code): static
     {
         $this->code = $code;
         return $this;
@@ -166,7 +166,7 @@ For resource issues, this will be a simple XPath limited to element names, repet
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $details
      * @return $this
      */
-    public function setDetails($details)
+    public function setDetails($details): static
     {
         $this->details = $details;
         return $this;
@@ -186,7 +186,7 @@ For resource issues, this will be a simple XPath limited to element names, repet
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $diagnostics
      * @return $this
      */
-    public function setDiagnostics($diagnostics)
+    public function setDiagnostics($diagnostics): static
     {
         $this->diagnostics = $diagnostics;
         return $this;
@@ -210,7 +210,7 @@ For resource issues, this will be a simple XPath limited to element names, repet
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $location
      * @return $this
      */
-    public function addLocation($location)
+    public function addLocation($location): static
     {
         $this->location[] = $location;
         return $this;
@@ -230,7 +230,7 @@ For resource issues, this will be a simple XPath limited to element names, repet
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $expression
      * @return $this
      */
-    public function addExpression($expression)
+    public function addExpression($expression): static
     {
         $this->expression[] = $expression;
         return $this;

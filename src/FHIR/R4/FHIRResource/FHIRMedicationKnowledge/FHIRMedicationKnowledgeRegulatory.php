@@ -112,7 +112,7 @@ class FHIRMedicationKnowledgeRegulatory extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $regulatoryAuthority
      * @return $this
      */
-    public function setRegulatoryAuthority($regulatoryAuthority)
+    public function setRegulatoryAuthority($regulatoryAuthority): static
     {
         $this->regulatoryAuthority = $regulatoryAuthority;
         return $this;
@@ -132,7 +132,7 @@ class FHIRMedicationKnowledgeRegulatory extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeSubstitution $substitution
      * @return $this
      */
-    public function addSubstitution($substitution)
+    public function addSubstitution($substitution): static
     {
         $this->substitution[] = $substitution;
         return $this;
@@ -152,7 +152,7 @@ class FHIRMedicationKnowledgeRegulatory extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeSchedule $schedule
      * @return $this
      */
-    public function addSchedule($schedule)
+    public function addSchedule($schedule): static
     {
         $this->schedule[] = $schedule;
         return $this;
@@ -172,7 +172,7 @@ class FHIRMedicationKnowledgeRegulatory extends FHIRBackboneElement implements \
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationKnowledge\FHIRMedicationKnowledgeMaxDispense $maxDispense
      * @return $this
      */
-    public function setMaxDispense($maxDispense)
+    public function setMaxDispense($maxDispense): static
     {
         $this->maxDispense = $maxDispense;
         return $this;

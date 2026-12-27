@@ -112,7 +112,7 @@ class FHIRSubstancePolymerStartingMaterial extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $material
      * @return $this
      */
-    public function setMaterial($material)
+    public function setMaterial($material): static
     {
         $this->material = $material;
         return $this;
@@ -132,7 +132,7 @@ class FHIRSubstancePolymerStartingMaterial extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -152,7 +152,7 @@ class FHIRSubstancePolymerStartingMaterial extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean $isDefining
      * @return $this
      */
-    public function setIsDefining($isDefining)
+    public function setIsDefining($isDefining): static
     {
         $this->isDefining = $isDefining;
         return $this;
@@ -172,7 +172,7 @@ class FHIRSubstancePolymerStartingMaterial extends FHIRBackboneElement implement
      * @param \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceAmount $amount
      * @return $this
      */
-    public function setAmount($amount)
+    public function setAmount($amount): static
     {
         $this->amount = $amount;
         return $this;

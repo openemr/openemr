@@ -106,7 +106,7 @@ class FHIREncounterParticipant extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept $type
      * @return $this
      */
-    public function addType($type)
+    public function addType($type): static
     {
         $this->type[] = $type;
         return $this;
@@ -126,7 +126,7 @@ class FHIREncounterParticipant extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod $period
      * @return $this
      */
-    public function setPeriod($period)
+    public function setPeriod($period): static
     {
         $this->period = $period;
         return $this;
@@ -146,7 +146,7 @@ class FHIREncounterParticipant extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRReference $individual
      * @return $this
      */
-    public function setIndividual($individual)
+    public function setIndividual($individual): static
     {
         $this->individual = $individual;
         return $this;

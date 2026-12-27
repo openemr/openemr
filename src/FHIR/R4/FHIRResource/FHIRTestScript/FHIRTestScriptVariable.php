@@ -136,7 +136,7 @@ class FHIRTestScriptVariable extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -156,7 +156,7 @@ class FHIRTestScriptVariable extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $defaultValue
      * @return $this
      */
-    public function setDefaultValue($defaultValue)
+    public function setDefaultValue($defaultValue): static
     {
         $this->defaultValue = $defaultValue;
         return $this;
@@ -176,7 +176,7 @@ class FHIRTestScriptVariable extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
@@ -196,7 +196,7 @@ class FHIRTestScriptVariable extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $expression
      * @return $this
      */
-    public function setExpression($expression)
+    public function setExpression($expression): static
     {
         $this->expression = $expression;
         return $this;
@@ -216,7 +216,7 @@ class FHIRTestScriptVariable extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $headerField
      * @return $this
      */
-    public function setHeaderField($headerField)
+    public function setHeaderField($headerField): static
     {
         $this->headerField = $headerField;
         return $this;
@@ -236,7 +236,7 @@ class FHIRTestScriptVariable extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $hint
      * @return $this
      */
-    public function setHint($hint)
+    public function setHint($hint): static
     {
         $this->hint = $hint;
         return $this;
@@ -256,7 +256,7 @@ class FHIRTestScriptVariable extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $path
      * @return $this
      */
-    public function setPath($path)
+    public function setPath($path): static
     {
         $this->path = $path;
         return $this;
@@ -276,7 +276,7 @@ class FHIRTestScriptVariable extends FHIRBackboneElement implements \JsonSeriali
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRId $sourceId
      * @return $this
      */
-    public function setSourceId($sourceId)
+    public function setSourceId($sourceId): static
     {
         $this->sourceId = $sourceId;
         return $this;

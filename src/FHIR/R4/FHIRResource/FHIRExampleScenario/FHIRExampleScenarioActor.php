@@ -112,7 +112,7 @@ class FHIRExampleScenarioActor extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $actorId
      * @return $this
      */
-    public function setActorId($actorId)
+    public function setActorId($actorId): static
     {
         $this->actorId = $actorId;
         return $this;
@@ -132,7 +132,7 @@ class FHIRExampleScenarioActor extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRExampleScenarioActorType $type
      * @return $this
      */
-    public function setType($type)
+    public function setType($type): static
     {
         $this->type = $type;
         return $this;
@@ -152,7 +152,7 @@ class FHIRExampleScenarioActor extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRString $name
      * @return $this
      */
-    public function setName($name)
+    public function setName($name): static
     {
         $this->name = $name;
         return $this;
@@ -172,7 +172,7 @@ class FHIRExampleScenarioActor extends FHIRBackboneElement implements \JsonSeria
      * @param \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown $description
      * @return $this
      */
-    public function setDescription($description)
+    public function setDescription($description): static
     {
         $this->description = $description;
         return $this;
