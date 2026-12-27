@@ -252,7 +252,7 @@ $saveRequested =
     !empty($_POST['bn_save_close']);
 $statementField = '';
 $statementLookupFailed = false;
-if ($saveRequested && $formid) {
+if ($saveRequested && $formid && is_string($formname)) {
     try {
         $statementField = (new LayoutCatalog())->paragraphField($formname);
     } catch (SqlQueryException $statementLookupError) {
@@ -308,8 +308,15 @@ if ($saveRequested && !$statementLookupFailed) {
     if ($formid && $statementField !== '') {
         // The generator and a signature lock forms.id. form_id is the
         // layout row, and locking that does not exclude the other save.
-        $formsRow = sqlQuery(
-            "SELECT id FROM forms WHERE form_id = ? AND formdir = ? AND deleted = 0",
+        $formsRow = QueryUtils::querySingleRow(
+            <<<'SQL'
+            SELECT id
+            FROM forms
+            WHERE
+                form_id = ?
+                AND formdir = ?
+                AND deleted = 0
+            SQL,
             [$my_form_id, $formname]
         );
         $formsId = is_array($formsRow) ? ($formsRow['id'] ?? null) : null;
@@ -409,18 +416,21 @@ if ($saveRequested && !$statementLookupFailed) {
         // A statement paragraph opened before generate ran must not replace that text.
         if ($formid && $field_id === $statementField && $statementField !== '') {
             $storedText = '';
-            $storedRow = sqlQuery(
-                "SELECT field_value FROM lbf_data WHERE form_id = ? AND field_id = ?",
+            $storedRow = QueryUtils::querySingleRow(
+                <<<'SQL'
+                SELECT field_value
+                FROM lbf_data
+                WHERE
+                    form_id = ?
+                    AND field_id = ?
+                SQL,
                 [$formid, $field_id]
             );
             if (is_array($storedRow)) {
                 $rawStored = $storedRow['field_value'] ?? '';
                 $storedText = is_scalar($rawStored) ? (string) $rawStored : '';
             }
-            $postedBaseline = '';
-            if (isset($_POST['form_statement_baseline']) && is_string($_POST['form_statement_baseline'])) {
-                $postedBaseline = $_POST['form_statement_baseline'];
-            }
+            $postedBaseline = CurrentRequest::get()->request->getString('form_statement_baseline');
             if (
                 !$statementLocked
                 || !GenerateController::paragraphIsCurrent(
@@ -496,7 +506,7 @@ if ($saveRequested && !$statementLookupFailed) {
 
     if ($statementKept) {
         $kept = xl('The statement paragraph changed after this form was opened, so that field was not saved.');
-        $alertmsg = $alertmsg === '' ? $kept : $alertmsg . ' ' . $kept;
+        $alertmsg = is_string($alertmsg) && $alertmsg !== '' ? $alertmsg . ' ' . $kept : $kept;
     }
 
     if (!$formid) {
@@ -1045,26 +1055,25 @@ if ($saveRequested && !$statementLookupFailed) {
         // form-inline is more consistent with the fact that LBFs are not designed for
         // small devices. In particular we prefer horizontal arrangement of multiple
         // items in the same row and column.
-        echo "<form method='post' class='form-inline' " .
-            "action='" . attr($rootdir . '/forms/LBF/new.php?' . QueryString::buildUntyped([
-                'formname' => $formname,
-                'id' => $formid,
-                'formOrigin' => $form_origin,
-                'isPortal' => $patient_portal,
-            ])) . "' " .
-            "onsubmit='return validate(this)'>\n";
+        $statementBaselineInput = '';
         $renderedStatementField = '';
         $renderedStatementText = '';
         $renderedStatementLoaded = false;
         if ($formid) {
             try {
-                $renderedStatementField = (new LayoutCatalog())->paragraphField($formname);
+                $renderedStatementField = is_string($formname) ? (new LayoutCatalog())->paragraphField($formname) : '';
             } catch (SqlQueryException) {
                 $renderedStatementField = '';
             }
             if ($renderedStatementField !== '') {
-                $renderedStored = sqlQuery(
-                    "SELECT field_value FROM lbf_data WHERE form_id = ? AND field_id = ?",
+                $renderedStored = QueryUtils::querySingleRow(
+                    <<<'SQL'
+                    SELECT field_value
+                    FROM lbf_data
+                    WHERE
+                        form_id = ?
+                        AND field_id = ?
+                    SQL,
                     [$formid, $renderedStatementField]
                 );
                 if (is_array($renderedStored)) {
@@ -1072,11 +1081,19 @@ if ($saveRequested && !$statementLookupFailed) {
                     $renderedStatementText = is_scalar($rawRendered) ? (string) $rawRendered : '';
                 }
                 $renderedStatementLoaded = true;
-                echo "<input type='hidden' name='form_statement_baseline' value='"
+                $statementBaselineInput = "<input type='hidden' name='form_statement_baseline' value='"
                     . attr(GenerateController::paragraphBaseline((int) $formid, $renderedStatementField, $renderedStatementText))
                     . "' />\n";
             }
         }
+        echo "<form method='post' class='form-inline' " .
+            "action='" . attr($rootdir . '/forms/LBF/new.php?' . QueryString::buildUntyped([
+                'formname' => $formname,
+                'id' => $formid,
+                'formOrigin' => $form_origin,
+                'isPortal' => $patient_portal,
+            ])) . "' " .
+            "onsubmit='return validate(this)'>\n" . $statementBaselineInput;
         ?>
         <!-- row width will size to col content width -->
         <!-- We need all possible viewport width sjp w-100 -->
@@ -1219,7 +1236,7 @@ if ($saveRequested && !$statementLookupFailed) {
                         } else {
                             $currvalue = lbf_current_value($frow, $formid, (!empty($is_lbf)) ? 0 : $encounter);
                         }
-                        if ($statementLookupFailed && CurrentRequest::get()->request->has($field_id)) {
+                        if ($statementLookupFailed && is_string($field_id) && CurrentRequest::get()->request->has($field_id)) {
                             $currvalue = CurrentRequest::get()->request->getString($field_id);
                         }
 

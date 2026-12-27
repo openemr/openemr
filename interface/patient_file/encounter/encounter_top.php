@@ -19,12 +19,16 @@
 // itself, so this is the same instance, not a second one.
 require_once dirname(__DIR__, 3) . '/vendor/autoload.php';
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Services\LBF\EncounterShellSync;
+use OpenEMR\Services\PatientService;
 use OpenEMR\Tabs\TabsWrapper;
 
 // When invoked with set_encounter this script writes pid/encounter to the
@@ -35,6 +39,7 @@ use OpenEMR\Tabs\TabsWrapper;
 // Requests without set_encounter (returning from an encounter form) do not
 // write, so they stay lock-free.
 $request = CurrentRequest::get();
+$shellSync = '';
 $sessionAllowWrite = $request->query->has('set_encounter');
 
 require_once(__DIR__ . '/../../globals.php');
@@ -61,15 +66,64 @@ if ($request->query->has('set_encounter')) {
     setencounter($setEncounter);
     $encounter = $setEncounter;
     $shellPid = $setPid > 0 ? $setPid : PatientSessionUtil::getPid();
-    $shellPatient = sqlQuery(
-        "SELECT fname, lname, pubpid, DOB, DATE_FORMAT(DOB,'%Y-%m-%d') AS DOB_YMD FROM patient_data WHERE pid = ?",
+    $shellPatient = QueryUtils::querySingleRow(
+        <<<'SQL'
+        SELECT
+            fname,
+            lname,
+            pubpid,
+            DOB,
+            DATE_FORMAT(DOB, '%Y-%m-%d') AS DOB_YMD
+        FROM patient_data
+        WHERE pid = ?
+        SQL,
         [$shellPid]
     );
     $shellDate = getEncounterDateByEncounter($encounter);
     $shellWhen = '';
-    if (is_array($shellDate) && isset($shellDate['date'])) {
-        $shellWhen = oeFormatShortDate(date("Y-m-d", strtotime((string) $shellDate['date'])));
+    $rawDate = is_array($shellDate) ? ($shellDate['date'] ?? null) : null;
+    if (is_string($rawDate)) {
+        $stamp = strtotime($rawDate);
+        if ($stamp !== false) {
+            $formatted = oeFormatShortDate(date('Y-m-d', $stamp));
+            if (is_string($formatted)) {
+                $shellWhen = $formatted;
+            }
+        }
     }
+    $died = is_patient_deceased($shellPid);
+    $diedOn = '';
+    if (is_array($died)) {
+        $rawDied = $died['date_deceased'] ?? null;
+        $diedOn = is_string($rawDied) ? $rawDied : '';
+    }
+    $dobRaw = is_array($shellPatient) ? ($shellPatient['DOB_YMD'] ?? null) : null;
+    $dobYmd = is_string($dobRaw) ? $dobRaw : '';
+    $fname = is_array($shellPatient) && is_string($shellPatient['fname'] ?? null) ? $shellPatient['fname'] : '';
+    $lname = is_array($shellPatient) && is_string($shellPatient['lname'] ?? null) ? $shellPatient['lname'] : '';
+    $pubpid = is_array($shellPatient) && is_string($shellPatient['pubpid'] ?? null) ? $shellPatient['pubpid'] : '';
+    $text = static function (mixed $value): string {
+        return is_string($value) ? $value : '';
+    };
+    $dobText = $text(oeFormatShortDate($dobYmd));
+    if ($diedOn === '') {
+        $dobLine = " " . $text(xl('DOB')) . ": " . $dobText . " " . $text(xl('Age')) . ": " . $text(getPatientAgeDisplay($dobYmd));
+    } else {
+        $dobLine = " " . $text(xl('DOB')) . ": " . $dobText . " " . $text(xl('Age at death')) . ": " . $text(oeFormatAge($dobYmd, $diedOn));
+    }
+    $encounterId = sprintf('%d', $encounter);
+    $shellSync = ServiceContainer::getTwig()->render(
+        'encounter/shell_sync.html.twig',
+        (new EncounterShellSync(
+            name: trim($fname . ' ' . $lname),
+            pid: sprintf('%d', $shellPid),
+            pubpid: $pubpid,
+            dobLine: $dobLine,
+            hasPicture: (new PatientService())->hasPictureForPid($shellPid),
+            encounterId: $encounterId,
+            encounterWhen: $shellWhen,
+        ))->context()
+    );
 }
 
 $tabset = new TabsWrapper('enctabs');
@@ -98,75 +152,13 @@ $encounter_date = date("Y-m-d", strtotime((string) $dateres["date"]));
 <title><?php echo text(oeFormatShortDate($encounter_date)) . ' ' . xlt('Encounter'); ?></title>
     <?php Header::setupHeader(); ?>
 <?php echo $tabset->genCss(); ?>
-<?php echo $tabset->genJavaScript(); ?>
+<?php echo $tabset->genJavaScript() . $shellSync; ?>
 <script>
 
 $(function () {
   // Initialize support for the tab set.
   twSetup('enctabs');
 });
-
-<?php if ($request->query->has('set_encounter') && is_array($shellPatient ?? null)) {
-    $shellName = trim(($shellPatient['fname'] ?? '') . ' ' . ($shellPatient['lname'] ?? ''));
-    $shellDob = (string) ($shellPatient['DOB_YMD'] ?? '');
-    $shellDied = is_patient_deceased((int) $shellPid);
-    $shellDiedOn = is_array($shellDied) ? ($shellDied['date_deceased'] ?? '') : '';
-    if ($shellDiedOn === '' || $shellDiedOn === null) {
-        $shellDobLine = " " . xl('DOB') . ": " . oeFormatShortDate($shellDob) . " " . xl('Age') . ": " . getPatientAgeDisplay($shellDob);
-    } else {
-        $shellDobLine = " " . xl('DOB') . ": " . oeFormatShortDate($shellDob) . " " . xl('Age at death') . ": " . oeFormatAge($shellDob, (string) $shellDiedOn);
-    }
-    $shellPicture = (new \OpenEMR\Services\PatientService())->hasPictureForPid((int) $shellPid);
-    ?>
-$(window).on('load', function () {
-  var nav = parent.left_nav;
-  var model = parent.app_view_model;
-  if (!nav || !model || !model.application_data || typeof parent.patient_data_view_model !== 'function') {
-    return;
-  }
-  var pname = <?php echo js_escape($shellName); ?>;
-  var pid = <?php echo js_escape((string) $shellPid); ?>;
-  var pubpid = <?php echo js_escape((string) ($shellPatient['pubpid'] ?? '')); ?>;
-  var dob = <?php echo js_escape($shellDobLine); ?>;
-  var picture = <?php echo $shellPicture ? 'true' : 'false'; ?>;
-  var current = model.application_data.patient();
-  if (current && String(current.pid()) === String(pid)) {
-    current.pname(pname);
-    current.pubpid(pubpid);
-    current.str_dob(dob);
-    if (typeof current.loadInfo === 'function') {
-      current.loadInfo();
-    }
-  } else {
-    model.application_data.patient(new parent.patient_data_view_model(pname, pid, pubpid, dob, picture));
-    model.application_data.therapy_group(null);
-    if (parent.WindowTitleAddPatient) {
-      parent.document.title = parent.WindowTitleBase + " - " + pname;
-    }
-    parent.attendant_type = 'patient';
-    if (typeof model.attendant_template_type === 'function') {
-      model.attendant_template_type('patient-data-template');
-    }
-  }
-  var patient = model.application_data.patient();
-  var eid = <?php echo js_escape((string) $encounter); ?>;
-  var edate = <?php echo js_escape((string) $shellWhen); ?>;
-  if (patient && typeof parent.encounter_data === 'function') {
-    var found = false;
-    var list = patient.encounterArray();
-    for (var i = 0; i < list.length; i++) {
-      if (String(list[i].id()) === String(eid)) {
-        found = true;
-        break;
-      }
-    }
-    if (!found) {
-      patient.encounterArray.push(new parent.encounter_data(eid, edate, ''));
-    }
-  }
-  nav.setEncounter(edate, eid, 'enc');
-});
-<?php } ?>
 
 // This is called to refresh encounter display data after something has changed it.
 // Currently only the encounter summary tab will be refreshed.

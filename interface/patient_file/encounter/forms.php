@@ -710,16 +710,10 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
 
     $t = ServiceContainer::getTwig();
     $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
-    $formsListEvent = new EncounterFormsListRenderEvent($session->get('encounter'), $attendant_type);
-    $formsListEvent->setGroupId($groupId ?? null);
-    $formsListEvent->setPid($pid ?? null);
-    $dispatcher->dispatch($formsListEvent, EncounterFormsListRenderEvent::EVENT_SECTION_RENDER_PRE);
-    $formsListMarkup = $formsListEvent->getMarkup();
-    $formsListEvent = new EncounterFormsListRenderEvent($session->get('encounter'), $attendant_type);
-    $formsListEvent->setGroupId($groupId ?? null);
-    $formsListEvent->setPid($pid ?? null);
-    $dispatcher->dispatch($formsListEvent, EncounterFormsListRenderEvent::EVENT_SECTION_RENDER_POST);
-    $formsListMarkup .= $formsListEvent->getMarkup();
+    $formsListPre = new EncounterFormsListRenderEvent($session->get('encounter'), $attendant_type);
+    $formsListPre->setGroupId($groupId ?? null);
+    $formsListPre->setPid($pid ?? null);
+    $dispatcher->dispatch($formsListPre, EncounterFormsListRenderEvent::EVENT_SECTION_RENDER_PRE);
     echo $t->render('encounter/forms/navbar.html.twig', [
         'encounterDate' => oeFormatShortDate($encounter_date),
         'patientName' => $patientName,
@@ -731,12 +725,12 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
         'encounter' => (int) $encounter, // @phpstan-ignore cast.int ($encounter comes from global scope)
         'pid' => $pid,
         'encounterLocked' => $encounterLocked,
-        'formsListMarkup' => $formsListMarkup,
-    ]);
+    ])
+        . "<div id=\"encounter_forms\" class=\"container-xl\">"
+        . "<div class='encounter-summary-container'>"
+        . $formsListPre->getMarkup();
     ?>
 
-    <div id="encounter_forms" class="container-xl">
-        <div class='encounter-summary-container'>
             <div class='encounter-summary-column'>
                 <div>
                     <?php
@@ -1098,9 +1092,11 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             }
             echo "</div>";
         }
-        if (!$pass_sens_squad) {
-            echo xlt("Not authorized to view this encounter");
-        }
+        $formsListPost = new EncounterFormsListRenderEvent($session->get('encounter'), $attendant_type);
+        $formsListPost->setGroupId($groupId ?? null);
+        $formsListPost->setPid($pid ?? null);
+        $dispatcher->dispatch($formsListPost, EncounterFormsListRenderEvent::EVENT_SECTION_RENDER_POST);
+        echo (!$pass_sens_squad ? xlt("Not authorized to view this encounter") : '') . $formsListPost->getMarkup();
 
         ?>
 

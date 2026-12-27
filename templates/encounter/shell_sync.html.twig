@@ -1,0 +1,59 @@
+{#
+ # Left-nav update after an encounter is opened from another screen.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Simon Quigley <squigley@altispeed.com>
+ # @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<script>
+$(window).on('load', function () {
+  var nav = parent.left_nav;
+  var model = parent.app_view_model;
+  if (!nav || !model || !model.application_data || typeof parent.patient_data_view_model !== 'function') {
+    return;
+  }
+  var pname = {{ name|js_escape }};
+  var pid = {{ pid|js_escape }};
+  var pubpid = {{ pubpid|js_escape }};
+  var dob = {{ dobLine|js_escape }};
+  var picture = {{ hasPicture ? 'true' : 'false' }};
+  var current = model.application_data.patient();
+  if (current && String(current.pid()) === String(pid)) {
+    current.pname(pname);
+    current.pubpid(pubpid);
+    current.str_dob(dob);
+    if (typeof current.loadInfo === 'function') {
+      current.loadInfo();
+    }
+  } else {
+    model.application_data.patient(new parent.patient_data_view_model(pname, pid, pubpid, dob, picture));
+    model.application_data.therapy_group(null);
+    if (parent.WindowTitleAddPatient) {
+      parent.document.title = parent.WindowTitleBase + " - " + pname;
+    }
+    parent.attendant_type = 'patient';
+    if (typeof model.attendant_template_type === 'function') {
+      model.attendant_template_type('patient-data-template');
+    }
+  }
+  var patient = model.application_data.patient();
+  var eid = {{ encounterId|js_escape }};
+  var edate = {{ encounterWhen|js_escape }};
+  if (patient && typeof parent.encounter_data === 'function') {
+    var found = false;
+    var list = patient.encounterArray();
+    for (var i = 0; i < list.length; i++) {
+      if (String(list[i].id()) === String(eid)) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      patient.encounterArray.push(new parent.encounter_data(eid, edate, ''));
+    }
+  }
+  nav.setEncounter(edate, eid, 'enc');
+});
+</script>
