@@ -705,6 +705,25 @@ final class LogTablesSinkTest extends TestCase
         $sink->reportUnwrittenCommitted(new \RuntimeException('The audit log could not be written'));
     }
 
+    public function testAFailedOrdinaryWriteNamesTheEvent(): void
+    {
+        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('error')
+            ->with(
+                'Audit events were not written',
+                $this->callback(function (array $context): bool {
+                    $events = $context['events'] ?? null;
+                    $first = is_array($events) ? ($events[0] ?? null) : null;
+
+                    return is_array($first) && ($first['event'] ?? null) === 'test-event';
+                }),
+            );
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger);
+        $sink->record($this->createEvent());
+        $sink->reportUnwrittenCommitted(new \RuntimeException('The audit log could not be written'));
+    }
+
     public function testABusyAnchorStoresTheRowWithoutWaitingOutTheLock(): void
     {
         $logger = $this->createMock(\Psr\Log\LoggerInterface::class);

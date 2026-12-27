@@ -173,23 +173,48 @@ readonly class LogTablesSink implements BatchSink
      * The last attempt failed. Log committed changes that are still buffered.
      * A later successful flush drains the buffer and does not reach this.
      */
+
+    /**
+     * @return array{current_datetime: string, event: string, category: string|null, patientId: int|null, success: int}
+     */
+    private static function ordinaryContext(Event $event): array
+    {
+        return [
+            'current_datetime' => $event->current_datetime,
+            'event' => $event->event,
+            'category' => $event->category,
+            'patientId' => $event->patientId,
+            'success' => $event->success,
+        ];
+    }
+
     private function logUnwrittenCommitted(\Throwable $failure): void
     {
         $pending = [];
+        $ordinary = [];
         foreach ($this->buffer->pending() as $event) {
-            if (!$event->committedWrite) {
+            if ($event->committedWrite) {
+                $pending[] = $event->committedContext();
                 continue;
             }
-            $pending[] = $event->committedContext();
+            $ordinary[] = self::ordinaryContext($event);
         }
-        if ($pending === []) {
+        if ($pending === [] && $ordinary === []) {
             return;
         }
         $logger = $this->logger ?? ServiceContainer::getLogger();
-        $logger->error('Committed audit events were not written', [
-            'events' => $pending,
-            'exception' => $failure,
-        ]);
+        if ($pending !== []) {
+            $logger->error('Committed audit events were not written', [
+                'events' => $pending,
+                'exception' => $failure,
+            ]);
+        }
+        if ($ordinary !== []) {
+            $logger->error('Audit events were not written', [
+                'events' => $ordinary,
+                'exception' => $failure,
+            ]);
+        }
     }
 
 
@@ -430,18 +455,24 @@ readonly class LogTablesSink implements BatchSink
     private function logUnclearCommit(\Throwable $failure): void
     {
         $pending = [];
+        $ordinary = [];
         foreach ($this->buffer->pending() as $event) {
-            if (!$event->committedWrite) {
+            if ($event->committedWrite) {
+                $pending[] = $event->committedContext();
                 continue;
             }
-            $pending[] = $event->committedContext();
+            $ordinary[] = self::ordinaryContext($event);
         }
         $logger = $this->logger ?? ServiceContainer::getLogger();
-        $logger->error('An audit batch was not written again after an unclear commit', [
+        $context = [
             'outcome' => 'unknown',
             'events' => $pending,
             'exception' => $failure,
-        ]);
+        ];
+        if ($ordinary !== []) {
+            $context['other_events'] = $ordinary;
+        }
+        $logger->error('An audit batch was not written again after an unclear commit', $context);
     }
 
     /**
