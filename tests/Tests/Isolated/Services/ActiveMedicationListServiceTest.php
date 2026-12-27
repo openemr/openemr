@@ -496,6 +496,24 @@ final class ActiveMedicationListServiceTest extends TestCase
         ], $doses);
     }
 
+    public function testMergeKeepsACommaPercentWithASpace(): void
+    {
+        $rows = ActiveMedicationListService::merge(
+            [],
+            [[
+                'drug' => 'Cream',
+                'dosage' => '1',
+                'drug_dosage_instructions' => '',
+                'form_title' => 'cream',
+                'interval_title' => 'BID',
+                'size' => '2,5 %',
+                'unit_title' => '',
+                'start_date' => '2026-01-01',
+            ]]
+        );
+        $this->assertSame(['1 cream BID 2,5 %'], array_column($rows, 'dose'));
+    }
+
     public function testMergeKeepsARatioStrength(): void
     {
         $rows = ActiveMedicationListService::merge(

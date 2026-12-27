@@ -433,8 +433,9 @@ SQL,
      */
     private static function positiveNumber(string $value): bool
     {
+        $value = trim($value);
         if (str_ends_with($value, '%')) {
-            $value = substr($value, 0, -1);
+            $value = trim(substr($value, 0, -1));
             if ($value === '' || str_contains($value, '%')) {
                 return false;
             }
