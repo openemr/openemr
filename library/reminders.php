@@ -94,7 +94,7 @@ function patient_reminder_widget($patient_id, $dateTarget = ''): void
  * @param bool $also_send if TRUE, then will also call send_reminder when done
  * @return array                 see above for data structure of returned array
  */
-function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $report_id = null, $also_send = false)
+function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $report_id = null, $also_send = false): array
 {
 
   // Default to a batchsize, if empty
@@ -216,7 +216,7 @@ function update_reminders($dateTarget = '', $patient_id = '', $start = null, $ba
         // as described above, need to pass in each patient_id
         // Collect all patient ids
         $patientData = buildPatientArray('', '', '', $start, $batchSize);
-        if (empty($patientData)) {
+        if (!is_array($patientData) || $patientData === []) {
             return $logging;
         }
 

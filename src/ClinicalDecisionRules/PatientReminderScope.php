@@ -22,7 +22,7 @@ final class PatientReminderScope
             return;
         }
         if (
-            !(is_int($patientId) || is_string($patientId))
+            !is_int($patientId) && !is_string($patientId)
             || !ctype_digit((string) $patientId)
             || (int) $patientId <= 0
         ) {
