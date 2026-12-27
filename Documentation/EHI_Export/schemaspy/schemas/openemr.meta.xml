@@ -2822,5 +2822,18 @@
             <column name="taxonomy" comments="NUCC provider taxonomy code (10 characters)"/>
             <column name="seq" comments="Order of the additional codes, from 0"/>
         </table>
+        <table name="log_chain_anchor" comments="Newest link in the audit checksum chain, so a deleted tail is visible">
+            <column name="id" comments="Always 1. This table has one row"/>
+            <column name="log_id" comments="log.id of the newest chained audit row">
+                <foreignKey table="log" column="id" />
+            </column>
+            <column name="chain" comments="Chain value stored on that audit row"/>
+        </table>
+        <table name="log_comment_encrypt" comments="Checksum and chain link stored beside an audit log row">
+            <column name="log_id" comments="The audit log row this checksum belongs to">
+                <foreignKey table="log" column="id" />
+            </column>
+            <column name="chain" comments="HMAC of the previous chain, this log id, and the row checksum"/>
+        </table>
     </tables>
 </schemaMeta>

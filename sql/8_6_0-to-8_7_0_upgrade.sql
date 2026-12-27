@@ -686,12 +686,14 @@ ALTER TABLE `log_comment_encrypt` ADD COLUMN `chain` char(128) DEFAULT NULL COMM
 CREATE INDEX `log_id` ON `log_comment_encrypt` (`log_id`);
 #IfNotTable log_chain_anchor
 CREATE TABLE `log_chain_anchor` (
-  `id` tinyint(3) NOT NULL,
-  `log_id` bigint(20) NOT NULL DEFAULT 0,
-  `chain` char(128) NOT NULL,
+  `id` tinyint(3) NOT NULL COMMENT 'Always 1. This table has one row',
+  `log_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'log.id of the newest chained audit row',
+  `chain` char(128) NOT NULL COMMENT 'Chain value stored on that audit row',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 -- This schema does not create triggers. An update or a delete of an
 -- audited row is still possible in the database. The application guard
 -- only sees statements on the audited connection. ExecuteNoLog does not
 -- go through that guard.
+) ENGINE=InnoDB COMMENT='Newest link in the audit checksum chain';
+#EndIf
