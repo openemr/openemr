@@ -23,7 +23,7 @@ use Composer\Pcre\Preg;
 final readonly class LabReferenceRange
 {
     // Not \d: with /u it also matches digits of other scripts, which a float cast reads as 0.
-    private const NUMBER = '[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)';
+    private const NUMBER = '[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?';
 
     private function __construct(
         public ?float $low = null,
@@ -39,20 +39,23 @@ final readonly class LabReferenceRange
      */
     public static function fromText(string $range): ?self
     {
-        $range = trim($range);
+        // With /u, \s covers the non-breaking spaces that trim() leaves.
+        $range = Preg::replace('/^\s+|\s+$/u', '', $range);
         if ($range === '' || Preg::isMatch('/^' . self::NUMBER . '$/', $range)) {
             return null;
         }
         if (Preg::isMatchStrictGroups('/^(' . self::NUMBER . ')\s*[-–]\s*(' . self::NUMBER . ')$/u', $range, $bounds)) {
             $low = (float) $bounds[1];
             $high = (float) $bounds[2];
-            // Bounds the wrong way round are a mistake to show, not to correct.
-            return $low <= $high ? new self(low: $low, high: $high) : new self(text: $range);
+            // Bounds the wrong way round are a mistake to show, not to correct. One too large for a float is INF.
+            return $low <= $high && is_finite($low) && is_finite($high) ? new self(low: $low, high: $high) : new self(text: $range);
         }
         if (Preg::isMatchStrictGroups('/^(>=|≥|<=|≤)\s*(' . self::NUMBER . ')$/u', $range, $bound)) {
-            return in_array($bound[1], ['>=', '≥'], true)
-                ? new self(low: (float) $bound[2])
-                : new self(high: (float) $bound[2]);
+            $value = (float) $bound[2];
+            if (!is_finite($value)) {
+                return new self(text: $range);
+            }
+            return in_array($bound[1], ['>=', '≥'], true) ? new self(low: $value) : new self(high: $value);
         }
 
         return new self(text: $range);

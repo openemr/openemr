@@ -35,6 +35,12 @@ final class LabReferenceRangeTest extends TestCase
             'a low of zero' => ['0-100', ['low' => 0.0, 'high' => 100.0]],
             'a negative low' => ['-2.0-2.0', ['low' => -2.0, 'high' => 2.0]],
             'two negative bounds' => ['-5--1', ['low' => -5.0, 'high' => -1.0]],
+            'two bounds with exponents' => ['1e2-2E+2', ['low' => 100.0, 'high' => 200.0]],
+            'a negative exponent' => ['1e-2-1e2', ['low' => 0.01, 'high' => 100.0]],
+            'a decimal point with nothing after it' => ['1.-2.', ['low' => 1.0, 'high' => 2.0]],
+            'non-breaking spaces' => ["\u{A0}1\u{A0}-\u{A0}2\u{A0}", ['low' => 1.0, 'high' => 2.0]],
+            'a bound too large for a float' => ['1-1e999', ['text' => '1-1e999']],
+            'at least, too large for a float' => ['>=1e999', ['text' => '>=1e999']],
             'at least' => ['>=60', ['low' => 60.0]],
             'at most' => ['<= 200', ['high' => 200.0]],
             // FHIR's bounds are inclusive, so 60 itself would wrongly count as in range.
@@ -85,7 +91,7 @@ final class LabReferenceRangeTest extends TestCase
      */
     public static function noRanges(): array
     {
-        return ['none' => [null], 'empty' => [''], 'spaces' => ['  '], 'one number' => ['0.5']];
+        return ['none' => [null], 'empty' => [''], 'spaces' => ['  '], 'a non-breaking space' => ["\u{A0}"], 'one number' => ['0.5']];
     }
 
     /**
