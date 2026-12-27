@@ -105,10 +105,7 @@ class FHIRGraphDefinitionLink extends FHIRBackboneElement implements \JsonSerial
      */
     public $target = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'GraphDefinition.Link';
+    private string $_fhirElementName = 'GraphDefinition.Link';
 
     /**
      * A FHIR expression that identifies one of FHIR References to other resources.

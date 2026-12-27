@@ -93,10 +93,7 @@ class FHIRListEntry extends FHIRBackboneElement implements \JsonSerializable
      */
     public $item;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'List.Entry';
+    private string $_fhirElementName = 'List.Entry';
 
     /**
      * The flag allows the system constructing the list to indicate the role and significance of the item in the list.

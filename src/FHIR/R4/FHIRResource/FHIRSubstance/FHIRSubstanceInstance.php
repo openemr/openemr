@@ -87,10 +87,7 @@ class FHIRSubstanceInstance extends FHIRBackboneElement implements \JsonSerializ
      */
     public $quantity;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Substance.Instance';
+    private string $_fhirElementName = 'Substance.Instance';
 
     /**
      * Identifier associated with the package/container (usually a label affixed directly).

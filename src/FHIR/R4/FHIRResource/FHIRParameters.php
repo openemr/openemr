@@ -76,10 +76,7 @@ class FHIRParameters extends FHIRResource implements \JsonSerializable
      */
     public $parameter = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Parameters';
+    private string $_fhirElementName = 'Parameters';
 
     /**
      * A parameter passed to or received from the operation.

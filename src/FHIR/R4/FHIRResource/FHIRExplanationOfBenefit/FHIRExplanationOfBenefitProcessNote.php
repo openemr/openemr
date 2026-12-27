@@ -93,10 +93,7 @@ class FHIRExplanationOfBenefitProcessNote extends FHIRBackboneElement implements
      */
     public $language;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.ProcessNote';
+    private string $_fhirElementName = 'ExplanationOfBenefit.ProcessNote';
 
     /**
      * A number to uniquely identify a note entry.

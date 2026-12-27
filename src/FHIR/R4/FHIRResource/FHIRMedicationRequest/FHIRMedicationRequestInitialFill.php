@@ -81,10 +81,7 @@ class FHIRMedicationRequestInitialFill extends FHIRBackboneElement implements \J
      */
     public $duration;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationRequest.InitialFill';
+    private string $_fhirElementName = 'MedicationRequest.InitialFill';
 
     /**
      * The amount or quantity to provide as part of the first dispense.

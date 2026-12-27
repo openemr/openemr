@@ -75,10 +75,7 @@ class FHIRTerminologyCapabilitiesValidateCode extends FHIRBackboneElement implem
      */
     public $translations;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TerminologyCapabilities.ValidateCode';
+    private string $_fhirElementName = 'TerminologyCapabilities.ValidateCode';
 
     /**
      * Whether translations are validated.

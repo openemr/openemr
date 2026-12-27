@@ -87,10 +87,7 @@ class FHIRMeasurePopulation extends FHIRBackboneElement implements \JsonSerializ
      */
     public $criteria;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Measure.Population';
+    private string $_fhirElementName = 'Measure.Population';
 
     /**
      * The type of population criteria.

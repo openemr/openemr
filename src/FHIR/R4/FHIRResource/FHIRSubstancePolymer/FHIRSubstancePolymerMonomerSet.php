@@ -81,10 +81,7 @@ class FHIRSubstancePolymerMonomerSet extends FHIRBackboneElement implements \Jso
      */
     public $startingMaterial = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstancePolymer.MonomerSet';
+    private string $_fhirElementName = 'SubstancePolymer.MonomerSet';
 
     /**
      * Todo.

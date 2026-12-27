@@ -81,10 +81,7 @@ class FHIRSubstancePolymerDegreeOfPolymerisation extends FHIRBackboneElement imp
      */
     public $amount;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstancePolymer.DegreeOfPolymerisation';
+    private string $_fhirElementName = 'SubstancePolymer.DegreeOfPolymerisation';
 
     /**
      * Todo.

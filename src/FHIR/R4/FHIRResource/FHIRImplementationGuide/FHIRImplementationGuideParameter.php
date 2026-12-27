@@ -81,10 +81,7 @@ class FHIRImplementationGuideParameter extends FHIRBackboneElement implements \J
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImplementationGuide.Parameter';
+    private string $_fhirElementName = 'ImplementationGuide.Parameter';
 
     /**
      * apply | path-resource | path-pages | path-tx-cache | expansion-parameter | rule-broken-links | generate-xml | generate-json | generate-turtle | html-template.

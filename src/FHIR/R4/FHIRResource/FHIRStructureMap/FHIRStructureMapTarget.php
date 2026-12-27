@@ -117,10 +117,7 @@ class FHIRStructureMapTarget extends FHIRBackboneElement implements \JsonSeriali
      */
     public $parameter = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureMap.Target';
+    private string $_fhirElementName = 'StructureMap.Target';
 
     /**
      * Type or variable this rule applies to.

@@ -81,10 +81,7 @@ class FHIROperationDefinitionReferencedFrom extends FHIRBackboneElement implemen
      */
     public $sourceId;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'OperationDefinition.ReferencedFrom';
+    private string $_fhirElementName = 'OperationDefinition.ReferencedFrom';
 
     /**
      * The name of the parameter or dot-separated path of parameter names pointing to the resource parameter that is expected to contain a reference to this resource.

@@ -120,10 +120,7 @@ class FHIRGoalTarget extends FHIRBackboneElement implements \JsonSerializable
      */
     public $dueDuration;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Goal.Target';
+    private string $_fhirElementName = 'Goal.Target';
 
     /**
      * The parameter whose value is being tracked, e.g. body weight, blood pressure, or hemoglobin A1c level.

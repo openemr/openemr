@@ -87,10 +87,7 @@ class FHIRMeasureReportPopulation1 extends FHIRBackboneElement implements \JsonS
      */
     public $subjectResults;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MeasureReport.Population1';
+    private string $_fhirElementName = 'MeasureReport.Population1';
 
     /**
      * The type of the population.

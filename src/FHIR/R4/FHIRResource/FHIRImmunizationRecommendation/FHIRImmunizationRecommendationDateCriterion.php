@@ -81,10 +81,7 @@ class FHIRImmunizationRecommendationDateCriterion extends FHIRBackboneElement im
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImmunizationRecommendation.DateCriterion';
+    private string $_fhirElementName = 'ImmunizationRecommendation.DateCriterion';
 
     /**
      * Date classification of recommendation.  For example, earliest date to give, latest date to give, etc.

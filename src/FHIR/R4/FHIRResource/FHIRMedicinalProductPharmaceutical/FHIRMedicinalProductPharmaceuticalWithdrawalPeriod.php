@@ -87,10 +87,7 @@ class FHIRMedicinalProductPharmaceuticalWithdrawalPeriod extends FHIRBackboneEle
      */
     public $supportingInformation;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductPharmaceutical.WithdrawalPeriod';
+    private string $_fhirElementName = 'MedicinalProductPharmaceutical.WithdrawalPeriod';
 
     /**
      * Coded expression for the type of tissue for which the withdrawal period applues, e.g. meat, milk.

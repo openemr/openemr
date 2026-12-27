@@ -87,10 +87,7 @@ class FHIRSubstanceNucleicAcidSugar extends FHIRBackboneElement implements \Json
      */
     public $residueSite;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceNucleicAcid.Sugar';
+    private string $_fhirElementName = 'SubstanceNucleicAcid.Sugar';
 
     /**
      * The Substance ID of the sugar or sugar-like component that make up the nucleotide.

@@ -75,10 +75,7 @@ class FHIRTerminologyCapabilitiesTranslation extends FHIRBackboneElement impleme
      */
     public $needsMap;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TerminologyCapabilities.Translation';
+    private string $_fhirElementName = 'TerminologyCapabilities.Translation';
 
     /**
      * Whether the client must identify the map.

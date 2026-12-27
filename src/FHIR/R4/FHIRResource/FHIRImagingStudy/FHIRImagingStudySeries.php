@@ -141,10 +141,7 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      */
     public $instance = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImagingStudy.Series';
+    private string $_fhirElementName = 'ImagingStudy.Series';
 
     /**
      * The DICOM Series Instance UID for the series.

@@ -111,10 +111,7 @@ class FHIRMedicinalProductIngredientStrength extends FHIRBackboneElement impleme
      */
     public $referenceStrength = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductIngredient.Strength';
+    private string $_fhirElementName = 'MedicinalProductIngredient.Strength';
 
     /**
      * The quantity of substance in the unit of presentation, or in the volume (or mass) of the single pharmaceutical product or manufactured item.

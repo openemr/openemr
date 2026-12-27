@@ -105,10 +105,7 @@ class FHIRValueSetExpansion extends FHIRBackboneElement implements \JsonSerializ
      */
     public $contains = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ValueSet.Expansion';
+    private string $_fhirElementName = 'ValueSet.Expansion';
 
     /**
      * An identifier that uniquely identifies this expansion of the valueset, based on a unique combination of the provided parameters, the system default parameters, and the underlying system code system versions etc. Systems may reuse the same identifier as long as those factors remain the same, and the expansion is the same, but are not required to do so. This is a business identifier.

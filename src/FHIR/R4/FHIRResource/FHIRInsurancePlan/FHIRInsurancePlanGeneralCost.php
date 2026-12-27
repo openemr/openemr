@@ -93,10 +93,7 @@ class FHIRInsurancePlanGeneralCost extends FHIRBackboneElement implements \JsonS
      */
     public $comment;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'InsurancePlan.GeneralCost';
+    private string $_fhirElementName = 'InsurancePlan.GeneralCost';
 
     /**
      * Type of cost.

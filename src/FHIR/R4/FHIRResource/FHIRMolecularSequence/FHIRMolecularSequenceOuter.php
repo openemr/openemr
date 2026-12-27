@@ -81,10 +81,7 @@ class FHIRMolecularSequenceOuter extends FHIRBackboneElement implements \JsonSer
      */
     public $end;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MolecularSequence.Outer';
+    private string $_fhirElementName = 'MolecularSequence.Outer';
 
     /**
      * Structural variant outer start. If the coordinate system is either 0-based or 1-based, then start position is inclusive.

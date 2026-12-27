@@ -115,10 +115,7 @@ class FHIRMedicinalProductSpecialDesignation extends FHIRBackboneElement impleme
      */
     public $species;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProduct.SpecialDesignation';
+    private string $_fhirElementName = 'MedicinalProduct.SpecialDesignation';
 
     /**
      * Identifier for the designation, or procedure number.

@@ -87,10 +87,7 @@ class FHIRExplanationOfBenefitRelated extends FHIRBackboneElement implements \Js
      */
     public $reference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.Related';
+    private string $_fhirElementName = 'ExplanationOfBenefit.Related';
 
     /**
      * Reference to a related claim.

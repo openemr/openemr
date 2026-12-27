@@ -81,10 +81,7 @@ class FHIRVisionPrescriptionPrism extends FHIRBackboneElement implements \JsonSe
      */
     public $base;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'VisionPrescription.Prism';
+    private string $_fhirElementName = 'VisionPrescription.Prism';
 
     /**
      * Amount of prism to compensate for eye alignment in fractional units.

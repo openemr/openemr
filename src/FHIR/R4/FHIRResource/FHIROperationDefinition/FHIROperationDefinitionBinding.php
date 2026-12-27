@@ -81,10 +81,7 @@ class FHIROperationDefinitionBinding extends FHIRBackboneElement implements \Jso
      */
     public $valueSet;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'OperationDefinition.Binding';
+    private string $_fhirElementName = 'OperationDefinition.Binding';
 
     /**
      * Indicates the degree of conformance expectations associated with this binding - that is, the degree to which the provided value set must be adhered to in the instances.

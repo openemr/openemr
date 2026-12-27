@@ -220,10 +220,7 @@ class FHIRExplanationOfBenefitItem extends FHIRBackboneElement implements \JsonS
      */
     public $detail = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.Item';
+    private string $_fhirElementName = 'ExplanationOfBenefit.Item';
 
     /**
      * A number to uniquely identify item entries.

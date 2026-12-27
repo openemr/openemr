@@ -93,10 +93,7 @@ class FHIRMeasureReportStratum extends FHIRBackboneElement implements \JsonSeria
      */
     public $measureScore;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MeasureReport.Stratum';
+    private string $_fhirElementName = 'MeasureReport.Stratum';
 
     /**
      * The value for this stratum, expressed as a CodeableConcept. When defining stratifiers on complex values, the value must be rendered such that the value for each stratum within the stratifier is unique.

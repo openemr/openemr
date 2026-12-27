@@ -159,10 +159,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      */
     public $roc;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MolecularSequence.Quality';
+    private string $_fhirElementName = 'MolecularSequence.Quality';
 
     /**
      * INDEL / SNP / Undefined variant.

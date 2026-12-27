@@ -81,10 +81,7 @@ class FHIRMedicationBatch extends FHIRBackboneElement implements \JsonSerializab
      */
     public $expirationDate;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Medication.Batch';
+    private string $_fhirElementName = 'Medication.Batch';
 
     /**
      * The assigned lot number of a batch of the specified product.

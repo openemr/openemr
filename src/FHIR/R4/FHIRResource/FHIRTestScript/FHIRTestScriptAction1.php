@@ -81,10 +81,7 @@ class FHIRTestScriptAction1 extends FHIRBackboneElement implements \JsonSerializ
      */
     public $assert;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestScript.Action1';
+    private string $_fhirElementName = 'TestScript.Action1';
 
     /**
      * An operation would involve a REST request to a server.

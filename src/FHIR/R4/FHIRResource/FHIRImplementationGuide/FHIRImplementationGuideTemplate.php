@@ -87,10 +87,7 @@ class FHIRImplementationGuideTemplate extends FHIRBackboneElement implements \Js
      */
     public $scope;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImplementationGuide.Template';
+    private string $_fhirElementName = 'ImplementationGuide.Template';
 
     /**
      * Type of template specified.

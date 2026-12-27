@@ -93,10 +93,7 @@ class FHIRStructureDefinitionMapping extends FHIRBackboneElement implements \Jso
      */
     public $comment;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureDefinition.Mapping';
+    private string $_fhirElementName = 'StructureDefinition.Mapping';
 
     /**
      * An Internal id that is used to identify this mapping set when specific mappings are made.

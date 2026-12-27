@@ -99,10 +99,7 @@ class FHIRImplementationGuideDefinition extends FHIRBackboneElement implements \
      */
     public $template = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImplementationGuide.Definition';
+    private string $_fhirElementName = 'ImplementationGuide.Definition';
 
     /**
      * A logical group of resources. Logical groups can be used when building pages.

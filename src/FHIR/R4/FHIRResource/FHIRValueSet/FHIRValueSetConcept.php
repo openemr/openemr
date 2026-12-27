@@ -87,10 +87,7 @@ class FHIRValueSetConcept extends FHIRBackboneElement implements \JsonSerializab
      */
     public $designation = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ValueSet.Concept';
+    private string $_fhirElementName = 'ValueSet.Concept';
 
     /**
      * Specifies a code for the concept to be included or excluded.

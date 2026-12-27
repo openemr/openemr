@@ -98,10 +98,7 @@ class FHIRPopulation extends FHIRBackboneElement implements \JsonSerializable
      */
     public $physiologicalCondition;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Population';
+    private string $_fhirElementName = 'Population';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRRange

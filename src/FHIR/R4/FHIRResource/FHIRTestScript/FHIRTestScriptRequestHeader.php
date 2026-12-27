@@ -81,10 +81,7 @@ class FHIRTestScriptRequestHeader extends FHIRBackboneElement implements \JsonSe
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestScript.RequestHeader';
+    private string $_fhirElementName = 'TestScript.RequestHeader';
 
     /**
      * The HTTP header field e.g. "Accept".

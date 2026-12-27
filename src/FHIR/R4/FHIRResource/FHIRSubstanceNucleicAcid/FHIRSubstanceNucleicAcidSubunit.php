@@ -117,10 +117,7 @@ class FHIRSubstanceNucleicAcidSubunit extends FHIRBackboneElement implements \Js
      */
     public $sugar = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceNucleicAcid.Subunit';
+    private string $_fhirElementName = 'SubstanceNucleicAcid.Subunit';
 
     /**
      * Index of linear sequences of nucleic acids in order of decreasing length. Sequences of the same length will be ordered by molecular weight. Subunits that have identical sequences will be repeated and have sequential subscripts.

@@ -93,10 +93,7 @@ class FHIRPractitionerRoleAvailableTime extends FHIRBackboneElement implements \
      */
     public $availableEndTime;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'PractitionerRole.AvailableTime';
+    private string $_fhirElementName = 'PractitionerRole.AvailableTime';
 
     /**
      * Indicates which days of the week are available between the start and end Times.

@@ -105,10 +105,7 @@ class FHIRMedicinalProductManufacturingBusinessOperation extends FHIRBackboneEle
      */
     public $regulator;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProduct.ManufacturingBusinessOperation';
+    private string $_fhirElementName = 'MedicinalProduct.ManufacturingBusinessOperation';
 
     /**
      * The type of manufacturing operation.

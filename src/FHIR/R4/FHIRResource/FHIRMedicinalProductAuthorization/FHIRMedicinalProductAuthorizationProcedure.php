@@ -97,10 +97,7 @@ class FHIRMedicinalProductAuthorizationProcedure extends FHIRBackboneElement imp
      */
     public $application = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductAuthorization.Procedure';
+    private string $_fhirElementName = 'MedicinalProductAuthorization.Procedure';
 
     /**
      * Identifier for this procedure.

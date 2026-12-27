@@ -93,10 +93,7 @@ class FHIRValueSetCompose extends FHIRBackboneElement implements \JsonSerializab
      */
     public $exclude = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ValueSet.Compose';
+    private string $_fhirElementName = 'ValueSet.Compose';
 
     /**
      * The Locked Date is  the effective date that is used to determine the version of all referenced Code Systems and Value Set Definitions included in the compose that are not already tied to a specific version.

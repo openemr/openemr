@@ -93,10 +93,7 @@ class FHIRSubstancePolymerStartingMaterial extends FHIRBackboneElement implement
      */
     public $amount;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstancePolymer.StartingMaterial';
+    private string $_fhirElementName = 'SubstancePolymer.StartingMaterial';
 
     /**
      * Todo.

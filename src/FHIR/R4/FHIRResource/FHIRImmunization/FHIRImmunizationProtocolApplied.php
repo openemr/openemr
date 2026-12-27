@@ -107,10 +107,7 @@ class FHIRImmunizationProtocolApplied extends FHIRBackboneElement implements \Js
      */
     public $seriesDosesString;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Immunization.ProtocolApplied';
+    private string $_fhirElementName = 'Immunization.ProtocolApplied';
 
     /**
      * One possible path to achieve presumed immunity against a disease - within the context of an authority.

@@ -81,10 +81,7 @@ class FHIRNutritionOrderTexture extends FHIRBackboneElement implements \JsonSeri
      */
     public $foodType;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'NutritionOrder.Texture';
+    private string $_fhirElementName = 'NutritionOrder.Texture';
 
     /**
      * Any texture modifications (for solid foods) that should be made, e.g. easy to chew, chopped, ground, and pureed.

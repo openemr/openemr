@@ -87,10 +87,7 @@ class FHIRImmunizationReaction extends FHIRBackboneElement implements \JsonSeria
      */
     public $reported;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Immunization.Reaction';
+    private string $_fhirElementName = 'Immunization.Reaction';
 
     /**
      * Date of reaction to the immunization.

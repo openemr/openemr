@@ -207,10 +207,7 @@ class FHIRRequestGroupAction extends FHIRBackboneElement implements \JsonSeriali
      */
     public $action = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RequestGroup.Action';
+    private string $_fhirElementName = 'RequestGroup.Action';
 
     /**
      * A user-visible prefix for the action.

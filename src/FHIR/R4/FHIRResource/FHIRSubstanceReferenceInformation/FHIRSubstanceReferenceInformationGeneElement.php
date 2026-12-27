@@ -87,10 +87,7 @@ class FHIRSubstanceReferenceInformationGeneElement extends FHIRBackboneElement i
      */
     public $source = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceReferenceInformation.GeneElement';
+    private string $_fhirElementName = 'SubstanceReferenceInformation.GeneElement';
 
     /**
      * Todo.

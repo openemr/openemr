@@ -87,10 +87,7 @@ class FHIRTaskRestriction extends FHIRBackboneElement implements \JsonSerializab
      */
     public $recipient = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Task.Restriction';
+    private string $_fhirElementName = 'Task.Restriction';
 
     /**
      * Indicates the number of times the requested action should occur.

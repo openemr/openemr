@@ -81,10 +81,7 @@ class FHIRExplanationOfBenefitPayee extends FHIRBackboneElement implements \Json
      */
     public $party;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.Payee';
+    private string $_fhirElementName = 'ExplanationOfBenefit.Payee';
 
     /**
      * Type of Party to be reimbursed: Subscriber, provider, other.

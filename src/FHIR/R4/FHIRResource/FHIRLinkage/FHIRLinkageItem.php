@@ -81,10 +81,7 @@ class FHIRLinkageItem extends FHIRBackboneElement implements \JsonSerializable
      */
     public $resource;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Linkage.Item';
+    private string $_fhirElementName = 'Linkage.Item';
 
     /**
      * Distinguishes which item is "source of truth" (if any) and which items are no longer considered to be current representations.

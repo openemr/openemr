@@ -87,10 +87,7 @@ class FHIRResearchStudyArm extends FHIRBackboneElement implements \JsonSerializa
      */
     public $description;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ResearchStudy.Arm';
+    private string $_fhirElementName = 'ResearchStudy.Arm';
 
     /**
      * Unique, human-readable label for this arm of the study.

@@ -99,10 +99,7 @@ class FHIRMessageHeaderSource extends FHIRBackboneElement implements \JsonSerial
      */
     public $endpoint;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MessageHeader.Source';
+    private string $_fhirElementName = 'MessageHeader.Source';
 
     /**
      * Human-readable name for the source system.

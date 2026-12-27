@@ -117,10 +117,7 @@ class FHIRObservationDefinitionQualifiedInterval extends FHIRBackboneElement imp
      */
     public $condition;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ObservationDefinition.QualifiedInterval';
+    private string $_fhirElementName = 'ObservationDefinition.QualifiedInterval';
 
     /**
      * The category of interval of values for continuous or ordinal observations conforming to this ObservationDefinition.

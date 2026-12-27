@@ -81,10 +81,7 @@ class FHIRProcedureFocalDevice extends FHIRBackboneElement implements \JsonSeria
      */
     public $manipulated;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Procedure.FocalDevice';
+    private string $_fhirElementName = 'Procedure.FocalDevice';
 
     /**
      * The kind of change that happened to the device during the procedure.

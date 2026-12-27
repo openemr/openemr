@@ -87,10 +87,7 @@ class FHIRMedicinalProductCountryLanguage extends FHIRBackboneElement implements
      */
     public $language;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProduct.CountryLanguage';
+    private string $_fhirElementName = 'MedicinalProduct.CountryLanguage';
 
     /**
      * Country code for where this name applies.

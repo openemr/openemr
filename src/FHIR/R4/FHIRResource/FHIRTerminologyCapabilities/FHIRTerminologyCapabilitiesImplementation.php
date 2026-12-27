@@ -81,10 +81,7 @@ class FHIRTerminologyCapabilitiesImplementation extends FHIRBackboneElement impl
      */
     public $url;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TerminologyCapabilities.Implementation';
+    private string $_fhirElementName = 'TerminologyCapabilities.Implementation';
 
     /**
      * Information about the specific installation that this terminology capability statement relates to.

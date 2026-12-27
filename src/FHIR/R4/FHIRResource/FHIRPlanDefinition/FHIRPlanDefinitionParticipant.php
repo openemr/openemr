@@ -81,10 +81,7 @@ class FHIRPlanDefinitionParticipant extends FHIRBackboneElement implements \Json
      */
     public $role;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'PlanDefinition.Participant';
+    private string $_fhirElementName = 'PlanDefinition.Participant';
 
     /**
      * The type of participant in the action.

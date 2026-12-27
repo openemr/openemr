@@ -75,10 +75,7 @@ class FHIRTestScriptSetup extends FHIRBackboneElement implements \JsonSerializab
      */
     public $action = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestScript.Setup';
+    private string $_fhirElementName = 'TestScript.Setup';
 
     /**
      * Action would contain either an operation or an assertion.

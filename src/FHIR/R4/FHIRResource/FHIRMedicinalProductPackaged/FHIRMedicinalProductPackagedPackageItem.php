@@ -141,10 +141,7 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      */
     public $manufacturer = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductPackaged.PackageItem';
+    private string $_fhirElementName = 'MedicinalProductPackaged.PackageItem';
 
     /**
      * Including possibly Data Carrier Identifier.

@@ -99,10 +99,7 @@ class FHIRSubstanceSpecificationIsotope extends FHIRBackboneElement implements \
      */
     public $molecularWeight;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSpecification.Isotope';
+    private string $_fhirElementName = 'SubstanceSpecification.Isotope';
 
     /**
      * Substance identifier for each non-natural or radioisotope.

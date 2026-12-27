@@ -111,10 +111,7 @@ class FHIRMedicationRequestDispenseRequest extends FHIRBackboneElement implement
      */
     public $performer;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationRequest.DispenseRequest';
+    private string $_fhirElementName = 'MedicationRequest.DispenseRequest';
 
     /**
      * Indicates the quantity or duration for the first dispense of the medication.

@@ -128,10 +128,7 @@ class FHIRExplanationOfBenefitSupportingInfo extends FHIRBackboneElement impleme
      */
     public $reason;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ExplanationOfBenefit.SupportingInfo';
+    private string $_fhirElementName = 'ExplanationOfBenefit.SupportingInfo';
 
     /**
      * A number to uniquely identify supporting information entries.

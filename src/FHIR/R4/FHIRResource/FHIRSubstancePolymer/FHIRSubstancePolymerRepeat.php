@@ -93,10 +93,7 @@ class FHIRSubstancePolymerRepeat extends FHIRBackboneElement implements \JsonSer
      */
     public $repeatUnit = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstancePolymer.Repeat';
+    private string $_fhirElementName = 'SubstancePolymer.Repeat';
 
     /**
      * Todo.

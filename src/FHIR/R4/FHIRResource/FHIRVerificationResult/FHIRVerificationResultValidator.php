@@ -87,10 +87,7 @@ class FHIRVerificationResultValidator extends FHIRBackboneElement implements \Js
      */
     public $attestationSignature;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'VerificationResult.Validator';
+    private string $_fhirElementName = 'VerificationResult.Validator';
 
     /**
      * Reference to the organization validating information.

@@ -81,10 +81,7 @@ class FHIRMedicinalProductPharmaceuticalCharacteristics extends FHIRBackboneElem
      */
     public $status;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductPharmaceutical.Characteristics';
+    private string $_fhirElementName = 'MedicinalProductPharmaceutical.Characteristics';
 
     /**
      * A coded characteristic.

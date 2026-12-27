@@ -81,10 +81,7 @@ class FHIRMeasureReportComponent extends FHIRBackboneElement implements \JsonSer
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MeasureReport.Component';
+    private string $_fhirElementName = 'MeasureReport.Component';
 
     /**
      * The code for the stratum component value.

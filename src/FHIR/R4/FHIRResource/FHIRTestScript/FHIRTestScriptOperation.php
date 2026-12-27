@@ -171,10 +171,7 @@ class FHIRTestScriptOperation extends FHIRBackboneElement implements \JsonSerial
      */
     public $url;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestScript.Operation';
+    private string $_fhirElementName = 'TestScript.Operation';
 
     /**
      * Server interaction or operation type.

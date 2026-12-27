@@ -135,10 +135,7 @@ class FHIRQuestionnaireResponseAnswer extends FHIRBackboneElement implements \Js
      */
     public $item = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'QuestionnaireResponse.Answer';
+    private string $_fhirElementName = 'QuestionnaireResponse.Answer';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean

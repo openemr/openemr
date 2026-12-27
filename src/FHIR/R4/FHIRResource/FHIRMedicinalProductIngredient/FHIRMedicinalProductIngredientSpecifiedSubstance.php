@@ -93,10 +93,7 @@ class FHIRMedicinalProductIngredientSpecifiedSubstance extends FHIRBackboneEleme
      */
     public $strength = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductIngredient.SpecifiedSubstance';
+    private string $_fhirElementName = 'MedicinalProductIngredient.SpecifiedSubstance';
 
     /**
      * The specified substance.

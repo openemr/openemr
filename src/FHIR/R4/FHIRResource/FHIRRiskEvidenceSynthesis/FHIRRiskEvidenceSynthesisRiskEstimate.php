@@ -111,10 +111,7 @@ class FHIRRiskEvidenceSynthesisRiskEstimate extends FHIRBackboneElement implemen
      */
     public $precisionEstimate = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RiskEvidenceSynthesis.RiskEstimate';
+    private string $_fhirElementName = 'RiskEvidenceSynthesis.RiskEstimate';
 
     /**
      * Human-readable summary of risk estimate.

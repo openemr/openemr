@@ -100,10 +100,7 @@ class FHIRMarketingStatus extends FHIRBackboneElement implements \JsonSerializab
      */
     public $restoreDate;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MarketingStatus';
+    private string $_fhirElementName = 'MarketingStatus';
 
     /**
      * The country in which the marketing authorisation has been granted shall be specified It should be specified using the ISO 3166 ‑ 1 alpha-2 code elements.

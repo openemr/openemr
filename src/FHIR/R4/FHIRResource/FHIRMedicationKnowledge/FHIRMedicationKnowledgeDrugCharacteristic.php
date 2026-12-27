@@ -95,10 +95,7 @@ class FHIRMedicationKnowledgeDrugCharacteristic extends FHIRBackboneElement impl
      */
     public $valueBase64Binary;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.DrugCharacteristic';
+    private string $_fhirElementName = 'MedicationKnowledge.DrugCharacteristic';
 
     /**
      * A code specifying which characteristic of the medicine is being described (for example, colour, shape, imprint).

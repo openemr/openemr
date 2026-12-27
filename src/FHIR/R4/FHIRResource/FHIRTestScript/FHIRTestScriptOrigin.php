@@ -81,10 +81,7 @@ class FHIRTestScriptOrigin extends FHIRBackboneElement implements \JsonSerializa
      */
     public $profile;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestScript.Origin';
+    private string $_fhirElementName = 'TestScript.Origin';
 
     /**
      * Abstract name given to an origin server in this test script.  The name is provided as a number starting at 1.

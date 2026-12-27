@@ -105,10 +105,7 @@ class FHIRMolecularSequenceRepository extends FHIRBackboneElement implements \Js
      */
     public $readsetId;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MolecularSequence.Repository';
+    private string $_fhirElementName = 'MolecularSequence.Repository';
 
     /**
      * Click and see / RESTful API / Need login to see / RESTful API with authentication / Other ways to see resource.

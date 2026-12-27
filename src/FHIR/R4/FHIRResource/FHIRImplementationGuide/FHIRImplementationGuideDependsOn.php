@@ -87,10 +87,7 @@ class FHIRImplementationGuideDependsOn extends FHIRBackboneElement implements \J
      */
     public $version;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImplementationGuide.DependsOn';
+    private string $_fhirElementName = 'ImplementationGuide.DependsOn';
 
     /**
      * A canonical reference to the Implementation guide for the dependency.

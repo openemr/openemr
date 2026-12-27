@@ -99,10 +99,7 @@ class FHIRQuestionnaireResponseItem extends FHIRBackboneElement implements \Json
      */
     public $item = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'QuestionnaireResponse.Item';
+    private string $_fhirElementName = 'QuestionnaireResponse.Item';
 
     /**
      * The item from the Questionnaire that corresponds to this item in the QuestionnaireResponse resource.

@@ -79,10 +79,7 @@ class FHIRMedicinalProductInteractionInteractant extends FHIRBackboneElement imp
      */
     public $itemCodeableConcept;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicinalProductInteraction.Interactant';
+    private string $_fhirElementName = 'MedicinalProductInteraction.Interactant';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRReference

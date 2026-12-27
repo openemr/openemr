@@ -87,10 +87,7 @@ class FHIRTerminologyCapabilitiesCodeSystem extends FHIRBackboneElement implemen
      */
     public $subsumption;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TerminologyCapabilities.CodeSystem';
+    private string $_fhirElementName = 'TerminologyCapabilities.CodeSystem';
 
     /**
      * URI for the Code System.

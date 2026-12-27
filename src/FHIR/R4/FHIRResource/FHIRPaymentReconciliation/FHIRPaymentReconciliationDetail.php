@@ -129,10 +129,7 @@ class FHIRPaymentReconciliationDetail extends FHIRBackboneElement implements \Js
      */
     public $amount;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'PaymentReconciliation.Detail';
+    private string $_fhirElementName = 'PaymentReconciliation.Detail';
 
     /**
      * Unique identifier for the current payment item for the referenced payable.

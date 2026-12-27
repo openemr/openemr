@@ -93,10 +93,7 @@ class FHIRInsurancePlanCost extends FHIRBackboneElement implements \JsonSerializ
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'InsurancePlan.Cost';
+    private string $_fhirElementName = 'InsurancePlan.Cost';
 
     /**
      * Type of cost (copay; individual cap; family cap; coinsurance; deductible).

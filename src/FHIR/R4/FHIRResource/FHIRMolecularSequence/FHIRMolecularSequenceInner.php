@@ -81,10 +81,7 @@ class FHIRMolecularSequenceInner extends FHIRBackboneElement implements \JsonSer
      */
     public $end;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MolecularSequence.Inner';
+    private string $_fhirElementName = 'MolecularSequence.Inner';
 
     /**
      * Structural variant inner start. If the coordinate system is either 0-based or 1-based, then start position is inclusive.

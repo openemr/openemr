@@ -81,10 +81,7 @@ class FHIRInsurancePlanLimit extends FHIRBackboneElement implements \JsonSeriali
      */
     public $code;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'InsurancePlan.Limit';
+    private string $_fhirElementName = 'InsurancePlan.Limit';
 
     /**
      * The maximum amount of a service item a plan will pay for a covered benefit.  For examples. wellness visits, or eyeglasses.

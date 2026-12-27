@@ -93,10 +93,7 @@ class FHIRMessageDefinitionFocus extends FHIRBackboneElement implements \JsonSer
      */
     public $max;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MessageDefinition.Focus';
+    private string $_fhirElementName = 'MessageDefinition.Focus';
 
     /**
      * The kind of resource that must be the focus for this message.

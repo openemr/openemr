@@ -93,10 +93,7 @@ class FHIRRiskEvidenceSynthesisPrecisionEstimate extends FHIRBackboneElement imp
      */
     public $to;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RiskEvidenceSynthesis.PrecisionEstimate';
+    private string $_fhirElementName = 'RiskEvidenceSynthesis.PrecisionEstimate';
 
     /**
      * Examples include confidence interval and interquartile range.

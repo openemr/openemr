@@ -93,10 +93,7 @@ class FHIRPractitionerQualification extends FHIRBackboneElement implements \Json
      */
     public $issuer;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Practitioner.Qualification';
+    private string $_fhirElementName = 'Practitioner.Qualification';
 
     /**
      * An identifier that applies to this person's qualification in this role.

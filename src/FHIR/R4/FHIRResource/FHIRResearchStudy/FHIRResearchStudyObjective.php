@@ -81,10 +81,7 @@ class FHIRResearchStudyObjective extends FHIRBackboneElement implements \JsonSer
      */
     public $type;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ResearchStudy.Objective';
+    private string $_fhirElementName = 'ResearchStudy.Objective';
 
     /**
      * Unique, human-readable label for this objective of the study.

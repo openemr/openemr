@@ -81,10 +81,7 @@ class FHIRSubstanceSourceMaterialPartDescription extends FHIRBackboneElement imp
      */
     public $partLocation;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSourceMaterial.PartDescription';
+    private string $_fhirElementName = 'SubstanceSourceMaterial.PartDescription';
 
     /**
      * Entity of anatomical origin of source material within an organism.

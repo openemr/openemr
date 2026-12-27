@@ -111,10 +111,7 @@ class FHIRMolecularSequenceRoc extends FHIRBackboneElement implements \JsonSeria
      */
     public $fMeasure = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MolecularSequence.Roc';
+    private string $_fhirElementName = 'MolecularSequence.Roc';
 
     /**
      * Individual data point representing the GQ (genotype quality) score threshold.

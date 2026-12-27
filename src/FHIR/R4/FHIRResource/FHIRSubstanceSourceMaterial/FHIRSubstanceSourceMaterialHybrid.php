@@ -99,10 +99,7 @@ class FHIRSubstanceSourceMaterialHybrid extends FHIRBackboneElement implements \
      */
     public $hybridType;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSourceMaterial.Hybrid';
+    private string $_fhirElementName = 'SubstanceSourceMaterial.Hybrid';
 
     /**
      * The identifier of the maternal species constituting the hybrid organism shall be specified based on a controlled vocabulary. For plants, the parents aren’t always known, and it is unlikely that it will be known which is maternal and which is paternal.

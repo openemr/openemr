@@ -99,10 +99,7 @@ class FHIRSubstanceSpecificationCode extends FHIRBackboneElement implements \Jso
      */
     public $source = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSpecification.Code';
+    private string $_fhirElementName = 'SubstanceSpecification.Code';
 
     /**
      * The specific code.

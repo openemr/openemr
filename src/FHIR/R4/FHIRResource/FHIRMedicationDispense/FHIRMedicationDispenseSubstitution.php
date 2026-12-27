@@ -93,10 +93,7 @@ class FHIRMedicationDispenseSubstitution extends FHIRBackboneElement implements 
      */
     public $responsibleParty = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationDispense.Substitution';
+    private string $_fhirElementName = 'MedicationDispense.Substitution';
 
     /**
      * True if the dispenser dispensed a different drug or product from what was prescribed.

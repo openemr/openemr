@@ -107,10 +107,7 @@ class FHIRSubstanceSpecificationProperty extends FHIRBackboneElement implements 
      */
     public $amountString;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSpecification.Property';
+    private string $_fhirElementName = 'SubstanceSpecification.Property';
 
     /**
      * A category for this property, e.g. Physical, Chemical, Enzymatic.

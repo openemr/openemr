@@ -85,10 +85,7 @@ class FHIRSubstanceIngredient extends FHIRBackboneElement implements \JsonSerial
      */
     public $substanceReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Substance.Ingredient';
+    private string $_fhirElementName = 'Substance.Ingredient';
 
     /**
      * The amount of the ingredient in the substance - a concentration ratio.

@@ -111,10 +111,7 @@ class FHIRTestScriptCapability extends FHIRBackboneElement implements \JsonSeria
      */
     public $capabilities;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestScript.Capability';
+    private string $_fhirElementName = 'TestScript.Capability';
 
     /**
      * Whether or not the test execution will require the given capabilities of the server in order for this test script to execute.

@@ -93,10 +93,7 @@ class FHIRProvenanceAgent extends FHIRBackboneElement implements \JsonSerializab
      */
     public $onBehalfOf;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Provenance.Agent';
+    private string $_fhirElementName = 'Provenance.Agent';
 
     /**
      * The participation the agent had with respect to the activity.

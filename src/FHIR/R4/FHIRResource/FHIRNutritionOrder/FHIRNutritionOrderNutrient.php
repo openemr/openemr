@@ -81,10 +81,7 @@ class FHIRNutritionOrderNutrient extends FHIRBackboneElement implements \JsonSer
      */
     public $amount;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'NutritionOrder.Nutrient';
+    private string $_fhirElementName = 'NutritionOrder.Nutrient';
 
     /**
      * The nutrient that is being modified such as carbohydrate or sodium.

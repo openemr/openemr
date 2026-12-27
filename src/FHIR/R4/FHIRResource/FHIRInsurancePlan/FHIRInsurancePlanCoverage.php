@@ -87,10 +87,7 @@ class FHIRInsurancePlanCoverage extends FHIRBackboneElement implements \JsonSeri
      */
     public $benefit = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'InsurancePlan.Coverage';
+    private string $_fhirElementName = 'InsurancePlan.Coverage';
 
     /**
      * Type of coverage  (Medical; Dental; Mental Health; Substance Abuse; Vision; Drug; Short Term; Long Term Care; Hospice; Home Health).

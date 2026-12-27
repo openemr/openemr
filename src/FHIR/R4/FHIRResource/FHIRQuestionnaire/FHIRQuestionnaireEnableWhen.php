@@ -131,10 +131,7 @@ class FHIRQuestionnaireEnableWhen extends FHIRBackboneElement implements \JsonSe
      */
     public $answerReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Questionnaire.EnableWhen';
+    private string $_fhirElementName = 'Questionnaire.EnableWhen';
 
     /**
      * The linkId for the question whose answer (or lack of answer) governs whether this item is enabled.

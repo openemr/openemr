@@ -75,10 +75,7 @@ class FHIRStructureDefinitionDifferential extends FHIRBackboneElement implements
      */
     public $element = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureDefinition.Differential';
+    private string $_fhirElementName = 'StructureDefinition.Differential';
 
     /**
      * Captures constraints on each element within the resource.

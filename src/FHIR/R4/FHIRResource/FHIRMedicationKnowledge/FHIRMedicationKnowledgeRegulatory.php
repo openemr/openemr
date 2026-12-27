@@ -93,10 +93,7 @@ class FHIRMedicationKnowledgeRegulatory extends FHIRBackboneElement implements \
      */
     public $maxDispense;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.Regulatory';
+    private string $_fhirElementName = 'MedicationKnowledge.Regulatory';
 
     /**
      * The authority that is specifying the regulations.

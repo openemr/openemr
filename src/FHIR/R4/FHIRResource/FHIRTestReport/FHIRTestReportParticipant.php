@@ -87,10 +87,7 @@ class FHIRTestReportParticipant extends FHIRBackboneElement implements \JsonSeri
      */
     public $display;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestReport.Participant';
+    private string $_fhirElementName = 'TestReport.Participant';
 
     /**
      * The type of participant.

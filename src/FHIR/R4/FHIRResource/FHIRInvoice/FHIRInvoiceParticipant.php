@@ -81,10 +81,7 @@ class FHIRInvoiceParticipant extends FHIRBackboneElement implements \JsonSeriali
      */
     public $actor;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Invoice.Participant';
+    private string $_fhirElementName = 'Invoice.Participant';
 
     /**
      * Describes the type of involvement (e.g. transcriptionist, creator etc.). If the invoice has been created automatically, the Participant may be a billing engine or another kind of device.

@@ -91,10 +91,7 @@ class FHIRMedicationKnowledgeIngredient extends FHIRBackboneElement implements \
      */
     public $strength;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.Ingredient';
+    private string $_fhirElementName = 'MedicationKnowledge.Ingredient';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept

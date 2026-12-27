@@ -85,10 +85,7 @@ class FHIRMedicationKnowledgePatientCharacteristics extends FHIRBackboneElement 
      */
     public $value = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.PatientCharacteristics';
+    private string $_fhirElementName = 'MedicationKnowledge.PatientCharacteristics';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept

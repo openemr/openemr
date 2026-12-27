@@ -93,10 +93,7 @@ class FHIRMessageHeaderDestination extends FHIRBackboneElement implements \JsonS
      */
     public $receiver;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MessageHeader.Destination';
+    private string $_fhirElementName = 'MessageHeader.Destination';
 
     /**
      * Human-readable name for the target system.

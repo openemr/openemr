@@ -81,10 +81,7 @@ class FHIRMedicationKnowledgeMonitoringProgram extends FHIRBackboneElement imple
      */
     public $name;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.MonitoringProgram';
+    private string $_fhirElementName = 'MedicationKnowledge.MonitoringProgram';
 
     /**
      * Type of program under which the medication is monitored.

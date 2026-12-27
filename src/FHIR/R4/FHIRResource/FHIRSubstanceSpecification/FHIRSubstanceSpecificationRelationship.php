@@ -129,10 +129,7 @@ class FHIRSubstanceSpecificationRelationship extends FHIRBackboneElement impleme
      */
     public $source = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSpecification.Relationship';
+    private string $_fhirElementName = 'SubstanceSpecification.Relationship';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRReference

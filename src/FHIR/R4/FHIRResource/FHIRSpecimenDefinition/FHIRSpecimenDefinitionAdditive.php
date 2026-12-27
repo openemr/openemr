@@ -79,10 +79,7 @@ class FHIRSpecimenDefinitionAdditive extends FHIRBackboneElement implements \Jso
      */
     public $additiveReference;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SpecimenDefinition.Additive';
+    private string $_fhirElementName = 'SpecimenDefinition.Additive';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept

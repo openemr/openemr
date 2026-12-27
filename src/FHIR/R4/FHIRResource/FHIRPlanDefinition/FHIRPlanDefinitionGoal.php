@@ -111,10 +111,7 @@ class FHIRPlanDefinitionGoal extends FHIRBackboneElement implements \JsonSeriali
      */
     public $target = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'PlanDefinition.Goal';
+    private string $_fhirElementName = 'PlanDefinition.Goal';
 
     /**
      * Indicates a category the goal falls within.

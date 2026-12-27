@@ -97,10 +97,7 @@ class FHIRImplementationGuidePage extends FHIRBackboneElement implements \JsonSe
      */
     public $page = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImplementationGuide.Page';
+    private string $_fhirElementName = 'ImplementationGuide.Page';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl

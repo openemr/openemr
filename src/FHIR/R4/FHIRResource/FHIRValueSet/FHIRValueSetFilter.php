@@ -87,10 +87,7 @@ class FHIRValueSetFilter extends FHIRBackboneElement implements \JsonSerializabl
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ValueSet.Filter';
+    private string $_fhirElementName = 'ValueSet.Filter';
 
     /**
      * A code that identifies a property or a filter defined in the code system.

@@ -81,10 +81,7 @@ class FHIRImagingStudyPerformer extends FHIRBackboneElement implements \JsonSeri
      */
     public $actor;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImagingStudy.Performer';
+    private string $_fhirElementName = 'ImagingStudy.Performer';
 
     /**
      * Distinguishes the type of involvement of the performer in the series.

@@ -93,10 +93,7 @@ class FHIROrganizationContact extends FHIRBackboneElement implements \JsonSerial
      */
     public $address;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Organization.Contact';
+    private string $_fhirElementName = 'Organization.Contact';
 
     /**
      * Indicates a purpose for which the contact can be reached.

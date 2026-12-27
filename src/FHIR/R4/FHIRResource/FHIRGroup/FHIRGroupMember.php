@@ -87,10 +87,7 @@ class FHIRGroupMember extends FHIRBackboneElement implements \JsonSerializable
      */
     public $inactive;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Group.Member';
+    private string $_fhirElementName = 'Group.Member';
 
     /**
      * A reference to the entity that is a member of the group. Must be consistent with Group.type. If the entity is another group, then the type must be the same.

@@ -81,10 +81,7 @@ class FHIRStructureDefinitionContext extends FHIRBackboneElement implements \Jso
      */
     public $expression;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureDefinition.Context';
+    private string $_fhirElementName = 'StructureDefinition.Context';
 
     /**
      * Defines how to interpret the expression that defines what the context of the extension is.

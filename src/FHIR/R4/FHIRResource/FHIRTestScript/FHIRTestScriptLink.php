@@ -81,10 +81,7 @@ class FHIRTestScriptLink extends FHIRBackboneElement implements \JsonSerializabl
      */
     public $description;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'TestScript.Link';
+    private string $_fhirElementName = 'TestScript.Link';
 
     /**
      * URL to a particular requirement or feature within the FHIR specification.

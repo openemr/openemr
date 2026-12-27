@@ -113,10 +113,7 @@ class FHIRRiskAssessmentPrediction extends FHIRBackboneElement implements \JsonS
      */
     public $rationale;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'RiskAssessment.Prediction';
+    private string $_fhirElementName = 'RiskAssessment.Prediction';
 
     /**
      * One of the potential outcomes for the patient (e.g. remission, death,  a particular condition).

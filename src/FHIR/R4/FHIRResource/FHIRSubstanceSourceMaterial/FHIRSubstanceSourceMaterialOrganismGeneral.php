@@ -93,10 +93,7 @@ class FHIRSubstanceSourceMaterialOrganismGeneral extends FHIRBackboneElement imp
      */
     public $order;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SubstanceSourceMaterial.OrganismGeneral';
+    private string $_fhirElementName = 'SubstanceSourceMaterial.OrganismGeneral';
 
     /**
      * The kingdom of an organism shall be specified.

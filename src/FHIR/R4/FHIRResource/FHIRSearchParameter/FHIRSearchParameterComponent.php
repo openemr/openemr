@@ -81,10 +81,7 @@ class FHIRSearchParameterComponent extends FHIRBackboneElement implements \JsonS
      */
     public $expression;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'SearchParameter.Component';
+    private string $_fhirElementName = 'SearchParameter.Component';
 
     /**
      * The definition of the search parameter that describes this part.

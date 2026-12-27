@@ -88,10 +88,7 @@ class FHIRTiming extends FHIRBackboneElement implements \JsonSerializable
      */
     public $code;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Timing';
+    private string $_fhirElementName = 'Timing';
 
     /**
      * Identifies specific times when the event occurs.

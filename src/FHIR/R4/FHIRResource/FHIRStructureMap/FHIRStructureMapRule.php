@@ -105,10 +105,7 @@ class FHIRStructureMapRule extends FHIRBackboneElement implements \JsonSerializa
      */
     public $documentation;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureMap.Rule';
+    private string $_fhirElementName = 'StructureMap.Rule';
 
     /**
      * Name of the rule for internal references.

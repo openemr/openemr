@@ -93,10 +93,7 @@ class FHIRStructureMapStructure extends FHIRBackboneElement implements \JsonSeri
      */
     public $documentation;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureMap.Structure';
+    private string $_fhirElementName = 'StructureMap.Structure';
 
     /**
      * The canonical reference to the structure.

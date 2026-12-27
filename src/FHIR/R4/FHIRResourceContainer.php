@@ -794,10 +794,7 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
      */
     public $Parameters;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ResourceContainer';
+    private string $_fhirElementName = 'ResourceContainer';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRDomainResource\FHIRAccount

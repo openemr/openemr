@@ -173,10 +173,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      */
     public $item = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Questionnaire.Item';
+    private string $_fhirElementName = 'Questionnaire.Item';
 
     /**
      * An identifier that is unique within the Questionnaire allowing linkage to the equivalent item in a QuestionnaireResponse resource.

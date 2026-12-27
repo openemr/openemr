@@ -81,10 +81,7 @@ class FHIRMedicationAdministrationPerformer extends FHIRBackboneElement implemen
      */
     public $actor;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationAdministration.Performer';
+    private string $_fhirElementName = 'MedicationAdministration.Performer';
 
     /**
      * Distinguishes the type of involvement of the performer in the medication administration.

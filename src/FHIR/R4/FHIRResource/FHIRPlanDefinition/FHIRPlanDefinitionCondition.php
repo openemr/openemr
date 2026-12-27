@@ -81,10 +81,7 @@ class FHIRPlanDefinitionCondition extends FHIRBackboneElement implements \JsonSe
      */
     public $expression;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'PlanDefinition.Condition';
+    private string $_fhirElementName = 'PlanDefinition.Condition';
 
     /**
      * The kind of condition.

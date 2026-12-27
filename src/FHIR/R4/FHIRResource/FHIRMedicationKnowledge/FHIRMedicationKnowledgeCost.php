@@ -87,10 +87,7 @@ class FHIRMedicationKnowledgeCost extends FHIRBackboneElement implements \JsonSe
      */
     public $cost;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.Cost';
+    private string $_fhirElementName = 'MedicationKnowledge.Cost';
 
     /**
      * The category of the cost information.  For example, manufacturers' cost, patient cost, claim reimbursement cost, actual acquisition cost.

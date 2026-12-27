@@ -87,10 +87,7 @@ class FHIRMedicationKnowledgeKinetics extends FHIRBackboneElement implements \Js
      */
     public $halfLifePeriod;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.Kinetics';
+    private string $_fhirElementName = 'MedicationKnowledge.Kinetics';
 
     /**
      * The drug concentration measured at certain discrete points in time.

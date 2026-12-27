@@ -105,10 +105,7 @@ class FHIRMolecularSequenceVariant extends FHIRBackboneElement implements \JsonS
      */
     public $variantPointer;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MolecularSequence.Variant';
+    private string $_fhirElementName = 'MolecularSequence.Variant';
 
     /**
      * Start position of the variant on the  reference sequence. If the coordinate system is either 0-based or 1-based, then start position is inclusive.

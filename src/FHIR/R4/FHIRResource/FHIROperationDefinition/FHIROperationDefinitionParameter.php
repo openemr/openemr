@@ -135,10 +135,7 @@ class FHIROperationDefinitionParameter extends FHIRBackboneElement implements \J
      */
     public $part = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'OperationDefinition.Parameter';
+    private string $_fhirElementName = 'OperationDefinition.Parameter';
 
     /**
      * The name of used to identify the parameter.

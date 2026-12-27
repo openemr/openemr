@@ -99,10 +99,7 @@ class FHIRGraphDefinitionCompartment extends FHIRBackboneElement implements \Jso
      */
     public $description;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'GraphDefinition.Compartment';
+    private string $_fhirElementName = 'GraphDefinition.Compartment';
 
     /**
      * Defines how the compartment rule is used - whether it it is used to test whether resources are subject to the rule, or whether it is a rule that must be followed.

@@ -374,10 +374,7 @@ class FHIRStructureMapSource extends FHIRBackboneElement implements \JsonSeriali
      */
     public $logMessage;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureMap.Source';
+    private string $_fhirElementName = 'StructureMap.Source';
 
     /**
      * Type or variable this rule applies to.

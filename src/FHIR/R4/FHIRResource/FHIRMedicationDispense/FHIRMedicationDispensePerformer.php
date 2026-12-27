@@ -81,10 +81,7 @@ class FHIRMedicationDispensePerformer extends FHIRBackboneElement implements \Js
      */
     public $actor;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationDispense.Performer';
+    private string $_fhirElementName = 'MedicationDispense.Performer';
 
     /**
      * Distinguishes the type of performer in the dispense.  For example, date enterer, packager, final checker.

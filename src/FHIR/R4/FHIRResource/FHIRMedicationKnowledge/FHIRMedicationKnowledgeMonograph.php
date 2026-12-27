@@ -81,10 +81,7 @@ class FHIRMedicationKnowledgeMonograph extends FHIRBackboneElement implements \J
      */
     public $source;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.Monograph';
+    private string $_fhirElementName = 'MedicationKnowledge.Monograph';
 
     /**
      * The category of documentation about the medication. (e.g. professional monograph, patient education monograph).

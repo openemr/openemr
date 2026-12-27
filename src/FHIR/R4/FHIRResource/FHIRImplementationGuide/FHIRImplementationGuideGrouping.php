@@ -81,10 +81,7 @@ class FHIRImplementationGuideGrouping extends FHIRBackboneElement implements \Js
      */
     public $description;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ImplementationGuide.Grouping';
+    private string $_fhirElementName = 'ImplementationGuide.Grouping';
 
     /**
      * The human-readable title to display for the package of resources when rendering the implementation guide.

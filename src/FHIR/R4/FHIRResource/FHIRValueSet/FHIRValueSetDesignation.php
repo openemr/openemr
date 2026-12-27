@@ -87,10 +87,7 @@ class FHIRValueSetDesignation extends FHIRBackboneElement implements \JsonSerial
      */
     public $value;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'ValueSet.Designation';
+    private string $_fhirElementName = 'ValueSet.Designation';
 
     /**
      * The language this designation is defined for.

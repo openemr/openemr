@@ -93,10 +93,7 @@ class FHIRInvoicePriceComponent extends FHIRBackboneElement implements \JsonSeri
      */
     public $amount;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'Invoice.PriceComponent';
+    private string $_fhirElementName = 'Invoice.PriceComponent';
 
     /**
      * This code identifies the type of the component.

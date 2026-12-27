@@ -81,10 +81,7 @@ class FHIRMedicationKnowledgeDosage extends FHIRBackboneElement implements \Json
      */
     public $dosage = [];
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'MedicationKnowledge.Dosage';
+    private string $_fhirElementName = 'MedicationKnowledge.Dosage';
 
     /**
      * The type of dosage (for example, prophylaxis, maintenance, therapeutic, etc.).

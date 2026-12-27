@@ -94,10 +94,7 @@ class FHIRStructureMapParameter extends FHIRBackboneElement implements \JsonSeri
      */
     public $valueDecimal;
 
-    /**
-     * @var string
-     */
-    private $_fhirElementName = 'StructureMap.Parameter';
+    private string $_fhirElementName = 'StructureMap.Parameter';
 
     /**
      * @return \OpenEMR\FHIR\R4\FHIRElement\FHIRId
