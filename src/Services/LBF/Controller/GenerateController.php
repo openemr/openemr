@@ -531,9 +531,6 @@ class GenerateController
                                         $lockedEncounter = false;
                                     }
                                 }
-                                if ($redirectAfter !== '') {
-                                    $this->redirectAfterSave($formId, $pid, $instanceId, $redirectAfter);
-                                }
                             }
                         } finally {
                             if ($lockedForm) {
@@ -548,6 +545,9 @@ class GenerateController
                                     ]);
                                 }
                             }
+                        }
+                        if ($redirectAfter !== '') {
+                            $this->redirectAfterSave($formId, $pid, $instanceId, $redirectAfter);
                         }
                     }
                 }

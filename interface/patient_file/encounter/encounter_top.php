@@ -24,6 +24,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
+use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -64,7 +65,7 @@ if ($request->query->has('set_encounter')) {
     }
 
     setencounter($setEncounter);
-    $encounter = $setEncounter;
+    $encounter = EncounterSessionUtil::getEncounter();
     $shellPid = $setPid > 0 ? $setPid : PatientSessionUtil::getPid();
     $shellPatient = QueryUtils::querySingleRow(
         <<<'SQL'

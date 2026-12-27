@@ -305,6 +305,7 @@ if ($saveRequested && !$statementLookupFailed) {
     $statementLocked = false;
     $statementLockId = 0;
     $statementKept = false;
+    $rejectedStatementText = '';
     if ($formid && $statementField !== '') {
         // The generator and a signature lock forms.id. form_id is the
         // layout row, and locking that does not exclude the other save.
@@ -441,6 +442,7 @@ if ($saveRequested && !$statementLookupFailed) {
                 )
             ) {
                 $statementKept = true;
+                $rejectedStatementText = is_scalar($value) ? (string) $value : '';
                 continue;
             }
         }
@@ -1081,8 +1083,15 @@ if ($saveRequested && !$statementLookupFailed) {
                     $renderedStatementText = is_scalar($rawRendered) ? (string) $rawRendered : '';
                 }
                 $renderedStatementLoaded = true;
+                $baselineValue = GenerateController::paragraphBaseline((int) $formid, $renderedStatementField, $renderedStatementText);
+                if ($statementLookupFailed) {
+                    $postedBaseline = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_statement_baseline'] ?? null;
+                    if (is_string($postedBaseline)) {
+                        $baselineValue = $postedBaseline;
+                    }
+                }
                 $statementBaselineInput = "<input type='hidden' name='form_statement_baseline' value='"
-                    . attr(GenerateController::paragraphBaseline((int) $formid, $renderedStatementField, $renderedStatementText))
+                    . attr($baselineValue)
                     . "' />\n";
             }
         }
@@ -1233,11 +1242,19 @@ if ($saveRequested && !$statementLookupFailed) {
                     } else {
                         if ($renderedStatementLoaded && $field_id === $renderedStatementField) {
                             $currvalue = $renderedStatementText;
+                            if ($statementKept && $rejectedStatementText !== '') {
+                                echo "<div class='alert alert-warning'>"
+                                    . text(xl('The paragraph already stored on this form was kept.'))
+                                    . " "
+                                    . text($rejectedStatementText)
+                                    . "</div>\n";
+                            }
                         } else {
                             $currvalue = lbf_current_value($frow, $formid, (!empty($is_lbf)) ? 0 : $encounter);
                         }
-                        if ($statementLookupFailed && is_string($field_id) && CurrentRequest::get()->request->has($field_id)) {
-                            $currvalue = CurrentRequest::get()->request->getString($field_id);
+
+                        if ($statementLookupFailed && is_string($field_id) && isset($_POST['form_' . $field_id])) {
+                            $currvalue = get_layout_form_value($frow);
                         }
 
                         if ($currvalue === false) {
