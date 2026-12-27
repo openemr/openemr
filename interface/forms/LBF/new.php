@@ -1219,6 +1219,9 @@ if ($saveRequested && !$statementLookupFailed) {
                         } else {
                             $currvalue = lbf_current_value($frow, $formid, (!empty($is_lbf)) ? 0 : $encounter);
                         }
+                        if ($statementLookupFailed && CurrentRequest::get()->request->has($field_id)) {
+                            $currvalue = CurrentRequest::get()->request->getString($field_id);
+                        }
 
                         if ($currvalue === false) {
                             continue; // column does not exist, should not happen
