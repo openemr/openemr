@@ -3454,17 +3454,11 @@ class FHIRResourceContainer implements \JsonSerializable, \Stringable
         }
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();
     }
 
-    /**
-     * @return mixed
-     */
     public function jsonSerialize(): mixed
     {
         return $this->Account

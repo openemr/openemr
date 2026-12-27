@@ -713,8 +713,6 @@ class FhirCareTeamService extends FhirServiceBase implements
 
     /**
      * in FHIR terminology the patient is part of the care team even though the resource still populates the identified patient
-     *
-     * @return void
      */
     private function populatePatientMember(FHIRCareTeam $careTeamResource, array $dataRecord, CodeTypesService $codeTypesService): void
     {

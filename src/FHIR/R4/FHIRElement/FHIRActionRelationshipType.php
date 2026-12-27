@@ -121,9 +121,6 @@ class FHIRActionRelationshipType extends FHIRElement implements \JsonSerializabl
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return (string)$this->getValue();

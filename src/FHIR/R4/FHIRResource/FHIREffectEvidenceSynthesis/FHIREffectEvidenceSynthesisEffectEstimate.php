@@ -274,9 +274,6 @@ class FHIREffectEvidenceSynthesisEffectEstimate extends FHIRBackboneElement impl
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return (string)$this->getValue();

@@ -24,9 +24,6 @@ class TeleHealthProvisioningService
     {
     }
 
-    /**
-     * @return TeleHealthRemoteRegistrationService
-     */
     public function getRemoteRegistrationService(): TeleHealthRemoteRegistrationService
     {
         return $this->telehealthRegistration;

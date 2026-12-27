@@ -286,9 +286,6 @@ For resource issues, this will be a simple XPath limited to element names, repet
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

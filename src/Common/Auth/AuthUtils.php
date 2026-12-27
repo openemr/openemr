@@ -1200,8 +1200,6 @@ class AuthUtils
      * It will return the new hash
      *
      * $password passed by reference to prevent storage of pass in memory
-     *
-     * @return string
      */
     private function rehashPassword($username, #[SensitiveParameter] &$password): string
     {
@@ -2070,8 +2068,6 @@ class AuthUtils
      *
      * For standard authentication, simulating a call to passwordVerify() run using the same hashing algorithm.
      * For ldap authentication, simulating a call to ldap server.
-     *
-     * @return void
      */
     private function preventTimingAttack(): void
     {
@@ -2090,7 +2086,6 @@ class AuthUtils
      *
      * $password passed by reference to prevent storage of pass in memory
      *
-     * @return void
      * @throws SodiumException
      */
     private function clearFromMemory(#[SensitiveParameter] &$password): void

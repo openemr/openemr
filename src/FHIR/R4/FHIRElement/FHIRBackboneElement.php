@@ -136,9 +136,6 @@ Modifier extensions SHALL NOT change the meaning of any elements on Resource or 
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

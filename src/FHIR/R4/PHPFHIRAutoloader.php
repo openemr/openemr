@@ -942,9 +942,6 @@ class PHPFHIRAutoloader
         return self::$_registered = spl_autoload_register(self::loadClass(...), true);
     }
 
-    /**
-     * @return bool
-     */
     public static function unregister(): bool
     {
         if (self::$_registered) {

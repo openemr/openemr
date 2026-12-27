@@ -25,7 +25,6 @@ use OpenEMR\Billing\EdiHistory\Edih271Codes;
  * @param edih_x12_file $obj277 the parsed 277 / 277CA x12 file object
  * @param string $bht03 bht03 or clm01 reference for transaction
  * @param bool $accordion wrap each transaction in its own accordion section
- * @return string
  */
 function edih_277_transaction_html($obj277, string $bht03, bool $accordion = false): string
 {

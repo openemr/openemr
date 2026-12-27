@@ -46,8 +46,6 @@ class PortalCard extends CardModel
      *
      * Render the actual Card, including dispatching the Render Event. Set the options for the Section render, attach
      * a listener to the SectionEvent. This is called from the constructor and cannot be accessed publicly.
-     *
-     * @return void
      */
     private function processCard(): void
     {

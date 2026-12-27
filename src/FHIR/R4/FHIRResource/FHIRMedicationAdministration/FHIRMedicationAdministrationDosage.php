@@ -297,9 +297,6 @@ The dosage instructions should reflect the dosage of the medication that was adm
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

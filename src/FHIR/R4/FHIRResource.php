@@ -207,9 +207,6 @@ class FHIRResource implements \JsonSerializable, \Stringable
         }
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return (string)$this->getId();

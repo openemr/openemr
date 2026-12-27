@@ -155,7 +155,6 @@ class RuleManager
      *
      * @param string $id
      * @param int $pid
-     * @return ?Rule
      */
     public function getRule($id, $pid = 0): ?\OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\Rule
     {
@@ -323,7 +322,6 @@ class RuleManager
     /**
      * @param Rule $rule
      * @param string $guid
-     * @return ?RuleTargetActionGroup
      */
     public function getRuleTargetActionGroups($rule, $guid): ?\OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleTargetActionGroup
     {
@@ -468,7 +466,6 @@ class RuleManager
     /**
      * @param Rule $rule
      * @param string $guid
-     * @return ?RuleAction
      */
     public function getRuleAction($rule, $guid): ?\OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleAction
     {

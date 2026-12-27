@@ -216,9 +216,6 @@ class FHIRProvenanceAgent extends FHIRBackboneElement implements \JsonSerializab
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

@@ -158,9 +158,6 @@ A coverage may only be responsible for specific types of charges, and the sequen
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

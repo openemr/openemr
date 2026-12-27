@@ -178,7 +178,6 @@ class pnHTML
      *
      * @access public
      * @param string $body The assembled HTML body (from generate*() calls)
-     * @return void
      */
     public function PrintPage(string $body): void
     {

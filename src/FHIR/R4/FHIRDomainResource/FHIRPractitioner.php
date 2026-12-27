@@ -430,9 +430,6 @@ Work addresses are not typically entered in this property as they are usually ro
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

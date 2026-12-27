@@ -63,9 +63,6 @@ class RestApiCreateEvent extends Event
         $this->portal_route_map[$route] = $action;
     }
 
-    /**
-     * @return HttpRestRequest
-     */
     public function getRestRequest(): HttpRestRequest
     {
         return $this->restRequest;

@@ -217,9 +217,6 @@ The type is the Canonical URL of Resource Definition that is the type this refer
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

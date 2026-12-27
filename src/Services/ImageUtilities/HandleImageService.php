@@ -326,9 +326,6 @@ class HandleImageService
         return ['width' => $newWidth, 'height' => $newHeight];
     }
 
-    /**
-     * @return void
-     */
     private function preserveTransparency(\GdImage $targetImage, int $imageType): void
     {
         if ($imageType == IMAGETYPE_PNG) {

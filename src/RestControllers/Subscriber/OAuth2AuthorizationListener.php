@@ -53,9 +53,6 @@ class OAuth2AuthorizationListener implements EventSubscriberInterface
         $this->logger = $logger;
     }
 
-    /**
-     * @return LoggerInterface
-     */
     public function getLogger(): LoggerInterface
     {
         $this->logger ??= ServiceContainer::getLogger();
@@ -74,7 +71,6 @@ class OAuth2AuthorizationListener implements EventSubscriberInterface
     }
 
     /**
-     * @return RequestEvent
      * @throws OAuthServerException
      */
     public function onKernelRequest(RequestEvent $event): RequestEvent
@@ -92,7 +88,6 @@ class OAuth2AuthorizationListener implements EventSubscriberInterface
     }
 
     /**
-     * @return Response
      * @throws OAuthServerException
      */
     public function authorizeRequest(Request $request, OEHttpKernel $kernel): Response

@@ -121,9 +121,6 @@ class FHIRCapabilityStatementKind extends FHIRElement implements \JsonSerializab
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return (string)$this->getValue();

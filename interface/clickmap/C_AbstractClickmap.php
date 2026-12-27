@@ -103,7 +103,6 @@ abstract class AbstractClickmapController extends Controller
 
     /**
      * @brief generate an html document from the 'new form' template
-     * @return string
      */
     public function default_action(): string
     {

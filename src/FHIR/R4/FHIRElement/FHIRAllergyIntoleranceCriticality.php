@@ -121,9 +121,6 @@ class FHIRAllergyIntoleranceCriticality extends FHIRElement implements \JsonSeri
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return (string)$this->getValue();

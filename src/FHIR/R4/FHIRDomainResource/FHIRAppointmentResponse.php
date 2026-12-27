@@ -339,9 +339,6 @@ class FHIRAppointmentResponse extends FHIRDomainResource implements \JsonSeriali
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

@@ -27,7 +27,6 @@ class SinglePatient700APITest extends TestCase
     protected static string $previousProfileValue;
 
     /**
-     * @return void
      * @throws Exception
      */
     public static function setUpBeforeClass(): void
@@ -94,7 +93,6 @@ class SinglePatient700APITest extends TestCase
 
     /**
      * @param $results
-     * @return void
      */
     private function assertFhirTestResultResponse($results): void
     {

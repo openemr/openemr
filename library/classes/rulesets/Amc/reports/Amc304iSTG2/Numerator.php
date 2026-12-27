@@ -26,9 +26,6 @@ class Amc304iStg2Numerator implements AmcFilterIF
         return "AMC_304i_STG2 Numerator";
     }
 
-    /**
-     * @return bool
-     */
     public function test(AmcPatient $patient, $beginDate, $endDate): bool
     {
         //The number of transitions of care and referrals in the denominator where a summary of care record was electronically transmitted using CEHRT to a recipient.

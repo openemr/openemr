@@ -350,8 +350,6 @@ class OemrUI
      * @param string $help_file - name of the help file to be displayed, must exists in Documentation/help_files
      * will echo the entire html string of the help modal and the jQuery, needs to be used as the first line after the container div
      *
-     * @return void
-     *
      * @todo Move this to a twig file, RD 1/12/2023
      */
     private function helpFileModal($help_file = ''): void
@@ -420,8 +418,6 @@ class OemrUI
      *
      * @param array $arrFiles - that contains the files names that need to be toggled between 'expanded' and 'centered' states
      *                        will generate the jQuery that will be outputted on the page by function oeBelowContainerDiv()
-     *
-     * @return void
      *
      * @todo Move this to a twig file, RD 1/12/2023
      */
@@ -512,8 +508,6 @@ class OemrUI
      *
      * @param array $arrAction - first element contains the string for type of action - needed only for actions search, reveal and conceal
      *                         will generate the jQuery that will be outputted on the page by function oeBelowContainerDiv()
-     *
-     * @return void
      *
      * @todo Move this to a twig file, RD 1/12/2023
      */

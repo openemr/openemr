@@ -45,9 +45,6 @@ trait QuestionnaireTraits
         return $name;
     }
 
-    /**
-     * @return bool
-     */
     public function isRepeating($item): bool
     {
         if ($item->get_fhirElementName() !== 'Questionnaire.Item') {

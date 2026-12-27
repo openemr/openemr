@@ -37,8 +37,6 @@ class ParticipantListService
 
     /**
      * TODO: @adunsulag need to refactor this function and the one in the TeleHealthParticipantInvitationMailerService to its own class
-     *
-     * @return string
      */
     private function getJoinLink($session): string
     {
@@ -119,7 +117,6 @@ class ParticipantListService
      * Note because of the way we do escaping for injection into the DOM we return a string value of "Y" or "N"
      * to represent the boolean choices here.
      *
-     * @return string
      * @throws Exception
      */
     private function sessionUserInRoom($session, $userKey): string

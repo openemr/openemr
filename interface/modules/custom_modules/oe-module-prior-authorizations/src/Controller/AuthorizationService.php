@@ -74,9 +74,6 @@ class AuthorizationService
     {
         $this->id = $id;
     }
-    /**
-     * @return mixed
-     */
     public function getPid(): ?int
     {
         return $this->pid;

@@ -292,9 +292,6 @@ class FHIRStructureMapRule extends FHIRBackboneElement implements \JsonSerializa
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

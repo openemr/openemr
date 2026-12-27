@@ -282,7 +282,6 @@ class Rule
     /**
      *
      * @param RuleType $ruleType
-     * @return bool
      */
     public function hasRuleType($ruleType): bool
     {

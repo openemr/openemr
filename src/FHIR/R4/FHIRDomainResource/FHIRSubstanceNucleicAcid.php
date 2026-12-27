@@ -246,9 +246,6 @@ class FHIRSubstanceNucleicAcid extends FHIRDomainResource implements \JsonSerial
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

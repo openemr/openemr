@@ -805,9 +805,6 @@ The duration (usually in minutes) could also be provided to indicate the length 
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

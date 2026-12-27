@@ -554,9 +554,6 @@ class FHIRCoverageEligibilityRequest extends FHIRDomainResource implements \Json
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

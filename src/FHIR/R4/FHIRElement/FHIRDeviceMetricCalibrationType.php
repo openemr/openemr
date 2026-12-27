@@ -121,9 +121,6 @@ class FHIRDeviceMetricCalibrationType extends FHIRElement implements \JsonSerial
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return (string)$this->getValue();

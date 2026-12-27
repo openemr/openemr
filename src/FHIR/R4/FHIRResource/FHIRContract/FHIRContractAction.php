@@ -830,9 +830,6 @@ class FHIRContractAction extends FHIRBackboneElement implements \JsonSerializabl
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->get_fhirElementName();

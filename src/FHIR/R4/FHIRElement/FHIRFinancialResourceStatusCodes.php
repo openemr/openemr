@@ -121,9 +121,6 @@ class FHIRFinancialResourceStatusCodes extends FHIRElement implements \JsonSeria
         parent::__construct($data);
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return (string)$this->getValue();
