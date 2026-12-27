@@ -1682,7 +1682,10 @@ $config = ' . $configMarker . '; /////////////
             return;
         }
         $siteDir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
-        if ($siteDir === '') {
+        if ($siteDir === '' && str_ends_with($this->conffile, '/sqlconf.php')) {
+            $siteDir = dirname($this->conffile);
+        }
+        if ($siteDir === '' || $siteDir === '.' || $siteDir === '/') {
             return;
         }
         $alreadyChained = false;
