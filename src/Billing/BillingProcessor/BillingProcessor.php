@@ -305,14 +305,11 @@ class BillingProcessor
      */
     private function logHeldClaim(BillingClaim $billingClaim, FacilityZipDenial $denial): void
     {
-        $claimId = $billingClaim->getId();
-        if (is_int($claimId)) {
-            $claimId = sprintf('%d', $claimId);
-        }
-        if (!is_string($claimId)) {
-            $claimId = '';
-        }
-        $claimId = str_replace(["\r", "\n"], '', $claimId);
+        $claimId = str_replace(
+            ["\r", "\n"],
+            '',
+            $billingClaim->getPid() . '-' . $billingClaim->getEncounter(),
+        );
         $line = xl('Claim held') . ' ' . $claimId . ': ' . $denial->logText();
         $this->logger->printToScreen($line);
         $this->logger->appendToLog($line . "\n");
@@ -325,6 +322,10 @@ class BillingProcessor
     {
         $post = $this->post;
         if (!is_array($post)) {
+            return false;
+        }
+
+        if (isset($post['bn_reopen']) || isset($post['bn_mark'])) {
             return false;
         }
 

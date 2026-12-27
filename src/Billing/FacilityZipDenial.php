@@ -149,7 +149,9 @@ final readonly class FacilityZipDenial
         $billing = $claim->billing_facility;
         $service = $claim->facility;
         if (!is_array($billing) || !is_array($service)) {
-            return true;
+            // A missing row is the generator's null offset. Both missing
+            // does not enter loop 2310C. One missing still compares.
+            return is_array($billing) || is_array($service);
         }
 
         return ($billing['id'] ?? null) != ($service['id'] ?? null);

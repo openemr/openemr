@@ -103,6 +103,46 @@ class FacilityZipDenialTest extends TestCase
         self::assertFalse(FacilityZipDenial::foreignPostalLosesLetters('', 'K1A 0B1'));
     }
 
+    public function testBothMissingFacilitiesDoNotSendTheServiceLoop(): void
+    {
+        $claim = new class extends Claim {
+            public function __construct()
+            {
+                $this->billing_facility = null;
+                $this->facility = null;
+            }
+
+            public function billingFacilityCountry(): string
+            {
+                return 'US';
+            }
+
+            public function billingFacilityZip(): string
+            {
+                return '123456789';
+            }
+
+            public function facilityCountry(): string
+            {
+                return 'US';
+            }
+
+            public function facilityZip(): string
+            {
+                return '20202';
+            }
+
+            public function facilityPOS(): string
+            {
+                return '11';
+            }
+        };
+        $denial = FacilityZipDenial::forClaim($claim);
+
+        self::assertFalse($denial->service);
+        self::assertFalse($denial->willDeny());
+    }
+
     private function claim(
         string $billingCountry,
         string $billingZip,
