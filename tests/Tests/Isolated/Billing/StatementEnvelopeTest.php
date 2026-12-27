@@ -1268,14 +1268,11 @@ final class StatementEnvelopeTest extends TestCase
         $description = 'Paid 12/16/2026: Patient Check Blue Cross Blue Shield of Somewhere Very Long';
         $line = StatementEnvelope::textDetailLine('12/16/2026', $description, '-12.50', 85);
         $rows = explode("\n", $line);
-        $this->assertIsArray($rows);
         $this->assertGreaterThan(1, count($rows));
         foreach ($rows as $row) {
-            $this->assertIsString($row);
             $this->assertLessThanOrEqual(85, mb_strwidth($row, 'UTF-8'));
         }
         $flat = str_replace([' ', "\n"], '', $line);
-        $this->assertIsString($flat);
         $this->assertStringContainsString('SomewhereVeryLong', $flat);
         $this->assertStringContainsString('-12.50', $rows[0]);
     }
