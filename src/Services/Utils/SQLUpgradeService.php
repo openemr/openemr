@@ -864,7 +864,7 @@ class SQLUpgradeService implements ISQLUpgradeService
             $sqlUpgradeEvent = new SQLUpgradeEvent($filename, $path, $this);
             $globalsBag->getKernel()->getEventDispatcher()->dispatch($sqlUpgradeEvent, SQLUpgradeEvent::EVENT_UPGRADE_POST);
         }
-    } // end function
+    }
 
     public function flush_echo($string = '')
     {

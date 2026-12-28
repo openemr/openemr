@@ -192,16 +192,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/pnotes.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Default value of the parameter \\#1 \\$patient_id \\(string\\) of function patient_fetch_reminders\\(\\) is incompatible with type array\\|int\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/reminders.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Default value of the parameter \\#2 \\$patient_id \\(string\\) of function update_reminders\\(\\) is incompatible with type int\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/reminders.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Default value of the parameter \\#6 \\$sqllimit \\(string\\) of function collectItemizedPatientsCdrReport\\(\\) is incompatible with type int\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/report_database.inc.php',

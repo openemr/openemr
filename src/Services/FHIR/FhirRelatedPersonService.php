@@ -35,7 +35,7 @@ class FhirRelatedPersonService extends FhirServiceBase implements IResourceUSCIG
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    const RESOURCE_NAME="RelatedPerson";
+    const RESOURCE_NAME = "RelatedPerson";
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson';
 

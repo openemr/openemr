@@ -171,7 +171,6 @@ class CodeTypesService
 
     /**
      * @param bool $useOid
-     * @return string|null
      */
     public function getSystemForCode($code, $useOid = false): ?string
     {
@@ -271,7 +270,6 @@ class CodeTypesService
     /**
      * @param string $codeType
      * @param bool  $useOid
-     * @return string|null
      */
     public function getSystemForCodeType($codeType, $useOid = false): ?string
     {

@@ -141,9 +141,6 @@ class AuthorizationService
         $this->cpt = $cpt;
     }
 
-    /**
-     * @return int|null
-     */
     public function getInitUnits(): ?int
     {
         return $this->init_units;
@@ -154,9 +151,6 @@ class AuthorizationService
         $this->init_units = $init_units;
     }
 
-    /**
-     * @return int|null
-     */
     public function getRemainingUnits(): ?int
     {
         return $this->remaining_units;

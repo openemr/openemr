@@ -358,7 +358,7 @@ function inventoryActivityLineItem(
         $priqtys[$i]   += $qtys[$i];
         $grandqtys[$i] += $qtys[$i];
     }
-} // end function
+}
 
 if (! AclMain::aclCheckCore('acct', 'rep')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep: Inventory Activity", xl("Inventory Activity"));

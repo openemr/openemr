@@ -83,7 +83,7 @@ class xmltoarray_parser_htmlfix
         $this->thearray[$name] = $this->values[$i]['attributes'] ?? '';
         $this->thearray[$name] = $this->_struct_to_array($this->values, $i);
         return $this->thearray;
-    }//createArray
+    }
 
     /**
      * _struct_to_array is a recursive function that takes the values and creates the array.
@@ -130,7 +130,7 @@ class xmltoarray_parser_htmlfix
         }
 
         return $child;
-    }//_struct_to_array
+    }
 
     /**
      * fix_html_entities replaces all instances of '%and%' with '&', since the xml_parser can't handle '&'.

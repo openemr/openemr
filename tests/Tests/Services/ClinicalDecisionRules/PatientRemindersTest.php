@@ -9,9 +9,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\ClinicalDecisionRules;
 
+use Closure;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use UnexpectedValueException;
 
 final class PatientRemindersTest extends TestCase
@@ -29,7 +31,10 @@ final class PatientRemindersTest extends TestCase
             $GLOBALS['audit_events_cdr'] = false;
             $this->initializedAuditSetting = true;
         }
-        QueryUtils::startTransaction();
+    }
+
+    private function createFixtures(): void
+    {
         self::assertSame([], QueryUtils::fetchRecords(
             'SELECT pid FROM patient_data WHERE pid IN (?, ?, ?, ?, ?)',
             self::PATIENT_IDS
@@ -64,56 +69,58 @@ final class PatientRemindersTest extends TestCase
 
     protected function tearDown(): void
     {
-        try {
-            QueryUtils::rollbackTransaction();
-        } finally {
-            if ($this->initializedAuditSetting) {
-                unset($GLOBALS['audit_events_cdr']);
-            }
+        if ($this->initializedAuditSetting) {
+            unset($GLOBALS['audit_events_cdr']);
         }
     }
 
     public function testEachPatientKeepsItsReminderAcrossMultipleBatchesAndRepeatedProcessing(): void
     {
-        $before = [];
-        foreach (self::PATIENT_IDS as $patientId) {
-            $before[$patientId] = $this->fixtureReminders($patientId);
-            self::assertCount(1, $before[$patientId]);
-            self::assertNotEmpty(test_rules_clinic(0, 'patient_reminder', self::TARGET_DATE, 'reminders-due', $patientId));
-        }
+        $this->withFixtures(function (): void {
+            $before = [];
+            foreach (self::PATIENT_IDS as $patientId) {
+                $before[$patientId] = $this->fixtureReminders($patientId);
+                self::assertCount(1, $before[$patientId]);
+                self::assertNotEmpty(test_rules_clinic(0, 'patient_reminder', self::TARGET_DATE, 'reminders-due', $patientId));
+            }
 
-        $first = $this->numberOfPatients(self::PATIENT_IDS[0]) + 1;
-        for ($pass = 0; $pass < 2; $pass++) {
-            foreach ([0, 2, 4] as $offset) {
-                update_reminders(self::TARGET_DATE, '', $first + $offset, min(2, count(self::PATIENT_IDS) - $offset));
+            $first = $this->numberOfPatients(self::PATIENT_IDS[0]) + 1;
+            for ($pass = 0; $pass < 2; $pass++) {
+                foreach ([0, 2, 4] as $offset) {
+                    update_reminders(self::TARGET_DATE, '', $first + $offset, min(2, count(self::PATIENT_IDS) - $offset));
+                }
+                foreach ($before as $patientId => $reminders) {
+                    self::assertSame($reminders, $this->fixtureReminders($patientId));
+                    self::assertSame([], $this->fixtureReminders($patientId, 'unsent'));
+                }
             }
-            foreach ($before as $patientId => $reminders) {
-                self::assertSame($reminders, $this->fixtureReminders($patientId));
-                self::assertSame([], $this->fixtureReminders($patientId, 'unsent'));
-            }
-        }
+        });
     }
 
     public function testEmptyBatchCannotInactivateRemindersOutsideItsScope(): void
     {
-        $before = [];
-        foreach (self::PATIENT_IDS as $patientId) {
-            $before[$patientId] = $this->fixtureReminders($patientId);
-        }
-        $log = update_reminders(self::TARGET_DATE, null, $this->numberOfPatients() + 1, 2);
-        self::assertSame(0, array_sum($log));
-        foreach ($before as $patientId => $reminders) {
-            self::assertSame($reminders, $this->fixtureReminders($patientId));
-        }
+        $this->withFixtures(function (): void {
+            $before = [];
+            foreach (self::PATIENT_IDS as $patientId) {
+                $before[$patientId] = $this->fixtureReminders($patientId);
+            }
+            $log = update_reminders(self::TARGET_DATE, null, $this->numberOfPatients() + 1, 2);
+            self::assertSame(0, array_sum($log));
+            foreach ($before as $patientId => $reminders) {
+                self::assertSame($reminders, $this->fixtureReminders($patientId));
+            }
+        });
     }
 
     /** @param string|array<array-key, int> $scope */
     #[DataProvider('patientScopes')]
     public function testCommaSeparatedAndArrayScopesFetchEveryRequestedPatient(string|array $scope): void
     {
-        $rows = patient_fetch_reminders($scope);
-        self::assertCount(2, $rows);
-        self::assertEqualsCanonicalizing([950001, 950002], array_column($rows, 'pid'));
+        $this->withFixtures(function () use ($scope): void {
+            $rows = patient_fetch_reminders($scope);
+            self::assertCount(2, $rows);
+            self::assertEqualsCanonicalizing([950001, 950002], array_column($rows, 'pid'));
+        });
     }
 
     /**
@@ -144,6 +151,20 @@ final class PatientRemindersTest extends TestCase
         return (int) $count;
     }
 
+    /** @param Closure(): void $test */
+    private function withFixtures(Closure $test): void
+    {
+        try {
+            QueryUtils::inTransaction(function () use ($test): never {
+                $this->createFixtures();
+                $test();
+                throw new ReminderFixtureRollback();
+            });
+        } catch (ReminderFixtureRollback) {
+            // Roll back successful assertions as well; other failures propagate.
+        }
+    }
+
     /** @return list<array<array-key, mixed>> */
     private function fixtureReminders(int $patientId, string $type = ''): array
     {
@@ -155,4 +176,8 @@ final class PatientRemindersTest extends TestCase
         }
         return $fixtures;
     }
+}
+
+final class ReminderFixtureRollback extends RuntimeException
+{
 }

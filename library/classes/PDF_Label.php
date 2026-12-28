@@ -46,18 +46,18 @@ class eFPDF extends FPDF
 {
     public function TextWithRotation($x, $y, $txt, $txt_angle, $font_angle = 0)
     {
-        $font_angle+=90+$txt_angle;
-        $txt_angle*=M_PI/180;
-        $font_angle*=M_PI/180;
+        $font_angle += 90 + $txt_angle;
+        $txt_angle *= M_PI / 180;
+        $font_angle *= M_PI / 180;
 
-        $txt_dx=cos($txt_angle);
-        $txt_dy=sin($txt_angle);
-        $font_dx=cos($font_angle);
-        $font_dy=sin($font_angle);
+        $txt_dx = cos($txt_angle);
+        $txt_dy = sin($txt_angle);
+        $font_dx = cos($font_angle);
+        $font_dy = sin($font_angle);
 
-        $s=sprintf('BT %.2F %.2F %.2F %.2F %.2F %.2F Tm (%s) Tj ET', $txt_dx, $txt_dy, $font_dx, $font_dy, $x*$this->k, ($this->h-$y)*$this->k, $this->_escape($txt));
+        $s = sprintf('BT %.2F %.2F %.2F %.2F %.2F %.2F Tm (%s) Tj ET', $txt_dx, $txt_dy, $font_dx, $font_dy, $x * $this->k, ($this->h - $y) * $this->k, $this->_escape($txt));
         if ($this->ColorFlag) {
-            $s='q '.$this->TextColor.' '.$s.' Q';
+            $s = 'q ' . $this->TextColor . ' ' . $s . ' Q';
         }
         $this->_out($s);
     }
@@ -83,14 +83,14 @@ class PDF_Label extends FPDF
 
     // List of label formats
     public $_Avery_Labels = [
-        '5160' => ['paper-size'=>'letter',  'metric'=>'mm', 'marginLeft'=>1.762,    'marginTop'=>10.7,      'NX'=>3,    'NY'=>10,   'SpaceX'=>3.175,    'SpaceY'=>0,    'width'=>66.675,    'height'=>25.4,     'font-size'=>10],
-        '5161' => ['paper-size'=>'letter',  'metric'=>'mm', 'marginLeft'=>0.967,    'marginTop'=>10.7,      'NX'=>2,    'NY'=>10,   'SpaceX'=>3.967,    'SpaceY'=>0,    'width'=>101.6,     'height'=>25.4,     'font-size'=>10],
-        '5162' => ['paper-size'=>'letter',  'metric'=>'mm', 'marginLeft'=>0.97,     'marginTop'=>20.224,    'NX'=>2,    'NY'=>7,    'SpaceX'=>4.762,    'SpaceY'=>0,    'width'=>100.807,   'height'=>35.72,    'font-size'=>10],
-        '5163' => ['paper-size'=>'letter',  'metric'=>'mm', 'marginLeft'=>1.762,    'marginTop'=>10.7,      'NX'=>2,    'NY'=>5,    'SpaceX'=>3.175,    'SpaceY'=>0,    'width'=>101.6,     'height'=>50.8,     'font-size'=>8],
-        '5164' => ['paper-size'=>'letter',  'metric'=>'in', 'marginLeft'=>0.148,    'marginTop'=>0.5,       'NX'=>2,    'NY'=>3,    'SpaceX'=>0.2031,   'SpaceY'=>0,    'width'=>4.0,       'height'=>3.33,     'font-size'=>12],
-        '8600' => ['paper-size'=>'letter',  'metric'=>'mm', 'marginLeft'=>7.1,      'marginTop'=>19,        'NX'=>3,    'NY'=>10,   'SpaceX'=>9.5,      'SpaceY'=>3.1,  'width'=>66.6,      'height'=>25.4,     'font-size'=>8],
-        'L7163'=> ['paper-size'=>'A4',      'metric'=>'mm', 'marginLeft'=>5,        'marginTop'=>15,        'NX'=>2,    'NY'=>7,    'SpaceX'=>25,       'SpaceY'=>0,    'width'=>99.1,      'height'=>38.1,     'font-size'=>9],
-        '3422' => ['paper-size'=>'A4',      'metric'=>'mm', 'marginLeft'=>0,        'marginTop'=>8.5,       'NX'=>3,    'NY'=>8,    'SpaceX'=>0,        'SpaceY'=>0,    'width'=>70,        'height'=>35,       'font-size'=>9]
+        '5160' => ['paper-size' => 'letter',  'metric' => 'mm', 'marginLeft' => 1.762,    'marginTop' => 10.7,      'NX' => 3,    'NY' => 10,   'SpaceX' => 3.175,    'SpaceY' => 0,    'width' => 66.675,    'height' => 25.4,     'font-size' => 10],
+        '5161' => ['paper-size' => 'letter',  'metric' => 'mm', 'marginLeft' => 0.967,    'marginTop' => 10.7,      'NX' => 2,    'NY' => 10,   'SpaceX' => 3.967,    'SpaceY' => 0,    'width' => 101.6,     'height' => 25.4,     'font-size' => 10],
+        '5162' => ['paper-size' => 'letter',  'metric' => 'mm', 'marginLeft' => 0.97,     'marginTop' => 20.224,    'NX' => 2,    'NY' => 7,    'SpaceX' => 4.762,    'SpaceY' => 0,    'width' => 100.807,   'height' => 35.72,    'font-size' => 10],
+        '5163' => ['paper-size' => 'letter',  'metric' => 'mm', 'marginLeft' => 1.762,    'marginTop' => 10.7,      'NX' => 2,    'NY' => 5,    'SpaceX' => 3.175,    'SpaceY' => 0,    'width' => 101.6,     'height' => 50.8,     'font-size' => 8],
+        '5164' => ['paper-size' => 'letter',  'metric' => 'in', 'marginLeft' => 0.148,    'marginTop' => 0.5,       'NX' => 2,    'NY' => 3,    'SpaceX' => 0.2031,   'SpaceY' => 0,    'width' => 4.0,       'height' => 3.33,     'font-size' => 12],
+        '8600' => ['paper-size' => 'letter',  'metric' => 'mm', 'marginLeft' => 7.1,      'marginTop' => 19,        'NX' => 3,    'NY' => 10,   'SpaceX' => 9.5,      'SpaceY' => 3.1,  'width' => 66.6,      'height' => 25.4,     'font-size' => 8],
+        'L7163' => ['paper-size' => 'A4',      'metric' => 'mm', 'marginLeft' => 5,        'marginTop' => 15,        'NX' => 2,    'NY' => 7,    'SpaceX' => 25,       'SpaceY' => 0,    'width' => 99.1,      'height' => 38.1,     'font-size' => 9],
+        '3422' => ['paper-size' => 'A4',      'metric' => 'mm', 'marginLeft' => 0,        'marginTop' => 8.5,       'NX' => 3,    'NY' => 8,    'SpaceX' => 0,        'SpaceY' => 0,    'width' => 70,        'height' => 35,       'font-size' => 9]
     ];
 
     // Constructor
@@ -102,7 +102,7 @@ class PDF_Label extends FPDF
         } else {
             // Built-in format
             if (!isset($this->_Avery_Labels[$format])) {
-                $this->Error('Unknown label format: '.$format);
+                $this->Error('Unknown label format: ' . $format);
             }
             $Tformat = $this->_Avery_Labels[$format];
         }
@@ -113,8 +113,8 @@ class PDF_Label extends FPDF
         $this->SetFont('Arial');
         $this->SetMargins(0, 0);
         $this->SetAutoPageBreak(false);
-        $this->_COUNTX = $posX-2;
-        $this->_COUNTY = $posY-1;
+        $this->_COUNTX = $posX - 2;
+        $this->_COUNTY = $posY - 1;
     }
 
     public function _Set_Format($format)
@@ -148,9 +148,9 @@ class PDF_Label extends FPDF
     // Give the line height for a given font size
     public function _Get_Height_Chars($pt)
     {
-        $a = [6=>2, 7=>2.5, 8=>3, 9=>4, 10=>5, 11=>6, 12=>7, 13=>8, 14=>9, 15=>10];
+        $a = [6 => 2, 7 => 2.5, 8 => 3, 9 => 4, 10 => 5, 11 => 6, 12 => 7, 13 => 8, 14 => 9, 15 => 10];
         if (!isset($a[$pt])) {
-            $this->Error('Invalid font size: '.$pt);
+            $this->Error('Invalid font size: ' . $pt);
         }
         return $this->_Convert_Metric($a[$pt], 'mm');
     }
@@ -169,17 +169,17 @@ class PDF_Label extends FPDF
         $this->_COUNTX++;
         if ($this->_COUNTX == $this->_X_Number) {
             // Row full, we start a new one
-            $this->_COUNTX=0;
+            $this->_COUNTX = 0;
             $this->_COUNTY++;
             if ($this->_COUNTY == $this->_Y_Number) {
                 // End of page reached, we start a new one
-                $this->_COUNTY=0;
+                $this->_COUNTY = 0;
                 $this->AddPage();
             }
         }
 
-        $_PosX = $this->_Margin_Left + $this->_COUNTX*($this->_Width+$this->_X_Space) + $this->_Padding;
-        $_PosY = $this->_Margin_Top + $this->_COUNTY*($this->_Height+$this->_Y_Space) + $this->_Padding;
+        $_PosX = $this->_Margin_Left + $this->_COUNTX * ($this->_Width + $this->_X_Space) + $this->_Padding;
+        $_PosY = $this->_Margin_Top + $this->_COUNTY * ($this->_Height + $this->_Y_Space) + $this->_Padding;
         $this->SetXY($_PosX, $_PosY);
         $this->MultiCell($this->_Width - $this->_Padding, $this->_Line_Height, $text, 0, 'L');
     }
