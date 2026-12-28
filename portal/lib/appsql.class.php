@@ -228,4 +228,4 @@ class ApplicationTable
         $patient_id = (is_string($patient_id) || is_int($patient_id)) && $patient_id !== '' ? intval($patient_id) : null;
         EventAuditLogger::getInstance()->recordLogItem($success, $event, $user, $groupname, $comments, $patient_id, null, $log_from, null, $ccda_doc_id, $user_notes);
     }
-}// app query class
+}

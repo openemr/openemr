@@ -981,7 +981,7 @@ class CarecoordinationTable
                 $document_id]);
         }
         return true;
-    } // insert_patient
+    }
 
     /** The patient a document was given to, or 0 for none. */
     private function documentPatientId(int $documentId): int
