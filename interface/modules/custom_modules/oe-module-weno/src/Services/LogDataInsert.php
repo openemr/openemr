@@ -25,18 +25,18 @@ class LogDataInsert
 
     /**
      * @param array<string, mixed> $insertdata
-     * @return true|string true when the row was written, otherwise the database error
+     * @return bool true when the row was written, false when the database rejected it
      */
-    public function insertPrescriptions(array $insertdata): bool|string
+    public function insertPrescriptions(array $insertdata): bool
     {
         return $this->prescriptionLog->insert($insertdata);
     }
 
     /**
      * @param array<string, mixed> $updatedata
-     * @return true|string true when the statement ran, otherwise the database error
+     * @return bool true when the statement ran, false when the database rejected it
      */
-    public function updatePrescriptions(array $updatedata): bool|string
+    public function updatePrescriptions(array $updatedata): bool
     {
         return $this->prescriptionLog->update($updatedata);
     }

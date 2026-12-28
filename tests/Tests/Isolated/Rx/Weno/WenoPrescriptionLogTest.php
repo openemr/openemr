@@ -8,7 +8,7 @@
  * the prescriptions.substitute codes (1 allowed, 2 not allowed, 0 not stated).
  *
  * Saves report a database failure to the import instead of ending the request, so the
- * import can count the row as not saved.
+ * import can count the row as not saved. The database error goes only to the server log.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -27,6 +27,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 #[Group('isolated')]
 #[Group('weno')]
@@ -103,14 +104,22 @@ class WenoPrescriptionLogTest extends TestCase
     }
 
     #[Test]
-    public function aFailedWriteIsReportedNotThrown(): void
+    public function aFailedWriteIsLoggedAndReportedNotThrown(): void
     {
-        $fail = static function (string $sql): never {
-            throw new SqlQueryException($sql, 'synthetic database failure');
+        $failure = new SqlQueryException('INSERT', 'synthetic database failure');
+        $fail = static function () use ($failure): never {
+            throw $failure;
         };
-        $log = new WenoPrescriptionLog($fail, $fail);
-        $this->assertSame('synthetic database failure', $log->insert(self::row()));
-        $this->assertSame('synthetic database failure', $log->update(self::row()));
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(2))
+            ->method('error')
+            ->with(
+                'Could not save a prescription from the WENO log',
+                ['messageId' => 'message-guid', 'exception' => $failure]
+            );
+        $log = new WenoPrescriptionLog($fail, $fail, $logger);
+        $this->assertFalse($log->insert(self::row()));
+        $this->assertFalse($log->update(self::row()));
     }
 
     #[Test]

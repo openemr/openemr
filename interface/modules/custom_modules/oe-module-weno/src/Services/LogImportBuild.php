@@ -141,11 +141,12 @@ class LogImportBuild
                 $written = $is_saved > 0
                     ? $loginsert->updatePrescriptions($insertdata)
                     : $loginsert->insertPrescriptions($insertdata);
-                if ($written !== true) {
+                if (!$written) {
                     ++$failedCnt;
+                    // The report can be downloaded and shared, so the database error stays in the server log.
                     $wenoLog->insertWenoLog(
                         "Sync Report",
-                        xl("Prescription not saved") . " " . text($rowMessageId) . ": " . text((string) $written)
+                        xl("Prescription not saved") . " " . text($rowMessageId) . ": " . xl("see the server error log.")
                     );
                 } elseif ($is_saved > 0) {
                     if (trim($line[7] ?? '') === 'True') {

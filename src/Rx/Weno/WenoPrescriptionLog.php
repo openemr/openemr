@@ -4,7 +4,8 @@
  * Saves prescriptions from the WENO prescription log and maps its columns.
  *
  * Writes use the throwing QueryUtils API, so a failed row is reported to the
- * import instead of ending the request in HelpfulDie().
+ * import instead of ending the request in HelpfulDie(). The database error goes
+ * only to the server log: it holds SQL and can repeat values from the row.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -17,8 +18,10 @@ declare(strict_types=1);
 
 namespace OpenEMR\Rx\Weno;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use Psr\Log\LoggerInterface;
 
 final readonly class WenoPrescriptionLog
 {
@@ -33,14 +36,20 @@ final readonly class WenoPrescriptionLog
     /** @var \Closure(string, list<mixed>): mixed */
     private \Closure $statementQuery;
 
+    private LoggerInterface $logger;
+
     /**
      * @param ?\Closure(string, list<mixed>): mixed $insertQuery defaults to QueryUtils::sqlInsert()
      * @param ?\Closure(string, list<mixed>): mixed $statementQuery defaults to QueryUtils::sqlStatementThrowException()
      */
-    public function __construct(?\Closure $insertQuery = null, ?\Closure $statementQuery = null)
-    {
+    public function __construct(
+        ?\Closure $insertQuery = null,
+        ?\Closure $statementQuery = null,
+        ?LoggerInterface $logger = null,
+    ) {
         $this->insertQuery = $insertQuery ?? QueryUtils::sqlInsert(...);
         $this->statementQuery = $statementQuery ?? QueryUtils::sqlStatementThrowException(...);
+        $this->logger = $logger ?? ServiceContainer::getLogger();
     }
 
     /**
@@ -61,9 +70,9 @@ final readonly class WenoPrescriptionLog
 
     /**
      * @param array<string, mixed> $row
-     * @return true|string true when the row was written, otherwise the database error
+     * @return bool true when the row was written, false when the database rejected it
      */
-    public function insert(array $row): true|string
+    public function insert(array $row): bool
     {
         try {
             ($this->insertQuery)(
@@ -73,7 +82,8 @@ final readonly class WenoPrescriptionLog
                 [...self::values($row), $row['prescriptionguid'] ?? null]
             );
         } catch (SqlQueryException $e) {
-            return $e->getMessage();
+            $this->logFailure($row, $e);
+            return false;
         }
         return true;
     }
@@ -82,9 +92,9 @@ final readonly class WenoPrescriptionLog
      * Updates the prescription saved for this WENO message (matched by indication).
      *
      * @param array<string, mixed> $row
-     * @return true|string true when the statement ran, otherwise the database error
+     * @return bool true when the statement ran, false when the database rejected it
      */
-    public function update(array $row): true|string
+    public function update(array $row): bool
     {
         try {
             ($this->statementQuery)(
@@ -94,9 +104,21 @@ final readonly class WenoPrescriptionLog
                 [...self::values($row), $row['prescriptionguid'] ?? null]
             );
         } catch (SqlQueryException $e) {
-            return $e->getMessage();
+            $this->logFailure($row, $e);
+            return false;
         }
         return true;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private function logFailure(array $row, SqlQueryException $e): void
+    {
+        $this->logger->error('Could not save a prescription from the WENO log', [
+            'messageId' => $row['prescriptionguid'] ?? null,
+            'exception' => $e,
+        ]);
     }
 
     /**
