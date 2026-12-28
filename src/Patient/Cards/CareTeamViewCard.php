@@ -72,9 +72,6 @@ class CareTeamViewCard extends CardModel
         $this->careTeamService = $service;
     }
 
-    /**
-     * @return array
-     */
     public function getViewArgs(): string
     {
         return self::TEMPLATE_FILE;

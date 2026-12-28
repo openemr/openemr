@@ -476,6 +476,7 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
   - `getString($key)` instead of `(string) get($key)`
   - `getInt($key)` instead of `(int) get($key)`
   - `getBoolean($key)` instead of `(bool) get($key)`
+  - `getArray($key)` instead of `(array) get($key)`
   - `getKernel()` for the Kernel instance
   - Check the parent class for more: `getAlpha()`, `getAlnum()`, `getDigits()`, `getEnum()`
 

@@ -2333,9 +2333,6 @@ class CdaTemplateImportDispose
     }
 
 
-    /**
-     * @return int|mixed
-     */
     public function findClosestEncounterWithForm($item_date, $item_pid, $form = ''): int
     {
         $item_date = !empty($item_date) ? date('Y-m-d 23:59:59', strtotime((string) $item_date)) : null;

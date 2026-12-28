@@ -21,6 +21,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
+use Symfony\Component\DomCrawler\Crawler;
 
 use function Symfony\Component\String\u;
 
@@ -31,9 +32,14 @@ final class DocumentAccessTest extends TestCase
 
     private const CONTROLLER = '/controller.php';
     private const UPLOAD = '/library/ajax/upload.php';
+    private const REPORT = '/interface/patient_file/report/custom_report.php';
+    private const IMPORT = '/interface/modules/zend_modules/public/carecoordination/import';
+
+    private const CLINICAL_DOCUMENT = __DIR__ . '/../data/Services/Modules/CareCoordination/Model/CcdaServiceDocumentRequestor/ccda-example-response1.xml';
 
     private const DOCUMENTS = 'Documents (write,addonly optional)';
     private const DEMOGRAPHICS = 'Demographics (write,addonly optional)';
+    private const PATIENT_REPORT = 'Patient Report';
 
     /** Stock category that takes document access. */
     private const MEDICAL_RECORD = '3';
@@ -192,6 +198,31 @@ final class DocumentAccessTest extends TestCase
         $this->assertShows($this->retrieve($http, $pid, $document), $secret, 'the document, still in its category');
     }
 
+    /**
+     * Documents uploaded before their patient is known belong to patient 0 until they are moved.
+     */
+    #[Test]
+    public function aDocumentWithoutAPatientMovesToOne(): void
+    {
+        $destination = $this->addPatient($this->admin, $this->adminToken);
+        $filename = self::letters() . '.txt';
+        $document = $this->upload('00', self::MEDICAL_RECORD, $filename, 'Contents');
+        $username = $this->addUserHolding($this->admin, $this->adminToken, 'write', [self::DOCUMENTS]);
+        [$http] = $this->signIn($username, self::CLINICIAN_PASSWORD);
+        $fields = ['new_category_id' => '', 'new_patient_id' => $destination];
+        foreach ([$destination, ''] as $wrong) {
+            $this->assertSame(403, $this->act($http, 'move', $wrong, $document, $fields)->getStatusCode(), "patient ID '$wrong'");
+        }
+        $page = $http->get($this->baseUrl . self::CONTROLLER . '?document&view&patient_id=0&document_id=' . $document . '&');
+        $form = (new Crawler((string)$page->getBody()))->filterXPath('//form[@name="document_move"]');
+        $this->assertCount(1, $form, 'the document page has a move form');
+
+        $moved = $http->post($this->baseUrl . $form->attr('action'), ['form_params' => $fields]);
+
+        $this->assertSame(200, $moved->getStatusCode(), 'move');
+        $this->assertSame($document, $this->documentIdFor($destination, $filename), "the patient's list");
+    }
+
     #[Test]
     public function aDocumentThatDoesNotExistDoesNotMove(): void
     {
@@ -290,16 +321,18 @@ final class DocumentAccessTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string, string, bool, bool}>
+     * @return array<string, array{string, string, bool, bool, bool}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function viewerPermissions(): array
     {
         return [
-            'no document access' => ['write', self::DEMOGRAPHICS, false, false],
-            'documents at view' => ['view', self::DOCUMENTS, true, false],
-            'documents at write' => ['write', self::DOCUMENTS, true, true],
+            'no document access' => ['write', self::DEMOGRAPHICS, true, false, false],
+            'documents at view' => ['view', self::DOCUMENTS, true, true, false],
+            'documents at write' => ['write', self::DOCUMENTS, true, true, true],
+            'no document access, a document without a patient' => ['write', self::DEMOGRAPHICS, false, false, false],
+            'documents at write, a document without a patient' => ['write', self::DOCUMENTS, false, true, true],
         ];
     }
 
@@ -308,11 +341,14 @@ final class DocumentAccessTest extends TestCase
     public function dicomViewerSettingsTakeDocumentAccess(
         string $returnValue,
         string $permission,
+        bool $hasPatient,
         bool $reads,
         bool $saves,
     ): void {
-        $pid = $this->addPatient($this->admin, $this->adminToken);
-        $document = $this->upload($pid, self::PATIENT_ID_CARD, self::letters() . '.txt', 'Contents');
+        $pid = $hasPatient ? $this->addPatient($this->admin, $this->adminToken) : '00';
+        // The server knows a DICOM file by this marker after the first 128 bytes.
+        $image = str_repeat("\0", 128) . 'DICM' . str_repeat("\0", 128);
+        $document = $this->upload($pid, self::PATIENT_ID_CARD, self::letters() . '.dcm', $image);
         $original = 'Original ' . self::letters();
         $this->viewerSettings($this->admin, $this->adminToken, 'save', $document, $original);
         $permissions = [self::DEMOGRAPHICS, $permission];
@@ -325,6 +361,7 @@ final class DocumentAccessTest extends TestCase
 
         if ($reads) {
             $this->assertShows($read, $original, 'read');
+            $this->assertStringStartsWith('text/plain', $read->getHeaderLine('Content-Type'), 'not a page');
         } else {
             $this->assertRefused($read, 403, $original, 'read');
         }
@@ -343,5 +380,94 @@ final class DocumentAccessTest extends TestCase
             $response = $this->viewerSettings($this->admin, $this->adminToken, $action, '999999999', 'Settings');
             $this->assertSame(403, $response->getStatusCode(), $action);
         }
+    }
+
+    /**
+     * An unassigned document can keep something else where the settings are saved: a C-CDA waiting to
+     * be imported keeps its validation report there.
+     */
+    #[Test]
+    public function anotherKindOfDocumentWithoutAPatientHasNoViewerSettings(): void
+    {
+        $document = $this->upload('00', self::MEDICAL_RECORD, self::letters() . '.txt', 'Contents');
+
+        foreach (['save', 'fetch'] as $action) {
+            $response = $this->viewerSettings($this->admin, $this->adminToken, $action, $document, 'Settings');
+            $this->assertSame(403, $response->getStatusCode(), $action);
+        }
+    }
+
+    /**
+     * The server takes any file with the DICOM marker after the first 128 bytes for a DICOM image,
+     * and a C-CDA can have it there in a comment. Once imported, its validation report is where the
+     * settings are saved.
+     */
+    #[Test]
+    public function anImportedClinicalDocumentHasNoViewerSettings(): void
+    {
+        $sample = file_get_contents(self::CLINICAL_DOCUMENT);
+        $this->assertIsString($sample);
+        $declaration = '<?xml version="1.0" encoding="UTF-8"?>';
+        $this->assertStringStartsWith($declaration, $sample);
+        $contents = str_pad($declaration . '<!--', 128) . 'DICM-->' . substr($sample, strlen($declaration));
+        $document = $this->upload('00', self::MEDICAL_RECORD, self::letters() . '.xml', $contents);
+        $before = $this->viewerSettings($this->admin, $this->adminToken, 'fetch', $document);
+        $this->assertSame(200, $before->getStatusCode(), 'stored as a DICOM image');
+
+        $import = $this->admin->get($this->baseUrl . self::IMPORT, ['query' => [
+            'document_id' => $document, 'csrf_token_form' => $this->adminToken,
+        ]]);
+        $this->assertSame('{"imported":true}', trim((string)$import->getBody()), 'the import');
+
+        foreach (['save', 'fetch'] as $action) {
+            $response = $this->viewerSettings($this->admin, $this->adminToken, $action, $document, 'Settings');
+            $this->assertSame(403, $response->getStatusCode(), $action);
+        }
+    }
+
+    /**
+     * The report picks the link by the file's extension. The stock list of upload types has no BMP
+     * or TIFF, so both cases upload a PNG, and the second one comes back as a JPEG.
+     *
+     * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function reportImages(): array
+    {
+        return [
+            'an image' => ['.png', 'image/png'],
+            'a file the server converts to an image' => ['.bmp', 'image/jpeg'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('reportImages')]
+    public function thePatientReportsImagesOpen(string $extension, string $type): void
+    {
+        $pid = $this->addPatient($this->admin, $this->adminToken);
+        $image = (string)$this->admin->get($this->baseUrl . '/public/images/patient-picture-default.png')->getBody();
+        $document = $this->upload($pid, self::MEDICAL_RECORD, self::letters() . $extension, $image);
+        $username = $this->addUserHolding(
+            $this->admin,
+            $this->adminToken,
+            'view',
+            [self::DEMOGRAPHICS, self::DOCUMENTS, self::PATIENT_REPORT],
+        );
+        [$http, $token] = $this->signIn($username, self::CLINICIAN_PASSWORD);
+        $http->get($this->baseUrl . '/interface/patient_file/summary/demographics.php', ['query' => [
+            'set_pid' => $pid, 'csrf_token_form' => $token,
+        ]]);
+
+        $report = $http->post($this->baseUrl . self::REPORT, ['form_params' => ['documents' => [$document]]]);
+
+        $images = (new Crawler((string)$report->getBody()))->filterXPath('//img[contains(@src, "document_id=' . $document . '")]');
+        $this->assertCount(1, $images, 'the report shows the document');
+        $opened = $http->get($this->baseUrl . $images->attr('src'));
+        $this->assertSame(200, $opened->getStatusCode(), 'the image opens');
+        $this->assertStringContainsString($type, $opened->getHeaderLine('Content-Type'), 'the type the server names');
+        $size = getimagesizefromstring((string)$opened->getBody());
+        $this->assertIsArray($size, 'the body is an image');
+        $this->assertSame($type, $size['mime'], 'the type of the image');
     }
 }
