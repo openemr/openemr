@@ -441,8 +441,9 @@ function getContent()
                             $medListService = new ActiveMedicationListService();
                             $includePrescriptions = !OEGlobalsBag::getInstance()->getBoolean('disable_prescriptions')
                                 && AclMain::aclCheckCore('patients', 'rx');
-                            $activeMeds = $medListService->getActiveList($pid, $includePrescriptions);
-                            $inactiveMeds = $medListService->getInactiveList($pid, $activeMeds, $includePrescriptions);
+                            $medSnapshot = $medListService->getListsSnapshot($pid, $includePrescriptions);
+                            $activeMeds = $medSnapshot['active'];
+                            $inactiveMeds = $medSnapshot['inactive'];
                             $medDate = static fn (?string $d): string => ActiveMedicationListService::formatListDate(
                                 $d,
                                 static fn (string $raw) => oeFormatShortDate($raw)
@@ -710,7 +711,10 @@ function getContent()
                             "( SELECT id AS lists_medication_id, list_id, drug_dosage_instructions " .
                             "FROM lists_medication ) medications ON medications.list_id = id " .
                             "WHERE id = ?", [$rowid]);
-                        if (($irow['type'] ?? '') === 'medication' && !AclMain::aclCheckIssue('medication')) {
+                        if (
+                            ($irow['type'] ?? '') === 'medication'
+                            && (!AclMain::aclCheckCore('patients', 'med') || !AclMain::aclCheckIssue('medication'))
+                        ) {
                             continue;
                         }
                         $diagnosis = $irow['diagnosis'];

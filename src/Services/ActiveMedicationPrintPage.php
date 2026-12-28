@@ -34,14 +34,27 @@ final class ActiveMedicationPrintPage
      */
     public static function mayOpen(): bool
     {
-        if (OEGlobalsBag::getInstance()->getInt('gbl_print_log_option') === 1) {
+        return self::mayOpenWith(
+            OEGlobalsBag::getInstance()->getInt('gbl_print_log_option'),
+            static fn (string $section, string $value): bool => AclMain::aclCheckCore($section, $value),
+            static fn (string $issue): bool => AclMain::aclCheckIssue($issue),
+        );
+    }
+
+    /**
+     * @param callable(string, string): bool $aclCore
+     * @param callable(string): bool $aclIssue
+     */
+    public static function mayOpenWith(int $printLogOption, callable $aclCore, callable $aclIssue): bool
+    {
+        if ($printLogOption === 1) {
             return false;
         }
-        if (!AclMain::aclCheckCore('patients', 'demo') || !AclMain::aclCheckCore('patients', 'med')) {
+        if (!$aclCore('patients', 'demo') || !$aclCore('patients', 'med')) {
             return false;
         }
 
-        return AclMain::aclCheckIssue('medication');
+        return $aclIssue('medication');
     }
 
     /**
@@ -74,8 +87,9 @@ final class ActiveMedicationPrintPage
         $includePrescriptions = !OEGlobalsBag::getInstance()->getBoolean('disable_prescriptions')
             && AclMain::aclCheckCore('patients', 'rx');
         $service = new ActiveMedicationListService();
-        $active = $service->getActiveList($pid, $includePrescriptions);
-        $inactive = $service->getInactiveList($pid, $active, $includePrescriptions);
+        $snapshot = $service->getListsSnapshot($pid, $includePrescriptions);
+        $active = $snapshot['active'];
+        $inactive = $snapshot['inactive'];
         $formatMedDate = static fn (?string $d): string => ActiveMedicationListService::formatListDate(
             $d,
             static fn (string $raw) => oeFormatShortDate($raw)
@@ -131,11 +145,31 @@ final class ActiveMedicationPrintPage
     /**
      * Name columns for the print page. A missing row is empty.
      *
+     * Normalize a database row from patient_data into a string-keyed array.
+     *
+     * @return array<string, mixed>
+     */
+    public static function normalizePatientRow(mixed $record): array
+    {
+        if (!is_array($record)) {
+            return [];
+        }
+        $patient = [];
+        foreach ($record as $column => $value) {
+            if (!is_string($column)) {
+                continue;
+            }
+            $patient[$column] = $value;
+        }
+
+        return $patient;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private static function patientRow(int $pid): array
     {
-        $patient = [];
         $record = QueryUtils::querySingleRow(
             <<<'SQL'
             SELECT
@@ -150,16 +184,6 @@ final class ActiveMedicationPrintPage
             SQL,
             [$pid],
         );
-        if (!is_array($record)) {
-            return [];
-        }
-        foreach ($record as $column => $value) {
-            if (!is_string($column)) {
-                continue;
-            }
-            $patient[$column] = $value;
-        }
-
-        return $patient;
+        return self::normalizePatientRow($record);
     }
 }

@@ -614,7 +614,7 @@ final class ActiveMedicationListServiceTest extends TestCase
                 ],
             ]
         );
-        $this->assertSame('1 take with food', $rows[0]['dose']);
+        $this->assertSame('1 take with food 10 mg', $rows[0]['dose']);
         $this->assertSame('', $rows[0]['comments']);
     }
 
@@ -819,5 +819,98 @@ final class ActiveMedicationListServiceTest extends TestCase
         $this->assertSame('issue', $rows[0]['source']);
         $this->assertSame('from the chart', $rows[0]['comments']);
         $this->assertNull($rows[0]['start']);
+    }
+
+    public function testWhitespaceDifferencesInDoseAndNameAreDeduplicated(): void
+    {
+        $rows = ActiveMedicationListService::merge(
+            [],
+            [
+                [
+                    'drug' => 'Metformin',
+                    'dosage' => '',
+                    'drug_dosage_instructions' => '500 mg BID',
+                    'start_date' => '2026-01-01',
+                ],
+                [
+                    'drug' => '  metformin  ',
+                    'dosage' => '',
+                    'drug_dosage_instructions' => '500 mg  bid',
+                    'start_date' => '2026-01-02',
+                ],
+            ],
+        );
+
+        $this->assertCount(1, $rows);
+    }
+
+    public function testWarfarinDifferentStrengthsWithSameInstructionsAreNotCollapsed(): void
+    {
+        $rows = ActiveMedicationListService::merge(
+            [],
+            [
+                [
+                    'drug' => 'Warfarin',
+                    'dosage' => '1',
+                    'size' => '5',
+                    'unit_title' => 'mg',
+                    'drug_dosage_instructions' => 'Take 1 tablet daily',
+                    'start_date' => '2026-01-01',
+                ],
+                [
+                    'drug' => 'Warfarin',
+                    'dosage' => '1',
+                    'size' => '10',
+                    'unit_title' => 'mg',
+                    'drug_dosage_instructions' => 'Take 1 tablet daily',
+                    'start_date' => '2026-01-02',
+                ],
+            ],
+        );
+
+        $this->assertCount(2, $rows);
+        $doses = array_column($rows, 'dose');
+        $this->assertContains('1 Take 1 tablet daily 5 mg', $doses);
+        $this->assertContains('1 Take 1 tablet daily 10 mg', $doses);
+    }
+
+    public function testNameKeyHandlesInvalidUtf8WithoutThrowing(): void
+    {
+        $rows = ActiveMedicationListService::merge(
+            [],
+            [
+                [
+                    'drug' => "Drug\xFF  Alpha",
+                    'dosage' => '',
+                    'drug_dosage_instructions' => '500 mg BID',
+                    'start_date' => '2026-01-01',
+                ],
+                [
+                    'drug' => "drug\xFF alpha",
+                    'dosage' => '',
+                    'drug_dosage_instructions' => '500 mg  bid',
+                    'start_date' => '2026-01-02',
+                ],
+            ],
+        );
+
+        $this->assertCount(1, $rows);
+    }
+
+    public function testPartitionByActiveSplitsSingleQueryRows(): void
+    {
+        $rows = [
+            ['title' => 'Aspirin', 'is_active' => 1],
+            ['title' => 'Ibuprofen', 'is_active' => '1'],
+            ['title' => 'OldMed', 'is_active' => 0],
+            ['title' => 'LegacyMed'],
+        ];
+        $parts = ActiveMedicationListService::partitionByActive($rows);
+        $this->assertCount(2, $parts['active']);
+        $this->assertCount(2, $parts['inactive']);
+        $this->assertSame('Aspirin', $parts['active'][0]['title']);
+        $this->assertSame('Ibuprofen', $parts['active'][1]['title']);
+        $this->assertSame('OldMed', $parts['inactive'][0]['title']);
+        $this->assertSame('LegacyMed', $parts['inactive'][1]['title']);
     }
 }

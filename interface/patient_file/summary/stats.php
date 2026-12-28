@@ -232,9 +232,10 @@ foreach ($ISSUE_TYPES as $key => $arr) {
             $medPid = ActiveMedicationListService::requestedPatientId(null, $pid);
             $includePrescriptions = !OEGlobalsBag::getInstance()->getBoolean('disable_prescriptions')
                 && AclMain::aclCheckCore('patients', 'rx');
-            $activeMeds = $medListService->getActiveList($medPid, $includePrescriptions);
+            $medSnapshot = $medListService->getListsSnapshot($medPid, $includePrescriptions);
+            $activeMeds = $medSnapshot['active'];
             $viewArgs['list'] = $activeMeds;
-            $viewArgs['inactiveCount'] = count($medListService->getInactiveList($medPid, $activeMeds, $includePrescriptions));
+            $viewArgs['inactiveCount'] = count($medSnapshot['inactive']);
             $viewArgs['printPid'] = $medPid;
             $viewArgs['showPrint'] = OEGlobalsBag::getInstance()->getInt('gbl_print_log_option') !== 1;
             $viewArgs['prescriptionsHidden'] = !$includePrescriptions;

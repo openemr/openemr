@@ -1204,7 +1204,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     $medListService = new ActiveMedicationListService();
                     $includePrescriptions = !OEGlobalsBag::getInstance()->getBoolean('disable_prescriptions')
                         && AclMain::aclCheckCore('patients', 'rx');
-                    $activeMeds = $medListService->getActiveList($carePlanCardPid, $includePrescriptions);
+                    $medSnapshot = $medListService->getListsSnapshot($carePlanCardPid, $includePrescriptions);
+                    $activeMeds = $medSnapshot['active'];
                     $id = 'medication_ps_expand';
                     $viewArgs = [
                         'title' => xl('Medications'),
@@ -1214,7 +1215,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                         'linkMethod' => "javascript",
                         'list' => $activeMeds,
-                        'inactiveCount' => count($medListService->getInactiveList($carePlanCardPid, $activeMeds, $includePrescriptions)),
+                        'inactiveCount' => count($medSnapshot['inactive']),
                         'listTouched' => (is_int($pid) || is_string($pid)) && PatientIssuesService::getListTouch($pid, 'medication') !== null,
                         'scrollLongList' => OEGlobalsBag::getInstance()->getBoolean('gbl_dashboard_scroll_long_lists'),
                         'auth' => true,

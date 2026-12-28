@@ -352,7 +352,7 @@ SQL,
         $dosage = self::cell($row['dosage'] ?? null);
         $instructions = self::cell($row['drug_dosage_instructions'] ?? null);
         if ($instructions !== '') {
-            return self::joinParts([$dosage, $instructions]);
+            return self::joinParts([$dosage, $instructions, self::strength($row)]);
         }
 
         return self::joinParts([
@@ -487,6 +487,138 @@ SQL,
     }
 
     /**
+     * Partition rows tagged with an is_active column into active and inactive lists.
+     *
+     * @param list<array<mixed>> $rows
+     * @return array{active: list<array<mixed>>, inactive: list<array<mixed>>}
+     */
+    public static function partitionByActive(array $rows): array
+    {
+        $active = [];
+        $inactive = [];
+        foreach ($rows as $row) {
+            if (($row['is_active'] ?? 0) == 1) {
+                $active[] = $row;
+            } else {
+                $inactive[] = $row;
+            }
+        }
+
+        return [
+            'active' => $active,
+            'inactive' => $inactive,
+        ];
+    }
+
+    /**
+     * Read both active and inactive medication lists using a single query per table
+     * so each table is read consistently without relying on transaction isolation or
+     * starting nested transactions.
+     *
+     * @return array{active: list<array{source: string, title: string, dose: string, start: ?string, end: ?string, comments: string}>, inactive: list<array{source: string, title: string, dose: string, start: ?string, end: ?string, comments: string}>}
+     */
+    public function getListsSnapshot(int $pid, bool $includePrescriptions = true): array
+    {
+        $hide = $this->hideUploadedErx() ? 1 : 0;
+        $issueRows = QueryUtils::fetchRecords(
+            <<<'SQL'
+SELECT
+    l.title,
+    l.begdate,
+    l.enddate,
+    l.comments,
+    m.drug_dosage_instructions,
+    CASE
+        WHEN
+            l.activity = 1
+            AND COALESCE(l.outcome, 0) != 1
+            AND (
+                l.enddate IS NULL OR l.enddate = '0000-00-00'
+                OR l.enddate = '0000-00-00 00:00:00' OR l.enddate > NOW()
+            )
+        THEN 1
+        ELSE 0
+    END AS is_active
+FROM lists l
+LEFT JOIN lists_medication m ON m.list_id = l.id
+WHERE
+    l.pid = ? AND l.type = 'medication'
+    AND (? = 0 OR l.erx_uploaded != '1')
+ORDER BY l.begdate, l.id
+SQL,
+            [$pid, $hide]
+        );
+        $partitionedIssues = self::partitionByActive($issueRows);
+
+        $activePrescriptions = [];
+        $inactivePrescriptions = [];
+        if ($includePrescriptions) {
+            $rxRows = self::translateListTitles(QueryUtils::fetchRecords(
+                <<<'SQL'
+SELECT
+    p.drug,
+    p.dosage,
+    p.drug_dosage_instructions,
+    p.start_date,
+    p.end_date,
+    p.note,
+    p.size,
+    form_opt.title AS form_title,
+    interval_opt.title AS interval_title,
+    unit_opt.title AS unit_title,
+    CASE
+        WHEN
+            p.active = '1'
+            AND (
+                p.end_date IS NULL
+                OR p.end_date = '0000-00-00'
+                OR p.end_date = '0000-00-00 00:00:00'
+                OR p.end_date >= CURDATE()
+            )
+        THEN 1
+        ELSE 0
+    END AS is_active
+FROM prescriptions p
+LEFT JOIN list_options AS form_opt
+    ON
+        form_opt.list_id = 'drug_form'
+        AND p.form > 0
+        AND form_opt.option_id = CAST(p.form AS CHAR)
+LEFT JOIN list_options AS interval_opt
+    ON
+        interval_opt.list_id = 'drug_interval'
+        AND p.`interval` > 0
+        AND interval_opt.option_id = CAST(p.`interval` AS CHAR)
+LEFT JOIN list_options AS unit_opt
+    ON
+        unit_opt.list_id = 'drug_units'
+        AND p.unit > 0
+        AND unit_opt.option_id = CAST(p.unit AS CHAR)
+WHERE
+    p.patient_id = ?
+    AND (? = 0 OR p.erx_uploaded != '1')
+ORDER BY p.start_date, p.id
+SQL,
+                [$pid, $hide]
+            ));
+            $partitionedRx = self::partitionByActive($rxRows);
+            $activePrescriptions = $partitionedRx['active'];
+            $inactivePrescriptions = $partitionedRx['inactive'];
+        }
+
+        $active = self::merge($partitionedIssues['active'], $activePrescriptions);
+        $inactive = self::excludeListedNames(
+            self::merge($partitionedIssues['inactive'], $inactivePrescriptions),
+            $active
+        );
+
+        return [
+            'active' => $active,
+            'inactive' => $inactive,
+        ];
+    }
+
+    /**
      * True when Globals hide uploaded eRx medications.
      */
     private function hideUploadedErx(): bool
@@ -500,7 +632,8 @@ SQL,
      */
     private static function nameKey(string $title): string
     {
-        return mb_strtoupper($title, 'UTF-8');
+        $pattern = mb_check_encoding($title, 'UTF-8') ? '/\s+/u' : '/\s+/';
+        return mb_strtoupper(trim(Preg::replace($pattern, ' ', $title)), 'UTF-8');
     }
 
     /**
