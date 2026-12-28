@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 
 final class ControllerActionTest extends TestCase
 {
-    public static function setUpBeforeClass(): void
+    protected function setUp(): void
     {
         $srcDir = dirname(__DIR__, 4) . '/library';
         $GLOBALS['srcdir'] = $srcDir;
@@ -64,7 +64,10 @@ final class ControllerActionTest extends TestCase
 
         try {
             $controller->run();
+            // @codeCoverageIgnoreStart
+            // Runs only if the endpoint fails to refuse the request.
             $this->fail('the request was not refused');
+            // @codeCoverageIgnoreEnd
         } catch (\InvalidArgumentException) {
             $this->assertSame([], $controller->calls);
         }

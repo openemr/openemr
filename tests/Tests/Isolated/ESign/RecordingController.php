@@ -49,11 +49,13 @@ final class RecordingController extends Abstract_Controller
         $this->calls[] = __FUNCTION__;
     }
 
+    /** @codeCoverageIgnore Runs only if the endpoint fails to refuse it. */
     public function publicHelper(): void
     {
         $this->calls[] = __FUNCTION__;
     }
 
+    /** @codeCoverageIgnore Runs only if the endpoint fails to refuse it. */
     protected function protectedHelper(): void
     {
         $this->calls[] = __FUNCTION__;
