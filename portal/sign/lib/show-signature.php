@@ -13,13 +13,14 @@
  */
 
 // Need to unwrap data to ensure user/patient is authorized
-$data = json_decode(file_get_contents("php://input"), true, 512);
-if (!is_array($data)) {
+$data = json_decode(file_get_contents("php://input"), false, 512);
+if (!$data instanceof \stdClass) {
     // No or malformed request body (for example the URL opened in a browser): refuse cleanly.
     require_once __DIR__ . '/../../../vendor/autoload.php';
     (new \Symfony\Component\HttpFoundation\Response('', \Symfony\Component\HttpFoundation\Response::HTTP_BAD_REQUEST))->send();
     exit();
 }
+$data = (array) $data;
 $req_pid = $data['pid'] ?? null;
 $user = $data['user'] ?? null;
 $type = $data['type'] ?? null;
