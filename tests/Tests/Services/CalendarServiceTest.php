@@ -164,6 +164,8 @@ final class CalendarServiceTest extends TestCase
     {
         $this->restrict(true, false);
         $this->grant($this->facilityIds[2]);
+        // Another table's grant for the same id adds nothing.
+        $this->grant($this->facilityIds[1], '', 'patient_data');
 
         $rows = getUserFacilities(self::USER_ID);
 
