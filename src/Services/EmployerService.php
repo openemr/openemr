@@ -175,10 +175,10 @@ class EmployerService extends BaseService
     /**
      * Merge an employer update onto the prior snapshot.
      *
-     * Omitted keys keep their prior value; explicit empty values clear them.
-     * If start_date is empty and end_date was omitted (not explicitly posted),
-     * clear end_date so FHIR observations never emit an inverted effective period
-     * (start_date ?? date after an older end_date).
+     * Omitted keys keep their prior value. An explicit empty value clears it.
+     * An omitted end date is cleared when the start date is empty, and when
+     * a later start date would leave the stored range backwards. A posted
+     * end date is kept.
      *
      * @param array<mixed> $old
      * @return array<mixed>
@@ -195,7 +195,10 @@ class EmployerService extends BaseService
         $startDate = $valuesToSave['start_date'] ?? null;
         $endDate = $valuesToSave['end_date'] ?? null;
         $endDatePosted = is_array($new) && array_key_exists('end_date', $new);
-        if (($startDate === null || $startDate === '') && ($endDate !== null && $endDate !== '') && !$endDatePosted) {
+        $startEmpty = $startDate === null || $startDate === '';
+        $endPresent = $endDate !== null && $endDate !== '';
+        $startAfterEnd = is_string($startDate) && is_string($endDate) && $startDate > $endDate;
+        if (!$endDatePosted && $endPresent && ($startEmpty || $startAfterEnd)) {
             $valuesToSave['end_date'] = null;
         }
 

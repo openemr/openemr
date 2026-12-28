@@ -88,6 +88,39 @@ final class EmployerServiceMergeTest extends TestCase
         $this->assertSame('2020-01-01', $merged['end_date']);
     }
 
+    public function testOmittedEndDateClearedWhenLaterStartDateWouldInvertTheRange(): void
+    {
+        $old = [
+            'occupation' => 'Old',
+            'start_date' => '2019-01-01',
+            'end_date' => '2020-01-01',
+        ];
+
+        $merged = EmployerService::mergeEmployerSnapshot($old, [
+            'start_date' => '2021-06-01',
+        ]);
+
+        $this->assertSame('2021-06-01', $merged['start_date']);
+        $this->assertNull($merged['end_date']);
+    }
+
+    public function testExplicitEndDateKeptWhenLaterStartDateIsPostedWithIt(): void
+    {
+        $old = [
+            'occupation' => 'Old',
+            'start_date' => '2019-01-01',
+            'end_date' => '2020-01-01',
+        ];
+
+        $merged = EmployerService::mergeEmployerSnapshot($old, [
+            'start_date' => '2021-06-01',
+            'end_date' => '2020-01-01',
+        ]);
+
+        $this->assertSame('2021-06-01', $merged['start_date']);
+        $this->assertSame('2020-01-01', $merged['end_date']);
+    }
+
     public function testBatchedEmployerSavePreservesExplicitEndDateWithEmptyStartDate(): void
     {
         $old = ['name' => 'Acme', 'start_date' => '2025-01-01', 'end_date' => null];
