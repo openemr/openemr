@@ -33,6 +33,8 @@ final class RequisitionFormIntegrationTest extends TestCase
 
     private mixed $previousConfig;
 
+    private mixed $previousStorageMethod;
+
     /** @var array<mixed> */
     private array $previousRequest;
 
@@ -45,7 +47,10 @@ final class RequisitionFormIntegrationTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->previousConfig = OEGlobalsBag::getInstance()->get('oer_config');
+        $globals = OEGlobalsBag::getInstance();
+        $this->previousConfig = $globals->get('oer_config');
+        $this->previousStorageMethod = $globals->get('document_storage_method');
+        $globals->set('document_storage_method', \Document::STORAGE_METHOD_FILESYSTEM);
         $this->previousRequest = $_REQUEST;
         $_REQUEST['debug'] = '';
         $this->orderFixtures = new ProcedureOrderFixtureManager(null, null, new ProcedureProviderFixtureManager());
@@ -69,7 +74,9 @@ final class RequisitionFormIntegrationTest extends TestCase
             QueryUtils::sqlStatementThrowException('DELETE FROM documents WHERE id = ?', [$document['id']]);
         }
         $this->orderFixtures->removeFixtures();
-        OEGlobalsBag::getInstance()->set('oer_config', $this->previousConfig);
+        $globals = OEGlobalsBag::getInstance();
+        $globals->set('oer_config', $this->previousConfig);
+        $globals->set('document_storage_method', $this->previousStorageMethod);
         $_REQUEST = $this->previousRequest;
     }
 
@@ -101,7 +108,19 @@ final class RequisitionFormIntegrationTest extends TestCase
         self::assertCount(1, $documents);
         self::assertSame('application/pdf', $documents[0]['mimetype']);
         self::assertEquals($this->patientId, $documents[0]['foreign_id']);
-        self::assertSame('Lab Report', $documents[0]['category']);
+        // A site may have its own LabCorp category, which comes first.
+        $category = QueryUtils::fetchSingleValue(
+            <<<'SQL'
+            SELECT name
+            FROM categories
+            WHERE name IN ('LabCorp', 'Lab Report')
+            ORDER BY name = 'LabCorp' DESC
+            LIMIT 1
+            SQL,
+            'name'
+        );
+        self::assertIsString($category);
+        self::assertSame($category, $documents[0]['category']);
         self::assertNotEmpty($documents[0]['documentationOf'], "the order form's link to the requisition has a name");
     }
 
