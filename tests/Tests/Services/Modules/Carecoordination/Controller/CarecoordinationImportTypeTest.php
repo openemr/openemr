@@ -438,6 +438,34 @@ final class CarecoordinationImportTypeTest extends TestCase
         $this->assertNotContains($id, array_column(Documents::fetchXmlDocuments(), 'doc_id'));
     }
 
+    /** Two rows of one document can't both move to the same category. */
+    #[Test]
+    public function filesADocumentThatIsInSeveralCategories(): void
+    {
+        $id = $this->storeDocument('<ContinuityOfCareRecord/>');
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO categories_to_documents (category_id, document_id)
+            SELECT
+                id,
+                ?
+            FROM categories
+            WHERE id = 1 OR name = 'CCR'
+            SQL,
+            [$id]
+        );
+
+        (new UnimportedClinicalDocumentService(new NullLogger()))->file($id, ClinicalDocumentType::Ccr);
+
+        $this->assertSame(
+            ['CCR'],
+            array_column(QueryUtils::fetchRecords(
+                'SELECT c.name FROM categories_to_documents AS cd INNER JOIN categories AS c ON cd.category_id = c.id WHERE cd.document_id = ?',
+                [$id]
+            ), 'name')
+        );
+    }
+
     #[Test]
     public function leavesADocumentThatWasGivenToAPatient(): void
     {

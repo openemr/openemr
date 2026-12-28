@@ -3375,7 +3375,7 @@ $(window).resize(function(){
 });
 
 $(document).ready(function(){
-    $('.cda-render a[href*="#"]:not([href="#"])').bind('click.smoothscroll',function (e) {
+    $('.cda-render a[href^="#"]:not([href="#"])').bind('click.smoothscroll',function (e) {
         e.preventDefault();
       
         var target = this.hash,

@@ -1561,7 +1561,7 @@ this XSLT back to the community.
                                     <td>
                                       <a target="_blank" rel="noopener noreferrer">
                                         <!-- The document supplies this address, so only a web address becomes a link -->
-                                        <xsl:variable name="address" select="translate(a:Locations/a:Location/a:Description/a:Text, 'HTPS', 'htps')"/>
+                                        <xsl:variable name="address" select="translate(normalize-space(a:Locations/a:Location/a:Description/a:Text), 'HTPS', 'htps')"/>
                                         <xsl:if test="starts-with($address, 'http://') or starts-with($address, 'https://')">
                                           <xsl:attribute name="href">
                                             <xsl:value-of select="a:Locations/a:Location/a:Description/a:Text"/>

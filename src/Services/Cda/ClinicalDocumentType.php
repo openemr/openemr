@@ -25,7 +25,7 @@ enum ClinicalDocumentType: string
     /** C-CDA (its CCD template included) and QRDA Category I */
     case Ccda = 'CCDA';
 
-    /** A CCD from before C-CDA (HITSP C32), whose sections the C-CDA import doesn't know */
+    /** A CCD from before C-CDA (HL7 CCD 1.0 or HITSP C32), whose sections the C-CDA import doesn't know */
     case LegacyCcd = 'CCD';
 
     /** ASTM Continuity of Care Record */
@@ -34,12 +34,13 @@ enum ClinicalDocumentType: string
     /** The document templates C-CDA defines, the US Realm Header among them, are all under this OID */
     private const CCDA_DOCUMENT_TEMPLATES = '2.16.840.1.113883.10.20.22.1.';
 
-    private const C32_TEMPLATE = '2.16.840.1.113883.3.88.11.32.1';
+    /** HITSP C32, and the HL7 CCD 1.0 it builds on */
+    private const OLDER_CCD_TEMPLATES = ['2.16.840.1.113883.3.88.11.32.1', '2.16.840.1.113883.10.20.1'];
 
     /**
      * The type of this document, or null when it isn't a clinical document.
      *
-     * A document can claim both C32 and C-CDA. The C-CDA import reads it, so it counts as C-CDA.
+     * A document can claim both an older CCD and C-CDA. The C-CDA import reads it, so it counts as C-CDA.
      *
      * This reads only the start of the document, so it says nothing about the rest. See isValidXml().
      */
@@ -90,7 +91,7 @@ enum ClinicalDocumentType: string
                 return self::Ccda;
             }
         }
-        return in_array(self::C32_TEMPLATE, $templates, true) ? self::LegacyCcd : self::Ccda;
+        return array_intersect(self::OLDER_CCD_TEMPLATES, $templates) === [] ? self::Ccda : self::LegacyCcd;
     }
 
     /**

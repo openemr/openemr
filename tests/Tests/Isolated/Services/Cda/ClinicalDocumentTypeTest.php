@@ -40,12 +40,15 @@ final class ClinicalDocumentTypeTest extends TestCase
     public static function documentProvider(): array
     {
         $c32 = '<templateId root="2.16.840.1.113883.3.88.11.32.1"/>';
+        $ccd1 = '<templateId root="2.16.840.1.113883.10.20.1"/>';
         $usRealm = '<templateId root="2.16.840.1.113883.10.20.22.1.1" extension="2015-08-01"/>';
 
         return [
             'C-CDA' => [self::cda($usRealm), ClinicalDocumentType::Ccda],
             'C-CDA 1.1 CCD template only' => [self::cda('<templateId root="2.16.840.1.113883.10.20.22.1.2"/>'), ClinicalDocumentType::Ccda],
             'C32' => [self::cda($c32), ClinicalDocumentType::LegacyCcd],
+            'CCD 1.0' => [self::cda($ccd1), ClinicalDocumentType::LegacyCcd],
+            'CCD 1.0 that is C-CDA too' => [self::cda($ccd1 . $usRealm), ClinicalDocumentType::Ccda],
             'C32 with single quotes' => [self::cda("<templateId root = '2.16.840.1.113883.3.88.11.32.1'/>"), ClinicalDocumentType::LegacyCcd],
             'C32 that is C-CDA too' => [self::cda($c32 . $usRealm), ClinicalDocumentType::Ccda],
             'C32 with a C-CDA section but no C-CDA header' => [

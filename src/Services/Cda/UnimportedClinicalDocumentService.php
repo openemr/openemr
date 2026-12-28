@@ -51,7 +51,8 @@ class UnimportedClinicalDocumentService
     /**
      * Puts a document that won't be imported in its own category, where the viewer picks the right stylesheet.
      *
-     * One that someone has given to a patient in the meantime stays where they put it.
+     * It leaves any other category it was in. One that someone has given to a patient in the meantime stays where
+     * they put it.
      */
     public function file(int $documentId, ClinicalDocumentType $type): void
     {
@@ -59,18 +60,34 @@ class UnimportedClinicalDocumentService
         if ($categoryId === null) {
             $this->withoutCategory[$documentId] = $type;
         }
-        QueryUtils::sqlStatementThrowException(
-            <<<'SQL'
-            UPDATE categories_to_documents AS cd
-            INNER JOIN documents AS d ON cd.document_id = d.id
-            SET cd.category_id = ?
-            WHERE
-                cd.document_id = ?
-                AND d.imported = 0
-                AND (d.foreign_id = 0 OR d.foreign_id IS NULL)
-            SQL,
-            [$categoryId ?? self::ROOT_CATEGORY_ID, $documentId]
-        );
+        QueryUtils::inTransaction(static function () use ($categoryId, $documentId): void {
+            // The update moves every row of the document, and two rows can't end up in the same category.
+            QueryUtils::sqlStatementThrowException(
+                <<<'SQL'
+                DELETE cd FROM categories_to_documents AS cd
+                INNER JOIN categories_to_documents AS kept
+                    ON cd.document_id = kept.document_id AND cd.category_id > kept.category_id
+                INNER JOIN documents AS d ON cd.document_id = d.id
+                WHERE
+                    cd.document_id = ?
+                    AND d.imported = 0
+                    AND (d.foreign_id = 0 OR d.foreign_id IS NULL)
+                SQL,
+                [$documentId]
+            );
+            QueryUtils::sqlStatementThrowException(
+                <<<'SQL'
+                UPDATE categories_to_documents AS cd
+                INNER JOIN documents AS d ON cd.document_id = d.id
+                SET cd.category_id = ?
+                WHERE
+                    cd.document_id = ?
+                    AND d.imported = 0
+                    AND (d.foreign_id = 0 OR d.foreign_id IS NULL)
+                SQL,
+                [$categoryId ?? self::ROOT_CATEGORY_ID, $documentId]
+            );
+        });
         $this->logger->warning('Clinical document not imported: the C-CDA import does not read this type', [
             'document_id' => $documentId,
             'type' => $type->value,
