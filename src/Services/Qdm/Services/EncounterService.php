@@ -12,6 +12,7 @@
 
 namespace OpenEMR\Services\Qdm\Services;
 
+use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Cqm\Qdm\BaseTypes\DateTime;
 use OpenEMR\Cqm\Qdm\BaseTypes\Interval;
@@ -78,7 +79,7 @@ class EncounterService extends AbstractQdmService implements QdmServiceInterface
         $start = clone $start_tmp;
         // The encounter form saves no end time; such a visit ends when it starts, so it falls "during" the
         // day it happened. Left unknown, it would be during no period at all (#14526).
-        $end = empty($record['date_end']) ? clone $start : \DateTime::createFromFormat('Y-m-d H:i:s', $record['date_end']);
+        $end = Utilities::isDateEmpty($record['date_end']) ? clone $start : \DateTime::createFromFormat('Y-m-d H:i:s', $record['date_end']);
 
         $days = '';
         $end_date = '';
