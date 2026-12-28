@@ -694,8 +694,12 @@ function create_skeleton_patient($patient_data): int
     }
     try {
         (new EmployerService())->updateEmployerData($ptid, $employer_data, true);
-    } catch (\RuntimeException) {
-        $orphanLog .= "Employer record was not saved. ";
+    } catch (\RuntimeException $failure) {
+        \OpenEMR\BC\ServiceContainer::getLogger()->error('Employer data was not saved during HL7 patient creation', [
+            'pid' => $ptid,
+            'exception' => $failure::class,
+        ]);
+        $orphanLog = (is_string($orphanLog) ? $orphanLog : '') . "Employer record was not saved. ";
     }
     newHistoryData($ptid);
     $tmp = "Pid: $ptid " . $patient_data['fname'] . ' ' . $patient_data['lname'] . ' ' . $patient_data['DOB'];

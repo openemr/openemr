@@ -206,7 +206,7 @@ if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
             'pid' => $pid,
             'exception' => $failure,
         ]);
-        $employerNotSaved = true;
+        OEGlobalsBag::getInstance()->set('employer_not_saved', true);
     }
 }
 

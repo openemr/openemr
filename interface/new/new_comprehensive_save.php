@@ -97,7 +97,7 @@ if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
             'pid' => $pid,
             'exception' => $failure,
         ]);
-        $employerNote = xl('Employer information was not saved. Save the chart again.');
+        $employerNote = xl('Employer information was not saved. Ask a user who can edit the chart to add it.');
         $alertmsg = $alertmsg === '' ? $employerNote : $alertmsg . ' ' . $employerNote;
     }
 }

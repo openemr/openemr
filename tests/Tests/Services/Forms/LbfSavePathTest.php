@@ -346,7 +346,7 @@ class LbfSavePathTest extends TestCase
         );
         $this->assertTrue(is_int($before) || (is_string($before) && ctype_digit($before)));
         $this->assertTrue(is_int($after) || (is_string($after) && ctype_digit($after)));
-        $this->assertSame($this->wholeCount($before) + 1, $this->wholeCount($after));
+        $this->assertSame($this->whole($before) + 1, $this->whole($after));
     }
 
     /**
@@ -677,16 +677,5 @@ class LbfSavePathTest extends TestCase
         QueryUtils::sqlStatementThrowException('DELETE FROM history_data WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM employer_data WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM shared_attributes WHERE pid = ?', [self::PID]);
-    }
-
-    private function wholeCount(mixed $value): int
-    {
-        if (is_int($value)) {
-            return $value;
-        }
-        if (is_string($value) && ctype_digit($value)) {
-            return intval($value);
-        }
-        $this->fail('The employer row count was not a whole number');
     }
 }
