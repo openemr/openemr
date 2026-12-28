@@ -25,6 +25,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\RawPostParser;
@@ -604,41 +605,57 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
     );
     // End of AI/Claude Code changes
     setLayoutTimestamp($layout_id);
-} elseif (($_POST['formaction'] ?? '') == "copytolayout" && $layout_id && !empty($_POST['targetlayout'])) {
+} elseif (($_POST['formaction'] ?? '') == "copytolayout" && $layout_id) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     // Copy field(s) to the specified group in another layout.
     // It's important to skip any duplicate field names.
-    $tlayout = $_POST['targetlayout'];
-    $tgroup  = $_POST['targetgroup'];
-    foreach (explode(" ", (string) $_POST['selectedfields']) as $onefield) {
-        $srow = sqlQuery(
-            "SELECT * FROM layout_options WHERE " .
-            "form_id = ? AND field_id = ? LIMIT 1",
-            [$layout_id, $onefield]
+    $posted = CurrentRequest::get()->request;
+    $tlayout = trim($posted->getString('targetlayout'));
+    $tgroup = trim($posted->getString('targetgroup'));
+    $targetGroup = ($tlayout !== '' && $tgroup !== '' && isset($layouts[$tlayout]))
+        ? QueryUtils::querySingleRow(
+            "SELECT 1 AS ok FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ?",
+            [$tlayout, $tgroup]
+        )
+        : false;
+    if (!is_array($targetGroup)) {
+        $saveError = xl('Invalid target layout or group.');
+    } else {
+        $selectedFields = array_filter(
+            explode(' ', trim($posted->getString('selectedfields'))),
+            static fn (string $field): bool => $field !== ''
         );
-        if (empty($srow)) {
-            die("Internal error: Field '" . text($onefield) . "' not found in layout '" . text($layout_id) . "'.");
-        }
-        $trow = sqlQuery(
-            "SELECT * FROM layout_options WHERE " .
-            "form_id = ? AND field_id = ? LIMIT 1",
-            [$tlayout, $onefield]
-        );
-        if (!empty($trow)) {
-            echo "<!-- Field '" . text($onefield) . "' already exists in layout '" . text($tlayout) . "'. -->\n";
-            continue;
-        }
-        $qstr = "INSERT INTO layout_options SET `form_id` = ?, `field_id` = ?, `group_id` = ?";
-        $qarr = [$tlayout, $onefield, $tgroup];
-        foreach ($srow as $key => $value) {
-            if (in_array($key, ['form_id', 'field_id', 'group_id'])) {
+        foreach ($selectedFields as $onefield) {
+            $srow = sqlQuery(
+                "SELECT * FROM layout_options WHERE " .
+                "form_id = ? AND field_id = ? LIMIT 1",
+                [$layout_id, $onefield]
+            );
+            if (empty($srow)) {
+                die("Internal error: Field '" . text($onefield) . "' not found in layout '" . text($layout_id) . "'.");
+            }
+            $trow = sqlQuery(
+                "SELECT * FROM layout_options WHERE " .
+                "form_id = ? AND field_id = ? LIMIT 1",
+                [$tlayout, $onefield]
+            );
+            if (!empty($trow)) {
+                echo "<!-- Field '" . text($onefield) . "' already exists in layout '" . text($tlayout) . "'. -->\n";
                 continue;
             }
-            $qstr .= ", `$key` = ?";
-            $qarr[] = $value;
+            $qstr = "INSERT INTO layout_options SET `form_id` = ?, `field_id` = ?, `group_id` = ?";
+            $qarr = [$tlayout, $onefield, $tgroup];
+            foreach ($srow as $key => $value) {
+                if (in_array($key, ['form_id', 'field_id', 'group_id'])) {
+                    continue;
+                }
+                $qstr .= ", `$key` = ?";
+                $qarr[] = $value;
+            }
+            sqlStatement($qstr, $qarr);
+            addOrDeleteColumn($tlayout, $onefield, true);
+            setLayoutTimestamp($tlayout);
         }
-        sqlStatement($qstr, $qarr);
-        addOrDeleteColumn($tlayout, $onefield, true);
-        setLayoutTimestamp($tlayout);
     }
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == "deletefields") && $layout_id) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
