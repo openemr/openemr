@@ -7,7 +7,6 @@
  * Williams (2001), https://doi.org/10.1046/j.1525-1497.2001.016009606.x
  * A total of 0 is its own band so that a report never prints
  * "No depressive disorder" for a form where points were scored.
- * Label wording stays with the caller so it can be translated there.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -38,6 +37,18 @@ enum Phq9Severity
             $total < 15 => self::Moderate,
             $total < 20 => self::ModeratelySevere,
             default => self::Severe,
+        };
+    }
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::None => xl('No depressive disorder'),
+            self::Minimal => xl('Minimal depressive disorder'),
+            self::Mild => xl('Mild Depression'),
+            self::Moderate => xl('Moderate Depression'),
+            self::ModeratelySevere => xl('Moderately Severe Depression'),
+            self::Severe => xl('Severe Depression'),
         };
     }
 
