@@ -39,7 +39,6 @@ global $pid;
            $e_patient = $ccr->createElement('Patient');
            $e_ccr->appendChild($e_patient);
 
-           //$e_ActorID = $ccr->createElement('ActorID', $row['patient_id']);
            $e_ActorID = $ccr->createElement('ActorID', 'A1234'); // This value and ActorID in createCCRActor.php should be same.
            $e_patient->appendChild($e_ActorID);
 
@@ -66,7 +65,6 @@ global $pid;
            $e_ActorLink = $ccr->createElement('ActorLink');
            $e_To->appendChild($e_ActorLink);
 
-           //$e_ActorID = $ccr->createElement('ActorID', $row['patient_id']);
            $e_ActorID = $ccr->createElement('ActorID', 'A1234');
            $e_ActorLink->appendChild($e_ActorID);
 

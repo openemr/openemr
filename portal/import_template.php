@@ -630,7 +630,6 @@ function renderProfileHtml(): void
             <?php
             // exclude templates sent to all patients(defaults)
             $templates = $templateService->getTemplateListAllCategories(-1, true);
-            // $templates = $templateService->getTemplateListUnique(); // Reserved TBD future use
             ?>
             <div class='row'>
                 <div class='col-6 col-height'>

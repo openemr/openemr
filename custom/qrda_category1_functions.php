@@ -399,9 +399,6 @@ function getAllImmunization($xml, $patient_id): void
                 $tempID = "2.16.840.1.113883.10.20.22.4.16";
                 $xml->self_templateid($tempID);
 
-            //$tempID = "2.16.840.1.113883.10.20.24.3.41";
-            //$xml->self_templateid($tempID);
-
                 $refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
                 $xml->self_customId($refID);
 
@@ -428,14 +425,6 @@ function getAllImmunization($xml, $patient_id): void
 
                 $arr = ['code' => $v['code'], 'codeSystem' => $v['code_system'],'sdtc:valueSet' => $v['valueset']];
                 $xml->self_codeCustom($arr);
-
-            //manufacturerOrganization open
-            /*$xml->open_customTag('manufacturerOrganization');
-
-            $xml->element('name', 'Medication, Administered Vaccine');
-
-            //manufacturerOrganization Close
-            $xml->close_customTag();*/
 
             //manufacturedMaterial Close
                 $xml->close_customTag();
@@ -487,7 +476,6 @@ function getAllPhysicalExams($xml, $patient_id): void
                 $tempID = "2.16.840.1.113883.10.20.24.3.57";
                 $xml->self_templateid($tempID);
 
-            //$refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
                 $refID = $encCheckUniqId[$vitRow['encounter']];
                 $xml->self_customId($refID);
 
@@ -538,7 +526,6 @@ function getAllRiskCatAssessment($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.24.3.69";
             $xml->self_templateid($tempID);
 
-            //$refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $refID = $encCheckUniqId[$procRow['encounter']];
             $xml->self_customId($refID);
 
@@ -593,7 +580,6 @@ function getAllProcedures($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.24.3.40";
             $xml->self_templateid($tempID);
 
-            //$refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $refID = $encCheckUniqId[$procRow['encounter']];
             $xml->self_customId($refID);
 
@@ -638,7 +624,6 @@ function getAllLabTests($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.24.3.38";
             $xml->self_templateid($tempID);
 
-            //$refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $refID = $encCheckUniqId[$procRow['encounter']];
             $xml->self_customId($refID);
 
@@ -687,7 +672,6 @@ function getAllInterventionProcedures($xml, $patient_id): void
             $tempID = "2.16.840.1.113883.10.20.24.3.32";
             $xml->self_templateid($tempID);
 
-            //$refID = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $refID = $encCheckUniqId[$procRow['encounter']];
             $xml->self_customId($refID);
 
@@ -746,17 +730,6 @@ function getAllOrderMedications($xml, $patient_id): void
             $timeArr = ['low' => date('Ymdhis', strtotime((string) $medRow['start_date'])), 'high' => date('Ymdhis', strtotime((string) $medRow['end_date']))];
             $xml->add_entryEffectTimeQRDAMed($timeArr);
 
-            /*if($medRow['enddate'] == ""){
-            if($medRow['drug_interval'] != "" && $medRow['drug_interval'] != "0")
-                $xml->emptyelement('repeatNumber', array('value'=>$medRow['drug_interval']));
-
-            if($medRow['quantity'] != "")
-                $xml->emptyelement('doseQuantity', array('value'=>$medRow['quantity']));
-
-            if($medRow['units'] != "" && $medRow['size_type'] != "")
-                $xml->emptyelement('rateQuantity', array('units'=>$medRow['size_type'], 'value'=>$medRow['units']));
-            }*/
-
             //consumable open
             $xml->open_customTag('consumable');
 
@@ -774,14 +747,6 @@ function getAllOrderMedications($xml, $patient_id): void
 
             $arr = ['code' => $vset['code'], 'codeSystem' => $vset['code_system'],'sdtc:valueSet' => $vset['valueset']];
             $xml->self_codeCustom($arr);
-
-            //manufacturerOrganization open
-            /*$xml->open_customTag('manufacturerOrganization');
-
-            $xml->element('name', 'Medication Factory Inc.');
-
-            //manufacturerOrganization Close
-            $xml->close_customTag();*/
 
             //manufacturedMaterial Close
             $xml->close_customTag();
@@ -831,17 +796,6 @@ function getAllActiveMedications($xml, $patient_id): void
             $timeArr = ['low' => date('Ymdhis', strtotime((string) $medRow['start_date'])), 'high' => date('Ymdhis', strtotime((string) $medRow['end_date']))];
             $xml->add_entryEffectTimeQRDAMed($timeArr);
 
-            /*if($medRow['enddate'] == ""){
-                if($medRow['drug_interval'] != "" && $medRow['drug_interval'] != "0")
-                $xml->emptyelement('repeatNumber', array('value'=>$medRow['drug_interval']));
-
-            if($medRow['quantity'] != "")
-                $xml->emptyelement('doseQuantity', array('value'=>$medRow['quantity']));
-
-            if($medRow['units'] != "" && $medRow['size_type'] != "")
-                $xml->emptyelement('rateQuantity', array('units'=>$medRow['size_type'], 'value'=>$medRow['units']));
-            }*/
-
             //consumable open
             $xml->open_customTag('consumable');
 
@@ -859,14 +813,6 @@ function getAllActiveMedications($xml, $patient_id): void
 
             $arr = ['code' => $vset['code'], 'codeSystem' => $vset['code_system'],'sdtc:valueSet' => $vset['valueset']];
             $xml->self_codeCustom($arr);
-
-            //manufacturerOrganization open
-            /*$xml->open_customTag('manufacturerOrganization');
-
-            $xml->element('name', 'Medication Factory Inc.');
-
-            //manufacturerOrganization Close
-            $xml->close_customTag();*/
 
             //manufacturedMaterial Close
             $xml->close_customTag();
@@ -894,11 +840,6 @@ function getAllMedicalProbs($xml, $patient_id): void
 
     foreach ($diagArr as $diagRow) {
         $diagExpArr = explode(";", (string) $diagRow['diagnosis']);
-        /*foreach($diagExpArr as $diagExpVal){
-            $diagDisp = explode(":", $diagExpVal);
-            if($diagDisp[0] == "ICD9" || $diagDisp[0] == "ICD10") continue;
-            $diagDispCode = $diagDisp[1];
-        }*/
 
         $diagDisp = explode(":", $diagExpArr[0]);
         $diagDispCode = str_replace(".", "", $diagDisp[1]);
@@ -932,7 +873,6 @@ function getAllMedicalProbs($xml, $patient_id): void
                 $endate = $diagRow['enddate'];
             }
 
-            //$arr = array('code'=>$activeChk);
             $arr = ['code' => "completed"];
             $xml->self_customTag('statusCode', $arr);
 
@@ -960,7 +900,6 @@ function getAllMedicalProbs($xml, $patient_id): void
             $arr = ['code' => '33999-4', 'codeSystem' => '2.16.840.1.113883.6.1', 'codeSystemName' => 'LOINC', 'displayName' => 'status'];
             $xml->self_codeCustom($arr);
 
-            //$arr = array('code'=>$activeChk);
             $arr = ['code' => "completed"];
             $xml->self_customTag('statusCode', $arr);
 
