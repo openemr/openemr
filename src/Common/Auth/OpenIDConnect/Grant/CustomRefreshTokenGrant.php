@@ -128,14 +128,16 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
         // refresh token, matching AuthUtils (users → api_refresh_token → api_token).
         return ClientTokenVersionGuard::runUnlessRevoked(
             $client,
-            function () use ($request, $responseType, $accessTokenTTL, $oldRefreshToken, $userId, $identityType): ResponseTypeInterface {
-                return UserTokenVersionGuard::runUnlessRevoked(
+            function () use ($request, $responseType, $accessTokenTTL, $oldRefreshToken, $userId): ResponseTypeInterface {
+                $result = UserTokenVersionGuard::runUnlessRevoked(
                     $userId,
                     function () use ($request, $responseType, $accessTokenTTL, $oldRefreshToken): ResponseTypeInterface {
                         $this->lockOldRefreshToken($oldRefreshToken['refresh_token_id'] ?? null);
                         return parent::respondToAccessTokenRequest($request, $responseType, $accessTokenTTL);
                     }
                 );
+                /** @var ResponseTypeInterface $result */
+                return $result;
             }
         );
     }

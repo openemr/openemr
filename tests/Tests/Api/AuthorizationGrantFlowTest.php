@@ -11,6 +11,7 @@
 
 namespace OpenEMR\Tests\Api;
 
+use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
@@ -167,6 +168,26 @@ final class AuthorizationGrantFlowTest extends TestCase
         ]);
         $this->assertGreaterThanOrEqual(400, $resp['status'], 'Response body: ' . $resp['body']);
         $this->assertLessThan(500, $resp['status'], 'Rejection must be a 4xx client-error. Body: ' . $resp['body']);
+    }
+
+    public function testTokenExchangeRejectsAfterUserRevocation(): void
+    {
+        // Sign in, approve, exchange a code, then revoke all of the user's
+        // tokens. A subsequent exchange of the same code must be rejected
+        // because the captured token version no longer matches.
+        $flow = $this->obtainAuthorizationCode();
+
+        // Revoke all of the user's tokens. This bumps user_token_version
+        // and revokes all token rows, so the previously captured version
+        // no longer matches at token-save time.
+        $userService = new UserService();
+        $adminUser = $userService->getUserByUsername("admin");
+        $this->assertIsArray($adminUser, "Admin user should exist");
+        AuthUtils::revokeOAuthTokensForUser((int) $adminUser['id']);
+
+        $resp = $this->exchangeAuthorizationCode($flow);
+        $this->assertGreaterThanOrEqual(400, $resp['status'], 'Response body: ' . $resp['body']);
+        $this->assertLessThan(500, $resp['status'], 'Rejection must be a 4xx client-error, not 5xx. Body: ' . $resp['body']);
     }
 
     /**

@@ -54,7 +54,7 @@ class CustomPasswordGrant extends PasswordGrant
      *
      * @var UserEntityInterface|null
      */
-    private $validatedUser = null;
+    private $validatedUser;
 
     /**
      * Memoized validateClient() result, keyed by spl_object_id($request).
@@ -145,7 +145,7 @@ class CustomPasswordGrant extends PasswordGrant
             if ($uuid === null || $uuid === '') {
                 // UUID is NULL - create it before capture
                 $id = $uuidRow['id'] ?? $uuidRow['pid'] ?? null;
-                if ($id !== null) {
+                if ($id !== null && (is_int($id) || is_string($id))) {
                     $table = $isPatient ? 'patient_data' : 'users';
                     $idColumn = $isPatient ? 'pid' : 'id';
                     UuidRegistry::createMissingUuidForRow($table, $idColumn, $id);

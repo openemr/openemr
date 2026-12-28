@@ -62,6 +62,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AuthCodeRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClaimRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientTokenVersionGuard;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
@@ -1521,7 +1522,7 @@ class AuthorizationController implements LoggerAwareInterface
             if ($uuid === null || $uuid === '') {
                 // UUID is NULL - create it before capture
                 $id = $uuidRow['id'] ?? $uuidRow['pid'] ?? null;
-                if ($id !== null) {
+                if ($id !== null && (is_int($id) || is_string($id))) {
                     $table = $isPatient ? 'patient_data' : 'users';
                     $idColumn = $isPatient ? 'pid' : 'id';
                     UuidRegistry::createMissingUuidForRow($table, $idColumn, $id);
@@ -1536,7 +1537,7 @@ class AuthorizationController implements LoggerAwareInterface
             if ($uuid !== null && $uuid !== '') {
                 $userUuid = UuidRegistry::uuidToString($uuid);
                 if (!$isPatient) {
-                    $userTokenVersion = (int) ($uuidRow['user_token_version'] ?? 0);
+                    $userTokenVersion = ClientTokenVersionGuard::fromColumn($uuidRow['user_token_version'] ?? null);
                 }
             }
             // If no row or uuid still NULL after creation, fall through -
@@ -2409,7 +2410,7 @@ class AuthorizationController implements LoggerAwareInterface
         if (!is_array($versionRow)) {
             throw OAuthServerException::invalidGrant('EHR skip-login: user row not found for uuid ' . $userUuid);
         }
-        $this->session->set('user_token_version', (int) ($versionRow['user_token_version'] ?? 0));
+        $this->session->set('user_token_version', ClientTokenVersionGuard::fromColumn($versionRow['user_token_version'] ?? null));
 
         // EHR skip-login must not proceed without a capture. If the staff row or
         // its token version cannot be read, fail closed rather than issuing tokens

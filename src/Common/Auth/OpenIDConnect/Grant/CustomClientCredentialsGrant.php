@@ -19,6 +19,7 @@ use League\OAuth2\Server\Grant\ClientCredentialsGrant;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
+use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Services\TrustedUserService;
@@ -89,19 +90,19 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
         if ($userIdentifier === null) {
             // we want to grab our system user
             $systemUser = $this->userService->getSystemUser();
-            if (empty($systemUser['uuid'])) {
+            if (!is_array($systemUser) || !is_string($systemUser['uuid'] ?? null) || $systemUser['uuid'] === '') {
                 // Ensure the system user has a UUID in the users table before capture
-                $id = $systemUser['id'] ?? null;
+                $id = is_array($systemUser) ? $systemUser['id'] : null;
                 if ($id !== null) {
                     UuidRegistry::createMissingUuidForRow('users', 'id', $id);
                     $systemUser = $this->userService->getSystemUser();
                 }
             }
-            if (empty($systemUser['uuid'])) {
+            if (!is_array($systemUser) || !is_string($systemUser['uuid'] ?? null) || $systemUser['uuid'] === '') {
                 $this->logger()->error("SystemUser was missing.  System is not setup properly");
                 throw OAuthServerException::serverError("Server was not properly setup");
             }
-            $userIdentifier = $systemUser['uuid'] ?? null;
+            $userIdentifier = $systemUser['uuid'];
         }
         // Capture the user_token_version before saving any token, so a
         // user-wide revocation invalidates in-flight issuance. The system

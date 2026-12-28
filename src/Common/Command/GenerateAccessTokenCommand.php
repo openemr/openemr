@@ -94,7 +94,8 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
                 return Command::FAILURE;
             }
 
-            $username = $symfonyStyler->ask("Enter username to use for access token generation (leave blank for default):", 'admin');
+            $usernameInput = $symfonyStyler->ask("Enter username to use for access token generation (leave blank for default):", 'admin');
+            $username = is_string($usernameInput) ? $usernameInput : '';
             $password = $symfonyStyler->askHidden("Enter password to use for access token generation:");
             if (empty($username) || empty($password)) {
                 $symfonyStyler->error("Username and password are required to generate an access token.");
@@ -133,7 +134,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
             UserTokenVersionGuard::capture($user['uuid'], 'staff');
 
             $clientRepository = new ClientRepository();
-            $client = $clientRepository->getClientEntity($clientId);
+            $client = $clientRepository->getClientEntity((string) $clientId);
             if (empty($client)) {
                 $symfonyStyler->error("Client with ID $clientId not found.");
                 return Command::FAILURE;
@@ -271,8 +272,10 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
             $requestedScopes = array_map(trim(...), explode(',', (string) $input->getOption('scopes')));
             $scopeIdentifiers = array_unique($requestedScopes);
         } elseif (!empty($input->getOption('resources'))) {
-            if (!empty($input->getOption('contexts'))) {
-                $requestedContexts = array_map(trim(...), explode(',', (string) $input->getOption('contexts')));
+            $contextsOpt = $input->getOption('contexts');
+            if (!empty($contextsOpt)) {
+                $contexts = is_string($contextsOpt) ? $contextsOpt : '';
+                $requestedContexts = array_map(trim(...), explode(',', $contexts));
             }
             if (empty($requestedContexts)) {
                 $requestedContexts = ['user'];
@@ -289,8 +292,10 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
             }
 
             // add any operations requested
-            if (!empty($input->getOption('operations'))) {
-                $requestedOperations = array_map(trim(...), explode(',', (string) $input->getOption('operations')));
+            $operationsOpt = $input->getOption('operations');
+            if (!empty($operationsOpt)) {
+                $operations = is_string($operationsOpt) ? $operationsOpt : '';
+                $requestedOperations = array_map(trim(...), explode(',', $operations));
                 $scopeIdentifiers = array_unique(array_merge($scopeIdentifiers, $requestedOperations));
             }
         }
