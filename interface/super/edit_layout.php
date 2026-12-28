@@ -326,7 +326,7 @@ function renameColumn($layout_id, $old_field_id, $new_field_id): int
     if (!$tablename) {
         return -1; // Indicate rename is not relevant.
     }
-    if (isColumnReserved($tablename, $old_field_id)) {
+    if (isColumnReserved($tablename, $old_field_id) || isColumnReserved($tablename, $new_field_id)) {
         return 4;
     }
     // Make sure old column exists.
@@ -427,91 +427,90 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
     }
     // If we are saving, then save.
     $fld = is_array($fldPayload) ? $fldPayload : [];
-    for ($lino = 1; isset($fld[$lino]['id']); ++$lino) {
-        $iter = $fld[$lino];
-        $field_id = trim((string) $iter['id']);
-        $field_id_original = trim((string) $iter['originalid']);
-        $keptId = \OpenEMR\Common\Forms\LayoutReservedColumn::canonical(
-            $field_id_original,
-            \OpenEMR\Common\Forms\LayoutReservedColumn::forTable($layout_tbl)
-        );
-        if ($keptId !== null) {
-            // Write the stored spelling even when the posted id did not change.
-            // FNAME equals FNAME, and the list collation would still store it
-            // over fname. The original has to match too, or the rename check
-            // puts FNAME back.
-            if ($field_id !== $field_id_original) {
-                $saveError = xl('This field id is part of the record and was not renamed.');
-            }
-            $field_id = $keptId;
-            $field_id_original = $keptId;
-        }
-        $data_type = trim((string) $iter['datatype']);
-        $listval = $data_type == 34 ? trim((string) $iter['contextName']) : trim((string) $iter['list_id']);
-        $action = $iter['action'] ?? '';
-        if ($action == 'value' || $action == 'hsval') {
-            $action .= '=' . $iter['value'];
-        }
-        // Skip conditions for the line are stored as a serialized array.
-        $condarr = ['action' => $action];
-        $cix = 0;
-        for (; !empty($iter['condition_id'][$cix]); ++$cix) {
-            $andor = empty($iter['condition_andor'][$cix]) ? '' : $iter['condition_andor'][$cix];
-            $condarr[$cix] = [
-            'id'       => $iter['condition_id'      ][$cix],
-            'itemid'   => $iter['condition_itemid'  ][$cix],
-            'operator' => $iter['condition_operator'][$cix],
-            'value'    => $iter['condition_value'   ][$cix],
-            'andor'    => $andor,
-            ];
-        }
-        $conditions = $cix ? serialize($condarr) : '';
-        if ($field_id) {
-            if ($field_id != $field_id_original) {
-                if (renameColumn($layout_id, $field_id_original, $field_id) > 0) {
-                    // If column rename had an error then don't rename it here.
-                    $field_id = $field_id_original;
-                }
-            }
-            // AI/Claude Code change: refactored to use query parameters
-            sqlStatement(
-                "UPDATE layout_options SET " .
-                "field_id = ?, source = ?, title = ?, group_id = ?, " .
-                "seq = ?, uor = ?, fld_length = ?, fld_rows = ?, " .
-                "max_length = ?, titlecols = ?, datacols = ?, data_type = ?, " .
-                "list_id = ?, list_backup_id = ?, edit_options = ?, " .
-                "default_value = ?, description = ?, codes = ?, " .
-                "conditions = ?, validation = ? " .
-                "WHERE form_id = ? AND field_id = ?",
-                [
-                    $field_id,
-                    trim((string) $iter['source']),
-                    $iter['title'],
-                    trim((string) $iter['group']),
-                    trim((string) $iter['seq']),
-                    trim((string) $iter['uor']),
-                    trim((string) $iter['lengthWidth']),
-                    trim((string) $iter['lengthHeight']),
-                    trim((string) $iter['maxSize']),
-                    trim((string) $iter['titlecols']),
-                    trim((string) $iter['datacols']),
-                    $data_type,
-                    $listval,
-                    trim((string) $iter['list_backup_id']),
-                    encodeModifier($iter['edit_options'] ?? null),
-                    trim((string) $iter['default']),
-                    trim((string) $iter['desc']),
-                    trim((string) $iter['codes']),
-                    $conditions,
-                    trim((string) ($iter['validation'] ?? '')),
-                    $layout_id,
-                    $field_id_original,
-                ]
+    $reservedNotice = null;
+    if ($saveError === null) {
+        for ($lino = 1; isset($fld[$lino]['id']); ++$lino) {
+            $iter = $fld[$lino];
+            $resolvedId = \OpenEMR\Common\Forms\LayoutReservedColumn::resolveSubmittedFieldId(
+                trim((string) $iter['id']),
+                trim((string) $iter['originalid']),
+                \OpenEMR\Common\Forms\LayoutReservedColumn::forTable($layout_tbl)
             );
-            // End of AI/Claude Code changes
+            $field_id = $resolvedId['field_id'];
+            $field_id_original = $resolvedId['original_id'];
+            if ($resolvedId['blocked']) {
+                $reservedNotice = xl('This field id is part of the record and was not renamed.');
+            }
+            $data_type = trim((string) $iter['datatype']);
+            $listval = $data_type == 34 ? trim((string) $iter['contextName']) : trim((string) $iter['list_id']);
+            $action = $iter['action'] ?? '';
+            if ($action == 'value' || $action == 'hsval') {
+                $action .= '=' . $iter['value'];
+            }
+            // Skip conditions for the line are stored as a serialized array.
+            $condarr = ['action' => $action];
+            $cix = 0;
+            for (; !empty($iter['condition_id'][$cix]); ++$cix) {
+                $andor = empty($iter['condition_andor'][$cix]) ? '' : $iter['condition_andor'][$cix];
+                $condarr[$cix] = [
+                'id'       => $iter['condition_id'      ][$cix],
+                'itemid'   => $iter['condition_itemid'  ][$cix],
+                'operator' => $iter['condition_operator'][$cix],
+                'value'    => $iter['condition_value'   ][$cix],
+                'andor'    => $andor,
+                ];
+            }
+            $conditions = $cix ? serialize($condarr) : '';
+            if ($field_id) {
+                if ($field_id != $field_id_original) {
+                    if (renameColumn($layout_id, $field_id_original, $field_id) > 0) {
+                        // If column rename had an error then don't rename it here.
+                        $field_id = $field_id_original;
+                    }
+                }
+                // AI/Claude Code change: refactored to use query parameters
+                sqlStatement(
+                    "UPDATE layout_options SET " .
+                    "field_id = ?, source = ?, title = ?, group_id = ?, " .
+                    "seq = ?, uor = ?, fld_length = ?, fld_rows = ?, " .
+                    "max_length = ?, titlecols = ?, datacols = ?, data_type = ?, " .
+                    "list_id = ?, list_backup_id = ?, edit_options = ?, " .
+                    "default_value = ?, description = ?, codes = ?, " .
+                    "conditions = ?, validation = ? " .
+                    "WHERE form_id = ? AND field_id = ?",
+                    [
+                        $field_id,
+                        trim((string) $iter['source']),
+                        $iter['title'],
+                        trim((string) $iter['group']),
+                        trim((string) $iter['seq']),
+                        trim((string) $iter['uor']),
+                        trim((string) $iter['lengthWidth']),
+                        trim((string) $iter['lengthHeight']),
+                        trim((string) $iter['maxSize']),
+                        trim((string) $iter['titlecols']),
+                        trim((string) $iter['datacols']),
+                        $data_type,
+                        $listval,
+                        trim((string) $iter['list_backup_id']),
+                        encodeModifier($iter['edit_options'] ?? null),
+                        trim((string) $iter['default']),
+                        trim((string) $iter['desc']),
+                        trim((string) $iter['codes']),
+                        $conditions,
+                        trim((string) ($iter['validation'] ?? '')),
+                        $layout_id,
+                        $field_id_original,
+                    ]
+                );
+                // End of AI/Claude Code changes
 
-              setLayoutTimestamp($layout_id);
+                setLayoutTimestamp($layout_id);
+            }
         }
+    }
+    if ($saveError === null && $reservedNotice !== null) {
+        $saveError = $reservedNotice;
     }
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == "addfield") && $layout_id) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);

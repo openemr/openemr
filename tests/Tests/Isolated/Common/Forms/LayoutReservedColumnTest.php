@@ -30,4 +30,71 @@ final class LayoutReservedColumnTest extends TestCase
         $this->assertSame('DOB', LayoutReservedColumn::canonical('dob', LayoutReservedColumn::forTable('patient_data')));
         $this->assertNull(LayoutReservedColumn::canonical('fname_new', LayoutReservedColumn::forTable('patient_data')));
     }
+
+    public function testResolveSubmittedFieldIdNormalizesReservedColumnToCanonicalSpelling(): void
+    {
+        $names = LayoutReservedColumn::forTable('patient_data');
+        $resolved = LayoutReservedColumn::resolveSubmittedFieldId('FNAME', 'FNAME', $names);
+
+        $this->assertSame('fname', $resolved['field_id']);
+        $this->assertSame('fname', $resolved['original_id']);
+        $this->assertFalse($resolved['blocked']);
+
+        $resolvedPid = LayoutReservedColumn::resolveSubmittedFieldId('PID', 'PID', $names);
+        $this->assertSame('pid', $resolvedPid['field_id']);
+        $this->assertSame('pid', $resolvedPid['original_id']);
+        $this->assertFalse($resolvedPid['blocked']);
+    }
+
+    public function testResolveSubmittedFieldIdBlocksRenameAndReturnsCanonicalSpelling(): void
+    {
+        $names = LayoutReservedColumn::forTable('patient_data');
+        $resolved = LayoutReservedColumn::resolveSubmittedFieldId('fname_new', 'FNAME', $names);
+
+        $this->assertSame('fname', $resolved['field_id']);
+        $this->assertSame('fname', $resolved['original_id']);
+        $this->assertTrue($resolved['blocked']);
+    }
+
+    public function testResolveSubmittedFieldIdIgnoresCaseOnlyChangeWithoutBlocking(): void
+    {
+        $names = LayoutReservedColumn::forTable('patient_data');
+        $resolved = LayoutReservedColumn::resolveSubmittedFieldId('dob', 'DOB', $names);
+
+        $this->assertSame('DOB', $resolved['field_id']);
+        $this->assertSame('DOB', $resolved['original_id']);
+        $this->assertFalse($resolved['blocked']);
+    }
+
+    public function testResolveSubmittedFieldIdAllowsNonReservedRename(): void
+    {
+        $names = LayoutReservedColumn::forTable('patient_data');
+        $resolved = LayoutReservedColumn::resolveSubmittedFieldId('custom_new', 'custom_old', $names);
+
+        $this->assertSame('custom_new', $resolved['field_id']);
+        $this->assertSame('custom_old', $resolved['original_id']);
+        $this->assertFalse($resolved['blocked']);
+    }
+
+    public function testHistoryDataReservedColumnsAndUnknownTable(): void
+    {
+        $history = LayoutReservedColumn::forTable('history_data');
+        $this->assertSame(['id', 'date', 'pid'], $history);
+        $this->assertTrue(LayoutReservedColumn::listed('PID', $history));
+        $this->assertFalse(LayoutReservedColumn::listed('fname', $history));
+        $this->assertSame([], LayoutReservedColumn::forTable('unknown_table'));
+    }
+
+    public function testCustomFieldCannotBeRenamedOntoReservedOrVirtualColumn(): void
+    {
+        $names = LayoutReservedColumn::forTable('patient_data');
+        $resolved = LayoutReservedColumn::resolveSubmittedFieldId('patient_groups', 'my_custom_col', $names);
+        $this->assertSame('my_custom_col', $resolved['field_id']);
+        $this->assertSame('my_custom_col', $resolved['original_id']);
+        $this->assertTrue($resolved['blocked']);
+
+        $resolvedCase = LayoutReservedColumn::resolveSubmittedFieldId('PATIENT_GROUPS', 'my_custom_col', $names);
+        $this->assertSame('my_custom_col', $resolvedCase['field_id']);
+        $this->assertTrue($resolvedCase['blocked']);
+    }
 }
