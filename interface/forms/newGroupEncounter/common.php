@@ -207,7 +207,7 @@ $help_icon = '';
                             </div>
                             <?php
                             $sensitivities = AclExtended::aclGetSensitivities();
-                            if ($sensitivities && count($sensitivities)) {
+                            if ($sensitivities !== []) {
                                 usort($sensitivities, sensitivity_compare(...));
                                 ?>
                             <label for="pc_catid" class="col-form-label col-sm-2"><?php echo xlt('Sensitivity'); ?>:</label>

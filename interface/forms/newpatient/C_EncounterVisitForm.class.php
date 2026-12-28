@@ -360,7 +360,7 @@ class C_EncounterVisitForm
         $viewmode = $this->viewmode;
 
         $sensitivities = AclExtended::aclGetSensitivities();
-        if (!$sensitivities || !count($sensitivities)) {
+        if ($sensitivities === []) {
             return [];
         }
 

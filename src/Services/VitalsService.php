@@ -7,8 +7,10 @@
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -48,8 +50,14 @@ class VitalsService extends BaseService
     private $dispatcher;
     private $units_of_measurement;
 
-    public function __construct(?int $units_of_measurement = null)
-    {
+    /**
+     * @param ?EncounterSensitivityFilter $sensitivityFilter which encounters' vitals the patient history
+     *        includes; by default those the signed-in user may open
+     */
+    public function __construct(
+        ?int $units_of_measurement = null,
+        private readonly ?EncounterSensitivityFilter $sensitivityFilter = null,
+    ) {
         parent::__construct(self::TABLE_VITALS);
         UuidRegistry::createMissingUuidsForTables([self::TABLE_VITALS]);
         $this->shouldConvertVitalMeasurements = true;
@@ -158,6 +166,7 @@ class VitalsService extends BaseService
                         ,uuid AS euuid
                         ,`date` AS encounter_date
                     	,pid AS encounter_pid
+                        ,sensitivity
                     FROM
                         form_encounter
                 -- use both columns in order to leverage the index
@@ -478,7 +487,8 @@ class VitalsService extends BaseService
     }
 
     /**
-     * Retrieves a list of vital records with the passed in vital form excluded.
+     * Retrieves a list of vital records with the passed in vital form excluded. Vitals recorded in an
+     * encounter whose sensitivity the user may not open are left out.
      *
      * @return array
      */
@@ -489,13 +499,15 @@ class VitalsService extends BaseService
         }
         $search = [];
         if (isset($excludeVitalFormId)) {
-            $search[] = new StringSearchField('id', $excludeVitalFormId, SearchModifier::NOT_EQUALS_EXACT);
+            $search['id'] = new StringSearchField('id', $excludeVitalFormId, SearchModifier::NOT_EQUALS_EXACT);
         }
 
         // TODO: @adunsulag when we have NumberSearchField fully implemented change these values over
-        $search[] = new StringSearchField('pid', $pid, SearchModifier::EXACT);
-        $search[] = new StringSearchField('deleted', 0, SearchModifier::EXACT);
-        $search[] = new StringSearchField('formdir', 'vitals', SearchModifier::EXACT);
+        $search['pid'] = new StringSearchField('pid', $pid, SearchModifier::EXACT);
+        $search['deleted'] = new StringSearchField('deleted', 0, SearchModifier::EXACT);
+        $search['formdir'] = new StringSearchField('formdir', 'vitals', SearchModifier::EXACT);
+        $sensitivityFilter = $this->sensitivityFilter ?? EncounterSensitivityFilter::forSignedInUser();
+        $search['sensitivity'] = $sensitivityFilter->searchField('encounters.sensitivity');
 
         $results = $this->search($search);
         return $results->getData();

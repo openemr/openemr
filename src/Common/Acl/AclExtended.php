@@ -70,7 +70,8 @@ class AclExtended
     // encounters, as well as greater encounter notes permissions for
     // those allowed to view non-sensitive encounters.
     //
-    public static function aclGetSensitivities()
+    /** @return array<mixed> */
+    public static function aclGetSensitivities(): array
     {
         return self::aclGetSectionAcos('sensitivities');
     }
