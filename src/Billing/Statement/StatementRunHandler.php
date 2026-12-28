@@ -33,6 +33,10 @@ final class StatementRunHandler
         }
         $dot = strrpos($basePath, '.');
         $slash = strrpos($basePath, '/');
+        $backslash = strrpos($basePath, '\\');
+        if ($backslash !== false && ($slash === false || $backslash > $slash)) {
+            $slash = $backslash;
+        }
         if ($dot !== false && ($slash === false || $dot > $slash)) {
             return substr($basePath, 0, $dot) . '-' . $safeId . substr($basePath, $dot);
         }
@@ -84,7 +88,16 @@ final class StatementRunHandler
         }
 
         $result = $this->run->run($invoices, $delivery, !$test && !$withoutUpdate, $skipNothingDue, $today);
+        if (!is_file($this->batchFile)) {
+            touch($this->batchFile);
+        }
+        if (is_file($this->batchFile)) {
+            chmod($this->batchFile, 0600);
+        }
         file_put_contents($this->batchFile, $result->output);
+        if (is_file($this->batchFile)) {
+            chmod($this->batchFile, 0600);
+        }
 
         // Patients who got no statement: nothing due after their credits, or under the print minimum.
         $skipped = $result->skippedNothingDue === [] ? '' : xl('No statement for') . ' ' . implode(', ', $result->skippedNothingDue)

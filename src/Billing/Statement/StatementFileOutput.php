@@ -65,6 +65,12 @@ final readonly class StatementFileOutput implements StatementOutput
             }
         }
         $batch = $batch === false ? '' : $batch;
+        if (!is_file($pdfFile)) {
+            touch($pdfFile);
+        }
+        if (is_file($pdfFile)) {
+            chmod($pdfFile, 0600);
+        }
         try {
             if ($this->htmlStatements) {
                 $pdf = new Mpdf(StatementEnvelopeDocuments::pdfConfig());
@@ -75,6 +81,9 @@ final readonly class StatementFileOutput implements StatementOutput
                 $pdf->Output($pdfFile, 'F');
             } else {
                 file_put_contents($pdfFile, self::textPdf($batch));
+            }
+            if (is_file($pdfFile)) {
+                chmod($pdfFile, 0600);
             }
             self::send($pdfFile, $downloadName);
         } catch (\Throwable $e) {
@@ -209,6 +218,14 @@ final readonly class StatementFileOutput implements StatementOutput
 
     private static function send(string $file, ?string $downloadName = null): never
     {
+        // A client abort can end the request before finally runs.
+        // Resolve the path now: some SAPIs reset the working directory before shutdown.
+        $resolved = realpath($file) ?: $file;
+        register_shutdown_function(static function () use ($resolved): void {
+            if (is_file($resolved)) {
+                unlink($resolved);
+            }
+        });
         try {
             self::sendHeaders((int) filesize($file), $downloadName ?? basename($file));
             readfile($file);

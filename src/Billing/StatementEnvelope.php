@@ -1745,14 +1745,16 @@ body { margin: 0; padding: 0; }
             }
             $fit = StatementEnvelope::textLinesWithin($room, $rowCounts, $index);
             if ($fit < 1 && $index === 0) {
-                $out .= "\014";
-                $banner = $continued . "\n\n" . $heading . "\n\n";
-                $out .= $banner;
-                $pieces = explode("\n", $banner);
+                $out .= "\014" . ($topMarginLines > 0 ? str_repeat("\n", $topMarginLines) : '');
+                $bannerRaw = $continued . "\n\n" . $heading . "\n\n";
+                $out .= $indent !== ''
+                    ? self::formatTextBodyBlock($bannerRaw, $columns, $indent)
+                    : $bannerRaw;
+                $pieces = explode("\n", $bannerRaw);
                 if ($pieces[array_key_last($pieces)] === '') {
                     array_pop($pieces);
                 }
-                $count = 0;
+                $count = $topMarginLines;
                 foreach ($pieces as $piece) {
                     $count += $piece === '' ? 1 : count(StatementEnvelope::plainTextLines($piece, $columns));
                 }

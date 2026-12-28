@@ -149,6 +149,12 @@ final class StatementRunHandlerTest extends TestCase
         $this->assertSame('statement 2|', file_get_contents($this->batchFile));
     }
 
+    public function testPerRunPathKeepsAWindowsDirectoryDotOutOfTheExtension(): void
+    {
+        $path = StatementRunHandler::perRunPath('C:\billing.v1\statements', 'abc123');
+        $this->assertSame('C:\billing.v1\statements-abc123', $path);
+    }
+
     public function testPerRunPathCapsLongRunIdToSafeFilenameLength(): void
     {
         $longId = str_repeat('a1b2c3d4', 40); // 320 chars > NAME_MAX (255)

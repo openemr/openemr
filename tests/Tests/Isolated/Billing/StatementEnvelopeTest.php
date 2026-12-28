@@ -1149,6 +1149,28 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertStringEndsWith("FOOTER\n", $out);
     }
 
+    public function testAFirstDetailThatDoesNotFitKeepsTheContinuationMargin(): void
+    {
+        $out = StatementEnvelope::windowedDetail(
+            "header\n",
+            64,
+            ["charge\nextra\n"],
+            [2],
+            64,
+            65,
+            2,
+            "FOOTER\n",
+            "HEADING\n",
+            'Continued',
+            80,
+            '  ',
+            3
+        );
+
+        $this->assertStringContainsString("\014\n\n\n  Continued", $out);
+        $this->assertStringContainsString("  HEADING", $out);
+    }
+
     public function testAChargeThatDoesNotFitTheFirstSheetStartsTheNext(): void
     {
         $out = StatementEnvelope::windowedDetail(

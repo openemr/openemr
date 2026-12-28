@@ -235,7 +235,8 @@ function checkBackgroundServices(): void
             }
         }
 
-        echo "<script>";
+        $discardedSave = "alert(" . xlj("The settings were not saved because the form was incomplete. Save again.") . ");";
+        echo "<script>" . ($userTruncated ? $discardedSave : "");
         echo "if (parent.left_nav.location) {";
         echo "  parent.left_nav.location.reload();";
         echo "  parent.Title.location.reload();";
@@ -372,7 +373,8 @@ function checkBackgroundServices(): void
             EventAuditLogger::getInstance()->auditSQLAuditTamper('gbl_force_log_breakglass', $forceBreakglassLogStatusFieldNew);
         }
 
-        echo "<script>";
+        $discardedSave = "alert(" . xlj("The settings were not saved because the form was incomplete. Save again.") . ");";
+        echo "<script>" . ($globalsTruncated ? $discardedSave : "");
         echo "if (parent.left_nav.location) {";
         echo "  parent.left_nav.location.reload();";
         echo "  parent.Title.location.reload();";
