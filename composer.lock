@@ -12935,29 +12935,29 @@
         },
         {
             "name": "tecnickcom/tc-lib-barcode",
-            "version": "2.18.0",
+            "version": "2.18.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-barcode.git",
-                "reference": "6cd09a5a46d3bf7aaffdd4ac89e108e4d9360cd1"
+                "reference": "ad3d280cfffa3317288ed52cb7ce5375d90556db"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-barcode/zipball/6cd09a5a46d3bf7aaffdd4ac89e108e4d9360cd1",
-                "reference": "6cd09a5a46d3bf7aaffdd4ac89e108e4d9360cd1",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-barcode/zipball/ad3d280cfffa3317288ed52cb7ce5375d90556db",
+                "reference": "ad3d280cfffa3317288ed52cb7ce5375d90556db",
                 "shasum": ""
             },
             "require": {
                 "ext-ctype": "*",
                 "ext-pcre": "*",
                 "php": "^8.3",
-                "tecnickcom/tc-lib-color": "~3.3.0"
+                "tecnickcom/tc-lib-color": "~3.3.1"
             },
             "require-dev": {
-                "carthage-software/mago": "1.68.0",
+                "carthage-software/mago": "1.69.0",
                 "ext-gd": "*",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.5"
             },
             "suggest": {
                 "ext-bcmath": "Speeds up the arbitrary precision arithmetic used by the IMB and PDF417 barcode types (a pure-PHP implementation is used when missing)",
@@ -13067,20 +13067,20 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-22T12:20:29+00:00"
+            "time": "2026-12-23T13:42:40+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-color",
-            "version": "3.3.0",
+            "version": "3.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-color.git",
-                "reference": "381ca85fe3d4bc9751fa75d01b25e82b4daf3ac5"
+                "reference": "3afef9e497be28a347ed1cb62b94a8173d27dd05"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-color/zipball/381ca85fe3d4bc9751fa75d01b25e82b4daf3ac5",
-                "reference": "381ca85fe3d4bc9751fa75d01b25e82b4daf3ac5",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-color/zipball/3afef9e497be28a347ed1cb62b94a8173d27dd05",
+                "reference": "3afef9e497be28a347ed1cb62b94a8173d27dd05",
                 "shasum": ""
             },
             "require": {
@@ -13088,9 +13088,9 @@
                 "php": "^8.3"
             },
             "require-dev": {
-                "carthage-software/mago": "1.68.0",
+                "carthage-software/mago": "1.69.0",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.5"
             },
             "type": "library",
             "autoload": {
@@ -13143,7 +13143,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-22T12:12:51+00:00"
+            "time": "2026-12-23T13:39:20+00:00"
         },
         {
             "name": "twig/twig",
