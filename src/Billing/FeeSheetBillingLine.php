@@ -44,6 +44,34 @@ final class FeeSheetBillingLine
         return is_array($row) ? $row : null;
     }
 
+    /**
+     * Active billing rows of this patient's visit that can supply diagnoses when
+     * the form omits the diagnoses section and does not post them back.
+     *
+     * @return list<array{code_type: string, code: string}>
+     */
+    public function encounterDiagnoses(mixed $pid, mixed $encounter, bool $billedOnly = false): array
+    {
+        $pid = self::id($pid);
+        $encounter = self::id($encounter);
+        if ($pid === null || $encounter === null) {
+            return [];
+        }
+        $sql = $billedOnly
+            ? 'SELECT code_type, code FROM billing WHERE pid = ? AND encounter = ? AND billed = 1 AND activity = 1 ORDER BY id ASC'
+            : 'SELECT code_type, code FROM billing WHERE pid = ? AND encounter = ? AND activity = 1 ORDER BY id ASC';
+        $rows = QueryUtils::fetchRecords($sql, [$pid, $encounter]);
+        $diagnoses = [];
+        foreach ($rows as $row) {
+            $codeType = is_string($row['code_type'] ?? null) ? $row['code_type'] : '';
+            $code = is_string($row['code'] ?? null) ? $row['code'] : '';
+            if ($codeType !== '' && $code !== '') {
+                $diagnoses[] = ['code_type' => $codeType, 'code' => $code];
+            }
+        }
+        return $diagnoses;
+    }
+
     /** An id as a positive whole number, or null. */
     private static function id(mixed $value): ?int
     {

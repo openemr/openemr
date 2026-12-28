@@ -995,6 +995,7 @@ class FeeSheet
                     } elseif (!$del) {
                         if (!empty($tmp)) {
                               $tmparr = ['code' => $code, 'authorized' => $auth];
+                            $autoFilled = false;
                             if (isset($iter['units'    ])) {
                                 $tmparr['units'      ] = $units;
                             }
@@ -1022,8 +1023,8 @@ class FeeSheet
                             if (isset($iter['justify'  ])) {
                                 $rawJustify = $tmp['justify'] ?? null;
                                 $storedJustify = is_string($rawJustify) ? trim($rawJustify) : '';
-                                $autoFilled = ($iter['justify_filled'] ?? false) === true;
-                                if (!$autoFilled || $storedJustify === '') {
+                                $autoFilled = is_array($iter) && ($iter['justify_filled'] ?? false) === true;
+                                if (\OpenEMR\Billing\FeeLineJustification::shouldWriteJustification($autoFilled, $storedJustify)) {
                                     $tmparr['justify'] = $justify;
                                 }
                             }
@@ -1050,7 +1051,17 @@ class FeeSheet
                                         $this->logFSMessage(xl('Service provider changed'), $value, $logarr);
                                     }
 
-                                    sqlStatement("UPDATE billing SET `$key` = ? WHERE id = ?", [$value, $id]);
+                                    // An auto-filled justification only fills a charge that is still
+                                    // unbilled, active, and blank now, not just when it was read.
+                                    if ($autoFilled && $key === 'justify') {
+                                        QueryUtils::sqlStatementThrowException(
+                                            "UPDATE billing SET `justify` = ? WHERE id = ? AND billed = 0 AND activity = 1"
+                                            . " AND (justify IS NULL OR TRIM(justify) = '')",
+                                            [$value, $id]
+                                        );
+                                    } else {
+                                        sqlStatement("UPDATE billing SET `$key` = ? WHERE id = ?", [$value, $id]);
+                                    }
                                 }
                             }
                         }

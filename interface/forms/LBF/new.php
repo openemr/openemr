@@ -397,44 +397,24 @@ if (
         // If there is an inventory error then no services or products will be saved, and
         // the form will be redisplayed with an error alert and everything else saved.
         if (!$alertmsg) {
-            $codeTypes = OEGlobalsBag::getInstance()->get('code_types');
-            $codeTypeTable = is_array($codeTypes) ? $codeTypes : [];
+            $codeTypeTable = CodeTypeRegistry::codeTypes();
             $omitted = 0;
             $rejected = 0;
             if (is_array($bill)) {
-                $activeLines = [];
                 $billingLines = new \OpenEMR\Billing\FeeSheetBillingLine();
-                foreach ($bill as $lineKey => $line) {
-                    if (!is_array($line)) {
-                        $activeLines[$lineKey] = $line;
-                        continue;
-                    }
-                    if (($line['code_type'] ?? null) === 'COPAY') {
-                        $activeLines[$lineKey] = $line;
-                        continue;
-                    }
-                    $lineId = $line['id'] ?? null;
-                    if ($lineId === null || $lineId === '' || $lineId === 0 || $lineId === '0') {
-                        $activeLines[$lineKey] = $line;
-                        continue;
-                    }
-                    $editable = $billingLines->editable($lineId, $pid, $visitid);
-                    if ($editable === null) {
-                        continue;
-                    }
-                    $storedJustify = $editable['justify'] ?? null;
-                    if (is_string($storedJustify) && trim($storedJustify) !== '') {
-                        $line['justify_locked'] = true;
-                    }
-                    $activeLines[$lineKey] = $line;
-                }
-                $bill = $activeLines;
-                $bill = \OpenEMR\Billing\FeeLineJustification::apply(
+                // When the diagnoses section is present, unbilled diagnoses are posted in $bill,
+                // while already-billed active diagnoses are filtered out by editable() and must
+                // still be supplied from the encounter so new charges get justified.
+                $extraDiagnoses = $billingLines->encounterDiagnoses($pid, $visitid, isset($LBF_DIAGS_SECTION));
+                $prepared = \OpenEMR\Billing\FeeLineJustification::prepareForSave(
                     $bill,
-                    \OpenEMR\Billing\FeeLineJustification::flagsFrom($codeTypeTable)
+                    static fn (mixed $lineId): ?array => $billingLines->editable($lineId, $pid, $visitid),
+                    \OpenEMR\Billing\FeeLineJustification::flagsFrom($codeTypeTable),
+                    $extraDiagnoses,
                 );
-                $omitted = \OpenEMR\Billing\FeeLineJustification::omittedCount();
-                $rejected = \OpenEMR\Billing\FeeLineJustification::rejectedCount();
+                $bill = $prepared['lines'];
+                $omitted = $prepared['omitted'];
+                $rejected = $prepared['rejected'];
             }
             // The save prices a new line at the patient's level when the user can't see prices.
             $fs->updatePriceLevel($_POST['form_fs_pricelevel']);

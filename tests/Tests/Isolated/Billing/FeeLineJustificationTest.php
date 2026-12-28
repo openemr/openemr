@@ -435,4 +435,155 @@ final class FeeLineJustificationTest extends TestCase
         $this->assertArrayNotHasKey('justify', $saved[1]);
         $this->assertSame(0, FeeLineJustification::omittedCount());
     }
+
+    public function testPrepareForSaveLocksStoredJustificationAndSkipsUneditableLines(): void
+    {
+        $bill = [
+            0 => ['code_type' => 'ICD10', 'code' => 'I10'],
+            1 => ['code_type' => 'COPAY', 'fee' => '25.00'],
+            2 => ['id' => '', 'code_type' => 'CPT4', 'code' => '99213'],
+            3 => ['id' => '0', 'code_type' => 'CPT4', 'code' => '99214'],
+            4 => ['id' => 101, 'code_type' => 'CPT4', 'code' => '93000'],
+            5 => ['id' => 102, 'code_type' => 'CPT4', 'code' => '93005'],
+            6 => ['id' => 103, 'code_type' => 'CPT4', 'code' => '93010'],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => 'ICD10'],
+        ];
+        $editableLookup = static fn (mixed $lineId): ?array => match ($lineId) {
+            101 => null,
+            102 => ['justify' => 'ICD10|E11.9:'],
+            103 => ['justify' => '   '],
+            default => null,
+        };
+
+        $prepared = FeeLineJustification::prepareForSave($bill, $editableLookup, $types);
+        $lines = $prepared['lines'];
+
+        $this->assertArrayHasKey(1, $lines);
+        $this->assertArrayHasKey(2, $lines);
+        $this->assertArrayHasKey(3, $lines);
+        $this->assertArrayNotHasKey(4, $lines);
+        $this->assertIsArray($lines[2]);
+        $this->assertSame('ICD10|I10', $lines[2]['justify']);
+        $this->assertIsArray($lines[3]);
+        $this->assertSame('ICD10|I10', $lines[3]['justify']);
+        $this->assertIsArray($lines[5]);
+        $this->assertTrue($lines[5]['justify_locked']);
+        $this->assertArrayNotHasKey('justify', $lines[5]);
+        $this->assertIsArray($lines[6]);
+        $this->assertSame('ICD10|I10', $lines[6]['justify']);
+        $this->assertSame(0, $prepared['omitted']);
+        $this->assertSame(0, $prepared['rejected']);
+    }
+
+    public function testAutoFilledJustificationDoesNotOverwriteNonEmptyStoredJustify(): void
+    {
+        $this->assertFalse(FeeLineJustification::shouldWriteJustification(true, 'ICD10|E11.9:'));
+        $this->assertTrue(FeeLineJustification::shouldWriteJustification(true, ''));
+        $this->assertTrue(FeeLineJustification::shouldWriteJustification(false, 'ICD10|E11.9:'));
+        $this->assertTrue(FeeLineJustification::shouldWriteJustification(false, ''));
+    }
+
+    public function testOmittedAndRejectedAlertCountsReturnedWithoutStaticLeak(): void
+    {
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => 'ICD10'],
+        ];
+        $dirtyBill = [
+            ['code_type' => 'ICD10', 'code' => 'I10,BAD'],
+            ['code_type' => 'CPT4', 'code' => '99213'],
+        ];
+        $first = FeeLineJustification::prepareForSave($dirtyBill, static fn (mixed $id): ?array => null, $types);
+        $this->assertSame(1, $first['rejected']);
+        $this->assertSame(0, $first['omitted']);
+
+        $cleanBill = [
+            ['code_type' => 'ICD10', 'code' => 'I10'],
+            ['code_type' => 'CPT4', 'code' => '99213'],
+        ];
+        $second = FeeLineJustification::prepareForSave($cleanBill, static fn (mixed $id): ?array => null, $types);
+        $this->assertSame(0, $second['rejected']);
+        $this->assertSame(0, $second['omitted']);
+    }
+
+    public function testExtraEncounterDiagnosesJustifyNewServicesWhenDiagnosisSectionIsOmitted(): void
+    {
+        $flags = [
+            'CPT4' => ['diag' => false, 'just' => 'ICD10'],
+            'ICD10' => ['diag' => true, 'just' => ''],
+        ];
+        $posted = [
+            1 => ['code_type' => 'CPT4', 'code' => '99213', 'justify' => ''],
+        ];
+        $stored = [
+            ['code_type' => 'ICD10', 'code' => 'I10'],
+            ['code_type' => 'ICD10', 'code' => 'E11.9'],
+            ['code_type' => 'CPT4', 'code' => '99212'],
+        ];
+
+        $prepared = FeeLineJustification::prepareForSave(
+            $posted,
+            static fn (mixed $id): ?array => null,
+            $flags,
+            $stored,
+        );
+
+        $this->assertCount(1, $prepared['lines']);
+        $line = $prepared['lines'][1];
+        $this->assertIsArray($line);
+        $this->assertSame('ICD10|I10,ICD10|E11.9', $line['justify']);
+        $this->assertTrue($line['justify_filled']);
+    }
+
+    public function testFlagsFromMapsTheLegacyStringFlagToAStar(): void
+    {
+        $flags = FeeLineJustification::flagsFrom([
+            'CPT4' => ['diag' => '0', 'just' => '1'],
+            'HCPCS' => ['diag' => '0', 'just' => ' 1 '],
+        ]);
+
+        $this->assertSame('*', $flags['CPT4']['just']);
+        $this->assertSame('*', $flags['HCPCS']['just']);
+        $named = FeeLineJustification::flagsFrom(['CPT4' => ['diag' => '0', 'just' => 'ICD10']]);
+        $this->assertSame('ICD10', $named['CPT4']['just']);
+    }
+
+    public function testAutoFilledJustificationUpdateIsGuardedInTheDatabase(): void
+    {
+        $source = (string) file_get_contents(dirname(__DIR__, 4) . '/library/FeeSheet.class.php');
+
+        $this->assertStringContainsString(
+            "UPDATE billing SET `justify` = ? WHERE id = ? AND billed = 0 AND activity = 1",
+            $source
+        );
+        $this->assertStringContainsString("(justify IS NULL OR TRIM(justify) = '')", $source);
+        $this->assertStringContainsString("if (\$autoFilled && \$key === 'justify') {", $source);
+        $this->assertStringContainsString('sqlStatement("UPDATE billing SET `$key` = ? WHERE id = ?", [$value, $id]);', $source);
+    }
+
+    public function testBilledEncounterDiagnosisStillJustifiesNewChargeWhenFilteredFromBill(): void
+    {
+        $bill = [
+            ['id' => 10, 'code_type' => 'ICD10', 'code' => 'I10', 'billed' => '1'],
+            ['code_type' => 'CPT4', 'code' => '99213', 'justify' => ''],
+        ];
+        $types = [
+            'ICD10' => ['diag' => true, 'just' => ''],
+            'CPT4' => ['diag' => false, 'just' => 'ICD10'],
+        ];
+
+        $prepared = FeeLineJustification::prepareForSave(
+            $bill,
+            static fn (mixed $lineId): ?array => null, // billed row id=10 is not editable
+            $types,
+            [['code_type' => 'ICD10', 'code' => 'I10']],
+        );
+
+        $this->assertArrayNotHasKey(0, $prepared['lines']);
+        $this->assertIsArray($prepared['lines'][1]);
+        $this->assertSame('ICD10|I10', $prepared['lines'][1]['justify']);
+    }
 }

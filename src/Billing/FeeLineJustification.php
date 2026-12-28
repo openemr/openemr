@@ -49,9 +49,10 @@ final class FeeLineJustification
      *
      * @param array<int|string, mixed> $lines
      * @param array<string, array{diag: bool, just: string}> $codeTypes
+     * @param list<array{code_type: string, code: string}> $extraDiagnoses
      * @return array<int|string, mixed>
      */
-    public static function apply(array $lines, array $codeTypes): array
+    public static function apply(array $lines, array $codeTypes, array $extraDiagnoses = []): array
     {
         self::$omitted = 0;
         self::$rejected = 0;
@@ -63,7 +64,8 @@ final class FeeLineJustification
         $all = [];
         /** @var array<string, array<string, string>> $byType */
         $byType = [];
-        foreach ($lines as $line) {
+        $diagnosisSources = [...array_values($lines), ...$extraDiagnoses];
+        foreach ($diagnosisSources as $line) {
             if (!is_array($line)) {
                 continue;
             }
@@ -237,6 +239,66 @@ final class FeeLineJustification
     }
 
     /**
+     * Filter posted LBF billing lines against editable stored rows, lock lines
+     * that already have a stored justification, and apply auto-justification.
+     *
+     * @param array<mixed> $bill
+     * @param callable(mixed): ?array<mixed> $editableLookup
+     * @param array<string, array{diag: bool, just: string}> $codeTypeFlags
+     * @param list<array{code_type: string, code: string}> $extraDiagnoses
+     * @return array{lines: array<mixed>, omitted: int, rejected: int}
+     */
+    public static function prepareForSave(
+        array $bill,
+        callable $editableLookup,
+        array $codeTypeFlags,
+        array $extraDiagnoses = [],
+    ): array {
+        $activeLines = [];
+        foreach ($bill as $lineKey => $line) {
+            if (!is_array($line)) {
+                $activeLines[$lineKey] = $line;
+                continue;
+            }
+            if (($line['code_type'] ?? null) === 'COPAY') {
+                $activeLines[$lineKey] = $line;
+                continue;
+            }
+            $lineId = $line['id'] ?? null;
+            if (in_array($lineId, [null, '', 0, '0'], true)) {
+                $activeLines[$lineKey] = $line;
+                continue;
+            }
+            $editable = $editableLookup($lineId);
+            if ($editable === null) {
+                continue;
+            }
+            $storedJustify = $editable['justify'] ?? null;
+            if (is_string($storedJustify) && trim($storedJustify) !== '') {
+                $line['justify_locked'] = true;
+            }
+            $activeLines[$lineKey] = $line;
+        }
+
+        $justified = self::apply($activeLines, $codeTypeFlags, $extraDiagnoses);
+
+        return [
+            'lines' => $justified,
+            'omitted' => self::omittedCount(),
+            'rejected' => self::rejectedCount(),
+        ];
+    }
+
+    /**
+     * Auto-filled justification may populate a blank stored value,
+     * but never overwrites an existing stored justification.
+     */
+    public static function shouldWriteJustification(bool $autoFilled, string $storedJustify): bool
+    {
+        return !$autoFilled || $storedJustify === '';
+    }
+
+    /**
      * @param array<string, string> $diagnoses
      * @param array<string, true> $omittedPairs
      */
@@ -278,6 +340,10 @@ final class FeeLineJustification
             $name = trim($value);
             if ($name === '' || $name === '0') {
                 return '';
+            }
+            // ct_just is varchar, so the legacy "present" flag can arrive as the string '1'.
+            if ($name === '1') {
+                return '*';
             }
 
             return $name;
