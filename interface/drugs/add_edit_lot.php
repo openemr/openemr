@@ -349,7 +349,6 @@ if (!$drug_id) {
 
         $form_quantity = is_numeric($_POST['form_quantity']) ? intval($_POST['form_quantity']) : 0;
         $form_cost = sprintf('%0.2f', $_POST['form_cost']);
-        // $form_source_lot = $_POST['form_source_lot'] + 0;
 
         [$form_source_lot, $form_source_facility] = explode('|', (string)$_POST['form_source_lot']);
         $form_source_lot = intval($form_source_lot);

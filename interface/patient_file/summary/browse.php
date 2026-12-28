@@ -95,7 +95,6 @@ if (isset($_GET['set_pid'])) {
     $insurance = !isset($_POST['insurance']) ? "primary" : $_POST['insurance'];
 
     $result = getPatientData($_GET['set_pid']);
-  // $result2 = getEmployerData($_GET['set_pid']); // not used!
     // The newest policy on file at the level, in force or not: the one to copy.
     $browsedPid = EffectiveInsuranceRule::storedId($_GET['set_pid']);
     $browsedLevel = is_string($insurance) ? InsuranceLevel::tryFrom($insurance) : null;

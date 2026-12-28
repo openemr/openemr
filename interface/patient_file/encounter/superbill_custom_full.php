@@ -184,7 +184,6 @@ if (isset($mode) && $thisauthwrite) {
             $code_text = $row['code_text'];
             $code_type = $row['code_type'];
             $modifier = $row['modifier'];
-            // $units        = $row['units'];
             $superbill = $row['superbill'];
             $related_code = $row['related_code'];
             $revenue_code = $row['revenue_code'] ?? '';
@@ -206,7 +205,6 @@ if (isset($mode) && $thisauthwrite) {
             $code_text = $row['code_text'];
             $code_type = $code_types[$code_type_name_external]['id'];
             $modifier = $row['modifier'];
-            // $units        = $row['units'];
             $superbill = $row['superbill'];
             $related_code = $row['related_code'];
             $revenue_code = $row['revenue_code'] ?? '';

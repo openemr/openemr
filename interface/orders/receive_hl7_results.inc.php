@@ -38,7 +38,7 @@ $rhl7_return = [];
 
 function parseZPS($segment): string
 {
-    $composites = $segment; // explode('|', $segment);
+    $composites = $segment;
 
     // Try to parse composites
     foreach ($composites as $key => $composite) {
@@ -102,10 +102,6 @@ function rhl7InsertRow(&$arr, $tablename)
     if (empty($arr)) {
         return;
     }
-
-    // echo "<!-- ";   // debugging
-    // print_r($arr);
-    // echo " -->\n";
 
     $query = "INSERT INTO $tablename SET";
     $binds = [];
@@ -821,7 +817,6 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
         if ($seg == chr(28)) {
             continue;
         }
-        // echo "<!-- $dryrun $seg -->\n"; // debugging
 
         ++$rhl7_segnum;
         $a = explode($d1, $seg);
@@ -1507,9 +1502,6 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     }
                 } // @todo suspect below!!
                 $ares['date'] = $arep['date_report'] ?? ''; // $arep is left over from the OBR logic.
-                // Append this result to those for the most recent report.
-                // Note the 'procedure_report_id' item is not yet present.
-                // $amain[count($amain) - 1]['res'][] = $ares;
             } elseif ($a[2] == 'CWE') {
                 $ares['result'] = rhl7CWE($a[5], $d2);
             } elseif ($a[2] == 'SN') {
@@ -1632,7 +1624,6 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 $amain[0]['rep']['report_notes'] .= rhl7Text($a[3], true) . "\n";
             }
         } elseif ('ZPS' == $a[0] && 'ORU' === $msgtype) {
-            // global $ares;
             $performingOrganization = parseZPS($a);
             if (!empty($performingOrganization)) {
                 $alast = count($amain) - 1;
@@ -1686,8 +1677,6 @@ function poll_hl7_results(&$info, $labs = 0): string
 {
     global $srcdir, $orphanLog, $lab_npi;
     $labs = (int)$labs;
-    // echo "<!-- post: "; print_r($_POST); echo " -->\n"; // debugging
-    // echo "<!-- in:   "; print_r($info); echo " -->\n"; // debugging
 
     $filecount = 0;
     $badcount = 0;
@@ -1818,7 +1807,6 @@ function poll_hl7_results(&$info, $labs = 0): string
                     ($tmp['mssgs'] ? print_r($tmp['mssgs'], true) : 'None') . "\n";
 
                 $info["$lab_name/$ppid/$file"]['mssgs'] = $tmp['mssgs'];
-                // $info["$lab_name/$ppid/$file"]['match'] = $tmp['match'];
                 if (!empty($tmp['fatal']) || !empty($tmp['needmatch'])) {
                     // There are errors or matching requests so skip this file.
                     continue;
@@ -1837,7 +1825,6 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // Now the money shot - not a dry run.
                 $tmp = receive_hl7_results($hl7, $info['match'], $ppid, $pprow['direction'], false, $info['select']);
                 $info["$lab_name/$ppid/$file"]['mssgs'] = $tmp['mssgs'];
-                // $info["$lab_name/$ppid/$file"]['match'] = $tmp['match'];
                 if (empty($tmp['fatal']) && empty($tmp['needmatch'])) {
                     // It worked and it's archived, delete the file.
                     $log .= "Success Saved Results #$filecount to: $file\n";
@@ -1935,7 +1922,6 @@ function poll_hl7_results(&$info, $labs = 0): string
                 }
 
                 $info["$lab_name/$ppid/$file"]['mssgs'] = $tmp['mssgs'];
-                // $info["$lab_name/$ppid/$file"]['match'] = $tmp['match'];
                 if (!empty($tmp['fatal']) || !empty($tmp['needmatch'])) {
                     // There are errors or matching requests so skip this file.
                     continue;
@@ -1954,7 +1940,6 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // Now the money shot - not a dry run.
                 $tmp = receive_hl7_results($hl7, $info['match'], $ppid, $pprow['direction'], false, $info['select']);
                 $info["$lab_name/$ppid/$file"]['mssgs'] = $tmp['mssgs'];
-                // $info["$lab_name/$ppid/$file"]['match'] = $tmp['match'];
                 if (empty($tmp['fatal']) && empty($tmp['needmatch'])) {
                     // It worked and it's archived, delete the file.
                     $log .= "Success Saved Results #$filecount to: " . $archive->path($archiveDir, $file) . "\n";
@@ -2037,7 +2022,6 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // Do a dry run of its contents and check for errors and match requests.
                 $tmp = receive_hl7_results($hl7, $info['match'], $ppid, $pprow['direction'], true, $info['select']);
                 $info["$lab_name/$ppid/$file"]['mssgs'] = $tmp['mssgs'];
-                // $info["$lab_name/$ppid/$file"]['match'] = $tmp['match'];
                 if (!empty($tmp['fatal']) || !empty($tmp['needmatch'])) {
                     // There are errors or matching requests so skip this file.
                     continue;
@@ -2066,8 +2050,6 @@ function poll_hl7_results(&$info, $labs = 0): string
         } // end quest
         // TBD: Insert "else if ($protocol == '???') {...}" to support other protocols.
     } // end procedure provider
-
-    // echo "<!-- out: "; print_r($info); echo " -->\n"; // debugging
 
     return '';
 }

@@ -149,7 +149,6 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
         // sort by
         $sql .= ' ORDER BY ' . escape_identifier($_POST['sort_by'], array_values($sort_by_choices), true);
         // send query for results.
-        // echo $sql;exit();
         $res = sqlStatement($sql, $params);
 
         if (sqlNumRows($res) == 0) {

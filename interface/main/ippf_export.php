@@ -115,7 +115,6 @@ function mappedOption($list_id, $option_id, $default = '9')
         return $option_id; // should not happen
     }
 
-  // return ($row['mapping'] === '') ? $option_id : $row['mapping'];
     $maparr = explode(':', (string) $row['mapping']);
     return ($maparr[0] === '') ? $option_id : $maparr[0];
 }
@@ -152,7 +151,6 @@ function mappedFieldOption($form_id, $field_id, $option_id)
         return $option_id; // should not happen
     }
 
-  // return ($row['mapping'] === '') ? $option_id : $row['mapping'];
     $maparr = explode(':', (string) $row['mapping']);
     return ($maparr[0] === '') ? $option_id : $maparr[0];
 }
@@ -407,42 +405,10 @@ if (!empty($form_submit)) {
         ++$end_year;
     }
 
-  /*******************************************************************
-  $query = "SELECT " .
-    "fe.facility_id, fe.pid, fe.encounter, fe.date, " .
-    "f.name, f.street, f.city, f.state, f.postal_code, f.country_code, " .
-    "f.federal_ein, " .
-    "p.regdate, p.date AS last_update, p.contrastart, p.DOB, " .
-    "p.userlist2 AS education " .
-    "FROM form_encounter AS fe " .
-    "LEFT OUTER JOIN facility AS f ON f.id = fe.facility_id " .
-    "LEFT OUTER JOIN patient_data AS p ON p.pid = fe.pid WHERE " .
-    sprintf("fe.date >= '%04u-%02u-01 00:00:00' AND ", $beg_year, $beg_month) .
-    sprintf("fe.date < '%04u-%02u-01 00:00:00' ", $end_year, $end_month) .
-    "ORDER BY fe.facility_id, fe.pid, fe.encounter";
-
-  $query = "SELECT DISTINCT " .
-    "fe.facility_id, fe.pid, " .
-    "f.name, f.street, f.city, f.state, f.postal_code, f.country_code, " .
-    "f.federal_ein, " .
-    "p.regdate, p.date AS last_update, p.contrastart, p.DOB, " .
-    "p.userlist2 AS education " .
-    "FROM form_encounter AS fe " .
-    "LEFT OUTER JOIN facility AS f ON f.id = fe.facility_id " .
-    "LEFT OUTER JOIN patient_data AS p ON p.pid = fe.pid WHERE " .
-    sprintf("fe.date >= '%04u-%02u-01 00:00:00' AND ", $beg_year, $beg_month) .
-    sprintf("fe.date < '%04u-%02u-01 00:00:00' ", $end_year, $end_month) .
-    "ORDER BY fe.facility_id, fe.pid";
-  *******************************************************************/
-
-  // $last_pid = -1;
-  // $last_facility = -1;
-
   // Dump info for the main facility.
     $facrow = $facilityService->getPrimaryBillingLocation();
     OpenTag('IMS_eMRUpload_Point');
     Add('ServiceDeliveryPointName', $facrow['name']);
-  // Add('EmrServiceDeliveryPointId', $facrow['id']);
     Add('EmrServiceDeliveryPointId', $facrow['facility_npi']);
     Add('Channel', '01');
     Add('Latitude', '222222'); // TBD: Add this to facility attributes
@@ -469,41 +435,8 @@ if (!empty($form_submit)) {
     $res = sqlStatement($query);
 
     while ($row = sqlFetchArray($res)) {
-        /*****************************************************************
-      if ($row['facility_id'] != $last_facility) {
-        if ($last_facility >= 0) {
-        endFacility();
-        }
-        $last_facility = $row['facility_id'];
-        // Starting a new facility.
-        OpenTag('IMS_eMRUpload_Point');
-        Add('ServiceDeliveryPointName' , $row['name']);
-        Add('EmrServiceDeliveryPointId', $row['facility_id']);
-  //    Add('EntityId'                 , $row['federal_ein']);
-        Add('Channel'                  , '01');
-        Add('Latitude'                 , '222222'); // TBD: Add this to facility attributes
-        Add('Longitude'                , '433333'); // TBD: Add this to facility attributes
-        Add('Address'                  , $row['street']);
-        Add('Address2'                 , '');
-        Add('City'                     , $row['city']);
-        Add('PostCode'                 , $row['postal_code']);
-      }
-        *****************************************************************/
-
         $last_pid = $row['pid'];
 
-        /*****************************************************************
-      // Compute education: 0 = none, 1 = some, 9 = unassigned.
-      // The MAs should be told to use "none" for no education.
-      $education = 9;
-      if (!empty($row['education'])) {
-        if (preg_match('/^il/i', $row['education']) ||
-          preg_match('/^no/i', $row['education']))
-        $education = 0;
-        else
-        $education = 1;
-      }
-        *****************************************************************/
         $education = mappedOption('userlist2', $row['education']);
 
         // Get most recent contraceptive issue.
@@ -531,17 +464,6 @@ if (!empty($form_submit)) {
         $methodvalue = -999;
         if (!empty($crow['new_method'])) {
               $methods = explode('|', (string) $crow['new_method']);
-              /***************************************************************
-            foreach ($methods as $method) {
-              $lorow = sqlQuery("SELECT option_value FROM list_options WHERE " .
-                "list_id = 'contrameth' AND option_id = '$method' LIMIT 1");
-              $value = empty($lorow) ? 0 : (0 + $lorow['option_value']);
-              if ($value > $methodvalue) {
-                $methodid = $method;
-                $methodvalue = $value;
-              }
-            }
-              ***************************************************************/
               $methodid = mappedOption('contrameth', $methods[0]);
         }
 
@@ -593,8 +515,6 @@ if (!empty($form_submit)) {
 
         $query .= "ORDER BY encounter";
 
-        // Add('Debug', $query); // debugging
-
         $eres = sqlStatement($query);
         $encarray = [];
         while ($erow = sqlFetchArray($eres)) {
@@ -605,7 +525,6 @@ if (!empty($form_submit)) {
         endClient($last_pid, $encarray);
     }
 
-  // if ($last_facility >= 0) endFacility();
     endFacility();
 
     header("Pragma: public");
