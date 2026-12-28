@@ -36,6 +36,7 @@ final class Phq9ReportSummary
             'authorized',
             'activity',
             'date',
+            'difficulty',
             'scores_array',
             'total',
         ];
