@@ -52,7 +52,7 @@ class ReceiptsByMethodReportTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->goToMainMenuLink('Reports||Financial||Pmt Method');
             $this->assertActiveTab('Receipts Summary');
             $this->switchToIFrame(self::REPORT_IFRAME);

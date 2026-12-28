@@ -21,8 +21,14 @@ use Particle\Validator\Validator;
 class PatientTransactionService extends BaseService
 {
     const TABLE_NAME = "transactions";
-    const _formPredicate = 'd.form_id';
-    const _transactionPredicate = 't.pid';
+    public const FORM_PREDICATE = 'd.form_id';
+    public const TRANSACTION_PREDICATE = 't.pid';
+
+    // Deprecated aliases for the old constant names.
+    #[\Deprecated('use PatientTransactionService::FORM_PREDICATE; a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public const _formPredicate = self::FORM_PREDICATE; // phpcs:ignore Generic.NamingConventions.UpperCaseConstantName.ClassConstantNotUpperCase -- deprecated alias
+    #[\Deprecated('use PatientTransactionService::TRANSACTION_PREDICATE; a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public const _transactionPredicate = self::TRANSACTION_PREDICATE; // phpcs:ignore Generic.NamingConventions.UpperCaseConstantName.ClassConstantNotUpperCase -- deprecated alias
 
     /**
      * @param ReferralTaskService $referralTaskService makes a saved referral's FHIR Task (#14710)
@@ -36,8 +42,8 @@ class PatientTransactionService extends BaseService
     {
 
         $criteriaItemsWhitelist = [
-            self::_formPredicate,
-            self::_transactionPredicate
+            self::FORM_PREDICATE,
+            self::TRANSACTION_PREDICATE
         ];
 
         return
@@ -109,7 +115,7 @@ class PatientTransactionService extends BaseService
 
         $sqlBindArray = [];
 
-        $sql = $this->getSelectStatement(self::_formPredicate);
+        $sql = $this->getSelectStatement(self::FORM_PREDICATE);
         $sqlBindArray[] = $tid;
 
         return QueryUtils::fetchRecords($sql, $sqlBindArray);
@@ -120,7 +126,7 @@ class PatientTransactionService extends BaseService
         $processingResult = new ProcessingResult();
         $sqlBindArray = [];
 
-        $sql = $this->getSelectStatement(self::_transactionPredicate);
+        $sql = $this->getSelectStatement(self::TRANSACTION_PREDICATE);
         $sqlBindArray[] = $pid;
 
         $records = QueryUtils::fetchRecords($sql, $sqlBindArray);

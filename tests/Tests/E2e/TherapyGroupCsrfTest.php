@@ -58,7 +58,7 @@ class TherapyGroupCsrfTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             $this->openPatientInAnotherTab();
             $this->openGroupFromList();
@@ -105,7 +105,7 @@ class TherapyGroupCsrfTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->openGroupFromList();
 
             // Edit the group's notes.

@@ -50,7 +50,7 @@ class TextTemplateEditorTypingTest extends PantherTestCase
     {
         try {
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->openTemplateEditor();
 
             // Type with real keystrokes: editor.model.change() writes past a
@@ -96,7 +96,7 @@ class TextTemplateEditorTypingTest extends PantherTestCase
     {
         try {
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->openTemplateEditor();
 
             $this->switchToSoapForm();
