@@ -6,7 +6,7 @@
  *
  * The actions need a session and a database to run, so this test reads their tokens
  * instead: the method must call AclMain::aclCheckCore('patients', 'med') before its
- * first data call.
+ * first data call, and throw AccessDeniedException when that check fails.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -33,6 +33,11 @@ final class ControllerMedAccessOrderTest extends TestCase
      */
     private const DATA_CALL = '/^(getLogRecordsFromRequest|listingCDRReminderLog|getRuleManager|getRule'
         . '|fetchRecords|fetchSingleValue|sqlStatement\w*|sqlQuery\w*|sqlInsert|setFeedback)$/i';
+
+    /**
+     * A guard that throws when patients/med is denied, as compact() joins it.
+     */
+    private const DENIAL_GUARD = '/if\(!AclMain::aclCheckCore\([\'"]patients[\'"],[\'"]med[\'"]\)\)\{thrownewAccessDeniedException\(/';
 
     /**
      * @return array<string, array{string, string}>
@@ -62,6 +67,29 @@ final class ControllerMedAccessOrderTest extends TestCase
         $data = $this->firstDataCall($tokens);
         $this->assertNotNull($data, "$file action $action has a data call");
         $this->assertLessThan($data, $check, "$file action $action checks patients/med before its first data call");
+
+        // The order alone would also pass a guard that drops the "!" or ignores the result.
+        $this->assertTrue(
+            Preg::isMatch(self::DENIAL_GUARD, $this->compact($tokens, $data)),
+            "$file action $action throws AccessDeniedException when patients/med is denied, before its first data call",
+        );
+    }
+
+    /**
+     * Join the code tokens before $end, without whitespace or comments.
+     *
+     * @param list<array{int, string, int}|string> $tokens
+     */
+    private function compact(array $tokens, int $end): string
+    {
+        $code = '';
+        foreach (array_slice($tokens, 0, $end) as $token) {
+            if (is_array($token) && in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+            $code .= is_array($token) ? $token[1] : $token;
+        }
+        return $code;
     }
 
     /**
