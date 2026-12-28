@@ -36,7 +36,7 @@ beforeEach(() => {
     document.body.innerHTML = `
         <input type="hidden" id="csrf_token_form" value="token">
         <span id="widget-button-set"></span>
-        <div id="trigger-debug" data-pid="5" data-save-failed="Not saved">
+        <div id="trigger-debug" data-pid="5" data-messages='{"failed":"Not saved","unconfirmed":"Not confirmed"}'>
             <label id="label-primary"></label>
             <input type="hidden" id="prim_ncpdp" value="111">
             <span id="primary-pharmacy">Old Pharmacy</span>
@@ -68,12 +68,10 @@ function choosePrimary(value) {
     byId('select-primary').dispatchEvent(new Event('change'));
 }
 
-test.each([
-    ['the server reports an error', () => Promise.resolve({ ok: false, status: 500 })],
-    ['the request never completes', () => Promise.reject(new TypeError('Failed to fetch'))],
-    ['the answer is a login page', () => Promise.resolve({ ok: true, json: () => Promise.reject(new SyntaxError()) })],
-])('the previous pharmacy comes back when %s', async (name, respond) => {
-    window.fetch = jest.fn(respond);
+const answer = (httpStatus, body) => Promise.resolve({ status: httpStatus, json: () => Promise.resolve(body) });
+
+test('the previous pharmacy comes back when the server did not save the new one', async () => {
+    window.fetch = jest.fn(() => answer(500, { status: 'error' }));
 
     choosePrimary('222');
     await settle();
@@ -85,8 +83,25 @@ test.each([
     expect(byId('select-primary').disabled).toBe(false);
 });
 
+test.each([
+    ['the request never completes', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['the answer is a login page', () => Promise.resolve({ status: 200, json: () => Promise.reject(new SyntaxError()) })],
+    ['the answer is not from the script', () => answer(502, {})],
+])('no further save is possible when %s', async (name, respond) => {
+    window.fetch = jest.fn(respond);
+
+    choosePrimary('222');
+    await settle();
+
+    expect(byId('primary-pharmacy').textContent).toBe('Not confirmed');
+    expect(window.alert).toHaveBeenCalledWith('Not confirmed');
+    byId('label-alternate').click();
+    expect(byId('select-alternate').classList.contains('d-none')).toBe(true);
+    expect(byId('select-alternate').disabled).toBe(true);
+});
+
 test('a saved pharmacy stays selected', async () => {
-    window.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ status: 'success' }) }));
+    window.fetch = jest.fn(() => answer(200, { status: 'success' }));
 
     choosePrimary('222');
     await settle();
@@ -112,7 +127,7 @@ test('another pharmacy cannot be chosen until the save finishes', async () => {
     byId('label-alternate').click();
     expect(byId('select-alternate').classList.contains('d-none')).toBe(true);
 
-    finish({ ok: false, status: 500 });
+    finish(await answer(500, { status: 'error' }));
     await settle();
     byId('label-alternate').click();
     expect(byId('select-alternate').classList.contains('d-none')).toBe(false);

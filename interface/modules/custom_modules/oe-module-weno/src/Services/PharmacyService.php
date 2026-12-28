@@ -28,7 +28,9 @@ class PharmacyService
      */
     public function createWenoPharmaciesForPatient($pid, $data): void
     {
-        if (empty($data['primary_pharmacy'])) {
+        $primary = $data['primary_pharmacy'] ?? '';
+        $alternate = $data['alternate_pharmacy'] ?? '';
+        if ($primary === '' && $alternate === '') {
             return;
         }
         $sql = "INSERT INTO weno_assigned_pharmacy SET ";
@@ -39,8 +41,8 @@ class PharmacyService
 
         QueryUtils::sqlInsert($sql, [
             $pid,
-            $data['primary_pharmacy'],
-            $data['alternate_pharmacy'],
+            $primary,
+            $alternate,
             $data['search_persist'],
         ]);
     }

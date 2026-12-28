@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
+    const messages = JSON.parse(widget.dataset.messages);
     const primaryInput = document.getElementById('prim_ncpdp');
     const alternateInput = document.getElementById('alt_ncpdp');
     const selects = widget.querySelectorAll('#select-primary, #select-alternate');
@@ -33,6 +34,10 @@ document.addEventListener('DOMContentLoaded', () => {
         select.classList.add('d-none');
     }
 
+    /**
+     * Resolves to true when the server saved both pharmacies and false when it says it did not.
+     * Throws when the answer is missing or is not the script's own, so the outcome is unknown.
+     */
     async function savePharmacies() {
         top.restoreSession();
         const response = await fetch(
@@ -48,12 +53,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 }),
             }
         );
-        if (!response.ok) {
-            throw new Error(`Server responded with an error status: ${response.status}`);
+        const { status } = await response.json();
+        if (status !== 'success' && status !== 'error') {
+            throw new Error(`Unexpected answer with HTTP status ${response.status}`);
         }
-        // An expired session answers 200 with a login page, which is not JSON.
-        await response.json();
         top.restoreSession();
+        return status === 'success';
     }
 
     async function changePharmacy(span, select, input) {
@@ -66,17 +71,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Each save sends both pharmacies, so finish one before starting another.
         selects.forEach((element) => { element.disabled = true; });
+        let saved;
         try {
-            await savePharmacies();
+            saved = await savePharmacies();
         } catch (error) {
+            // The lists stay locked: another save could overwrite a choice that was stored.
             console.error('Error saving selection:', error);
+            span.textContent = messages.unconfirmed;
+            alert(messages.unconfirmed);
+            return;
+        }
+        selects.forEach((element) => { element.disabled = false; });
+        if (!saved) {
             span.textContent = previousName;
             select.value = previousValue;
             input.value = previousValue;
-            alert(widget.dataset.saveFailed);
+            alert(messages.failed);
             return;
-        } finally {
-            selects.forEach((element) => { element.disabled = false; });
         }
         document.getElementById('widget-button-set').classList.toggle('d-none', primaryInput.value === '');
     }

@@ -15,6 +15,7 @@
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\WenoModule\Services\PharmacyService;
 use OpenEMR\Modules\WenoModule\Services\TransmitProperties;
@@ -220,7 +221,10 @@ if ($hasErrors) { ?>
     ?>
     <div id="trigger-debug" class="form-group mb-0"
          data-pid="<?php echo attr(is_scalar($pid) ? (string) $pid : ''); ?>"
-         data-save-failed="<?php echo xla('The pharmacy was not saved. The previous selection has been restored. Please try again.'); ?>">
+         data-messages="<?php echo attr(Json::encode([
+             'failed' => xl('The pharmacy was not saved. The previous selection has been restored. Please try again.'),
+             'unconfirmed' => xl('Not confirmed. Reload the chart to see which pharmacy is saved.'),
+         ])); ?>">
         <div class="input-group small">
             <label role="button" id="label-primary" class="text-primary mb-0 mr-2" for="select-primary"
                    title="<?php echo $titleMessage ?>" data-toggle="popover"

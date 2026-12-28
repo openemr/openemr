@@ -35,6 +35,7 @@ namespace OpenEMR\Tests\Isolated\Modules\Weno {
     use OpenEMR\Common\Http\RequestTerminator;
     use OpenEMR\Common\Session\SessionWrapperFactory;
     use OpenEMR\Core\OEGlobalsBag;
+    use OpenEMR\Events\Patient\PatientBeforeCreatedAuxEvent;
     use OpenEMR\Events\Patient\PatientUpdatedEventAux;
     use OpenEMR\Modules\WenoModule\Bootstrap;
     use OpenEMR\Modules\WenoModule\Services\PharmacyService;
@@ -64,6 +65,8 @@ namespace OpenEMR\Tests\Isolated\Modules\Weno {
 
         private mixed $previousLastId;
 
+        private bool $previousDisableTranslation;
+
         public static function setUpBeforeClass(): void
         {
             // QueryUtils loads sql.inc.php on first use; keep it from connecting.
@@ -78,7 +81,9 @@ namespace OpenEMR\Tests\Isolated\Modules\Weno {
             $this->previousAdodb = $bag->get('adodb');
             $this->previousLastError = $bag->get('last_mysql_error');
             $this->previousLastId = $bag->get('lastidado');
+            $this->previousDisableTranslation = $bag->getBoolean('disable_translation');
             $bag->set('last_mysql_error', 'Table is read only');
+            $bag->set('disable_translation', true);
             $bag->set('lastidado', 1);
         }
 
@@ -88,6 +93,7 @@ namespace OpenEMR\Tests\Isolated\Modules\Weno {
             $bag->set('adodb', $this->previousAdodb);
             $bag->set('last_mysql_error', $this->previousLastError);
             $bag->set('lastidado', $this->previousLastId);
+            $bag->set('disable_translation', $this->previousDisableTranslation);
         }
 
         #[Test]
@@ -133,31 +139,65 @@ namespace OpenEMR\Tests\Isolated\Modules\Weno {
         }
 
         #[Test]
-        public function noPrimaryPharmacyWritesNothingForANewPatient(): void
+        public function noPharmacyWritesNothingForANewPatient(): void
         {
             $connection = $this->connect(existingRow: false, writesSucceed: true);
 
-            (new PharmacyService())->updatePatientWenoPharmacy(5, ['primary_pharmacy' => ''] + self::CHOICE);
+            (new PharmacyService())->updatePatientWenoPharmacy(
+                5,
+                ['primary_pharmacy' => '', 'alternate_pharmacy' => ''] + self::CHOICE
+            );
 
             self::assertSame([], $connection->writes);
         }
 
         #[Test]
+        public function anAlternatePharmacyIsStoredWithoutAPrimary(): void
+        {
+            $connection = $this->connect(existingRow: false, writesSucceed: true);
+
+            (new PharmacyService())->updatePatientWenoPharmacy(5, ['primary_pharmacy' => ''] + self::CHOICE);
+
+            self::assertCount(1, $connection->writes);
+            self::assertSame([5, '', '7654321', '{}'], $connection->writes[0][1]);
+        }
+
+        #[Test]
         public function aFailedSaveOnTheDemographicsFormEndsTheRequest(): void
+        {
+            $bootstrap = $this->bootstrapThatMustReportAFailure();
+            $this->connect(existingRow: true, writesSucceed: false);
+
+            $this->expectOutputRegex('/^The pharmacy selection was not saved/');
+            $this->expectExceptionObject(new RuntimeException('request ended', 500));
+            $bootstrap->updatePatientWenoPharmacies(new PatientUpdatedEventAux(5, self::CHOICE + ['weno_coverage' => 'Local']));
+        }
+
+        #[Test]
+        public function aFailedSaveForANewPatientSaysThePatientExists(): void
+        {
+            $bootstrap = $this->bootstrapThatMustReportAFailure();
+            $this->connect(existingRow: false, writesSucceed: false);
+            $priorPost = $_POST;
+            $_POST = self::CHOICE;
+
+            $this->expectOutputRegex('/^The patient was created/');
+            $this->expectExceptionObject(new RuntimeException('request ended', 500));
+            try {
+                $bootstrap->persistPatientWenoPharmacies(new PatientBeforeCreatedAuxEvent(5, ['weno_coverage' => 'Local']));
+            } finally {
+                $_POST = $priorPost;
+            }
+        }
+
+        private function bootstrapThatMustReportAFailure(): Bootstrap
         {
             $logger = $this->createMock(LoggerInterface::class);
             $logger->expects(self::once())->method('error');
             $terminator = new RequestTerminator(static function (int $statusCode): never {
                 throw new RuntimeException('request ended', $statusCode);
             });
-            $bootstrap = $this->bootstrap($logger, $terminator);
-            $this->connect(existingRow: true, writesSucceed: false);
-
-            $this->expectOutputRegex('/not saved/');
-            $this->expectException(RuntimeException::class);
-            $this->expectExceptionCode(500);
-            $this->expectExceptionMessage('request ended');
-            $bootstrap->updatePatientWenoPharmacies(new PatientUpdatedEventAux(5, self::CHOICE + ['weno_coverage' => 'Local']));
+            return $this->bootstrap($logger, $terminator);
         }
 
         /** Builds the module bootstrap with nobody signed in, so it queries nothing. */
