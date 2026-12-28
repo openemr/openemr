@@ -99,6 +99,15 @@ class BillingClaimBatch
         $this->bat_filedir = $bat_filedir;
     }
 
+    /**
+     * The directory, ready to have a batch filename appended. A partner's local
+     * directory may be saved with or without its trailing slash.
+     */
+    public static function directoryPrefix(string $directory): string
+    {
+        return rtrim($directory, '/' . DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+    }
+
     public function getBatIcn(): string
     {
         return $this->bat_icn;
