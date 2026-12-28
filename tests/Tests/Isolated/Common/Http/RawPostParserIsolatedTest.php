@@ -394,8 +394,11 @@ final class RawPostParserIsolatedTest extends TestCase
     public function testRawNulByteTruncatesBodyLikeParseStr(): void
     {
         $body = "mode=ModifyPayments\0&mode=FinishPayments";
-        parse_str($body, $expected);
-        $this->assertSame($expected, RawPostParser::parseBodyWithSeparators($body));
+        // PHP 8.6 rejects a raw NUL byte in parse_str(). The parser still truncates there.
+        if (PHP_VERSION_ID < 80600) {
+            parse_str($body, $expected);
+            $this->assertSame($expected, RawPostParser::parseBodyWithSeparators($body));
+        }
         $this->assertSame(['mode' => 'ModifyPayments'], RawPostParser::parseBodyWithSeparators($body));
     }
 }

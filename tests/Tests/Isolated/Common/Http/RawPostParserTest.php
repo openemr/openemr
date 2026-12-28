@@ -122,9 +122,9 @@ final class RawPostParserTest extends TestCase
     public function testTheConfiguredPairSeparatorMatchesPhp(): void
     {
         $body = 'a=1;b=2&c=3';
-        parse_str($body, $native);
 
-        $this->assertSame($native, $this->parse($body));
+        // Native $_POST splits on '&' only, even when arg_separator.input includes ';'.
+        $this->assertSame(['a' => '1;b=2', 'c' => '3'], $this->parse($body));
     }
 
     public function testANulEndsTheFieldName(): void

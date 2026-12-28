@@ -131,7 +131,8 @@ final class RawPostParser
             return $this->cache = [];
         }
 
-        return $this->cache = self::parseBodyWithSeparators($raw);
+        // Native $_POST splits on '&' even when arg_separator.input is ';'.
+        return $this->cache = self::parseBodyWithSeparators($raw, '&');
     }
 
     /**
@@ -181,6 +182,11 @@ final class RawPostParser
         $separators = $configuredSeparators ?? ini_get('arg_separator.input');
         if (!is_string($separators) || $separators === '') {
             $separators = '&';
+        }
+        // A restored patient form can be large, but a body made of separators
+        // must not allocate one pair per byte and exhaust memory.
+        if (substr_count($raw, '&') > 10000) {
+            throw new RawPostParserException('Raw POST body has too many field separators.');
         }
         if ($separators === '&') {
             return explode('&', $raw);

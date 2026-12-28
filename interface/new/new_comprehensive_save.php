@@ -141,7 +141,11 @@ if (!empty($addressFieldsToSave)) {
  * Parse demographics data to listeners who want data that is not directly available in
  * the patient_data table on update
  */
-OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new PatientBeforeCreatedAuxEvent($pid, $_POST, $addressNotice), PatientBeforeCreatedAuxEvent::EVENT_HANDLE);
+// PatientBeforeCreatedAuxEvent merges posted data over the server pid.
+// A restored field named pid must not send Weno to a different chart.
+$listenerPost = $_POST;
+unset($listenerPost['pid']);
+OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new PatientBeforeCreatedAuxEvent($pid, $listenerPost, $addressNotice), PatientBeforeCreatedAuxEvent::EVENT_HANDLE);
 
 
 newHistoryData($pid);
