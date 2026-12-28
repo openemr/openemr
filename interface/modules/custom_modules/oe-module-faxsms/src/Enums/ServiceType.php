@@ -22,6 +22,7 @@ enum ServiceType: int
     case EMAIL = 4;
     case CLICKATELL_SMS = 5;
     case SIGNALWIRE = 6;
+    case FARAZ_SMS = 7;
     /**
      * In-browser RingCentral softphone. Unlike the other cases, voice does
      * NOT run server-side — see {@see \OpenEMR\Modules\FaxSMS\Controller\VoiceClient}
@@ -43,6 +44,7 @@ enum ServiceType: int
             self::EMAIL => '_email',
             self::CLICKATELL_SMS => '_clickatell',
             self::SIGNALWIRE => '_signalwire',
+            self::FARAZ_SMS => '_farazsms',
             self::VOICE => '_voice',
         };
     }
@@ -75,6 +77,7 @@ enum ServiceType: int
             self::EMAIL => 'Email',
             self::CLICKATELL_SMS => 'Clickatell SMS',
             self::SIGNALWIRE => 'SignalWire Fax',
+            self::FARAZ_SMS => 'Faraz SMS',
             self::VOICE => 'Voice',
         };
     }
@@ -92,6 +95,7 @@ enum ServiceType: int
             self::EMAIL => xlt('Email'),
             self::CLICKATELL_SMS => xlt('Clickatell SMS'),
             self::SIGNALWIRE => xlt('SignalWire Fax'),
+            self::FARAZ_SMS => xlt('Faraz SMS'),
             self::VOICE => xlt('Voice'),
         };
     }
@@ -105,6 +109,7 @@ enum ServiceType: int
             self::RINGCENTRAL => xlt('RingCentral SMS'),
             self::TWILIO_SMS => xlt('Twilio SMS'),
             self::CLICKATELL_SMS => xlt('Clickatell SMS'),
+            self::FARAZ_SMS => xlt('Faraz SMS'),
             default => xlt('SMS'),
         };
     }
@@ -138,7 +143,7 @@ enum ServiceType: int
     public static function casesForChannel(string $channel): array
     {
         return match ($channel) {
-            'sms' => [self::DISABLED, self::RINGCENTRAL, self::TWILIO_SMS, self::CLICKATELL_SMS],
+            'sms' => [self::DISABLED, self::RINGCENTRAL, self::TWILIO_SMS, self::CLICKATELL_SMS, self::FARAZ_SMS],
             'fax' => [self::DISABLED, self::RINGCENTRAL, self::ETHERFAX, self::SIGNALWIRE],
             'email' => [self::DISABLED, self::EMAIL],
             'voice' => [self::DISABLED, self::VOICE],
@@ -159,6 +164,7 @@ enum ServiceType: int
                 self::RINGCENTRAL => xlt('RingCentral SMS'),
                 self::TWILIO_SMS => xlt('Twilio SMS'),
                 self::CLICKATELL_SMS => xlt('Clickatell'),
+                self::FARAZ_SMS => xlt('Faraz SMS'),
                 default => $this->getTranslatedDisplayName(),
             };
         }

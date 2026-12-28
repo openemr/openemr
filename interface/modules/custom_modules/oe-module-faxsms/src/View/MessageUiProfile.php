@@ -59,6 +59,7 @@ final class MessageUiProfile
             $service === ServiceType::SIGNALWIRE                        => self::signalWire(),
             $service === ServiceType::TWILIO_SMS                        => self::twilioSms(),
             $service === ServiceType::CLICKATELL_SMS                    => self::clickatellSms(),
+            $service === ServiceType::FARAZ_SMS                         => self::clickatellSms(),
             $service === ServiceType::EMAIL                             => self::email(),
             // Safe generic fallback (mirrors the old "all others" SMS layout).
             default                                                     => self::twilioSms(),

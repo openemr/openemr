@@ -21,6 +21,7 @@ use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use OpenEMR\Modules\FaxSMS\Controller\ClickatellSMSClient;
 use OpenEMR\Modules\FaxSMS\Controller\EmailClient;
 use OpenEMR\Modules\FaxSMS\Controller\EtherFaxActions;
+use OpenEMR\Modules\FaxSMS\Controller\FarazSMSClient;
 use OpenEMR\Modules\FaxSMS\Controller\RCFaxClient;
 use OpenEMR\Modules\FaxSMS\Controller\SignalWireClient;
 use OpenEMR\Modules\FaxSMS\Controller\TwilioSMSClient;
@@ -50,6 +51,7 @@ class ServiceFactory
                 ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient($request, ServiceContainer::getLogger()),
                 ServiceType::TWILIO_SMS->value => fn(): TwilioSMSClient => new TwilioSMSClient($request),
                 ServiceType::CLICKATELL_SMS->value => fn(): ClickatellSMSClient => new ClickatellSMSClient($request),
+                ServiceType::FARAZ_SMS->value => fn(): FarazSMSClient => new FarazSMSClient($request),
             ],
             'fax' => [
                 ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient($request, ServiceContainer::getLogger()),

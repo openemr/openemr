@@ -94,6 +94,7 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\View {
                 'SignalWire'      => [ServiceType::SIGNALWIRE, 'fax', ['received', 'sent', 'upload']],
                 'Twilio sms'      => [ServiceType::TWILIO_SMS, 'sms', ['received', 'sent', 'messages', 'logs', 'alerts']],
                 'Clickatell sms'  => [ServiceType::CLICKATELL_SMS, 'sms', ['received', 'sent', 'messages', 'logs', 'alerts']],
+                'Faraz SMS'       => [ServiceType::FARAZ_SMS, 'sms', ['received', 'sent', 'messages', 'logs', 'alerts']],
                 'Email'           => [ServiceType::EMAIL, 'email', ['received', 'sent', 'alerts']],
             ];
         }
@@ -135,6 +136,7 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\View {
                 // Twilio sent carries Price + Reply; Clickatell sent does not.
                 'Twilio sent (7)'          => [ServiceType::TWILIO_SMS, 'sms', 'sent', 7],
                 'Clickatell sent (5)'      => [ServiceType::CLICKATELL_SMS, 'sms', 'sent', 5],
+                'Faraz SMS sent (5)'       => [ServiceType::FARAZ_SMS, 'sms', 'sent', 5],
                 'Twilio messages (6)'      => [ServiceType::TWILIO_SMS, 'sms', 'messages', 6],
             ];
         }
