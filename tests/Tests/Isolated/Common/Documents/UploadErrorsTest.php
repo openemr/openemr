@@ -50,6 +50,13 @@ final class UploadErrorsTest extends TestCase
         $this->assertSame("Unable to discover mimetype, so did not upload odd.bin.\n", $e->text());
     }
 
+    public function testAFailedDicomZipIsReported(): void
+    {
+        $e = $this->errors();
+        $e->dicomZipFailed();
+        $this->assertSame("The folder of DICOM images could not be zipped, so it was not uploaded.\n", $e->text());
+    }
+
     public function testAnEmptyFileAddsTheSizeLine(): void
     {
         $e = $this->errors();
