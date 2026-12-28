@@ -1,8 +1,22 @@
 <?php
 
 /**
+ * Document category tree
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+/**
  * class CategoryTree
  * This is a class for storing document categories using the MPTT implementation
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class CategoryTree extends Tree
@@ -45,13 +59,12 @@ class CategoryTree extends Tree
             } else {
       // Collect documents for a specific patient
                 $sql .= " AND d.foreign_id = ? ";
-                array_push($sqlArray, $patient_id);
+                $sqlArray[] = $patient_id;
             }
         }
 
         $sql .= " ORDER BY c.id ASC, d.docdate DESC, d.url ASC";
 
-        //echo $sql;
         $result = $this->_db->Execute($sql, $sqlArray);
 
         while ($result && !$result->EOF) {

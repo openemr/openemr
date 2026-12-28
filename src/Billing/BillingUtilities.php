@@ -1655,25 +1655,6 @@ class BillingUtilities
         // If a new claim version is requested, insert its row.
         //
         if ($newversion) {
-            /****
-             * $payer_id = ($payer_id < 0) ? $row['payer_id'] : $payer_id;
-             * $bill_process = ($bill_process < 0) ? $row['bill_process'] : $bill_process;
-             * $process_file = ($process_file) ? $row['process_file'] : $process_file;
-             * $target = ($target) ? $row['target'] : $target;
-             * $partner_id = ($partner_id < 0) ? $row['x12_partner_id'] : $partner_id;
-             * $sql = "INSERT INTO claims SET " .
-             * "patient_id = '$patient_id', " .
-             * "encounter_id = '$encounter_id', " .
-             * "bill_time = UNIX_TIMESTAMP(NOW()), " .
-             * "payer_id = '$payer_id', " .
-             * "status = '$status', " .
-             * "payer_type = '" . $row['payer_type'] . "', " .
-             * "bill_process = '$bill_process', " .
-             * "process_time = '" . $row['process_time'] . "', " .
-             * "process_file = '$process_file', " .
-             * "target = '$target', " .
-             * "x12_partner_id = '$partner_id'";
-             ****/
             QueryUtils::inTransaction(function () use ($patient_id, $encounter_id, $crossover, $claimset, $sqlBindClaimset, $status): void {
                 $version = sqlQuery(
                     'SELECT IFNULL(MAX(version), 0) + 1 AS increment FROM claims WHERE patient_id = ? AND encounter_id = ?',

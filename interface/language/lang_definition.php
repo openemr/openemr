@@ -138,7 +138,6 @@ if (!empty($_POST['load'])) {
     }
 
   // query for updating preexistant definitions uses def_id because there is no def yet.
-  // echo ('<pre>');    print_r($_POST['def_id']);  echo ('</pre>');
     if (!empty($_POST['def_id'])) {
         foreach ($_POST['def_id'] as $key => $value) {
             $value = trim((string) $value);

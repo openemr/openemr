@@ -1366,19 +1366,6 @@ class SQLUpgradeService implements ISQLUpgradeService
                     "grp_title = '" . add_escape_custom($title) . "'";
                 // grp_title not using $sqlvars because of a bug causing '' to become '0'.
                 $sqlvars = [$form_id, $group_id];
-                /****************************************************************
-                if ($props['notes']) {
-                if (isset($jobj['columns'])) {
-                $query .= ", grp_columns = ?";
-                $sqlvars[] = $jobj['columns'];
-                }
-                if (isset($jobj['size'])) {
-                $query .= ", grp_size = ?";
-                $sqlvars[] = $jobj['size'];
-                }
-                }
-                 ****************************************************************/
-                // $this->echo($query); foreach ($sqlvars as $tmp) $this->echo(" '$tmp'"); $this->echo("<br />\n"); // debugging
                 sqlStatement($query, $sqlvars);
             } // end group
         } // end form

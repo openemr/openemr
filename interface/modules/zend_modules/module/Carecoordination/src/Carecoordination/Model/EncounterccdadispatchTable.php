@@ -752,16 +752,6 @@ class EncounterccdadispatchTable
     public function getAdvanceDirectives($pid, $encounter = null): string
     {
         $advanceDirectiveService = new PatientAdvanceDirectiveService();
-        // Get all FHIR resources for a patient test for FHIR bundle generation
-        /*
-         $bundle = $advanceDirectiveService->getFhirBundle($pid);
-        $docRefs = $advanceDirectiveService->getFhirDocumentReferences($pid);
-        $results = $advanceDirectiveService->searchFhirResources([
-            'patient' => 'Patient/' . $pid,
-            'type' => '75320-2' // Living Will
-        ]);*/
-        // $validation = $advanceDirectiveService->validateFhirResource($resource, 'DocumentReference');
-
         $data = $advanceDirectiveService->getPatientAdvanceDirectives($pid);
 
         return $this->convertAdvanceDirectivesToXml($data, $pid);

@@ -23,6 +23,7 @@ use OpenEMR\Rector\Rules\SafeIdenticalOverEqualRector;
 use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
+use Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector;
 use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
@@ -243,6 +244,7 @@ return RectorConfig::configure()
         AddParamTypeBasedOnPHPUnitDataProviderRector::class,
         AddReturnTypeDeclarationFromYieldsRector::class,
         CatchExceptionToThrowableRector::class,
+        ChangeArrayPushToArrayAssignRector::class,
         ClosureReturnTypeRector::class,
         CommonNotEqualRector::class,
         ConsolidateImportsRector::class,

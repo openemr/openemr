@@ -3,7 +3,9 @@
 /**
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squred.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -170,6 +172,9 @@ class Rule
      */
     public ?string $feedback;
 
+    /**
+     * @param array<mixed> $ruleTypes the codes of the rule's RuleType values
+     */
     public function __construct(public $id = '', public string $title = '', public $ruleTypes = [])
     {
         $this->bibliographic_citation = '';
@@ -270,7 +275,7 @@ class Rule
     public function addRuleType($ruleType)
     {
         if (!$this->hasRuleType($ruleType)) {
-            array_push($this->ruleTypes, $ruleType->code);
+            $this->ruleTypes[] = $ruleType->code;
         }
     }
 
@@ -363,7 +368,7 @@ class Rule
     {
         $labels = [];
         foreach ($this->ruleTypes as $ruleType) {
-            array_push($labels, RuleType::from($ruleType)->lbl);
+            $labels[] = RuleType::from($ruleType)->lbl;
         }
 
         return $labels;

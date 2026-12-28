@@ -164,7 +164,6 @@ if (InputString::of(CurrentRequest::get()->request, 'print_pdf') || InputString:
                 continue;
             }
             $rx = new Prescription($rxId);
-            // $content = $rx->drug.' '.$rx->form.' '.$rx->dosage;
             $content = ''
             . text($rx->drug) . ' '
             . text($rx->size)
@@ -177,8 +176,6 @@ if (InputString::of(CurrentRequest::get()->request, 'print_pdf') || InputString:
             . text($rx->interval_array[$rx->interval] ?? '') . '<br/>'
             . text($rx->note) . '<br/>'
             . 'refills:' . text((string) $rx->refills);
-      //      . $rx->substitute_array[$rx->substitute]. ''
-      //      . $rx->per_refill . '';
             $camos_content[] = $content;
         }
     }

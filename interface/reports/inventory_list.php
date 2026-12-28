@@ -673,7 +673,6 @@ if ($form_details === 1) {
         "GROUP BY $orderby ORDER BY $orderby";
 }
 
-// $res = sqlStatement($query);
 $res = sqlStatement($query, $fwbind);
 
 if ($form_action === 'export') {

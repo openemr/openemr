@@ -230,9 +230,6 @@ if (!empty($rowed['id'])) {
  // All done.
  CloseTag("patient");
 
- // header('Content-type: text/xml');
- // header('Content-Disposition: attachment; filename="pid' . $pid . '.xml"');
- // echo $out;
 ?>
 <html>
 <head>

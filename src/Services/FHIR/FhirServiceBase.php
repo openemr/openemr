@@ -326,10 +326,6 @@ abstract class FhirServiceBase implements
             $oeSearchParameters = $this->createOpenEMRSearchParameters($fhirSearchParameters, $puuidBind);
 
             $this->getLogger()->debug("FhirServiceBase->getAll() Created search parameters ", ['searchParameters' => array_keys($oeSearchParameters)]);
-            // gives a ton of information but this can be helpful in debugging this stuff.
-//            array_walk($oeSearchParameters, function ($v) {
-//                echo $v;
-//            });
             // need to handle our search (pagination, sort order, etc) configuration here.
             if (isset($oeSearchParameters['_config'])) {
                 $searchConfig = SearchQueryConfig::createFhirConfigFromSearchParams($oeSearchParameters['_config']);

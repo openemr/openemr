@@ -598,7 +598,6 @@ function Patient($doc, $r, $pid): array
     $PatientName = $doc->createElement("PatientName");
         $patient_data['lname'] = stripSpecialCharacter($patient_data['lname']);
         $patient_data['lname'] = trimData($patient_data['lname'], 35);
-        // $msg = validation(xl('Patient Last name'),$patient_data['lname'],$msg);
     if ($patient_data['lname'] == '') {
         $dem_check .= xlt("Patient Last name is missing") . "<br />";
     }
@@ -610,7 +609,6 @@ function Patient($doc, $r, $pid): array
         $PatientName->appendChild($last);
         $patient_data['fname'] = stripSpecialCharacter($patient_data['fname']);
         $patient_data['fname'] = trimData($patient_data['fname'], 35);
-        // $msg = validation(xl('Patient First name'),$patient_data['fname'],$msg);
     if ($patient_data['fname'] == '') {
         $dem_check .= xlt("Patient First name is missing") . "<br />";
     }
@@ -641,7 +639,6 @@ function Patient($doc, $r, $pid): array
             $doc->createTextNode($patient_data['street'])
         );
         $PatientAddress->appendChild($address1);
-        // $msg = validation(xl('Patient City'),$patient_data['city'],$msg);
     if ($patient_data['city'] == '') {
         $dem_check .= xlt("Patient City is missing") . "<br />";
     }
@@ -667,7 +664,6 @@ function Patient($doc, $r, $pid): array
         $PatientAddress->appendChild($zip);
     }
 
-        // $msg = validation(xl('Patient Country'),$patient_data['country_code'],$msg);
     if (trim((string) $patient_data['country_code']) == '' && OEGlobalsBag::getInstance()->get('erx_default_patient_country') == '') {
         $dem_check .= xlt("Patient Country is missing. Also you have not set default Patient Country in Global Settings") . "<br />";
     } elseif (trim((string) $patient_data['country_code']) == '') {
@@ -956,7 +952,6 @@ function checkError($xml): string
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $httpVerifySsl);
     curl_setopt($ch, CURLOPT_FOLLOWLOCATION, 1);
     curl_setopt($ch, CURLOPT_COOKIESESSION, true);
-    // curl_setopt($ch, CURLOPT_HEADER, 0);
     curl_setopt($ch, CURLOPT_COOKIEFILE, "cookiefile");
     curl_setopt($ch, CURLOPT_COOKIEJAR, "cookiefile");
     curl_setopt($ch, CURLOPT_COOKIE, session_name() . '=' . session_id());
@@ -971,8 +966,6 @@ function checkError($xml): string
     }
 
     $arr = explode('Error', $error_message[1]);
-    // echo "Te: ".count($arr);
-    // print_r($arr);
     if (count($arr) === 1) {
         echo nl2br($error_message[1]);
     } else {

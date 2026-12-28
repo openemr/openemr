@@ -37,12 +37,10 @@ class OFX
                 $trns[$key]['payeeid'] = $bill['pid'];
                 $trns[$key]['name'] = $bill['name'];
                 if ($date_start > date("YmdHis", strtotime((string) $trns[$key]['date']))) {
-                    //echo "\nsd: $date_start < " . date("YmdHis",strtotime($trn[$key]['date'])) . "\n";
                     $date_start = date("YmdHis", strtotime((string) $trns[$key]['date']));
                 }
 
                 if ($date_end < date("YmdHis", strtotime((string) $trns[$key]['date']))) {
-                    //echo "\ned: $date_end < " . date("YmdHis",strtotime($trn[$key]['date'])) . "\n";
                     $date_end = date("YmdHis", strtotime((string) $trns[$key]['date']));
                 }
             }

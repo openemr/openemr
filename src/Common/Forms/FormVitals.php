@@ -78,7 +78,6 @@ class FormVitals extends ORDataObject
      */
     private $encounter;
 
-    // public $temp_methods;
     /**
      * Constructor sets all Form attributes to their default value
      */
@@ -103,7 +102,6 @@ class FormVitals extends ORDataObject
     public function populate()
     {
         parent::populate();
-        // $this->temp_methods = parent::_load_enum("temp_locations",false);
     }
 
     public function toString($html = false): string
@@ -268,9 +266,6 @@ class FormVitals extends ORDataObject
     {
         $this->temp_method = $tm;
     }
-    // public function get_temp_methods() {
-    //  return $this->temp_methods;
-    // }
     public function get_pulse()
     {
         return $this->pulse;
@@ -530,7 +525,6 @@ class FormVitals extends ORDataObject
                 if (is_callable([$this,$func])) {
                     // if we have a number 0 we want to let it through.  Originally this failed due to the empty check.
                     if (is_numeric($field) || !empty($field)) {
-                        // echo "s: $field_name to: $field <br />";
                         $this->{$func}($field);
                     }
                 }

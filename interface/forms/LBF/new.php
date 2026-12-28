@@ -204,14 +204,12 @@ $LBF_REFERRALS_SECTION = !empty($lobj['grp_referrals']);
 
 $LBF_SECTION_DISPLAY_STYLE = $lobj['grp_init_open'] ? 'block' : 'none';
 
-// $LBF_ENABLE_SAVE_CLOSE = !empty($lobj['grp_save_close']);
 $LBF_ENABLE_SAVE_CLOSE = OEGlobalsBag::getInstance()->getBoolean('gbl_form_save_close');
 
 // Check access control.
 if (!AclMain::aclCheckCore('admin', 'super') && !empty($LBF_ACO)) {
     $auth_aco_write = AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1], '', 'write');
     $auth_aco_addonly = AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1], '', 'addonly');
-    // echo "\n<!-- '$auth_aco_write' '$auth_aco_addonly' -->\n"; // debugging
     if (!$auth_aco_write && (!$auth_aco_addonly || $formid)) {
         AccessDeniedHelper::deny('Unauthorized access to LBF form');
     }
@@ -1042,7 +1040,6 @@ if (
                     "ORDER BY group_id, seq", [$formname]);
                 $cell_count = 0;
                 $item_count = 0;
-                // $display_style = 'block';
 
                 // This string is the active group levels. Each leading substring represents an instance of nesting.
                 $group_levels = '';
@@ -1431,7 +1428,6 @@ if (
                     echo " />&nbsp;<strong>" . xlt('Services') . "</strong></span>\n";
                     echo "<div id='div_fs_services' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // If there are associated codes, generate a checkbox for each one.
                     if ($LBF_SERVICES_SECTION) {
@@ -1561,7 +1557,6 @@ if (
                     echo " />&nbsp;<strong>" . xlt('Products') . "</strong></span>\n";
                     echo "<div id='div_fs_products' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // If there are associated codes, generate a checkbox for each one.
                     if ($LBF_PRODUCTS_SECTION) {
@@ -1655,7 +1650,6 @@ if (
                     echo " />&nbsp;<b>" . xlt('Diagnoses') . "</b></span>\n";
                     echo "<div id='div_fs_diags' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // If there are associated codes, generate a checkbox for each one.
                     if ($LBF_DIAGS_SECTION) {
@@ -1744,7 +1738,6 @@ if (
                     echo " />&nbsp;<b>" . xlt('Referrals') . "</b></span>\n";
                     echo "<div id='div_referrals' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // Generate a table row for each referral in the visit.
                     echo "<table cellpadding='0' cellspacing='5' id='referrals_table'>\n";

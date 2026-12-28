@@ -1607,7 +1607,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         ORDER BY grp_seq, grp_title");
 
                     while ($gfrow = sqlFetchArray($gfres)) :
-                        // $jobj = json_decode($gfrow['notes'], true);
                         $LBF_ACO = empty($gfrow['grp_aco_spec']) ? false : explode('|', (string) $gfrow['grp_aco_spec']);
                         if ($LBF_ACO && !AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1])) {
                             continue;

@@ -93,7 +93,6 @@ class Bootstrap
     public function getExporter(): EhiExporter
     {
         $xmlConfigPath = OEGlobalsBag::getInstance()->get('webserver_root') . DIRECTORY_SEPARATOR . 'Documentation' . DIRECTORY_SEPARATOR . 'EHI_Export';
-        // . DIRECTORY_SEPARATOR . 'docs' . DIRECTORY_SEPARATOR . 'openemr.openemr.xml';
         return new EhiExporter(
             $xmlConfigPath,
             $this->getTwig()
@@ -112,7 +111,6 @@ class Bootstrap
 
     public function subscribeToEvents()
     {
-//        $this->addGlobalSettings();
         $this->eventDispatcher->addListener(MenuEvent::MENU_UPDATE, $this->addCustomModuleMenuItem(...));
     }
 

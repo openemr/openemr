@@ -464,10 +464,8 @@ function recursiveDelete($typeid): void
                                         <?php
                                         $title = '';
                                         if ($ordtype == 'for') {
-                                            // $title = xl('This Custom Favorite item can only be sent to the displayed lab, the one that was chosen in the Custom Favorite Group');
                                             $ord_disabled = 'disabled';
                                         } elseif ($ordtype == 'fgp') {
-                                            // $title = xl('You cannot edit the already chosen lab, if sending to different lab delete entry and create a new one');
                                             $ord_disabled = 'disabled';
                                         } else {
                                             $title = xl('The entity performing this procedure');

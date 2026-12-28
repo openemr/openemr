@@ -648,7 +648,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
                     ?>
                 </td>
                 <td class="border-0 text-right align-top">
-                    <?php if ($input_form && !empty($ctx['priors_omitted']) /* empty($_POST['form_showall']) */) { ?>
+                    <?php if ($input_form && !empty($ctx['priors_omitted'])) { ?>
                         <input type='submit' class='btn btn-primary' name='form_showall' value='<?php echo xla('Show All Results'); ?>'
                                title='<?php echo xla('Include all values reported for each result code'); ?>'/>
                     <?php } elseif ($input_form && !empty($_POST['form_showall'])) { ?>
