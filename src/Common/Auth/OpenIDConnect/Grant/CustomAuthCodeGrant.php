@@ -34,9 +34,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
 
     private array $openEMRCodeChallengeVerifiers;
 
-    /**
-     * @var JWTClientAuthenticationService
-     */
     private JWTClientAuthenticationService $jwtAuthService;
 
     /**

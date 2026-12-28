@@ -56,8 +56,6 @@ abstract class FhirServiceBase implements
 
     /**
      * Url to the base fhir api location
-     *
-     * @var string
      */
     private ?string $fhirApiURL;
 

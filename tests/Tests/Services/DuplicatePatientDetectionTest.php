@@ -287,7 +287,6 @@ final class DuplicatePatientDetectionTest extends TestCase
             'email' => 'unique@example.com',
         ]);
 
-        /** @var int $baselineScore */
         $baselineScore = updateDupScore($pidNew);
 
         // Now create a patient with identical demographics but marked as unique
@@ -301,7 +300,6 @@ final class DuplicatePatientDetectionTest extends TestCase
         ]);
 
         // Update the new patient's dupscore again
-        /** @var int $scoreAfter */
         $scoreAfter = updateDupScore($pidNew);
 
         // Score should not increase — the unique patient must be excluded from matching

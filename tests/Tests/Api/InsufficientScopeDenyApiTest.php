@@ -462,9 +462,7 @@ final class InsufficientScopeDenyApiTest extends TestCase
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id'] ?? null);
         $this->assertIsString($data['client_secret'] ?? null);
-        /** @var string $clientId */
         $clientId = $data['client_id'];
-        /** @var string $clientSecret */
         $clientSecret = $data['client_secret'];
         $this->registeredClientIds[] = $clientId;
 

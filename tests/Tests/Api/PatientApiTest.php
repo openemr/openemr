@@ -189,7 +189,6 @@ final class PatientApiTest extends TestCase
         // returns 400 with a validationErrors.uuid entry when the path
         // segment isn't a parseable UUID — distinct from the 404 shape
         // a missing-but-valid UUID would produce.
-        /** @var ApiTestClient $client */
         $client = $this->testClient;
         $response = $client->get(self::PATIENT_API_ENDPOINT . "/not-a-uuid/employer");
         $this->assertEquals(400, $response->getStatusCode());

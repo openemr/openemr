@@ -62,7 +62,6 @@ final class InsuranceCompanyApiTest extends TestCase
     #[Test]
     public function testGetInsuranceTypes(): void
     {
-        /** @var \Psr\Http\Message\ResponseInterface $response */
         $response = $this->testClient->get("/apis/default/api/insurance_type");
         $this->assertEquals(200, $response->getStatusCode());
 
@@ -74,7 +73,6 @@ final class InsuranceCompanyApiTest extends TestCase
     #[Test]
     public function testGetOneReturns404ForMissingId(): void
     {
-        /** @var \Psr\Http\Message\ResponseInterface $response */
         $response = $this->testClient->getOne(self::API_ENDPOINT, '999999999');
         $this->assertEquals(404, $response->getStatusCode());
     }

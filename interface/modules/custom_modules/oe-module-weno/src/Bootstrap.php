@@ -52,9 +52,6 @@ class Bootstrap
 
     private readonly string $modulePath;
 
-    /**
-     * @var SelectedPatientPharmacy
-     */
     private readonly SelectedPatientPharmacy $selectedPatientPharmacy;
     public string $installPath;
     /**

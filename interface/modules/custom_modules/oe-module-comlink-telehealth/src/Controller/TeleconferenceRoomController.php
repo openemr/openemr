@@ -75,24 +75,12 @@ class TeleconferenceRoomController
      */
     private const PROVIDER_ACTIONS_WITHOUT_TOKEN = ['get_telehealth_settings'];
 
-    /**
-     * @var EncounterService
-     */
     private EncounterService $encounterService;
 
-    /**
-     * @var AppointmentService
-     */
     private AppointmentService $appointmentService;
 
-    /**
-     * @var TeleHealthSessionRepository
-     */
     private readonly TeleHealthSessionRepository $sessionRepository;
 
-    /**
-     * @var TeleHealthUserRepository
-     */
     private readonly TeleHealthUserRepository $telehealthUserRepo;
 
     /**

@@ -56,19 +56,10 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var PatientService
-     */
     private readonly PatientService $patientService;
 
-    /**
-     * @var ?ListService
-     */
     private ?ListService $listService;
 
-    /**
-     * @var CodeTypesService
-     */
     private CodeTypesService $codeTypesService;
 
     /**

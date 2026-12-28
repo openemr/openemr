@@ -25,9 +25,6 @@ class AccessTokenEntity implements AccessTokenEntityInterface
     use TokenEntityTrait;
     use EntityTrait;
 
-    /**
-     * @var bool
-     */
     private bool $revoked = false;
 
     /** @var ?non-empty-string */
