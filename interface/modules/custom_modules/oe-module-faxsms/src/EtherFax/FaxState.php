@@ -55,7 +55,7 @@ enum FaxState: int
 
     /**
      * Parses a state from an EtherFax response, which carries it as a JSON
-     * number. A string of digits is also accepted. Returns null for anything
+     * number. It also accepts a string of digits. Returns null for anything
      * else, including null and states this enum does not know.
      */
     public static function fromApi(mixed $value): ?self

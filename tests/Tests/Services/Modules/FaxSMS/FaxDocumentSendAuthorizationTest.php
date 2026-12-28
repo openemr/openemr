@@ -445,8 +445,8 @@ final class FaxDocumentSendAuthorizationTest extends TestCase
 
     /**
      * The text sendFax() returns to the dialog for each kind of result. The
-     * codes are literals because the module autoloader is not registered yet
-     * when PHPUnit calls the provider.
+     * codes are literals because PHPUnit calls the provider before
+     * setUpBeforeClass() registers the module autoloader.
      *
      * @return array<string, array{int, string}>
      *
