@@ -68,6 +68,79 @@ $pprow = [];
 
 $alertmsg = '';
 
+/**
+ * After a refused clinical field, show the fee sheet lines that were posted
+ * instead of the stored rows, so the next save still sends them.
+ */
+$lbfRestorePostedFeeSheet = static function (FeeSheet $fs, mixed $postedBill, mixed $postedProd): void {
+    $existingServices = [];
+    if (is_array($fs->serviceitems)) {
+        foreach ($fs->serviceitems as $existingItem) {
+            if (!is_array($existingItem)) {
+                continue;
+            }
+            $hidden = $existingItem['hidden'] ?? null;
+            $existingId = is_array($hidden) && isset($hidden['id']) && is_numeric($hidden['id']) ? (int) $hidden['id'] : 0;
+            if ($existingId > 0) {
+                $existingServices[$existingId] = $existingItem;
+            }
+        }
+    }
+    $fs->serviceitems = [];
+    if (is_array($postedBill)) {
+        foreach ($postedBill as $postedLine) {
+            if (!is_array($postedLine) || !isset($postedLine['code_type'], $postedLine['code'])) {
+                continue;
+            }
+            // A deleted line that was never stored has nothing to show or delete again.
+            $lineId = is_numeric($postedLine['id'] ?? null) ? (int) $postedLine['id'] : 0;
+            if (($postedLine['del'] ?? null) && $lineId <= 0) {
+                continue;
+            }
+            $existing = $lineId > 0 ? ($existingServices[$lineId] ?? null) : null;
+            $postedPrice = $postedLine['price'] ?? null;
+            $fs->addServiceLineItem([
+                'id' => $postedLine['id'] ?? 0,
+                'codetype' => is_scalar($postedLine['code_type']) ? (string) $postedLine['code_type'] : '',
+                'code' => is_scalar($postedLine['code']) ? trim((string) $postedLine['code']) : '',
+                'revenue_code' => $postedLine['revenue_code'] ?? (is_array($existing) ? ($existing['revenue_code'] ?? '') : ''),
+                'modifier' => isset($postedLine['mod']) && is_scalar($postedLine['mod']) ? trim((string) $postedLine['mod']) : '',
+                'units' => $postedLine['units'] ?? 1,
+                'fee' => is_numeric($postedPrice) ? (0 + $postedPrice) : 0,
+                'pricelevel' => $postedLine['pricelevel'] ?? '',
+                'billed' => $postedLine['billed'] ?? null,
+                'provider_id' => $postedLine['provid'] ?? 0,
+                'del' => $postedLine['del'] ?? null,
+            ]);
+        }
+    }
+    $fs->productitems = [];
+    if (is_array($postedProd)) {
+        foreach ($postedProd as $postedLine) {
+            if (!is_array($postedLine) || !isset($postedLine['drug_id'])) {
+                continue;
+            }
+            if (($postedLine['del'] ?? null) && !(int) (is_numeric($postedLine['sale_id'] ?? null) ? $postedLine['sale_id'] : 0)) {
+                continue;
+            }
+            $postedPrice = $postedLine['price'] ?? null;
+            $postedUnits = isset($postedLine['units']) && is_numeric($postedLine['units']) ? (int) $postedLine['units'] : 1;
+            $effectiveUnits = $postedUnits === 0 ? 1 : $postedUnits;
+            $fs->addProductLineItem([
+                'drug_id' => is_scalar($postedLine['drug_id']) ? $postedLine['drug_id'] : 0,
+                'selector' => $postedLine['selector'] ?? '',
+                'sale_id' => $postedLine['sale_id'] ?? 0,
+                'units' => $effectiveUnits,
+                'fee' => (is_numeric($postedPrice) ? (0 + $postedPrice) : 0) * $effectiveUnits,
+                'pricelevel' => $postedLine['pricelevel'] ?? '',
+                'billed' => $postedLine['billed'] ?? null,
+                'warehouse_id' => $postedLine['warehouse'] ?? '',
+                'del' => $postedLine['del'] ?? null,
+            ], false);
+        }
+    }
+};
+
 function lbf_new_end_cell(): void
 {
     global $item_count, $historical_ids, $USING_BOOTSTRAP;
@@ -350,7 +423,32 @@ if (
                 unset($storedRule['format']);
             }
             $dateFormat = OEGlobalsBag::getInstance()->getInt('date_display_format');
-            if (\OpenEMR\Common\Forms\LayoutFieldConstraint::rejects((string) $value, $storedRule, $dateFormat) !== null) {
+            // A type-4 date is already converted here, and 1/2/2020 becomes 2020-1-2,
+            // which the date rules refuse. Check the text the user posted instead.
+            $checkedValue = (string) $value;
+            if (($data_type === 4 || $data_type === '4') && isset($postedDate) && is_string($postedDate)) {
+                $checkedValue = trim($postedDate);
+            }
+            // Multi-entry layout types (e.g. types 21, 22, 23, 25) post form_<field>[<option>] arrays.
+            // Check each non-empty posted scalar entry, matching the client-side group check.
+            $checkedValues = [$checkedValue];
+            $postedGroup = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_' . $fieldKey] ?? null;
+            if (is_array($postedGroup)) {
+                $checkedValues = [];
+                foreach ($postedGroup as $postedEntry) {
+                    if (is_scalar($postedEntry) && trim((string) $postedEntry) !== '') {
+                        $checkedValues[] = trim((string) $postedEntry);
+                    }
+                }
+            }
+            $ruleFailed = false;
+            foreach ($checkedValues as $checkedEntry) {
+                if (\OpenEMR\Common\Forms\LayoutFieldConstraint::rejects($checkedEntry, $storedRule, $dateFormat) !== null) {
+                    $ruleFailed = true;
+                    break;
+                }
+            }
+            if ($ruleFailed) {
                 $layoutRuleRejected = true;
                 $skippedRule = xl('A value was not saved because it does not match the rule for this field.');
                 if ($alertmsg === '') {
@@ -359,6 +457,12 @@ if (
                     $alertmsg .= ' ' . $skippedRule;
                 }
                 continue;
+            }
+            if (($data_type === 4 || $data_type === '4') && isset($postedDate) && is_string($postedDate) && trim($postedDate) !== '') {
+                $normalizedDate = \OpenEMR\Common\Forms\LayoutFieldConstraint::normalizeDate(trim($postedDate), $dateFormat);
+                if ($normalizedDate !== null) {
+                    $value = $normalizedDate;
+                }
             }
         }
         // If edit option P or Q, save to the appropriate different table and skip the rest.
@@ -449,7 +553,9 @@ if (
                     $employerRow = [];
                     $chartEmployer = QueryUtils::querySingleRow(
                         <<<'SQL'
-                        SELECT occupation, industry
+                        SELECT
+                            occupation,
+                            industry
                         FROM patient_data
                         WHERE pid = ?
                         SQL,
@@ -581,6 +687,7 @@ if (
         . \OpenEMR\Common\Utils\Json::encode([
             'message' => xl('The value does not match the rule for this field'),
             'dateFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'),
+            'today' => date('Y-m-d'),
             'rules' => $layoutConstraintRules,
         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)
         . ";\n"
@@ -1536,8 +1643,18 @@ if (
 
                 $display_style = $LBF_SECTION_DISPLAY_STYLE;
 
+                // A refused clinical field skipped the fee sheet save. Show the lines
+                // that were posted, so the next save still sends them.
+                $keepPostedFeeSheet = ($layoutRuleRejected ?? false) === true && isset($fs) && $fs instanceof FeeSheet;
+                if ($keepPostedFeeSheet) {
+                    $postedRequest = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
+                    $lbfRestorePostedFeeSheet($fs, $postedRequest['form_fs_bill'] ?? null, $postedRequest['form_fs_prod'] ?? null);
+                }
+
                 if (isset($LBF_SERVICES_SECTION) || isset($LBF_DIAGS_SECTION)) {
-                    $fs->loadServiceItems();
+                    if (!$keepPostedFeeSheet) {
+                        $fs->loadServiceItems();
+                    }
                 }
 
                 if (isset($LBF_SERVICES_SECTION)) {
@@ -1737,7 +1854,9 @@ if (
                     echo "  <td class='border-top-0 font-weight-bold text-right'>" . xlt('Price') . "&nbsp;</td>\n";
                     echo "  <td class='border-top-0 font-weight-bold text-right'>" . xlt('Delete') . "</td>\n";
                     echo " </tr>\n";
-                    $fs->loadProductItems();
+                    if (!$keepPostedFeeSheet) {
+                        $fs->loadProductItems();
+                    }
                     foreach ($fs->productitems as $lino => $li) {
                         echo " <tr>\n";
                         echo "  <td class='border-top-0 text'>" . text($li['code_text']) . "&nbsp;</td>\n";
@@ -2066,7 +2185,7 @@ if (
                                     document.forms[0].submit();
                                 } else {
                                     signerAlertMsg(<?php echo xlj("Form validation failed. Fix any errors and resubmit.") ?>);
-                                    return false;
+                                    parent.postMessage({lbfRefused: true}, window.location.origin); return false;
                                 }
                             } else if (e.data.submitForm === 'history') {
                                 e.preventDefault();
@@ -2085,9 +2204,9 @@ if (
                         });
                     });
                     <?php }
-                    if (empty($is_core) && !empty($_POST['bn_save_continue']) && !$alertmsg) { ?>
-                    /* post event to portal with current formid from save/edit action */
-                    parent.postMessage({formid:<?php echo attr($formid) ?>}, window.location.origin);
+                    if (empty($is_core) && !empty($_POST['bn_save_continue']) && (!$alertmsg || $formid)) { ?>
+                    /* post event to portal with current formid; a refused save still sends its id so a retry reuses it */
+                    parent.postMessage({formid:<?php echo attr($formid) . ($alertmsg ? ', lbfRefused: true' : ''); ?>}, window.location.origin);
                     <?php } ?>
                 </script>
 

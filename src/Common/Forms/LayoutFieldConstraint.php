@@ -31,12 +31,14 @@ final class LayoutFieldConstraint
      * The names rule was stored with a class that includes the characters
      * between Z and a. Repair that class wherever the rule is read.
      */
+    private const NAMES_PATTERN = "[A-Za-z]+(?:[ '\\s-][A-Za-z]+)*";
+
     public static function repairPattern(string $pattern): string
     {
         // The shipped names rule uses a class that includes the characters
         // between Z and a, and a separator class PCRE will not compile.
         if ($pattern === "[a-zA-z]+([ '-\\s][a-zA-Z]+)*") {
-            return "[A-Za-z]+(?:[ '-][A-Za-z]+)*";
+            return self::NAMES_PATTERN;
         }
 
         return $pattern;
@@ -46,6 +48,14 @@ final class LayoutFieldConstraint
      * The stored rule is a whole-value pattern. validate.js treats it that
      * way. A raw PCRE match does not, unless the pattern is anchored.
      */
+    /**
+     * Normalize a valid user-entered date string to canonical YYYY-MM-DD.
+     */
+    public static function normalizeDate(string $value, int $dateFormat = 1): ?string
+    {
+        return self::calendarDay($value, true, self::dateFormat($dateFormat));
+    }
+
     public static function anchored(string $pattern): string
     {
         // Group the whole pattern. A trailing escaped dollar is not an
@@ -76,8 +86,18 @@ final class LayoutFieldConstraint
         if (is_array($format)) {
             $pattern = $format['pattern'] ?? null;
             if (is_string($pattern) && $pattern !== '') {
+                $patternValue = $value;
+                // The old names rule accepted any whitespace between words, including a
+                // non-breaking space or a tab. Only that stock rule treats them as a space.
+                if (self::repairPattern($pattern) === self::NAMES_PATTERN) {
+                    try {
+                        $patternValue = Preg::replace('/(*UCP)\s/u', ' ', $value);
+                    } catch (PcreException) {
+                        $patternValue = $value;
+                    }
+                }
                 $pattern = self::anchored($pattern);
-                if (!self::matches($pattern, $value, self::patternFlags($format['flags'] ?? null))) {
+                if (!self::matches($pattern, $patternValue, self::patternFlags($format['flags'] ?? null))) {
                     return 'pattern';
                 }
             }
@@ -236,6 +256,7 @@ final class LayoutFieldConstraint
         return "var lbfConstraintPayload = " . Json::encode([
             'message' => $message,
             'dateFormat' => self::dateFormat($dateFormat),
+            'today' => date('Y-m-d'),
             'rules' => $rules,
         ]) . ";\n" . self::checkerSource();
     }
@@ -252,29 +273,50 @@ function lbfApplyLayoutConstraints(f) {
         return true;
     }
     var dateFormat = payload.dateFormat === 0 || payload.dateFormat === 2 ? payload.dateFormat : 1;
+    var today = typeof payload.today === 'string' ? payload.today : '';
     var names = Object.keys(payload.rules);
     for (var i = 0; i < names.length; i++) {
         var name = names[i];
         var rule = payload.rules[name];
         var el = f[name];
-        if (!el || el.disabled) {
-            continue;
-        }
-        var v = lbfTrim(el.value == null ? '' : el.value);
-        if (v.length === 0) {
-            continue;
-        }
-        if (lbfConstraintBad(v, rule, dateFormat)) {
-            if (el.focus) {
-                el.focus();
+        var checks = [];
+        if (!el) {
+            // A text-input set names its inputs name[option], so f[name] finds nothing.
+            var groupPrefix = name + '[';
+            var groupElements = f.elements || [];
+            for (var gi = 0; gi < groupElements.length; gi++) {
+                var groupEl = groupElements[gi];
+                if (!groupEl || groupEl.disabled || typeof groupEl.name !== 'string') {
+                    continue;
+                }
+                if ((groupEl.type === 'checkbox' || groupEl.type === 'radio') && !groupEl.checked) {
+                    continue;
+                }
+                if (groupEl.name.indexOf(groupPrefix) === 0) {
+                    checks.push(groupEl);
+                }
             }
-            alert(payload.message);
-            return false;
+        } else if (!el.disabled) {
+            checks.push(el);
+        }
+        for (var ci = 0; ci < checks.length; ci++) {
+            el = checks[ci];
+            var v = lbfTrim(el.value == null ? '' : el.value);
+            if (v.length === 0) {
+                continue;
+            }
+            if (lbfConstraintBad(v, rule, dateFormat, today)) {
+                if (el.focus) {
+                    el.focus();
+                }
+                alert(payload.message);
+                return false;
+            }
         }
     }
     return true;
 }
-function lbfConstraintBad(v, rule, dateFormat) {
+function lbfConstraintBad(v, rule, dateFormat, today) {
     var bad = false;
     if (rule.email && !/^(?:[^\s@.]+(?:\.[^\s@.]+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(v)) {
         bad = true;
@@ -294,7 +336,10 @@ function lbfConstraintBad(v, rule, dateFormat) {
         }
         var body = format.pattern;
         if (body === "[a-zA-z]+([ '-\\s][a-zA-Z]+)*") {
-            body = "[A-Za-z]+(?:[ '-][A-Za-z]+)*";
+            body = "[A-Za-z]+(?:[ '\\s-][A-Za-z]+)*";
+        }
+        if (body === "[A-Za-z]+(?:[ '\\s-][A-Za-z]+)*" || body === "[A-Za-z]+(?:[ '-][A-Za-z]+)*") {
+            v = v.replace(/\s/g, ' ');
         }
         try {
             if (!(new RegExp('^(?:' + body + ')$', flags)).test(v)) {
@@ -341,8 +386,7 @@ function lbfConstraintBad(v, rule, dateFormat) {
         if (day === '') {
             bad = true;
         } else if (rule.pastDate || rule.futureDate) {
-            var now = new Date();
-            var today = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+            today = typeof today === 'string' ? today : '';
             if (rule.pastDate) {
                 if (rule.pastDate.onlyYear === true ? day.slice(0, 4) >= today.slice(0, 4) : day >= today) {
                     bad = true;
@@ -449,10 +493,13 @@ JS;
             if (str_contains($pattern, $delimiter)) {
                 continue;
             }
+            set_error_handler(static fn (): bool => true, E_WARNING);
             try {
                 return Preg::match($delimiter . $pattern . $delimiter . $flags . 'D', $value) === 1;
             } catch (PcreException) {
                 return false;
+            } finally {
+                restore_error_handler();
             }
         }
 

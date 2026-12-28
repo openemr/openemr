@@ -24,7 +24,7 @@ final class LayoutFieldConstraintTest extends TestCase
     {
         $pattern = LayoutFieldConstraint::repairPattern("[a-zA-z]+([ '-\\s][a-zA-Z]+)*");
 
-        $this->assertSame("[A-Za-z]+(?:[ '-][A-Za-z]+)*", $pattern);
+        $this->assertSame("[A-Za-z]+(?:[ '\\s-][A-Za-z]+)*", $pattern);
         $this->assertNull(LayoutFieldConstraint::rejects('Ada Lovelace', ['format' => ['pattern' => $pattern]]));
         $this->assertNull(LayoutFieldConstraint::rejects("Mary-Jane O'Brien", ['format' => ['pattern' => $pattern]]));
         $this->assertSame('pattern', LayoutFieldConstraint::rejects('Ada_Lovelace', ['format' => ['pattern' => $pattern]]));
@@ -259,5 +259,112 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertStringContainsString(':[0-9A-Fa-f:.]*', $source);
     }
 
+    public function testRepairedNamesPatternRejectsBracketCharactersBetweenZAndA(): void
+    {
+        $rule = ['format' => ['pattern' => "[A-Za-z]+(?:[ '-][A-Za-z]+)*"]];
 
+        $this->assertNull(LayoutFieldConstraint::rejects("O'Connor-Smith", $rule));
+        $this->assertNull(LayoutFieldConstraint::rejects('Mary Jane', $rule));
+        foreach (['A[B', 'A\\B', 'A]B', 'A^B', 'A_B'] as $bad) {
+            $this->assertSame('pattern', LayoutFieldConstraint::rejects($bad, $rule));
+        }
+    }
+
+    public function testInvalidStoredPcreDoesNotEmitWarning(): void
+    {
+        $rule = ['format' => ['pattern' => '[unclosed']];
+
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('Alice', $rule));
+    }
+
+    public function testSingleDigitDisplayDateIsAPastDay(): void
+    {
+        $this->assertNull(LayoutFieldConstraint::rejects('1/2/2020', ['pastDate' => true], 1));
+        $this->assertSame('past', LayoutFieldConstraint::rejects('2020-1-2', ['pastDate' => true], 1));
+
+        $save = (string) file_get_contents(dirname(__DIR__, 5) . '/interface/forms/LBF/new.php');
+        $this->assertStringContainsString('$checkedValue = trim($postedDate);', $save);
+        $this->assertStringContainsString("rejects(\$checkedEntry, \$storedRule, \$dateFormat)", $save);
+    }
+
+    public function testTextInputSetChecksEachPostedEntry(): void
+    {
+        $rule = ['numericality' => ['onlyInteger' => true]];
+        foreach (['42'] as $entry) {
+            $this->assertNull(LayoutFieldConstraint::rejects($entry, $rule));
+        }
+        $this->assertSame('integer', LayoutFieldConstraint::rejects('one:42|two:', $rule));
+        $this->assertSame('integer', LayoutFieldConstraint::rejects('abc', $rule));
+
+        $save = (string) file_get_contents(dirname(__DIR__, 5) . '/interface/forms/LBF/new.php');
+        $this->assertStringContainsString("if (is_array(\$postedGroup))", $save);
+
+        $source = LayoutFieldConstraint::checkerSource();
+        $this->assertStringContainsString("groupPrefix = name + '['", $source);
+        $this->assertStringContainsString('groupEl.name.indexOf(groupPrefix) === 0', $source);
+    }
+
+    public function testRepairedNamesRuleTreatsUnicodeWhitespaceAsASpace(): void
+    {
+        $rule = ['format' => ['pattern' => "[A-Za-z]+(?:[ '\\s-][A-Za-z]+)*"]];
+        $old = ['format' => ['pattern' => "[a-zA-z]+([ '-\\s][a-zA-Z]+)*"]];
+
+        $this->assertNull(LayoutFieldConstraint::rejects("Ada\u{00A0}Lovelace", $rule));
+        $this->assertNull(LayoutFieldConstraint::rejects("Ada\tLovelace", $rule));
+        $this->assertNull(LayoutFieldConstraint::rejects("Ada\u{00A0}Lovelace", $old));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('A[B', $rule));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects("Ada\u{00A0}Lovelace1", $rule));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects("Ada\u{00A0}Lovelace", ['format' => ['pattern' => '[A-Za-z]+ [A-Za-z]+']]));
+
+        $source = LayoutFieldConstraint::checkerSource();
+        $this->assertStringContainsString("v = v.replace(/\\s/g, ' ');", $source);
+    }
+
+    public function testBrowserDateCutoffUsesTheSiteDate(): void
+    {
+        $script = LayoutFieldConstraint::javascript(['form_when' => ['pastDate' => true]], 'Check the date');
+        $this->assertStringContainsString('"today":"' . date('Y-m-d') . '"', $script);
+        $source = LayoutFieldConstraint::checkerSource();
+        $this->assertStringContainsString('payload.today', $source);
+        $this->assertStringNotContainsString('new Date()', str_replace('new Date(0)', '', $source));
+
+        $page = (string) file_get_contents(dirname(__DIR__, 5) . '/interface/forms/LBF/new.php');
+        $this->assertStringContainsString("'today' => date('Y-m-d'),", $page);
+    }
+
+    public function testRefusedPortalSaveGivesTheParentTheFormId(): void
+    {
+        $page = (string) file_get_contents(dirname(__DIR__, 5) . '/interface/forms/LBF/new.php');
+        $this->assertStringContainsString("!empty(\$_POST['bn_save_continue']) && (!\$alertmsg || \$formid)", $page);
+        $this->assertStringContainsString("(\$alertmsg ? ', lbfRefused: true' : '')", $page);
+
+        $portal = (string) file_get_contents(dirname(__DIR__, 5) . '/portal/patient/scripts/app/onsitedocuments.js');
+        $this->assertSame(5, substr_count($portal, "page.onsiteDocument.set('encounter', refusedFormId);"));
+    }
+
+    public function testRefusedClinicalFieldRedisplaysThePostedFeeSheetLines(): void
+    {
+        $page = (string) file_get_contents(dirname(__DIR__, 5) . '/interface/forms/LBF/new.php');
+        $this->assertStringContainsString('$keepPostedFeeSheet = ($layoutRuleRejected ?? false) === true', $page);
+        $this->assertStringContainsString("\$postedRequest['form_fs_bill'] ?? null", $page);
+        $this->assertStringContainsString("\$postedRequest['form_fs_prod'] ?? null", $page);
+        $this->assertStringContainsString('if (!$keepPostedFeeSheet) {', $page);
+        $this->assertSame(2, substr_count($page, 'if (!$keepPostedFeeSheet) {'));
+    }
+
+    public function testNormalizeDatePadsSingleDigitUsDatesToIso(): void
+    {
+        $this->assertSame('2020-01-02', LayoutFieldConstraint::normalizeDate('1/2/2020', 1));
+        $this->assertSame('2020-02-01', LayoutFieldConstraint::normalizeDate('1/2/2020', 2));
+        $this->assertSame('2020-01-02', LayoutFieldConstraint::normalizeDate('2020-01-02', 0));
+        $this->assertNull(LayoutFieldConstraint::normalizeDate('not-a-date', 1));
+    }
+
+    public function testCheckerSourcePassesTodayToLbfConstraintBad(): void
+    {
+        $source = LayoutFieldConstraint::checkerSource();
+        $this->assertStringContainsString('function lbfConstraintBad(v, rule, dateFormat, today)', $source);
+        $this->assertStringContainsString('lbfConstraintBad(v, rule, dateFormat, today)', $source);
+        $this->assertStringNotContainsString('typeof payload.today === \'string\' ? payload.today : \'\';\n            if (rule.pastDate)', $source);
+    }
 }
