@@ -275,7 +275,6 @@ function getMails($owner, $dotype, $nsrch, $nfsrch)
                 $result_notes = getPortalPatientNotes($owner);
                 $result_notifications = getPortalPatientNotifications($owner);
                 $result = array_merge($result_notes, $result_notifications);
-                // $result = $result_notes;
             }
 
             return $result;

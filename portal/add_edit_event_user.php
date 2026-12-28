@@ -614,7 +614,6 @@ if ($userid) {
         }
 
         echo " durations[" . attr($crow['pc_catid']) . "] = " . attr($duration) . ";\n";
-        // echo " rectypes[" . $crow['pc_catid'] . "] = " . $crow['pc_recurrtype'] . "\n";
         $catoptions .= "    <option value='" . attr($crow['pc_catid']) . "'";
         if ($eid !== 0) {
             if ($crow['pc_catid'] == $row['pc_catid']) {
