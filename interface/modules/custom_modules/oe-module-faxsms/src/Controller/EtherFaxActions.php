@@ -247,9 +247,10 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                 return 'Error: ' . json_encode(xlt('Unable to send fax (no response)'));
             }
             $status = $fax;
+            $result = FaxResult::fromApi($fax->FaxResult);
             // If InProgress, poll for a short time to catch early failure/success,
             // but do NOT block indefinitely.
-            if (!empty($fax->JobId) && FaxResult::fromApi($fax->FaxResult) === FaxResult::IN_PROGRESS) {
+            if (!empty($fax->JobId) && $result === FaxResult::IN_PROGRESS) {
                 $jobId = $fax->JobId;
                 $maxSeconds = 15; // keep short to avoid blocking request
                 $deadline = time() + $maxSeconds;
@@ -261,8 +262,9 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                     $http = (int)($this->client->getHttpCode() ?? 0);
                     if (!empty($polled) && isset($polled->FaxResult)) {
                         $status = $polled;
+                        $result = FaxResult::fromApi($polled->FaxResult);
                         $nullCount = 0;
-                        if (FaxResult::fromApi($status->FaxResult) !== FaxResult::IN_PROGRESS) {
+                        if ($result !== FaxResult::IN_PROGRESS) {
                             break;
                         }
                     } else {
@@ -299,7 +301,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                 $emailPath
             );
         }
-        $result = FaxResult::fromApi($status->FaxResult ?? null);
         $resultName = $result?->label();
         // InProgress (queued for tracking) and Success are not errors.
         if ($result === FaxResult::IN_PROGRESS || $result === FaxResult::SUCCESS) {
