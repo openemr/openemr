@@ -455,8 +455,10 @@ jobs:
       run: |
         mkdir -p audit-chain
         key=sites/default/documents/logs_and_misc/audit-chain.key
-        if [ -f "$key" ]; then
-          cp "$key" audit-chain/audit-chain.key
+        if sudo test -f "$key"; then
+          sudo cp "$key" audit-chain/audit-chain.key
+          sudo chown "$(id -u):$(id -g)" audit-chain/audit-chain.key
+          chmod 0600 audit-chain/audit-chain.key
         fi
 
     - name: Upload setup snapshot

@@ -2293,7 +2293,7 @@ final class InstallerTest extends TestCase
         $result = $mockInstaller->create_site_directory();
 
         $this->assertFalse($result);
-        $message = $mockInstaller->error_message;
+        $message = (new \ReflectionProperty(Installer::class, 'error_message'))->getValue($mockInstaller);
         $this->assertIsString($message);
         $this->assertStringContainsString('unable to list copied encryption methods', $message);
     }
@@ -2376,6 +2376,7 @@ final class InstallerTest extends TestCase
 
     public function testAClonedSiteKeepsTheChainKeyOwnerOnly(): void
     {
+        /** @var Installer&MockObject $mockInstaller */
         $mockInstaller = $this->createMockInstaller([
             'source_site_id' => 'source',
             'clone_database' => '1',
@@ -2610,6 +2611,9 @@ final class InstallerTest extends TestCase
                 ['/test/new/site/dir/documents/logs_and_misc/audit-chain.key', false],
             ]);
         $mockInstaller->expects($this->once())->method('recurse_copy')->willReturn(true);
+        $mockInstaller->method('globPattern')
+            ->with('/test/new/site/dir/documents/logs_and_misc/methods/*')
+            ->willReturn([]);
 
         // Mock successful file operations
         $mockInstaller->method('touchFile')->willReturn(true);

@@ -664,7 +664,7 @@ header('Content-type: text/html; charset=utf-8');
                         $keyReady = false;
                         try {
                             $chainedRow = \OpenEMR\Common\Database\QueryUtils::querySingleRow(
-                                "SELECT 1 AS found FROM log_comment_encrypt WHERE version >= 5 AND chain IS NOT NULL AND chain <> '' LIMIT 1",
+                                "SELECT 1 AS found FROM log_comment_encrypt WHERE (chain IS NOT NULL AND chain <> '') OR version = 5 LIMIT 1",
                                 [],
                                 false,
                             );

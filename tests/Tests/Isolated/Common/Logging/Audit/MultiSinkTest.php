@@ -129,4 +129,20 @@ final class MultiSinkTest extends TestCase
         $multiSink = new MultiSink([$sink1, $sink2]);
         $multiSink->record($event);
     }
+
+    public function testBatchSinkFlushFailureStillDeliversToExternalSink(): void
+    {
+        $event = $this->createEvent();
+
+        $batchSink = $this->createMock(\OpenEMR\Common\Logging\Audit\BatchSink::class);
+        $batchSink->expects($this->once())->method('record')->with($event);
+        $batchSink->expects($this->once())->method('flush')->willThrowException(new \RuntimeException('db down'));
+        $batchSink->expects($this->once())->method('reportUnwrittenCommitted');
+
+        $atnaSink = $this->createMock(SinkInterface::class);
+        $atnaSink->expects($this->once())->method('record')->with($event);
+
+        $multiSink = new MultiSink([$batchSink, $atnaSink]);
+        $multiSink->record($event);
+    }
 }

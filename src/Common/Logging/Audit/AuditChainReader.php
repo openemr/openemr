@@ -69,29 +69,20 @@ final class AuditChainReader
         // repeatable read before this report's own transaction. A caller
         // that already opened one keeps that transaction.
         $opened = !QueryUtils::isInTransaction();
-        if ($opened) {
-            try {
-                QueryUtils::sqlStatementThrowException(self::repeatableReadStatement(), [], true);
-                QueryUtils::startTransaction();
-            } catch (SqlQueryException $failure) {
-                return ['failures' => self::reported($failure), 'anchored' => false];
-            }
-        }
         try {
-            $result = self::check(new AuditChainDatabaseRows(), $start, $end, $key);
-            if ($opened) {
-                QueryUtils::commitTransaction();
+            if (!$opened) {
+                return self::check(new AuditChainDatabaseRows(), $start, $end, $key);
             }
 
+            QueryUtils::sqlStatementThrowException(self::repeatableReadStatement(), [], true);
+            /** @var array{failures: list<AuditChainFailureItem>, anchored: bool} $result */
+            $result = QueryUtils::inTransaction(
+                static fn (): array => self::check(new AuditChainDatabaseRows(), $start, $end, $key),
+            );
+
             return $result;
-        } catch (\Throwable $failure) {
-            if ($opened) {
-                QueryUtils::rollbackTransaction();
-            }
-            if ($failure instanceof SqlQueryException) {
-                return ['failures' => self::reported($failure), 'anchored' => false];
-            }
-            throw $failure;
+        } catch (SqlQueryException $failure) {
+            return ['failures' => self::reported($failure), 'anchored' => false];
         }
     }
 
@@ -214,7 +205,7 @@ final class AuditChainReader
             $earlier = $rows->one(
                 'SELECT c.chain FROM log_comment_encrypt c'
                 . ' INNER JOIN log l ON l.id = c.log_id'
-                . ' WHERE c.chain IS NOT NULL AND c.chain != \'\''
+                . " WHERE c.chain IS NOT NULL AND c.chain != ''"
                 . ' AND c.log_id < ?'
                 . ' ORDER BY c.log_id DESC LIMIT 1',
                 [$minId],
@@ -402,8 +393,12 @@ final class AuditChainReader
                 $high = $beforeId;
             }
             $checker = new AuditChainChecker(self::chainBefore($rows, $low), $key);
+            $complete = self::walkWindow($rows, $checker, $low, $high);
+            if ($complete) {
+                self::verifyNextChainedRow($rows, $checker, $high);
+            }
 
-            return [$checker, self::walkWindow($rows, $checker, $low, $high)];
+            return [$checker, $complete];
         }
 
         $boundId = $beforeId !== '' ? $beforeId : $afterId;
@@ -417,8 +412,32 @@ final class AuditChainReader
         if (is_array($after)) {
             self::addRow($checker, $after);
         }
+        if ($boundId !== '') {
+            self::verifyNextChainedRow($rows, $checker, $boundId);
+        }
 
         return [$checker, true];
+    }
+
+    /**
+     * Check the immediate chained successor after $afterLogId so deletions
+     * across out-of-order timestamps (e.g. DST fall-back) or past a single
+     * boundary row still trigger a chain break.
+     */
+    private static function verifyNextChainedRow(AuditChainRows $rows, AuditChainChecker $checker, string $afterLogId): void
+    {
+        $next = $rows->one(
+            'SELECT ' . self::ROW_COLUMNS
+            . ' FROM log_comment_encrypt c'
+            . ' INNER JOIN log l ON l.id = c.log_id'
+            . ' LEFT JOIN api_log a ON a.log_id = c.log_id'
+            . " WHERE c.chain IS NOT NULL AND c.chain != '' AND c.log_id > ?"
+            . ' ORDER BY c.log_id ASC LIMIT 1',
+            [$afterLogId],
+        );
+        if (is_array($next)) {
+            self::addRow($checker, $next);
+        }
     }
 
     /**
@@ -448,7 +467,7 @@ final class AuditChainReader
             . ' LEFT JOIN log_comment_encrypt c ON c.log_id = l.id'
             . ' WHERE ((l.date >= ? AND l.date <= ?) OR l.date IS NULL)'
             . " AND ((c.version = 5 AND (c.chain IS NULL OR c.chain = '')) OR (" . $afterFirstLink . "))"
-            . ' ORDER BY l.id ASC LIMIT ' . (string) $limit,
+            . ' ORDER BY l.id ASC LIMIT ' . $limit,
             $params,
         );
         foreach ($gaps as $gap) {
@@ -568,13 +587,7 @@ final class AuditChainReader
      */
     private static function column(array $row, string $name): mixed
     {
-        foreach ($row as $key => $value) {
-            if ($key === $name) {
-                return $value;
-            }
-        }
-
-        return null;
+        return $row[$name] ?? null;
     }
 
     private static function scalar(mixed $value): string

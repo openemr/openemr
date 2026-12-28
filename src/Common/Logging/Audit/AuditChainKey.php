@@ -39,8 +39,13 @@ final readonly class AuditChainKey
         // another user. A directory or key that only the owner can read
         // then makes every later audit write fail closed.
         $directory = $siteDir . '/documents/logs_and_misc';
-        if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
-            throw new \RuntimeException('Unable to store the audit chain key.');
+        if (!is_dir($directory)) {
+            if (!$create) {
+                throw new \RuntimeException('The audit chain key file is not usable.');
+            }
+            if (!mkdir($directory, 0755, true) && !is_dir($directory)) {
+                throw new \RuntimeException('Unable to store the audit chain key.');
+            }
         }
 
         $path = $directory . '/audit-chain.key';

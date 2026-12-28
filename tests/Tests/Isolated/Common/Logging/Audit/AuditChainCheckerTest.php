@@ -158,4 +158,99 @@ class AuditChainCheckerTest extends TestCase
 
         return $rows;
     }
+
+    public function testBoundedChecksumSeparatesShiftedFieldBoundaries(): void
+    {
+        $left = \OpenEMR\Common\Logging\Audit\AuditChain::boundedChecksum(['ab', 'c']);
+        $right = \OpenEMR\Common\Logging\Audit\AuditChain::boundedChecksum(['a', 'bc']);
+
+        $this->assertNotSame($left, $right);
+    }
+
+    public function testInvalidChainKeyFilesAreRejected(): void
+    {
+        $root = sys_get_temp_dir() . '/oe-invalid-chain-key-' . bin2hex(random_bytes(4));
+        $dir = $root . '/documents/logs_and_misc';
+        mkdir($dir, 0755, true);
+        $keyPath = $dir . '/audit-chain.key';
+
+        $invalid = [
+            '',
+            str_repeat('a', 63),
+            str_repeat('a', 65),
+            str_repeat('z', 64),
+        ];
+
+        try {
+            foreach ($invalid as $candidate) {
+                file_put_contents($keyPath, $candidate);
+                $this->assertFalse(
+                    \OpenEMR\Common\Logging\Audit\AuditChainKey::stored($root),
+                    'Expected invalid chain key to be rejected: ' . $candidate,
+                );
+            }
+        } finally {
+            @unlink($keyPath);
+            @rmdir($dir);
+            @rmdir($root . '/documents');
+            @rmdir($root);
+        }
+    }
+
+    public function testCommittedContextOmitsPhiCommentAndPatientId(): void
+    {
+        $event = new \OpenEMR\Common\Logging\Audit\Event(
+            current_datetime: '2026-12-27 12:00:00',
+            event: 'patient-record-update',
+            category: 'Patient Demographics',
+            user: 'drwho',
+            group: 'default',
+            comments: base64_encode('SELECT * FROM patient_data WHERE ss = 123-45-6789'),
+            user_notes: '',
+            patientId: 42,
+            success: 1,
+            logFrom: 'open-emr',
+            menuItemId: null,
+            ccdaDocId: null,
+            api: null,
+        );
+
+        $ctx = $event->committedContext();
+        $this->assertSame('patient-record-update', $ctx['event']);
+        $this->assertSame('Patient Demographics', $ctx['category']);
+        $this->assertArrayNotHasKey('comment', $ctx);
+        $this->assertArrayNotHasKey('patientId', $ctx);
+    }
+
+    public function testSiteDirectoryAcceptsSiteIdsWithDots(): void
+    {
+        $root = dirname(__DIR__, 6);
+        $siteId = 'clinic.' . bin2hex(random_bytes(4));
+        $siteDir = $root . '/sites/' . $siteId;
+        mkdir($siteDir, 0755, true);
+        file_put_contents($siteDir . '/sqlconf.php', "<?php\n");
+        $prevEnv = getenv('OPENEMR_SITE');
+        $hadGlobal = array_key_exists('OE_SITE_DIR', $GLOBALS);
+        $prevGlobal = $GLOBALS['OE_SITE_DIR'] ?? null;
+        unset($GLOBALS['OE_SITE_DIR']);
+        putenv('OPENEMR_SITE=' . $siteId);
+        try {
+            $method = new \ReflectionMethod(\OpenEMR\Common\Logging\EventAuditLogger::class, 'siteDirectory');
+            $resolved = $method->invoke(null, new \OpenEMR\Core\OEGlobalsBag());
+            $this->assertSame($siteDir, $resolved);
+        } finally {
+            if ($prevEnv === false) {
+                putenv('OPENEMR_SITE');
+            } else {
+                putenv('OPENEMR_SITE=' . $prevEnv);
+            }
+            if ($hadGlobal) {
+                $GLOBALS['OE_SITE_DIR'] = $prevGlobal;
+            } else {
+                unset($GLOBALS['OE_SITE_DIR']);
+            }
+            @unlink($siteDir . '/sqlconf.php');
+            @rmdir($siteDir);
+        }
+    }
 }

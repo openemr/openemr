@@ -49,7 +49,6 @@ final readonly class UnavailableAuditSink implements BatchSink
                 'current_datetime' => $event->current_datetime,
                 'event' => $event->event,
                 'category' => $event->category,
-                'patientId' => $event->patientId,
                 'success' => $event->success,
             ];
         }
@@ -60,13 +59,13 @@ final readonly class UnavailableAuditSink implements BatchSink
         if ($committed !== []) {
             $logger->error('Committed audit events were not written', [
                 'events' => $committed,
-                'exception' => $failure,
+                'exceptionClass' => $failure::class,
             ]);
         }
         if ($ordinary !== []) {
             $logger->error('Audit events were not written', [
                 'events' => $ordinary,
-                'exception' => $failure,
+                'exceptionClass' => $failure::class,
             ]);
         }
     }

@@ -890,4 +890,65 @@ final class LogTablesSinkTest extends TestCase
         $sink->record($this->createEvent(committedWrite: true));
         $sink->flush();
     }
+
+    public function testMissingAnchorWithClearedVersion5RowDoesNotSeedGenesis(): void
+    {
+        $executedSql = [];
+        $this->connection->method('fetchAssociative')->willReturnCallback(
+            static function (string $sql): array|false {
+                if (str_contains($sql, 'log_chain_anchor')) {
+                    return false;
+                }
+                if (str_contains($sql, 'OR version = 5')) {
+                    return ['found' => 1];
+                }
+
+                return false;
+            }
+        );
+        $this->connection->method('executeStatement')->willReturnCallback(
+            static function (string $sql) use (&$executedSql): int {
+                $executedSql[] = $sql;
+
+                return 1;
+            }
+        );
+        $this->connection->method('lastInsertId')->willReturn('99');
+
+        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+        $logger->expects($this->once())->method('error');
+
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger);
+        $sink->record($this->createEvent());
+        $sink->flush();
+
+        foreach ($executedSql as $sql) {
+            self::assertStringNotContainsString('INSERT INTO log_chain_anchor', $sql);
+        }
+    }
+
+    public function testMissingChainKeyWritesWithoutTouchingOrSeedingAnchor(): void
+    {
+        $executedSql = [];
+        $this->connection->expects($this->never())->method('fetchAssociative');
+        $this->connection->method('executeStatement')->willReturnCallback(
+            static function (string $sql) use (&$executedSql): int {
+                $executedSql[] = $sql;
+
+                return 1;
+            }
+        );
+        $this->connection->method('lastInsertId')->willReturn('101');
+
+        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+        $logger->expects($this->once())->method('warning');
+
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: '', logger: $logger);
+        $sink->record($this->createEvent());
+        $sink->flush();
+
+        foreach ($executedSql as $sql) {
+            self::assertStringNotContainsString('log_chain_anchor', $sql);
+        }
+    }
 }

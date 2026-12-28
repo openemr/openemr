@@ -949,7 +949,7 @@ class EventAuditLogger implements AuditLoggerInterface
             $this->sink->flush();
         } catch (\RuntimeException $failure) {
             ServiceContainer::getLogger()->error('The audit log could not be written', [
-                'exception' => $failure,
+                'exceptionClass' => $failure::class,
             ]);
             $this->sink->reportUnwrittenCommitted($failure);
         }
@@ -963,11 +963,11 @@ class EventAuditLogger implements AuditLoggerInterface
     private static function siteDirectory(OEGlobalsBag $bag): string
     {
         $site = $bag->has('OE_SITE_DIR') ? $bag->getString('OE_SITE_DIR') : '';
-        if ($site !== '' && $site !== '.' && $site !== '/') {
+        if (!in_array($site, ['', '.', '/'], true)) {
             return $site;
         }
         $siteId = getenv('OPENEMR_SITE');
-        if (!is_string($siteId) || $siteId === '' || Preg::isMatch('/[^A-Za-z0-9_-]/', $siteId)) {
+        if (!is_string($siteId) || in_array($siteId, ['', '.', '..'], true) || Preg::isMatch('/[^A-Za-z0-9_.-]/', $siteId)) {
             $siteId = 'default';
         }
         $candidate = dirname(__DIR__, 3) . '/sites/' . $siteId;

@@ -38,7 +38,7 @@ final class UnavailableAuditSinkTest extends TestCase
         $this->assertArrayNotHasKey('comment', $event);
     }
 
-    public function testACommittedEventKeepsItsComment(): void
+    public function testACommittedEventOmitsPhiCommentPatientIdAndRawException(): void
     {
         $logger = new RecordingAuditLogger();
         $sink = new UnavailableAuditSink(logger: $logger);
@@ -47,11 +47,16 @@ final class UnavailableAuditSinkTest extends TestCase
 
         $this->assertCount(1, $logger->records);
         $this->assertSame('Committed audit events were not written', $logger->records[0]['message']);
-        $events = $logger->records[0]['context']['events'];
+        $context = $logger->records[0]['context'];
+        $this->assertArrayNotHasKey('exception', $context);
+        $this->assertSame(\RuntimeException::class, $context['exceptionClass']);
+        $events = $context['events'];
         $this->assertIsArray($events);
         $event = $events[0];
         $this->assertIsArray($event);
-        $this->assertSame('stored text', $event['comment']);
+        $this->assertSame('test-event', $event['event']);
+        $this->assertArrayNotHasKey('comment', $event);
+        $this->assertArrayNotHasKey('patientId', $event);
     }
 
     private function event(bool $committedWrite): Event

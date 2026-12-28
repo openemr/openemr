@@ -407,7 +407,7 @@ class AuditChainReaderTest extends TestCase
     {
         $orphan = AuditChain::link(AuditChain::genesis(), '2', '', self::KEY);
         $rowChain = AuditChain::link($orphan, '3', '', self::KEY);
-        $rows = new class ($orphan, $rowChain) implements AuditChainRows {
+        $rows = new readonly class ($orphan, $rowChain) implements AuditChainRows {
             public function __construct(private string $orphan, private string $rowChain)
             {
             }

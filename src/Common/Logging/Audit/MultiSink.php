@@ -35,7 +35,6 @@ readonly class MultiSink implements BatchSink
                 $sink->flush();
             } catch (\RuntimeException $failure) {
                 $sink->reportUnwrittenCommitted($failure);
-                return;
             }
         }
         foreach ($this->sinks as $sink) {

@@ -625,7 +625,6 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'When 1, an administrator requires this user to choose a new password at next sign-in';
 #EndIf
 
-
 -- v_database 609: revoking all of an API client's tokens stops token requests already in flight.
 #IfMissingColumn oauth_clients token_version
 ALTER TABLE `oauth_clients` ADD `token_version` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Raised when all of this client''s tokens are revoked, so a token request already in flight can''t save new ones';
@@ -646,7 +645,6 @@ CREATE INDEX `api_token_user_idx` ON `api_token` (`user_id`);
 #IfNotIndex api_refresh_token api_refresh_token_user_idx
 CREATE INDEX `api_refresh_token_user_idx` ON `api_refresh_token` (`user_id`);
 #EndIf
-
 
 -- v_database 610: the CCR import module is gone. Its row in modules goes last, and only once nothing
 -- refers to it, so running the upgrade again finishes a cleanup that stopped or failed part way.
@@ -674,8 +672,11 @@ SELECT 'addrbook_require_npi', 0, '0' FROM DUAL
 WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 #EndIf
 
+-- v_database 613: HMAC checksum chain for the audit log and its anchor row.
 -- An upgrade that starts at 8.6.0 does not run the earlier file.
 -- The guards skip a column, index, or table that already exists.
+ALTER TABLE `log_comment_encrypt` MODIFY COLUMN `version` tinyint(4) NOT NULL DEFAULT '0' COMMENT '0 for mycrypt, 1 for openssl, 4 row checksum, 5 chained checksum, 6 checksum stored without a chain link';
+
 #IfMissingColumn log_comment_encrypt chain
 ALTER TABLE `log_comment_encrypt` ADD COLUMN `chain` char(128) DEFAULT NULL COMMENT 'HMAC of the previous chain, this log id, and the row checksum';
 #EndIf

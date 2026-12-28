@@ -52,31 +52,26 @@ readonly class Event
     }
 
     /**
-     * The fields a failed audit write has to keep. The comment is the
-     * stored text, decoded when it is base64.
+     * Non-PHI metadata logged when a committed audit write cannot be stored.
      *
      * @return array{
      *   current_datetime: string,
      *   event: string,
+     *   category: ?string,
      *   user: ?string,
      *   group: ?string,
-     *   patientId: ?int,
-     *   success: int,
-     *   comment: string
+     *   success: int
      * }
      */
     public function committedContext(): array
     {
-        $decoded = base64_decode($this->comments, true);
-
         return [
             'current_datetime' => $this->current_datetime,
             'event' => $this->event,
+            'category' => $this->category,
             'user' => $this->user,
             'group' => $this->group,
-            'patientId' => $this->patientId,
             'success' => $this->success,
-            'comment' => is_string($decoded) ? $decoded : $this->comments,
         ];
     }
 }

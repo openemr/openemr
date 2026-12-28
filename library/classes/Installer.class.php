@@ -1658,11 +1658,7 @@ $config = ' . $configMarker . '; /////////////
         }
 
         $this->logger->debug('Committing configuration file ($config = 1)');
-        if (! $this->write_configuration_file(configured: true)) {
-            return false;
-        }
-
-        return true;
+        return $this->write_configuration_file(configured: true);
     }
 
     /**
@@ -1688,13 +1684,13 @@ $config = ' . $configMarker . '; /////////////
         if ($siteDir === '' && str_ends_with($this->conffile, '/sqlconf.php')) {
             $siteDir = dirname($this->conffile);
         }
-        if ($siteDir === '' || $siteDir === '.' || $siteDir === '/') {
+        if (in_array($siteDir, ['', '.', '/'], true)) {
             return;
         }
         $alreadyChained = false;
         try {
             $result = $this->dbh->query(
-                "SELECT 1 FROM log_comment_encrypt WHERE version >= 5 AND chain IS NOT NULL AND chain <> '' LIMIT 1"
+                "SELECT 1 FROM log_comment_encrypt WHERE (chain IS NOT NULL AND chain <> '') OR version = 5 LIMIT 1"
             );
             $alreadyChained = $result instanceof \mysqli_result && $result->fetch_row() !== null;
             if ($result instanceof \mysqli_result) {
@@ -1715,12 +1711,12 @@ $config = ' . $configMarker . '; /////////////
         if ($siteDir === '' && str_ends_with($this->conffile, '/sqlconf.php')) {
             $siteDir = dirname($this->conffile);
         }
-        if ($siteDir === '' || $siteDir === '.' || $siteDir === '/') {
+        if (in_array($siteDir, ['', '.', '/'], true)) {
             return true;
         }
         try {
             $result = $this->dbh->query(
-                "SELECT 1 FROM log_comment_encrypt WHERE version >= 5 AND chain IS NOT NULL AND chain <> '' LIMIT 1"
+                "SELECT 1 FROM log_comment_encrypt WHERE (chain IS NOT NULL AND chain <> '') OR version = 5 LIMIT 1"
             );
             $alreadyChained = $result instanceof \mysqli_result && $result->fetch_row() !== null;
             if ($result instanceof \mysqli_result) {
@@ -1936,7 +1932,7 @@ $config = ' . $configMarker . '; /////////////
     protected function recurse_copy(string $src, string $dst): bool
     {
         $staging = dirname($dst) . '/.site-copy-' . bin2hex(random_bytes(12));
-        if (!@mkdir($staging)) {
+        if (!@mkdir($staging, 0700)) {
             $this->error_message = "unable to create temporary directory for '$dst'";
             return false;
         }
@@ -1949,6 +1945,7 @@ $config = ' . $configMarker . '; /////////////
             if (!$this->releaseCopiedSecrets($staging)) {
                 return false;
             }
+            @chmod($staging, 0777 & ~umask());
             if (file_exists($dst) || !@rename($staging, $dst)) {
                 $this->error_message = "unable to publish site directory: '$dst'";
                 return false;

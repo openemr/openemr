@@ -40,10 +40,10 @@ readonly class LogTablesSink implements BatchSink
      */
     public function __construct(
         private Connection $conn,
-        private readonly string $chainKey = '',
+        private string $chainKey = '',
         private AuditEventBuffer $buffer = new AuditEventBuffer(),
-        private readonly ?string $siteDir = null,
-        private readonly ?LoggerInterface $logger = null,
+        private ?string $siteDir = null,
+        private ?LoggerInterface $logger = null,
     ) {
     }
 
@@ -71,6 +71,12 @@ readonly class LogTablesSink implements BatchSink
             return;
         }
         $chainKey = $this->resolvedChainKey();
+        if ($chainKey === '') {
+            if ($this->writeWithoutChain($events, 'missing-key')) {
+                return;
+            }
+            throw new \RuntimeException('The audit log could not be written without a chain key');
+        }
         $previous = '';
         $anchorUpdated = false;
         $attemptIds = [];
@@ -175,7 +181,7 @@ readonly class LogTablesSink implements BatchSink
      */
 
     /**
-     * @return array{current_datetime: string, event: string, category: string|null, patientId: int|null, success: int}
+     * @return array{current_datetime: string, event: string, category: string|null, success: int}
      */
     private static function ordinaryContext(Event $event): array
     {
@@ -183,7 +189,6 @@ readonly class LogTablesSink implements BatchSink
             'current_datetime' => $event->current_datetime,
             'event' => $event->event,
             'category' => $event->category,
-            'patientId' => $event->patientId,
             'success' => $event->success,
         ];
     }
@@ -206,13 +211,13 @@ readonly class LogTablesSink implements BatchSink
         if ($pending !== []) {
             $logger->error('Committed audit events were not written', [
                 'events' => $pending,
-                'exception' => $failure,
+                'exceptionClass' => $failure::class,
             ]);
         }
         if ($ordinary !== []) {
             $logger->error('Audit events were not written', [
                 'events' => $ordinary,
-                'exception' => $failure,
+                'exceptionClass' => $failure::class,
             ]);
         }
         $this->buffer->drain();
@@ -268,6 +273,8 @@ readonly class LogTablesSink implements BatchSink
             $this->buffer->drain();
             if ($reason === 'missing-anchor') {
                 $this->logMissingAnchor(count($events));
+            } elseif ($reason === 'missing-key') {
+                $this->logMissingKey(count($events));
             } else {
                 $this->logBusyChain(count($events));
             }
@@ -319,6 +326,14 @@ readonly class LogTablesSink implements BatchSink
     {
         $logger = $this->logger ?? ServiceContainer::getLogger();
         $logger->warning('The audit chain was busy, so this batch was stored without a chain link', [
+            'events' => $count,
+        ]);
+    }
+
+    private function logMissingKey(int $count): void
+    {
+        $logger = $this->logger ?? ServiceContainer::getLogger();
+        $logger->warning('The audit chain key is unavailable, so this batch was stored without a chain link', [
             'events' => $count,
         ]);
     }
@@ -468,7 +483,7 @@ readonly class LogTablesSink implements BatchSink
         $context = [
             'outcome' => 'unknown',
             'events' => $pending,
-            'exception' => $failure,
+            'exceptionClass' => $failure::class,
         ];
         if ($ordinary !== []) {
             $context['other_events'] = $ordinary;
@@ -484,7 +499,7 @@ readonly class LogTablesSink implements BatchSink
         try {
             $row = $this->conn->fetchAssociative(
                 "SELECT 1 AS found FROM log_comment_encrypt"
-                . " WHERE version >= 5 AND chain IS NOT NULL AND chain <> '' LIMIT 1",
+                . " WHERE (chain IS NOT NULL AND chain <> '') OR version = 5 LIMIT 1",
             );
         } catch (DbalException $failure) {
             throw new \RuntimeException('The audit chain could not be read', 0, $failure);
@@ -611,7 +626,7 @@ readonly class LogTablesSink implements BatchSink
         $context = [
             'event' => $event->event,
             'category' => $event->category,
-            'exception' => $failure,
+            'exceptionClass' => $failure::class,
         ];
         if ($event->committedWrite) {
             $context['event'] = $event->committedContext();

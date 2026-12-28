@@ -392,13 +392,15 @@ $check_sum = isset($_GET['check_sum']);
             AuditChainFailure::Truncated => xl('The audit chain report stopped before the end of this date range.'),
             AuditChainFailure::Checksum => xl('Audit log') . ' ' . $chainId . ' ' . xl('was stored with a checksum and no chain link.'),
         };
-        if (in_array($chainFailure->kind, [
+        if (
+            in_array($chainFailure->kind, [
             AuditChainFailure::Key,
             AuditChainFailure::Upgrade,
             AuditChainFailure::Read,
             AuditChainFailure::Truncated,
             AuditChainFailure::Checksum,
-        ], true)) {
+            ], true)
+        ) {
             $chainWarnings++;
         } else {
             $dispArr[] = $icnt++;
@@ -418,7 +420,8 @@ $check_sum = isset($_GET['check_sum']);
                     $colspan = 6;
                 }
                 ?>
-        <TD class="text" colspan="<?php echo attr($colspan);?>" align="center"><?php }
+        <TD class="text" colspan="<?php echo attr($colspan);?>" align="center"><?php
+    }
     echo $chainRows . ($chainClear ? $clearMessage : '');
     if ($chainClear) {
         ?></TD>
