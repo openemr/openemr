@@ -447,7 +447,9 @@ class EDI270
         } else {
             return false;
         }
-        $down_accum = $log = $error_accum = '';
+        $down_accum = '';
+        $log = '';
+        $error_accum = '';
         foreach ($res as $row) {
             if (!$X12info) {
                 $X12info = self::getX12Partner($row['partner']);

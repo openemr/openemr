@@ -69,7 +69,7 @@ class EhiExportJobTask
 
     public function setStatus(string $status)
     {
-        if (!in_array($status, ['pending', 'processing', 'completed', 'failed'])) {
+        if (!in_array($status, ['pending', 'processing', 'completed', 'failed'], true)) {
             throw new \InvalidArgumentException("Invalid status");
         }
         $this->status = $status;

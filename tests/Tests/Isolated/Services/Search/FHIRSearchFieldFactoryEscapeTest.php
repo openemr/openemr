@@ -47,11 +47,11 @@ final class FHIRSearchFieldFactoryEscapeTest extends TestCase
         return [
             'escaped comma is one string value' => [
                 'family', 'Smith\,Jones',
-                ' WHERE lname LIKE ? ESCAPE \'!\'', ['Smith,Jones%'],
+                " WHERE lname LIKE ? ESCAPE '!'", ['Smith,Jones%'],
             ],
             'unescaped comma still gives two string values' => [
                 'family', 'Smith,Jones',
-                ' WHERE (lname LIKE ? ESCAPE \'!\' OR lname LIKE ? ESCAPE \'!\')', ['Smith%', 'Jones%'],
+                " WHERE (lname LIKE ? ESCAPE '!' OR lname LIKE ? ESCAPE '!')", ['Smith%', 'Jones%'],
             ],
             'escaped backslash before a comma gives two string values' => [
                 'family:exact', 'a\\\\,b',
@@ -59,23 +59,23 @@ final class FHIRSearchFieldFactoryEscapeTest extends TestCase
             ],
             'escaped dollar and pipe in a string value' => [
                 'family', 'a\$b\|c',
-                ' WHERE lname LIKE ? ESCAPE \'!\'', ['a$b|c%'],
+                " WHERE lname LIKE ? ESCAPE '!'", ['a$b|c%'],
             ],
             'escaped comma in a string value on several columns' => [
                 'name', 'Smith\,Jones',
-                ' WHERE (fname LIKE ? ESCAPE \'!\' OR lname LIKE ? ESCAPE \'!\')', ['Smith,Jones%', 'Smith,Jones%'],
+                " WHERE (fname LIKE ? ESCAPE '!' OR lname LIKE ? ESCAPE '!')", ['Smith,Jones%', 'Smith,Jones%'],
             ],
             'escaped backslash with the default prefix match' => [
                 'family', 'O\\\\Brien',
-                ' WHERE lname LIKE ? ESCAPE \'!\'', ['O\\Brien%'],
+                " WHERE lname LIKE ? ESCAPE '!'", ['O\\Brien%'],
             ],
             'escaped backslash with :contains' => [
                 'family:contains', 'O\\\\Brien',
-                ' WHERE lname LIKE ? ESCAPE \'!\'', ['%O\\Brien%'],
+                " WHERE lname LIKE ? ESCAPE '!'", ['%O\\Brien%'],
             ],
             'escaped backslash with :suffix' => [
                 'family:suffix', 'O\\\\Brien',
-                ' WHERE lname LIKE ? ESCAPE \'!\'', ['%O\\Brien'],
+                " WHERE lname LIKE ? ESCAPE '!'", ['%O\\Brien'],
             ],
             'escaped backslash with :exact is not a LIKE pattern' => [
                 'family:exact', 'O\\\\Brien',
@@ -83,11 +83,11 @@ final class FHIRSearchFieldFactoryEscapeTest extends TestCase
             ],
             'escaped backslash on several columns' => [
                 'name', 'O\\\\Brien',
-                ' WHERE (fname LIKE ? ESCAPE \'!\' OR lname LIKE ? ESCAPE \'!\')', ['O\\Brien%', 'O\\Brien%'],
+                " WHERE (fname LIKE ? ESCAPE '!' OR lname LIKE ? ESCAPE '!')", ['O\\Brien%', 'O\\Brien%'],
             ],
             'percent, underscore and the escape character are plain characters' => [
                 'family:contains', '100%_x!',
-                ' WHERE lname LIKE ? ESCAPE \'!\'', ['%100!%!_x!!%'],
+                " WHERE lname LIKE ? ESCAPE '!'", ['%100!%!_x!!%'],
             ],
             'escaped pipe in a token code' => [
                 'identifier', 'urn:oid:1.2.3|a\|b',

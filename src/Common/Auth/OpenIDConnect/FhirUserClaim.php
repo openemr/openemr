@@ -18,12 +18,14 @@ use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Services\PractitionerService;
 use Psr\Log\LoggerAwareTrait;
 
-class FhirUserClaim {
+class FhirUserClaim
+{
     use LoggerAwareTrait;
 
     private string $fhirBaseUrl = '';
 
-    public function getFhirUser($fhirUserId) : string {
+    public function getFhirUser($fhirUserId): string
+    {
         $uuidToUser = new UuidUserAccount($fhirUserId);
         $userRole = $uuidToUser->getUserRole();
         $fhirUserResource = "Person";

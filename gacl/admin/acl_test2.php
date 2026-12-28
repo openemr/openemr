@@ -19,7 +19,7 @@ if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
 @set_time_limit(600);
 
 require_once('../profiler.inc.php');
-$profiler = new Profiler(true,true);
+$profiler = new Profiler(true, true);
 
 require_once("gacl_admin.inc.php");
 
@@ -68,7 +68,7 @@ foreach ($rows as $row) {
     $acl_check_time = ($acl_check_end_time - $acl_check_begin_time) * 1000;
     $total_acl_check_time += $acl_check_time;
 
-    if (empty($tmp_aco_section_name) OR $aco_section_name != $tmp_aco_section_name OR $aco_name != $tmp_aco_name) {
+    if (empty($tmp_aco_section_name) or $aco_section_name != $tmp_aco_section_name or $aco_name != $tmp_aco_name) {
         $display_aco_name = "$aco_section_name > $aco_name";
     } else {
         $display_aco_name = "";
@@ -107,17 +107,16 @@ $avg_acl_check_time = 0;
 if ($total_rows > 0) {
     $avg_acl_check_time = $total_acl_check_time / $total_rows;
 }
-$smarty->assign("avg_acl_check_time", number_format( ($avg_acl_check_time + 0) ,2));
+$smarty->assign("avg_acl_check_time", number_format(($avg_acl_check_time + 0), 2));
 
 $smarty->assign("paging_data", $gacl_api->get_paging_data($rs));
 
-$smarty->assign("return_page", $_SERVER['PHP_SELF'] );
+$smarty->assign("return_page", $_SERVER['PHP_SELF']);
 
-$smarty->assign('current','acl_test');
+$smarty->assign('current', 'acl_test');
 $smarty->assign('page_title', '2-dim. ACL Test');
 
-$smarty->assign("phpgacl_version", $gacl_api->get_version() );
-$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version() );
+$smarty->assign("phpgacl_version", $gacl_api->get_version());
+$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version());
 
 $smarty->display('phpgacl/acl_test2.tpl');
-?>

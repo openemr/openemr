@@ -101,7 +101,8 @@ function getPortalPatientDeleted($owner = '', $limit = '', $offset = 0, $search 
 	ORDER BY `date` desc
 	$limitSql
 	";
-    $all = $row = [];
+    $all = [];
+    $row = [];
     $data = [$owner,$owner];
     if ($search) {
         $data = [$owner,$owner,$owner];
@@ -148,7 +149,8 @@ function getPortalPatientNotes($owner = '', $limit = '', $offset = 0, $search = 
 	ORDER BY `date` desc
 	$limitSql
 	";
-    $all = $row = [];
+    $all = [];
+    $row = [];
     $data = [$owner,$owner];
     if ($search) {
         $data = [$owner,$owner,$owner];

@@ -14,6 +14,19 @@ For larger changes — new features, architectural changes, or anything that wou
 
 Each author can have three open pull requests at a time, drafts included. A fourth gets a red **PR limit** check and a comment, and can't merge until one of your others is merged or closed; the check then turns green on its own within about half an hour. Members, collaborators, bots and authors with more than five pull requests merged in the past year have no limit, and pull requests opened before 2026-12-18 don't count. Finishing one pull request before opening the next keeps the review queue moving for everyone. The rule is in `.github/workflows/pr-limit.yml`.
 
+### Keep Clinical Changes Separate
+
+Put a change that affects what clinical information people see, enter, exchange, or act on in its own pull request. Examples are scores and severity labels, reminders, quality measures, code mappings, clinical wording, and the content of C-CDA or FHIR documents.
+
+A clinical change gets the `Status: Needs Informatics Review` label, and a medical informatics reviewer must approve it before it merges. That review takes time, care, and the attention of a few subject matter experts. A bug fix or a refactor that leaves clinical behavior alone doesn't need it, and maintainers can often approve one quickly.
+
+When one pull request mixes them, all of it waits for the clinical review. Splitting it gets your work merged sooner:
+
+1. Open the bug fixes and refactoring first, and keep the clinical behavior as it is.
+2. Open the clinical change separately, linked to the first pull request. Say what changes for the clinician or patient, and cite the guideline or source it follows. If it builds on the first pull request, or you are at the limit of open pull requests, wait until the first one merges.
+
+If a bug fix itself changes a clinical result, such as a wrong score, it is a clinical change. If you aren't sure, say so in the description and a maintainer will decide.
+
 ## Which Repository?
 
 OpenEMR is split across multiple repositories. Make sure your contribution targets the right one:

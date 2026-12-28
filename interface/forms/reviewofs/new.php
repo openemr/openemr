@@ -376,7 +376,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                                             </div>
                                             <div class="form-check">
                                                 <input type="checkbox" class="form-check-input" id="crohns_disease" name='crohns_disease' />
-                                                <label class="form-check-label" for="crohns_disease"><?php echo xlt('Crohn\'s Disease');?></label>
+                                                <label class="form-check-label" for="crohns_disease"><?php echo xlt("Crohn's Disease");?></label>
                                             </div>
                                         </div>
                                         <div class="form-group">

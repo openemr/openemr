@@ -61,7 +61,7 @@ abstract class AbstractModuleActionListener
      * If namespace isn't provided return an empty
      * and register namespace using example at top of this script.
      */
-    abstract protected static function getModuleNamespace(): string;
+    abstract public static function getModuleNamespace(): string;
 
     /**
      * Required method to return this class object,
@@ -69,7 +69,7 @@ abstract class AbstractModuleActionListener
      *
      * @return mixed
      */
-    abstract protected static function initListenerSelf();
+    abstract public static function initListenerSelf();
 
     private function install($modId, $currentActionStatus): mixed
     {

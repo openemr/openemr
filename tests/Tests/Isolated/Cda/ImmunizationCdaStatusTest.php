@@ -26,6 +26,8 @@ final class ImmunizationCdaStatusTest extends TestCase
 {
     /**
      * @return array<string, array{?string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function completionStatusProvider(): array
     {
@@ -49,6 +51,8 @@ final class ImmunizationCdaStatusTest extends TestCase
 
     /**
      * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function negationProvider(): array
     {

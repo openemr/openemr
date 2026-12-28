@@ -91,7 +91,7 @@ if (!empty($_POST['bn_upload'])) {
         $path_parts = pathinfo($form_dest_filename);
         $extension = strtolower($path_parts['extension'] ?? '');
 
-        if (!in_array($extension, ['odt', 'txt', 'docx', 'zip'])) {
+        if (!in_array($extension, ['odt', 'txt', 'docx', 'zip'], true)) {
             die(text($extension) . ' ' . xlt('filetype is not accepted'));
         }
 

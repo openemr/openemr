@@ -50,7 +50,7 @@
 services:
   openemr-8-4:
     restart: always
-    image: openemr/openemr:flex-3.25-php-8.4@sha256:6fa5c4e34ffde20f2b54d4d1f24effa0b0b4a79c68c04063e3a9c49a989f3228
+    image: openemr/openemr:flex-3.25-php-8.4@sha256:771540d89851c20f20103afcde3b5295c9cdaac440c5dfb132fae32fe4c5edf4
     ports:
     - 8086:80
     - 9086:443
@@ -84,7 +84,7 @@ services:
       timeout: 5s
   openemr-8-5:
     restart: always
-    image: openemr/openemr:flex-3.25-php-8.5@sha256:c30ab6465652481985db3f48dc015c345a0040d5f1b2ca6d1ced77e1d36e4a8f
+    image: openemr/openemr:flex-3.25-php-8.5@sha256:5099efc021a759fd06c57178419d350c8b847be23ecce716ccd328f5d9d94534
     ports:
     - 8087:80
     - 9087:443
@@ -158,7 +158,7 @@ services:
       timeout: 5s
   openemr-edge:
     restart: always
-    image: openemr/openemr:flex-edge@sha256:fe6f08ca4fa5104295c53e08317920b286f94b191b6935c4e99514125b640307
+    image: openemr/openemr:flex-edge@sha256:1e13206a61c5ad29e546b7ded229d84cf75376d810840d1307cf504df6c43191
     ports:
     - 8088:80
     - 9088:443
@@ -192,7 +192,7 @@ services:
       timeout: 5s
   openemr-8-4-redis:
     restart: always
-    image: openemr/openemr:flex-3.25-php-8.4@sha256:6fa5c4e34ffde20f2b54d4d1f24effa0b0b4a79c68c04063e3a9c49a989f3228
+    image: openemr/openemr:flex-3.25-php-8.4@sha256:771540d89851c20f20103afcde3b5295c9cdaac440c5dfb132fae32fe4c5edf4
     ports:
     - 8096:80
     - 9096:443
@@ -227,7 +227,7 @@ services:
       timeout: 5s
   openemr-8-5-redis:
     restart: always
-    image: openemr/openemr:flex-3.25-php-8.5@sha256:c30ab6465652481985db3f48dc015c345a0040d5f1b2ca6d1ced77e1d36e4a8f
+    image: openemr/openemr:flex-3.25-php-8.5@sha256:5099efc021a759fd06c57178419d350c8b847be23ecce716ccd328f5d9d94534
     ports:
     - 8097:80
     - 9097:443
@@ -262,7 +262,7 @@ services:
       timeout: 5s
   openemr-edge-redis:
     restart: always
-    image: openemr/openemr:flex-edge@sha256:fe6f08ca4fa5104295c53e08317920b286f94b191b6935c4e99514125b640307
+    image: openemr/openemr:flex-edge@sha256:1e13206a61c5ad29e546b7ded229d84cf75376d810840d1307cf504df6c43191
     ports:
     - 8098:80
     - 9098:443
@@ -425,7 +425,7 @@ services:
       retries: 3
   phpmyadmin:
     restart: always
-    image: phpmyadmin:5.2.3@sha256:71ef851deb993e6afa458affe78990e7326cd5fdd5fae2d283121a0d5d26fc65
+    image: phpmyadmin:5.2.3@sha256:f56eda31dc741a8e2e785ca74afc825e368f1f6dc4ee2f85e70e69c47de5f0c1
     ports:
     - 8200:80
     environment:

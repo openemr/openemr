@@ -375,6 +375,7 @@ $data = json_decode($response->getBody()->getContents(), true);
 - `echo`, including `<?= ?>`
 - `print`
 - `printf()`, `vprintf()`, `readfile()`, `fpassthru()`
+- `header()` and `http_response_code()`: set headers and the status on the `Response` instead
 
 The rule reads the whole file, so output after an `exit` or `return`, which PHPStan otherwise skips as unreachable, still counts.
 

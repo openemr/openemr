@@ -54,7 +54,6 @@
 $webserver_root = \OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir();
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 require_once($srcdir . "/options.inc.php");
-require_once("../../custom/code_types.inc.php");
 require_once($srcdir . "/appointment_status.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
@@ -62,6 +61,7 @@ use OpenEMR\Billing\ContraceptionBillingScan;
 use OpenEMR\Billing\IppfCheckoutPermission;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -484,11 +484,12 @@ function invoiceChecksum($pid, $encounter): int
 function ippf_generate_receipt($patient_id, $encounter = 0): void
 {
     global $details, $rapid_data_entry, $aAdjusts;
-    global $web_root, $webserver_root, $code_types;
+    global $web_root, $webserver_root;
     global $aTaxNames, $aInvTaxes, $checkout_times, $current_checksum;
     global $num_optional_columns, $rcpt_num_method_columns, $rcpt_num_ref_columns, $rcpt_num_amount_columns;
     global $TAXES_AFTER_ADJUSTMENT;
     global $alertmsg;
+    $code_types = CodeTypeRegistry::codeTypes();
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -552,13 +553,13 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
             + '&enc=' + <?php echo js_url($encounter); ?>
             + '&pdf=1&coid=' + encodeURIComponent(checkout_id),
             '_blank', 'width=750,height=550,resizable=1,scrollbars=1');
-<?php } else { ?>
+    <?php } else { ?>
         var divstyle = document.getElementById('hideonprint').style;
         divstyle.display = 'none';
         if (checkout_id != '*') {
             window.print();
         }
-<?php } ?>
+    <?php } ?>
         return false;
     }
 
@@ -761,7 +762,7 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
                         <td class='font-weight-bold text-right'><?php echo $details ? xlt('Price') : '&nbsp;'; ?></td>
         <?php if (!empty(OEGlobalsBag::getInstance()->get('gbl_checkout_charges'))) { ?>
                         <td class='font-weight-bold text-right'><?php echo xlt('Charge'); ?></td>
-    <?php } ?>
+        <?php } ?>
         <?php
         if (!$TAXES_AFTER_ADJUSTMENT) {
             foreach ($aTaxNames as $taxname) {
@@ -771,11 +772,11 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
         ?>
         <?php if (!empty(OEGlobalsBag::getInstance()->get('gbl_charge_categories'))) { ?>
                         <td class='font-weight-bold text-right'><?php echo xlt('Customer'); ?></td>
-<?php } ?>
+        <?php } ?>
         <?php if (!empty(OEGlobalsBag::getInstance()->get('gbl_checkout_line_adjustments'))) { ?>
                         <td class='font-weight-bold text-right'><?php echo xlt('Adj Type'); ?></td>
                         <td class='font-weight-bold text-right'><?php echo xlt('Adj Amt'); ?></td>
-<?php } ?>
+        <?php } ?>
         <?php
         if ($TAXES_AFTER_ADJUSTMENT) {
             foreach ($aTaxNames as $taxname) {
@@ -786,7 +787,7 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
                         <td class='font-weight-bold text-right'><?php echo xlt('Total'); ?></td>
                     </tr>
 
-<?php } // end if details ?>
+    <?php } // end if details ?>
 
                     <tr>
                         <td colspan='<?php echo 6 + $num_optional_columns; ?>'
@@ -1004,7 +1005,7 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
         $payer = empty($inrow['payer_type']) ? 'Pt' : ('Ins' . $inrow['payer_type']);
         $payments += formatMoneyNumber($inrow['pay_amount']);
         // Compute invoice number with payment suffix.
-        $tmp = array_search($inrow['post_time'], $checkout_times);
+        $tmp = array_search($inrow['post_time'], $checkout_times, true);
         $tmp = $tmp === false ? 0 : ($tmp + 1);
         $refno = $invoice_refno ? "$invoice_refno-$tmp" : "$encounter-$tmp";
         receiptPaymentLineIppf(

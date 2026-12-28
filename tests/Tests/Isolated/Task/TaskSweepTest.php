@@ -174,8 +174,27 @@ final class TaskSweepTest extends TestCase
         $this->queries->method('dueForEscalation')->willReturn([]);
         $this->queries->method('closedRepeating')->willReturn([self::LATE]);
         $this->list->method('task')->willReturn(new TaskSummary(
-            self::LATE, 'Check the fridge log', null, TaskStatus::Completed, TaskPriority::Routine, null, null, null, null,
-            null, null, null, 'nursing', 'Nursing', null, null, null, null, null, 3, TaskRecurrence::Daily,
+            self::LATE,
+            'Check the fridge log',
+            null,
+            TaskStatus::Completed,
+            TaskPriority::Routine,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            'nursing',
+            'Nursing',
+            null,
+            null,
+            null,
+            null,
+            null,
+            3,
+            TaskRecurrence::Daily,
         ));
         $this->tasks->expects(self::once())->method('update')->with(self::LATE, ['recurrence' => null], null, 3)->willReturn(true);
         $this->tasks->expects(self::once())->method('insert')->willReturn(self::MOVED);

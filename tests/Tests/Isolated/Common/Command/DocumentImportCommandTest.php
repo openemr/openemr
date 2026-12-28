@@ -405,5 +405,4 @@ class DocumentImportCommandStub extends DocumentImportCommand
         $this->removedFiles[] = $path;
         return $this->removeFileResult;
     }
-
 }

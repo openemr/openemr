@@ -418,13 +418,10 @@ function array_merge_2(&$array, &$array_i): void
 }
 
 
-function array_merge_n()
+function array_merge_n(mixed ...$arrays)
 {
     // Initialization of the resulting array:
     $array = [];
-
-    // Arrays to be merged (function's arguments):
-    $arrays = func_get_args();
 
     // Merging of each array with the resulting one:
     foreach ($arrays as $array_i) {

@@ -116,7 +116,7 @@ $(function () {
 <div id="report_parameters_daterange">
     <?php if (!empty($to_date) || !empty($from_date)) { ?>
         <?php echo text(oeFormatShortDate($from_date)) . " &nbsp; " . xlt('to{{Range}}') . " &nbsp; " . text(oeFormatShortDate($to_date)); ?>
-<?php } ?>
+    <?php } ?>
 </div>
 
 <form name='theform' id='theform' method='post' action='patient_list.php' onsubmit='return top.restoreSession()'>

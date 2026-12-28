@@ -852,7 +852,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                                     </td>
                                 </tr>
                             </table>
-                            <?php } else { ?>
+                                <?php } else { ?>
                                 <tr>
                                     <td>
                                         <input type="checkbox" id="trans_trand_care" />
@@ -880,7 +880,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                                         </td>
                                     </tr>
                                 </table>
-                            <?php } ?>
+                                <?php } ?>
                         </div>
                     </div>
                 <?php } ?>
@@ -1035,8 +1035,8 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                             "id='form-edit-button-" . attr($formdir) . "-" . attr($iter['id']) . "' " .
                             "href='#' " .
                             "title='" . xla('Edit this form') . "' " .
-                            "onclick=\"return openEncounterForm(" . attr_js($formdir) . ", " .
-                            attr_js($form_name) . ", " . attr_js($iter['form_id']) . ")\">";
+                            'onclick="return openEncounterForm(' . attr_js($formdir) . ", " .
+                            attr_js($form_name) . ", " . attr_js($iter['form_id']) . ')">';
                         echo "" . xlt('Edit') . "</a>";
                     }
                 }

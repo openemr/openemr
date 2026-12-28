@@ -122,7 +122,8 @@ class FhirRelatedPersonService extends FhirServiceBase implements IResourceUSCIG
                     'system' => FhirCodeSystemConstants::HL7_ROLE_CODE,
                     'description' => $description
                 ]
-            ]);
+            ]
+        );
         $fhirRelatedPerson->addRelationship($concept);
     }
 
@@ -136,8 +137,11 @@ class FhirRelatedPersonService extends FhirServiceBase implements IResourceUSCIG
     {
         if (!empty($dataRecord['telecom'])) {
             foreach ($dataRecord['telecom'] as $telecom) {
-                $contactPoint = UtilsService::createContactPoint($telecom['value']
-                    , $telecom['system'], $telecom['use']);
+                $contactPoint = UtilsService::createContactPoint(
+                    $telecom['value'],
+                    $telecom['system'],
+                    $telecom['use']
+                );
                 $fhirRelatedPerson->addTelecom($contactPoint);
             }
         }

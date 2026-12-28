@@ -117,7 +117,7 @@ if (!empty($_POST['form_import'])) {
             } elseif ($probeix === 3 && $probearr[$probeix] == 'subscriber') {
                 $asubscriber["$tag$inspriority"] = $tagval;
             } else {
-                $alertmsg = "Invalid tag \"" . $probearr[$probeix] . "\" at level $probeix";
+                $alertmsg = 'Invalid tag "' . $probearr[$probeix] . "\" at level $probeix";
             }
         }
     } else {

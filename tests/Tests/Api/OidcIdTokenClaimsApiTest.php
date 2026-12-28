@@ -243,7 +243,7 @@ final class OidcIdTokenClaimsApiTest extends TestCase
         $this->assertSame(
             'RS256',
             $header['alg'],
-            'id_token must be signed with RS256 (OpenEMR\'s declared signing algorithm)'
+            "id_token must be signed with RS256 (OpenEMR's declared signing algorithm)"
         );
         $this->assertContains(
             $header['alg'],

@@ -149,7 +149,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 <span class="text">
                     <i class="fa fa-exclamation-circle oe-text-orange" aria-hidden="true"></i> <?php echo xlt('There are no transactions on file for this patient.'); ?>
                 </span>
-                    <?php } ?>
+                <?php } ?>
             </div>
         </div>
     </div><!--end of container div-->
