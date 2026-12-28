@@ -17,6 +17,7 @@ namespace OpenEMR\Modules\WenoModule;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Globals\GlobalsInitializedEvent;
@@ -31,6 +32,7 @@ use OpenEMR\Services\Globals\GlobalSetting;
 use OpenEMR\Services\Utils\SQLUpgradeService;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\HttpFoundation\Response;
 use Twig\Environment;
 
 class Bootstrap
@@ -68,6 +70,7 @@ class Bootstrap
     public function __construct(
         private readonly EventDispatcherInterface $eventDispatcher,
         ?LoggerInterface $logger = null,
+        private readonly RequestTerminator $terminator = new RequestTerminator(),
     ) {
         $this->installPath = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/modules/custom_modules/oe-module-weno";
         $this->globalsConfig = new WenoGlobalConfig();
@@ -341,7 +344,17 @@ class Bootstrap
     public function updatePatientWenoPharmacies(PatientUpdatedEventAux $event): void
     {
         $updatedPatientData = $event->getUpdatedPatientData();
-        $this->selectedPatientPharmacy->prepForUpdatePharmacy($updatedPatientData);
+        try {
+            $this->selectedPatientPharmacy->prepForUpdatePharmacy($updatedPatientData);
+        } catch (SqlQueryException $e) {
+            // demographics_save.php catches whatever a listener throws and shows the chart as if
+            // everything was saved, so end the request here.
+            $this->logger->error('Failed to save the Weno pharmacy selection', ['exception' => $e]);
+            $this->terminator->error(
+                Response::HTTP_INTERNAL_SERVER_ERROR,
+                xlt('The pharmacy selection was not saved. Please open the patient chart again and retry.'),
+            );
+        }
     }
 
     public function isWenoUser()

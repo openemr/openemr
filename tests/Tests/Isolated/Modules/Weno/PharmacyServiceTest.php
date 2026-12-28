@@ -29,12 +29,24 @@ namespace {
 
 namespace OpenEMR\Tests\Isolated\Modules\Weno {
 
+    use OpenEMR\BC\ServiceContainer;
+    use OpenEMR\Common\Crypto\CryptoInterface;
     use OpenEMR\Common\Database\SqlQueryException;
+    use OpenEMR\Common\Http\RequestTerminator;
+    use OpenEMR\Common\Session\SessionWrapperFactory;
     use OpenEMR\Core\OEGlobalsBag;
+    use OpenEMR\Events\Patient\PatientUpdatedEventAux;
+    use OpenEMR\Modules\WenoModule\Bootstrap;
     use OpenEMR\Modules\WenoModule\Services\PharmacyService;
     use PHPUnit\Framework\Attributes\Group;
     use PHPUnit\Framework\Attributes\Test;
     use PHPUnit\Framework\TestCase;
+    use Psr\Log\LoggerInterface;
+    use ReflectionClass;
+    use RuntimeException;
+    use Symfony\Component\EventDispatcher\EventDispatcher;
+    use Symfony\Component\HttpFoundation\Session\Session;
+    use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
     #[Group('isolated')]
     #[Group('weno')]
@@ -128,6 +140,43 @@ namespace OpenEMR\Tests\Isolated\Modules\Weno {
             (new PharmacyService())->updatePatientWenoPharmacy(5, ['primary_pharmacy' => ''] + self::CHOICE);
 
             self::assertSame([], $connection->writes);
+        }
+
+        #[Test]
+        public function aFailedSaveOnTheDemographicsFormEndsTheRequest(): void
+        {
+            $logger = $this->createMock(LoggerInterface::class);
+            $logger->expects(self::once())->method('error');
+            $terminator = new RequestTerminator(static function (int $statusCode): never {
+                throw new RuntimeException('request ended', $statusCode);
+            });
+            $bootstrap = $this->bootstrap($logger, $terminator);
+            $this->connect(existingRow: true, writesSucceed: false);
+
+            $this->expectOutputRegex('/not saved/');
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionCode(500);
+            $this->expectExceptionMessage('request ended');
+            $bootstrap->updatePatientWenoPharmacies(new PatientUpdatedEventAux(5, self::CHOICE + ['weno_coverage' => 'Local']));
+        }
+
+        /** Builds the module bootstrap with nobody signed in, so it queries nothing. */
+        private function bootstrap(LoggerInterface $logger, RequestTerminator $terminator): Bootstrap
+        {
+            $factory = SessionWrapperFactory::getInstance();
+            $reflection = new ReflectionClass(SessionWrapperFactory::class);
+            $priorSession = $factory->isSessionActive() ? $factory->getActiveSession() : null;
+            $priorStorage = $priorSession === null ? null : $factory->getActiveStorage();
+            $storage = new MockArraySessionStorage();
+            $factory->setActiveSession(new Session($storage), $storage);
+            ServiceContainer::override(CryptoInterface::class, self::createStub(CryptoInterface::class));
+            try {
+                return new Bootstrap(new EventDispatcher(), $logger, $terminator);
+            } finally {
+                ServiceContainer::reset();
+                $reflection->getProperty('activeSession')->setValue($factory, $priorSession);
+                $reflection->getProperty('activeStorage')->setValue($factory, $priorStorage);
+            }
         }
 
         private function connect(bool $existingRow, bool $writesSucceed): FakePharmacyConnection
