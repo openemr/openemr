@@ -66,9 +66,14 @@ final class EncounterSignaturePermissionTest extends TestCase
     #[Test]
     public function authorizeAnySignsAnyEncounter(): void
     {
-        $this->assertSame('success', $this->sign($this->admin, 'pass', $this->encounter, 'Fixture allowed'));
+        $clinician = $this->addClinician($this->admin, $this->adminToken);
+        [$http, $token] = $this->signIn($clinician, self::CLINICIAN_PASSWORD);
+        $this->openEncounter($http, $token, $this->pid, $this->encounter);
+        $cliniciansEncounter = $this->addEncounter($http, $token, 'normal');
 
-        $this->assertStringContainsString('Fixture allowed', $this->signatureLog($this->encounter));
+        $this->assertSame('success', $this->sign($this->admin, 'pass', $cliniciansEncounter, 'Fixture allowed'));
+
+        $this->assertStringContainsString('Fixture allowed', $this->signatureLog($cliniciansEncounter));
     }
 
     #[Test]
