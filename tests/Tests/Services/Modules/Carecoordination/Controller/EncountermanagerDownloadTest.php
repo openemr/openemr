@@ -23,6 +23,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
+use Symfony\Component\Finder\SplFileInfo;
 use ZipArchive;
 
 final class EncountermanagerDownloadTest extends TestCase
@@ -73,11 +74,15 @@ final class EncountermanagerDownloadTest extends TestCase
     #[Test]
     public function downloadKeepsOnlyTheZip(): void
     {
-        $this->filesInDownload();
+        $body = $this->download();
 
-        // The download's own directory stays until PHP shuts down, so this finds it.
-        $files = Finder::create()->in(sys_get_temp_dir() . '/ccda_export_*')->notName('*.zip');
-        self::assertCount(0, $files);
+        // Another export may be running, so find this download's directory by the zip it sent.
+        $zips = Finder::create()->files()->in(sys_get_temp_dir() . '/ccda_export_*')->depth(0)->name('*.zip')
+            ->filter(static fn(SplFileInfo $file): bool => $file->getContents() === $body);
+        self::assertGreaterThan(0, count($zips));
+        foreach ($zips as $zip) {
+            self::assertCount(1, Finder::create()->in($zip->getPath()));
+        }
     }
 
     #[Test]
@@ -90,10 +95,7 @@ final class EncountermanagerDownloadTest extends TestCase
         self::assertSame($before, $this->renderedFiles());
     }
 
-    /**
-     * @return list<string>
-     */
-    private function filesInDownload(): array
+    private function download(): string
     {
         $table = self::createStub(EncountermanagerTable::class);
         $table->method('getFileID')->willReturn([]);
@@ -107,9 +109,17 @@ final class EncountermanagerDownloadTest extends TestCase
             $body = (string) ob_get_clean();
         }
 
+        return $body;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function filesInDownload(): array
+    {
         $directory = TemporaryDirectory::create('openemr_test_');
         $path = $directory->path . '/download.zip';
-        (new Filesystem())->dumpFile($path, $body);
+        (new Filesystem())->dumpFile($path, $this->download());
         $zip = new ZipArchive();
         self::assertTrue($zip->open($path));
         $names = [];
