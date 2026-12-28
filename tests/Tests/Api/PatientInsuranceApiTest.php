@@ -107,6 +107,8 @@ final class PatientInsuranceApiTest extends TestCase
             'subscriber_relationship' => 'self',
             'subscriber_DOB' => '1980-01-01',
             'subscriber_street' => '123 Fixture Street',
+            'subscriber_street_line_2' => 'Unit 4',
+            'subscriber_employer_street_line_2' => 'Building B',
             'subscriber_postal_code' => '62701',
             'subscriber_city' => 'Springfield',
             'subscriber_state' => 'IL',
@@ -187,6 +189,8 @@ final class PatientInsuranceApiTest extends TestCase
         $data = $body['data'];
         $this->assertIsArray($data);
         $this->assertEquals($created['uuid'], $data['uuid'] ?? null);
+        self::assertSame('Unit 4', $data['subscriber_street_line_2']);
+        self::assertSame('Building B', $data['subscriber_employer_street_line_2']);
     }
 
     #[Test]
@@ -207,6 +211,7 @@ final class PatientInsuranceApiTest extends TestCase
                 'subscriber_relationship' => 'self',
                 'subscriber_DOB' => '1980-01-01',
                 'subscriber_street' => '456 Updated Street',
+                'subscriber_street_line_2' => 'Suite 12',
                 'subscriber_postal_code' => '62702',
                 'subscriber_city' => 'Springfield',
                 'subscriber_state' => 'IL',
@@ -226,6 +231,8 @@ final class PatientInsuranceApiTest extends TestCase
         $this->assertIsArray($data);
         $this->assertEquals($renamed, $data['subscriber_lname'] ?? null);
         $this->assertEquals('456 Updated Street', $data['subscriber_street'] ?? null);
+        self::assertSame('Suite 12', $data['subscriber_street_line_2']);
+        self::assertSame('Building B', $data['subscriber_employer_street_line_2']);
     }
 
     private function swapEndpoint(): string
