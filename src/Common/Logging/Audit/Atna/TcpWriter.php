@@ -22,12 +22,15 @@ readonly class TcpWriter implements WriterInterface
      * $localCert and $caCert behave in accordance with SSL context options.
      *
      * @see https://www.php.net/manual/en/context.ssl.php
+     *
+     * @param (\Closure(string, resource): (resource|false))|null $connector
      */
     public function __construct(
         private string $host,
         private int $port,
         private string $localCert,
         private string $caCert,
+        private ?\Closure $connector = null,
     ) {
     }
 
@@ -49,17 +52,23 @@ readonly class TcpWriter implements WriterInterface
 
         $opts = ['tls' => $sslopts, 'ssl' => $sslopts];
         $ctx = stream_context_create($opts);
-        $timeout = 60;
-        $flags = STREAM_CLIENT_CONNECT;
+        $address = 'tls://' . $this->host . ':' . $this->port;
 
-        $socket = @stream_socket_client(
-            'tls://' . $this->host . ":" . $this->port,
-            $errno,
-            $errstr,
-            $timeout,
-            $flags,
-            $ctx
-        );
+        if ($this->connector !== null) {
+            $socket = ($this->connector)($address, $ctx);
+        } else {
+            $timeout = 60;
+            $flags = STREAM_CLIENT_CONNECT;
+
+            $socket = @stream_socket_client(
+                $address,
+                $errno,
+                $errstr,
+                $timeout,
+                $flags,
+                $ctx
+            );
+        }
 
         if ($socket === false) {
             return false;
@@ -70,7 +79,7 @@ readonly class TcpWriter implements WriterInterface
             $offset = 0;
             $length = strlen($framed);
             while ($offset < $length) {
-                $written = fwrite($socket, substr($framed, $offset));
+                $written = @fwrite($socket, substr($framed, $offset));
                 if (!is_int($written) || $written === 0) {
                     return false;
                 }
@@ -79,7 +88,7 @@ readonly class TcpWriter implements WriterInterface
 
             return true;
         } finally {
-            fclose($socket);
+            @fclose($socket);
         }
     }
 

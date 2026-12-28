@@ -299,4 +299,123 @@ final class AtnaSinkTest extends TestCase
             comments: "x<y\xEF\xBF\xEF\xBF\xBE\xBE",
         ));
     }
+
+    public function testGeneratedPayloadIsWellFormedXmlAndStripsNonCharacters(): void
+    {
+        $writer = $this->createMock(WriterInterface::class);
+        $captured = '';
+        $writer->expects($this->once())
+            ->method('writeMessage')
+            ->willReturnCallback(function (string $message) use (&$captured): bool {
+                $captured = $message;
+                return true;
+            });
+
+        $sink = new AtnaSink(
+            clock: $this->clock,
+            writer: $writer,
+            host: 'audit.example.com',
+            serverName: 'emr.example.com',
+            serverAddress: '192.168.1.1',
+        );
+
+        $sink->record($this->createEvent(
+            'patient-record-select',
+            user: "alice\xEF\xBF\xBE\x00<&>\"\xC3\x28",
+            patientId: 42,
+            comments: "note\xEF\xBF\xBF\x00<&>\"\xC3\x28",
+        ));
+
+        $bomPos = strpos($captured, "\xEF\xBB\xBF");
+        $this->assertNotFalse($bomPos);
+        $xml = substr($captured, $bomPos + 3);
+
+        $this->assertStringNotContainsString("\xEF\xBF\xBE", $xml);
+        $this->assertStringNotContainsString("\xEF\xBF\xBF", $xml);
+        $this->assertStringNotContainsString("\x00", $xml);
+        $this->assertStringContainsString("\xEF\xBF\xBD", $xml);
+
+        $previous = libxml_use_internal_errors(true);
+        libxml_clear_errors();
+        try {
+            $dom = new \DOMDocument();
+            $this->assertTrue($dom->loadXML($xml), 'ATNA payload must be well-formed XML 1.0');
+            $this->assertSame([], libxml_get_errors());
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+    }
+
+    public function testWriterFailureDoesNotThrow(): void
+    {
+        $writer = $this->createMock(WriterInterface::class);
+        $writer->expects($this->once())
+            ->method('writeMessage')
+            ->willReturn(false);
+
+        $sink = new AtnaSink(
+            clock: $this->clock,
+            writer: $writer,
+            host: 'audit.example.com',
+            serverName: 'emr.example.com',
+            serverAddress: '192.168.1.1',
+        );
+
+        $sink->record($this->createEvent('login', user: 'admin'));
+    }
+
+    public function testCommentsDetailIsOmittedWhenEmptyAndIncludedWhenPresent(): void
+    {
+        $messages = [];
+        $writer = $this->createMock(WriterInterface::class);
+        $writer->expects($this->exactly(2))
+            ->method('writeMessage')
+            ->willReturnCallback(function (string $message) use (&$messages): bool {
+                $messages[] = $message;
+                return true;
+            });
+
+        $sink = new AtnaSink(
+            clock: $this->clock,
+            writer: $writer,
+            host: 'audit.example.com',
+            serverName: 'emr.example.com',
+            serverAddress: '192.168.1.1',
+        );
+
+        $sink->record($this->createEvent('login', user: 'admin', comments: ''));
+        $sink->record($this->createEvent('login', user: 'admin', comments: 'c2VjcmV0'));
+
+        $this->assertStringNotContainsString('type="Comments"', $messages[0]);
+        $this->assertStringContainsString('<ParticipantObjectDetail type="Comments" value="c2VjcmV0" />', $messages[1]);
+    }
+
+    public function testSyslogHostnameIsCappedAt255Bytes(): void
+    {
+        $captured = '';
+        $writer = $this->createMock(WriterInterface::class);
+        $writer->expects($this->once())
+            ->method('writeMessage')
+            ->willReturnCallback(function (string $message) use (&$captured): bool {
+                $captured = $message;
+                return true;
+            });
+
+        $longHost = str_repeat('a', 300) . '.example.com';
+        $sink = new AtnaSink(
+            clock: $this->clock,
+            writer: $writer,
+            host: 'audit.example.com',
+            serverName: $longHost,
+            serverAddress: '192.168.1.1',
+        );
+
+        $sink->record($this->createEvent('login', user: 'admin'));
+
+        $parts = explode(' ', $captured, 4);
+        $this->assertCount(4, $parts);
+        $this->assertSame(255, strlen($parts[2]));
+        $this->assertSame(str_repeat('a', 255), $parts[2]);
+    }
 }
