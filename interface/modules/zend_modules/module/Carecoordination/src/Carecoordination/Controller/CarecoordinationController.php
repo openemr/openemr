@@ -27,6 +27,7 @@ use Laminas\View\Model\ViewModel;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
@@ -456,7 +457,9 @@ class CarecoordinationController extends AbstractActionController
             $postData['amid'] = $amidInt;
             $postData['pid'] = $writePid;
             $postData['document_id'] = $verifiedDocId;
-            if (!$this->getCarecoordinationTable()->insertApprovedData($postData)) {
+            // Together, so a failure doesn't leave the document with a patient whose chart got nothing.
+            $approved = QueryUtils::inOuterTransaction(fn(): bool => $this->getCarecoordinationTable()->insertApprovedData($postData));
+            if (!$approved) {
                 ServiceContainer::getLogger()->info('Clinical document not approved: another patient has it', [
                     'document_id' => $verifiedDocId,
                 ]);

@@ -90,6 +90,7 @@ final class CarecoordinationApprovalTest extends TestCase
         QueryUtils::sqlStatementThrowException('DELETE FROM audit_master WHERE id = ?', [$this->amid]);
         QueryUtils::sqlStatementThrowException('DELETE FROM categories_to_documents WHERE document_id = ?', [$this->documentId]);
         QueryUtils::sqlStatementThrowException('DELETE FROM documents WHERE id = ?', [$this->documentId]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM amc_misc_data WHERE pid IN (?, ?)', [$this->pid, $this->otherPid]);
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE pid IN (?, ?)', [$this->pid, $this->otherPid]);
         if (is_file($path)) {
             unlink($path);
@@ -135,6 +136,29 @@ final class CarecoordinationApprovalTest extends TestCase
         $this->assertStringEndsWith('/carecoordination/upload?has_other_patient=1', $location);
     }
 
+    /** Otherwise the document would belong to a patient whose chart got nothing, and couldn't go to another. */
+    #[Test]
+    public function changesNothingWhenChartingFails(): void
+    {
+        $table = new class extends CarecoordinationTable {
+            /** @param mixed $lab_array */
+            public function buildLabArray($lab_array): never
+            {
+                throw new \RuntimeException('charting failed');
+            }
+        };
+
+        try {
+            $this->approveFor($this->pid, $table);
+            $this->fail('The failure must reach the caller');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('charting failed', $e->getMessage());
+        }
+
+        $this->assertDocument(pid: 0, status: 1);
+        $this->assertSame('', $this->city($this->pid));
+    }
+
     #[Test]
     public function doesNotCreateAPatientFromADocumentThatHasOne(): void
     {
@@ -158,7 +182,7 @@ final class CarecoordinationApprovalTest extends TestCase
     }
 
     /** Approves the review for a patient, as the review page does, and returns where it sends the browser. */
-    private function approveFor(int $pid): string
+    private function approveFor(int $pid, CarecoordinationTable $table = new CarecoordinationTable()): string
     {
         $post = [
             'setval' => 'approve',
@@ -169,7 +193,7 @@ final class CarecoordinationApprovalTest extends TestCase
             'csrf_token_form' => CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->getActiveSession()),
         ];
         CurrentRequest::set(new HttpRestRequest([], $post, [], [], [], ['REQUEST_METHOD' => 'POST']));
-        $controller = new CarecoordinationController(new CarecoordinationTable(), new DocumentsController(new DocumentsTable()));
+        $controller = new CarecoordinationController($table, new DocumentsController(new DocumentsTable()));
         $request = $controller->getRequest();
         $request->setMethod(Request::METHOD_POST);
         $request->setPost(new Parameters($post));

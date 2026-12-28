@@ -1386,6 +1386,7 @@ class CarecoordinationTable
 
     /**
      * Saves what the reviewer approved to the patient's chart, unless another patient has the document.
+     * It gives the document to the patient first, so call it in a transaction.
      *
      * @return bool false if another patient has the document, and nothing was changed
      */
