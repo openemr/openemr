@@ -68,6 +68,24 @@ final class PortalMessageDeliveryTest extends TestCase
         $this->assertSame([], $this->fetchCopies(self::SENDER));
     }
 
+    /**
+     * Site code may still call this function.
+     *
+     * @deprecated The function under test is deprecated. Remove both together.
+     */
+    #[Test]
+    public function sendMailStillStoresOneCopyInItsOwnChain(): void
+    {
+        require_once __DIR__ . '/../../../../portal/lib/portal_mail.inc.php';
+
+        $this->assertSame(1, sendMail(self::RECIPIENT, 'Fixture', '', '', '0', self::SENDER, 'Sender', self::RECIPIENT, 'Recipient'));
+        $this->assertSame('failed', sendMail('', 'Fixture', '', '', '0', self::SENDER, 'Sender', '', ''));
+
+        $received = $this->fetchCopy(self::RECIPIENT);
+        $this->assertSame([$received['id'], $received['id']], [$received['mail_chain'], $received['reply_mail_chain']]);
+        $this->assertSame([], $this->fetchCopies(self::SENDER));
+    }
+
     /** The writer's own transaction must not commit its caller's. */
     #[Test]
     public function bothCopiesAreRolledBackWithTheCallersTransaction(): void
