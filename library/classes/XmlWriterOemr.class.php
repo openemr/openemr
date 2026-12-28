@@ -17,7 +17,7 @@ class XmlWriterOemr
     {
         $this->xml = '<?xml version="1.0" encoding="utf-8"?>' . "\n";
     }
-    public function _indent()
+    private function _indent()
     {
         for ($i = 0, $j = count($this->stack); $i < $j; $i++) {
             $this->xml .= $this->indent;

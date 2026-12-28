@@ -69,7 +69,7 @@ class OFX
         return $string;
     }
 
-    public function _ofx_header(): string
+    private function _ofx_header(): string
     {
         $string .= "OFXHEADER:100\n";
         $string .= "DATA:OFXSGML\n";
@@ -123,7 +123,7 @@ class OFX
         return $string;
     }
 
-    public function _ofx_footer($sum): string
+    private function _ofx_footer(float $sum): string
     {
         $string = "</BANKTRANLIST>\n";
         $string .= "<LEDGERBAL>\n";

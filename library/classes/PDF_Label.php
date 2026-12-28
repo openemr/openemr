@@ -119,7 +119,7 @@ class PDF_Label extends FPDF
         $this->_COUNTY = $posY - 1;
     }
 
-    public function _Set_Format($format)
+    private function _Set_Format($format)
     {
         $this->_Margin_Left = $this->_Convert_Metric($format['marginLeft'], $format['metric']);
         $this->_Margin_Top  = $this->_Convert_Metric($format['marginTop'], $format['metric']);
@@ -135,7 +135,7 @@ class PDF_Label extends FPDF
 
     // convert units (in to mm, mm to in)
     // $src must be 'in' or 'mm'
-    public function _Convert_Metric($value, $src)
+    private function _Convert_Metric($value, $src)
     {
         $dest = $this->_Metric_Doc;
         if ($src != $dest) {
@@ -148,7 +148,7 @@ class PDF_Label extends FPDF
     }
 
     // Give the line height for a given font size
-    public function _Get_Height_Chars($pt)
+    private function _Get_Height_Chars($pt)
     {
         $a = [6 => 2, 7 => 2.5, 8 => 3, 9 => 4, 10 => 5, 11 => 6, 12 => 7, 13 => 8, 14 => 9, 15 => 10];
         if (!isset($a[$pt])) {
