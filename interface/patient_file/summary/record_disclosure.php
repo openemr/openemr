@@ -153,13 +153,16 @@ $(function () {
                     </div>
 
                     <input type='hidden' name='mode' value="disclosure" />
-                    <?php if (empty($editlid)) { ?>
-                    <input type="hidden" name="chart_pid" value="<?php echo attr((string) $openChartId); ?>" />
-                    <?php } ?>
 
                     <div class="form-group mt-3">
                         <label><?php echo xlt('Date'); ?>:</label>
                         <?php
+                        if ($editlid === '') {
+                            ServiceContainer::getTwig()->display(
+                                'patient/partials/disclosure_chart_pid.html.twig',
+                                ['openChartId' => $openChartId],
+                            );
+                        }
                         if (!empty($editlid)) {
                             ?>
                             <input type="hidden" name="disclosure_id" value="<?php echo attr($editlid); ?>">

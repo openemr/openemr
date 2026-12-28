@@ -17,11 +17,35 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Logging;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Database\QueryUtils;
 
 final class PhiAccessDisclosureService
 {
     public const MAX_RECIPIENT_LENGTH = 255;
+
+    /** @var callable(string, list<int|string>): (array<mixed>|false) */
+    private $queryRow;
+
+    /** @var callable(string, list<int|string>): int */
+    private $executeWrite;
+
+    /**
+     * @param (callable(string, list<int|string>): (array<mixed>|false))|null $queryRow
+     * @param (callable(string, list<int|string>): int)|null                  $executeWrite
+     */
+    public function __construct(
+        ?callable $queryRow = null,
+        ?callable $executeWrite = null,
+    ) {
+        $this->queryRow = $queryRow ?? static fn (string $sql, array $binds): array|false => QueryUtils::querySingleRow($sql, $binds, log: false);
+        $this->executeWrite = $executeWrite ?? static function (string $sql, array $binds): int {
+            QueryUtils::sqlStatementThrowException($sql, $binds, noLog: true);
+            $affected = QueryUtils::affectedRows();
+
+            return is_int($affected) ? $affected : 0;
+        };
+    }
 
     public function record(
         mixed $date,
@@ -36,7 +60,7 @@ final class PhiAccessDisclosureService
             throw new \InvalidArgumentException('A disclosure needs a patient');
         }
         $recipientValue = self::recipient($recipient);
-        if (!self::chartRowExists($patientValue)) {
+        if (!$this->chartRowExists($patientValue)) {
             throw new \InvalidArgumentException('A disclosure needs an open chart');
         }
         $this->write(
@@ -55,16 +79,15 @@ final class PhiAccessDisclosureService
     /**
      * True when patient_data still has this chart. A merged source pid does not.
      */
-    private static function chartRowExists(int $patientId): bool
+    private function chartRowExists(int $patientId): bool
     {
-        $row = QueryUtils::querySingleRow(
+        $row = ($this->queryRow)(
             <<<'SQL'
             SELECT pid
             FROM patient_data
             WHERE pid = ?
             SQL,
             [$patientId],
-            log: false,
         );
         if (!is_array($row)) {
             return false;
@@ -87,7 +110,7 @@ final class PhiAccessDisclosureService
         if ($idValue === null || $patientValue === null) {
             return null;
         }
-        $row = QueryUtils::querySingleRow(
+        $row = ($this->queryRow)(
             <<<'SQL'
             SELECT
                 date,
@@ -98,7 +121,6 @@ final class PhiAccessDisclosureService
             WHERE id = ? AND patient_id = ?
             SQL,
             [$idValue, $patientValue],
-            log: false,
         );
         if (!is_array($row)) {
             return null;
@@ -149,17 +171,20 @@ final class PhiAccessDisclosureService
             return true;
         }
 
-        return $this->owns($idValue, $patientValue, $event, $recipientValue, $description);
+        return $this->owns($idValue, $patientValue, $date, $event, $recipientValue, $description);
     }
 
     /**
-     * True when extended_log still has this id for this patient.
+     * True when extended_log still has this id for this patient with the exact
+     * requested values, including date (prevents a date-only edit after a merge
+     * race from being reported as saved).
      */
-    private function owns(int $id, int $patientId, mixed $event, mixed $recipient, mixed $description): bool
+    private function owns(int $id, int $patientId, mixed $date, mixed $event, mixed $recipient, mixed $description): bool
     {
-        $row = QueryUtils::querySingleRow(
+        $row = ($this->queryRow)(
             <<<'SQL'
             SELECT
+                date,
                 event,
                 recipient,
                 description
@@ -167,13 +192,13 @@ final class PhiAccessDisclosureService
             WHERE id = ? AND patient_id = ?
             SQL,
             [$id, $patientId],
-            log: false,
         );
         if (!is_array($row)) {
             return false;
         }
 
-        return self::text($row['event'] ?? '') === self::text($event)
+        return self::normalizeDate($row['date'] ?? '') === self::normalizeDate($date)
+            && self::text($row['event'] ?? '') === self::text($event)
             && self::text($row['recipient'] ?? '') === self::text($recipient)
             && self::text($row['description'] ?? '') === self::text($description);
     }
@@ -201,10 +226,7 @@ final class PhiAccessDisclosureService
      */
     private function write(string $sql, array $binds): int
     {
-        QueryUtils::sqlStatementThrowException($sql, $binds, noLog: true);
-        $affected = QueryUtils::affectedRows();
-
-        return is_int($affected) ? $affected : 0;
+        return ($this->executeWrite)($sql, $binds);
     }
 
     private static function recipient(mixed $value): string
@@ -215,6 +237,19 @@ final class PhiAccessDisclosureService
         }
 
         return $recipient;
+    }
+
+    private static function normalizeDate(mixed $value): string
+    {
+        $text = trim(self::text($value));
+        if (Preg::isMatch('/\A\d{4}-\d{2}-\d{2} \d{2}:\d{2}\z/', $text)) {
+            return $text . ':00';
+        }
+        if (Preg::isMatch('/\A\d{4}-\d{2}-\d{2}\z/', $text)) {
+            return $text . ' 00:00:00';
+        }
+
+        return $text;
     }
 
     private static function text(mixed $value): string

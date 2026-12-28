@@ -74,7 +74,7 @@ if (isset($_POST["mode"]) && $_POST["mode"] == "disclosure") {
         $openPatient = is_int($patientId)
             ? $patientId > 0
             : (is_string($patientId) && ctype_digit($patientId) && (int) $patientId > 0 && (string) (int) $patientId === ltrim($patientId, '0'));
-        $postedChart = CurrentRequest::get()->request->get('chart_pid');
+        $postedChart = CurrentRequest::get()->request->all()['chart_pid'] ?? null;
         $chartBound = is_int($postedChart)
             ? $postedChart
             : (is_string($postedChart) && ctype_digit($postedChart) ? (int) $postedChart : 0);
