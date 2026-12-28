@@ -1302,7 +1302,7 @@ function write_form_line_ippf(
     $arates = explode(':', (string) $taxrates);
     foreach ($taxes as $taxid => $taxarr) {
         $rate = $taxarr[1];
-        if (empty($arates) || !in_array($taxid, $arates)) {
+        if (!in_array($taxid, $arates)) {
             $rate = 0;
         }
         $taxnumrates .= $rate . ':';

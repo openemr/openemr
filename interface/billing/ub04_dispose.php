@@ -226,14 +226,6 @@ function ub04Dispose($dispose = 'download', $htmlin = "", $filename = "ub04.pdf"
             $PdfCreator = new PdfCreator();
             $pdfwkout = $PdfCreator->getPdf($htmlin, $options);
 
-            /*
-             * $fh = @fopen($form_filename, 'w'); // Future Use!
-             * if ($fh) {
-             * fwrite($fh, $pdfwkout);
-             * fclose($fh);
-             * }
-             */
-
             header("Pragma: public");
             header("Expires: 0");
             header("Cache-Control: must-revalidate, post-check=0, pre-check=0");

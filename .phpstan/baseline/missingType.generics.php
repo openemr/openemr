@@ -147,16 +147,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Syndromicsurveillance/src/Syndromicsurveillance/Model/Syndromicsurveillance.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Class RsPopulation implements generic interface ArrayAccess but does not specify its types\\: TKey, TValue$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/library/RsPopulation.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Class RsPopulation implements generic interface Iterator but does not specify its types\\: TKey, TValue$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/library/RsPopulation.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Class OpenEMR\\\\Common\\\\Auth\\\\OpenIDConnect\\\\Entities\\\\ResourceScopeEntityList extends generic class ArrayObject but does not specify its types\\: TKey, TValue$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Auth/OpenIDConnect/Entities/ResourceScopeEntityList.php',

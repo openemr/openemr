@@ -24,7 +24,7 @@ class ControllerAlerts extends BaseController
         $this->request = $request ?? CurrentRequest::get();
     }
 
-    public function _action_listactmgr()
+    public function actionListActMgr()
     {
         $c = new CdrAlertManager();
         $this->viewBean ??= new \stdClass();
@@ -33,8 +33,17 @@ class ControllerAlerts extends BaseController
         $this->set_view("list_actmgr.php");
     }
 
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionListActMgr(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_listactmgr() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionListActMgr();
+    }
 
-    public function _action_submitactmgr()
+
+    public function actionSubmitActMgr()
     {
         // Only a POST saves, as before: the body bag also holds PUT, PATCH and DELETE form bodies.
         if (!$this->request->isMethod('POST')) {
@@ -86,6 +95,15 @@ class ControllerAlerts extends BaseController
         $this->viewBean ??= new \stdClass();
 
         $this->forward("listactmgr");
+    }
+
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionSubmitActMgr(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_submitactmgr() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionSubmitActMgr();
     }
 
     /**

@@ -26,8 +26,6 @@ function validate_search()
 	var to_month = to_date_arr[0];
 	var to_date  = to_date_arr[1];
 
-	//alert(to_year+" | "+from_year+"\n"+to_month+" | "+from_month+"\n"+to_date+" | "+from_date);
-
 	if(to_year < from_year){
 		flag = false;
 	}

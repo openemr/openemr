@@ -23,13 +23,16 @@ use OpenEMR\Rector\Rules\SafeIdenticalOverEqualRector;
 use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
+use Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector;
 use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveReturnTagIncompatibleWithNativeTypeRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessUnionReturnDocblockRector;
+use Rector\DeadCode\Rector\If_\ReduceAlwaysFalseIfOrRector;
 use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
+use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php83\Rector\ClassConst\AddTypeToConstRector;
 use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
@@ -242,6 +245,7 @@ return RectorConfig::configure()
         AddParamTypeBasedOnPHPUnitDataProviderRector::class,
         AddReturnTypeDeclarationFromYieldsRector::class,
         CatchExceptionToThrowableRector::class,
+        ChangeArrayPushToArrayAssignRector::class,
         ClosureReturnTypeRector::class,
         CommonNotEqualRector::class,
         ConsolidateImportsRector::class,
@@ -251,9 +255,11 @@ return RectorConfig::configure()
         KnownMagicClassMethodTypeRector::class,
         NarrowObjectReturnTypeRector::class,
         OEGlobalsBagTypedGettersRector::class,
+        ReduceAlwaysFalseIfOrRector::class,
         RemoveAlwaysTrueIfConditionRector::class,
         RemoveReturnTagIncompatibleWithNativeTypeRector::class,
         RemoveUselessUnionReturnDocblockRector::class,
+        RemoveUselessVarTagRector::class,
         RemoveUselessDocblockSummaryRector::class,
         SafeIdenticalOverEqualRector::class,
         StrictBase64DecodeToConstantTimeRector::class,

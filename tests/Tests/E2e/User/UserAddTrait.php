@@ -67,7 +67,7 @@ trait UserAddTrait
         }
 
         // login
-        $this->login(LoginTestData::username, LoginTestData::password);
+        $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
         // go to admin -> users tab
         $this->goToMainMenuLink('Admin||Users');
@@ -191,7 +191,7 @@ trait UserAddTrait
             // Wrap each step so the exception identifies which recovery step failed.
             $this->client->switchTo()->defaultContent();
             try {
-                $this->login(LoginTestData::username, LoginTestData::password);
+                $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
                 // @codeCoverageIgnoreStart
                 // Diagnostic catch — only fires on the unhappy force-refresh recovery path.
             } catch (WebDriverException | AssertionFailedError $e) {
@@ -279,7 +279,7 @@ trait UserAddTrait
         // have reliability issues under CI resource pressure.
         $this->clearAndType('fname', UserTestData::FIRSTNAME);
         $this->clearAndType('lname', UserTestData::LASTNAME);
-        $this->clearAndType('adminPass', LoginTestData::password);
+        $this->clearAndType('adminPass', LoginTestData::PASSWORD);
         $this->clearAndType('stiltskin', UserTestData::PASSWORD);
         // Set username last to ensure earlier field handlers cannot overwrite it
         $this->clearAndType('rumple', $username);

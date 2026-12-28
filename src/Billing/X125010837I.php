@@ -145,14 +145,12 @@ class X125010837I
             "*" . date('Hi', $today) .
             "*" . BillingClaimBatchControlNumber::getGs06() .
             "*X" .
-            // "*" . $claim->x12gsversionstring() .
             "*" . "005010X223A2" .
             "~\n";
         ++$edicount;
         $out .= "ST" .
             "*" . "837" .
             "*" . "0021" .
-            // "*" . $claim->x12gsversionstring() .
             "*" . "005010X223A2" .
             "~\n";
         ++$edicount;
@@ -652,10 +650,8 @@ class X125010837I
                     $out .= "HI"; // Health Diagnosis Codes
                 }
                 if ($ub04id[$os]) {
-                    // if ($i=1) {
                     $out .= "*" . $diag_type_code . ":" . $ub04id[$os++] . ":" . ":" . self::x12Date($ub04id[$os++]);
                     $diag_type_code = 'BE';
-                    // }
                 }
                 ++$tmp;
                 ++$i;
@@ -682,10 +678,8 @@ class X125010837I
                     $out .= "HI"; // Health Diagnosis Codes
                 }
                 if ($ub04id[$os]) {
-                    // if ($i=1) {
                     $out .= "*" . $diag_type_code . ":" . $ub04id[$os++];
                     $diag_type_code = 'BG';
-                    // }
                 }
 
                 ++$tmp;
@@ -1086,7 +1080,7 @@ class X125010837I
             ++$edicount;
 
             // Revenue code from form
-            $tmp = $ub04id[$os]; // $revcode[$prockey][revenue_code];
+            $tmp = $ub04id[$os];
             if (empty($tmp)) {
                 $log .= "*** Error: Missing Revenue Code for " . $claim->cptKey($prockey) . "!\n";
             }
@@ -1114,7 +1108,7 @@ class X125010837I
             ++$edicount;
 
             $out .= "DTP" . // Date of Service. Needs to be when service performed.
-                "*" . "472" . "*" . "D8" . "*" . $ub04id[$dosos] . "~\n"; // $claim->serviceDate()
+                "*" . "472" . "*" . "D8" . "*" . $ub04id[$dosos] . "~\n";
 
             // The REF segments of loop 2400 come before its NTE.
             $lineItemControlNumber = $claim->lineItemControlNumber($prockey);

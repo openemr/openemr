@@ -175,7 +175,6 @@ function eye_mag_report($pid, $encounter, $cols, $id, $formname = 'eye_mag'): vo
         narrative($pid, $encounter, $cols, $id, 'TEXT');
     } else {
         narrative($pid, $encounter, $cols, $id, 'narrative');
-        // return;
     }
 }
 function left_overs(): void
@@ -2692,7 +2691,6 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
     }
 
     if (!empty($IMPPLAN_items)) {
-        // for ($i=0; $i < count($IMPPLAN_item); $i++) {
         foreach ($IMPPLAN_items as $item) {
             echo ($item['IMPPLAN_order'] + 1) . '. <b>' . text($item['title']) . '</b><br />';
             echo '<div style="padding-left:15px;">';
@@ -2819,7 +2817,6 @@ function display_draw_image($zone, $encounter, $pid): void
             echo "</table>";
         }
 
-        //               if ($extension == ".png" || $extension == ".jpg" || $extension == ".jpeg" || $extension == ".gif") {
         if ($PDF_OUTPUT) {
             $tempDocC = new C_Document();
             $tempDocC->onReturnRetrieveKey();

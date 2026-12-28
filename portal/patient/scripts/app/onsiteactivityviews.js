@@ -261,7 +261,6 @@ const actpage = {
      */
     fetchOnsiteActivityViews: function (params, hideLoader) {
         // persist the params so that paging/sorting/filtering will play together nicely
-        //params.status = 'waiting';
         actpage.fetchParams = params;
 
         if (actpage.fetchInProgress) {

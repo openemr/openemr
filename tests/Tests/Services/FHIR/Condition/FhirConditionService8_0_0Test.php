@@ -37,26 +37,14 @@ use Psr\Log\LoggerInterface;
  */
 final class FhirConditionService8_0_0Test extends TestCase
 {
-    /**
-     * @var FhirConditionService
-     */
     private FhirConditionService $fhirConditionService;
 
-    /**
-     * @var FhirConditionEncounterDiagnosisService
-     */
     private FhirConditionEncounterDiagnosisService $encounterDiagnosisService;
 
-    /**
-     * @var FhirConditionProblemListItemService
-     */
     private FhirConditionProblemListItemService $problemsService;
 
     private FhirConditionHealthConcernService $healthConcernsService;
 
-    /**
-     * @var ConditionFixtureManager
-     */
     private ConditionFixtureManager $fixtureManager;
 
     protected function setUp(): void

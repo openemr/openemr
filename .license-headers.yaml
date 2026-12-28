@@ -126,9 +126,6 @@ exempt:
 - reason: Smarty plugins, bundled third-party code.
   paths:
   - library/smarty/*
-- reason: FPDF, bundled third-party code.
-  paths:
-  - library/classes/fpdf/*
 - reason: PEAR HTML_TreeMenu, bundled third-party code.
   paths:
   - library/classes/TreeMenu.php

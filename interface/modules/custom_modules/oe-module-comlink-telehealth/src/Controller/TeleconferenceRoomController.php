@@ -75,24 +75,12 @@ class TeleconferenceRoomController
      */
     private const PROVIDER_ACTIONS_WITHOUT_TOKEN = ['get_telehealth_settings'];
 
-    /**
-     * @var EncounterService
-     */
     private EncounterService $encounterService;
 
-    /**
-     * @var AppointmentService
-     */
     private AppointmentService $appointmentService;
 
-    /**
-     * @var TeleHealthSessionRepository
-     */
     private readonly TeleHealthSessionRepository $sessionRepository;
 
-    /**
-     * @var TeleHealthUserRepository
-     */
     private readonly TeleHealthUserRepository $telehealthUserRepo;
 
     /**
@@ -708,7 +696,6 @@ class TeleconferenceRoomController
                 throw new AccessDeniedException("patients", "appt", "Cannot update appointment that belongs to different user");
             }
 
-//            if (!$this->appointmentService->isValidAppointmentStatus($status)) {
             if (!$this->isValidAppointmentStatus($status)) {
                 throw new InvalidArgumentException("Invalid appointment status received");
             }
@@ -894,13 +881,6 @@ class TeleconferenceRoomController
                     }
 
                     $result['session']['participantList'] = $participantList;
-
-//                    // in the event that we never change the login credentials we grab it from the session here...
-//                    $telehealthCredentials = $this->telehealthUserRepo->getUser($user['uuid']);
-//                    if (empty($telehealthCredentials)) {
-//                        throw new InvalidArgumentException("Failed to get telehealth credentials with username " . $user['username']);
-//                    }
-//                    $result['session']['calleeUuid'] = $telehealthCredentials->getUsername();
                 }
             }
             echo json_encode(textArray($result));
@@ -1264,8 +1244,6 @@ class TeleconferenceRoomController
     public function renderConferenceRoom($queryVars): string
     {
         $data = $this->isPatient ? $this->getPatientSettings($queryVars) : $this->getProviderSettings($queryVars);
-//        $apptRepo = new AppointmentService();
-//        $statuses = $apptRepo->getAppointmentStatuses();
         $statuses = $this->getAppointmentStatuses();
 
         $data['statuses'] = $statuses;
@@ -1450,7 +1428,6 @@ class TeleconferenceRoomController
     {
         $convertedPid = intval($pid);
         $related_session_pid = intval($session['pid_related'] ?? 0);
-        // $related_session_pid = $session['pid_related'] ?? null;
         $sessionPid = intval($session['pid'] ?? 0);
         return 0 !== $convertedPid && ($convertedPid === $sessionPid || $convertedPid === $related_session_pid);
     }

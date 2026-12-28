@@ -34,9 +34,6 @@ final class FhirQuestionnaireResponseFormServiceIntegrationTest extends TestCase
 
     private SessionInterface $session;
 
-    /**
-     * @var FhirQuestionnaireResponseFormService
-     */
     private FhirQuestionnaireResponseFormService $service;
 
     /**

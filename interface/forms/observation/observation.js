@@ -297,8 +297,6 @@ window.observationForm = {
             templateNode.querySelector('.response-summary').classList.remove('d-none');
         }
 
-        // let summary = '<div class="response-summary">';
-        //
         let rowTemplateNode = document.getElementById('response-summary-row');
         response.item.forEach((item, index) => {
             if (index >= 30) {

@@ -296,7 +296,6 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         $scopeValidatorArray = $scopeValidatorFactory->buildScopeValidatorArray($attributes['oauth_scopes']);
         $request->setAccessTokenScopeValidationArray($scopeValidatorArray);
         $request->setAccessTokenId($tokenId);
-//        $request->setAccessTokenScopes($attributes['oauth_scopes']);
         $request->setRequestUserRole($userRole);
         $request->setRequestUser($userId, $user);
         $request->attributes->set('tokenId', $tokenId);

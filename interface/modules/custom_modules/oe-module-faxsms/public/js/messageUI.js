@@ -611,7 +611,6 @@ function createPatient(e, faxId, recordId, data) {
 }
 
 function rc_enable_popup() {
-    //alert('RC Testing...');
     $(".rc_enable_popup_btn_loader").addClass('fa fa-spinner fa-spin');
 
     let actionUrl = 'install?type=' + serviceType;

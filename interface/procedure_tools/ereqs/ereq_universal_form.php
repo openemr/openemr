@@ -22,7 +22,18 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Services\ProcedureOrder\RequisitionClinicalInformation;
+use OpenEMR\Services\ProcedureOrder\RequisitionException;
+use OpenEMR\Services\ProcedureOrder\RequisitionFiling;
 
+/**
+ * @param int|string $pid
+ * @param int|string $encounter
+ * @param int|string $form_id
+ * @param string|null $reqStr
+ * @param bool $doDoc
+ * @param string|null $gbl_lab
+ * @throws RequisitionException when the requisition could not be created or saved
+ */
 function universal_ereqForm($pid, $encounter, $form_id, $reqStr = null, $doDoc = true, $gbl_lab = null): void
 {
 
@@ -68,7 +79,7 @@ STYLES;
         $pdfContent .= '<tr>';
         $pdfContent .= '<td style="width:45%;border-right: 0px;">';
         $pdfContent .= "<h4>Account #: " . text($account) . "</h4><br/>";
-        $pdfContent .= '<h4>Req/Control #: ' . text($form_id) . '</h4>';
+        $pdfContent .= '<h4>Req/Control #: ' . text((string) $form_id) . '</h4>';
         $pdfContent .= '</td>';
         $pdfContent .= '<td style="width:55%;">';
         $pdfContent .= '<table>';
@@ -391,16 +402,17 @@ STYLES;
         // need to remove the code system prefix
         $codesOnlyArray = [];
         foreach ($all_diagnoses as $diagnosis) {
-            $splitCode = explode(":", (string) $diagnosis);
-            if (!empty($splitCode)) {
-                $codesOnlyArray[] = !empty($splitCode[1]) ? $splitCode[1] : $splitCode;
+            // A procedure without its own diagnosis leaves an empty entry.
+            if ((string) $diagnosis !== '') {
+                $splitCode = explode(':', (string) $diagnosis);
+                $codesOnlyArray[] = $splitCode[1] ?? $splitCode[0];
             }
         }
         for ($i = 0; $i < 8; $i++) {
             $pdfContent .= '<td style="width:12.5%;" >' . text($codesOnlyArray[$i] ?? '') . '</td>';
         }
         $pdfContent .= '</tr>';
-        if (!empty($all_diagnoses[8])) {
+        if (isset($codesOnlyArray[8])) {
             $pdfContent .= '<tr>';
             for ($i = 8; $i < 16; $i++) {
                 $pdfContent .= '<td style="width:12.5%;" >' . text($codesOnlyArray[$i] ?? '') . '</td>';
@@ -760,33 +772,11 @@ STYLES;
             $mpdf->Output($filename, "I");
             return;
         }
-        $mpdfData = $mpdf->Output($filename, "S");
-
-// register the new document
-        $category = sqlQuery("SELECT id FROM categories WHERE name LIKE ?", ["LabCorp"]);
-        if (!$category['id']) {
-            $category = sqlQuery("SELECT id FROM categories WHERE name LIKE ?", ['Lab Report']);
-        }
-        $DOCUMENT_CATEGORY = $category['id'];
-
-        $d = new Document();
-        $good = $d->createDocument($pid, $DOCUMENT_CATEGORY, $filename, "application/pdf", $mpdfData);
-        if (!empty($good)) {
-            echo $good;
-            exit;
-        }
-        $unique = date('y-m-d-H:i:s', time());
-        $documentationOf = "$unique";
-        sqlStatement(
-            "UPDATE documents SET documentationOf = ?, list_id = ? WHERE id = ?",
-            [$documentationOf, $form_id, $d->id]
-        );
+        (new RequisitionFiling())->file($pid, $form_id, $filename, $mpdf->Output($filename, 'S'));
+    } catch (RequisitionException $e) {
+        throw $e;
     } catch (\Throwable $e) {
-        echo "Message: " . $e->getMessage();
-        echo "";
-        echo "getCode(): " . $e->getCode();
-        echo "";
-        echo "__toString(): " . $e->__toString();
+        throw new RequisitionException('Could not create the requisition', previous: $e);
     }
 }
 // The order form includes this file for its function, so print only when the page itself is requested.

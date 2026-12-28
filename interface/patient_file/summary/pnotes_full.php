@@ -354,7 +354,6 @@ function restoreSession() {
                         <table class="table">
                             <?php
                             if ($balance != "0") {
-                                // $formatted = sprintf((xl('$').'%01.2f'), $balance);
                                 $formatted = oeFormatMoney($balance);
                                 echo " <tr class='text billing'>\n";
                                 echo "  <td>" . $colorbeg . xlt('Balance Due') .
@@ -743,7 +742,7 @@ if ($setPid > 0) {
 // If this note references a new patient document, pop up a display
 // of that document.
 //
-if ($noteid /* && $title == 'New Document' */) {
+if ($noteid) {
     $prow = getPnoteById($noteid, 'body');
     if (preg_match('/New scanned document (\d+): [^\n]+\/([^\n]+)/', (string) $prow['body'], $matches)) {
         $docid = $matches[1];

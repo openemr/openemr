@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * Insurance company practice settings controller.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\InsuranceCompanyService;
 
@@ -33,7 +41,7 @@ class C_InsuranceCompany extends Controller
         }
 
         $x = new X12Partner();
-        $this->assign("x12_partners", $x->_utility_array($x->x12_partner_factory()));
+        $this->assign("x12_partners", $x->utilityArray($x->x12_partner_factory()));
 
         $this->assign("insurancecompany", $this->icompanies[0]);
         return $this->fetch(OEGlobalsBag::getInstance()->get('template_dir') . "insurance_companies/" . $this->template_mod . "_edit.html");

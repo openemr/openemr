@@ -34,7 +34,6 @@ class NQF_0013_Exclusion implements CqmFilterIF
                "WHERE pr.patient_id = ? " .
                "AND prc.procedure_code IN ($procedure_code) " .
                "AND (pr.date_ordered BETWEEN ? AND ?)";
-        //echo $sql;
         $check = sqlQuery($sql, [$patient->id, $beginDate, $endDate]);
         return $check['cnt'] > 0;
     }

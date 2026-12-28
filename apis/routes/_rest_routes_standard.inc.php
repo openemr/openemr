@@ -77,7 +77,14 @@ return [
     },
     "GET /api/patient" => function (HttpRestRequest $request) {
         RestApiAclPermissionChecker::getInstance()->check($request, "patients", "demo");
-        $config = SearchQueryConfig::createConfigFromQueryParams($request->query->all());
+        try {
+            $config = SearchQueryConfig::createConfigFromQueryParams($request->query->all());
+        } catch (\InvalidArgumentException) {
+            $errorReturn = [
+                'validationErrors' => ['search' => ['invalid or unsupported search parameter']]
+            ];
+            return RestControllerHelper::responseHandler($errorReturn, null, 400);
+        }
 
         return (new PatientRestController())->getAll($request, $request->query->all(), $config);
     },

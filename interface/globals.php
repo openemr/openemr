@@ -337,7 +337,6 @@ if (empty($siteId) || !empty($_GET['site'])) {
 
     if ($siteId === null || $siteId != $tmp) {
         SessionUtil::setSession('site_id', $tmp);
-        // error_log("Session site ID has been set to '$tmp'"); // debugging
     }
 }
 

@@ -45,7 +45,6 @@ if (!AclMain::aclCheckCore('acct', 'eob', '', 'write') && !AclMain::aclCheckCore
 $code_types = CodeTypeRegistry::codeTypes();
 
 $EXPORT_INC = OEGlobalsBag::getInstance()->getString('webserver_root') . '/custom/BillingExport.php';
-// echo $GLOBALS['daysheet_provider_totals'];
 
 $daysheet = false;
 $daysheet_total = false;
@@ -119,7 +118,7 @@ $ocode_type = $code_type;
 $ounbilled = $unbilled;
 $oauthorized = $my_authorized;
 $x = new X12Partner();
-$partners = $x->_utility_array($x->x12_partner_factory());
+$partners = $x->utilityArray($x->x12_partner_factory());
 ?>
 <!DOCTYPE html>
 <html>

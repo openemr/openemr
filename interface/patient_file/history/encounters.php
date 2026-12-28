@@ -65,9 +65,6 @@ if ($requestPid > 0 && $requestPid !== PatientSessionUtil::getPid()) {
 // case we only display encounters that are linked to the specified issue.
 $issue = empty($_GET['issue']) ? 0 : 0 + $_GET['issue'];
 
- // maximum number of encounter entries to display on this page:
- // $N = 12;
-
  // Get the default encounter from Globals
  $default_encounter = OEGlobalsBag::getInstance()->get('default_encounter_view'); // '0'=clinical, '1' = billing
 
@@ -500,7 +497,6 @@ window.onload = function() {
 
 
             while ($result4 = sqlFetchArray($res4)) {
-                    // $href = "javascript:window.toencounter(" . $result4['encounter'] . ")";
                     $reason_string = "";
                     $auth_sensitivity = true;
 
@@ -519,9 +515,6 @@ window.onload = function() {
                 if (!empty($result4["reason"])) {
                     $reason_string .= text($result4["reason"]) . "<br />\n";
                 }
-
-                    // else
-                    //   $reason_string = "(No access)";
 
                 if ($result4['sensitivity']) {
                     $auth_sensitivity = AclMain::aclCheckCore('sensitivities', $result4['sensitivity']);

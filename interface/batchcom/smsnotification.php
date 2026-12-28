@@ -65,7 +65,6 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'save')) {
                         $_POST['provider_name'], $_POST['message'],
                         '', '', 'SMS'];
         $query = "REPLACE INTO `automatic_notification` $sql_text VALUES $sql_value";
-        // echo $query;
         $id = sqlInsert($query, $values);
         $sql_msg = xl("ERROR!... in Update");
         if ($id) {

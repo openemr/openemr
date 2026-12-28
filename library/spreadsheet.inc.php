@@ -688,13 +688,6 @@ for ($i = 0; $i < $num_virtual_rows; ++$i) {
 
         echo ">";
 
-        /*****************************************************************
-      echo "<span id='div_{$i}_{$j}' ";
-      echo "style='float:right;cursor:pointer;display:none' ";
-      echo "onclick='newType($i,$j)'>[";
-      echo $typeprompts[$celltype];
-      echo "]</span>";
-        *****************************************************************/
         echo "<div class='seldiv'>";
         echo "<select id='sel_{$i}_{$j}' class='seltype' style='display:none' " .
         "onchange='newType($i,$j)'>";

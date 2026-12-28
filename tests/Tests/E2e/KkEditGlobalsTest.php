@@ -74,7 +74,7 @@ class KkEditGlobalsTest extends PantherTestCase
     {
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             // Navigate to Administration > Globals
             $this->goToMainMenuLink('Admin||Config');
@@ -122,7 +122,7 @@ class KkEditGlobalsTest extends PantherTestCase
     {
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             $this->goToMainMenuLink('Admin||Config');
             $this->assertActiveTab("Configuration");
@@ -179,7 +179,7 @@ class KkEditGlobalsTest extends PantherTestCase
     {
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             $this->goToMainMenuLink('Admin||Config');
             $this->assertActiveTab("Configuration");
@@ -237,7 +237,7 @@ class KkEditGlobalsTest extends PantherTestCase
 
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             $this->goToMainMenuLink('Admin||Config');
             $this->assertActiveTab("Configuration");
@@ -288,7 +288,7 @@ class KkEditGlobalsTest extends PantherTestCase
 
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             $this->goToMainMenuLink('Admin||Config');
             $this->assertActiveTab("Configuration");
@@ -340,7 +340,7 @@ class KkEditGlobalsTest extends PantherTestCase
 
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             $this->goToMainMenuLink('Admin||Config');
             $this->assertActiveTab("Configuration");
@@ -409,7 +409,7 @@ class KkEditGlobalsTest extends PantherTestCase
 
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             $this->goToMainMenuLink('Admin||Config');
             $this->assertActiveTab("Configuration");
