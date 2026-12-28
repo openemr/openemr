@@ -13,13 +13,11 @@
  */
 
 use OpenEMR\BC\Utilities;
-use OpenEMR\Forms\Phq9\Phq9Severity;
+use OpenEMR\Forms\Phq9\Phq9ReportSummary;
 
 function phq9_report($pid, $encounter, $cols, $id): void
 {
     $count = 0;
-    $phq9_total = 0;
-    $suicide_score = 0;
     $value = 0;
 
     $str_values = [0 => xl('Not at all') . ' (0)',1 => xl('Several days') . ' (1)',2 => xl('More than half of days') . ' (2)',3 => xl('Nearly every day') . ' (3)'];
@@ -41,12 +39,6 @@ function phq9_report($pid, $encounter, $cols, $id): void
                 print "<td><span class=bold>" . text($str_issues[$key]) . ": </span><span class=text>" . text($str_difficulty_values[$value]) . "</span></td>";
             } else {
                 print "<td><span class=bold>" . text($str_issues[$key]) . ": </span><span class=text>" . text($str_values[$value]) . "</span></td>";
-                if (is_numeric($value)) {
-                    $phq9_total += $value;
-                    if ($key == "suicide_score") {
-                        $suicide_score = (int) $value;
-                    }
-                }
             }
             $count++;
             if ($count == $cols) {
@@ -55,22 +47,14 @@ function phq9_report($pid, $encounter, $cols, $id): void
             }
         }
         // print the total
-        $severity = Phq9Severity::fromTotal((int) $phq9_total);
-        $exp = match ($severity) {
-            Phq9Severity::None => xl('No depressive disorder'),
-            Phq9Severity::Minimal => xl('Minimal depressive disorder'),
-            Phq9Severity::Mild => xl('Mild Depression'),
-            Phq9Severity::Moderate => xl('Moderate Depression'),
-            Phq9Severity::ModeratelySevere => xl('Moderately Severe Depression'),
-            Phq9Severity::Severe => xl('Severe Depression'),
-        };
+        $summary = Phq9ReportSummary::fromRow($data);
+        $exp = $summary->severity->label();
 
         $item_nine_note = "";
-        if ($severity->showsItemNineNote($suicide_score)) {
+        if ($summary->showsItemNineNote()) {
             $item_nine_note = "<td><span class=bold>" . text(xl('Item 9')) . ": </span><span class=text>" . text(xl('Suicidal Thoughts item is positive')) . "</span></td>";
         }
-        print "<td><span class=bold>" . text($str_issues["total"]) . ": </span><span class=text>" . text($phq9_total) . " - " . text($exp) . "</span></td>" . $item_nine_note;
+        print "<td><span class=bold>" . text($str_issues["total"]) . ": </span><span class=text>" . text($summary->total) . " - " . text($exp) . "</span></td>" . $item_nine_note;
     }
-
     print "</tr></table>";
 }
