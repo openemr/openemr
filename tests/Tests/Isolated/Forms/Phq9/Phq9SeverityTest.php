@@ -29,7 +29,7 @@ final class Phq9SeverityTest extends TestCase
     {
         parent::setUp();
         $globals = OEGlobalsBag::getInstance();
-        $this->originalDisableTranslation = $globals->getBool('disable_translation');
+        $this->originalDisableTranslation = $globals->getBoolean('disable_translation');
         $globals->set('disable_translation', true);
     }
 
