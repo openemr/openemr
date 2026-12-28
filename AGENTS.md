@@ -476,6 +476,7 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
   - `getString($key)` instead of `(string) get($key)`
   - `getInt($key)` instead of `(int) get($key)`
   - `getBoolean($key)` instead of `(bool) get($key)`
+  - `getArray($key)` instead of `(array) get($key)`
   - `getKernel()` for the Kernel instance
   - Check the parent class for more: `getAlpha()`, `getAlnum()`, `getDigits()`, `getEnum()`
 
@@ -780,6 +781,14 @@ When an operation is scoped to a facility or tenant, encode that scope in the
 type (e.g., a scoped repository) rather than relying on runtime checks scattered
 through the codebase.
 
+## Clinical Changes
+
+Keep a change to what clinical information people see, enter, exchange, or act on
+out of a pull request that fixes other bugs or refactors. Clinical changes wait
+for a medical informatics reviewer, and a mixed pull request makes everything in
+it wait too. See
+[Keep Clinical Changes Separate](CONTRIBUTING.md#keep-clinical-changes-separate).
+
 ## Commit Messages
 
 Follow [Conventional Commits](https://www.conventionalcommits.org/):
@@ -908,6 +917,17 @@ CSS, SCSS, and Twig file a change touches. Each needs a `@license` tag whose
 value `.license-headers.yaml` allows for its path; JS, CSS, and SCSS use the
 same `/** */` header, and Twig uses `{# #}`. Third-party and generated code is
 exempt there instead: never add a GPL tag to code the project does not own.
+
+The same check requires every copyright notice in the header to read
+`@copyright Copyright (c) <years> <holder>`, one tag per line. Add `--fix` to
+the command to rewrite other forms, such as an untagged `Copyright (C) ...`
+line; it keeps the years and holder as written. A `@copyright` tag that holds a
+statement instead of a notice, such as a public-domain note, is left as written.
+So are notices that may belong to someone else: the check skips a header whose
+`@license` is missing or not the standard one, and an untagged notice quoted
+inside prose, such as a BSD notice kept with ported code. An untagged line
+counts as a header credit only when it starts its comment or follows a blank
+line, a tag, or another copyright line.
 
 ## Common Gotchas
 

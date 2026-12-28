@@ -17,13 +17,18 @@ namespace OpenEMR\Task;
 
 final readonly class TaskSourceSetup
 {
+    /** How many days before a patient flag answer lapses a task to renew it can open, at most. */
+    public const MAX_LEAD_DAYS = 365;
+
     /**
      * @param ?string $queue a task_queue option_id, or null for none
+     * @param ?int $leadDays for patient flags: how many days before an answer lapses a task to renew it opens; null or 0 for none
      */
     public function __construct(
         public TaskSourceKind $kind,
         public bool $enabled,
         public ?string $queue,
+        public ?int $leadDays = null,
     ) {
     }
 }

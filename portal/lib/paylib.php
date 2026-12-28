@@ -61,7 +61,7 @@ if ($session->get('portal_init') !== true) {
 
 SessionUtil::setSession('portal_init', false);
 
-if (filter_input(INPUT_SERVER, 'REQUEST_METHOD') === 'POST') {
+if (CurrentRequest::get()->isMethod('POST')) {
     CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'portal-payment', dieOnFail: true);
 }
 

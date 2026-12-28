@@ -228,10 +228,8 @@ class BillingProcessor
     /**
      * Get the 'action' the user wants us to run based on UI input passed
      * to us in the POST array
-     *
-     * @return string|null
      */
-    protected function extractAction()
+    protected function extractAction(): ?string
     {
         $action = null;
         if (isset($this->post['btn-clear'])) {

@@ -24,15 +24,16 @@ final class LoginHold
 {
     /**
      * The path, relative to the web root, to send this request to, or null
-     * when the user is not held or the page opted in to the hold.
+     * when the user is not held or the page opted in to the hold. An
+     * enrollment hold applies whatever the site's MFA policy is now: the
+     * enrollment page signs out a session the site no longer holds.
      */
     public static function redirectPath(
         SessionInterface $session,
-        bool $forceMfa,
         bool $allowedDuringMfaEnrollment,
         bool $allowedDuringPasswordChange,
     ): ?string {
-        if (MfaEnrollmentGate::isHeld($session, $forceMfa)) {
+        if (MfaEnrollmentGate::isHeld($session)) {
             // Enrollment comes first. A page that serves it stays reachable even
             // when a password change is also pending, or the two holds would
             // redirect to each other.

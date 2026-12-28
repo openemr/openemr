@@ -32,9 +32,10 @@ use OpenEMR\Validators\ProcessingResult;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-class FhirGenericRestController implements IGlobalsAware {
-
+class FhirGenericRestController implements IGlobalsAware
+{
     use GlobalInterfaceTrait;
+
     private FhirResourcesService $fhirResourcesService;
 
     /**
@@ -76,12 +77,14 @@ class FhirGenericRestController implements IGlobalsAware {
         }
     }
 
-    public function getResourcePolicyEnforcementDecisionChecker(): ResourceConstraintFilterer {
+    public function getResourcePolicyEnforcementDecisionChecker(): ResourceConstraintFilterer
+    {
         $this->resourcePolicyEnforcementDecisionChecker ??= new ResourceConstraintFilterer();
         return $this->resourcePolicyEnforcementDecisionChecker;
     }
 
-    public function addAclRestrictions(string $section, string $subSection = '', string $aclPermission = '') : void {
+    public function addAclRestrictions(string $section, string $subSection = '', string $aclPermission = ''): void
+    {
         $this->aclChecks[] = ['section' => $section, 'subSection' => $subSection, 'aclPermission' => $aclPermission];
     }
 
@@ -175,7 +178,8 @@ class FhirGenericRestController implements IGlobalsAware {
         return RestControllerHelper::handleFhirProcessingResult($processingResult, 200);
     }
 
-    protected function getAllProcessingResult(array $searchParams): ProcessingResult {
+    protected function getAllProcessingResult(array $searchParams): ProcessingResult
+    {
         if ($this->getHttpRestRequest()->isPatientRequest()) {
             $puuidBind = $this->getHttpRestRequest()->getPatientUUIDString();
         } else {
@@ -233,7 +237,8 @@ class FhirGenericRestController implements IGlobalsAware {
         return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
-    public function canAccessResource(FHIRDomainResource $resource): bool {
+    public function canAccessResource(FHIRDomainResource $resource): bool
+    {
         return $this->getResourcePolicyEnforcementDecisionChecker()->canAccessResource($resource, $this->getHttpRestRequest());
     }
 

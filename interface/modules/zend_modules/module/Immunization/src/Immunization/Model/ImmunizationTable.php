@@ -190,7 +190,7 @@ class ImmunizationTable
         return QueryUtils::fetchRecords($sql, [$pid, $id]);
     }
 
-    public function getCodes($option_id, $list_id)
+    public function getCodes($option_id, $list_id): ?string
     {
         if ($option_id) {
             $query = "SELECT

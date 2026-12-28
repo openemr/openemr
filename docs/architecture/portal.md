@@ -230,7 +230,8 @@ Two eras here too:
   helpers (`scripts/portal-page.js`). Rows and forms are `<template>` elements filled with
   `textContent`. Jest: `tests/js/portal-patient-api.test.js`. (The old Backbone/Underscore
   client and the LAB.js loader were removed with Phreeze in #15071.)
-- **E-signature:** `portal/sign/assets/signature_pad.umd.js` + `signer_api.js` (vanilla).
+- **E-signature:** `signature_pad` (npm, served from `public/assets/signature_pad/`) +
+  `portal/sign/assets/signer_api.js` (vanilla).
 
 New portal UI should follow the main app's Presentation-layer rules
 ([layers.md → Presentation layer](layers.md#presentation-layer-twig)): Twig,
@@ -358,7 +359,7 @@ top of that. (Status legend as in [`tech-stack.md`](tech-stack.md).)
 | Vanilla-JS fetch client | `portal/patient/scripts/portal-api.js`, `portal-page.js`, `scripts/app/*.js` | Client for the portal JSON API (document review, signing, profile) | **Keep** (§6) |
 | Bootstrap / jQuery (dashboard) | `setupHeader([...])` bundles | Dashboard CSS/JS, shared with core | **Upgrade / Deprecate** — tracks core |
 | i18next | dashboard asset bundle | **Client-side lookup over the shared `xl()` translations** — `portal/home.php` feeds `TranslationService::getLanguageDefinitionsForSession()` into `i18next.init()`, exactly as core does in `interface/main/tabs/main.php`; the JS `xl()` (`library/js/utility.js`) is `top.i18next.t()` | **Keep** |
-| signature_pad (UMD) | `portal/sign/assets/signature_pad.umd.js` | E-signature capture | **Keep** (vanilla) |
+| signature_pad (UMD) | npm `signature_pad`, served from `public/assets/signature_pad/` | E-signature capture | **Keep** (vanilla) |
 | reCAPTCHA (Google) | `portal/account/register.php` | Registration bot defense | **Keep** |
 | Portal JSON API | `src/Portal/Routing/PortalRouteTable.php` | Portal's private data API | **Converge** → core services + REST/FHIR (§5, §10) |
 

@@ -86,8 +86,8 @@ final class PortalFrontControllerTest extends TestCase
      */
     private function pages(bool $fail = false): PortalPageRenderer
     {
-        return new class ($fail) implements PortalPageRenderer {
-            public function __construct(private readonly bool $fail)
+        return new readonly class ($fail) implements PortalPageRenderer {
+            public function __construct(private bool $fail)
             {
             }
 

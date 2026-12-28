@@ -107,7 +107,7 @@ function genWarehouseList($tag_name, $currvalue, $title, $class = ''): int
 
         if (
             (strlen((string)$currvalue) == 0 && $lrow['is_default']) ||
-            (strlen((string)$currvalue) > 0 && $whid == $currvalue)
+            ((string)$currvalue !== '' && $whid == $currvalue)
         ) {
             echo " selected";
             $got_selected = true;
@@ -118,7 +118,7 @@ function genWarehouseList($tag_name, $currvalue, $title, $class = ''): int
         ++$count;
     }
 
-    if (!$got_selected && strlen((string)$currvalue) > 0) {
+    if (!$got_selected && (string)$currvalue !== '') {
         echo "<option value='" . attr($currvalue) . "' selected>* " . text($currvalue) . " *</option>";
         echo "</select>";
         echo " <span class='text-danger' title='" .

@@ -15,6 +15,7 @@
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
@@ -33,12 +34,12 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
     exit;
 }
 
-$reportID = filter_input(INPUT_POST, 'reportID', FILTER_VALIDATE_INT);
+$reportID = InputInt::of(CurrentRequest::get()->request, 'reportID');
 $ruleID = InputString::of(CurrentRequest::get()->request, 'ruleID') ?: '';  // validated later by its presence in $criteriaPatients
 $fileName = InputString::of(CurrentRequest::get()->query, 'fileName') ?: '';  // validated later by check_file_dir_name()
-$provider_id = filter_input(INPUT_POST, 'provider_id', FILTER_VALIDATE_INT);
+$provider_id = InputInt::of(CurrentRequest::get()->request, 'provider_id');
 
-if ($reportID === null || $reportID === false) {
+if ($reportID === null) {
     echo xlt("FAILURE: Invalid report ID");
     exit(0);
 }

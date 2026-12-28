@@ -118,8 +118,10 @@ function deleteProcedure()
 
 /**
  * Soft delete a specimen
+ *
+ * @return array{success: bool, error?: string}
  */
-function deleteSpecimen()
+function deleteSpecimen(): array
 {
     $specimenId = (int)($_POST['specimen_id'] ?? 0);
 

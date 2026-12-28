@@ -486,7 +486,7 @@ class EhiExporter
         return $jobTask;
     }
 
-    private function generateZipfile(EhiExportJobTask $jobTask, $exportedResult, ExportState $exportState)
+    private function generateZipfile(EhiExportJobTask $jobTask, $exportedResult, ExportState $exportState): \Document
     {
         $zip = new \ZipArchive();
 
@@ -614,7 +614,7 @@ class EhiExporter
             $tableName = $definition->localTable;
             // TODO: @adunsulag need to test and make sure we get eligibility_verification AND benefit_eligibility as part of our export here.
             $parentTraversalTables = self::PARENT_FK_TABLES_TRAVERSAL;
-            return in_array($tableName, $parentTraversalTables);
+            return in_array($tableName, $parentTraversalTables, true);
         }
         return false;
     }

@@ -46,8 +46,8 @@ use OpenEMR\Validators\ProcessingResult;
  * @link               https://www.open-emr.org
  * @author             Vishnu Yarmaneni <vardhanvishnu@gmail.com>
  * @author             Jerry Padgett <sjpadgett@gmail.com>
- * @copyright          Copyright (c) 2021 Vishnu Yarmaneni <vardhanvishnu@gmail.com>
- * @copyright          Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2021 Vishnu Yarmaneni <vardhanvishnu@gmail.com>
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
  * @license            https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -670,7 +670,7 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
         if (is_numeric($requestedPid) && is_numeric($storedPid) && (int) $requestedPid !== (int) $storedPid) {
             $result = new ProcessingResult();
             $result->setValidationMessages(
-                ['beneficiary' => 'Coverage.beneficiary does not match the stored coverage\'s patient']
+                ['beneficiary' => "Coverage.beneficiary does not match the stored coverage's patient"]
             );
             return $result;
         }

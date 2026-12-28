@@ -48,7 +48,7 @@ class FhirMetaDataRestController
     /**
      * Documentation on the create and update of a type a site opened to patient apps.
      */
-    public const PATIENT_WRITE_DOCUMENTATION = 'A patient app\'s create or update is held for staff review and is not written to the chart until staff approve it. Until then only the app that sent it can read it back, for the same patient, tagged held-for-review; once staff deny it or the app withdraws it (entered-in-error), it is gone (410). Other writes by a patient app are refused with 403.';
+    public const PATIENT_WRITE_DOCUMENTATION = "A patient app's create or update is held for staff review and is not written to the chart until staff approve it. Until then only the app that sent it can read it back, for the same patient, tagged held-for-review; once staff deny it or the app withdraws it (entered-in-error), it is gone (410). Other writes by a patient app are refused with 403.";
 
     public function __construct(?PatientWritePolicy $patientWritePolicy = null)
     {

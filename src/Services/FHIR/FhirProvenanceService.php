@@ -90,9 +90,8 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
      *
      * @param FHIRDomainResource $resource The resource we are retrieving the provenance for
      * @param FHIRReference|null $userWHO The user that will be the provenance agent
-     * @return FHIRProvenance|null
      */
-    public function createProvenanceForDomainResource(FHIRDomainResource $resource, ?FHIRReference $userWHO = null)
+    public function createProvenanceForDomainResource(FHIRDomainResource $resource, ?FHIRReference $userWHO = null): ?\OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance
     {
 
         $fhirProvenance = new FHIRProvenance();

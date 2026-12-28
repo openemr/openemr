@@ -18,6 +18,9 @@ require_once("fee_sheet_queries.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Forms\FeeSheet\Review\CodeInfo;
 use OpenEMR\Forms\FeeSheet\Review\Procedure;
 use OpenEMR\Forms\FeeSheet\Review\ReviewCodes;
@@ -28,13 +31,14 @@ if (!AclMain::aclCheckCore('acct', 'bill')) {
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-$req_pid = filter_input(INPUT_POST, 'pid', FILTER_VALIDATE_INT) ?: 0;
-$req_encounter = filter_input(INPUT_POST, 'encounter', FILTER_VALIDATE_INT) ?: 0;
-$task = filter_input(INPUT_POST, 'task');
-$mode = filter_input(INPUT_POST, 'mode');
-$prev_encounter_param = filter_input(INPUT_POST, 'prev_encounter', FILTER_VALIDATE_INT) ?: null;
-$diags_raw = filter_input(INPUT_POST, 'diags');
-$procs_raw = filter_input(INPUT_POST, 'procs');
+$post = CurrentRequest::get()->request;
+$req_pid = InputInt::of($post, 'pid') ?? 0;
+$req_encounter = InputInt::of($post, 'encounter') ?? 0;
+$task = InputString::of($post, 'task');
+$mode = InputString::of($post, 'mode');
+$prev_encounter_param = InputInt::of($post, 'prev_encounter') ?: null;
+$diags_raw = InputString::of($post, 'diags');
+$procs_raw = InputString::of($post, 'procs');
 $issues = [];
 
 switch ($task) {

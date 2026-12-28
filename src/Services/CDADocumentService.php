@@ -221,7 +221,6 @@ class CDADocumentService extends BaseService
             }
 
             return $zipContent;
-
         } finally {
             if (file_exists($zipPath)) {
                 unlink($zipPath);
@@ -305,7 +304,6 @@ class CDADocumentService extends BaseService
             }
 
             return $htmlContent;
-
         } finally {
             if (file_exists($outputFile)) {
                 if (!unlink($outputFile)) {

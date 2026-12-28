@@ -81,7 +81,7 @@ class C_EncounterVisitForm
 
     private function setMode(?string $mode): void
     {
-        if (in_array($mode, ['new', 'edit', 'followup'])) {
+        if (in_array($mode, ['new', 'edit', 'followup'], true)) {
             $this->mode = $mode;
         } else {
             throw new \InvalidArgumentException('Invalid mode provided');
@@ -95,7 +95,7 @@ class C_EncounterVisitForm
         echo RenderFormFieldHelper::shouldDisplayFormField(OEGlobalsBag::getInstance()->get($field), $displayMode) ? '' : 'd-none';
     }
 
-    public function getCareTeamFacilityForPatient($pid)
+    public function getCareTeamFacilityForPatient($pid): ?string
     {
         // TODO: We should put helper methods into CareTeamService for this.
         $care_team_facility = sqlQuery("SELECT `care_team_facility` FROM `patient_data` WHERE `pid` = ?", [$pid]);

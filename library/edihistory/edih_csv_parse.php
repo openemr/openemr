@@ -176,7 +176,7 @@ function edih_835_csv_data($obj835): array
                             $ret_ar[$icn]['claim'][$cdx]['PtName'] = '';
                             $ret_ar[$icn]['claim'][$cdx]['SvcDate'] = '';
                             //
-                            if (in_array($sar[2], ['4', '22', '23'])) {
+                            if (in_array($sar[2], ['4', '22', '23'], true)) {
                                 $denied++;
                             }
 
@@ -1125,7 +1125,7 @@ function edih_997_csv_data($obj997): array
                         //
                         $pt_info = edih_rsp_st_match($bht03syn, $rspsttype);
                         //return array ['pt_name']['svcdate']['clm01']['batch_name'];
-                        if ($pt_info) {
+                        if ($pt_info !== []) {
                             $ptname = (isset($pt_info['pt_name']) && strlen($pt_info['pt_name'])) ? $pt_info['pt_name'] : 'Unknown';
                             $have_pt = true;
                         } else {
@@ -1433,7 +1433,7 @@ function edih_271_csv_data($obj270): array
                     $sar = explode($de, (string) $seg);
                     //
                     if (isset($sar[2])) {
-                        if (in_array($sar[2], ['6', '7', '8'])) {
+                        if (in_array($sar[2], ['6', '7', '8'], true)) {
                             $status = 'Inactive';
                         } elseif ($sar[2] == 'I') {
                             $status = 'Non-Covered';
@@ -1455,7 +1455,7 @@ function edih_271_csv_data($obj270): array
                             $rej_ct++;
                         } elseif ($sar[2] == '1') {
                             $status = 'Active';
-                        } elseif (in_array($sar[2], ['2', '3', '4'])) {
+                        } elseif (in_array($sar[2], ['2', '3', '4'], true)) {
                             $status = 'Active Cap';
                         }
                     }

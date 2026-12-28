@@ -79,7 +79,8 @@ if ($form_id) {// If editing a form or the form already exists (inwhich case wil
         <div class="button_wrap">
             <span class='title'><?php echo xlt('Group Attendance Form'); ?></span>
             <input class="btn btn-primary add_button" type="button" value="<?php echo xla('Add'); ?>" <?php if (!$can_edit) {
-                ?> disabled <?php } ?> />
+                ?> disabled <?php
+                                                                           } ?> />
         </div>
         <div id="add_participant_element"  style="display: none;">
             <div class="patient_wrap">
@@ -127,7 +128,8 @@ if ($form_id) {// If editing a form or the form already exists (inwhich case wil
                 </td>
                 <td >
                     <input class="form-control comment" type="text" name="<?php echo "patientData[" . attr($participant['pid']) . "][comment]";  ?>" value="<?php echo attr($participant['meeting_patient_comment']) ;?>" <?php if (!$can_edit) {
-                        ?> disabled <?php } ?> ></input>
+                        ?> disabled <?php
+                                                                          } ?> ></input>
                 </td>
             </tr>
         <?php } ?>

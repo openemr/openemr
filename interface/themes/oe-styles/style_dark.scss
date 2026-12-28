@@ -152,3 +152,17 @@ input.list-group-item {
 
 /*search any*/
 @import "../oe-bootstrap";
+
+/* Badge text. Bootstrap picks each badge's text from $white and $black, which this theme
+ * swaps, so the light badge got black text on near-black and the secondary, dark and warning
+ * badges got near-white text on their light backgrounds. The colors are literal for that
+ * reason: dark text on the light badges, the page's light text on the dark one. */
+.badge-secondary,
+.badge-dark,
+.badge-warning {
+  color: #212529;
+}
+
+.badge-light {
+  color: $body-color;
+}

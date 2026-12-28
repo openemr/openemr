@@ -88,13 +88,15 @@ function checkEvent($recurrtype, $recurrspec): int
         case 1:
         case 3:
             if (empty($recurrspec['event_repeat_freq']) || !isset($recurrspec['event_repeat_freq_type'])) {
-                $eFlag = 1; }
+                $eFlag = 1;
+            }
 
             break;
 
         case 2:
             if (empty($recurrspec['event_repeat_on_freq']) || empty($recurrspec['event_repeat_on_num']) || !isset($recurrspec['event_repeat_on_day'])) {
-                $eFlag = 1; }
+                $eFlag = 1;
+            }
 
             break;
     }
@@ -221,7 +223,8 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
                 $event_recurrspec = @unserialize($event['pc_recurrspec'], ['allowed_classes' => false]);
 
                 if (checkEvent($event['pc_recurrtype'], $event_recurrspec)) {
-                    break; }
+                    break;
+                }
 
                 $rfreq = $event_recurrspec['event_repeat_freq'];
                 $rtype = $event_recurrspec['event_repeat_freq_type'];
@@ -282,7 +285,8 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
                 $event_recurrspec = @unserialize($event['pc_recurrspec'], ['allowed_classes' => false]);
 
                 if (checkEvent($event['pc_recurrtype'], $event_recurrspec)) {
-                    break; }
+                    break;
+                }
 
                 $rfreq = $event_recurrspec['event_repeat_on_freq'];
                 $rnum  = $event_recurrspec['event_repeat_on_num'];
@@ -457,7 +461,7 @@ function fetchNextXAppts($from_date, $patient_id, $nextX = 1, $group_id = null):
     $appts = [];
     $nextXAppts = [];
     $appts = fetchAppointments($from_date, null, $patient_id, null, null, null, null, null, null, false, $nextX, $group_id);
-    if ($appts) {
+    if ($appts !== []) {
         $appts = sortAppointments($appts);
         $nextXAppts = array_slice($appts, 0, $nextX);
     }
@@ -799,7 +803,8 @@ function fetchRecurrences($pid): array
     while ($row = sqlFetchArray($res)) {
         $u_recurrspec = unserialize($row['pc_recurrspec'], ['allowed_classes' => false]);
         if (checkEvent($row['pc_recurrtype'], $u_recurrspec)) {
-            continue; }
+            continue;
+        }
         $row['pc_recurrspec'] = interpretRecurrence($row['pc_recurrspec'], $row['pc_recurrtype']);
         $result_data[] = $row;
     }

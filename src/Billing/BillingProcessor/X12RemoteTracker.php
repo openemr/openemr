@@ -72,7 +72,7 @@ class X12RemoteTracker extends BaseService
         $x12_remotes = $remoteTracker->fetchByStatus(self::STATUS_WAITING);
         $cryptoGen = ServiceContainer::getCrypto();
         $sendLock = new X12RemoteSendLock();
-        foreach ($x12_remotes as $x12_remote) {
+        foreach ($x12_remotes ?? [] as $x12_remote) {
             if (!is_array($x12_remote)) {
                 continue;
             }
@@ -364,7 +364,7 @@ class X12RemoteTracker extends BaseService
      * @param string $status
      * @return array
      */
-    public function fetchByStatus($status = self::STATUS_WAITING)
+    public function fetchByStatus($status = self::STATUS_WAITING): ?array
     {
         return self::selectHelper(self::SELECT, [
             'join' => "JOIN x12_partners P ON P.id = R.x12_partner_id",
@@ -374,7 +374,10 @@ class X12RemoteTracker extends BaseService
         ]);
     }
 
-    public function fetchAll()
+    /**
+     * @return array<mixed>|null
+     */
+    public function fetchAll(): ?array
     {
         return self::selectHelper(self::SELECT, [
             'join' => "JOIN x12_partners P ON P.id = R.x12_partner_id",

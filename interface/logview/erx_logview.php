@@ -10,8 +10,8 @@
  * @author     Vinish K <vinish@zhservices.com>
  * @author     Sam Likins <sam.likins@wsi-services.com>
  * @author     Brady Miller <brady.g.miller@gmail.com>
- * @copyright  Copyright (c) 2011 ZMG LLC <sam@zhservices.com>
- * @copyright  Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2011 ZMG LLC <sam@zhservices.com>
+ * @copyright Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 

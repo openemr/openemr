@@ -81,8 +81,8 @@ final class HolidayServiceTest extends TestCase
         $this->filesystem->mkdir($this->siteDir);
 
         $fixed = new DateTimeImmutable('2026-05-21 12:00:00');
-        $this->clock = new class ($fixed) implements ClockInterface {
-            public function __construct(private readonly DateTimeImmutable $fixed)
+        $this->clock = new readonly class ($fixed) implements ClockInterface {
+            public function __construct(private DateTimeImmutable $fixed)
             {
             }
             public function now(): DateTimeImmutable

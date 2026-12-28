@@ -82,9 +82,6 @@ class Therapy_Groups
 
     /**
      * Changes group status in DB.
-     *
-     * @param $group_id
-     * @param $status
      */
     public function changeGroupStatus($group_id, $status)
     {
@@ -96,10 +93,6 @@ class Therapy_Groups
 
     /**
      * Fetches groups data by given search parameter (used in popup search when in add_edit_event for groups).
-     *
-     * @param $search_params
-     * @param $result_columns
-     * @param $column
      */
     public function getGroupData($search_params, $result_columns, $column, $onlyActive = true): array
     {

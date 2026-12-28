@@ -17,16 +17,23 @@ use Dotenv\Dotenv;
 use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\DeprecationMode;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Auth\PreAuthModuleGate;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\SecurityHeaders\LegacySecurityHeaders;
+use OpenEMR\Common\Http\SecurityHeaders\SecurityHeaderPolicy;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\CoreEventSubscribers;
+use OpenEMR\Core\ErrorHandler;
+use OpenEMR\Core\ErrorHandlingMode;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\ModulesApplication;
+use OpenEMR\Core\OEEnvBag;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\VersionFile;
 
@@ -74,24 +81,25 @@ if (file_exists("{$webserver_root}/.env")) {
     Dotenv::createImmutable($webserver_root)->load();
 }
 
-if (($_ENV['OPENEMR_DEPRECATION_MODE'] ?? null) === 'error') {
+if (($_ENV['OPENEMR_DEPRECATION_MODE'] ?? getenv('OPENEMR_DEPRECATION_MODE')) === 'error') {
     Deprecation::$mode = DeprecationMode::Error;
 }
+
+(new LegacySecurityHeaders(SecurityHeaderPolicy::fromEnvironment(OEEnvBag::getInstance())))->register();
 
 $logger = ServiceContainer::getLogger();
 
 // Set up exception handling: ensure that any uncaught exceptions have some
 // guaranteed way of reaching the logs, regardless of other settings.
-$handler = new \OpenEMR\Core\ErrorHandler(
+$handler = new ErrorHandler(
     logger: $logger,
     rf: ServiceContainer::getResponseFactory(),
     sf: ServiceContainer::getStreamFactory(),
+    errorMode: ErrorHandlingMode::Log,
     shouldDisplayErrors: ($_ENV['OPENEMR__ENVIRONMENT'] ?? null) === 'dev',
 );
 $handler->installExceptionHandler();
-// Note: installErrorHandler() is intentionally NOT called, too much would
-// break today. As we gain confidence in error handling, we can call it with
-// a high-severity level and incrementally move it to cover more.
+$handler->installErrorHandler();
 
 
 // Throw error if the php openssl module is not installed.
@@ -725,30 +733,9 @@ if (($ignoreAuth_onsite_portal === true) && ($globalsBag->getInt('portal_onsite_
     $ignoreAuth = true;
 }
 
-if (!$ignoreAuth) {
-    require_once("$srcdir/auth.inc.php");
-    $globalsBag->set('incoming_site_id', $GLOBALS['incoming_site_id'] ?? null);
-}
-
 // This is the background color to apply to form fields that are searchable.
 // Currently it is applicable only to the "Search or Add Patient" form.
 $globalsBag->set('layout_search_color', '#ff9919');
-
-$encounter = EncounterSessionUtil::getEncounter();
-
-$pid = PatientSessionUtil::getPid();
-$userauthorized = PatientSessionUtil::getUserAuthorized();
-$groupname = empty($session->get('authProvider')) ? 0 : $session->get('authProvider');
-
-// This is crucial for therapy groups and patients mechanisms to work together properly
-$attendant_type = (empty($pid) && $session->has('therapy_group')) ? 'gid' : 'pid';
-$therapy_group = (empty($pid) && $session->has('therapy_group')) ? $session->get('therapy_group') : 0;
-$globalsBag->set('encounter', $encounter);
-$globalsBag->set('pid', $pid);
-$globalsBag->set('userauthorized', $userauthorized);
-$globalsBag->set('groupname', $groupname);
-$globalsBag->set('attendant_type', $attendant_type);
-$globalsBag->set('groupname', $groupname);
 
 // Use PHP's temporary directory. Set it with sys_temp_dir in php.ini or the
 // TMPDIR environment variable (TMP or TEMP on Windows).
@@ -761,7 +748,7 @@ $userPhpDebug = $globalsBag->getInt('user_php_debug', 0);
 
 switch ($userPhpDebug) {
     case 2:
-        // Display PHP application errors only.
+        // Log PHP application errors only.
         // Start with the current server/runtime mask and remove warnings, notices,
         // deprecated, strict, and user-level noise.
         error_reporting(
@@ -773,10 +760,12 @@ switch ($userPhpDebug) {
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
         );
-        ini_set('display_errors', '1');
+        // PHP prints the fatal errors that ErrorHandler hands back to it when
+        // display_errors is on in php.ini. This setting is for the log only.
+        ini_set('display_errors', '0');
         break;
     case 3:
-        // Display PHP application errors and warnings only.
+        // Log PHP application errors and warnings only.
         // Start with the current server/runtime mask and remove notices,
         // deprecated, and user-level notice/deprecated noise.
         error_reporting(
@@ -786,17 +775,13 @@ switch ($userPhpDebug) {
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
         );
-        ini_set('display_errors', '1');
-        break;
-    case 4:
-        // Display whatever the current server/runtime mask already reports.
-        // Do not alter error_reporting.
-        ini_set('display_errors', '1');
+        // As above, keep fatal errors off the page.
+        ini_set('display_errors', '0');
         break;
     case 0:
     default:
         // Respect php.ini/server defaults.
-        // Do not alter error_reporting or display_errors.
+        // Do not alter error_reporting.
         break;
 }
 
@@ -805,15 +790,6 @@ $globalsBag->set('webserver_root', $webserver_root);
 $globalsBag->set('web_root', $web_root);
 $globalsBag->set('restRequest', $restRequest);
 $globalsBag->set('eventDispatcher', $eventDispatcher ?? null);
-
-// Skip HTTP request logging if $skipAuditLog is set (e.g., health checks)
-if (empty($skipAuditLog)) {
-    EventAuditLogger::getInstance()->logHttpRequest();
-}
-
-// Preload the language's translations when the translation_preload_cache
-// global calls for it (see xlWarmCache()).
-xlWarmCache();
 
 /**
  * Marker constant indicating globals.php has fully loaded.
@@ -824,11 +800,13 @@ const OPENEMR_GLOBALS_LOADED = true;
 // Core event subscribers: always-on behaviour, registered in src/Core/CoreEventSubscribers.php.
 (new CoreEventSubscribers())->register($globalsBag->getKernel()->getEventDispatcher());
 
-// Module configurations.
-// Runs after OPENEMR_GLOBALS_LOADED is defined so that module class files
-// with direct-access guards can be autoloaded without tripping the guard.
+// Module configurations run after OPENEMR_GLOBALS_LOADED is defined, so module classes with direct-access
+// guards autoload without tripping them, and before auth.inc.php, so modules can handle its sign-in events.
 // Upgrade fails for versions prior to 4.2.0 since no modules table.
-$checkModulesTableExists = QueryUtils::existsTable('modules');
+$skipsAuth = in_array($ignoreAuth, [true, 1], true);
+$pageHandlesLogin = ($resumesPendingMfaLogin ?? false) === true;
+$checkModulesTableExists = PreAuthModuleGate::bootstrapsModules($restRequest, $session, $globalsBag, $skipsAuth, $pageHandlesLogin)
+    && QueryUtils::existsTable('modules');
 
 if (!empty($checkModulesTableExists)) {
     $globalsBag->set('baseModDir', "interface/modules/"); // default path of modules
@@ -836,6 +814,12 @@ if (!empty($checkModulesTableExists)) {
     $globalsBag->set('zendModDir', "zend_modules"); // zend modules
 
     try {
+        // Fill the $code_types and $code_external_tables globals for modules and site code that
+        // still read them. Reading them is deprecated since 8.7.0; call CodeTypeRegistry instead.
+        // These calls are scheduled for removal no earlier than 8.8.0.
+        CodeTypeRegistry::codeTypes();
+        CodeTypeRegistry::codeExternalTables();
+
         // load up the modules system and bootstrap them.
         // This has to be fast, so any modules that tie into the bootstrap must be kept lightweight
         // registering event listeners, etc.
@@ -846,16 +830,49 @@ if (!empty($checkModulesTableExists)) {
             $globalsBag->getString('baseModDir'),
             $globalsBag->getString('zendModDir')
         ));
-    } catch (\OpenEMR\Common\Acl\AccessDeniedException $accessDeniedException) {
-        // this occurs when the current SCRIPT_PATH is to a module that is not currently allowed to be accessed
-        http_response_code(401);
-        $logger->warning($accessDeniedException->getMessage(), ['exception' => $accessDeniedException]);
-        exit(1);
+
+        // Fill $ct_external_options, deprecated in the same way, only now: the registry keeps the
+        // first result, and a module adds its options through ExternalCodesCreatedEvent.
+        CodeTypeRegistry::ctExternalOptions();
     } catch (\Throwable $ex) {
-        http_response_code(500);
-        $logger->error($ex->getMessage(), ['exception' => $ex]);
+        // Access is denied when the current script belongs to a module that may not be used now.
+        $denied = $ex instanceof \OpenEMR\Common\Acl\AccessDeniedException;
+        http_response_code($denied ? 401 : 500);
+        $logger->log($denied ? 'warning' : 'error', $ex->getMessage(), ['exception' => $ex]);
+        if (!$skipsAuth && PreAuthModuleGate::isSignOut($restRequest, $pageHandlesLogin)) {
+            require_once("$srcdir/auth.inc.php"); // Close the session anyway. This exits.
+        }
         exit(1);
     }
 }
+
+if (!$ignoreAuth) {
+    require_once("$srcdir/auth.inc.php");
+    $globalsBag->set('incoming_site_id', $incoming_site_id ?? null);
+}
+
+$encounter = EncounterSessionUtil::getEncounter();
+
+$pid = PatientSessionUtil::getPid();
+$userauthorized = PatientSessionUtil::getUserAuthorized();
+$groupname = in_array($session->get('authProvider'), [null, ''], true) ? 0 : $session->get('authProvider');
+
+// This is crucial for therapy groups and patients mechanisms to work together properly
+$attendant_type = ($pid === 0 && $session->has('therapy_group')) ? 'gid' : 'pid';
+$therapy_group = ($pid === 0 && $session->has('therapy_group')) ? $session->get('therapy_group') : 0;
+$globalsBag->set('encounter', $encounter);
+$globalsBag->set('pid', $pid);
+$globalsBag->set('userauthorized', $userauthorized);
+$globalsBag->set('groupname', $groupname);
+$globalsBag->set('attendant_type', $attendant_type);
+
+// Skip HTTP request logging if $skipAuditLog is set (e.g., health checks)
+if (!in_array($skipAuditLog ?? false, [true, 1], true)) {
+    EventAuditLogger::getInstance()->logHttpRequest();
+}
+
+// Preload the language's translations when the translation_preload_cache
+// global calls for it (see xlWarmCache()).
+xlWarmCache();
 
 return $globalsBag; // if anyone wants to use the global bag they can just use the return value

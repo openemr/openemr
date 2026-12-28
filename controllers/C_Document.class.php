@@ -25,6 +25,8 @@ use OpenEMR\Common\Crypto\PasswordBasedCrypto;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Documents\UploadErrors;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -364,7 +366,7 @@ class C_Document extends Controller
         // document via foreign_id; restrict it to a document the caller can
         // access in the current patient context so an arbitrary document cannot
         // be emailed out or annotated.
-        $documentForeignId = filter_input(INPUT_POST, 'foreign_id');
+        $documentForeignId = InputString::of(CurrentRequest::get()->request, 'foreign_id');
         if (is_string($documentForeignId) && $documentForeignId !== '') {
             $patientContext = is_scalar($patient_id) ? (string) $patient_id : null;
             $this->authorizeDocumentWrite($patientContext, $documentForeignId);
@@ -727,7 +729,7 @@ class C_Document extends Controller
                 header("Content-Length: " . strlen($ciphertext));
                 echo $ciphertext;
             } else {
-                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
                 header("Content-Type: " . $d->get_mimetype());
                 header("Content-Length: " . strlen($filetext));
                 echo $filetext;
@@ -801,7 +803,7 @@ class C_Document extends Controller
             header("Pragma: public");
             header("Expires: 0");
             header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
-            header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+            header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
             header("Content-Type: image/jpeg");
             header("Content-Length: " . strlen($filetext));
             echo $filetext;
@@ -899,7 +901,7 @@ class C_Document extends Controller
                 header("Content-Length: " . strlen($ciphertext));
                 echo $ciphertext;
             } else {
-                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
                 header("Content-Type: " . $d->get_mimetype());
                 header("Content-Length: " . strlen($filetext ?? ''));
                 echo $filetext ?? '';
@@ -962,7 +964,7 @@ class C_Document extends Controller
         header("Pragma: public");
         header("Expires: 0");
         header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
-        header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+        header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
         header("Content-Type: image/jpeg");
         header("Content-Length: " . strlen($filetext));
         echo $filetext;
@@ -1106,7 +1108,7 @@ class C_Document extends Controller
         }
 
         // move to new patient
-        if (is_numeric($new_patient_id)) {
+        if (is_string($new_patient_id) && is_numeric($new_patient_id)) {
             // $d was already loaded and access-checked by authorizeDocumentWrite() above
             $sql = "SELECT pid from patient_data where pid = ?";
             $result = QueryUtils::querySingleRow($sql, [$new_patient_id]);
@@ -1193,8 +1195,7 @@ class C_Document extends Controller
         $messages = xl('Current Hash') . ": " . $current_hash . " | ";
         $messages .= xl('Stored Hash') . ": " . $d->get_hash();
         if ($d->get_hash() == '') {
-            $d->hash = $current_hash;
-            $d->persist();
+            $d->saveHash($current_hash);
             $d->populate();
             $messages .= xl('Hash did not exist for this file. A new hash was generated.');
         } elseif ($current_hash != $d->get_hash()) {
@@ -1229,12 +1230,12 @@ class C_Document extends Controller
             $messages = '';
             $file_name = $d->get_name();
             if (
+                is_string($docname) &&
                 $docname != '' &&
                  $docname != $file_name
             ) {
                 // Rename
-                $d->set_name($docname);
-                $d->persist();
+                $d->rename($docname);
                 $d->populate();
                 $messages .= xl('Document successfully renamed.') . "\n";
             }
@@ -1276,8 +1277,8 @@ class C_Document extends Controller
 
         $is_new_referer = !empty($_GET['referer_flag']) ? 1 : 0;
         $is_new = isset($_GET['patient_name']) ? 1 : false;
-        $place_hld = isset($_GET['patient_name']) ? filter_input(INPUT_GET, 'patient_name') : false;
-        $cur_pid = isset($_GET['patient_id']) ? filter_input(INPUT_GET, 'patient_id') : $patient_id;
+        $place_hld = InputString::of(CurrentRequest::get()->query, 'patient_name') ?? false;
+        $cur_pid = InputString::of(CurrentRequest::get()->query, 'patient_id') ?? $patient_id;
         $used_msg = xl('Current patient unavailable here. Use Patient Documents');
         if ($cur_pid == '00') {
             if (!AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly'])) {
@@ -1503,11 +1504,11 @@ class C_Document extends Controller
         if (is_numeric($document_id)) {
             $messages = '';
             $file_name = $d->get_url_file();
-            if (!is_numeric($encounter_id)) {
+            if (!is_string($encounter_id) || !is_numeric($encounter_id)) {
                 $encounter_id = 0;
             }
 
-            $encounter_check = ( $encounter_check == 'on') ? 1 : 0;
+            $encounter_check = $encounter_check == 'on';
             if ($encounter_check) {
                 $provider_id = $session->get('authUserID');
 
@@ -1535,14 +1536,10 @@ class C_Document extends Controller
                 $bindArray = [$event_date,$file_name,$facility,$_POST['visit_category_id'],(int)$facility_id,(int)$billingFacilityID,(int)$provider_id,$patient_id,$encounter];
                 $formID = sqlInsert($query, $bindArray);
                 (new FormService())->addForm($encounter, "New Patient Encounter", $formID, "newpatient", $patient_id, "1", date("Y-m-d H:i:s"), $username);
-                $d->set_encounter_id($encounter);
-                $this->image_result_indication($d->id, $encounter);
-            } else {
-                $d->set_encounter_id($encounter_id);
-                $this->image_result_indication($d->id, $encounter_id);
+                $encounter_id = $encounter;
             }
-            $d->set_encounter_check($encounter_check);
-            $d->persist();
+            $this->image_result_indication($d->id, $encounter_id);
+            $d->tagToEncounter($encounter_id, $encounter_check);
 
             $messages .= xlt('Document tagged to Encounter successfully') . "\n";
         }

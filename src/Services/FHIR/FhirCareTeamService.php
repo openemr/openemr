@@ -38,8 +38,10 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
 
-class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfileService, IFhirExportableResourceService
-    , IPatientCompartmentResourceService
+class FhirCareTeamService extends FhirServiceBase implements
+    IResourceUSCIGProfileService,
+    IFhirExportableResourceService,
+    IPatientCompartmentResourceService
 {
     use FhirServiceBaseEmptyTrait;
     use BulkExportSupportAllOperationsTrait;
@@ -410,7 +412,7 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
             if (!is_numeric($bodyPid) || (int) $bodyPid !== $teamPid) {
                 $result = new ProcessingResult();
                 $result->setValidationMessages(
-                    ['subject' => 'CareTeam.subject does not match the stored care team\'s patient']
+                    ['subject' => "CareTeam.subject does not match the stored care team's patient"]
                 );
                 return $result;
             }

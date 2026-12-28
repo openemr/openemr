@@ -16,6 +16,7 @@
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -79,7 +80,7 @@ if (OEGlobalsBag::getInstance()->get('payment_gateway') != 'Sphere') {
         if ($_GET['front'] == 'patient') {
             // Store payment result in session keyed by ticket - paylib.php retrieves it
             $ticket = InputString::of(CurrentRequest::get()->request, 'ticket') ?? '';
-            $patientId = filter_input(INPUT_GET, 'patient_id_cc', FILTER_VALIDATE_INT) ?: 0;
+            $patientId = InputInt::of(CurrentRequest::get()->query, 'patient_id_cc') ?: 0;
             SessionUtil::setSession('sphere_payment_result_' . $ticket, [
                 'patient_id' => $patientId,
                 'transid' => InputString::of(CurrentRequest::get()->request, 'transid') ?? '',

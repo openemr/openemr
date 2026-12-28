@@ -7,15 +7,12 @@
  * @subpackage ediHistory
  * @link       https://www.open-emr.org
  * @author     Kevin McCormick
- * @copyright  Copyright (c) 2016 Kevin McCormick Longview, Texas
+ * @copyright Copyright (c) 2016 Kevin McCormick Longview, Texas
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-
-// codes used in 997/999 files;
-// require_once './codes/edih_997_codes.php';
 
 /**
  * Extract information on rejected files or transactions
@@ -85,7 +82,6 @@ function edih_997_errdata($obj997): array
 
         if (strncmp((string) $seg, 'AK3' . $de, 4) == 0 || strncmp((string) $seg, 'IK3' . $de, 4) == 0) {
             $sar = explode($de, (string) $seg);
-            // $idx = count($diag);
             $idx++;
             $iserr = true;
             //
@@ -212,9 +208,6 @@ function edih_997_err_report($err_array): string
             $str_html .= (isset($fg_id)) ? " <em>GS06</em> " . text($fg_id) . " <br />" . PHP_EOL : "<br />" . PHP_EOL;
         }
 
-        //
-        // $str_html .= "</p>".PHP_EOL;
-        //
         $str_html .= (isset($ak901)) ? "999/997 " . $escapeValue($ak901) . " " . text(edih_997_code_text('ak501', $ak901)) . "<br />" : "";
         $str_html .= (isset($ak902)) ? " Transactions: submitted " . $escapeValue($ak902) : " ";
         $str_html .= (isset($ak903)) ? " received " . $escapeValue($ak903) : "";

@@ -282,7 +282,7 @@ final class AppointmentMoveTest extends TestCase
 
     public function testASeenVisitMovesOnlyOnItsDate(): void
     {
-        $store = FakeRescheduleStore::single(seen: true, status: '@');
+        $store = FakeRescheduleStore::single(seen: true, status: '@', checkedIn: true);
 
         $this->assertSame(RescheduleResult::Seen, self::move($store)->move(60, self::shown(), self::slot('2026-03-10', '09:30'), null));
         $this->assertSame(RescheduleResult::Saved, self::move($store)->move(60, self::shown(), self::slot('2026-03-09', '10:30', 8), null));

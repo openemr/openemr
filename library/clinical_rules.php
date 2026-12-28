@@ -72,7 +72,7 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
 
   // Display the actions
     $current_targets = [];
-    echo "<div class=\"list-group list-group-flush\">";
+    echo '<div class="list-group list-group-flush">';
     foreach ($actions as $action) {
         // Deal with plan names first
         if (isset($action['is_plan']) && $action['is_plan']) {
@@ -83,7 +83,7 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
             continue;
         }
 
-        echo "<div class=\"list-group-item p-1 d-flex w-100 justify-content-between\">";
+        echo '<div class="list-group-item p-1 d-flex w-100 justify-content-between">';
 
         // Collect the Rule Title, Bibliographical citation, Rule Developer, Rule Funding Source, and Rule Release and show it when hover over the item.
         //  Show the link for Linked referential CDS (this is set via codetype:code)
@@ -1327,7 +1327,7 @@ function test_rules_clinic($provider = '', $type = '', $dateTarget = '', $mode =
                 // Collect action for title (just use the first one, if more than one)
                 $actionArray = resolve_action_sql($rowRule['id'], $i);
                 // HR: Need to ensure $actionArray is valued before trying to use $actionArray[0]
-                if ($actionArray) {
+                if ($actionArray !== []) {
                     $action = $actionArray[0];
                     if ($mode == "report") {
                         $newRow = ['is_sub' => true, 'action_category' => $action['category'], 'action_item' => $action['item'], 'total_patients' => '', 'excluded' => '', 'pass_filter' => '', 'pass_target' => $pass_target, 'percentage' => $percentage];

@@ -18,6 +18,8 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Barcode\BarcodeType;
 use OpenEMR\Common\Barcode\SvgBarcodeRenderer;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -33,7 +35,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $returnurl = 'encounter_top.php';
 
-$formIdInput = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+$formIdInput = InputInt::of(CurrentRequest::get()->query, 'id');
 $formid = is_int($formIdInput) && $formIdInput >= 0 ? $formIdInput : 0;
 EncounterFormAccess::assertFormBelongsToSessionPatient($formid, 'requisition');
 $obj = $formid ? formFetch("form_requisition", $formid) : [];
@@ -261,9 +263,11 @@ table, th, td {
                         <?php echo "/"; ?><br />
                         <?php echo "/"; ?><br />
                         <?php if (!empty($responsibleParty)) {
-                            echo 'self';}
+                            echo 'self';
+                        }
                         if (!empty($ins[0]['subscriber_relationship']) && $ins[0]['subscriber_relationship'] == 'child') {
-                            echo xlt("Parent");}
+                            echo xlt("Parent");
+                        }
 
                         ?><br />
 
@@ -283,7 +287,7 @@ table, th, td {
                         <?php echo xlt('City,St,Zip') ?>:<br />
                         <?php echo xlt('Subscriber/Policy') ?>#:<br />
                         <?php echo xlt('Group') ?> #:<br />
-                        <?php echo xlt('Physician\'s UPIN') ?>:<br />
+                        <?php echo xlt("Physician's UPIN") ?>:<br />
                         <?php echo xlt('Employer') ?>:<br />
                         <?php echo xlt('Relationship') ?>:<br />
                       </div>
@@ -291,7 +295,8 @@ table, th, td {
                         <?php if (empty($ins[0]['name'])) {
                             echo "Patient Bill";
                         } else {
-                            echo xlt("Insurance");} ?><br />
+                            echo xlt("Insurance");
+                        } ?><br />
                         <?php echo "/"; ?><br />
                         <?php echo text($ins[0]['name']); ?><br />
                         <?php echo text($ins[0]['line1']); ?><br />
@@ -315,7 +320,7 @@ table, th, td {
                         <?php echo xlt('City,St,Zip') ?>:<br />
                         <?php echo xlt('Subscriber/Policy') ?>#:<br />
                         <?php echo xlt('Group') ?> #:<br />
-                        <?php echo xlt('Physician\'s UPIN') ?>:<br />
+                        <?php echo xlt("Physician's UPIN") ?>:<br />
                         <?php echo xlt('Employer') ?>:<br />
                         <?php echo xlt('Relationship') ?>:<br />
                        </div>

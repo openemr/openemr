@@ -219,4 +219,11 @@ final class QueryPaginationTest extends TestCase
         $this->assertIsString($links['previous']);
         $this->assertStringContainsString('_offset=0', $links['previous']);
     }
+
+    public function testAnUnlimitedPageHasNoPreviousLink(): void
+    {
+        // without a page size the previous link would lead back to the same page
+        $this->assertSame(['first'], array_keys((new QueryPagination(0, 2))->getLinks()));
+        $this->assertSame(['first', 'previous'], array_keys((new QueryPagination(2, 2))->getLinks()));
+    }
 }

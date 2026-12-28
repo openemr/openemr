@@ -144,8 +144,8 @@ final class PhiMailReceiverTest extends TestCase
     #[DataProvider('connectFailureProvider')]
     public function testConnectFailureFailsAfterAuditing(PhiMailConnectionException $failure, string $reason): void
     {
-        $connections = new class ($failure) implements PhiMailConnectionFactory {
-            public function __construct(private readonly PhiMailConnectionException $failure)
+        $connections = new readonly class ($failure) implements PhiMailConnectionFactory {
+            public function __construct(private PhiMailConnectionException $failure)
             {
             }
 
@@ -734,8 +734,8 @@ final class PhiMailReceiverTest extends TestCase
 
         return new PhiMailReceiver(
             config: new PhiMailConfig(new PhiMailServer(true, 'tls://phimail.example:32541', true, null), 'test-user', 'test-password', self::NOTIFY_USER),
-            connections: $connections ?? new class ($connection) implements PhiMailConnectionFactory {
-                public function __construct(private readonly PhiMailConnection $connection)
+            connections: $connections ?? new readonly class ($connection) implements PhiMailConnectionFactory {
+                public function __construct(private PhiMailConnection $connection)
                 {
                 }
 

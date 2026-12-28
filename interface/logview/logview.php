@@ -20,6 +20,8 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -109,8 +111,7 @@ if (!empty($_GET)) {
 
                         $form_patient = $_GET["form_patient"] ?? '';
                         $form_user = $_REQUEST['form_user'] ?? '';
-                        $form_client_id = filter_input(INPUT_GET, 'form_client_id');
-                        $form_client_id = is_string($form_client_id) ? $form_client_id : '';
+                        $form_client_id = InputString::of(CurrentRequest::get()->query, 'form_client_id') ?? '';
                         $form_pid = $_REQUEST['form_pid'] ?? '';
                         if (empty($form_patient)) {
                             $form_pid = '';

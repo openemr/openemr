@@ -131,7 +131,6 @@ class FhirOperationDefinitionRestController
     /**
      * Create a response object for the given status code with our default set of headers.
      *
-     * @param $statusCode
      * @return \Psr\Http\Message\ResponseInterface
      */
     private function createResponseForCode($statusCode)

@@ -9,8 +9,8 @@
  * `\LogicException` is not caught (coding error). `\Error`, `\TypeError`, and `\ErrorException`
  * are not caught (see `openemr.forbiddenCatchType`).
  *
- * Fail-open only holds once that work has committed, so by default the helper refuses to dispatch
- * while a transaction is open on the application connection.
+ * Fail-open only holds once that work has committed, so the helper refuses to dispatch while a
+ * transaction is open on the application connection.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -29,6 +29,7 @@ use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface as ListenerRegistry;
 use Symfony\Contracts\EventDispatcher\Event;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
@@ -37,11 +38,9 @@ final class FailOpenEventDispatch
 {
     /**
      * @param array<string, mixed> $context Extra PSR-3 context (ids, etc.)
-     * @param bool $allowOpenTransaction tell listeners even inside a transaction, for a caller that
-     *        still dispatches before its commit; new callers dispatch after the commit instead
      * @return bool True when every listener completed; false when a caught listener failure was logged
      *
-     * @throws \LogicException when a transaction is open and not allowed, so the work may not commit
+     * @throws \LogicException when a transaction is open, so the work may not commit
      */
     public static function dispatch(
         EventDispatcherInterface $dispatcher,
@@ -49,22 +48,18 @@ final class FailOpenEventDispatch
         object $event,
         string $eventName,
         array $context = [],
-        bool $allowOpenTransaction = false,
     ): bool {
-        return self::dispatchEach($dispatcher, $logger, $event, $eventName, $context, $allowOpenTransaction) === [];
+        return self::dispatchEach($dispatcher, $logger, $event, $eventName, $context) === [];
     }
 
     /**
      * Calls each listener in turn, as the dispatcher would, honoring a stopped event, and catches
      * a listener's recoverable failure on its own so the listeners after it still run.
-     * With $allowOpenTransaction, the first failure stops the run instead.
      *
      * @param array<string, mixed> $context Extra PSR-3 context (ids, etc.)
-     * @param bool $allowOpenTransaction tell listeners even inside a transaction, for a caller that
-     *        still dispatches before its commit; new callers dispatch after the commit instead
      * @return list<ListenerFailure> the listeners that failed, each logged; empty when all completed
      *
-     * @throws \LogicException when a transaction is open and not allowed, so the work may not commit
+     * @throws \LogicException when a transaction is open, so the work may not commit
      */
     public static function dispatchEach(
         EventDispatcherInterface $dispatcher,
@@ -72,14 +67,10 @@ final class FailOpenEventDispatch
         object $event,
         string $eventName,
         array $context = [],
-        bool $allowOpenTransaction = false,
     ): array {
-        if (!$allowOpenTransaction) {
-            // A listener would hear of work that may yet roll back, and a database failure in one
-            // would be swallowed while the open transaction is already lost. Dispatch after the
-            // outermost commit instead.
-            self::refuseInsideTransaction($eventName);
-        }
+        // A listener would hear of work that may yet roll back, and a database failure in one would
+        // be swallowed while the open transaction is already lost. Dispatch after the outermost commit.
+        self::refuseInsideTransaction($eventName);
         if (!$dispatcher instanceof ListenerRegistry) {
             // A dispatcher that can't list its listeners is called whole; the first failure stops it.
             try {
@@ -89,8 +80,17 @@ final class FailOpenEventDispatch
                 return [self::failed($logger, $eventName, self::resolveListenerClass($e), $e, $context)];
             }
         }
+        try {
+            $listeners = $dispatcher->getListeners($eventName);
+        } catch (\RuntimeException | CryptoGenException $e) {
+            // A lazy listener ([factory, method]) is built while the listeners are listed. When its
+            // factory fails, none of them can be called: one failure, as for a dispatcher that can't
+            // list its listeners, so the saved work is still reported as saved.
+            self::forgetListenerList($dispatcher, $eventName);
+            return [self::failed($logger, $eventName, self::resolveListenerClass($e), $e, $context)];
+        }
         $failures = [];
-        foreach ($dispatcher->getListeners($eventName) as $listener) {
+        foreach ($listeners as $listener) {
             // With an event name, each entry is one listener; only without one does it nest by event.
             if (!is_callable($listener)) {
                 continue;
@@ -104,14 +104,27 @@ final class FailOpenEventDispatch
                 $listener($event, $eventName, $dispatcher);
             } catch (\RuntimeException | CryptoGenException $e) {
                 $failures[] = self::failed($logger, $eventName, self::describe($listener), $e, $context);
-                if ($allowOpenTransaction) {
-                    // A later listener's defect would roll back the caller's save, so the first failure
-                    // stops the run, as a whole dispatch does.
-                    break;
-                }
             }
         }
         return $failures;
+    }
+
+    /**
+     * Symfony's dispatcher caches an event's listener list as empty before it builds the lazy
+     * listeners, and keeps that empty list when a factory throws, so every later dispatch of the
+     * event would find no listeners even once the factory works. This clears the cache, so the next
+     * dispatch builds them again. Symfony has no public call that clears it without building the
+     * lazy listeners, hence the bound closure; it touches only Symfony's own dispatcher.
+     */
+    private static function forgetListenerList(ListenerRegistry $dispatcher, string $eventName): void
+    {
+        if (!$dispatcher instanceof EventDispatcher) {
+            return;
+        }
+        $forget = \Closure::bind(static function (EventDispatcher $dispatcher, string $eventName): void {
+            unset($dispatcher->sorted[$eventName], $dispatcher->optimized[$eventName]);
+        }, null, EventDispatcher::class);
+        $forget($dispatcher, $eventName);
     }
 
     /**

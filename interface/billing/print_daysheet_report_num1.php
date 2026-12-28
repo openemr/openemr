@@ -22,6 +22,8 @@ use OpenEMR\Billing\DaySheet\DaySheetTotals;
 use OpenEMR\Billing\DaySheet\SlotTotals;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -127,11 +129,11 @@ if (!isset($_GET["mode"])) {
 
                 $all4 = array_natsort($ret, 'pid', 'fulname', 'asc');
 
-                if (filter_input(INPUT_POST, 'end_of_day_provider_only', FILTER_VALIDATE_INT) === 1) {
+                if (InputInt::of(CurrentRequest::get()->request, 'end_of_day_provider_only') === 1) {
                     $run_provider = 1;
                 }
 
-                if (filter_input(INPUT_POST, 'end_of_day_totals_only', FILTER_VALIDATE_INT) === 1) {
+                if (InputInt::of(CurrentRequest::get()->request, 'end_of_day_totals_only') === 1) {
                     $totals_only = 1;
                 }
 

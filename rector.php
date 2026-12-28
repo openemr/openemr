@@ -23,11 +23,16 @@ use OpenEMR\Rector\Rules\SafeIdenticalOverEqualRector;
 use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
+use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
-use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
+use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
 use Rector\Config\RectorConfig;
+use Rector\DeadCode\Rector\ClassMethod\RemoveReturnTagIncompatibleWithNativeTypeRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUselessUnionReturnDocblockRector;
+use Rector\DeadCode\Rector\If_\ReduceAlwaysFalseIfOrRector;
 use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
+use Rector\Php83\Rector\ClassConst\AddTypeToConstRector;
 use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
 use Rector\Symfony\CodeQuality\Rector\BinaryOp\ResponseStatusCodeRector;
 use Rector\Symfony\CodeQuality\Rector\Class_\EventSubscriberMethodReturnVoidRector;
@@ -102,6 +107,9 @@ return RectorConfig::configure()
         // SafeIdenticalOverEqualRector runs instead until Rector handles this:
         // https://github.com/openemr/openemr/issues/16668
         UseIdenticalOverEqualWithSameTypeRector::class,
+        // Typed class constants touch about 1,068 files, so they land in batches:
+        // https://github.com/openemr/openemr/issues/16767
+        AddTypeToConstRector::class,
         // The Firehed container compiler inlines closure source code into the
         // compiled container; first-class callables have no closure body to
         // extract, so this rule breaks container compilation for definitions
@@ -193,6 +201,15 @@ return RectorConfig::configure()
         // a breaking change and gets its own PR, which removes these skips.
         AddVoidReturnTypeWhereNoReturnRector::class,
         ReturnTypeFromStrictTypedPropertyRector::class,
+        // These files search values whose types are not known at the call,
+        // so a strict search could miss matches the loose one finds. Remove
+        // the skip once the inputs are typed at their source:
+        // https://github.com/openemr/openemr/issues/16947
+        StrictArraySearchRector::class => [
+            __DIR__ . '/src/Billing/EdiHistory/X12File.php',
+            __DIR__ . '/src/Gacl/GaclApi.php',
+            __DIR__ . '/src/Services/PatientIssuesService.php',
+        ],
     ])
     ->withCache(
         // ensure file system caching is used instead of in-memory
@@ -219,15 +236,15 @@ return RectorConfig::configure()
     )
     // FIXME rector should pick the php version from composer.json
     // but that doesn't seem to be working, so hard-coding for now.
-    ->withPhpVersion(PhpVersion::PHP_82)
+    ->withPhpVersion(PhpVersion::PHP_83)
     ->withRules([
         AddClosureNeverReturnTypeRector::class,
         AddMethodCallBasedStrictParamTypeRector::class,
         AddParamTypeBasedOnPHPUnitDataProviderRector::class,
         AddReturnTypeDeclarationFromYieldsRector::class,
-        CallUserFuncArrayToVariadicRector::class,
         CatchExceptionToThrowableRector::class,
         ClosureReturnTypeRector::class,
+        CommonNotEqualRector::class,
         ConsolidateImportsRector::class,
         FilterInputToRequestRector::class,
         IfElseIfChainToMatchRector::class,
@@ -235,7 +252,10 @@ return RectorConfig::configure()
         KnownMagicClassMethodTypeRector::class,
         NarrowObjectReturnTypeRector::class,
         OEGlobalsBagTypedGettersRector::class,
+        ReduceAlwaysFalseIfOrRector::class,
         RemoveAlwaysTrueIfConditionRector::class,
+        RemoveReturnTagIncompatibleWithNativeTypeRector::class,
+        RemoveUselessUnionReturnDocblockRector::class,
         RemoveUselessDocblockSummaryRector::class,
         SafeIdenticalOverEqualRector::class,
         StrictBase64DecodeToConstantTimeRector::class,
@@ -249,9 +269,9 @@ return RectorConfig::configure()
         symfonyCodeQuality: true,
     )
     ->withDeadCodeLevel(30)
-    ->withCodeQualityLevel(27)
-    ->withCodingStyleLevel(0)
+    ->withCodeQualityLevel(31)
+    ->withCodingStyleLevel(17)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
-    ->withTypeCoverageLevel(22)
+    ->withTypeCoverageLevel(23)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationDocblocksLevel.php shows the docblock levels
     ->withTypeCoverageDocblockLevel(0);

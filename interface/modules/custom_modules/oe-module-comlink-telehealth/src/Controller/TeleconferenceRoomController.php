@@ -780,6 +780,9 @@ class TeleconferenceRoomController
      */
     public function getTeleHealthFrontendSettingsAction($queryVars)
     {
+        // Pages load this with a script tag, and browsers refuse to run a script
+        // served as HTML when the response says X-Content-Type-Options: nosniff.
+        (new Response(headers: ['Content-Type' => 'text/javascript; charset=utf-8']))->sendHeaders();
         echo $this->settingsController->renderFrontendSettings($this->isPatient);
     }
 
@@ -1244,7 +1247,7 @@ class TeleconferenceRoomController
     /**
      * @return array|null
      */
-    private function initalizeTelehealthSession($pc_eid, $user_id, $encounter, $pid)
+    private function initalizeTelehealthSession($pc_eid, $user_id, $encounter, $pid): ?array
     {
         $telehealthSession = $this->sessionRepository->getSessionByAppointmentId($pc_eid);
         if (empty($telehealthSession)) {
@@ -1463,19 +1466,17 @@ class TeleconferenceRoomController
 
     /**
      * @param $user - a user as returned from UserService
-     * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
-    private function getOrCreateTelehealthProvider($user)
+    private function getOrCreateTelehealthProvider($user): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         return $this->provisioningService->getOrCreateTelehealthProvider($user);
     }
 
     /**
-     * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
-    private function getOrCreateTelehealthPatient($patient)
+    private function getOrCreateTelehealthPatient($patient): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         return $this->provisioningService->getOrCreateTelehealthPatient($patient);
     }

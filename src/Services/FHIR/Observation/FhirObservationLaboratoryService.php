@@ -265,7 +265,6 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
         $low = $ranges[0] ?? null;
         $high = $ranges[1] ?? null;
         if (isset($low) && isset($high)) {
-
             $referenceRange = new FHIRObservationReferenceRange();
             $referenceRange->setLow(UtilsService::createQuantity($low, $dataRecord['units'], $dataRecord['units']));
             $referenceRange->setHigh(UtilsService::createQuantity($high, $dataRecord['units'], $dataRecord['units']));

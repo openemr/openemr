@@ -157,7 +157,7 @@ class RuleManager
      * @param int $pid
      * @return ?Rule
      */
-    public function getRule($id, $pid = 0)
+    public function getRule($id, $pid = 0): ?\OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\Rule
     {
         $ruleResult = sqlQuery(
             self::SQL_RULE_DETAIL . " WHERE id = ? AND pid = ?",
@@ -190,11 +190,11 @@ class RuleManager
     private function fillRuleTypes(Rule $rule, $ruleResult): void
     {
         if ($ruleResult['active_alert_flag'] == 1) {
-            $rule->addRuleType(RuleType::from(RuleType::ActiveAlert));
+            $rule->addRuleType(RuleType::from(RuleType::ACTIVE_ALERT));
         }
 
         if ($ruleResult['passive_alert_flag'] == 1) {
-            $rule->addRuleType(RuleType::from(RuleType::PassiveAlert));
+            $rule->addRuleType(RuleType::from(RuleType::PASSIVE_ALERT));
         }
 
         // not yet supported
@@ -207,7 +207,7 @@ class RuleManager
         }
 
         if ($ruleResult['patient_reminder_flag'] == 1) {
-            $rule->addRuleType(RuleType::from(RuleType::PatientReminder));
+            $rule->addRuleType(RuleType::from(RuleType::PATIENT_REMINDER));
         }
     }
 
@@ -325,7 +325,7 @@ class RuleManager
      * @param string $guid
      * @return ?RuleTargetActionGroup
      */
-    public function getRuleTargetActionGroups($rule, $guid)
+    public function getRuleTargetActionGroups($rule, $guid): ?\OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleTargetActionGroup
     {
         $criterion = $this->getRuleTargetCriteria($rule, $guid);
         $actions = $this->getRuleAction($rule, $guid);
@@ -471,7 +471,7 @@ class RuleManager
      * @param string $guid
      * @return ?RuleAction
      */
-    public function getRuleAction($rule, $guid)
+    public function getRuleAction($rule, $guid): ?\OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleAction
     {
         $result = sqlQuery(self::SQL_RULE_ACTION_BY_GUID, [$guid]);
 
@@ -688,9 +688,9 @@ class RuleManager
     public function getAllowedTargetCriteriaTypes(): array
     {
         $allowed = [];
-        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::lifestyle);
-        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::custom);
-        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::custom_bucket);
+        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::LIFESTYLE);
+        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::CUSTOM);
+        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::CUSTOM_BUCKET);
         return $allowed;
     }
 

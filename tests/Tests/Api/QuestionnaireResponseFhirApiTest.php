@@ -162,7 +162,7 @@ final class QuestionnaireResponseFhirApiTest extends TestCase
         );
         $ids = $this->bundleIds($bundle);
         $this->assertContains($this->idA, $ids);
-        $this->assertNotContains($this->idB, $ids, 'A patient search must not return another patient\'s response');
+        $this->assertNotContains($this->idB, $ids, "A patient search must not return another patient's response");
     }
 
     /**

@@ -89,14 +89,12 @@ final readonly class TaskManager implements TaskCommands
         // Done or cancelled, a repeating task hands the repeat on to the next copy. The close is
         // saved either way: if the copy can't be made now, the task keeps its repeat and the
         // background sweep makes the copy (repeatClosed()).
-        if ($outcome->isSaved() && self::repeatsWhen($action->target()) && $task->recurrence !== null) {
+        if ($outcome->isSaved() && $task->recurrence !== null && self::repeatsWhen($action->target())) {
             try {
-                // A listener that failed for the copy is reported as the close's own would be, even
-                // if taking the repeat off then fails: that is left for the sweep, which finds the copy.
-                if ($this->next($task, $actor) === TaskWriteOutcome::DoneListenerFailed) {
+                // A listener that failed for the copy is reported as the close's own would be.
+                if ($this->repeat($task->uuid, $version + 1, $actor, $actor->userId) === TaskWriteOutcome::DoneListenerFailed) {
                     $outcome = TaskWriteOutcome::DoneListenerFailed;
                 }
-                $this->tasks->update($task->uuid, ['recurrence' => null], $actor->userId, $version + 1);
             } catch (\DomainException | SqlQueryException) {
                 // The close is saved; the copy is left for the sweep, which logs why if it still can't.
             }
@@ -139,9 +137,9 @@ final readonly class TaskManager implements TaskCommands
             return false;
         }
         $this->changed($task, $status->value, null);
-        if ($repeat && self::repeatsWhen($status)) {
+        if ($repeat && $task->recurrence !== null && self::repeatsWhen($status)) {
             try {
-                $this->repeat($task, $task->version + 1, null, null);
+                $this->repeat($task->uuid, $task->version + 1, null, null);
             } catch (\DomainException | SqlQueryException) {
                 // Left for the sweep, as in act().
             }
@@ -190,7 +188,7 @@ final readonly class TaskManager implements TaskCommands
         try {
             // Taken off as whoever closed it (its last change), as when the copy is made straight away:
             // the bookkeeping doesn't make the requester's own close look like someone else's change.
-            return $this->repeat($task, $task->version, null, $task->updatedBy);
+            return $this->repeat($task->uuid, $task->version, null, $task->updatedBy) !== null;
         } catch (\DomainException $e) {
             // Only a lasting refusal ends the series: nothing to copy, no patient to copy it for, a
             // task now owned outside the practice, or one now part of another task.
@@ -379,13 +377,22 @@ final readonly class TaskManager implements TaskCommands
         if ($version !== $task->version) {
             return TaskWriteOutcome::Conflict;
         }
+        // The series' day is the due date's, unless the day is unchanged on a task that already
+        // repeats by months: then it is the day the series is on (seriesDay()), so a copy due on a
+        // short month's last day keeps the day its series started on, and one from before the day
+        // was kept, on a month's last day, stays there. A task starting to repeat takes its own day.
+        $day = self::dayOf($due);
         if ($due !== null && $task->due !== null && $due->format('Y-m-d') === $task->due->format('Y-m-d')) {
             $due = $task->due;
+            if ($task->recurrence?->byMonths() === true) {
+                $day = $recurrence?->seriesDay($task->due, $task->recurrenceDay) ?? $day;
+            }
         }
         return $this->update($task, [
             'priority' => $priority->value,
             'due_date' => $due?->format(self::DB_FORMAT),
             'recurrence' => $recurrence?->value,
+            'recurrence_day' => self::seriesDay($recurrence, $day),
         ], $actor, $version, null);
     }
 
@@ -427,6 +434,22 @@ final readonly class TaskManager implements TaskCommands
      */
     private function insert(NewTask $task, ?TaskActor $actor, ?string $source = null, ?TaskActor $requester = null): TaskCreated
     {
+        $created = $this->store($task, $actor, $source, $requester);
+        $told = $this->tell($created, TaskCreatedEvent::EVENT_NAME);
+        return new TaskCreated($created->taskUuid, $told ? TaskWriteOutcome::Done : TaskWriteOutcome::DoneListenerFailed);
+    }
+
+    /**
+     * Stores a new task, as insert() does, without telling listeners: the caller tells them once it
+     * is committed. Returns the event to tell them with.
+     *
+     * @param ?string $source what it was opened for, when OpenEMR or a module opened it
+     * @param ?TaskActor $requester who asked for it, when not the actor
+     * @throws \DomainException when the patient, owner or queue named doesn't exist
+     * @throws SqlQueryException when the database refuses it, as for a source that has its task already
+     */
+    private function store(NewTask $task, ?TaskActor $actor, ?string $source, ?TaskActor $requester): TaskCreatedEvent
+    {
         $requester ??= $actor;
         if ($task->patientId !== null && $this->list->patientName($task->patientId) === null) {
             throw new \DomainException('There is no patient ' . $task->patientId);
@@ -453,13 +476,31 @@ final readonly class TaskManager implements TaskCommands
             'authored_on' => $this->clock->now()->format(self::DB_FORMAT),
             'due_date' => $task->due?->format(self::DB_FORMAT),
             'recurrence' => $task->recurrence?->value,
+            'recurrence_day' => self::seriesDay($task->recurrence, $task->recurrenceDay ?? self::dayOf($task->due)),
             'source' => $source,
         ], $task->patientId, $actor?->userId);
-        $told = $this->tell(
-            new TaskCreatedEvent($uuid, $task->patientId, $owner?->userId, $task->queue, $actor?->userId),
-            TaskCreatedEvent::EVENT_NAME
-        );
-        return new TaskCreated($uuid, $told ? TaskWriteOutcome::Done : TaskWriteOutcome::DoneListenerFailed);
+        return new TaskCreatedEvent($uuid, $task->patientId, $owner?->userId, $task->queue, $actor?->userId);
+    }
+
+    /**
+     * The day of the month a series is due on, as stored (task.recurrence_day): only for a calendar-month
+     * repeat, which goes back to it after a shorter month.
+     */
+    private static function seriesDay(?TaskRecurrence $recurrence, ?int $day): ?string
+    {
+        return $recurrence !== null && $recurrence->byMonths() && $day !== null ? (string)$day : null;
+    }
+
+    /** A no-due series' day: the day of the month it was closed on, for a series repeating by months. */
+    private static function noDueDay(TaskRecurrence $recurrence, \DateTimeImmutable $closedAt): ?int
+    {
+        return $recurrence->byMonths() ? (int)$closedAt->format('j') : null;
+    }
+
+    /** The day of the month of a due date, or null for none. */
+    private static function dayOf(?\DateTimeImmutable $due): ?int
+    {
+        return $due === null ? null : (int)$due->format('j');
     }
 
     /**
@@ -511,22 +552,51 @@ final readonly class TaskManager implements TaskCommands
     }
 
     /**
-     * Makes the next copy of a closed repeating task, then takes the repeat off it, at the version
-     * it has after closing. The copy is keyed to it (task.source repeat:{uuid}), so a second try
-     * after a failure finds the copy rather than making another. False when it changed meanwhile.
+     * Makes the next copy of a closed repeating task and takes the repeat off it, together, at the
+     * version it has after closing. The copy is made from the task as committed at that version,
+     * not as read before it closed, so a correction saved in between is in it; one saved after this
+     * read moves the version on, the version-checked clear misses, and the copy is rolled back with
+     * it, for the sweep to make from the task as it is then. The copy is keyed to the closed task
+     * (task.source repeat:{uuid}), so it is made once. Listeners are told of the copy after the
+     * commit; the outcome says whether one of them failed (nothing to tell when an earlier run made
+     * the copy). Null when it isn't to be repeated now: it changed meanwhile, or another request
+     * made the copy first.
      *
      * The repeat is taken off as $closedBy, whoever closed it, so the close stays theirs and not OpenEMR's.
      *
      * @throws \DomainException when the copy can't be made, as for a patient who is gone
      * @throws SqlQueryException when the database refuses the copy for another reason
      */
-    private function repeat(TaskSummary $closed, int $version, ?TaskActor $actor, ?int $closedBy): bool
+    private function repeat(string $uuid, int $version, ?TaskActor $actor, ?int $closedBy): ?TaskWriteOutcome
     {
-        if ($closed->recurrence === null) {
-            return false;
+        $closed = $this->list->task($uuid);
+        if ($closed === null || $closed->version !== $version || $closed->recurrence === null || !self::repeatsWhen($closed->status)) {
+            return null;
         }
-        $this->next($closed, $actor);
-        return $this->tasks->update($closed->uuid, ['recurrence' => null], $closedBy, $version);
+        $source = self::REPEAT_PREFIX . $closed->uuid;
+        // Made by an earlier run whose clear then failed: found, not made again.
+        [$copy, $requester] = $this->list->taskForSource($source) === null ? $this->next($closed) : [null, null];
+        try {
+            $created = $this->tasks->atomically(function () use ($closed, $copy, $requester, $actor, $source, $closedBy, $version): ?TaskCreatedEvent {
+                $created = $copy === null ? null : $this->store($copy, $actor, $source, $requester);
+                if (!$this->tasks->update($closed->uuid, ['recurrence' => null], $closedBy, $version)) {
+                    throw new TaskOvertakenException('The task changed before its repeat was handed on');
+                }
+                return $created;
+            });
+        } catch (TaskOvertakenException) {
+            return null;
+        } catch (SqlQueryException $e) {
+            // Another request stored the copy first (task.source is unique); it takes the repeat off.
+            if ($this->list->taskForSource($source) !== null) {
+                return null;
+            }
+            throw $e;
+        }
+        if ($created === null || $this->tell($created, TaskCreatedEvent::EVENT_NAME)) {
+            return TaskWriteOutcome::Done;
+        }
+        return TaskWriteOutcome::DoneListenerFailed;
     }
 
     /**
@@ -554,16 +624,15 @@ final readonly class TaskManager implements TaskCommands
     /**
      * The next copy of a repeating task just closed: the same work for the same patient, person
      * and queue, due one interval on, keyed to the closed one so it is made once. A task made
-     * through the API without a description isn't repeated. The copy's outcome: whether a listener
-     * failed for it.
+     * through the API without a description isn't repeated.
      *
+     * @return array{NewTask, ?TaskActor} the copy, and who it is asked for by
      * @throws \DomainException when the copy can't be made, as for a patient who is gone
-     * @throws SqlQueryException when the database refuses the copy
      */
-    private function next(TaskSummary $closed, ?TaskActor $actor): TaskWriteOutcome
+    private function next(TaskSummary $closed): array
     {
         if ($closed->recurrence === null) {
-            return TaskWriteOutcome::Done;
+            throw new \DomainException('A task that does not repeat has no next copy');
         }
         if ($closed->description === null) {
             // An API client cleared it: there is nothing to copy, and the sweep says so in the log.
@@ -588,13 +657,20 @@ final readonly class TaskManager implements TaskCommands
         $ownerUserId = array_key_exists('ownerUserId', $base) ? $base['ownerUserId'] : $closed->ownerUserId;
         $owner = $ownerUserId === null ? null : $this->list->actor($ownerUserId);
         // Asked for by whoever asked for the series, so it stays in their "I asked for" and can go
-        // back to them; the closer, when that person isn't a user here who signs in.
+        // back to them; the closer, when that person isn't a user here who signs in. The closer is
+        // read from the close itself, so a copy the sweep makes later, with no one acting, still
+        // goes back to them, and one edited since doesn't go to whoever edited it.
+        $closing = $this->list->closing($closed->uuid);
+        // When it was closed, read once, so the copy's due date and its series day agree on the day
+        // even when there is no close to read and midnight passes between them.
+        $closedAt = $closing->at ?? $this->clock->now();
         $requester = $closed->requesterUserId === null ? null : $this->list->actor($closed->requesterUserId);
-        return $this->insertOnce(new NewTask(
+        $requester ??= $closing?->byUserId === null ? null : $this->list->actor($closing->byUserId);
+        return [new NewTask(
             $closed->description,
             $closed->patientId,
             $priority,
-            $this->nextDueOf($closed) ?? throw new \DomainException('The next one would be due past the year 9999'),
+            $this->nextDueOf($closed, $closedAt) ?? throw new \DomainException('The next one would be due past the year 9999'),
             // Someone who has left can't be given the next one, nor can a queue since retired.
             $owner?->userId,
             $queue === null ? null : $this->activeQueue($queue),
@@ -602,19 +678,32 @@ final readonly class TaskManager implements TaskCommands
             $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusType : null,
             $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusUuid : null,
             recurrence: $closed->recurrence,
-        ), $actor, self::REPEAT_PREFIX . $closed->uuid, $requester)->outcome;
+            // Worked out from the closed task, so a copy of a task from before the day was kept, or
+            // one whose due date was moved, doesn't take the shortened day it lands on. A task with no
+            // due date is on the day it was closed, as that day's number (April 30 is the 30th, not
+            // month-end), not the copy's shortened one.
+            recurrenceDay: $closed->due === null
+                ? self::noDueDay($closed->recurrence, $closedAt)
+                : $closed->recurrence->seriesDay($closed->due, $closed->recurrenceDay),
+        ), $requester];
     }
 
     /**
      * When a repeating task's next copy is due, or null when it has no repeat or that day is past
      * what a datetime column holds (the year 9999), so the series ends there.
      */
-    private function nextDueOf(TaskSummary $task): ?\DateTimeImmutable
+    private function nextDueOf(TaskSummary $task, ?\DateTimeImmutable $closedAt = null): ?\DateTimeImmutable
     {
         if ($task->recurrence === null) {
             return null;
         }
-        $due = $task->recurrence->nextDue($task->due, $this->clock->now());
+        $now = $this->clock->now();
+        // A task with no due date repeats from when it was closed, on that day of the month, so a copy
+        // made later (by the sweep, or just after midnight) is due as one made at the close would be;
+        // still never already overdue.
+        $due = $task->due === null
+            ? $task->recurrence->nextDue($closedAt ?? $now, $now, self::noDueDay($task->recurrence, $closedAt ?? $now))
+            : $task->recurrence->nextDue($task->due, $now, $task->recurrence->seriesDay($task->due, $task->recurrenceDay));
         return (int)$due->format('Y') > 9999 ? null : $due;
     }
 

@@ -56,7 +56,6 @@ class System
      *
      * Returns the process ID if successful, false otherwise.
      *
-     * @param $command
      * @return false|mixed
      */
     public function run_node_background_process($command)

@@ -284,7 +284,6 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
      *
      * @param  array   $dataRecord The source OpenEMR data record
      * @param bool $encode Indicates if the returned resource is encoded into a string. Defaults to false.
-     * @return FHIRCondition|string
      */
     public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRCondition|string
     {

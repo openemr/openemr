@@ -6,7 +6,7 @@
  * @package OpenEMR
  * @author Brady Miller <brady.g.miller@gmail.com>
  * @author Michael A. Smith <michael@opencoreemr.com>
- * @copyright (C) 2017 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2017 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @link https://www.open-emr.org
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3

@@ -616,7 +616,7 @@ class X12File
             $seg_text = $segment_ar[$i] ?? '';
             $sn = substr((string) $seg_text, 0, 4);
             // skip over segments that are not envelope boundaries or identifiers
-            if (!in_array(substr($sn, 0, 3), $chk_segs)) {
+            if (!in_array(substr($sn, 0, 3), $chk_segs, true)) {
                 continue;
             }
 
@@ -1301,7 +1301,7 @@ class X12File
         if ($file_text) {
             // need to validate file edih_file_text($file_text, $type=false, $delimiters=false, $segments=false)
             $vars = $this->edih_file_text($file_text, true, true, false);
-            if (is_array($vars) && count($vars)) {
+            if (count($vars)) {
                 $f_str = $file_text;
                 $dt = $vars['delimiters']['t'] ?? '';
                 $de = $vars['delimiters']['e'] ?? '';

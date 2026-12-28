@@ -56,7 +56,7 @@ $remoteTracker = new X12RemoteTracker();
 $claim_files = $remoteTracker->fetchAll();
 $response = new stdClass();
 $response->data = [];
-foreach ($claim_files as $claim_file) {
+foreach ($claim_files ?? [] as $claim_file) {
     $element = new stdClass();
     $fileId = is_array($claim_file) ? ($claim_file['id'] ?? null) : null;
     $element->id = is_numeric($fileId) ? (int) $fileId : 0;

@@ -33,7 +33,11 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
 {
     use FaxDocumentDisposalTrait;
 
-    const debugLogging = false; // Set to true to enable detailed debug logging in error_log
+    public const DEBUG_LOGGING = false; // Set to true to enable detailed debug logging in error_log
+
+    // Deprecated aliases for the old constant names.
+    #[\Deprecated('use SignalWireClient::DEBUG_LOGGING; a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public const debugLogging = self::DEBUG_LOGGING; // phpcs:ignore Generic.NamingConventions.UpperCaseConstantName.ClassConstantNotUpperCase -- deprecated alias
     /** Max faxes to pull from the SignalWire API in a single check. */
     private const FAX_LIST_LIMIT = 100;
 
@@ -60,8 +64,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     public function __construct(
         Request $request,
         private readonly LoggerInterface $logger,
-    )
-    {
+    ) {
         // Initialize properties before calling parent (like other controllers)
         $globals = OEGlobalsBag::getInstance();
         $this->crypto = ServiceContainer::getCrypto();
@@ -72,9 +75,11 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             $this->credentials = $this->getCredentials();
 
             // Initialize SignalWire client only if credentials are complete
-            if (!empty($this->credentials['space_url']) &&
+            if (
+                !empty($this->credentials['space_url']) &&
                 !empty($this->credentials['project_id']) &&
-                !empty($this->credentials['api_token'])) {
+                !empty($this->credentials['api_token'])
+            ) {
                 $this->client = new Client(
                     $this->credentials['project_id'],
                     $this->credentials['api_token'],
@@ -104,7 +109,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         // Ensure 'from' fax number is always in E.164 format
         $this->faxNumber = $this->formatPhone($credentials['fax_number'] ?? '');
 
-        // if ($this::debugLogging) error_log("SignalWireClient.getCredentials(): DEBUG - faxNumber after E.164 formatting: " . ($this->faxNumber ?: 'EMPTY'));
+        // if ($this::DEBUG_LOGGING) error_log("SignalWireClient.getCredentials(): DEBUG - faxNumber after E.164 formatting: " . ($this->faxNumber ?: 'EMPTY'));
 
         return $credentials;
     }
@@ -167,7 +172,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         $user = $this::getLoggedInUser();
 
         // DEBUG: Log parameters received in sendFax
-        if ($this::debugLogging) {
+        if ($this::DEBUG_LOGGING) {
             error_log("SignalWireClient.sendFax(): DEBUG - Received file path: " . $file);
             error_log("SignalWireClient.sendFax(): DEBUG - isContent: " . ($isContent ?? 'EMPTY'));
             error_log("SignalWireClient.sendFax(): DEBUG - isDocuments: " . $isDocuments);
@@ -175,7 +180,9 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             error_log("SignalWireClient.sendFax(): DEBUG - File exists: " . (!empty($file) && file_exists($file) ? 'YES' : 'NO'));
         }
         if (!empty($file) && file_exists($file)) {
-            if ($this::debugLogging) error_log("SignalWireClient.sendFax(): DEBUG - File size: " . filesize($file) . " bytes");
+            if ($this::DEBUG_LOGGING) {
+                error_log("SignalWireClient.sendFax(): DEBUG - File size: " . filesize($file) . " bytes");
+            }
         }
 
         // A number that doesn't parse formats to ''. Refuse it before anything
@@ -291,7 +298,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             try {
                 // Send fax via SignalWire REST API
                 // The SDK expects: create($options) where options is an array with 'to', 'from', 'mediaUrl'
-                if ($this::debugLogging) {
+                if ($this::DEBUG_LOGGING) {
                     error_log("SignalWireClient.sendFax(): DEBUG - About to call SignalWire fax create");
                     error_log("SignalWireClient.sendFax(): DEBUG - to={$phone}, from={$this->faxNumber}");
                     error_log("SignalWireClient.sendFax(): DEBUG - mediaUrl={$mediaUrl}");
@@ -306,7 +313,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
                 // Stateless: SignalWire is the system of record. The sent fax is NOT
                 // persisted to oe_faxsms_queue (only etherFAX uses that table); it
                 // shows in the live outbound list on the next poll.
-                if ($this::debugLogging) {
+                if ($this::DEBUG_LOGGING) {
                     error_log("SignalWireClient.sendFax(): DEBUG - SignalWire accepted fax sid=" . ($fax->sid ?? '') . " status=" . ($fax->status ?? ''));
                 }
 
@@ -407,7 +414,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             $payload = json_encode(['f' => $name, 'site' => $siteId, 'exp' => time() + $ttl]);
             // @phpstan-ignore method.deprecated (needs OTP conversion)
             $token = $this->crypto->encryptStandard((string)$payload);
-            if (!is_string($token) || $token === '') {
+            if ($token === '') {
                 @unlink($path);
                 error_log("SignalWireClient.uploadFileForFax(): ERROR - Token encryption failed");
                 return null;
@@ -417,7 +424,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
                 . '?site=' . urlencode((string)$siteId)
                 . '&t=' . urlencode($token);
 
-            if ($this::debugLogging) {
+            if ($this::DEBUG_LOGGING) {
                 error_log("SignalWireClient.uploadFileForFax(): DEBUG - staged {$path}");
                 error_log("SignalWireClient.uploadFileForFax(): DEBUG - mediaUrl {$mediaUrl}");
             }
@@ -443,8 +450,10 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             $faxes = $this->client->fax->v1->faxes->read(['dateCreatedAfter' => $since], self::FAX_LIST_LIMIT);
             $count = 0;
             foreach ($faxes as $fax) {
-                if ((($fax->direction ?? '') === 'inbound')
-                    && in_array($fax->status ?? '', self::TERMINAL_FAX_STATUSES, true)) {
+                if (
+                    (($fax->direction ?? '') === 'inbound')
+                    && in_array($fax->status ?? '', self::TERMINAL_FAX_STATUSES, true)
+                ) {
                     $count++;
                 }
             }
@@ -642,7 +651,9 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
                     self::FAX_LIST_LIMIT
                 );
 
-                if ($this::debugLogging) error_log("SignalWireClient.getPending(): DEBUG - Found " . count($faxes) . " faxes upstream");
+                if ($this::DEBUG_LOGGING) {
+                    error_log("SignalWireClient.getPending(): DEBUG - Found " . count($faxes) . " faxes upstream");
+                }
 
                 foreach ($faxes as $fax) {
                     $sid = (string)($fax->sid ?? '');
@@ -658,7 +669,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
                         ? $fax->dateCreated->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format('M j, Y g:i:sa T')
                         : '';
 
-                    if ($this::debugLogging) {
+                    if ($this::DEBUG_LOGGING) {
                         error_log("SignalWireClient.getPending(): DEBUG - sid={$sid} dir={$direction} status={$status} pages={$numPages} from={$from} to={$to} mediaUrl=" . ($fax->mediaUrl ?? ''));
                     }
 

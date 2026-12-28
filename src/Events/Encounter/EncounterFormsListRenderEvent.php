@@ -62,10 +62,7 @@ class EncounterFormsListRenderEvent extends Event
         $this->groupId = $groupId;
     }
 
-    /**
-     * @return int|null
-     */
-    public function getGroupId()
+    public function getGroupId(): ?int
     {
         return $this->groupId;
     }

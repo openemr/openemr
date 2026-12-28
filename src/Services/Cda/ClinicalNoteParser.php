@@ -19,7 +19,7 @@ class ClinicalNoteParser
     {
     }
 
-    private function fetchPlanTypeByCode($code)
+    private function fetchPlanTypeByCode($code): ?string
     {
         // TODO fix imaging_narrative duplicate with procedure_note code in list then use the list to look up.
         $options = [

@@ -28,7 +28,7 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
 $wenoLog = new WenoLogService();
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-if ($_POST) {
+if ($_POST !== []) {
     CsrfUtils::checkCsrfInput(INPUT_POST, key: 'csrf_token', dieOnFail: true);
     unset($_POST['csrf_token']);
     foreach ($_POST as $location) {
