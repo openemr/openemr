@@ -1503,7 +1503,7 @@ class AuthorizationController implements LoggerAwareInterface
             // then patient_data.pid → patient_data.uuid. patient_data has no
             // username column.
             $uuidRow = QueryUtils::querySingleRow(
-                'SELECT pd.uuid FROM patient_access_onsite pao
+                'SELECT pd.pid, pd.uuid FROM patient_access_onsite pao
                  JOIN patient_data pd ON pao.pid = pd.pid
                  WHERE BINARY pao.portal_login_username = ?',
                 [$username],
@@ -1511,16 +1511,36 @@ class AuthorizationController implements LoggerAwareInterface
             );
         } else {
             $uuidRow = QueryUtils::querySingleRow(
-                'SELECT uuid, user_token_version FROM users WHERE BINARY username = ?',
+                'SELECT id, uuid, user_token_version FROM users WHERE BINARY username = ?',
                 [$username],
                 false
             );
         }
-        if (is_array($uuidRow) && is_string($uuidRow['uuid'] ?? null) && $uuidRow['uuid'] !== '') {
-            $userUuid = UuidRegistry::uuidToString($uuidRow['uuid']);
-            if (!$isPatient) {
-                $userTokenVersion = (int) ($uuidRow['user_token_version'] ?? 0);
+        if (is_array($uuidRow)) {
+            $uuid = $uuidRow['uuid'] ?? null;
+            if ($uuid === null || $uuid === '') {
+                // UUID is NULL - create it before capture
+                $id = $uuidRow['id'] ?? $uuidRow['pid'] ?? null;
+                if ($id !== null) {
+                    $table = $isPatient ? 'patient_data' : 'users';
+                    $idColumn = $isPatient ? 'pid' : 'id';
+                    UuidRegistry::createMissingUuidForRow($table, $idColumn, $id);
+                    $uuidRow = QueryUtils::querySingleRow(
+                        'SELECT uuid, user_token_version FROM ' . $table . ' WHERE BINARY username = ?',
+                        [$username],
+                        false
+                    );
+                    $uuid = $uuidRow['uuid'] ?? null;
+                }
             }
+            if ($uuid !== null && $uuid !== '') {
+                $userUuid = UuidRegistry::uuidToString($uuid);
+                if (!$isPatient) {
+                    $userTokenVersion = (int) ($uuidRow['user_token_version'] ?? 0);
+                }
+            }
+            // If no row or uuid still NULL after creation, fall through -
+            // password check below will handle it.
         }
 
         $auth = new AuthUtils($authType);
@@ -1965,9 +1985,6 @@ class AuthorizationController implements LoggerAwareInterface
             // Note: capture() is called inside the try block below so a missing or
             // null identity produces invalid_grant (HTTP 400) instead of a TypeError
             // escaping as HTTP 500.
-            $userUuid = $this->session->get('user_uuid');
-            $identityType = $this->session->get('user_identity_type');
-            $userTokenVersion = $this->session->get('user_token_version');
         }
         $leagueRequest = $this->convertHttpRestRequestToServerRequest($request);
         // TODO: explore why we create the request again...
@@ -2389,12 +2406,15 @@ class AuthorizationController implements LoggerAwareInterface
             [UuidRegistry::uuidToBytes($userUuid)],
             false
         );
-        $this->session->set('user_token_version', is_array($versionRow) ? (int) ($versionRow['user_token_version'] ?? 0) : 0);
+        if (!is_array($versionRow)) {
+            throw OAuthServerException::invalidGrant('EHR skip-login: user row not found for uuid ' . $userUuid);
+        }
+        $this->session->set('user_token_version', (int) ($versionRow['user_token_version'] ?? 0));
 
         // EHR skip-login must not proceed without a capture. If the staff row or
         // its token version cannot be read, fail closed rather than issuing tokens
         // with no revocation baseline.
-        if (!is_string($userUuid) || $userUuid === '') {
+        if ($userUuid === '') {
             throw OAuthServerException::invalidGrant('EHR skip-login: no user identity captured');
         }
 

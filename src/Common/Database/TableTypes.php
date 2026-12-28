@@ -163,7 +163,6 @@ namespace OpenEMR\Common\Database;
  * @phpstan-type UsersRow array{
  *   id: numeric-string,
  *   uuid: ?string,
- *   user_token_version: numeric-string,
  *   username: ?string,
  *   password: ?string,
  *   authorized: ?numeric-string,
@@ -227,7 +226,8 @@ namespace OpenEMR\Common\Database;
  *   billing_facility: ?string,
  *   billing_facility_id: numeric-string,
  *   date_created: string,
- *   last_updated: string
+ *   last_updated: string,
+ *   user_token_version: numeric-string,
  * }
  *
  * @phpstan-type FormEncounterRow array{

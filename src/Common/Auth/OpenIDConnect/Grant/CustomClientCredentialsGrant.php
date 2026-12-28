@@ -90,6 +90,14 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
             // we want to grab our system user
             $systemUser = $this->userService->getSystemUser();
             if (empty($systemUser['uuid'])) {
+                // Ensure the system user has a UUID in the users table before capture
+                $id = $systemUser['id'] ?? null;
+                if ($id !== null) {
+                    UuidRegistry::createMissingUuidForRow('users', 'id', $id);
+                    $systemUser = $this->userService->getSystemUser();
+                }
+            }
+            if (empty($systemUser['uuid'])) {
                 $this->logger()->error("SystemUser was missing.  System is not setup properly");
                 throw OAuthServerException::serverError("Server was not properly setup");
             }

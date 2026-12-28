@@ -56,6 +56,16 @@ class CustomPasswordGrant extends PasswordGrant
      */
     private $validatedUser = null;
 
+    /**
+     * Memoized validateClient() result, keyed by spl_object_id($request).
+     * The parent grant re-calls validateClient() inside the transaction;
+     * caching prevents a redundant DB query that could read a stale
+     * token version if the client is revoked between the two calls.
+     *
+     * @var array<int, ClientEntity>
+     */
+    private array $validateClientMemo = [];
+
     public function __construct(
         private readonly SessionInterface $session,
         UserRepositoryInterface $userRepository,
@@ -117,7 +127,7 @@ class CustomPasswordGrant extends PasswordGrant
             // then patient_data.pid → patient_data.uuid. patient_data has no
             // username column.
             $uuidRow = QueryUtils::querySingleRow(
-                'SELECT pd.uuid FROM patient_access_onsite pao
+                'SELECT pd.pid, pd.uuid FROM patient_access_onsite pao
                  JOIN patient_data pd ON pao.pid = pd.pid
                  WHERE BINARY pao.portal_login_username = ?',
                 [$username],
@@ -125,24 +135,35 @@ class CustomPasswordGrant extends PasswordGrant
             );
         } else {
             $uuidRow = QueryUtils::querySingleRow(
-                'SELECT uuid FROM users WHERE BINARY username = ?',
+                'SELECT id, uuid FROM users WHERE BINARY username = ?',
                 [$username],
                 false
             );
         }
-        if (!is_array($uuidRow) || !is_string($uuidRow['uuid'] ?? null) || $uuidRow['uuid'] === '') {
-            // Unknown username: still run password verification so timing
-            // does not reveal whether the account exists.
-            $dummyPassword = $password;
-            // Map grant role to the AuthUtils authentication mode: patient uses
-            // the portal-api path (confirmPatientPassword), staff uses api.
-            $authMode = $isPatient ? 'portal-api' : 'api';
-            $auth = new AuthUtils($authMode);
-            $auth->confirmPassword($username, $dummyPassword, $email ?? '');
-            throw OAuthServerException::invalidGrant('Failed Authentication');
+        if (is_array($uuidRow)) {
+            $uuid = $uuidRow['uuid'] ?? null;
+            if ($uuid === null || $uuid === '') {
+                // UUID is NULL - create it before capture
+                $id = $uuidRow['id'] ?? $uuidRow['pid'] ?? null;
+                if ($id !== null) {
+                    $table = $isPatient ? 'patient_data' : 'users';
+                    $idColumn = $isPatient ? 'pid' : 'id';
+                    UuidRegistry::createMissingUuidForRow($table, $idColumn, $id);
+                    $uuidRow = QueryUtils::querySingleRow(
+                        'SELECT uuid FROM ' . $table . ' WHERE BINARY username = ?',
+                        [$username],
+                        false
+                    );
+                    $uuid = $uuidRow['uuid'] ?? null;
+                }
+            }
+            if ($uuid !== null && $uuid !== '') {
+                $userUuid = UuidRegistry::uuidToString($uuid);
+                UserTokenVersionGuard::capture($userUuid, $isPatient ? 'patient' : 'staff');
+            }
+            // If no row or uuid still NULL after creation, fall through -
+            // password check below will handle it.
         }
-        $userUuid = UuidRegistry::uuidToString($uuidRow['uuid']);
-        UserTokenVersionGuard::capture($userUuid, $isPatient ? 'patient' : 'staff');
 
         $user = $this->userRepository->getCustomUserEntityByUserCredentials(
             $userrole,
@@ -186,6 +207,11 @@ class CustomPasswordGrant extends PasswordGrant
 
     protected function validateClient(ServerRequestInterface $request)
     {
+        $requestKey = spl_object_id($request);
+        if (isset($this->validateClientMemo[$requestKey])) {
+            return $this->validateClientMemo[$requestKey];
+        }
+
         $tokenVersion = $this->readTokenVersion($request);
         $client = parent::validateClient($request);
         if (!($client instanceof ClientEntity)) {
@@ -205,6 +231,7 @@ class CustomPasswordGrant extends PasswordGrant
             throw OAuthServerException::invalidClient($request);
         }
         $this->assertClientMayUseGrant($client, $this->getIdentifier(), $this->logger);
+        $this->validateClientMemo[$requestKey] = $client;
         return $client;
     }
 
