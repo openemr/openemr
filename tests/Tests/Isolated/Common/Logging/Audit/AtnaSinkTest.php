@@ -16,10 +16,12 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Logging\Audit;
 
+use Composer\Pcre\Preg;
 use DateTimeImmutable;
 use OpenEMR\Common\Logging\Audit\Atna\WriterInterface;
 use OpenEMR\Common\Logging\Audit\AtnaSink;
 use OpenEMR\Common\Logging\Audit\Event;
+use ParagonIE\ConstantTime\Base64;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -417,5 +419,35 @@ final class AtnaSinkTest extends TestCase
         $this->assertCount(4, $parts);
         $this->assertSame(255, strlen($parts[2]));
         $this->assertSame(str_repeat('a', 255), $parts[2]);
+    }
+
+    public function testCsrfTokenIsRedactedFromExportedComments(): void
+    {
+        $captured = '';
+        $writer = $this->createMock(WriterInterface::class);
+        $writer->expects($this->once())
+            ->method('writeMessage')
+            ->willReturnCallback(function (string $message) use (&$captured): bool {
+                $captured = $message;
+                return true;
+            });
+
+        $sink = new AtnaSink(
+            clock: $this->clock,
+            writer: $writer,
+            host: 'audit.example.com',
+            serverName: 'openemr.example.com',
+            serverAddress: '192.168.1.1',
+        );
+
+        $comment = base64_encode('/interface/billing/claims.php?status=all&csrf_token_form=live-secret&page=2');
+        $sink->record($this->createEvent('http-request-select', user: 'admin', comments: $comment));
+
+        $this->assertStringNotContainsString(base64_encode('live-secret'), $captured);
+        $this->assertDoesNotMatchRegularExpression('/value="[^"]*live-secret/', $captured);
+        Preg::match('/type="Comments" value="([^"]*)"/', $captured, $matches);
+        $this->assertArrayHasKey(1, $matches);
+        $exported = Base64::decode($matches[1] ?? "", true);
+        $this->assertSame('/interface/billing/claims.php?status=all&csrf_token_form=REDACTED&page=2', $exported);
     }
 }

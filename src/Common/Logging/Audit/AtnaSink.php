@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Logging\Audit;
 
 use Composer\Pcre\Preg;
+use ParagonIE\ConstantTime\Base64;
 use Psr\Clock\ClockInterface;
 
 readonly class AtnaSink implements SinkInterface
@@ -115,7 +116,7 @@ MSG;
         if ($comments !== '') {
             // recordLogItem() already stores the comment base64-encoded.
             $detail = '<ParticipantObjectDetail type="Comments" value="'
-                . $this->xml($comments)
+                . $this->xml($this->redactCsrfToken($comments))
                 . '" />';
         }
 
@@ -243,6 +244,29 @@ MSG;
         }
 
         return $host;
+    }
+
+    /**
+     * Drop a csrf_token_form value from a stored comment before it is exported.
+     * The stored comment is base64, so decode it, redact the query parameter,
+     * and encode it again. A comment that is not base64 is redacted as plain text.
+     */
+    private function redactCsrfToken(string $comments): string
+    {
+        try {
+            $decoded = Base64::decode($comments, true);
+            $encoded = base64_encode($decoded) === $comments;
+        } catch (\RangeException) {
+            $decoded = $comments;
+            $encoded = false;
+        }
+        $plain = $encoded ? $decoded : $comments;
+        $redacted = Preg::replace('/(^|[?&])csrf_token_form=[^&]*/i', '$1csrf_token_form=REDACTED', $plain);
+        if ($redacted === $plain) {
+            return $comments;
+        }
+
+        return $encoded ? base64_encode($redacted) : $redacted;
     }
 
     private function xml(string $value): string
