@@ -44,7 +44,10 @@ class CarecoordinationTable
     public $is_unstructured_import = false;
     public $validationIsDisabled = false;
     protected $documentData;
-    protected $validateDocument;
+    protected CdaValidateDocuments $validateDocument;
+
+    /** @var ?array<mixed> what validating the last parsed document found, saved once the document is claimed */
+    private ?array $validationLog;
     private $parseTemplates;
     private $importService;
     public $conditionedXmlContent;
@@ -123,6 +126,7 @@ class CarecoordinationTable
             d.couch_revid,
             d.url AS file_url,
             d.id AS document_id,
+            d.foreign_id AS document_pid,
             d.document_data,
             am.is_qrda_document,
             am.is_unstructured_document,
@@ -443,9 +447,7 @@ class CarecoordinationTable
                 }
             }
         }
-        if (!empty($doc_id)) {
-            $this->validateDocument->saveValidationLog($doc_id, $validation_log);
-        }
+        $this->validationLog = $validation_log;
     }
 
     /*
@@ -455,10 +457,16 @@ class CarecoordinationTable
      */
 
     /**
-     * @return void
+     * Creates a patient from a staged document, unless the document has a patient already.
+     *
+     * @return bool false if the document has a patient, and nothing was changed
      */
-    public function insert_patient($audit_master_id, $document_id)
+    public function insert_patient($audit_master_id, $document_id): bool
     {
+        if ($this->documentPatientId(self::toId($document_id)) > 0) {
+            return false;
+        }
+
         $pid = 0;
         $a = 1;
         $b = 1;
@@ -972,7 +980,36 @@ class CarecoordinationTable
                        WHERE id =? ", [$pid,
                 $document_id]);
         }
+        return true;
     } // insert_patient
+
+    /** The patient a document was given to, or 0 for none. */
+    private function documentPatientId(int $documentId): int
+    {
+        $pid = QueryUtils::fetchSingleValue('SELECT foreign_id FROM documents WHERE id = ?', 'foreign_id', [$documentId]);
+        return self::toId($pid);
+    }
+
+    /** An ID from a form, a command option or the database, or 0 if it isn't one. */
+    private static function toId(mixed $id): int
+    {
+        return is_numeric($id) ? (int) $id : 0;
+    }
+
+    /**
+     * Gives a document to a patient, unless another patient has it. One statement decides, so someone who gives it to
+     * another patient at the same moment can't be overwritten.
+     *
+     * @return bool whether the patient has the document now
+     */
+    private function giveDocumentToPatient(int $documentId, int $pid): bool
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE documents SET foreign_id = ? WHERE id = ? AND (foreign_id = 0 OR foreign_id IS NULL)',
+            [$pid, $documentId]
+        );
+        return $this->documentPatientId($documentId) === $pid;
+    }
 
     public function formatDate($unformatted_date, $ymd = 1): string
     {
@@ -1073,23 +1110,76 @@ class CarecoordinationTable
     // hmm, can't find where this is used.
 
     /**
-     * @return void
-     * @throws Exception
+     * Stages a document for review, unless it has a patient, was deleted or was imported already.
+     *
+     * @param int|string $document_id
+     * @return bool false if the document was skipped, and nothing was changed
+     * @throws XmlParseException if the document can't be read as a C-CDA
+     * @throws Exception if the import fails for another reason
      */
-    public function import($document_id)
+    public function import($document_id): bool
+    {
+        return $this->parseAndStage((int) $document_id, null);
+    }
+
+    /**
+     * Does what import() does, and moves the document to a category if it was staged.
+     *
+     * @throws XmlParseException if the document can't be read as a C-CDA
+     * @throws Exception if the import fails for another reason
+     */
+    public function importIntoCategory(int $documentId, int $categoryId): bool
+    {
+        return $this->parseAndStage($documentId, $categoryId);
+    }
+
+    private function parseAndStage(int $documentId, ?int $categoryId): bool
     {
         $this->resetData();
-        $xml_content = static::getDocument($document_id);
+        $xml_content = static::getDocument($documentId);
         try {
-            $this->importCore($xml_content, $document_id);
+            $this->importCore($xml_content, $documentId);
         } catch (\TypeError $e) {
             // The document has text where the parser needs elements, or lacks some it relies on.
             throw new XmlParseException('The document does not have the structure of a C-CDA', 0, $e);
         }
-        $audit_master_approval_status = 1;
-        $documentationOf = $this->documentData['field_name_value_array']['documentationOf'][1]['assignedPerson'];
-        $audit_master_id = CommonPlugin::insert_ccr_into_audit_data($this->documentData, $this->is_qrda_import, $this->is_unstructured_import);
-        $this->update_document_table($document_id, $audit_master_id, $audit_master_approval_status, $documentationOf);
+
+        // Someone can give the document to a patient while it is parsed. The claim locks its row until the
+        // commit, so that can't happen between the claim and the writes that depend on it.
+        return QueryUtils::inOuterTransaction(function () use ($documentId, $categoryId): bool {
+            if (!$this->claimForImport($documentId)) {
+                return false;
+            }
+            $this->validateDocument->saveValidationLog($documentId, $this->validationLog);
+            $audit_master_approval_status = 1;
+            $documentationOf = $this->documentData['field_name_value_array']['documentationOf'][1]['assignedPerson'];
+            $audit_master_id = CommonPlugin::insert_ccr_into_audit_data($this->documentData, $this->is_qrda_import, $this->is_unstructured_import);
+            $this->update_document_table($documentId, $audit_master_id, $audit_master_approval_status, $documentationOf);
+            if ($categoryId !== null) {
+                (new DocumentsTable())->updateDocumentCategory($categoryId, $documentId);
+            }
+            return true;
+        });
+    }
+
+    /**
+     * Marks a document as imported if it still has no patient and nobody else imported it. Only one caller can succeed.
+     */
+    private function claimForImport(int $documentId): bool
+    {
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            UPDATE documents
+            SET imported = 1
+            WHERE
+                id = ?
+                AND deleted = 0
+                AND (imported = 0 OR imported IS NULL)
+                AND (foreign_id = 0 OR foreign_id IS NULL)
+            SQL,
+            [$documentId]
+        );
+        return QueryUtils::affectedRows() === 1;
     }
 
     public static function getDocument($document_id): string
@@ -1295,10 +1385,17 @@ class CarecoordinationTable
     }
 
     /**
-     * @return void
+     * Saves what the reviewer approved to the patient's chart, unless another patient has the document.
+     * It gives the document to the patient first, so call it in a transaction.
+     *
+     * @return bool false if another patient has the document, and nothing was changed
      */
-    public function insertApprovedData($data)
+    public function insertApprovedData($data): bool
     {
+        if (!$this->giveDocumentToPatient(self::toId($data['document_id']), self::toId($data['pid']))) {
+            return false;
+        }
+
         $patient_data_fields = '';
         $patient_data_values = [];
         $j = 1;
@@ -1844,10 +1941,6 @@ class CarecoordinationTable
             QueryUtils::sqlStatementThrowException($query, $patient_data_values);
         }
 
-        QueryUtils::sqlStatementThrowException("UPDATE documents
-                       SET foreign_id = ?
-                       WHERE id =? ", [$data['pid'],
-            $data['document_id']]);
         QueryUtils::sqlStatementThrowException("UPDATE audit_master
                        SET approval_status = '2'
                        WHERE id=?", [$data['amid']]);
@@ -1867,6 +1960,7 @@ class CarecoordinationTable
         $this->importService->InsertCarePlan($arr_care_plan['care_plan'], $data['pid'], $this, 1);
         $this->importService->InsertFunctionalCognitiveStatus($arr_functional_cognitive_status['functional_cognitive_status'], $data['pid'], $this, 1);
         $this->importService->InsertReferrals($arr_referral['referral'], $data['pid'], 1);
+        return true;
     }
 
     /**
@@ -2056,6 +2150,7 @@ class CarecoordinationTable
         $this->documentData = [];
         $this->is_qrda_import = false;
         $this->is_unstructured_import = false;
+        $this->validationLog = null;
         $this->parseTemplates = new CdaTemplateParse();
     }
 
