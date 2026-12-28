@@ -86,7 +86,7 @@ final class MenuRoleUpdater
         }
 
         try {
-            $roleEvents = ($this->runInTransaction)(function () use ($roleRequest, $roleUserId, $actorName, $providerName): array {
+            $roleEvents = ($this->runInTransaction)(function () use ($roleRequest, $roleUserId): array {
                 $roleRow = ($this->fetchUserRow)($roleUserId);
                 if (!is_array($roleRow)) {
                     return [];
@@ -136,17 +136,6 @@ final class MenuRoleUpdater
                             $pending[] = $roleComment;
                         }
                     }
-                }
-
-                if ($pending !== []) {
-                    // Durable pre-record before commit so a crash between commit and
-                    // post-commit audit persistence still leaves a trail in the app log.
-                    $this->logger->notice('Menu role change committing', [
-                        'event' => 'security-administration-update',
-                        'user' => $actorName,
-                        'groupname' => $providerName,
-                        'comments' => $pending,
-                    ]);
                 }
 
                 return $pending;
@@ -215,7 +204,8 @@ final class MenuRoleUpdater
             return null;
         }
 
-        $normalized = filter_var($digits, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        $digits = ltrim($digits, '0');
+        $normalized = filter_var($digits === '' ? '0' : $digits, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
         return is_int($normalized) ? $normalized : null;
     }
 

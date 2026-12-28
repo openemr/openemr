@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Request;
 
 final class MenuRoleUpdaterTest extends TestCase
 {
-    public function testAuditEventEmittedOnlyForChangedRolesAndPreRecordedBeforeCommit(): void
+    public function testAuditEventEmittedOnlyForChangedRoles(): void
     {
         $order = [];
         $updated = [];
@@ -47,22 +47,7 @@ final class MenuRoleUpdaterTest extends TestCase
             });
 
         $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->once())
-            ->method('notice')
-            ->with(
-                'Menu role change committing',
-                $this->callback(function (array $context): bool {
-                    $this->assertSame('admin', $context['user']);
-                    $this->assertSame(
-                        ['Main menu role for clerk (7) changed from "standard" to "answering"'],
-                        $context['comments'],
-                    );
-                    return true;
-                }),
-            )
-            ->willReturnCallback(function () use (&$order): void {
-                $order[] = 'pre-record';
-            });
+        $logger->expects($this->never())->method('notice');
         $logger->expects($this->never())->method('error');
 
         $updater = new MenuRoleUpdater(
@@ -91,7 +76,7 @@ final class MenuRoleUpdaterTest extends TestCase
         $updater->updateFromRequest($request, 'admin', 'Default');
 
         $this->assertSame([['main_menu_role', 'answering', 7]], $updated);
-        $this->assertSame(['pre-record', 'commit', 'audit'], $order);
+        $this->assertSame(['commit', 'audit'], $order);
     }
 
     public function testAuditDbalFailureIsLoggedWithoutThrowing(): void
@@ -109,7 +94,7 @@ final class MenuRoleUpdaterTest extends TestCase
             ->willThrowException($dbalFailure);
 
         $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->once())->method('notice');
+        $logger->expects($this->never())->method('notice');
         $logger->expects($this->once())
             ->method('error')
             ->with(
@@ -148,7 +133,7 @@ final class MenuRoleUpdaterTest extends TestCase
         $auditLogger->expects($this->never())->method('newEvent');
 
         $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->once())->method('notice');
+        $logger->expects($this->never())->method('notice');
         $logger->expects($this->never())->method('error');
 
         $updater = new MenuRoleUpdater(
@@ -244,18 +229,18 @@ final class MenuRoleUpdaterTest extends TestCase
         $updated = [];
 
         $auditLogger = $this->createMock(EventAuditLogger::class);
-        $auditLogger->expects($this->exactly(2))
+        $auditLogger->expects($this->exactly(3))
             ->method('recordsSecurityAdministration')
             ->with('admin')
             ->willReturn(true);
-        $auditLogger->expects($this->exactly(2))
+        $auditLogger->expects($this->exactly(3))
             ->method('newEvent')
             ->willReturnCallback(function (string $event, string $user, string $group, int $success, string $comment) use (&$recorded): void {
                 $recorded[] = [$success, $comment];
             });
 
         $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->exactly(2))->method('notice');
+        $logger->expects($this->never())->method('notice');
         $logger->expects($this->never())->method('error');
 
         $updater = new MenuRoleUpdater(
@@ -283,9 +268,15 @@ final class MenuRoleUpdaterTest extends TestCase
             'admin',
             'Default',
         );
+        $updater->updateFromRequest(
+            (new Request(request: ['id' => '007', 'main_menu_role' => 'answering']))->request,
+            'admin',
+            'Default',
+        );
 
         $this->assertSame(
             [
+                ['main_menu_role', 'answering', 7],
                 ['main_menu_role', 'answering', 7],
                 ['main_menu_role', 'answering', 7],
             ],
@@ -293,6 +284,7 @@ final class MenuRoleUpdaterTest extends TestCase
         );
         $this->assertSame(
             [
+                [1, 'Main menu role for clerk (7) changed from "standard" to "answering"'],
                 [1, 'Main menu role for clerk (7) changed from "standard" to "answering"'],
                 [1, 'Main menu role for clerk (7) changed from "standard" to "answering"'],
             ],
@@ -315,7 +307,7 @@ final class MenuRoleUpdaterTest extends TestCase
             });
 
         $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->once())->method('notice');
+        $logger->expects($this->never())->method('notice');
         $logger->expects($this->never())->method('error');
 
         $updater = new MenuRoleUpdater(
