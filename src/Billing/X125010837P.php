@@ -123,10 +123,12 @@ class X125010837P
         $out = '';
         $claim = new Claim($pid, $encounter, $x12_partner, $payerId);
         if ($presentation !== null) {
-            if ((!is_int($pid) && !is_string($pid)) || (!is_int($encounter) && !is_string($encounter))
+            if (
+                (!is_int($pid) && !is_string($pid)) || (!is_int($encounter) && !is_string($encounter))
                 || !ctype_digit((string) $pid) || !ctype_digit((string) $encounter) || ($payerId !== null && !ctype_digit($payerId))
                 || $presentation->pid !== (int) $pid || $presentation->encounter !== (int) $encounter
-                || $presentation->payerId !== ($payerId === null ? null : (int) $payerId)) {
+                || $presentation->payerId !== ($payerId === null ? null : (int) $payerId)
+            ) {
                 throw new \LogicException('Presentation belongs to a different claim.');
             }
         }

@@ -545,7 +545,9 @@ final class X125010837PTest extends TestCase
     public function testSubscriberTextFollowsTheRenderedPolicyAndOriginalValue(): void
     {
         $policy = QueryUtils::fetchSingleValue(
-            "SELECT id FROM insurance_data WHERE pid = ? AND type = 'secondary'", 'id', [self::PID]
+            "SELECT id FROM insurance_data WHERE pid = ? AND type = 'secondary'",
+            'id',
+            [self::PID]
         );
         $presentation = new ProfessionalClaimPresentationEvent(self::PID, self::ENC, null);
         self::assertIsNumeric($policy);
