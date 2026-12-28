@@ -421,7 +421,6 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
     $appointments = sortAppointments($appointments, $form_orderby);
     # $j is used to count the number of patients that match the selected criteria.
     $j = 0;
-    // print_r2($appointments);
     foreach ($appointments as $appointment) {
         $patient_id = $appointment['pid'];
         $tracker_id = $appointment['pt_tracker_id'];
