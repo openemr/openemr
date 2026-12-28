@@ -124,7 +124,7 @@ class Bootstrap
         $menuItem->requirement = 0;
         $menuItem->target = 'msc';
         $menuItem->menu_id = 'ehiExporter0';
-        $menuItem->label = xlt("Electronic Health Information Export");
+        $menuItem->label = xl("Electronic Health Information Export");
         $menuItem->url = "/interface/modules/custom_modules/" . self::MODULE_NAME . "/public/";
         $menuItem->children = [];
 

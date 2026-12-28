@@ -36,6 +36,15 @@ abstract class MenuRole implements MenuRoleInterface
         $this->menu_update_map = [];
     }
 
+    /**
+     * Translates a menu label and leaves it as plain text, because each place that shows a label escapes it.
+     */
+    public static function translateLabel(mixed $label): string
+    {
+        // @phpstan-ignore argument.type (menu labels are dynamic content)
+        return xl(is_string($label) ? $label : '');
+    }
+
     protected function menuUpdateEntries(&$menu_list)
     {
         for ($idx = 0; $idx < count($menu_list); $idx++) {
@@ -47,12 +56,7 @@ abstract class MenuRole implements MenuRoleInterface
                 }
             }
 
-            // Translate the labels but leave them as plain text. Each place
-            // that shows a label escapes it, as labels that modules add
-            // after this point already require.
-            $rawLabel = $entry->label ?? null;
-            // @phpstan-ignore argument.type (menu labels are dynamic content)
-            $entry->label = xl(is_string($rawLabel) ? $rawLabel : '');
+            $entry->label = self::translateLabel($entry->label ?? null);
             // Recursive update of children
             if (isset($entry->children)) {
                 $this->menuUpdateEntries($entry->children);
