@@ -194,6 +194,7 @@ namespace OpenEMR\Tests\Isolated\Core {
             $coreModulePath = $zendConfigurationPath . '/module';
             $vendorPath = $this->temporaryDirectory . '/vendor';
             $this->createModule($coreModulePath . '/ExistingModule');
+            $this->createModule($coreModulePath . '/Ccr');
             mkdir($vendorPath, 0777, true);
 
             ModulesApplicationTestSqlState::$rows = [

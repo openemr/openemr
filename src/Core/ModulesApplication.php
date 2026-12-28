@@ -159,7 +159,7 @@ class ModulesApplication
         $db_modules = [];
         foreach (static::fetchEnabledZendModules() as $row) {
             $moduleName = $row['mod_name'] ?? null;
-            if (!is_string($moduleName) || in_array($moduleName, self::RETIRED_LAMINAS_MODULES, true)) {
+            if (!is_string($moduleName) || self::withoutRetiredLaminasModules([$moduleName]) === []) {
                 continue;
             }
             $moduleDirectoryValue = $row['mod_directory'] ?? '';
