@@ -8,21 +8,24 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026 MR. Cyber Pulse
+ * @author    Harsh Saini (mrcyberharsh)
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 declare(strict_types=1);
 
-namespace OpenEMR\Tests\Unit\Common\Auth\OpenIDConnect\Repositories;
+namespace OpenEMR\Tests\Services\Common\Auth\OpenIDConnect\Repositories;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
 use OpenEMR\Common\Database\QueryUtils;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Ramsey\Uuid\Uuid;
 
 final class UserTokenVersionGuardTest extends TestCase
 {
-    private const USER_UUID = 'user-token-version-test-uuid';
+    private string $userUuid;
 
     /**
      * @return array<string, array{string, bool}>
@@ -30,43 +33,44 @@ final class UserTokenVersionGuardTest extends TestCase
     public static function scenarioProvider(): array
     {
         return [
-            'revoke before save blocks' => [self::USER_UUID, true],
-            'no revoke before save allows' => [self::USER_UUID, false],
+            'revoke before save blocks' => [true],
+            'no revoke before save allows' => [false],
         ];
     }
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->userUuid = Uuid::uuid4()->toString();
         QueryUtils::sqlStatementThrowException(
-            'INSERT INTO users (id, username, uuid, user_token_version) VALUES (?, ?, ?, ?)',
-            ['user-token-version-test-id', 'usertvtest', self::USER_UUID, 0]
+            'INSERT INTO users (username, uuid, user_token_version) VALUES (?, ?, ?)',
+            ['usertvtest', $this->userUuid, 0]
         );
     }
 
     protected function tearDown(): void
     {
-        QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', ['user-token-version-test-id']);
-        UserTokenVersionGuard::clearCapture(self::USER_UUID);
+        QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE uuid = ?', [$this->userUuid]);
+        UserTokenVersionGuard::clearCapture($this->userUuid);
     }
 
     #[DataProvider('scenarioProvider')]
-    public function testUserTokenVersionGate(string $userUuid, bool $revokeBeforeSave): void
+    public function testUserTokenVersionGate(bool $revokeBeforeSave): void
     {
         // Capture the version before any revocation.
-        UserTokenVersionGuard::capture($userUuid);
+        UserTokenVersionGuard::capture($this->userUuid);
 
         if ($revokeBeforeSave) {
             // Simulate a password change or admin revocation: bump the version.
             QueryUtils::sqlStatementThrowException(
                 'UPDATE users SET user_token_version = user_token_version + 1 WHERE uuid = ?',
-                [$userUuid]
+                [$this->userUuid]
             );
         }
 
         $saved = false;
         try {
-            UserTokenVersionGuard::runUnlessRevoked($userUuid, static function () use (&$saved): void {
+            UserTokenVersionGuard::runUnlessRevoked($this->userUuid, static function () use (&$saved): void {
                 $saved = true;
             });
         } catch (\League\OAuth2\Server\Exception\OAuthServerException) {
