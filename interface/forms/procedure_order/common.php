@@ -492,8 +492,6 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
         // Redirect even when the requisition was not saved: reloading a posted page could send the order again.
         header('Location:' . $reload_url . ($requisitionNotSaved ? '&requisition_not_saved=1' : ''));
     }
-} elseif (CurrentRequest::get()->query->getBoolean('requisition_not_saved')) {
-    $order_data = xlt("The order was sent, but its requisition was not saved with the order. Do not send the order again. Use the Manual eREQ button to print the requisition.");
 }
 
 if (!empty($formid)) {
@@ -506,6 +504,10 @@ if (!empty($formid)) {
     );
     if (!is_array($row) || $row === []) {
         die(xlt("Procedure order not available for this patient."));
+    }
+    // The address alone must not claim that an order was sent.
+    if (($order_data ?? '') === '' && isset($row['date_transmitted']) && CurrentRequest::get()->query->getBoolean('requisition_not_saved')) {
+        $order_data = xlt("The order was sent, but its requisition was not saved with the order. Do not send the order again. Use the Manual eREQ button to print the requisition.");
     }
 }
 

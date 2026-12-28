@@ -378,8 +378,10 @@ final class RequisitionPageAccessTest extends TestCase
         $order = u($summary)->match('/id="procedure_order~(\d+)"/')[1] ?? null;
         $this->assertIsString($order, 'the encounter lists the order');
         $view = ['formname' => 'procedure_order', 'id' => $order];
+        $marked = ['query' => $view + ['requisition_not_saved' => '1']];
         // The page makes the order log's folder when it shows the order.
-        $admin->get($this->baseUrl . self::ORDER_VIEW, ['query' => $view]);
+        $unsent = (string)$admin->get($this->baseUrl . self::ORDER_VIEW, $marked)->getBody();
+        $this->assertStringNotContainsString('The order was sent', $unsent, 'the mark alone does not say so');
 
         $sent = $admin->post($this->baseUrl . self::ORDER_VIEW, [
             'query' => $view,
@@ -392,8 +394,8 @@ final class RequisitionPageAccessTest extends TestCase
         $this->assertStringContainsString('Order Successfully Sent', $page);
         $this->assertMatchesRegularExpression('/>eREQ_[-:\d]+</', $page, 'the order lists its requisition');
         $this->assertStringNotContainsString('its requisition was not saved', $page);
-        $marked = $admin->get($this->baseUrl . self::ORDER_VIEW, ['query' => $view + ['requisition_not_saved' => '1']]);
-        $this->assertStringContainsString('its requisition was not saved', (string)$marked->getBody());
+        $warned = (string)$admin->get($this->baseUrl . self::ORDER_VIEW, $marked)->getBody();
+        $this->assertStringContainsString('its requisition was not saved', $warned);
     }
 
     #[Test]
