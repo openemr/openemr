@@ -3,7 +3,7 @@
 /**
  * Referring-provider field checks for the address book.
  *
- * Person entries used on claims need a mailing address, and a valid NPI
+ * Person entries used on claims need a main address, and a valid NPI
  * when that requirement is enabled. NPI is the US HIPAA identifier from
  * CMS/NPPES, not a locale setting. Labs, vendors, EMR Direct, and local login users
  * skip those rules.

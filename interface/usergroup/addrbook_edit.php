@@ -354,9 +354,11 @@ function addrbook_invalue(string $name): string
         const mailing = result.addresses?.find(a => a.address_purpose === 'MAILING');
         const taxonomy = result.taxonomies?.[0];
 
-        // A person lookup is an external provider. An organization keeps its type.
-        if (!isOrg) {
+        // Preserve existing person-provider types (e.g. Specialist); default empty/org to external_provider.
+        const currentType = $('#form_abook_type').val() || '';
+        if (!isOrg && (currentType === '' || String(type_options_js[currentType]) === '3')) {
             $('#form_abook_type').val('external_provider');
+            typeSelect('external_provider');
         }
 
         // Fill NPI
@@ -638,10 +640,6 @@ if ($type) { // note this only happens when its new
     $row['abook_type'] = $type;
 }
 
-?>
-
-<script>
-<?php
 $rawType = $row['abook_type'] ?? null;
 $currentType = is_string($rawType) ? AddressBookReferrerFields::asString($rawType) : '';
 $initialType = $rawType;
@@ -661,7 +659,10 @@ if ($currentType !== '') {
         }
     }
 }
+
 ?>
+
+<script>
  $(function () {
   // customize the form via the type options
   <?php echo $typeOptionsJs . 'typeSelect(' . js_escape($initialType) . ');'; ?>
@@ -672,8 +673,10 @@ if ($currentType !== '') {
 </script>
 
 <form method='post' name='theform' id="theform" action='addrbook_edit.php?userid=<?php echo attr_url($userid) ?>'>
-<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
-<?php echo $info_msg !== '' ? '<div class="alert alert-danger">' . text($info_msg) . '</div>' : ''; ?>
+<input type="hidden" name="csrf_token_form" value="<?php
+echo CsrfUtils::collectCsrfToken(session: $session);
+echo '" />' . ($info_msg !== '' ? "\n" . '<div class="alert alert-danger">' . text($info_msg) . '</div>' : '');
+?>
 
 <!-- NPI Lookup Results Container -->
 <div id="npi-lookup-results"></div>
@@ -951,11 +954,10 @@ if ($currentType !== '') {
             <input type='text' size='10' id='form_npi' name='form_npi' maxlength='10' value='<?php echo attr($row['npi'] ?? ''); ?>' class='form-control form-control-sm inputtext' />
             <div class="input-group-append">
                 <button type="button" id="btn-npi-lookup" class="btn btn-sm btn-info" onclick="lookupNPI()" title="<?php echo xla('Search NPPES Registry'); ?>">
-                    <i class="fa fa-search"></i> <?php echo xlt('Lookup'); ?>
-                </button>
-            </div>
-        </div>
-        <small class="text-muted"><?php echo xlt('Fills name, NPI, and address from NPPES.'); ?></small>
+                    <i class="fa fa-search"></i> <?php
+                    echo xlt('Lookup');
+                    echo '</button></div></div><small class="text-muted">' . xlt('Fills name, NPI, and address from NPPES.') . '</small>';
+                    ?>
    </div>
    <div class="col-auto">
         <label for="form_federaltaxid" class="font-weight-bold col-form-label col-form-label-sm"><?php echo xlt('TIN'); ?>:</label>

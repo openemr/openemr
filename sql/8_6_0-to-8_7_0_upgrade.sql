@@ -521,14 +521,6 @@ UPDATE `icd10_pcs_order_code` SET
   `pcs_code` = RTRIM(`pcs_code`),
   `short_desc` = RTRIM(`short_desc`),
   `long_desc` = RTRIM(TRIM(TRAILING '\r' FROM TRIM(TRAILING '\n' FROM `long_desc`)));
-
-#EndIf
--- An upgrade that starts at 8.6.0 does not run the earlier file.
--- The flag stays off. A site that already has a value keeps it.
-#IfNotRow globals gl_name addrbook_require_npi
-INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`)
-SELECT 'addrbook_require_npi', 0, '0' FROM DUAL
-WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 #EndIf
 
 -- Custom ICD-10 entries in `codes` (fee, active flag) saved from that list carry "I10."
@@ -666,4 +658,12 @@ DELETE FROM `modules` WHERE `mod_name` = 'Ccr'
   AND NOT EXISTS (SELECT 1 FROM `module_acl_sections` AS `s` WHERE `s`.`module_id` = `modules`.`mod_id`)
   AND NOT EXISTS (SELECT 1 FROM `modules_hooks_settings` AS `h` WHERE `h`.`mod_id` = `modules`.`mod_id`)
   AND NOT EXISTS (SELECT 1 FROM `modules_settings` AS `m` WHERE `m`.`mod_id` = `modules`.`mod_id`);
+#EndIf
+
+-- v_database 611: keep existing sites opted out of Address Book NPI enforcement on upgrade.
+-- A site that already has a value keeps it.
+#IfNotRow globals gl_name addrbook_require_npi
+INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`)
+SELECT 'addrbook_require_npi', 0, '0' FROM DUAL
+WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 #EndIf

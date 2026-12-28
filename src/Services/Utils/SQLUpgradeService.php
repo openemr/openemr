@@ -238,7 +238,7 @@ class SQLUpgradeService implements ISQLUpgradeService
 
         $default_path = $webserver_root . "/sql";
         $fullname = ((!empty($path) && is_dir($path)) ? $path : $default_path) . "/$filename";
-        if (!is_readable($fullname)) {
+        if (!is_file($fullname) || !is_readable($fullname)) {
             $this->failureCount++;
             $this->echo(xlt("ERROR. Could not open") . " " . $fullname . ".\n");
             $this->flush();
