@@ -158,6 +158,7 @@ function addrbook_invalue(string $name): string
 
     let lastSearchParams = {};
     let allResults = []; // Store all fetched results
+    let currentSkip = 0;
     let displayOffset = 0; // Track what we've shown to user
     let totalResultCount = 0;
     let limit = 200; // max available from NPPES
@@ -220,8 +221,8 @@ function addrbook_invalue(string $name): string
                 if (data.error) throw new Error(data.error);
 
                 // Store the new results
-                allResults = allResults.concat(data.results);
-                totalResultCount = data.result_count;
+                allResults = allResults.concat(Array.isArray(data.results) ? data.results : []);
+                totalResultCount = data.result_count || 0;
                 currentSkip += 200; // Move API skip forward by 200
 
                 // Display first results of the new batch
@@ -236,8 +237,8 @@ function addrbook_invalue(string $name): string
     function displayNextBatch() {
         const resultsDiv = $('#npi-lookup-results');
 
-        // Remove loading indicator
-        $('.npi-loading').remove();
+        // Remove loading indicator and any previous Load More button
+        $('.npi-loading, .npi-load-more').remove();
 
         const startIdx = displayOffset;
         const endIdx = Math.min(displayOffset + 50, allResults.length);
@@ -253,20 +254,21 @@ function addrbook_invalue(string $name): string
         }
 
         // Add results
-        batch.forEach(result => {
-            const basic = result.basic;
+        batch.forEach((result, batchIdx) => {
+            const resultIndex = startIdx + batchIdx;
+            const basic = result.basic || {};
             const addr = result.addresses?.find(a => a.address_purpose === 'LOCATION') || result.addresses?.[0];
             const taxonomy = result.taxonomies?.[0];
             const isOrg = result.enumeration_type === 'NPI-2';
-            const name = isOrg ? basic.organization_name :
+            const name = isOrg ? (basic.organization_name || '') :
                             `${basic.first_name || ''} ${basic.middle_name || ''} ${basic.last_name || ''}`.trim();
 
-            html += `<div class="npi-result-item" onclick='fillNPIData(${JSON.stringify(result)})'>
+            html += `<div class="npi-result-item" data-result-index="${resultIndex}">
                 <h6>${jsText(name)}</h6>
                 <div class="text-muted">
-                    <strong>${jsText('NPI')}: </strong>${jsText(result.number)}<br>
-                    ${jsText(taxonomy) ? `<strong>${jsXlt('Specialty')}: </strong>${jsXlt(taxonomy.desc)}<br>` : ''}
-                    ${jsText(addr) ? `<strong>${jsXlt('Address')}: </strong>${jsText(addr.address_1)} , ${jsText(addr.city)} , ${jsText(addr.state)} ${jsText(addr.postal_code)}` : ''}
+                    <strong>${jsText('NPI')}: </strong>${jsText(result.number || '')}<br>
+                    ${taxonomy ? `<strong>${jsXlt('Specialty')}: </strong>${jsText(taxonomy.desc || '')}<br>` : ''}
+                    ${addr ? `<strong>${jsXlt('Address')}: </strong>${jsText(addr.address_1 || '')} , ${jsText(addr.city || '')} , ${jsText(addr.state || '')} ${jsText(addr.postal_code || '')}` : ''}
                 </div>
             </div>`;
         });
@@ -275,77 +277,28 @@ function addrbook_invalue(string $name): string
 
         // Show Load More button if there are more results (either cached or on server)
         if (displayOffset < allResults.length || displayOffset < totalResultCount) {
-            html += `<div style="padding: 10px; text-align: center;">
+            html += `<div class="npi-load-more" style="padding: 10px; text-align: center;">
                 <button type="button" class="btn btn-sm btn-secondary" onclick="lookupNPI(true)">
                     ${jsXlt('Load More Results')} (${jsXlt('showing')} ${jsText(displayOffset)} ${jsXlt('of')} ${jsText(totalResultCount)})
                 </button>
             </div>`;
         }
 
-        if (displayOffset === 50 && startIdx === 0) {
+        if (startIdx === 0) {
             resultsDiv.html(html); // First display
         } else {
             resultsDiv.append(html); // Append to existing
         }
     }
 
-    function displayNPIResults(data, append = false) {
-        const resultsDiv = $('#npi-lookup-results');
-
-        // ALWAYS remove loading spinner first, regardless of append mode
-        $('.npi-loading').remove();
-
-        if (!data.results || data.results.length === 0) {
-        if (!append) {
-            resultsDiv.html('<div class="npi-error">' + jsXlt('No results found') + '</div>');
-            setTimeout(() => resultsDiv.hide(), 3000);
-        }
-        return;
-        }
-
-        let html = '';
-
-        if (!append) {
-            html += `<div style="padding: 10px;">
-            <h6>${jsXlt('Select a Provider')} (${jsText(data.result_count)} ${jsXlt('total results')} , ${jsXlt('showing')} ${Math.min(currentSkip + data.results.length, data.result_count)})</h6>
-            </div>`;
-        }
-
-        data.results.forEach(result => {
-            const basic = result.basic;
-            const addr = result.addresses?.find(a => a.address_purpose === 'LOCATION') || result.addresses?.[0];
-            const taxonomy = result.taxonomies?.[0];
-
-            // Determine if individual or organization
-            const isOrg = result.enumeration_type === 'NPI-2';
-            const name = isOrg ? basic.organization_name :
-                        `${basic.first_name || ''} ${basic.middle_name || ''} ${basic.last_name || ''}`.trim();
-
-            html += `<div class="npi-result-item" onclick='fillNPIData(${JSON.stringify(result)})'>
-                <h6>${jsText(name)}</h6>
-                <div class="text-muted">
-                    <strong>${jsText('NPI')}: </strong>${jsText(result.number)}<br>
-                    ${taxonomy ? `<strong>${jsXlt('Specialty')}: </strong>${jsText(taxonomy.desc)}<br>` : ''}
-                    ${addr ? `<strong>${jsXlt('Address')}: </strong>${jsText(addr.address_1)} , ${jsText(addr.city)}, ${jsText(addr.state)} ${jsText(addr.postal_code)}` : ''}
-                </div>
-            </div>`;
+    $(function () {
+        $('#npi-lookup-results').on('click', '.npi-result-item', function () {
+            const idx = Number($(this).attr('data-result-index'));
+            if (Number.isInteger(idx) && idx >= 0 && idx < allResults.length) {
+                fillNPIData(allResults[idx]);
+            }
         });
-
-        // Load More button
-        if (data.result_count > currentSkip + data.results.length) {
-            html += `<div style="padding: 10px; text-align: center;">
-                <button type="button" class="btn btn-sm btn-secondary" onclick="lookupNPI(true)">
-                    ${jsXlt('Load More Results')}
-                </button>
-            </div>`;
-        }
-
-        if (append) {
-            resultsDiv.append(html);
-        } else {
-            resultsDiv.html(html);
-        }
-    }
+    });
 
     function fillNPIData(result) {
         const basic = result.basic;
