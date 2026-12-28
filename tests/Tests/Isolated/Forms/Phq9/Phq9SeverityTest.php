@@ -113,7 +113,7 @@ final class Phq9SeverityTest extends TestCase
         $summary = Phq9ReportSummary::fromRow($this->row(['suicide_score' => 1]));
 
         $this->assertSame(1, $summary->total);
-        $this->assertSame(1, $summary->itemNineScore);
+        $this->assertSame(1.0, $summary->itemNineScore);
         $this->assertSame(Phq9Severity::Minimal, $summary->severity);
         $this->assertSame('Minimal depressive disorder', $summary->severity->label());
         $this->assertTrue($summary->showsItemNineNote());
@@ -125,15 +125,26 @@ final class Phq9SeverityTest extends TestCase
         $summary = Phq9ReportSummary::fromRow($this->row(['interest_score' => 1]));
 
         $this->assertSame(1, $summary->total);
-        $this->assertSame(0, $summary->itemNineScore);
+        $this->assertSame(0.0, $summary->itemNineScore);
         $this->assertSame(Phq9Severity::Minimal, $summary->severity);
         $this->assertSame('Minimal depressive disorder', $summary->severity->label());
         $this->assertFalse($summary->showsItemNineNote());
     }
 
+    #[Test]
+    public function savedRowWithFractionalItemNineScoreShowsTheNote(): void
+    {
+        $summary = Phq9ReportSummary::fromRow($this->row(['suicide_score' => 0.5]));
+
+        $this->assertSame(0, $summary->total);
+        $this->assertSame(0.5, $summary->itemNineScore);
+        $this->assertSame(Phq9Severity::None, $summary->severity);
+        $this->assertTrue($summary->showsItemNineNote());
+    }
+
     /**
-     * @param array<string, int> $scores
-     * @return array<string, int>
+     * @param array<string, int|float> $scores
+     * @return array<string, int|float>
      */
     private function row(array $scores): array
     {
