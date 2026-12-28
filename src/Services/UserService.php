@@ -116,6 +116,7 @@ class UserService
             if (empty($user['uuid'])) {
                 // we should always have this setup, but create it just in case.
                 UuidRegistry::createMissingUuidForRow('users', 'id', $user['id']);
+                return $this->getUserByUsername(self::SYSTEM_USER_USERNAME);
             }
         }
         return $user;
