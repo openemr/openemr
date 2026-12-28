@@ -3,7 +3,7 @@
 /**
  * Child-process fixture for HelpfulDie(), which exits.
  *
- * Argument: `show` or `hide`, whether the page may include the SQL details.
+ * Argument: the stored value of the `sql_string_no_show_screen` setting.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -27,7 +27,7 @@ require_once dirname(__DIR__, 5) . '/vendor/autoload.php';
 
 // Keep the real xlt() response path without a translation lookup.
 $GLOBALS['disable_translation'] = true;
-$GLOBALS['sql_string_no_show_screen'] = ($argv[1] ?? '') === 'hide';
+$GLOBALS['sql_string_no_show_screen'] = $argv[1] ?? '';
 
 require_once dirname(__DIR__, 5) . '/library/sql.inc.php';
 

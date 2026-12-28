@@ -368,7 +368,11 @@ function sqlNumRows($r)
  */
 function HelpfulDie($statement, $sqlerr = ''): never
 {
-    $showDetails = !OEGlobalsBag::getInstance()->getBoolean('sql_string_no_show_screen');
+    $globals = OEGlobalsBag::getInstance();
+    // Default to hiding the details when the setting has a value getBoolean() cannot parse.
+    $hideDetails = $globals->has('sql_string_no_show_screen')
+        && $globals->getBoolean('sql_string_no_show_screen', true);
+    $showDetails = !$hideDetails;
     $body = "<h2><font color='red'>" . xlt('Query Error') . "</font></h2>";
     if ($showDetails) {
         $body .= "<p><font color='red'>ERROR:</font> " . text($statement) . "</p>";

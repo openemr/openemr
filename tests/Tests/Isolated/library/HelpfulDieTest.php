@@ -14,14 +14,17 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\library;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
 final class HelpfulDieTest extends TestCase
 {
-    public function testSqlErrorRespondsWithServerErrorAndDetails(): void
+    #[TestWith([''])]
+    #[TestWith(['0'])]
+    public function testSqlErrorRespondsWithServerErrorAndDetails(string $setting): void
     {
-        $process = $this->runFixture('show');
+        $process = $this->runFixture($setting);
 
         $this->assertSame(1, $process->getExitCode());
         $output = $process->getOutput();
@@ -32,9 +35,11 @@ final class HelpfulDieTest extends TestCase
         $this->assertStringContainsString('helpful-die.php at ', $output);
     }
 
-    public function testSqlErrorHidesDetailsWhenConfigured(): void
+    #[TestWith(['1'])]
+    #[TestWith(['2'], 'a truthy value that is not a valid boolean')]
+    public function testSqlErrorHidesDetailsWhenConfigured(string $setting): void
     {
-        $process = $this->runFixture('hide');
+        $process = $this->runFixture($setting);
 
         $this->assertSame(1, $process->getExitCode());
         $output = $process->getOutput();
@@ -45,9 +50,9 @@ final class HelpfulDieTest extends TestCase
         $this->assertStringNotContainsString('helpful-die.php', $output);
     }
 
-    private function runFixture(string $details): Process
+    private function runFixture(string $setting): Process
     {
-        $process = new Process([PHP_BINARY, __DIR__ . '/fixtures/helpful-die.php', $details]);
+        $process = new Process([PHP_BINARY, __DIR__ . '/fixtures/helpful-die.php', $setting]);
         $process->run();
 
         return $process;
