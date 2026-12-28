@@ -1116,9 +1116,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         ];
     }
 
-    /**
-     * @return string|null
-     */
     protected function index(): ?string
     {
         $this->openRequestedPatient();

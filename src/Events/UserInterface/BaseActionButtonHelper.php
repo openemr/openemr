@@ -103,8 +103,6 @@ class BaseActionButtonHelper implements ActionButtonInterface
      * Convert the key/value array of attributes into a single, quoted string
      *
      * Better to manage the data as an array until the last minute
-     *
-     * @return string|null
      */
     public function getAttributes(): array
     {

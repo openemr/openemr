@@ -195,7 +195,6 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
      * Returns the organization that we can find connected to the user.
      *
      * @param FHIRReference $user Practitioner that we want to return the corresponding organization
-     * @return FHIRReference|null
      */
     public function getOrganizationReferenceFromUserReference(FHIRReference $user): ?\OpenEMR\FHIR\R4\FHIRElement\FHIRReference
     {

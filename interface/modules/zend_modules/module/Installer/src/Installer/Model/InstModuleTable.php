@@ -644,7 +644,7 @@ class InstModuleTable
             $requiredModules = [];
             if (count($depModules) > 0) {
                 foreach ($depModules as $depModule) {
-                    if ($depModule <> "") {
+                    if ($depModule != "") {
                         $res = $this->getModuleStatusByDirectoryName($depModule);
                         if ($res !== "Enabled") {
                             $requiredModules[] = $depModule;
@@ -683,7 +683,7 @@ class InstModuleTable
         $usedModArr = [];
         // LOOP THROUGH INSTALLED MODULES
         foreach ($modArray as $module) {
-            if ($module->modId <> "") {
+            if ($module->modId != "") {
                 // GET MODULE DEPENDED MODULES
                 $InstalledmodDirectory = $this->getModuleDirectory($module->modId);
                 $depModArr = $this->getDependencyModulesDir($module->modId);
@@ -724,7 +724,7 @@ class InstModuleTable
     {
         $modDirname = $this->getModuleDirectory($mod_id);
         $ret_str = "";
-        if ($modDirname <> "") {
+        if ($modDirname != "") {
             $depModuleStatusArr = [];
             // GET DEPENDED MODULES OF A MODULE HOOKS FROM A FUNCTION IN ITS MODEL CONFIGURATION CLASS
             $depModulesArr = $this->getDependedModulesByDirectoryName($modDirname);
@@ -786,11 +786,11 @@ class InstModuleTable
     public function getModuleDirectory($mod_id)
     {
         $moduleName = "";
-        if ($mod_id <> "") {
+        if ($mod_id != "") {
             $res = QueryUtils::fetchRecords("SELECT mod_directory FROM modules WHERE mod_id = ? ", [$mod_id]);
             $modArr = $res[0] ?? [];
 
-            if (($modArr['mod_directory'] ?? '') <> "") {
+            if (($modArr['mod_directory'] ?? '') != "") {
                 $moduleName = $modArr['mod_directory'];
             }
 

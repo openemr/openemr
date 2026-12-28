@@ -1108,7 +1108,7 @@ class C_Document extends Controller
         }
 
         // move to new patient
-        if (is_numeric($new_patient_id)) {
+        if (is_string($new_patient_id) && is_numeric($new_patient_id)) {
             // $d was already loaded and access-checked by authorizeDocumentWrite() above
             $sql = "SELECT pid from patient_data where pid = ?";
             $result = QueryUtils::querySingleRow($sql, [$new_patient_id]);
@@ -1195,8 +1195,7 @@ class C_Document extends Controller
         $messages = xl('Current Hash') . ": " . $current_hash . " | ";
         $messages .= xl('Stored Hash') . ": " . $d->get_hash();
         if ($d->get_hash() == '') {
-            $d->hash = $current_hash;
-            $d->persist();
+            $d->saveHash($current_hash);
             $d->populate();
             $messages .= xl('Hash did not exist for this file. A new hash was generated.');
         } elseif ($current_hash != $d->get_hash()) {
@@ -1231,12 +1230,12 @@ class C_Document extends Controller
             $messages = '';
             $file_name = $d->get_name();
             if (
+                is_string($docname) &&
                 $docname != '' &&
                  $docname != $file_name
             ) {
                 // Rename
-                $d->set_name($docname);
-                $d->persist();
+                $d->rename($docname);
                 $d->populate();
                 $messages .= xl('Document successfully renamed.') . "\n";
             }
@@ -1505,11 +1504,11 @@ class C_Document extends Controller
         if (is_numeric($document_id)) {
             $messages = '';
             $file_name = $d->get_url_file();
-            if (!is_numeric($encounter_id)) {
+            if (!is_string($encounter_id) || !is_numeric($encounter_id)) {
                 $encounter_id = 0;
             }
 
-            $encounter_check = ( $encounter_check == 'on') ? 1 : 0;
+            $encounter_check = $encounter_check == 'on';
             if ($encounter_check) {
                 $provider_id = $session->get('authUserID');
 
@@ -1537,14 +1536,10 @@ class C_Document extends Controller
                 $bindArray = [$event_date,$file_name,$facility,$_POST['visit_category_id'],(int)$facility_id,(int)$billingFacilityID,(int)$provider_id,$patient_id,$encounter];
                 $formID = sqlInsert($query, $bindArray);
                 (new FormService())->addForm($encounter, "New Patient Encounter", $formID, "newpatient", $patient_id, "1", date("Y-m-d H:i:s"), $username);
-                $d->set_encounter_id($encounter);
-                $this->image_result_indication($d->id, $encounter);
-            } else {
-                $d->set_encounter_id($encounter_id);
-                $this->image_result_indication($d->id, $encounter_id);
+                $encounter_id = $encounter;
             }
-            $d->set_encounter_check($encounter_check);
-            $d->persist();
+            $this->image_result_indication($d->id, $encounter_id);
+            $d->tagToEncounter($encounter_id, $encounter_check);
 
             $messages .= xlt('Document tagged to Encounter successfully') . "\n";
         }
