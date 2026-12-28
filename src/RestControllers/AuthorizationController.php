@@ -67,8 +67,8 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
-use OpenEMR\Common\Auth\OpenIDConnect\SMARTSessionTokenContextBuilder;
 use OpenEMR\Common\Auth\PasswordChangeGate;
+use OpenEMR\Common\Auth\OpenIDConnect\SMARTSessionTokenContextBuilder;
 use OpenEMR\Common\Auth\UuidUserAccount;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
@@ -1489,19 +1489,33 @@ class AuthorizationController implements LoggerAwareInterface
 
         // Capture user_token_version before password verification,
         // so any revocation during this request invalidates token issuance.
-        // Staff users are looked up in the users table; patient users in the
-        // patient_data table. No UUID means no token — do not backfill.
-        $isPatient = ($type === 'patient');
-        $table = $isPatient ? 'patient_data' : 'users';
+        // Staff users are looked up in the users table; patient users via
+        // patient_access_onsite.portal_login_username → patient_data.
+        $isPatient = ($type === 'portal-api');
+        $authType = $isPatient ? 'portal-api' : 'api';
 
-        $uuidRow = QueryUtils::querySingleRow(
-            'SELECT uuid' . ($isPatient ? '' : ', user_token_version') . ' FROM ' . $table . ' WHERE BINARY username = ?',
-            [$username],
-            false
-        );
         $userUuid = null;
         $identityType = $isPatient ? 'patient' : 'staff';
         $userTokenVersion = null;
+
+        if ($isPatient) {
+            // Patient: resolve via patient_access_onsite.portal_login_username,
+            // then patient_data.pid → patient_data.uuid. patient_data has no
+            // username column.
+            $uuidRow = QueryUtils::querySingleRow(
+                'SELECT pd.uuid FROM patient_access_onsite pao
+                 JOIN patient_data pd ON pao.pid = pd.pid
+                 WHERE BINARY pao.portal_login_username = ?',
+                [$username],
+                false
+            );
+        } else {
+            $uuidRow = QueryUtils::querySingleRow(
+                'SELECT uuid, user_token_version FROM users WHERE BINARY username = ?',
+                [$username],
+                false
+            );
+        }
         if (is_array($uuidRow) && is_string($uuidRow['uuid'] ?? null) && $uuidRow['uuid'] !== '') {
             $userUuid = UuidRegistry::uuidToString($uuidRow['uuid']);
             if (!$isPatient) {
@@ -1509,7 +1523,7 @@ class AuthorizationController implements LoggerAwareInterface
             }
         }
 
-        $auth = new AuthUtils($type);
+        $auth = new AuthUtils($authType);
         $is_true = $auth->confirmPassword($username, $password, $email);
         if (!$is_true) {
             $this->logger->debug("AuthorizationController->verifyLogin() login attempt failed", ['username' => $username, 'email' => $email, 'type' => $type]);
@@ -1951,9 +1965,13 @@ class AuthorizationController implements LoggerAwareInterface
             $userUuid = $this->session->get('user_uuid');
             $identityType = $this->session->get('user_identity_type');
             $userTokenVersion = $this->session->get('user_token_version');
-            if (is_string($userUuid) && is_string($identityType)) {
-                UserTokenVersionGuard::capture($userUuid, $identityType, is_numeric($userTokenVersion) ? (int) $userTokenVersion : null);
+            if (!is_string($userUuid) || !is_string($identityType)) {
+                // Session was restored (e.g. EHR skip-login or code exchange) but no
+                // identity capture exists. Fail closed with invalid_grant rather than
+                // letting runUnlessRevoked() throw an unhandled LogicException.
+                throw OAuthServerException::invalidGrant('No user capture in session; authentication required');
             }
+            UserTokenVersionGuard::capture($userUuid, $identityType, is_numeric($userTokenVersion) ? (int) $userTokenVersion : null);
         }
         $leagueRequest = $this->convertHttpRestRequestToServerRequest($request);
         // TODO: explore why we create the request again...
@@ -2354,6 +2372,16 @@ class AuthorizationController implements LoggerAwareInterface
         $user = $this->getUserRepository()->getUserEntityByIdentifier($userUuid);
         $authRequest->setUser($user);
         $authRequest->setAuthorizationApproved(true);
+        // Preserve the authorized staff identity and token version in the session
+        // so code-exchange capture can use the authorization-time version.
+        $session->set('user_uuid', $userUuid);
+        $session->set('user_identity_type', 'staff');
+        $versionRow = QueryUtils::querySingleRow(
+            'SELECT user_token_version FROM users WHERE uuid = ?',
+            [UuidRegistry::uuidToBytes($userUuid)],
+            false
+        );
+        $session->set('user_token_version', is_array($versionRow) ? (int) ($versionRow['user_token_version'] ?? 0) : 0);
         $result = $server->completeAuthorizationRequest($authRequest, $response);
         $redirect = $result->getHeader('Location')[0];
         $authorization = parse_url($redirect, PHP_URL_QUERY);

@@ -22,6 +22,7 @@ use League\OAuth2\Server\Repositories\UserRepositoryInterface;
 use League\OAuth2\Server\RequestEvent;
 use League\OAuth2\Server\ResponseTypes\ResponseTypeInterface;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
 use OpenEMR\Common\Database\QueryUtils;
@@ -85,14 +86,31 @@ class CustomPasswordGrant extends PasswordGrant
         // Staff users are looked up in the users table; patient users in the
         // patient_data table. No UUID means no token — do not backfill.
         $isPatient = ($userrole === 'patient');
-        $table = $isPatient ? 'patient_data' : 'users';
 
-        $uuidRow = QueryUtils::querySingleRow(
-            'SELECT uuid FROM ' . $table . ' WHERE BINARY username = ?',
-            [$username],
-            false
-        );
+        if ($isPatient) {
+            // Patient: resolve via patient_access_onsite.portal_login_username,
+            // then patient_data.pid → patient_data.uuid. patient_data has no
+            // username column.
+            $uuidRow = QueryUtils::querySingleRow(
+                'SELECT pd.uuid FROM patient_access_onsite pao
+                 JOIN patient_data pd ON pao.pid = pd.pid
+                 WHERE BINARY pao.portal_login_username = ?',
+                [$username],
+                false
+            );
+        } else {
+            $uuidRow = QueryUtils::querySingleRow(
+                'SELECT uuid FROM users WHERE BINARY username = ?',
+                [$username],
+                false
+            );
+        }
         if (!is_array($uuidRow) || !is_string($uuidRow['uuid'] ?? null) || $uuidRow['uuid'] === '') {
+            // Unknown username: still run password verification so timing
+            // does not reveal whether the account exists.
+            $dummyPassword = $password;
+            $auth = new AuthUtils($userrole);
+            $auth->confirmPassword($username, $dummyPassword, $email ?? '');
             throw OAuthServerException::invalidGrant('Failed Authentication');
         }
         $userUuid = UuidRegistry::uuidToString($uuidRow['uuid']);
@@ -163,12 +181,22 @@ class CustomPasswordGrant extends PasswordGrant
      * client first, then user (each repository nests ClientTokenVersionGuard outside
      * UserTokenVersionGuard, so the client row lock is taken before the user row lock).
      * The refresh grant's own transaction is left untouched.
+     *
+     * Client and user validation run OUTSIDE the transaction so that failed
+     * authentication (lockout counter increments in confirmPassword) commits
+     * independently of token persistence. A wrong password commits its counters
+     * and throws; only a correct password proceeds to the token-saving transaction.
      */
     public function respondToAccessTokenRequest(
         ServerRequestInterface $request,
         ResponseTypeInterface $responseType,
         DateInterval $accessTokenTTL
     ): ResponseTypeInterface {
+        // Validate client and user outside the transaction so failed-authentication
+        // side effects (lockout counters) commit independently of token saves.
+        $client = $this->validateClient($request);
+        $this->validateUser($request, $client);
+
         return QueryUtils::inOuterTransaction(function () use ($request, $responseType, $accessTokenTTL): ResponseTypeInterface {
             return parent::respondToAccessTokenRequest($request, $responseType, $accessTokenTTL);
         });
