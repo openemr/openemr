@@ -59,6 +59,18 @@ final class PortalMessageDeliveryTest extends TestCase
         $this->assertEquals([40, 41], [$received['mail_chain'], $received['reply_mail_chain']]);
     }
 
+    /** The compose page sends no note id when a new message is written with another one open. */
+    #[Test]
+    public function aNewMessageThatJoinsARecipientsChainStillPointsRepliesAtTheSendersCopy(): void
+    {
+        $this->assertSame(1, $this->send(self::RECIPIENT, 0, 40));
+
+        $sent = $this->fetchCopy(self::SENDER);
+        $received = $this->fetchCopy(self::RECIPIENT);
+        $this->assertEquals([$sent['id'], $sent['id']], [$sent['mail_chain'], $sent['reply_mail_chain']]);
+        $this->assertEquals([40, $sent['id']], [$received['mail_chain'], $received['reply_mail_chain']]);
+    }
+
     #[Test]
     #[TestWith([''])]
     #[TestWith(['0'])]

@@ -92,7 +92,7 @@ final readonly class PortalMessageDelivery
         // or starts its own and points replies at the sender's copy.
         $chainsFor = static fn(int $chain): array => match (true) {
             $owner === $sid => [$chain, $chain],
-            (bool) $replyid => [$replyid, $chain],
+            (bool) $replyid => [$replyid, $senderChain ?? $chain],
             default => [$chain, $senderChain ?? $chain],
         };
         $chain = self::existingChain($noteid);
