@@ -14,13 +14,19 @@
 
 namespace OpenEMR\Modules\WenoModule\Services;
 
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
+
 class PharmacyService
 {
     public function __construct()
     {
     }
 
-    public function createWenoPharmaciesForPatient($pid, $data)
+    /**
+     * @throws SqlQueryException when the pharmacies could not be saved
+     */
+    public function createWenoPharmaciesForPatient($pid, $data): void
     {
         if (empty($data['primary_pharmacy'])) {
             return;
@@ -31,23 +37,23 @@ class PharmacyService
         $sql .= "alternate_ncpdp = ?, ";
         $sql .= "search_persist = ? ";
 
-        try {
-            sqlInsert($sql, [
-                $pid,
-                $data['primary_pharmacy'],
-                $data['alternate_pharmacy'],
-                $data['search_persist'],
-            ]);
-        } catch (\Throwable $e) {
-            return $e->getMessage();
-        }
+        QueryUtils::sqlInsert($sql, [
+            $pid,
+            $data['primary_pharmacy'],
+            $data['alternate_pharmacy'],
+            $data['search_persist'],
+        ]);
     }
 
-    public function updatePatientWenoPharmacy($pid, $data)
+    /**
+     * @throws SqlQueryException when the pharmacies could not be saved
+     */
+    public function updatePatientWenoPharmacy($pid, $data): void
     {
         // check if pharmacies already exist for patient
         if (!$this->getWenoPharmacy($pid)) {
-            return $this->createWenoPharmaciesForPatient($pid, $data);
+            $this->createWenoPharmaciesForPatient($pid, $data);
+            return;
         }
         $sql = "UPDATE weno_assigned_pharmacy SET ";
         $sql .= "primary_ncpdp = ?, ";
@@ -55,16 +61,12 @@ class PharmacyService
         $sql .= "search_persist = ? ";
         $sql .= "WHERE pid = ?";
 
-        try {
-            sqlInsert($sql, [
-                $data['primary_pharmacy'],
-                $data['alternate_pharmacy'],
-                $data['search_persist'],
-                $pid
-            ]);
-        } catch (\Throwable $e) {
-            return $e->getMessage();
-        }
+        QueryUtils::sqlStatementThrowException($sql, [
+            $data['primary_pharmacy'],
+            $data['alternate_pharmacy'],
+            $data['search_persist'],
+            $pid
+        ]);
     }
 
     public function getWenoLastSearch($pid)
@@ -106,16 +108,14 @@ class PharmacyService
         return is_array($has_data) && $has_data !== [];
     }
 
-    public function getWenoPharmacy($pid)
+    /**
+     * @return array<mixed>|false
+     * @throws SqlQueryException
+     */
+    public function getWenoPharmacy($pid): array|false
     {
         $sql = "SELECT * FROM weno_assigned_pharmacy WHERE pid = ?";
 
-        $result = sqlStatement($sql, [$pid]);
-
-        if (sqlNumRows($result) <= 0) {
-            return false;
-        }
-
-        return $result;
+        return QueryUtils::querySingleRow($sql, [$pid]);
     }
 }
