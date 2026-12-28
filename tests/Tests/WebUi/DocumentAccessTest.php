@@ -361,6 +361,7 @@ final class DocumentAccessTest extends TestCase
 
         if ($reads) {
             $this->assertShows($read, $original, 'read');
+            $this->assertStringStartsWith('text/plain', $read->getHeaderLine('Content-Type'), 'not a page');
         } else {
             $this->assertRefused($read, 403, $original, 'read');
         }

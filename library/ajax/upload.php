@@ -19,11 +19,13 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\DicomViewerDocument;
 use OpenEMR\Documents\DicomViewerSettings;
 use OpenEMR\Services\MessageService;
+use Symfony\Component\HttpFoundation\Response;
 
 // Auth if core or portal.
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -83,9 +85,12 @@ if ($action === 'save' || $action === 'fetch') {
         exit();
     }
 
-    echo DicomViewerSettings::fetch($doc_id);
-
-    exit();
+    // The settings are stored as the viewer sent them, so the browser must not take them for a page.
+    (new RequestTerminator())->respond(new Response(
+        DicomViewerSettings::fetch($doc_id),
+        Response::HTTP_OK,
+        ['Content-Type' => 'text/plain; charset=UTF-8', 'X-Content-Type-Options' => 'nosniff'],
+    ));
 }
 // nope! so continue on with Sherwins uploader.
 $patient_id = InputString::of(CurrentRequest::get()->query, 'patient_id');

@@ -40,9 +40,14 @@ final class DicomViewerSettings
         return self::stored($documentId) === $encoded;
     }
 
+    /**
+     * Read the settings. They are empty when none are saved, or when the document holds a validation
+     * report instead, which an import saves before it marks the document as imported.
+     */
     public static function fetch(int $documentId): string
     {
-        return LenientBase64::decode(self::stored($documentId));
+        $stored = self::stored($documentId);
+        return str_starts_with($stored, '{') || str_starts_with($stored, '[') ? '' : LenientBase64::decode($stored);
     }
 
     private static function stored(int $documentId): string

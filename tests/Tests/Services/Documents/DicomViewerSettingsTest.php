@@ -73,7 +73,7 @@ final class DicomViewerSettingsTest extends TestCase
      * @param ?array<string, mixed> $report
      */
     #[DataProvider('reports')]
-    public function testSettingsDoNotReplaceAValidationReport(?array $report): void
+    public function testAValidationReportIsNeitherReplacedNorReadAsSettings(?array $report): void
     {
         (new CdaValidateDocuments())->saveValidationLog(self::DOCUMENT_ID, $report);
         $before = $this->documentData();
@@ -81,6 +81,7 @@ final class DicomViewerSettingsTest extends TestCase
 
         $this->assertFalse(DicomViewerSettings::save(self::DOCUMENT_ID, 'Settings'));
         $this->assertSame($before, $this->documentData());
+        $this->assertSame('', DicomViewerSettings::fetch(self::DOCUMENT_ID));
     }
 
     public function testAnImportReplacesSettings(): void
