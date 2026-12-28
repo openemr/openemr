@@ -111,7 +111,7 @@ class PDF_Label extends FPDF
 
         parent::__construct('P', $unit, $Tformat['paper-size']);
         $this->_Metric_Doc = $unit;
-        $this->_Set_Format($Tformat);
+        $this->setFormat($Tformat);
         $this->SetFont('Arial');
         $this->SetMargins(0, 0);
         $this->SetAutoPageBreak(false);
@@ -119,23 +119,23 @@ class PDF_Label extends FPDF
         $this->_COUNTY = $posY - 1;
     }
 
-    private function _Set_Format($format)
+    private function setFormat($format)
     {
-        $this->_Margin_Left = $this->_Convert_Metric($format['marginLeft'], $format['metric']);
-        $this->_Margin_Top  = $this->_Convert_Metric($format['marginTop'], $format['metric']);
-        $this->_X_Space     = $this->_Convert_Metric($format['SpaceX'], $format['metric']);
-        $this->_Y_Space     = $this->_Convert_Metric($format['SpaceY'], $format['metric']);
+        $this->_Margin_Left = $this->convertMetric($format['marginLeft'], $format['metric']);
+        $this->_Margin_Top  = $this->convertMetric($format['marginTop'], $format['metric']);
+        $this->_X_Space     = $this->convertMetric($format['SpaceX'], $format['metric']);
+        $this->_Y_Space     = $this->convertMetric($format['SpaceY'], $format['metric']);
         $this->_X_Number    = $format['NX'];
         $this->_Y_Number    = $format['NY'];
-        $this->_Width       = $this->_Convert_Metric($format['width'], $format['metric']);
-        $this->_Height      = $this->_Convert_Metric($format['height'], $format['metric']);
+        $this->_Width       = $this->convertMetric($format['width'], $format['metric']);
+        $this->_Height      = $this->convertMetric($format['height'], $format['metric']);
         $this->Set_Font_Size($format['font-size']);
-        $this->_Padding     = $this->_Convert_Metric(3, 'mm');
+        $this->_Padding     = $this->convertMetric(3, 'mm');
     }
 
     // convert units (in to mm, mm to in)
     // $src must be 'in' or 'mm'
-    private function _Convert_Metric($value, $src)
+    private function convertMetric($value, $src)
     {
         $dest = $this->_Metric_Doc;
         if ($src != $dest) {
@@ -148,20 +148,20 @@ class PDF_Label extends FPDF
     }
 
     // Give the line height for a given font size
-    private function _Get_Height_Chars($pt)
+    private function getHeightChars($pt)
     {
         $a = [6 => 2, 7 => 2.5, 8 => 3, 9 => 4, 10 => 5, 11 => 6, 12 => 7, 13 => 8, 14 => 9, 15 => 10];
         if (!isset($a[$pt])) {
             throw new \Exception('FPDF error: Invalid font size: ' . var_export($pt, true));
         }
-        return $this->_Convert_Metric($a[$pt], 'mm');
+        return $this->convertMetric($a[$pt], 'mm');
     }
 
     // Set the character size
     // This changes the line height too
     public function Set_Font_Size($pt)
     {
-        $this->_Line_Height = $this->_Get_Height_Chars($pt);
+        $this->_Line_Height = $this->getHeightChars($pt);
         $this->SetFontSize($pt);
     }
 

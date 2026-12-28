@@ -395,7 +395,7 @@ class HTML_TreeNode
         * to be handled, and all parents set accordingly.
         */
         if ($node->ensureVisible) {
-            $this->_ensureVisible();
+            $this->ensureVisible();
         }
 
         return $this->items[count($this->items) - 1];
@@ -406,13 +406,13 @@ class HTML_TreeNode
     *
     * @access private
     */
-    private function _ensureVisible()
+    private function ensureVisible()
     {
         $this->ensureVisible = true;
         $this->expanded      = true;
 
         if (!is_null($this->parent)) {
-            $this->parent->_ensureVisible();
+            $this->parent->ensureVisible();
         }
     }
 }
@@ -577,7 +577,7 @@ class HTML_TreeMenu_DHTML extends HTML_TreeMenu_Presentation
         */
         if (isset($this->menu->items)) {
             for ($i = 0; $i < count($this->menu->items); $i++) {
-                $html .= $this->_nodeToHTML($this->menu->items[$i], $menuObj);
+                $html .= $this->nodeToHTML($this->menu->items[$i], $menuObj);
             }
         }
 
@@ -598,7 +598,7 @@ class HTML_TreeMenu_DHTML extends HTML_TreeMenu_Presentation
     *
     * @access private
     */
-    private function _nodeToHTML($nodeObj, string $prefix, string $return = 'newNode', int|float $currentDepth = 0, $maxDepthPrefix = null): string
+    private function nodeToHTML($nodeObj, string $prefix, string $return = 'newNode', int|float $currentDepth = 0, $maxDepthPrefix = null): string
     {
         $prefix = empty($maxDepthPrefix) ? $prefix : $maxDepthPrefix;
 
@@ -636,7 +636,7 @@ class HTML_TreeMenu_DHTML extends HTML_TreeMenu_Presentation
         */
         if (!empty($nodeObj->items)) {
             for ($i = 0; $i < count($nodeObj->items); $i++) {
-                $html .= $this->_nodeToHTML($nodeObj->items[$i], $return, $return . '_' . ($i + 1), $currentDepth + 1, $maxDepthPrefix);
+                $html .= $this->nodeToHTML($nodeObj->items[$i], $return, $return . '_' . ($i + 1), $currentDepth + 1, $maxDepthPrefix);
             }
         }
 
@@ -722,7 +722,7 @@ class HTML_TreeMenu_Listbox extends HTML_TreeMenu_Presentation
         */
         if (isset($this->menu->items)) {
             for ($i = 0; $i < count($this->menu->items); $i++) {
-                $nodeHTML .= $this->_nodeToHTML($this->menu->items[$i]);
+                $nodeHTML .= $this->nodeToHTML($this->menu->items[$i]);
             }
         }
 
@@ -738,7 +738,7 @@ class HTML_TreeMenu_Listbox extends HTML_TreeMenu_Presentation
     *
     * @access private
     */
-    private function _nodeToHTML($node, string $prefix = ''): string
+    private function nodeToHTML($node, string $prefix = ''): string
     {
         $html = sprintf('<option value="%s">%s%s</option>', attr($node->id), $prefix, text($node->text));
 
@@ -747,7 +747,7 @@ class HTML_TreeMenu_Listbox extends HTML_TreeMenu_Presentation
         */
         if (isset($node->items)) {
             for ($i = 0; $i < count($node->items); $i++) {
-                $html .= $this->_nodeToHTML($node->items[$i], $prefix . str_repeat($this->indentChar, $this->indentNum));
+                $html .= $this->nodeToHTML($node->items[$i], $prefix . str_repeat($this->indentChar, $this->indentNum));
             }
         }
 

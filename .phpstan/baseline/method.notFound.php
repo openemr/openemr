@@ -182,7 +182,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to an undefined method object\\:\\:_ensureVisible\\(\\)\\.$#',
+    'message' => '#^Call to an undefined method object\\:\\:ensureVisible\\(\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
 ];

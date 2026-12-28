@@ -266,7 +266,7 @@ class Document extends ORDataObject
 
         // load the enum type from the db using the parent helper function,
         // this uses psuedo-class variables so it is really cheap
-        $this->type_array = $this->_load_enum("type");
+        $this->type_array = $this->loadEnum("type");
 
         $this->type = array_key_first($this->type_array) ?? '';
         $this->size = 0;

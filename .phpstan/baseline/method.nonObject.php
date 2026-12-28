@@ -67,13 +67,13 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot call method _get_categories_array\\(\\) on mixed\\.$#',
-    'count' => 1,
+    'message' => '#^Cannot call method addItem\\(\\) on mixed\\.$#',
+    'count' => 4,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot call method addItem\\(\\) on mixed\\.$#',
-    'count' => 4,
+    'message' => '#^Cannot call method getCategoriesArray\\(\\) on mixed\\.$#',
+    'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
@@ -6017,27 +6017,27 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/QuestionnaireResponse/FhirQuestionnaireResponseFormServiceIntegrationTest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot call method _action_filter\\(\\) on mixed\\.$#',
+    'message' => '#^Cannot call method actionFilter\\(\\) on mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot call method _action_intervals\\(\\) on mixed\\.$#',
+    'message' => '#^Cannot call method actionIntervals\\(\\) on mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot call method _action_submit_intervals\\(\\) on mixed\\.$#',
+    'message' => '#^Cannot call method actionSubmitIntervals\\(\\) on mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot call method _action_submit_summary\\(\\) on mixed\\.$#',
+    'message' => '#^Cannot call method actionSubmitSummary\\(\\) on mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot call method _action_summary\\(\\) on mixed\\.$#',
+    'message' => '#^Cannot call method actionSummary\\(\\) on mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Unit/ClinicalDecisionRules/ControllerEditTest.php',
 ];

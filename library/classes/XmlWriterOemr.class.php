@@ -17,7 +17,7 @@ class XmlWriterOemr
     {
         $this->xml = '<?xml version="1.0" encoding="utf-8"?>' . "\n";
     }
-    private function _indent()
+    private function indent()
     {
         for ($i = 0, $j = count($this->stack); $i < $j; $i++) {
             $this->xml .= $this->indent;
@@ -25,7 +25,7 @@ class XmlWriterOemr
     }
     public function push($element, $attributes = [])
     {
-        $this->_indent();
+        $this->indent();
         $this->xml .= '<' . $element;
         foreach ($attributes as $key => $value) {
             $this->xml .= ' ' . htmlspecialchars((string) $key) . '="' . htmlspecialchars((string) $value) . '"';
@@ -36,7 +36,7 @@ class XmlWriterOemr
     }
     public function element($element, $content, $attributes = [])
     {
-        $this->_indent();
+        $this->indent();
         $this->xml .= '<' . $element;
         foreach ($attributes as $key => $value) {
             $this->xml .= ' ' . htmlspecialchars((string) $key) . '="' . htmlspecialchars((string) $value) . '"';
@@ -46,7 +46,7 @@ class XmlWriterOemr
     }
     public function emptyelement($element, $attributes = [])
     {
-        $this->_indent();
+        $this->indent();
         $this->xml .= '<' . htmlspecialchars((string) $element);
         foreach ($attributes as $key => $value) {
             $this->xml .= ' ' . htmlspecialchars((string) $key) . '="' . htmlspecialchars((string) $value) . '"';
@@ -57,7 +57,7 @@ class XmlWriterOemr
     public function pop()
     {
         $element = array_pop($this->stack);
-        $this->_indent();
+        $this->indent();
         $this->xml .= "</" . htmlspecialchars((string) $element) . ">" . "\n";
     }
     public function getXml()

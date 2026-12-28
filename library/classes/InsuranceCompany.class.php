@@ -301,7 +301,7 @@ class InsuranceCompany extends ORDataObject
 
     public function get_x12_default_partner_name()
     {
-        $xa = $this->_utility_array($this->X12Partner->x12_partner_factory());
+        $xa = $this->utilityArray($this->X12Partner->x12_partner_factory());
         return ($xa[$this->get_x12_default_partner_id()] ?? null);
     }
 
@@ -317,7 +317,7 @@ class InsuranceCompany extends ORDataObject
 
     public function get_x12_default_eligibility_name()
     {
-        $xa = $this->_utility_array($this->X12Partner->x12_partner_factory());
+        $xa = $this->utilityArray($this->X12Partner->x12_partner_factory());
         return $xa[$this->get_x12_default_eligibility_id()];
     }
 
