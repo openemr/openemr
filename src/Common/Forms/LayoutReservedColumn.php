@@ -46,8 +46,9 @@ final class LayoutReservedColumn
     /**
      * Resolve a submitted layout field id against the table's reserved columns.
      *
-     * Reserved columns always resolve to their canonical spelling from $names
-     * so client-supplied originalid casing cannot corrupt layout_options.field_id.
+     * Reserved columns keep the stored spelling passed in $originalId.
+     * The caller must pass the field_id that is actually stored, not an
+     * unverified client value, so a case-insensitive collation cannot rewrite it.
      * Renaming a reserved column to a different name is blocked.
      *
      * @param list<string> $names
@@ -55,12 +56,11 @@ final class LayoutReservedColumn
      */
     public static function resolveSubmittedFieldId(string $submittedId, string $originalId, array $names): array
     {
-        $canonicalOriginal = self::canonical($originalId, $names);
-        if ($canonicalOriginal !== null) {
+        if (self::listed($originalId, $names)) {
             return [
-                'field_id' => $canonicalOriginal,
-                'original_id' => $canonicalOriginal,
-                'blocked' => strcasecmp($submittedId, $canonicalOriginal) !== 0,
+                'field_id' => $originalId,
+                'original_id' => $originalId,
+                'blocked' => strcasecmp($submittedId, $originalId) !== 0,
             ];
         }
         if (self::listed($submittedId, $names)) {

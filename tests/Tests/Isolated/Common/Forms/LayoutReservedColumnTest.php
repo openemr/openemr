@@ -31,28 +31,33 @@ final class LayoutReservedColumnTest extends TestCase
         $this->assertNull(LayoutReservedColumn::canonical('fname_new', LayoutReservedColumn::forTable('patient_data')));
     }
 
-    public function testResolveSubmittedFieldIdNormalizesReservedColumnToCanonicalSpelling(): void
+    public function testResolveSubmittedFieldIdKeepsTheStoredReservedSpelling(): void
     {
         $names = LayoutReservedColumn::forTable('patient_data');
         $resolved = LayoutReservedColumn::resolveSubmittedFieldId('FNAME', 'FNAME', $names);
 
-        $this->assertSame('fname', $resolved['field_id']);
-        $this->assertSame('fname', $resolved['original_id']);
+        $this->assertSame('FNAME', $resolved['field_id']);
+        $this->assertSame('FNAME', $resolved['original_id']);
         $this->assertFalse($resolved['blocked']);
 
+        $resolvedCanonical = LayoutReservedColumn::resolveSubmittedFieldId('FNAME', 'fname', $names);
+        $this->assertSame('fname', $resolvedCanonical['field_id']);
+        $this->assertSame('fname', $resolvedCanonical['original_id']);
+        $this->assertFalse($resolvedCanonical['blocked']);
+
         $resolvedPid = LayoutReservedColumn::resolveSubmittedFieldId('PID', 'PID', $names);
-        $this->assertSame('pid', $resolvedPid['field_id']);
-        $this->assertSame('pid', $resolvedPid['original_id']);
+        $this->assertSame('PID', $resolvedPid['field_id']);
+        $this->assertSame('PID', $resolvedPid['original_id']);
         $this->assertFalse($resolvedPid['blocked']);
     }
 
-    public function testResolveSubmittedFieldIdBlocksRenameAndReturnsCanonicalSpelling(): void
+    public function testResolveSubmittedFieldIdBlocksRenameAndKeepsTheStoredSpelling(): void
     {
         $names = LayoutReservedColumn::forTable('patient_data');
         $resolved = LayoutReservedColumn::resolveSubmittedFieldId('fname_new', 'FNAME', $names);
 
-        $this->assertSame('fname', $resolved['field_id']);
-        $this->assertSame('fname', $resolved['original_id']);
+        $this->assertSame('FNAME', $resolved['field_id']);
+        $this->assertSame('FNAME', $resolved['original_id']);
         $this->assertTrue($resolved['blocked']);
     }
 

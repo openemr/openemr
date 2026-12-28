@@ -429,11 +429,32 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
     $fld = is_array($fldPayload) ? $fldPayload : [];
     $reservedNotice = null;
     if ($saveError === null) {
+        $storedFieldIds = [];
+        $storedRows = \OpenEMR\Common\Database\QueryUtils::fetchRecords(
+            <<<'SQL'
+            SELECT field_id
+            FROM layout_options
+            WHERE form_id = ?
+            SQL,
+            [$layout_id],
+        );
+        foreach ($storedRows as $storedRow) {
+            $fieldId = $storedRow['field_id'] ?? null;
+            if (is_string($fieldId)) {
+                $storedFieldIds[$fieldId] = true;
+            }
+        }
         for ($lino = 1; isset($fld[$lino]['id']); ++$lino) {
             $iter = $fld[$lino];
+            $submittedOriginalId = (string) ($iter['originalid'] ?? '');
+            if (!isset($storedFieldIds[$submittedOriginalId])) {
+                // The posted original id is not a stored spelling. Skip this row
+                // so a tampered or stale id cannot retarget another row.
+                continue;
+            }
             $resolvedId = \OpenEMR\Common\Forms\LayoutReservedColumn::resolveSubmittedFieldId(
                 trim((string) $iter['id']),
-                trim((string) $iter['originalid']),
+                $submittedOriginalId,
                 \OpenEMR\Common\Forms\LayoutReservedColumn::forTable($layout_tbl)
             );
             $field_id = $resolvedId['field_id'];
@@ -462,24 +483,26 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
             }
             $conditions = $cix ? serialize($condarr) : '';
             if ($field_id) {
-                if ($field_id != $field_id_original) {
-                    if (renameColumn($layout_id, $field_id_original, $field_id) > 0) {
-                        // If column rename had an error then don't rename it here.
-                        $field_id = $field_id_original;
-                    }
+                $renaming = $field_id !== $field_id_original;
+                if ($renaming && renameColumn($layout_id, $field_id_original, $field_id) > 0) {
+                    // If column rename had an error then don't rename it here.
+                    $field_id = $field_id_original;
+                    $renaming = false;
                 }
                 // AI/Claude Code change: refactored to use query parameters
+                $fieldIdSet = $renaming ? "field_id = ?, " : "";
                 sqlStatement(
                     "UPDATE layout_options SET " .
-                    "field_id = ?, source = ?, title = ?, group_id = ?, " .
+                    $fieldIdSet . "source = ?, title = ?, group_id = ?, " .
                     "seq = ?, uor = ?, fld_length = ?, fld_rows = ?, " .
                     "max_length = ?, titlecols = ?, datacols = ?, data_type = ?, " .
                     "list_id = ?, list_backup_id = ?, edit_options = ?, " .
                     "default_value = ?, description = ?, codes = ?, " .
                     "conditions = ?, validation = ? " .
                     "WHERE form_id = ? AND field_id = ?",
-                    [
-                        $field_id,
+                    array_merge(
+                        $renaming ? [$field_id] : [],
+                        [
                         trim((string) $iter['source']),
                         $iter['title'],
                         trim((string) $iter['group']),
@@ -501,7 +524,8 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
                         trim((string) ($iter['validation'] ?? '')),
                         $layout_id,
                         $field_id_original,
-                    ]
+                        ]
+                    )
                 );
                 // End of AI/Claude Code changes
 
