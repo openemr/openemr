@@ -15,6 +15,7 @@
 require_once(__DIR__ . "/../globals.php");
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/config.php";
 
+use OpenEMR\Billing\BillingProcessor\BillingClaimBatch;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -75,7 +76,8 @@ if (
         LIMIT 1";
     $row = sqlQuery($sql, [$x12_partner_id]);
     if ($row) {
-        $claim_file_dir = is_string($row['x12_sftp_local_dir']) ? $row['x12_sftp_local_dir'] : '';
+        $partner_dir = $row['x12_sftp_local_dir'];
+        $claim_file_dir = is_string($partner_dir) && $partner_dir !== '' ? BillingClaimBatch::directoryPrefix($partner_dir) : '';
     }
 
     if (file_exists($claim_file_dir . $fname)) {
