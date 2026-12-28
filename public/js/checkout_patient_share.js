@@ -8,7 +8,7 @@
 
 /**
  * A patient with insurance on the visit date is asked for the copay still owed plus products and their
- * taxes; anyone else for the invoice total less what was already paid. The values for the visit are on
+ * taxes, never more than what is still unpaid; anyone else for the invoice total less what was already paid. The values for the visit are on
  * the hidden form_encounter field: data-copay-owed (empty without insurance) and data-patient-paid.
  *
  * @param {HTMLFormElement} form  the checkout form
@@ -26,7 +26,7 @@ function checkoutPatientShare(form, total) { // eslint-disable-line no-unused-va
                 products += parseFloat(form[`line[${lino}][amount]`].value) || 0;
             }
         }
-        share = Math.min(total, Number(visit.copayOwed) + products);
+        share = Math.min(share, Number(visit.copayOwed) + products);
     }
     return Math.max(0, share);
 }

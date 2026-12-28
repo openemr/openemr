@@ -31,6 +31,10 @@ describe('checkoutPatientShare', () => {
         ['insured also owes products and tax', '20.00', '0.00',
             [['CPT4', '150.00'], ['PROD', '10.00'], ['TAX', '0.80']], 160.8, 30.8],
         ['never more than the total', '20.00', '0.00', [['CPT4', '15.00']], 15, 15],
+        ['insured who has paid everything owes nothing', '0.00', '160.00',
+            [['CPT4', '150.00'], ['PROD', '10.00']], 160, 0],
+        ['insured is not asked for more than is unpaid', '0.00', '155.00',
+            [['CPT4', '150.00'], ['PROD', '10.00']], 160, 5],
         ['never negative', '', '200.00', [['CPT4', '150.00']], 150, 0],
     ])('%s', (_name, copayOwed, paid, lines, total, expected) => {
         expect(share(checkoutForm(copayOwed, paid, lines), total)).toBeCloseTo(expected, 2);
